@@ -62,6 +62,14 @@ enum StatefulRowsScenario {
             id: "identity-churn", summary: "500 rows whose identities are new every frame (`RowModel(id: UUID())`), each "
                 + "showing a long-lived class property holding a @State: a new holder of each object, per row, per frame",
             axis: "class properties", make: { AnyView(IdentityChurnView(config: $0)) }),
+        ScenarioVariant(
+            id: "flip", summary: "500 rows, each an if/else of two rows holding a @State, every row taking the other "
+                + "arm every frame: 500 branches' state dropped in one frame",
+            axis: "pass edges", make: { AnyView(FlippingRowsView(config: $0)) }),
+        ScenarioVariant(
+            id: "onchange-root", summary: "50 memoised rows holding two @States under a still page that "
+                + "carries one .onChange of a value that never changes: whether the state prune skips its walk",
+            axis: "pass edges", make: { AnyView(OnChangeRootView(config: $0)) }),
     ]
 }
 
