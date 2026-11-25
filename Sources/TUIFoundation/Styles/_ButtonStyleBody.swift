@@ -942,6 +942,11 @@ extension _ButtonStyleBody: Layoutable {
     /// none. Asked only of a button that drew its whole offer — one narrower
     /// than that is not filling it, keeps the answer it always had, and pays
     /// for no second measure.
+    ///
+    /// The one label left to its measure is the standard variant's `Text`
+    /// whose row answers rigid and natural (``ViewSize/isNaturalSize``) inside
+    /// its offer: none of that flexibility is in it, and the drawing could
+    /// only find the same size.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         sized(in: context).measure(proposal: proposal, context: context)
     }
@@ -956,11 +961,14 @@ extension _ButtonStyleBody: Layoutable {
             configuration.title, into: context.availableWidth, chrome: chrome)
         let natural = chrome + label.strippedLength
         let rows = appearance.isPlain ? 1 : appearance.edges.rows
+        // Both answers are the size the button chose (``ViewSize/isNaturalSize``):
+        // its rows are its face's, and nothing here reads the vertical budget.
         guard !appearance.isPlain, context.environment.buttonSizing.fills else {
-            return ViewSize.fixed(natural, rows)
+            return ViewSize.fixed(natural, rows).declaringNaturalSize()
         }
         // A flexible button with a face fills what it is offered, and says so.
         return ViewSize(width: max(natural, context.availableWidth), height: rows, isWidthFlexible: true)
+            .declaringNaturalSize()
     }
 
     /// A `@ViewBuilder` label's button: drawn under the context
@@ -976,6 +984,13 @@ extension _ButtonStyleBody: Layoutable {
     /// all of them: the probe measures the row and nothing in it. It used to
     /// ask a copy of the row in placeholder colours, whose caps and label
     /// wrappers the memo had never seen, and measured them all again.
+    ///
+    /// Unless the label is a `Text` and the row's own measure, asked first, is
+    /// an answer the drawing must agree with: rigid, natural and inside the
+    /// offer. Then the row is not drawn here at all, and a stack's second
+    /// measure of the button, under the height it deals it, is served (H-99b).
+    /// Such a row redrawn every frame was drawn three times a frame, twice to
+    /// be measured.
     private func viewLabelSize(
         _ labelView: AnyView, proposal: ProposedViewSize, context: RenderContext
     ) -> ViewSize {
@@ -1025,6 +1040,22 @@ extension _ButtonStyleBody: Layoutable {
                 isWidthFlexible: drawnViewFills(row, width: width, proposal: proposal, context: measureContext))
         }
         let row = standardRow(labelView, ink: ink, context: measureContext)
+        // A `Text` label's row measured, not drawn, where its answer is one a
+        // drawing must agree with: a size no budget shaped
+        // (``ViewSize/isNaturalSize``), rigid, inside the offer — a `Text`
+        // that fits. A measure and a render agree to the cell, so it is the
+        // size the drawing below would find. Only a `Text`: any other label
+        // the measure would decline is then measured AND drawn, and one in
+        // `case:timeline-beside` (a fixed frame round a canvas) cost +6.5%.
+        if labelView.erasedViewType == Text.self {
+            let measured = measureChild(
+                row.view, proposal: ProposedViewSize(width: width, height: proposal.height), context: measureContext)
+            if measured.isNaturalSize, !measured.isWidthFlexible, !measured.isHeightFlexible,
+                measured.width <= width, measured.height <= measureContext.availableHeight
+            {
+                return ViewSize.fixed(measured.width, measured.height).declaringNaturalSize()
+            }
+        }
         // Clamped as `renderToBuffer` clamps a `Renderable`'s buffer.
         let drawn = drawStandardRow(row.view, caps: row.caps, context: measureContext)
             .clamped(toWidth: width, height: measureContext.availableHeight)

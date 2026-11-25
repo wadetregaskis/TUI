@@ -178,6 +178,39 @@ struct MeasureMemoEquivalenceTests {
         }
     }
 
+    /// A button's size is natural where its label's is: its row is served the
+    /// column's measure under the height the column deals it, in every style,
+    /// titled or with a label view, and with a label that fills its height,
+    /// which must not be. Padded and backgrounded texts beside them are too.
+    @Test("rows of buttons draw the same either way, in every style and budget")
+    func buttonRows() {
+        func row() -> some View {
+            HStack(spacing: 1) {
+                Button("Save") {}
+                Button {} label: { Text(verbatim: "Open") }
+                Button {} label: { VStack(spacing: 0) { Text(verbatim: "two"); Text(verbatim: "rows") } }
+                Button {} label: { Text(verbatim: "tall").frame(maxHeight: .infinity) }
+                Text(verbatim: "pad").padding(.horizontal, 1).background(Color.red)
+                Text(verbatim: "box").padding(1)
+            }
+        }
+        for height in [1, 2, 3, 6] {
+            agrees("buttons-default-\(height)", width: 70, height: height, of: VStack(spacing: 0) { row(); Text("tail") })
+            agrees(
+                "buttons-bordered-\(height)", width: 70, height: height,
+                of: VStack(spacing: 0) { row().buttonStyle(.bordered); Text("tail") })
+            agrees(
+                "buttons-plain-\(height)", width: 70, height: height,
+                of: VStack(spacing: 0) { row().buttonStyle(.plain); Text("tail") })
+            agrees(
+                "buttons-link-\(height)", width: 70, height: height,
+                of: VStack(spacing: 0) { row().buttonStyle(.link); Text("tail") })
+            agrees(
+                "buttons-destructive-\(height)", width: 70, height: height,
+                of: VStack(spacing: 0) { row().buttonStyle(.destructive); Text("tail") })
+        }
+    }
+
     /// A frame that fills its height reads the budget; a column above it must not
     /// serve one budget's answer to another.
     @Test("flexible frames draw the same either way")

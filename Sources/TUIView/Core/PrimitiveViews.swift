@@ -126,6 +126,10 @@ nonisolated public struct AnyView: View {
     /// own view type is `AnyView` for every erased view.
     private let view: any View
 
+    /// The type of the view this erases: what a control asks to know whether
+    /// a label it holds erased is a `Text` (`_ButtonStyleBody`).
+    package var erasedViewType: any View.Type { type(of: view) }
+
     /// Creates an AnyView wrapping the given view.
     ///
     /// - Parameter view: The view to type-erase.
