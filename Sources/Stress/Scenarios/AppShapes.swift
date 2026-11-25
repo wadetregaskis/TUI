@@ -280,6 +280,18 @@ enum AppShapeMatrix {
         variant("sidebar-tabs", "a sidebar-adaptable TabView: two tabs, then a section of 60 looped folder tabs with badges") {
             AnyView(FolderTabsApp(count: $0.sized(60), seed: $0.seed))
         },
+        variant("sidebar-tabs-toolbar", "a sidebar-adaptable TabView with a header, a footer and a content toolbar: eight still panels under a tick") {
+            AnyView(ToolbarTabsApp(seed: $0.seed))
+        },
+        variant("glass-panel", "a GlassEffectContainer around two touching glasses and, beside them, eight still panels under a tick") {
+            AnyView(GlassPanelApp(seed: $0.seed))
+        },
+        variant("resting-transition", "eight still panels over a line resting with .transition(.opacity): every frame idle") {
+            AnyView(RestingTransitionApp(seed: $0.seed, transition: true))
+        },
+        variant("resting-plain", "the same page with no .transition on the line: every frame idle") {
+            AnyView(RestingTransitionApp(seed: $0.seed, transition: false))
+        },
         variant("grouped-feed", "40 sections, each a heading over its own lazy stack of ~300 one- and two-line entries; the page moves every tick") {
             AnyView(GroupedFeedApp(sections: $0.sized(40), entries: 300, seed: $0.seed, mixedHeights: true))
         },
