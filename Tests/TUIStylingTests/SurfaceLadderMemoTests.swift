@@ -1,5 +1,5 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
-//  FieldSurfaceMemoTests.swift
+//  SurfaceLadderMemoTests.swift
 //
 //  `Palette.derivedFieldBackground()` keeps what it derived, keyed on everything
 //  the derivation reads. What it serves must be what the derivation answers now:
@@ -28,7 +28,7 @@ private struct TerminalPagePalette: Palette {
 }
 
 @Suite("A palette's kept field surface is the one it derives now")
-struct FieldSurfaceMemoTests {
+struct SurfaceLadderMemoTests {
 
     /// The derivation, written out without the memo.
     private static func derived<P: Palette>(_ palette: P) -> Color {

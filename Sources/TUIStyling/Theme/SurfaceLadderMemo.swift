@@ -1,5 +1,5 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
-//  FieldSurfaceMemo.swift
+//  SurfaceLadderMemo.swift
 //
 //  A palette's derived field surface, kept by everything the derivation reads.
 //
@@ -29,7 +29,7 @@ import Synchronization
 /// palettes in one frame — a theme preview — do not thrash it into a silent
 /// cliff; cleared past 64 entries as `RowFills`' cache is, since an app has a
 /// handful of palettes at one depth.
-enum FieldSurfaceMemo {
+enum SurfaceLadderMemo {
     /// What a derived field surface is a function of.
     struct Key: Hashable {
         /// The palette's page, resolved.
