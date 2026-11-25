@@ -213,6 +213,7 @@ Axis.init(rawValue:) | init?(rawValue: Int8)
 Axis.vertical | case vertical
 BackgroundModifier._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get }
 BackgroundModifier._modify(buffer:context:owner:) | @MainActor func _modify(buffer: FrameBuffer, context: RenderContext, owner: any Any.Type) -> FrameBuffer
+BackgroundModifier._naturalHeightInset | @MainActor var _naturalHeightInset: Int? { get }
 BackgroundModifier.adjustContext(_:) | @MainActor func adjustContext(_ context: RenderContext) -> RenderContext
 BackgroundModifier.modify(buffer:context:) | @MainActor func modify(buffer: FrameBuffer, context: RenderContext) -> FrameBuffer
 BackgroundProminence | struct BackgroundProminence
@@ -2167,6 +2168,7 @@ OverlayModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(contex
 OverlayModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Base : View, Overlay : View]
 PaddingModifier._changesLayout | @MainActor static var _changesLayout: Bool { get }
 PaddingModifier._contentOverhang | @MainActor var _contentOverhang: (width: Int, height: Int) { get }
+PaddingModifier._naturalHeightInset | @MainActor var _naturalHeightInset: Int? { get }
 PaddingModifier._translatesAlignmentGuides | @MainActor static var _translatesAlignmentGuides: Bool { get }
 PaddingModifier.adjustContext(_:) | @MainActor func adjustContext(_ context: RenderContext) -> RenderContext
 PaddingModifier.animatableData | @MainActor var animatableData: EdgeInsets.AnimatableData { get set }

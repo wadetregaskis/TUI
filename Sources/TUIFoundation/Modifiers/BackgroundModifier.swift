@@ -25,6 +25,11 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
         self.style = style
     }
 
+    /// None: a background is drawn behind the cells its content drew, and
+    /// its content is offered all the budget it was
+    /// (``BufferModifier/_naturalHeightInset``).
+    @MainActor public var _naturalHeightInset: Int? { 0 }
+
     /// The content's context: raised under a style that raises the prominence
     /// of what is drawn over it (`BackgroundProminenceRaising` — the
     /// selection), as is.

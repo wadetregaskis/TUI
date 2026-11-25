@@ -183,6 +183,14 @@ nonisolated package struct PaddingModifier: BufferModifier {
         return (overhang.leading + overhang.trailing, overhang.top + overhang.bottom)
     }
 
+    /// Its top and bottom insets: all the measure takes off the vertical
+    /// budget (``BufferModifier/_naturalHeightInset``). The scroll window it
+    /// relays is a render's, never a measure's. Not a negative padding's,
+    /// whose content is offered more than the view is and laid out past it.
+    @MainActor public var _naturalHeightInset: Int? {
+        overhangs ? nil : insets.top + insets.bottom
+    }
+
     @MainActor public func adjustContext(_ context: RenderContext) -> RenderContext {
         guard overhangs else { return adjustContext(context, padding: insets, shift: (0, 0)) }
         let overhang = overhang

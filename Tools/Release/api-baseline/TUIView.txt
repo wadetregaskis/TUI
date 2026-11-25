@@ -129,6 +129,8 @@ BufferModifier._keepsContentGeometry | @MainActor static var _keepsContentGeomet
 BufferModifier._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get }
 BufferModifier._modify(buffer:context:owner:) | @MainActor func _modify(buffer: FrameBuffer, context: RenderContext, owner: any Any.Type) -> FrameBuffer
 BufferModifier._modify(buffer:context:owner:) | @MainActor func _modify(buffer: FrameBuffer, context: RenderContext, owner: any Any.Type) -> FrameBuffer
+BufferModifier._naturalHeightInset | @MainActor var _naturalHeightInset: Int? { get }
+BufferModifier._naturalHeightInset | @MainActor var _naturalHeightInset: Int? { get }
 BufferModifier._translatesAlignmentGuides | @MainActor static var _translatesAlignmentGuides: Bool { get }
 BufferModifier._translatesAlignmentGuides | @MainActor static var _translatesAlignmentGuides: Bool { get }
 BufferModifier.adjustContext(_:) | @MainActor func adjustContext(_ context: RenderContext) -> RenderContext

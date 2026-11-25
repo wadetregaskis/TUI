@@ -163,6 +163,23 @@ public protocol BufferModifier {
     /// modifier offers its content at most what it was offered. Not to be
     /// implemented by hand outside padding.
     var _contentOverhang: (width: Int, height: Int) { get }
+
+    /// The rows this modifier takes off its content's vertical budget, when
+    /// that is ALL its measure does with the budget — or `nil`, the default,
+    /// for a modifier that says nothing of it.
+    ///
+    /// Where it is a number, ``ModifiedView``'s measure passes on its content's
+    /// ``ViewSize/isNaturalSize``: a content answer no budget shaped, under an
+    /// inset that came off whole, is an answer no budget shaped either, and the
+    /// per-pass measure memo may then serve it at another budget. `nil` costs
+    /// only that: the modified view is measured again at each budget, which is
+    /// always correct.
+    ///
+    /// A promise about ``adjustContext(_:)``: that it reads
+    /// `context.availableHeight` (and the proposal's height) only to take this
+    /// many rows off it, and reads nothing else that a budget decides. Not to
+    /// be implemented by hand outside the framework.
+    var _naturalHeightInset: Int? { get }
 }
 
 extension BufferModifier {
@@ -192,6 +209,11 @@ extension BufferModifier {
     /// a negative padding.
     @inlinable
     public var _contentOverhang: (width: Int, height: Int) { (0, 0) }
+
+    /// A modifier says nothing of what its measure does with the vertical
+    /// budget unless it promises (``_naturalHeightInset``).
+    @inlinable
+    public var _naturalHeightInset: Int? { nil }
 
     /// A modifier binds no identity key unless it is `View.id(_:)`'s.
     @inlinable
@@ -486,7 +508,27 @@ nonisolated public struct ModifiedView<Content: View, Modifier: BufferModifier>:
             height: max(0, childSize.height + heightDelta),
             isWidthFlexible: childSize.isWidthFlexible,
             isHeightFlexible: childSize.isHeightFlexible
-        )
+        ).declaringNaturalSize(
+            Self.keepsNaturalSize(childSize, heightDelta: heightDelta, inset: modifier._naturalHeightInset))
+    }
+
+    /// Whether this view's measure, `content` measured as `childSize` under an
+    /// inset of `heightDelta` rows, is as natural as the content's
+    /// (``ViewSize/isNaturalSize``): the modifier promises its measure takes
+    /// `inset` rows off the budget and reads it for nothing else
+    /// (``BufferModifier/_naturalHeightInset``), and those rows came off
+    /// whole.
+    ///
+    /// A whole inset under a non-empty content stays whole at every budget the
+    /// memo would serve this answer at — one at least as tall as the content
+    /// and the inset together, which leaves the content at least the one row
+    /// padding always gives it. Under an empty content it does not: at a
+    /// budget of just the inset, padding gives that row back to the content
+    /// and takes one row less.
+    @inline(__always)
+    private static func keepsNaturalSize(_ childSize: ViewSize, heightDelta: Int, inset: Int?) -> Bool {
+        guard let inset, childSize.isNaturalSize, heightDelta == inset else { return false }
+        return inset == 0 || childSize.height > 0
     }
 }
 
