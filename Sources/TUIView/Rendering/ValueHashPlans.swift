@@ -85,6 +85,10 @@ package final class ValueHashPlans {
         /// Whether a step gave up at ``stackFloor`` since this was last taken
         /// (``takeStackRanShort()``).
         var stackRanShort = false
+        /// Whether the hash being run is a measure's, which leaves out the
+        /// actions of a ``_SizedWithoutItsActions`` type: set by the entry,
+        /// with the floor (``ValueHashPlans/armStackCheck(leavingOutActions:)``).
+        var leavesOutActions = false
     }
 
     /// `@exclusivity(unchecked)`, as are the lists: see the type.
@@ -297,7 +301,10 @@ extension ValueHashPlans {
     /// Readies the check ``mixOpened(_:into:plans:)`` makes before it opens
     /// an existential, for the thread this runs on: every entry that runs a
     /// plan with steps calls this first, on the main actor, where the stack
-    /// guard's state lives.
+    /// guard's state lives. And says whether the hash is a measure's, which
+    /// leaves out a ``_SizedWithoutItsActions`` type's actions: set by every
+    /// entry, so a step never runs under the last entry's answer. (A dense
+    /// plan has no steps, so its entry need not say.)
     ///
     /// The steps below compare the stack pointer with the floor read here,
     /// off the main actor — sound because an entry and every step under it
@@ -305,8 +312,9 @@ extension ValueHashPlans {
     /// `UInt.max` when there is no headroom even here, so every opening
     /// gives up; 0 when the guard is off, so none does — its answers exactly.
     @MainActor @inline(__always)
-    func armStackCheck() {
+    func armStackCheck(leavingOutActions: Bool = false) {
         unsafe running.stackFloor = StackGuard.uncountedFloor()
+        unsafe running.leavesOutActions = leavingOutActions
     }
 
     /// Whether a step may open another existential: the stack pointer is
@@ -396,6 +404,13 @@ extension ValueHashPlans {
                     guard unsafe type._mixValueHash(at: at, into: &hash, plans: self) else { return false }
                 case .existential(let field):
                     guard unsafe field.mix(at: at, into: &hash, plans: self) else { return false }
+                case .action(let count, let optional):
+                    if unsafe running.leavesOutActions { continue }
+                    if let optional {
+                        guard unsafe optional._mixValueHash(at: at, into: &hash, plans: self) else { return false }
+                    } else {
+                        unsafe mixDefinedRun(at, from: 0, count: count, into: &hash)
+                    }
                 }
             }
             return true

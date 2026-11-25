@@ -719,7 +719,8 @@ private func measureBeneathProbe<V: View>(
 private func measureKey<V: View>(
     for view: V, proposal: ProposedViewSize, context: RenderContext, cache: RenderCache
 ) -> RenderCache.MeasureKey? {
-    guard let valueHash = viewValueHash(view, plans: cache.valueHashPlans) else {
+    // An action never sizes a view: see `_SizedWithoutItsActions`.
+    guard let valueHash = viewValueHash(view, plans: cache.valueHashPlans, leavingOutActions: true) else {
         cache.noteMeasureMemoBypass()
         // A chain of `AnyView`s too long to hash asks for a whole stack of steps
         // at every level: it counts toward what stops the walk.

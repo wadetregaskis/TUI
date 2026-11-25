@@ -52,6 +52,10 @@ package struct ValueHashPlan {
             case typed(any _ValueHashing.Type)
             /// An existential field, opened through its static type.
             case existential(ExistentialField)
+            /// An action of a ``_SizedWithoutItsActions`` type: its `count`
+            /// bytes, or, for an optional one, `optional`'s typed step — and
+            /// nothing at all in a measure's key (``ValueHashPlans/armStackCheck(leavingOutActions:)``).
+            case action(count: Int, optional: (any _ValueHashing.Type)?)
         }
 
         let offset: Int
@@ -78,6 +82,8 @@ package struct ValueHashPlan {
             switch step.action {
             case .typed(let type): "\(step.offset): \(type)"
             case .existential(let field): "\(step.offset): existential \(field)"
+            case .action(let count, nil): "\(step.offset): action of \(count) bytes"
+            case .action(_, let optional?): "\(step.offset): action \(optional)"
             }
         }
     }
@@ -113,6 +119,10 @@ package struct ValueHashPlan {
 ///   values built apart can differ, which costs a miss, never a wrong answer.
 ///   x87's `Float80` (x86): the ten bytes a store writes, not the six after
 ///   them.
+/// - **An action**: a function-typed field, or an optional of one, of a
+///   struct that is ``_SizedWithoutItsActions``: a step of its own, which
+///   mixes the field as the rules above and below would, except in a
+///   measure's hash, which leaves it out.
 /// - **A metatype** (`Int.Type`, `(any P).Type`, a class's): bypass, and so
 ///   does an optional or a tuple holding one — never a typed step, which
 ///   would load it at the runtime's layout. Swift stores a metatype that has
@@ -443,6 +453,8 @@ package struct ValueHashPlan {
         var end = 0
         // Asked only at a gap, and once: it prints the type's qualified name.
         var importedFromC: Bool?
+        // A comparison already reads a closure as opaque.
+        let actionsNeverSize = unsafe !comparing && type is any _SizedWithoutItsActions.Type
         for field in fields {
             guard field.type != Void.self else {
                 throw Bypass(reason: "\(PlanPath.field(path, field)): storage reported as ()")
@@ -468,7 +480,9 @@ package struct ValueHashPlan {
                     throw Bypass(reason: "\(PlanPath.field(path, field)): a gap before it, in a struct imported from C")
                 }
             }
-            if field.isStrong {
+            if actionsNeverSize, let action = unsafe Self.action(field.type, size: fieldLayout.size) {
+                unsafe items.append(.step(.init(offset: base + field.offset, action: action)))
+            } else if field.isStrong {
                 try unsafe describe(field.type, at: base + field.offset, path: .field(path, field), into: &items)
             } else {
                 unsafe items.append(.bytes(offset: base + field.offset, count: fieldLayout.size, leaf: .other))
@@ -476,6 +490,25 @@ package struct ValueHashPlan {
             end = field.offset + fieldLayout.size
         }
         guard end == size else { throw Bypass(reason: "\(path): its fields end at \(end), not at \(size)") }
+    }
+
+    /// The step that mixes a field of `type`, `size` bytes, of a
+    /// ``_SizedWithoutItsActions`` type, when it is an action: a function, all
+    /// of whose bytes are defined, or an optional of one, which mixes as an
+    /// optional does (``describeOptional(_:at:size:path:into:)``: a closure's
+    /// `nil` writes its first word, not its context). `nil` for any other.
+    private static func action(_ type: Any.Type, size: Int) -> ValueHashPlan.Step.Action? {
+        switch RuntimeFields.Kind(of: type) {
+        case .function:
+            return .action(count: size, optional: nil)
+        case .optional:
+            guard let wrapped = (type as? any _ElementTypesProviding.Type)?.elementTypes.first,
+                RuntimeFields.Kind(of: wrapped) == .function, let typed = type as? any _ValueHashing.Type
+            else { return nil }
+            return .action(count: size, optional: typed)
+        default:
+            return nil
+        }
     }
 
     /// Where `field` lies, under `parent`'s path. A tuple's unlabelled

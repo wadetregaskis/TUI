@@ -242,7 +242,12 @@ extension RenderCache {
         /// The failure mode is asymmetric, which is what makes it safe — with
         /// one exception. Equal values whose defined bytes differ (a class
         /// reference, a closure, a string stored two ways) **miss**, and the
-        /// view is measured again — correct, just not saved. A false *hit*
+        /// view is measured again — correct, just not saved. So a closure a
+        /// type declares an action (``_SizedWithoutItsActions``: a `Button`'s)
+        /// is left out of this hash, and only this one: it never sizes the
+        /// view, and its bytes are new each time the body making it runs, so
+        /// a button made again within a pass missed at every measure of it.
+        /// A false *hit*
         /// needs two different values to hash identically: a 64-bit collision
         /// among the few hundred entries a pass stores. An ADDRESS names a
         /// value only while that value lives — a class instance or a closure's

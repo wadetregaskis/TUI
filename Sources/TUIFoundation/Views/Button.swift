@@ -392,6 +392,15 @@ nonisolated public struct Button: View {
     }
 }
 
+/// Its action never sizes it: a measure's key leaves it out, and the draw,
+/// which nothing serves by a measure's key, registers the action it holds
+/// (``_SizedWithoutItsActions``; H-99c).
+extension Button: _SizedWithoutItsActions {}
+
+/// The core a button draws as holds the same action, and is measured as the
+/// button is.
+extension _ButtonCore: _SizedWithoutItsActions {}
+
 /// Memoized as an app's own view is while a `TimelineView` is live, so a
 /// button beside the timeline is not drawn again at each of its entries
 /// (``_PlainMemoizedBesideTimelines``).

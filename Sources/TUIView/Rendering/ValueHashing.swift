@@ -42,6 +42,31 @@ package protocol _ValueHashing {
     static func _mixValueHash(at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans) -> Bool
 }
 
+// MARK: - Actions
+
+/// A value whose closures are all actions: run when something happens to it —
+/// a press, a choice — and never read to size it. A `Button` is the example:
+/// its action is a closure, made afresh, with a context of its own, each time
+/// the body that makes the button runs, and it never moves the button by a
+/// cell.
+///
+/// The measure memo's key leaves such a type's closures out
+/// (``RenderCache/MeasureKey/valueHash``): a button made again within a pass
+/// — by a body that runs once for a measure and again for the draw, which
+/// measures its children too — missed for nothing but its new closure, and was
+/// measured afresh from its `AnyView` down to its core (H-99c). SwiftUI does
+/// not compare an action either. Every other memo the value hash keys — the bodies
+/// a walk keeps, a container's resolved children, a layout's composition —
+/// still mixes them: what those serve is drawn, and a draw registers the action
+/// it holds, which must be the one the view was given, not one an earlier
+/// evaluation in the pass made.
+///
+/// Only the type's own stored fields of function type, or of an optional of
+/// one; a closure in a field of another type is that type's to declare. A
+/// closure that builds content (a `ForEach`'s, a `GeometryReader`'s) is not an
+/// action, and a type holding one must not conform.
+package protocol _SizedWithoutItsActions {}
+
 // MARK: - Markers
 
 /// The words the typed steps mix to say which case they read — distinct from

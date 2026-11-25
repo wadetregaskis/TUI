@@ -44,8 +44,12 @@
 /// effect worth having is that it is deterministic — `Hasher`'s seed is
 /// randomised per process, so the memo's key stream (and any bug that depends
 /// on it) differed run to run.
+///
+/// `leavingOutActions` for a measure's key: a ``_SizedWithoutItsActions``
+/// type's closures are left out, as nothing a measure answers can depend on
+/// them. Every other memo mixes them.
 @MainActor
-func viewValueHash<V: View>(_ view: V, plans: ValueHashPlans) -> Int? {
+func viewValueHash<V: View>(_ view: V, plans: ValueHashPlans, leavingOutActions: Bool = false) -> Int? {
     // One lookup and one branch, and the dense loop inline: the shape of the
     // hash before plans, which was arrived at by measurement. `measureChild`
     // is generic and public, so a caller in another module does not
@@ -54,7 +58,7 @@ func viewValueHash<V: View>(_ view: V, plans: ValueHashPlans) -> Int? {
     // the loop into a second function so the gate could `return` it cost
     // another point. Only a plan that is not dense leaves the function.
     let entry = plans.entry(for: V.self)
-    if entry.shape != .dense { plans.armStackCheck() }
+    if entry.shape != .dense { plans.armStackCheck(leavingOutActions: leavingOutActions) }
     let hash = valueHash(of: view, entry: entry, plans: plans)
     #if TUI_VALUE_HASH_CENSUS
     plans.census.note(V.self, plan: plans.plan(for: V.self), hashed: hash != nil)

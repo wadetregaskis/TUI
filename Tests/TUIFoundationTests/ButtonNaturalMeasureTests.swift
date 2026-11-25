@@ -71,7 +71,9 @@ struct ButtonNaturalMeasureTests {
     /// `HStack`, a composite, so its body runs each time the row is drawn or
     /// measured, and a row drawn to measure it ran more of them than one
     /// measured: 27 in a column of four, 57 in two lines of four, before;
-    /// 19 and 49 now.
+    /// 19 and 49 then. A line's body runs again to draw it, and makes its
+    /// buttons again with new actions, which no longer cost them their
+    /// measure (H-99c, `ButtonActionMeasureKeyTests`): 41 now.
     @Test("A Text-labelled button's row is measured, not drawn, to size it")
     func textRowMeasuredNotDrawn() throws {
         let flat = VStack(alignment: .leading, spacing: 0) {
@@ -87,7 +89,7 @@ struct ButtonNaturalMeasureTests {
         let flatBodies = try bodies(drawing: flat)
         let linedBodies = try bodies(drawing: lined)
         #expect(flatBodies == 19)
-        #expect(linedBodies == 49)
+        #expect(linedBodies == 41)
     }
 
     /// How many composite bodies one frame of `page` runs, the memo on.
