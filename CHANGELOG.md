@@ -25,7 +25,7 @@ are, and runs again only when its value, its state or what it read changes.
 **A wide glyph cut at the edge of a scrolled window or a gradient's run is no longer a blank part of its link.** The
 cell or two a cut glyph leaves are drawn as spaces, and inside a hyperlink those spaces were part of the link
 everywhere but a clip and a window starting at column zero, so on a terminal that underlines links or opens them on a
-click, a blank cell did. They are now outside the link at every cut.
+click, a blank cell did. They are now outside the link at every cut, the repaint of a row's last few cells included.
 
 **A gradient background behind text that changes colour at every cell writes a few kilobytes a row, not a hundred.**
 A ramped fill cuts its row at every column, and each cut opened with every colour escape the columns before it had

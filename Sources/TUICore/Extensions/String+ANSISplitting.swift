@@ -798,6 +798,10 @@ extension String {
         // function's suffix filter is really testing, so the suffix keeps its
         // sequences alongside the `ECH`.
         var link = HyperlinkScan()
+        // The blanks of a wide glyph the offset cuts, kept apart from the
+        // suffix so they go BEFORE the link is restated: no glyph is there to
+        // be the link's text, the rule `ansiAwareSlice` keeps at its left edge.
+        var straddleBlanks = ""
 
         forEachANSISegment { segment in
             // Before the offset is reached we're accumulating the entry
@@ -840,7 +844,8 @@ extension String {
                         // glyph itself is lost from those cells; repainting
                         // it whole would mean starting the window at its
                         // own column, which this function cannot say.
-                        suffix += Self.spaces(visible + width - visibleOffset)
+                        // Outside any link it was in, as the slices' are.
+                        straddleBlanks = Self.spaces(visible + width - visibleOffset)
                     }
                     visible += width
                 }
@@ -849,7 +854,7 @@ extension String {
         }
 
         guard visible >= visibleOffset else { return nil }
-        return sgrContext + link.reopening + suffix
+        return sgrContext + straddleBlanks + link.reopening + suffix
     }
 
     /// Returns everything after the first `dropCount` terminal cells of visible characters,

@@ -319,6 +319,22 @@ struct HyperlinkCutTests {
         }
     }
 
+    /// The right-edge repaint's suffix (`ansiSGRContextAndCleanSuffix`) is a
+    /// slice with only a left edge, and the same rule holds there: the blanks
+    /// of a glyph its offset cuts are written before the link is restated.
+    @Test("A wide glyph cut by the repaint suffix's offset leaves its blanks outside the link", arguments: 0...7)
+    func cleanSuffixCutGlyphBlanksAreNotLinked(offset: Int) throws {
+        let line = Self.linked("a漢b字c")
+        let glyphs = [0..<1, 1..<3, 3..<4, 4..<6, 6..<7]
+        let suffix = try #require(line.ansiSGRContextAndCleanSuffix(from: offset))
+        let expected: [String?] = (offset..<7).map { column in
+            glyphs.first { $0.contains(column) }!.lowerBound < offset ? nil : Self.opening
+        }
+        let cells = ANSIRunSlicingStateTests.drawn(suffix, in: ANSIRunSlicingStateTests.contexts[0]).cells
+        #expect(cells.map(\.link) == expected, "suffix from \(offset): \(suffix.debugDescription)")
+        #expect(!Self.leavesLinkOpen(suffix))
+    }
+
     @Test("A slice past the link carries nothing")
     func sliceOutsideCarriesNothing() {
         let line = Self.linked("Docs") + " and more text"

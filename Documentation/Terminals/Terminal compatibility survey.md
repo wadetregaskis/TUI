@@ -4576,7 +4576,9 @@ gradient background and a shape clip use). Inside an OSC 8 link those spaces
 are written **after the link is closed**, at a right edge, and **before it is
 restated**, at a left one. Until H-85b only the clip and the window at column
 zero did that; every later window and every run of the batched cut wrote them
-inside the link.
+inside the link. The right-edge repaint's suffix (`ansiSGRContextAndCleanSuffix`,
+which `FrameDiffWriter.repaintRightEdge` writes), a cut with a left edge only,
+restated the link before the blanks until H-85c; it now writes them first.
 
 The reasoning, not a measurement: no glyph is there to be the link's text, and
 on a host that underlines a link (iTerm2's `underlineHyperlinks`), or follows
