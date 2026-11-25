@@ -539,7 +539,14 @@ extension AnimationStore {
     /// Whether anything is still moving at `nowNanos` — the run loop's whole
     /// question, asked once per frame rather than per animating view.
     public func hasLiveAnimations(at nowNanos: Int64) -> Bool {
-        records.values.contains { record in
+        // Settled, the common case, is answered without a walk of every
+        // record: a record is live only while it holds an animation, and
+        // ``unsettledCount`` counts exactly those (every write of a record's
+        // animation goes through `store` or `removeRecord`, which keep it). A
+        // page of a few thousand records asked each of them every frame
+        // (hunt 11-20, VIEWS-8).
+        guard unsettledCount > 0 else { return false }
+        return records.values.contains { record in
             guard let animation = record.animation, !record.servedByRuns else { return false }
             return !animation.isFinished(at: elapsed(record, nowNanos)) || !Self.earlierFinished(record, at: nowNanos)
         }
