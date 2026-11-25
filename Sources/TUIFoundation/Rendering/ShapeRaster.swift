@@ -26,9 +26,12 @@ import Foundation
 ///
 /// The sampling is a scanline walk: for each row of sample points, the
 /// polygons' edges that cross it are found, sorted, and the runs between them
-/// that the rule says are inside are counted into the pixels they span. Its
-/// cost is the rows of samples times the edges, plus the samples inside —
-/// nothing per sample outside a run.
+/// that the rule says are inside are counted into the pixels they span. The
+/// edges are sorted by their tops once, and a row looks only at the edges
+/// begun above it and not yet ended, so its cost is the edges that cross it,
+/// not every edge: a stroked line of a thousand points is some eight thousand
+/// edges, nearly all of them a row or two tall (H-86, LEAF-8). Plus the
+/// samples inside, and nothing per sample outside a run.
 struct ShapeCoverage: Equatable {
     /// The grid's width, in pixels.
     let width: Int
@@ -61,17 +64,28 @@ struct ShapeCoverage: Equatable {
         self.samples = max(1, samples)
         self.counts = [UInt16](repeating: 0, count: self.width * self.height)
         guard self.width > 0, self.height > 0 else { return }
-        let edges = Self.edges(of: polygons)
+        let edges = Self.edges(of: polygons).sorted { $0.top < $1.top }
         guard !edges.isEmpty else { return }
         let step = 1.0 / Double(self.samples)
         var crossings: [(x: Double, direction: Int)] = []
         crossings.reserveCapacity(16)
+        // The edges that cross the row: `top <= y < bottom`, as every edge was
+        // tested before. Rows run down, so an edge begun stays begun and one
+        // ended stays ended. The crossings are found in another order than
+        // before, and sorted; two at one x may swap, which changes no count, as
+        // the run between them is empty and the winding past them their sum.
+        var active: [Edge] = []
+        var next = 0
         for sampleRow in 0..<(self.height * self.samples) {
             let y = (Double(sampleRow) + 0.5) * step
-            crossings.removeAll(keepingCapacity: true)
-            for edge in edges where edge.top <= y && y < edge.bottom {
-                crossings.append((edge.x(at: y), edge.direction))
+            while next < edges.count, edges[next].top <= y {
+                active.append(edges[next])
+                next += 1
             }
+            active.removeAll { !(y < $0.bottom) }
+            if active.isEmpty, next == edges.count { break }
+            crossings.removeAll(keepingCapacity: true)
+            for edge in active { crossings.append((edge.x(at: y), edge.direction)) }
             guard crossings.count > 1 else { continue }
             crossings.sort { $0.x < $1.x }
             var winding = 0
