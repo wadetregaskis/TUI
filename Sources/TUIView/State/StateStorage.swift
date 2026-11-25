@@ -739,14 +739,21 @@ extension StateStorage {
 
     /// Stores a tracked value for change detection across render passes.
     ///
+    /// Only a key stored for the first time counts as a store for the prune
+    /// (``PruneWitness``): a prune's verdict reads keys and their identities,
+    /// never values, so a key written again — an `onChange` or an
+    /// `onPreferenceChange` whose value did not change, on every pass it
+    /// renders — leaves every verdict as the last prune found it. Counting
+    /// every write made the state prune walk every value on every frame of a
+    /// page holding one (hunt 11-20, VIEWS-5).
+    ///
     /// - Parameters:
     ///   - value: The value to store.
     ///   - key: The state key (identity + property index).
     public func setTrackedValue<V>(_ value: V, for key: StateKey) {
+        guard trackedValues.updateValue(value, forKey: key) == nil else { return }
         pruneWitness.changes += 1
-        if trackedValues.updateValue(value, forKey: key) == nil, !erasedContentDraws.isEmpty {
-            noteMadeInErasedContent(key, tracked: true)
-        }
+        if !erasedContentDraws.isEmpty { noteMadeInErasedContent(key, tracked: true) }
     }
 
     /// Stores `value` as ``setTrackedValue(_:for:)`` does, for a caller that
@@ -763,10 +770,10 @@ extension StateStorage {
                 self?.trackedValues[key] = prior
             }
         }
+        // A first store only, as ``setTrackedValue(_:for:)`` counts.
+        guard trackedValues.updateValue(value, forKey: key) == nil else { return }
         pruneWitness.changes += 1
-        if trackedValues.updateValue(value, forKey: key) == nil, !erasedContentDraws.isEmpty {
-            noteMadeInErasedContent(key, tracked: true)
-        }
+        if !erasedContentDraws.isEmpty { noteMadeInErasedContent(key, tracked: true) }
     }
 
     /// How many times an `onChange` or `onPreferenceChange` action runs in one
