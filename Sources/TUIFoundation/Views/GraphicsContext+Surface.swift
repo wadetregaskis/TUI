@@ -87,6 +87,11 @@ extension GraphicsContext {
 
         private var lastSerial = 0
 
+        /// How many glyphs paints have asked the share of their cell they hide
+        /// (``coverGlyphs(olderThan:in:share:)``), for a test that bounds it by
+        /// the glyphs under the paints.
+        private(set) var glyphsAsked = 0
+
         /// A surface for a text whose frame is `width` × `height` cells. Units
         /// are cells, and a glyph may land past the frame, by ``reach``.
         @MainActor init(textOf width: Int, _ height: Int, context: RenderContext) {
@@ -201,18 +206,76 @@ extension GraphicsContext {
         /// paint as its field; one that hides more takes the cell.
         static let coveringShare = 0.5
 
+        /// A block of cells, `columns` × `rows`: where a paint may land.
+        typealias CellBox = (columns: Range<Int>, rows: Range<Int>)
+
+        /// No cells: what a paint that can hide no cell's half lands in.
+        static let noCells: CellBox = (0..<0, 0..<0)
+
+        /// The cells of the frame that `polygons`, in pixels, may touch.
+        func cells(under polygons: [[CGPoint]]) -> CellBox {
+            guard
+                let box = CanvasRaster.pixelBox(
+                    of: polygons, width: frame.columns * grid.across, height: frame.rows * grid.down)
+            else { return Self.noCells }
+            let columns = (box.minX / grid.across)..<((box.maxX + grid.across - 1) / grid.across)
+            return (columns, (box.minY / grid.down)..<((box.maxY + grid.down - 1) / grid.down))
+        }
+
+        /// Whether a glyph lies in `cells`.
+        func hasGlyphs(in cells: CellBox) -> Bool {
+            guard !rows.isEmpty, !cells.columns.isEmpty else { return false }
+            for row in cells.rows {
+                guard let line = rows[row], !line.isEmpty else { continue }
+                let found =
+                    line.count < cells.columns.count
+                    ? line.keys.contains { cells.columns.contains($0) } : cells.columns.contains { line[$0] != nil }
+                if found { return true }
+            }
+            return false
+        }
+
         /// Removes the glyphs older than `serial` whose cell `share` says the
         /// paint hides at least ``coveringShare`` of. A glyph and pixels cannot
         /// share a cell, so a paint that hides most of one takes it.
-        func coverGlyphs(olderThan serial: Int, share: (_ column: Int, _ row: Int) -> Double) {
+        ///
+        /// Only the glyphs in `cells` are asked, or every glyph where it is
+        /// `nil`; and a row is written only where a glyph goes, in place.
+        func coverGlyphs(olderThan serial: Int, in cells: CellBox? = nil, share: (_ column: Int, _ row: Int) -> Double) {
             guard !rows.isEmpty else { return }
-            for (row, line) in rows {
-                var kept = line
-                for (column, cell) in line where cell.serial < serial && share(column, row) >= Self.coveringShare {
-                    kept[column] = nil
-                }
-                rows[row] = kept
+            guard let cells else {
+                for row in Array(rows.keys) { coverGlyphs(inRow: row, columns: nil, olderThan: serial, share: share) }
+                return
             }
+            guard !cells.columns.isEmpty else { return }
+            for row in cells.rows { coverGlyphs(inRow: row, columns: cells.columns, olderThan: serial, share: share) }
+        }
+
+        /// ``coverGlyphs(olderThan:in:share:)`` over row `row`, its glyphs in
+        /// `columns` or all of them.
+        private func coverGlyphs(
+            inRow row: Int, columns: Range<Int>?, olderThan serial: Int, share: (_ column: Int, _ row: Int) -> Double
+        ) {
+            var covered: [Int] = []
+            if let line = rows[row] {
+                func asks(_ cell: Cell, at column: Int) -> Bool {
+                    guard cell.serial < serial else { return false }
+                    glyphsAsked += 1
+                    return share(column, row) >= Self.coveringShare
+                }
+                if let columns, columns.count < line.count {
+                    // Fewer columns than glyphs: look each up.
+                    for column in columns {
+                        if let cell = line[column], asks(cell, at: column) { covered.append(column) }
+                    }
+                } else {
+                    for (column, cell) in line where columns?.contains(column) ?? true && asks(cell, at: column) {
+                        covered.append(column)
+                    }
+                }
+            }
+            // Out of the walk, so the row is not shared and is changed in place.
+            for column in covered { rows[row]?[column] = nil }
         }
 
         /// The extent drawn: the smallest rectangle holding every cell

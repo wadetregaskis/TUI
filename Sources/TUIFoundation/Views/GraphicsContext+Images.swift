@@ -71,7 +71,7 @@ extension GraphicsContext {
             let ink = self.source(of: image.shading ?? .foreground, bounds: rect)
             source = .sampled { x, y in ink.colour(x, y).fading(Double(picture.colour(x, y).alpha) / 255) }
         }
-        paint(source) { raster, source, opacity, mode, clip in
+        paint(source, over: surface.cells(under: polygons)) { raster, source, opacity, mode, clip in
             raster.paint(
                 polygons: polygons, evenOdd: false, antialiased: style.isAntialiased, source: source, opacity: opacity,
                 mode: mode, clip: clip)

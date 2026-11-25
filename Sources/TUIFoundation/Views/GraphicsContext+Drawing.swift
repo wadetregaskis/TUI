@@ -116,21 +116,31 @@ extension GraphicsContext {
     func paint(
         polygons: [[CGPoint]], evenOdd: Bool, antialiased: Bool, shading: Shading, bounds: @autoclosure () -> CGRect
     ) {
-        paint(source(of: shading, bounds: bounds())) { raster, source, opacity, mode, clip in
+        let cells = surface.cells(under: polygons)
+        // What the drawing covers of each cell of its box, measured once, and
+        // only where a glyph lies under it: most paints land on none.
+        let shares =
+            surface.hasGlyphs(in: cells) ? Self.cellShares(of: polygons, evenOdd: evenOdd, grid: surface.grid, cells: cells) : nil
+        paint(source(of: shading, bounds: bounds()), over: shares == nil ? Surface.noCells : cells) { raster, source, opacity, mode, clip in
             raster.paint(
                 polygons: polygons, evenOdd: evenOdd, antialiased: antialiased, source: source, opacity: opacity,
                 mode: mode, clip: clip)
         } covering: { column, row in
-            // What the drawing covers of a cell, asked only where a glyph is.
-            Self.cellShare(of: polygons, evenOdd: evenOdd, grid: surface.grid, column: column, row: row)
+            shares?.coverage(x: column - cells.columns.lowerBound, y: row - cells.rows.lowerBound) ?? 0
         }
     }
 
     /// `source` drawn by `draw` under this context's state: straight into the
     /// raster, its colours through the colour filters; or, where a filter needs
     /// the drawing's pixels, into a layer of its own that lands whole.
+    ///
+    /// `cells` holds every cell the drawing may land in, and only a glyph there
+    /// is asked its `share`: a paint costs the glyphs under it, not every glyph
+    /// drawn so far (H-86, LEAF-3). A filter that needs pixels spreads them
+    /// past the drawing, so its layer asks every glyph.
     func paint(
         _ source: CanvasSource,
+        over cells: Surface.CellBox,
         draw: (_ raster: CanvasRaster, _ source: CanvasSource, _ opacity: Double, _ mode: BlendMode, _ clip: CanvasMask?) -> Void,
         covering share: (_ column: Int, _ row: Int) -> Double
     ) {
@@ -150,7 +160,7 @@ extension GraphicsContext {
         // it holds so far is not yet over anything.
         guard layer == nil else { return }
         let opacity = opacity
-        surface.coverGlyphs(olderThan: Int.max) { column, row in
+        surface.coverGlyphs(olderThan: Int.max, in: cells) { column, row in
             // How much of the cell the paint hides: its share of the cell, as
             // strong as it is drawn. A see-through paint hides less than it
             // covers, and one at opacity 0 nothing.
@@ -215,16 +225,19 @@ extension GraphicsContext {
         }
     }
 
-    /// The share of cell (`column`, `row`) `polygons`, in pixels, cover.
-    private static func cellShare(
-        of polygons: [[CGPoint]], evenOdd: Bool, grid: (across: Int, down: Int), column: Int, row: Int
-    ) -> Double {
-        let cell = polygons.map { polygon in
-            polygon.map {
-                CGPoint(x: $0.x / CGFloat(grid.across) - CGFloat(column), y: $0.y / CGFloat(grid.down) - CGFloat(row))
-            }
+    /// The share of each of `cells` that `polygons`, in pixels, cover: one
+    /// coverage of the box at a cell a unit, its pixel (0, 0) the box's first
+    /// cell. Sampled 4 × 4 a cell, as each cell was alone before: the shares
+    /// are those, not the paint's own pixel coverage, which samples a cell
+    /// more finely and would move which glyphs a shape's edge covers.
+    private static func cellShares(
+        of polygons: [[CGPoint]], evenOdd: Bool, grid: (across: Int, down: Int), cells: Surface.CellBox
+    ) -> ShapeCoverage {
+        let (left, top) = (CGFloat(cells.columns.lowerBound), CGFloat(cells.rows.lowerBound))
+        let moved = polygons.map { polygon in
+            polygon.map { CGPoint(x: $0.x / CGFloat(grid.across) - left, y: $0.y / CGFloat(grid.down) - top) }
         }
-        return ShapeCoverage(polygons: cell, evenOdd: evenOdd, width: 1, height: 1).coverage(x: 0, y: 0)
+        return ShapeCoverage(polygons: moved, evenOdd: evenOdd, width: cells.columns.count, height: cells.rows.count)
     }
 
     /// `colour` through this context's colour filters.

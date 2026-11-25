@@ -32,7 +32,15 @@ extension GraphicsContext {
     ///   - y: The pixel's row, from the top.
     ///   - color: Its colour.
     public func setPixel(x: Int, y: Int, to color: Color) {
-        paint(.flat(surface.pixel(of: color))) { raster, source, opacity, mode, clip in
+        // The pixel's cell, where its share of it can hide half: only at a
+        // grain of one or two pixels a cell. A finer grain's pixel asks no glyph.
+        let grid = pixelGrid
+        let (across, down) = (surface.grid.across, surface.grid.down)
+        let reaches = x >= 0 && y >= 0 && x < grid.width && y < grid.height
+        let cells: Surface.CellBox =
+            reaches && opacity / Double(across * down) >= Surface.coveringShare
+            ? (x / across..<x / across + 1, y / down..<y / down + 1) : Surface.noCells
+        paint(.flat(surface.pixel(of: color)), over: cells) { raster, source, opacity, mode, clip in
             raster.paintPixel(x: x, y: y, source: source, opacity: opacity, mode: mode, clip: clip)
         } covering: { [surface] column, row in
             let (across, down) = (surface.grid.across, surface.grid.down)
@@ -83,7 +91,8 @@ extension GraphicsContext {
                 y += stepY
             }
         }
-        paint(source) { raster, source, opacity, mode, clip in
+        // A line a pixel wide hides no cell's half, and asks no glyph.
+        paint(source, over: Surface.noCells) { raster, source, opacity, mode, clip in
             for point in points {
                 raster.paintPixel(x: point.x, y: point.y, source: source, opacity: opacity, mode: mode, clip: clip)
             }
@@ -116,7 +125,7 @@ extension GraphicsContext {
         }
         let across = CGFloat(surface.grid.across)
         let down = CGFloat(surface.grid.down)
-        paint(source) { raster, source, opacity, mode, clip in
+        paint(source, over: surface.cells(under: polygons)) { raster, source, opacity, mode, clip in
             raster.paint(polygons: polygons, evenOdd: false, antialiased: false, source: source, opacity: opacity, mode: mode, clip: clip)
         } covering: { column, row in
             let centre = CGPoint(x: (CGFloat(column) + 0.5) * across, y: (CGFloat(row) + 0.5) * down)

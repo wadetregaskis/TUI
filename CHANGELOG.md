@@ -33,6 +33,12 @@ stated, so a 120-cell row whose text was itself inked by a ramp built about 130 
 again before it reached the terminal. Each cut now opens with the styling those escapes leave, as one escape: 4.4 KB
 for that row. A horizontally scrolled line carries one escape for the columns scrolled past, not all of theirs.
 
+**A `Canvas` paint costs the glyphs under it, not every glyph drawn before it.** Each fill, stroke, image or pixel
+asked every glyph already on the canvas whether it hid it, measuring the whole drawing again for each: a chart that
+drew its axis labels and then a 1,000-point line spent 60% of its frame there, and a treemap naming each tile as it
+filled it paid for every name before. A paint now asks only the glyphs in the cells it lands in, measuring them
+once. Which glyphs a paint covers is unchanged.
+
 **A hidden `TextEditor` lays out only the lines a key changes.** Redacted, or privacy-sensitive under privacy
 redaction, an editor laid its whole hidden text out again on every key, and wrapped all of it; it now carries the
 layout it draws through the edit, as it does its text's own.

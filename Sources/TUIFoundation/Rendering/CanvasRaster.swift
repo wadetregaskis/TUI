@@ -213,7 +213,7 @@ final class CanvasRaster {
 
     /// The pixels of a grid `polygons` may touch, or `nil` for none. A point
     /// that is not finite is left to ``ShapeCoverage``, which skips its edges.
-    private static func pixelBox(
+    static func pixelBox(
         of polygons: [[CGPoint]], width: Int, height: Int
     ) -> (minX: Int, minY: Int, maxX: Int, maxY: Int)? {
         var box = (minX: CGFloat.infinity, minY: CGFloat.infinity, maxX: -CGFloat.infinity, maxY: -CGFloat.infinity)
