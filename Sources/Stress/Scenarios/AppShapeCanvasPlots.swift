@@ -37,7 +37,7 @@ private struct CanvasCellsPlot: View {
 
     var body: some View {
         Canvas { [phase, seed, aspect] context, size in
-            let rows = Int((size.height / CGFloat(aspect)).rounded())
+            let rows = Int(clamping: (Double(size.height) / aspect).rounded())
             for row in 0..<rows {
                 for column in 0..<Int(size.width) {
                     let value = Int(mix(seed, row * 1_000 + column) % 8)
