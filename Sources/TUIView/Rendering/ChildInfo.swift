@@ -1158,13 +1158,17 @@ package func resolveChildViews<V: View>(from content: V, context: RenderContext)
 /// the conditional's record a render, as that path pays.
 @MainActor
 package func noteConditionalArm(_ label: String, in context: RenderContext) {
-    guard !context.isMeasuring, let storage = context.stateStorage else { return }
+    guard let storage = context.stateStorage else { return }
+    // An arm left earlier in this walk loses its state before it draws again,
+    // as for a conditional drawn whole.
+    if storage.hasLeftBranches { storage.settleLeftBranch(beforeDrawing: context.identity.branch(label)) }
+    guard !context.isMeasuring else { return }
     // The labels `identityBranchLabel` and `ConditionalView.renderToBuffer` use.
     let isTrueBranch = label == "true"
     guard storage.recordConditionalBranch(context.identity, isTrueBranch: isTrueBranch),
         !context.environment.keepsHiddenState
     else { return }
-    storage.invalidateDescendants(of: context.identity.branch(isTrueBranch ? "false" : "true"), includingItself: true)
+    storage.dropLeftBranch(context.identity.branch(isTrueBranch ? "false" : "true"))
 }
 
 /// ``resolveChildViews(from:context:)`` for content the caller has already

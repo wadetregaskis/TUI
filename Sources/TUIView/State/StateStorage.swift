@@ -201,6 +201,14 @@ import TUICore
     /// How many prunes ran and how many walked the values (``PruneCounts``).
     package var pruneCounts: PruneCounts { pruneWitness.counts }
 
+    /// How many sweeps dropped the state of branches conditionals left, and
+    /// what they visited (``BranchDropCounts``). Kept across ``reset()``.
+    package internal(set) var branchDropCounts = BranchDropCounts()
+
+    /// The branches conditionals left in this walk, whose state goes in one
+    /// sweep before anything draws again (``dropLeftBranch(_:)``).
+    var leftBranches: Set<ViewIdentity> = []
+
     private var activeIdentities: Set<ViewIdentity> = []
 
     /// Subtree roots whose descendants' state survives this pass's prune even
@@ -857,6 +865,7 @@ extension StateStorage {
     /// start again: what the pass has marked active stays marked, and
     /// `currentPass` stays the frame's.
     public func beginRewalk() {
+        sweepLeftBranches()
         currentWalk &+= 1
         animations.beginRenderPass()
         departures.beginRenderPass()
@@ -880,6 +889,8 @@ extension StateStorage {
     /// and let ``endRenderPass()`` prune App-level `@State` on every frame that
     /// walks the tree twice.
     public func beginSceneRender() {
+        // What the last walk's conditionals left goes before this one draws.
+        sweepLeftBranches()
         currentWalk &+= 1
         onChangeCounters.removeAll(keepingCapacity: true)
         // What the last walk drew of its windows is that walk's.
@@ -905,6 +916,7 @@ extension StateStorage {
         // through a view's body, a guide asked for. Each is put back at the
         // end of the content of the composite around it, or here.
         restoreEnvironments(to: 0)
+        sweepLeftBranches()
         // Indexed once for the pass: the prune asks of every unmarked box,
         // and a climb per root per box was most of a frame's end on a page
         // of memoised cards (see `RetainedSubtreeIndex`).
@@ -981,18 +993,24 @@ extension StateStorage {
     ///     dropped with its own. A presentation drops its content this way
     ///     when it is dismissed (`ModalPresentationModifier`).
     public func invalidateDescendants(of ancestor: ViewIdentity, includingItself: Bool = false) {
-        let isStale = { (identity: ViewIdentity) in
-            ancestor.isAncestor(of: identity) || (includingItself && identity == ancestor)
-        }
-        let staleKeys = values.keys.filter { isStale($0.identity) }
+        dropState { identity in ancestor.isAncestor(of: identity) || (includingItself && identity == ancestor) }
+    }
+
+    /// Drops what is stored, tracked and animated at every identity `isGone`
+    /// names: one sweep of each table, for one subtree or for every branch a
+    /// walk left (``sweepLeftBranches()``).
+    func dropState(at isGone: (ViewIdentity) -> Bool) {
+        branchDropCounts.sweeps &+= 1
+        branchDropCounts.visits &+= values.count &+ trackedValues.count
+        let staleKeys = values.keys.filter { isGone($0.identity) }
         for key in staleKeys {
             dropValue(forKey: key)
         }
-        let staleTrackedKeys = trackedValues.keys.filter { isStale($0.identity) }
+        let staleTrackedKeys = trackedValues.keys.filter { isGone($0.identity) }
         for key in staleTrackedKeys {
             trackedValues.removeValue(forKey: key)
         }
-        animations.removeDescendants(of: ancestor, includingItself: includingItself)
+        animations.removeRecords(at: isGone)
     }
 
     /// Drops the state of the view an `if` without an `else` held at
@@ -1033,6 +1051,7 @@ extension StateStorage {
         unsafe restoreDepth = 0
         displacedEnvironments.removeAll()
         trackedValues.removeAll()
+        leftBranches.removeAll()
         onChangeCounters.removeAll()
         erasedContentDraws.removeAll()
         activeIdentities.removeAll()

@@ -5,7 +5,10 @@
 //  an `onPreferenceChange` whose value did not change leaves the end-of-pass
 //  prune nothing to walk (`PruneWitness`), where re-storing the same value
 //  under its key counted as a store and made every frame of a page holding
-//  one walk every value (hunt 11-20, VIEWS-5).
+//  one walk every value (hunt 11-20, VIEWS-5). And a frame in which many
+//  `if`/`else`s change arm drops the branches they left in one sweep of the
+//  storage, not one sweep of everything it keeps per branch (VIEWS-6) — and
+//  the state of a branch left is still gone before it draws again.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -67,6 +70,72 @@ private struct ObservingApp: App {
     }
 }
 
+/// A row whose `@State` binding a test can reach, to write it.
+private struct ReachableRow: View {
+    let index: Int
+    let reach: (Int, Binding<Int>) -> Void
+    @State private var taps = 0
+
+    var body: some View {
+        reach(index, $taps)
+        return Text(verbatim: "row \(index): \(taps)")
+    }
+}
+
+/// Rows each an `if`/`else` of two rows holding a `@State`, all on the arm
+/// `even` names.
+private struct FlippingRows: View {
+    let count: Int
+    let even: Bool
+    let reach: (Int, Binding<Int>) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<count, id: \.self) { index in
+                if even {
+                    ReachableRow(index: index, reach: reach)
+                } else {
+                    StatefulRow(index: index)
+                }
+            }
+        }
+    }
+}
+
+/// Frames of ``FlippingRows`` drawn through one context's render passes.
+@MainActor
+private final class FlipHarness {
+    let tuiContext = TUIContext()
+    var bindings: [Int: Binding<Int>] = [:]
+    var storage: StateStorage { tuiContext.stateStorage }
+
+    func context() -> RenderContext {
+        var environment = EnvironmentValues()
+        environment.focusManager = FocusManager()
+        environment.applyRuntimeServices(from: tuiContext)
+        return RenderContext(availableWidth: 30, availableHeight: 200, environment: environment, tuiContext: tuiContext)
+    }
+
+    func walk(count: Int, even: Bool) -> FrameBuffer {
+        bindings.removeAll()
+        // The page's value is handed in, not read from state, so nothing
+        // invalidates the rows a memo keeps by their element: cleared, as a
+        // write of the state the page read would clear them.
+        tuiContext.renderCache.clearAll()
+        let view = FlippingRows(count: count, even: even) { [weak self] index, binding in self?.bindings[index] = binding }
+        return storage.inRenderPass { renderToBuffer(view, context: context()) }
+    }
+
+    func frame(count: Int, even: Bool) -> FrameBuffer {
+        storage.beginRenderPass()
+        tuiContext.renderCache.beginRenderPass()
+        let buffer = walk(count: count, even: even)
+        storage.endRenderPass()
+        tuiContext.renderCache.removeInactive()
+        return buffer
+    }
+}
+
 @MainActor
 @Suite("The state storage's work at a pass's edges")
 struct StatePassEdgeWorkTests {
@@ -87,5 +156,45 @@ struct StatePassEdgeWorkTests {
         let after = app.services.stateStorage.pruneCounts
         #expect(after.prunes - before.prunes == 3)
         #expect(after.walks - before.walks == 0, "\(observer): the state prune \(after.delta(since: before)) idle frames")
+    }
+
+    @Test("A frame of many branch flips sweeps the storage once, not once per flip")
+    func manyFlipsSweepOnce() {
+        let harness = FlipHarness()
+        let rows = 100
+        _ = harness.frame(count: rows, even: true)
+        _ = harness.frame(count: rows, even: true)
+        let stored = harness.storage.values.count + harness.storage.trackedValues.count
+        #expect(stored >= rows)
+        let before = harness.storage.branchDropCounts
+        _ = harness.frame(count: rows, even: false)
+        let after = harness.storage.branchDropCounts
+        // Once per flip, the drops swept 100 times, each visiting what the
+        // storage kept then: both arms' rows, three times `stored` by the end.
+        // One sweep visits each entry once.
+        #expect(after.sweeps - before.sweeps == 1)
+        #expect(after.visits - before.visits <= 3 * stored, "visited \(after.visits - before.visits) of \(stored) entries")
+    }
+
+    @Test("A branch left loses its state before it draws again", arguments: [false, true])
+    func leftBranchStartsAfresh(sameFrame: Bool) {
+        let harness = FlipHarness()
+        _ = harness.frame(count: 3, even: true)
+        harness.bindings[1]?.wrappedValue = 7
+        #expect(harness.frame(count: 3, even: true).lines.contains { $0.contains("row 1: 7") })
+        let shown: FrameBuffer
+        if sameFrame {
+            // Left in one walk and drawn again in the next walk of the same
+            // pass, as a correction's walk may.
+            harness.storage.beginRenderPass()
+            _ = harness.walk(count: 3, even: false)
+            harness.storage.beginSceneRender()
+            shown = harness.walk(count: 3, even: true)
+            harness.storage.endRenderPass()
+        } else {
+            _ = harness.frame(count: 3, even: false)
+            shown = harness.frame(count: 3, even: true)
+        }
+        #expect(shown.lines.contains { $0.contains("row 1: 0") }, "\(shown.lines)")
     }
 }

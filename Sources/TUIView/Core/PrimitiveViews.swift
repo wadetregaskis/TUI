@@ -459,6 +459,10 @@ extension Optional: ChildViewProvider where Wrapped: View {
         case .falseContent: isTrueBranch = false
         }
         let branchContext = context.withBranchIdentity(Self.branchLabel(isTrueBranch))
+        // A branch left earlier in this walk loses its state before it draws
+        // again: a correction drawing a subtree again with another answer may
+        // take it back (``StateStorage/dropLeftBranch(_:)``).
+        context.stateStorage?.settleLeftBranch(beforeDrawing: branchContext.identity)
         let buffer: FrameBuffer
         switch self {
         case .trueContent(let content): buffer = TUIView.renderToBuffer(content, context: branchContext)
@@ -489,10 +493,12 @@ extension Optional: ChildViewProvider where Wrapped: View {
         // the now-inactive branch invalidated. On a non-flip frame the
         // inactive branch was never rendered (or was already pruned by
         // `endRenderPass` when it last left the tree), so it holds no persisted
-        // state and `invalidateDescendants` would be a no-op — eliding it, and
-        // the branch identity-node alloc it needs, is byte-identical. The
-        // `invalidateDescendants` scan of both state dictionaries, and the
-        // array of matches it allocates for each, is paid only on a flip.
+        // state and dropping it would find nothing — eliding it, and the
+        // branch identity-node alloc it needs, is byte-identical. Only a flip
+        // queues the branch, swept with every other branch the walk left
+        // (``StateStorage/dropLeftBranch(_:)``): one sweep of the state
+        // storage for a frame in which five hundred rows' `if`s change arm,
+        // not five hundred.
         //
         // After the branch taken has drawn, not before: it draws under its own
         // branch's identity, and the other's state is no part of it. Inside
@@ -507,8 +513,7 @@ extension Optional: ChildViewProvider where Wrapped: View {
         // a `List`, a `Table` — the view came back with it, where SwiftUI's
         // starts afresh (lane MODALS's probe).
         if flipped, !context.environment.keepsHiddenState {
-            stateStorage.invalidateDescendants(
-                of: context.identity.branch(Self.branchLabel(!isTrueBranch)), includingItself: true)
+            stateStorage.dropLeftBranch(context.identity.branch(Self.branchLabel(!isTrueBranch)))
         }
         return drawn
     }
