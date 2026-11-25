@@ -212,12 +212,23 @@ struct TextGrid: View {
             TickLine(seed: config.seed)
             Divider()
             ForEach(0..<lines, id: \.self) { line in
-                HStack(spacing: 1) {
-                    ForEach((line * 10)..<min(count, line * 10 + 10), id: \.self) { index in
-                        Text(verbatim: "B\(index &+ tick % 2)")
-                    }
-                }
+                TextGridLine(first: line * 10, end: min(count, line * 10 + 10), tick: tick)
             }
+        }
+    }
+}
+
+/// The texts `first..<end`, as ``ButtonLine`` lays out its buttons. A line of
+/// its own: written inline in ``TextGrid``'s body, the body ran past the
+/// type-check guard's time limit.
+private struct TextGridLine: View {
+    let first: Int
+    let end: Int
+    let tick: Int
+
+    var body: some View {
+        HStack(spacing: 1) {
+            ForEach(first..<end, id: \.self) { index in Text(verbatim: "B\(index &+ tick % 2)") }
         }
     }
 }
