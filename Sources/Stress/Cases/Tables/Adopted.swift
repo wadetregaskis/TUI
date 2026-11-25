@@ -22,6 +22,10 @@ extension CaseTables {
     // canvas-labels: a second of a treemap's 60 Hz redraw (tuidisk's): one
     // canvas of 40 fills and 40 labels drawn with `context.draw(Text, at:)`.
     // canvas-fills: the same map without its labels, the pair that prices them.
+    // canvas-interleaved: the same map drawing each tile and then its label, so
+    // every fill lands on a canvas holding the labels before it (H-86).
+    // canvas-cells: a character plot writing every cell with `setCell` (H-86).
+    // canvas-stroke: axis labels, then a 1,000-point polyline stroked (H-86).
     static let adopted = CaseTableSource(file: #fileID, line: #line, """
         id         composition                    in  size    n  script         scales  timed  tags
         mail-idle  stress:app-shapes/mail-client  -   120x40  1  open;idle*200  -       t      appshape
@@ -31,5 +35,8 @@ extension CaseTables {
         timeline-tiles  stress:app-shapes/timeline-tiles  -  80x24  1  open;tick:17*60  -  t  appshape,memo
         canvas-labels  stress:app-shapes/canvas-labels  -  80x24  1  open;tick:17*60  -  t  appshape,canvas
         canvas-fills  stress:app-shapes/canvas-fills  -  80x24  1  open;tick:17*60  -  t  appshape,canvas
+        canvas-interleaved  stress:app-shapes/canvas-interleaved  -  80x24  1  open;tick:17*60  -  t  appshape,canvas
+        canvas-cells  stress:app-shapes/canvas-cells  -  80x24  1  open;tick:17*60  -  t  appshape,canvas
+        canvas-stroke  stress:app-shapes/canvas-stroke  -  80x24  1  open;tick:17*60  -  t  appshape,canvas
         """)
 }

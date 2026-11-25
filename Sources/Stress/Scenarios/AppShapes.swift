@@ -371,10 +371,19 @@ enum AppShapeMatrix {
             AnyView(TimelineTilesApp(seed: $0.seed))
         },
         variant("canvas-labels", "a treemap: one page-filling Canvas of 40 fills and 40 short labels, its colours moved every frame") {
-            AnyView(CanvasLabelsApp(labelled: true, seed: $0.seed))
+            AnyView(CanvasLabelsApp(labels: .afterFills, seed: $0.seed))
         },
         variant("canvas-fills", "the same treemap without its labels — the pair that prices a Canvas's text") {
-            AnyView(CanvasLabelsApp(labelled: false, seed: $0.seed))
+            AnyView(CanvasLabelsApp(labels: .none, seed: $0.seed))
+        },
+        variant("canvas-interleaved", "the canvas-labels treemap drawing each tile and then its label: every fill lands over the labels before it") {
+            AnyView(CanvasLabelsApp(labels: .interleaved, seed: $0.seed))
+        },
+        variant("canvas-cells", "a character plot: a page-filling Canvas writing every cell with setCell, its characters moved every frame") {
+            AnyView(CanvasCellsApp(seed: $0.seed))
+        },
+        variant("canvas-stroke", "a line chart: axis labels, then a 1,000-point polyline stroked over the page-filling Canvas, moved every frame") {
+            AnyView(CanvasStrokeApp(points: $0.sized(1_000), seed: $0.seed))
         },
         variant("timeline-tiles-tinted", "timeline-tiles with the focused tile's focus effect on: the focus tint a .focusable() draws behind its cells") {
             AnyView(TimelineTilesApp(seed: $0.seed, tinted: true))

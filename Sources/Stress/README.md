@@ -263,8 +263,12 @@ it. `canvas-labels` is a treemap written as tuidisk's is: one `Canvas` filling
 the page, forty tiles filled at its grain and a short name drawn at each with
 `context.draw(Text, at:anchor:)`, the colours moved on at every frame of a
 `TimelineView(.animation)`, so no memo serves the canvas; `canvas-fills` is the
-same map without its names, and the pair prices a canvas's text. The perf cases
-of the same names count a second of each. `timeline-tiles-tinted` is `timeline-tiles` with the focused tile's focus
+same map without its names, and the pair prices a canvas's text;
+`canvas-interleaved` draws each tile and then its name, so every fill lands on
+a canvas that already holds the names before it. `canvas-cells` is a character
+plot writing every cell with `setCell`, and `canvas-stroke` a line chart that
+draws its axis labels and then strokes a 1,000-point polyline over them. The
+perf cases of the same names count a second of each. `timeline-tiles-tinted` is `timeline-tiles` with the focused tile's focus
 effect on, so the tile draws the focus tint a `.focusable()` view draws behind
 its cells: it prices that tint, breathing behind a tile whose preview changes.
 
