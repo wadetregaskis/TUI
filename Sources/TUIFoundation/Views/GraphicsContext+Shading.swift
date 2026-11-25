@@ -120,8 +120,9 @@ extension GraphicsContext {
 
     // MARK: A shading's colour at a pixel
 
-    /// What `shading` paints, for a path with user-space box `bounds`.
-    func source(of shading: Shading, bounds: CGRect) -> CanvasSource {
+    /// What `shading` paints, for a path with user-space box `bounds`: asked
+    /// for only by a ramp, so a flat colour never measures the path.
+    func source(of shading: Shading, bounds: @autoclosure () -> CGRect) -> CanvasSource {
         switch shading.kind {
         case .backdrop:
             let copy = target.bytes
@@ -132,13 +133,13 @@ extension GraphicsContext {
             }
         case .palette(let array):
             guard let first = array.first else { return .flat(.clear) }
-            return source(of: first, bounds: bounds)
+            return source(of: first, bounds: bounds())
         case .color(let color):
             return .flat(surface.pixel(of: color))
         case .foreground, .style:
-            return source(of: resolve(shading), bounds: bounds)
+            return source(of: resolve(shading), bounds: bounds())
         case .paint(let paint):
-            return source(of: paint, bounds: bounds)
+            return source(of: paint, bounds: bounds())
         case .linear(let gradient, let start, let end, let options):
             let (dx, dy) = (end.x - start.x, end.y - start.y)
             let length = dx * dx + dy * dy
@@ -165,15 +166,15 @@ extension GraphicsContext {
     /// What a resolved paint paints: a colour; a ramp through ``RampSampler``,
     /// as a shape or a picture of a ramp is, over the path's box in pixels; or
     /// an image, tiled.
-    private func source(of paint: Paint, bounds: CGRect) -> CanvasSource {
+    private func source(of paint: Paint, bounds: @autoclosure () -> CGRect) -> CanvasSource {
         switch paint {
         case .color(let color): return .flat(surface.pixel(of: color))
-        case .shadowed(let base, _), .blended(let base, _), .frosted(let base, _): return source(of: base, bounds: bounds)
+        case .shadowed(let base, _), .blended(let base, _), .frosted(let base, _): return source(of: base, bounds: bounds())
         case .image(let image): return tiledSource(image)
         case .gradient, .mesh: break
         }
         let grid = surface.grid
-        let box = bounds.applying(surface.deviceMatrix).applying(transform)
+        let box = bounds().applying(surface.deviceMatrix).applying(transform)
         guard box.minX.isFinite, box.minY.isFinite, box.width.isFinite, box.height.isFinite else { return .flat(.clear) }
         // A frame's cell is a pixel here; the sampler is told how tall it is.
         let limit = CGFloat(1 << 20)

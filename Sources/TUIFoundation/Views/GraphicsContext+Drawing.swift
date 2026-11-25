@@ -109,8 +109,14 @@ extension GraphicsContext {
     var target: CanvasRaster { layer ?? surface.raster }
 
     /// `polygons`, in pixels, painted with `shading` under this context's state.
-    func paint(polygons: [[CGPoint]], evenOdd: Bool, antialiased: Bool, shading: Shading, bounds: CGRect) {
-        paint(source(of: shading, bounds: bounds)) { raster, source, opacity, mode, clip in
+    ///
+    /// `bounds`, the path's box, is an autoclosure: only a ramp reads it, and
+    /// a path's box is its segments and their extremes, about ten arrays a
+    /// call that a flat colour's fill never needed (H-86, LEAF-12).
+    func paint(
+        polygons: [[CGPoint]], evenOdd: Bool, antialiased: Bool, shading: Shading, bounds: @autoclosure () -> CGRect
+    ) {
+        paint(source(of: shading, bounds: bounds())) { raster, source, opacity, mode, clip in
             raster.paint(
                 polygons: polygons, evenOdd: evenOdd, antialiased: antialiased, source: source, opacity: opacity,
                 mode: mode, clip: clip)
