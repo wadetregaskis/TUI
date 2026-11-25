@@ -185,13 +185,23 @@ extension GraphicsContext {
             if clipsToFrame {
                 guard column >= 0, row >= 0, column + cell.width <= frame.columns, row < frame.rows else { return }
             }
-            var line = rows[row] ?? [:]
-            // A wide glyph covers the cell after it, and a glyph written over
-            // either half of a wide one removes it.
+            // The row taken out, not copied: `var line = rows[row]` was a second
+            // reference to the row's storage, so the first change to it copied
+            // the whole row, every glyph, O(k) a glyph in a row of k (H-86,
+            // LEAF-4). Taken out, `line` is the storage's one reference and
+            // changes in place.
+            var line = rows.removeValue(forKey: row) ?? [:]
+            Self.place(cell, at: column, in: &line)
+            rows[row] = line
+        }
+
+        /// Writes `cell` at `column` of `line`. A wide glyph covers the cell
+        /// after it, and a glyph written over either half of a wide one
+        /// removes it.
+        private static func place(_ cell: Cell, at column: Int, in line: inout [Int: Cell]) {
             if let before = line[column - 1], before.width > 1 { line[column - 1] = nil }
             for covered in column..<(column + cell.width) where covered != column { line[covered] = nil }
             line[column] = cell
-            rows[row] = line
         }
 
         /// How much of a glyph's cell a paint must hide to cover the glyph:
