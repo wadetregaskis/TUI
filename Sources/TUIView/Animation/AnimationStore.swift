@@ -871,13 +871,24 @@ extension AnimationStore {
     /// `includingItself` — what `StateStorage/invalidateDescendants(of:includingItself:)`
     /// performs for state.
     public func removeDescendants(of ancestor: ViewIdentity, includingItself: Bool = false) {
-        let isStale = { (identity: ViewIdentity) in
-            ancestor.isAncestor(of: identity) || (includingItself && identity == ancestor)
-        }
-        for key in records.keys where isStale(key.identity) {
-            removeRecord(at: key)
-        }
-        for key in triggers.keys where isStale(key.identity) {
+        removeRecords { identity in ancestor.isAncestor(of: identity) || (includingItself && identity == ancestor) }
+    }
+
+    /// Drops the animations and the triggers of every identity `isGone`
+    /// names.
+    ///
+    /// Collected, then removed, as ``endRenderPass()`` does: a removal inside
+    /// a loop over `records.keys` wrote to the table while the loop held its
+    /// storage, so the first one copied the whole table (the trap
+    /// `RenderCache.staleEntryKeys` names).
+    func removeRecords(at isGone: (ViewIdentity) -> Bool) {
+        var stale: [Key] = []
+        for key in records.keys where isGone(key.identity) { stale.append(key) }
+        for key in stale { removeRecord(at: key) }
+        guard !triggers.isEmpty else { return }
+        var staleTriggers: [Key] = []
+        for key in triggers.keys where isGone(key.identity) { staleTriggers.append(key) }
+        for key in staleTriggers {
             triggers.removeValue(forKey: key)
             triggerPasses.removeValue(forKey: key)
         }
