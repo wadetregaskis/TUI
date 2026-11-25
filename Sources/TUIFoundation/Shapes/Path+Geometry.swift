@@ -25,7 +25,27 @@ extension Path {
         var subpath: Int
 
         /// The point at `t` along it, `0…1`.
+        ///
+        /// De Casteljau's construction on locals for a line, a quadratic and a
+        /// cubic, not on a copy of `points`: a curve is flattened a point at a
+        /// time, and the copy was a heap array per point (H-86, LEAF-12). The
+        /// same sums in the same order as the general loop below, so the same
+        /// bits.
         func point(at t: CGFloat) -> CGPoint {
+            func lerp(_ a: CGPoint, _ b: CGPoint) -> CGPoint {
+                CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
+            }
+            switch points.count {
+            case 2:
+                return lerp(points[0], points[1])
+            case 3:
+                return lerp(lerp(points[0], points[1]), lerp(points[1], points[2]))
+            case 4:
+                let (a, b, c) = (lerp(points[0], points[1]), lerp(points[1], points[2]), lerp(points[2], points[3]))
+                return lerp(lerp(a, b), lerp(b, c))
+            default:
+                break
+            }
             var work = points
             while work.count > 1 {
                 for index in 0..<(work.count - 1) {

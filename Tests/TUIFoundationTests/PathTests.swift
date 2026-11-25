@@ -293,6 +293,39 @@ struct PathTests {
         #expect(radii == RectangleCornerRadii(topLeading: 5, bottomLeading: 7, bottomTrailing: 8, topTrailing: 6))
     }
 
+    @Test("A segment's point along it is de Casteljau's on its points, bit for bit (H-86)")
+    func segmentPointIsDeCasteljau() {
+        // The general construction, on a copy of the points: what `point(at:)`
+        // did for every degree before it took lines and curves on locals.
+        func casteljau(_ points: [CGPoint], _ t: CGFloat) -> CGPoint {
+            var work = points
+            while work.count > 1 {
+                for index in 0..<(work.count - 1) {
+                    work[index] = CGPoint(
+                        x: work[index].x + (work[index + 1].x - work[index].x) * t,
+                        y: work[index].y + (work[index + 1].y - work[index].y) * t)
+                }
+                work.removeLast()
+            }
+            return work[0]
+        }
+        var state: UInt64 = 0x86_0012
+        func unit() -> CGFloat {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return CGFloat(state >> 11) / CGFloat(1 << 53) * 200 - 100
+        }
+        for count in 2...4 {
+            for _ in 0..<500 {
+                let points = (0..<count).map { _ in CGPoint(x: unit(), y: unit()) }
+                let segment = Path.Segment(points: points, subpath: 0)
+                for t in [0, 0.25, 0.5, 1, (unit() + 100) / 200] as [CGFloat] {
+                    let (new, old) = (segment.point(at: t), casteljau(points, t))
+                    #expect(new.x.bitPattern == old.x.bitPattern && new.y.bitPattern == old.y.bitPattern)
+                }
+            }
+        }
+    }
+
     #if canImport(CoreGraphics)
     @Test("A path survives the round trip through CoreGraphics")
     func coreGraphicsRoundTrip() {
