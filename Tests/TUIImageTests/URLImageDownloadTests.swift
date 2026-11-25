@@ -120,9 +120,11 @@ private final class Tarpit {
     /// lasts longer: a gate's process finished no test at all for 140 s, and
     /// the old 60 s bound ran out first — "the request never reached the
     /// tarpit", from a loader that was fine. So it no longer holds a pool
-    /// thread, and its bound is ``URLImageDownloadTests/promptly``'s, clear of
-    /// any suite's length: a passing run doesn't wait for it.
-    func waitForConnection(within seconds: Int32 = 300) async -> Bool {
+    /// thread, and its bound is ``URLImageDownloadTests/promptly``'s, hours
+    /// clear of any suite's length: a passing run doesn't wait for it.
+    func waitForConnection(
+        within seconds: Int32 = Int32(URLImageDownloadTests.promptly.components.seconds)
+    ) async -> Bool {
         let listener = listener
         return await withCheckedContinuation { continuation in
             Thread {
@@ -184,17 +186,19 @@ struct URLImageDownloadTests {
     /// The request timeout the two timed tests load with: what a download
     /// that was never abandoned, or a pool that stayed blocked, would read.
     ///
-    /// Longer than the loader's default 30 s so that "waited it out" stands
-    /// well clear of what a busy test process costs on its own — see
-    /// ``promptly``. Only a failing run ever waits it out.
-    private static let stalledTimeout: TimeInterval = 600
+    /// A day, as `LocalHTTPServer.requestTimeout` is (TUITestSupport, which
+    /// this target does not depend on), for the same reason: the timeout is
+    /// wall-clock time that runs on while a starved test process is not
+    /// running the test, so it has to be far beyond anything a suite can cost
+    /// on its own — see ``promptly``. Only a failing run ever waits it out.
+    fileprivate static let stalledTimeout: TimeInterval = 86_400
 
     /// How long "promptly" is allowed to take, for the two tests that time a
     /// cancellation and an unrelated task against a stalled transfer.
     ///
-    /// A minute, which looks absurd next to the 0.3 s either takes on an idle
-    /// machine, and is chosen by what the tests discriminate rather than by
-    /// what they usually measure. Both distinguish "finished now" from "waited
+    /// Half of ``stalledTimeout``, twelve hours, which looks absurd next to the
+    /// 0.3 s either takes on an idle machine, and is chosen by what the tests
+    /// discriminate rather than by what they usually measure. Both distinguish "finished now" from "waited
     /// out the request timeout" (``stalledTimeout``) — a cancelled download
     /// that was never abandoned, a pool that stayed blocked until a transfer
     /// ended — so the bound only has to stay clear of that. Everything below it
@@ -207,10 +211,25 @@ struct URLImageDownloadTests {
     /// too near to tell "the suite was busy" from "waited it out". Earlier,
     /// the pool test took 6.2 s on Linux 6.3 and 10.2 s on Linux 6.2 against
     /// a 5 s bound, and neither pool was blocked. On Linux 6.2 (2026-11-01), in a
-    /// 698 s suite, both took 73 s against a bound of 60. So these stand well clear
-    /// of any suite's length: a failing run waits ten minutes, and a passing one
-    /// doesn't wait.
-    private static let promptly: Duration = .seconds(300)
+    /// 698 s suite, both took 73 s against a bound of 60. A bound of 300 s
+    /// against a timeout of 600 came next, and was outgrown in turn (H-96c,
+    /// 2026-11-24): full parallel groups run to 508 s, and in one a single
+    /// `Task.yield()` of a main-actor test took about 381 s, so a starved
+    /// process could miss five minutes without the loader being at fault.
+    ///
+    /// So the bound is half the timeout, and the timeout a day: hours clear of
+    /// any suite, so starvation cannot reach it, while "waited it out" still
+    /// reads as at least half of it, so the assertion still tells the two
+    /// apart. (Not counted in progress events instead: what a broken loader
+    /// does differently is wait for the timeout, a span of wall-clock time.
+    /// The loader turns whatever ends a cancelled transfer, the timeout
+    /// included, into `CancellationError`, so the outcome cannot tell an
+    /// abandoned download from one that ran out; and a blocked pool runs
+    /// nothing, so there are no turns to count until a download ends, which
+    /// is the timeout again.) The price: a broken loader no longer fails in
+    /// ten minutes but hangs, until CI's step timeout ends the run on the test
+    /// still running.
+    fileprivate static let promptly: Duration = .seconds(stalledTimeout / 2)
 
     /// Cancelling the task must abandon the download promptly. The tarpit
     /// never replies, so pre-fix this could only finish by waiting out the
