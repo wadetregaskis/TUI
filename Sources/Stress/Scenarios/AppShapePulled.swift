@@ -321,6 +321,36 @@ private struct PulledRow: Identifiable {
     let id: Int
 }
 
+/// `headed-lazy-short` marked `scrollTargetLayout()` under `.viewAligned`:
+/// a header over the same entries in one lazy stack, the page moved three
+/// lines a tick, its scroll view asking the stack for its rows every frame
+/// for the behaviour to land a user's steps on (H-71g). A page of its own
+/// rather than a ``PulledShape``, so the other pages' scroll view, and the
+/// identities of their rows, are as they were.
+struct AlignedHeadedPageApp: View {
+    let entries: Int
+    let seed: UInt64
+    @Environment(StressClock.self) private var clock
+
+    var body: some View {
+        let line = (clock.tick * 3) % max(1, entries / 2)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Lf("stress.scenario.app-shapes.heading", "pulled", entries)).bold()
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    Text(Synth.sentence(seed, words: 8)).bold()
+                    ForEach(0..<entries, id: \.self) { entry in
+                        PulledEntry(seed: seed, section: 0, entry: entry)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(.constant(ScrollPosition(y: line)))
+        }
+    }
+}
+
 /// A lazy stack of entries, about a third of them two lines.
 private struct PulledEntries: View {
     let entries: Int

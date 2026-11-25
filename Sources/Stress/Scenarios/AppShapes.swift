@@ -304,6 +304,9 @@ enum AppShapeMatrix {
         scrolling("headed-lazy-short", "a header over 200 one- and two-line entries in one lazy stack, scrolled three lines a tick (O-14 (c))") {
             AnyView(PulledPageApp(shape: .headedLazy, entries: $0.sized(200), seed: $0.seed))
         },
+        scrolling("headed-lazy-short-aligned", "the same, marked scrollTargetLayout() under .viewAligned, scrolled three lines a tick (H-71g)") {
+            AnyView(AlignedHeadedPageApp(entries: $0.sized(200), seed: $0.seed))
+        },
         scrolling("headed-box-short", "a header over 200 one- and two-line entries in one GroupBox, scrolled three lines a tick (O-14 (c))") {
             AnyView(PulledPageApp(shape: .headedBox, entries: $0.sized(200), seed: $0.seed))
         },
