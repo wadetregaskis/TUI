@@ -13,6 +13,9 @@
 /// where Swift 6.3 optimised the code (`-O`), as a release build of the tests
 /// is (report "binding a task-local whose value is a function crashes at -O",
 /// 2026-11-21; 6.2 and 6.4 are fine). Called as the function was.
+///
+/// In TUIStyling, below every module that reports, so the colour derivations
+/// can report through it as the render path does.
 package struct TaskLocalReporter<Message>: Sendable {
     /// The function.
     package let report: @Sendable (Message) -> Void

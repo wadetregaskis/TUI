@@ -23,7 +23,7 @@ import Darwin
 /// parallel each see their own, and a count follows its task across a
 /// suspension and into its child tasks, where a per-thread count would lose it
 /// and a process-wide one would gather its neighbours'. Not a
-/// `TaskLocalReporter`, which is TUIFoundation's and which this module sits
+/// `TaskLocalReporter`, which is TUIStyling's and which this module sits
 /// below; the counter is a box, not a function, so the compiler bug that type
 /// works round does not arise.
 public enum AllocationCount {
