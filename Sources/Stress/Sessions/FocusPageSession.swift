@@ -18,6 +18,8 @@ enum FocusPage: String, CaseIterable {
     case buttons200 = "buttons-200"
     /// The 200 buttons drawn again every step.
     case buttons200Live = "buttons-200-live"
+    /// `buttons200Live` with a `Text` in each button's place: its control.
+    case texts200Live = "texts-200-live"
     /// 40 fields bound by `.focused(_:equals:)` in nested scroll views.
     case fields = "fields"
 
@@ -25,6 +27,7 @@ enum FocusPage: String, CaseIterable {
         switch self {
         case .buttons200: "200 buttons in one focus section, the page's clock moving every step"
         case .buttons200Live: "200 buttons in one focus section, every one redrawn every step"
+        case .texts200Live: "200 texts where focus-buttons-200-live has its buttons, every one redrawn every step"
         case .fields: "40 fields bound by .focused(_:equals:) in a scroll view in a scroll view, one focused"
         }
     }
@@ -40,6 +43,7 @@ struct FocusPageHost: View {
             switch kind {
             case .buttons200: ButtonGrid(config: StressConfig(), count: 200)
             case .buttons200Live: ButtonGrid(config: StressConfig(), count: 200, live: true)
+            case .texts200Live: TextGrid(config: StressConfig(), count: 200)
             case .fields: FocusedFields(config: StressConfig())
             }
         }

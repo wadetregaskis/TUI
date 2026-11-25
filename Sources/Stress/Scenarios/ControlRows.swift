@@ -112,6 +112,9 @@ enum ControlRowsMatrix {
         variant("buttons-200-live", "the 200 buttons redrawn every frame, nothing served") { config in
             AnyView(ButtonGrid(config: config, count: 200, live: true))
         },
+        variant("texts-200-live", "buttons-200-live with each button's label alone in its place") { config in
+            AnyView(TextGrid(config: config, count: 200))
+        },
         variant("focused", "40 fields bound by .focused(_:equals:) in a scroll view in a scroll view") { config in
             AnyView(FocusedFields(config: config))
         },
@@ -188,6 +191,32 @@ struct ButtonGrid: View {
             Divider()
             ForEach(0..<lines, id: \.self) { line in
                 ButtonLine(first: line * 10, end: min(count, line * 10 + 10), tick: tick)
+            }
+        }
+    }
+}
+
+/// `ButtonGrid(live: true)` with each button's label, a `Text`, in its place:
+/// the control that separates what a button costs from what `count` views in
+/// lines of ten cost, redrawn every frame.
+struct TextGrid: View {
+    let config: StressConfig
+    let count: Int
+    @Environment(StressClock.self) private var clock
+
+    var body: some View {
+        let tick = clock.tick
+        let lines = (count + 9) / 10
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(Lf("stress.scenario.controls.heading", "texts", count)).bold()
+            TickLine(seed: config.seed)
+            Divider()
+            ForEach(0..<lines, id: \.self) { line in
+                HStack(spacing: 1) {
+                    ForEach((line * 10)..<min(count, line * 10 + 10), id: \.self) { index in
+                        Text(verbatim: "B\(index &+ tick % 2)")
+                    }
+                }
             }
         }
     }
