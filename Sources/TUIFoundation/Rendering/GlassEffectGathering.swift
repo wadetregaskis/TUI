@@ -253,6 +253,27 @@ struct GlassGroup {
 
 // MARK: - The environment
 
+/// What a render below a container depends on in its gathering: what it says
+/// to each glass (its spacing, the pieces each draws) and whose it is — not
+/// the object, which is a new one each drawing.
+///
+/// Compared by identity, as an object is, nothing drawn inside a container was
+/// ever served by the memos that key on a stamp: last pass's gathering is gone,
+/// so no environment below compared equal (H-91, BLEND-8). Nothing that stores
+/// told this one anything either: a glass that tells its container records a
+/// render side effect, so no memo holding it keeps a buffer.
+extension GlassEffectGathering: _EnvironmentRenderComparing {
+    private struct Projection: Equatable {
+        let spacing: Int
+        let pieces: [ViewIdentity: GlassPiece]
+        let markerBase: UInt64
+    }
+
+    nonisolated var renderProjection: (any Equatable)? {
+        Projection(spacing: spacing, pieces: pieces, markerBase: markerBase)
+    }
+}
+
 private struct GlassEffectGatheringKey: EnvironmentKey {
     static let defaultValue: GlassEffectGathering? = nil
 }

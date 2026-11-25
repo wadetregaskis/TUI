@@ -207,6 +207,12 @@ is one shape round all of its members. A cell is joined or not, so here:
   arrival's asking recorded in the effect journal, so a served subtree makes
   them again and declares no side effect. A part a served glass drew stale is
   already settled by the container's second drawing. About half a day.
+  What lies beside the glass is served: an app's composite in the container
+  with no glass in it is kept as one outside is (H-91, 2026-11-25). The
+  gathering is a new object each drawing, and a stamp compared it by
+  identity, so until then no environment in a container stamped equal to the
+  last pass's; it now compares by what it tells its glass (the spacing, each
+  joined glass's piece, the container's markers).
 - **Where it stops:** a glass in a `ScrollView`, a `.clipped()` or
   `.clipShape(_:)`, a `.hidden()` view or an `.opacity(_:)` below 1 inside
   the container draws itself and joins nothing: a joined shape reaches past

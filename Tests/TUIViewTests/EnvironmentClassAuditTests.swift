@@ -28,7 +28,8 @@ struct EnvironmentClassAuditTests {
         "PreferredFocusOffer": "new each render (an offer the first focusable claims)",
         "KeyboardShortcutAssignment": "new each render of the shortcut modifier",
         "MenuSubmenu": "new each render of a submenu row",
-        "GlassEffectGathering": "new each render of the glass container",
+        "GlassEffectGathering":
+            "new each render of the glass container; compared by its projection (spacing, pieces, markers), which is all a render below reads of it",
         "ScrollPositionBinding": "new each render of the provider",
         // Services and mailboxes: kept by the app, posted into or called at
         // event time; a row draws nothing from their state.

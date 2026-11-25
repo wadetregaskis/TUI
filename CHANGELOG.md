@@ -25,6 +25,11 @@ pulled them up: such a stack was drawn whole, because a behaviour over only the 
 move longer than a screen. A behaviour now lands every move over it where it lands over the same views in a `VStack`,
 the title included, and the rows are held.
 
+**An app's views in a `GlassEffectContainer` beside its glass are kept from one frame to the next.** The container
+told its glass where to draw through a new object each frame, which no frame's environment could equal, so every view
+of the app's inside a container ran its `body` again whenever anything drew. Views holding glass still draw every
+frame, as before.
+
 **A sidebar tab view with a content toolbar, a header, a footer or a bottom bar no longer redraws every tab's content
 from scratch.** Each is a view, which nothing can compare, and each was left in the environment of everything the tab
 view drew, so no view of the app's in any tab was ever kept from one frame to the next. The sidebar now clears them for
