@@ -17,6 +17,14 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **A gradient background no longer shifts a row a column left where a wide character is cut at its first run.** A row drawn over a gradient is cut into runs and each run sliced from the text; the slice starting at column 0 dropped a wide character straddling its right edge, so it was one cell short and every later run on the row was drawn a column to the left. The cut character's cells are now blanks, as they are at every other run's edges.
 
+**A lazy stack with a title beside its loop, marked `scrollTargetLayout()`, keeps the rows on screen in place too as
+rows come and go above them.** In `ScrollView { LazyVStack { Text("Inbox"); ForEach(messages) { … }
+}.scrollTargetLayout() }` under `.scrollTargetBehavior(.viewAligned)` or `.paging`, with a few hundred messages or
+fewer, messages inserted at the top of the loop still pushed the rows on screen down by their lines, and removed ones
+pulled them up: such a stack was drawn whole, because a behaviour over only the rows on screen stopped well short of a
+move longer than a screen. A behaviour now lands every move over it where it lands over the same views in a `VStack`,
+the title included, and the rows are held.
+
 **A slow view in a stack above a running `TimelineView` no longer runs its `body` at every entry.** A view measured
 before it is drawn, as a stack's children are, whose body took real time kept what its measure ran for the draw,
 and so was never kept from one frame to the next: its `body` ran sixty times a second beside a 60 Hz timeline. It is now kept across frames as other views above a live timeline
@@ -91,8 +99,7 @@ them.** In `ScrollView { LazyVStack { Text("Inbox"); ForEach(messages) { … } }
 the top of the loop pushed the rows on screen down by their lines, and messages removed from it pulled them up, where
 the same stack without the title, and SwiftUI's, keep the row at the top where it is. With a few hundred rows or
 fewer, the loop was drawn whole beside the title and nothing held its rows; with more, the frame after a jump into the
-loop (End) remembered no row to hold. Still not held: such a stack marked `scrollTargetLayout()`, with 256 rows or
-fewer.
+loop (End) remembered no row to hold.
 
 **A lazy stack of many sections keeps its end in place when the view redraws.** In
 `ScrollView { LazyVStack(spacing: 1) { ForEach(groups) { group in Section(group.name) { ForEach(group.rows) { … } } } }

@@ -12,7 +12,9 @@
 //  show (case 4; `ScrollWindowHoldTests.atTheTopTheNewRowsShow`). Before the
 //  fix, under a title, no hold ran at all for 256 rows or fewer, and past
 //  that none in the frame after a jump into the loop (the SCROLL-FIT design's
-//  H-71f record).
+//  H-71f record). And so marked `scrollTargetLayout()` under a `.viewAligned`
+//  or `.paging` behaviour, which H-71f left drawn whole and unheld at 256 rows
+//  or fewer (H-71g).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -45,6 +47,12 @@ struct TitledLoopTopRowHoldTests {
         }
     }
 
+    /// Whether the stack is marked `scrollTargetLayout()`, and the behaviour
+    /// its scroll view lands its steps under.
+    enum Targeting: String, CaseIterable, Sendable {
+        case none, viewAligned, paging
+    }
+
     /// Where the stack is scrolled when the change is made.
     enum Place: String, CaseIterable, Sendable {
         case top, middle, end
@@ -64,6 +72,7 @@ struct TitledLoopTopRowHoldTests {
     /// writes a state that changes nothing drawn.
     private struct Titled: View {
         let titles: Titles
+        let targeting: Targeting
         let spacing: Int
         let count: Int
         let change: Change
@@ -72,45 +81,13 @@ struct TitledLoopTopRowHoldTests {
         @State private var written = false
 
         var body: some View {
-            // Each shape its own stack, so the titles are plain views among
-            // the stack's children, not a loop or an `if` of their own.
-            ScrollView {
-                switch titles {
-                case .none:
-                    LazyVStack(alignment: .leading, spacing: spacing) { rows }
-                case .oneAbove:
-                    LazyVStack(alignment: .leading, spacing: spacing) {
-                        Text("title above 0")
-                        rows
-                    }
-                case .twoAbove:
-                    LazyVStack(alignment: .leading, spacing: spacing) {
-                        Text("title above 0")
-                        Text("title above 1")
-                        rows
-                    }
-                case .oneBelow:
-                    LazyVStack(alignment: .leading, spacing: spacing) {
-                        rows
-                        Text("title below 0")
-                    }
-                case .twoBelow:
-                    LazyVStack(alignment: .leading, spacing: spacing) {
-                        rows
-                        Text("title below 0")
-                        Text("title below 1")
-                    }
-                case .aboveAndBelow:
-                    LazyVStack(alignment: .leading, spacing: spacing) {
-                        Text("title above 0")
-                        rows
-                        Text("title below 0")
-                    }
+            Group {
+                switch targeting {
+                case .none: scroll
+                case .viewAligned: scroll.scrollTargetBehavior(.viewAligned)
+                case .paging: scroll.scrollTargetBehavior(.paging)
                 }
             }
-            // The rows compared, not the indicator, which a change of the
-            // count moves.
-            .scrollIndicators(.hidden)
             .onKeyPress("^") {
                 changed = true
                 return .handled
@@ -118,6 +95,50 @@ struct TitledLoopTopRowHoldTests {
             .onKeyPress("+") {
                 written.toggle()
                 return .handled
+            }
+        }
+
+        private var scroll: some View {
+            ScrollView { stack.scrollTargetLayout(isEnabled: targeting != .none) }
+                // The rows compared, not the indicator, which a change of the
+                // count moves.
+                .scrollIndicators(.hidden)
+        }
+
+        // Each shape its own stack, so the titles are plain views among the
+        // stack's children, not a loop or an `if` of their own.
+        @ViewBuilder private var stack: some View {
+            switch titles {
+            case .none:
+                LazyVStack(alignment: .leading, spacing: spacing) { rows }
+            case .oneAbove:
+                LazyVStack(alignment: .leading, spacing: spacing) {
+                    Text("title above 0")
+                    rows
+                }
+            case .twoAbove:
+                LazyVStack(alignment: .leading, spacing: spacing) {
+                    Text("title above 0")
+                    Text("title above 1")
+                    rows
+                }
+            case .oneBelow:
+                LazyVStack(alignment: .leading, spacing: spacing) {
+                    rows
+                    Text("title below 0")
+                }
+            case .twoBelow:
+                LazyVStack(alignment: .leading, spacing: spacing) {
+                    rows
+                    Text("title below 0")
+                    Text("title below 1")
+                }
+            case .aboveAndBelow:
+                LazyVStack(alignment: .leading, spacing: spacing) {
+                    Text("title above 0")
+                    rows
+                    Text("title below 0")
+                }
             }
         }
 
@@ -132,28 +153,39 @@ struct TitledLoopTopRowHoldTests {
     /// place, at spacing 0 and 1, for each place of the titles: the frame of
     /// the change, and a write after it, keep the lines on screen where they
     /// were; at the top, they are what the changed rows draw from the top.
+    /// Unmarked, and marked `scrollTargetLayout()` under each behaviour.
     @Test("The row at the top of the viewport stays there through a change at the top of the loop",
-          arguments: Titles.allCases, [0, 1])
-    func topRowIsHeld(_ titles: Titles, _ spacing: Int) {
-        for count in [50, 250, 1_000] {
-            for change in Change.allCases {
-                for place in Place.allCases {
-                    Self.check(titles, spacing: spacing, count: count, change: change, place: place)
+          arguments: Titles.allCases, Targeting.allCases)
+    func topRowIsHeld(_ titles: Titles, _ targeting: Targeting) {
+        for spacing in [0, 1] {
+            for count in [50, 250, 1_000] {
+                for change in Change.allCases {
+                    for place in Place.allCases {
+                        Self.check(
+                            titles, targeting: targeting, spacing: spacing, count: count, change: change,
+                            place: place)
+                    }
                 }
             }
         }
     }
 
-    private static func check(_ titles: Titles, spacing: Int, count: Int, change: Change, place: Place) {
+    private static func check(
+        _ titles: Titles, targeting: Targeting, spacing: Int, count: Int, change: Change, place: Place
+    ) {
         let app = TestApp(width: 30, height: 12) {
-            Titled(titles: titles, spacing: spacing, count: count, change: change, startsChanged: false)
+            Titled(
+                titles: titles, targeting: targeting, spacing: spacing, count: count, change: change,
+                startsChanged: false)
         }
         place.scroll(app)
-        let label = "\(titles) spacing \(spacing), \(count) rows, \(change) at the \(place)"
+        let label = "\(titles) \(targeting) spacing \(spacing), \(count) rows, \(change) at the \(place)"
         let expected: [String]
         if place == .top {
             let fresh = TestApp(width: 30, height: 12) {
-                Titled(titles: titles, spacing: spacing, count: count, change: change, startsChanged: true)
+                Titled(
+                    titles: titles, targeting: targeting, spacing: spacing, count: count, change: change,
+                    startsChanged: true)
             }
             Place.top.scroll(fresh)
             expected = fresh.screen.lines

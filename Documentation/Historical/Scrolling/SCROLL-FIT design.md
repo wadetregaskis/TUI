@@ -2479,7 +2479,7 @@ the middle, a row inserted at the top of the loop. Two causes, by the loop's cou
 Not done: a stack marked `scrollTargetLayout()` with a loop of 256 rows or fewer stays drawn whole, unheld, as before.
 Pulled, a behaviour over it settled short of a move of more than a screen (23 lines down landed 15 short, 60 up 35
 short, `ColumnOfSeveralReadBackTests`), as it does past the threshold, where that test leaves those steps out; drawn
-whole it settles as the flat stack does.
+whole it settles as the flat stack does. Done by H-71g, below.
 
 `TitledLoopTopRowHoldTests` (new): no title, a title above, two above, one below, two below, one above and one below;
 spacing 0 and 1; 50, 250 and 1,000 rows; one and ten rows inserted at the top of the loop, one and ten removed; at the
@@ -2487,3 +2487,43 @@ top, in the middle (five pages down) and at the end; the frame of the change and
 screen, and at the top they are a fresh stack's of the changed rows. Before the fix 122 of its 432 cases failed: every
 titled shape at 50 and 250 rows, inserts in the middle and at the end and removals in the middle, and at 1,000 an
 insert at the end; none untitled, none at the top. `endStaysTheEnd`'s known issue is gone.
+
+**H-71g, H-71f's leftover: a behaviour over a pulled column of several saw only its band's rows, and none of its
+views beside the band** (2026-11-25, `StackPulledColumn.swift`'s `columnOfSeveralRows`,
+`StackPulledColumn+LoopRows.swift`'s `PulledLoopRows.isWhole` and `PulledColumnFrame.viewsBeside(above:below:)`).
+What SwiftUI does: a behaviour settles on the views of the `scrollTargetLayout()` wherever they are, drawn or not, so
+a move over `LazyVStack { title; ForEach(rows) }` lands where it lands over the same views in a `VStack`; and the
+hold is the lazy stack's, marked or not (`Tools/SwiftUIProbes/Scroll anchoring/hold.out`, cases 1 and 4; no probe
+under `Tools/SwiftUIProbes/Scroll target behaviours/` covers a lazy stack's undrawn views). Measured by dropping
+H-71f's `scrollTargetLayout()` exception alone and comparing every move of `ColumnOfSeveralTargetLandingTests` (below)
+with an eager `VStack`'s: the holds all passed, and 223 moves landed elsewhere, in 76 of its 144 runs. Two causes, both
+in what the pulled column reports of its rows (`reportPulledTargets`, from `columnOfSeveralRows`):
+
+- *A loop's rows were cut to the band.* The column took each loop's rows only within the lines the loop drew
+  (`piece.top` to the buffer's end), right for a windowed loop, which knows no more, but the loop within the threshold
+  is the exact walk, which reports every row in its place (`reportTargetLayout(slots:window:context:)`). The rest
+  were dropped, so a step found no row past the band: under `.viewAligned` a move of sixty or two hundred lines from
+  the middle of fifty uneven rows stopped on the band's last row, 32 lines short of the top or 15 short of the end;
+  under `.paging` a page back found no row to start on in the band and moved by the band's rows (a line up from the
+  middle of the same rows moved 2 lines, where the flat stack's page moved 10). `ColumnOfSeveralReadBackTests`' 40-row runs parted from the flat stack at "lines", "to 31" and
+  "back to the top" (11 steps).
+- *The views beside the band were not reported at all.* Only the pieces the fill drew are reported, so with the
+  title off the band a move to the top landed on row 0, a line below the title, even over one-line rows, whose
+  uniform arithmetic reports every row already (16 moves).
+
+Fix: a loop whose total is no estimate (`!sliceTotalIsEstimate`: the exact walk, or the uniform arithmetic) reports
+all its rows, placed from its line 0 (`PulledLoopRows.isWhole`); and the column walks out from the first piece's
+first line and past the last's last line, where it knows them (drawn, or such a loop), across its views drawn whole,
+by their measures, and reports those too, stopping at a pulled view, whose measure may be an estimate. A column of
+several holds a few views, each measured for its height already, so the walk is a few additions. Then the exception
+goes: the loop bands its rows under `scrollTargetLayout()` too, and its top row is held. Past the threshold nothing
+changes: a windowed loop's total is an estimate, so it reports its band, as a flat lazy stack of that many does
+(`ColumnOfSeveralReadBackTests` still leaves those steps out at 300 rows).
+
+`ColumnOfSeveralTargetLandingTests` (new): a title above, below, and both; `.viewAligned` and `.paging`; 50 and 250
+rows; spacing 0 and 1; rows of one line, or every third two; from the top, the middle and the end, a move of 1, 10, 60
+and 200 lines down and up each lands on the line and row an eager `VStack`'s does. On the base it passes (the stack
+is drawn whole); with the exception dropped alone, 223 moves part, as above. `TitledLoopTopRowHoldTests` gains a
+targeting argument, the stack marked under `.viewAligned` and under `.paging`: on the base 220 of those 864 cases
+failed, 110 under each: every titled shape at 50 and 250 rows, inserts in the middle and at the end and removals in
+the middle, as H-71f found them unmarked; none at 1,000, none untitled, none at the top.

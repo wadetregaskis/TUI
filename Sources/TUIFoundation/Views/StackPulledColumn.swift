@@ -162,15 +162,12 @@ private enum PulledPlace {
     /// answers by its uniform arithmetic or its exact walk, whose total is
     /// exact (`renderViewportWindow`'s pulled answer).
     ///
-    /// Not under `scrollTargetLayout()`: a behaviour over a pulled column
-    /// settles short of a move of more than a screen (`ColumnOfSeveralReadBackTests`,
-    /// 23 lines down landed 15 short, 60 up 35 short; so it does past the
-    /// threshold, where that test leaves those steps out), and drawn whole the
-    /// column settles as the flat stack does. Such a stack keeps the offset in
-    /// lines through an insert above, as before.
+    /// Under `scrollTargetLayout()` too: the exact walk reports every row's
+    /// place, and the column reports them all, and its views beside the band
+    /// (`columnOfSeveralRows`), so a behaviour settles a move of any length as
+    /// over the flat stack (H-71g).
     func bandsItsFewRows(context: RenderContext) -> Bool {
-        context.environment.implicitColumnDrawnAt == context.identity && !context.environment.isScrollTargetLayout
-            && isPulledWhereItStands(context: context)
+        context.environment.implicitColumnDrawnAt == context.identity && isPulledWhereItStands(context: context)
     }
 
     /// A request read by the exact walk, whose lines are exact: a pulled one
@@ -751,16 +748,29 @@ private enum PulledPlace {
     }
 
     /// The rows of this column of several the fill drew, its loops' rows in
-    /// their place (`StackPulledColumn+LoopRows.swift`).
+    /// their place (`StackPulledColumn+LoopRows.swift`): of a loop that knows
+    /// every row's place (``PulledLoopRows/isWhole``) all of them, of any
+    /// other the band's; and the views beside the band whose places follow
+    /// from it (``PulledColumnFrame/viewsBeside(above:below:)``).
     private func columnOfSeveralRows(
         _ drawn: [PulledPiece], frame: PulledColumnFrame, context: RenderContext
     ) -> ColumnOfSeveralRows {
         let pieces = drawn.compactMap { piece -> ColumnRowPiece? in
             guard !frame.child(at: piece.ordinal).isSpacer else { return nil }
-            let (origin, end) = piece.loopRows == nil ? piece.lines : (piece.top, piece.top + piece.buffer.height)
+            let (origin, end) = piece.holdsItsLines ? piece.lines : (piece.top, piece.top + piece.buffer.height)
             return ColumnRowPiece(ordinal: piece.ordinal, origin: origin, end: end, loopRows: piece.loopRows)
         }
-        return ColumnOfSeveralRows(pieces, viewIDs: targetRowIDs(context: context))
+        // From the first piece's first line, and past the last's last line,
+        // where they are known: drawn, or a loop's that knows its rows.
+        typealias Edge = (ordinal: Int, line: Int)
+        let first = drawn.first.flatMap { piece -> Edge? in
+            piece.firstLine != nil || piece.isWholeLoop ? (piece.ordinal, piece.lines.origin) : nil
+        }
+        let last = drawn.last.flatMap { piece -> Edge? in
+            piece.endLine != nil || piece.isWholeLoop ? (piece.ordinal, piece.lines.end) : nil
+        }
+        let (above, below) = frame.viewsBeside(above: first, below: last)
+        return ColumnOfSeveralRows(above + pieces + below, viewIDs: targetRowIDs(context: context))
     }
 }
 
@@ -773,4 +783,12 @@ extension PulledPiece {
         let end = endLine ?? zero.flatMap { zero in self.end.map { zero + $0 } } ?? top + buffer.height
         return (origin, end)
     }
+
+    /// Whether this child is a loop that knows every row's place
+    /// (``PulledLoopRows/isWhole``), so its ``lines`` are exact.
+    fileprivate var isWholeLoop: Bool { loopRows?.isWhole == true }
+
+    /// Whether ``lines`` are this child's rows' too: it is no loop, or a loop
+    /// that knows every row's place. Any other loop's rows are the band's.
+    fileprivate var holdsItsLines: Bool { loopRows?.isWhole ?? true }
 }

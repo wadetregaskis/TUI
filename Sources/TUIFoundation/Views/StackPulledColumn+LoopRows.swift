@@ -31,10 +31,17 @@ import TUIView
 struct PulledLoopRows {
     var spans: TargetLayoutSpans
     let ids: @MainActor (Int) -> AnyHashable?
+    /// Whether ``spans`` are every row's, each in its true place, as a loop
+    /// whose total is no estimate reports them: pulled within the threshold,
+    /// its exact walk lays out every row (`reportTargetLayout(slots:window:context:)`),
+    /// and its uniform arithmetic places every row. A windowed loop's, whose
+    /// total is an estimate, are its band's, which is all it knows.
+    let isWhole: Bool
 
     init(spans: TargetLayoutSpans, ids: @escaping @MainActor (Int) -> AnyHashable?) {
         self.spans = spans
         self.ids = ids
+        isWhole = false
     }
 
     /// The rows a pulled loop's reply holds, its line 0 at column line `zero`.
@@ -43,6 +50,7 @@ struct PulledLoopRows {
         guard let spans = reply.targetVisibleRows, let ids = reply.targetIDs else { return nil }
         self.spans = spans.shifted(by: zero)
         self.ids = ids
+        isWhole = !reply.sliceTotalIsEstimate
     }
 
     /// These rows `delta` lines further down the column.
@@ -128,6 +136,52 @@ struct ColumnOfSeveralRows {
             return row.ordinal
         }
         return spans.spans(overlapping: band).last?.ordinal
+    }
+}
+
+// MARK: - The views beside the band
+
+extension PulledColumnFrame {
+    /// The column's views above the band and below it whose places follow
+    /// from it, each as a ``ColumnRowPiece``: walked up from `above`, the
+    /// first view drawn and its first line, and down from `below`, the last
+    /// and the line past its last (`nil` where the band does not hold it), by
+    /// the views' heights, across views drawn whole only. A pulled view's
+    /// measure may be an estimate, and its rows are unknown, so the walk stops
+    /// at one, as at a spacer.
+    ///
+    /// A behaviour settles on them as on the flat stack's views: `LazyVStack
+    /// { title; ForEach(rows) }`, its loop pulled and the title off the band,
+    /// a move from the middle to the top landed on row 0, a line short of the
+    /// top (H-71g). A column of several holds a few views, so the walk is
+    /// short, and each was measured for the column's own height already.
+    func viewsBeside(above: (ordinal: Int, line: Int)?, below: (ordinal: Int, line: Int)?)
+        -> (above: [ColumnRowPiece], below: [ColumnRowPiece])
+    {
+        func walks(_ ordinal: Int) -> Bool { !child(at: ordinal).isSpacer && !isPulled(ordinal) }
+        var before: [ColumnRowPiece] = []
+        if let above {
+            var (ordinal, end) = (above.ordinal - 1, above.line)
+            while ordinal >= 0, walks(ordinal) {
+                end -= gap(after: ordinal)
+                let origin = end - height(of: ordinal)
+                before.append(ColumnRowPiece(ordinal: ordinal, origin: origin, end: end, loopRows: nil))
+                end = origin
+                ordinal -= 1
+            }
+        }
+        var after: [ColumnRowPiece] = []
+        if let below {
+            var (ordinal, origin) = (below.ordinal + 1, below.line)
+            while ordinal < rowCount, walks(ordinal) {
+                origin += gap(after: ordinal - 1)
+                let end = origin + height(of: ordinal)
+                after.append(ColumnRowPiece(ordinal: ordinal, origin: origin, end: end, loopRows: nil))
+                origin = end
+                ordinal += 1
+            }
+        }
+        return (before.reversed(), after)
     }
 }
 
