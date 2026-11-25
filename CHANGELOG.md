@@ -25,6 +25,11 @@ pulled them up: such a stack was drawn whole, because a behaviour over only the 
 move longer than a screen. A behaviour now lands every move over it where it lands over the same views in a `VStack`,
 the title included, and the rows are held.
 
+**A sidebar tab view with a content toolbar, a header, a footer or a bottom bar no longer redraws every tab's content
+from scratch.** Each is a view, which nothing can compare, and each was left in the environment of everything the tab
+view drew, so no view of the app's in any tab was ever kept from one frame to the next. The sidebar now clears them for
+what it draws. A sidebar tab view nested in a tab no longer shows the outer one's toolbar and accessories as its own.
+
 **A slow view in a stack above a running `TimelineView` no longer runs its `body` at every entry.** A view measured
 before it is drawn, as a stack's children are, whose body took real time kept what its measure ran for the draw,
 and so was never kept from one frame to the next: its `body` ran sixty times a second beside a 60 Hz timeline. It is now kept across frames as other views above a live timeline
