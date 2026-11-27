@@ -551,7 +551,7 @@ extension String {
             }
             return true
         }
-        return carriedStyle.prefix() + body + (closedAtCut ? "" : link.closingIfOpen)
+        return carriedStyle.prefix() + body + (enteredWindow && !closedAtCut ? link.closingIfOpen : "")
     }
 
     /// Like ``ansiAwarePrefix(visibleCount:)`` but cursor-aware — clips so

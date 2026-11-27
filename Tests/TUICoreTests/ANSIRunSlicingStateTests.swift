@@ -247,7 +247,7 @@ struct ANSIRunSlicingStateTests {
             }
             return true
         }
-        return carried + body + (closed ? "" : link.closingIfOpen)
+        return carried + body + (entered && !closed ? link.closingIfOpen : "")
     }
 
     // MARK: - Random rows

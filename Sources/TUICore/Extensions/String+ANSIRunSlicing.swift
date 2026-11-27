@@ -84,7 +84,7 @@ extension String {
         var closedAtCut = false
 
         func finishPiece() {
-            receive(index, width(index) > 0 ? prefix + scratch + (closedAtCut ? "" : link.closingIfOpen) : "")
+            receive(index, width(index) > 0 ? prefix + scratch + (entered && !closedAtCut ? link.closingIfOpen : "") : "")
             index += 1
             scratch.removeAll(keepingCapacity: true)
             entered = false

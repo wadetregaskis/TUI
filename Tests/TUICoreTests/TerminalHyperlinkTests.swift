@@ -364,6 +364,21 @@ struct HyperlinkCutTests {
         #expect(closings == 1, "expected a single OSC 8 close in prefix, got \(closings): \(split.prefix.debugDescription)")
     }
 
+    @Test("Slices that never enter a hyperlink do not emit an unmatched OSC 8 closing sequence")
+    func sliceNeverEnteringHyperlinkEmitsNoClose() {
+        // Trailing half of a wide glyph cut by the left edge: blanked outside the link.
+        let wideLinked = Self.linked("漢")
+        #expect(wideLinked.ansiAwareSlice(visibleStart: 1, visibleCount: 1) == " ")
+        #expect(
+            wideLinked.ansiAwareSlices(runWidths: [1, 1])
+                == [Self.opening + TerminalHyperlink.closing + " ", " "])
+
+        // Past the end of an unclosed hyperlink: no cells entered the link.
+        let unclosed = Self.opening + "hi"
+        #expect(unclosed.ansiAwareSlice(visibleStart: 5, visibleCount: 2).isEmpty)
+        #expect(unclosed.ansiAwareSlices(runWidths: [2, 2]) == [Self.opening + "hi", ""])
+    }
+
     // MARK: - The buffer, end to end
 
     /// The property that actually matters, asked of the primitive every
