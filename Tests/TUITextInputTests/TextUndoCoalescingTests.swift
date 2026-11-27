@@ -329,4 +329,42 @@ struct TextUndoCoalescingTests {
         #expect(box.text.isEmpty)
         #expect(!manager.canUndo && manager.canRedo)
     }
+
+    @Test(
+        "Returning to the prior step's text after another control's step still registers a new step in order",
+        arguments: Control.allCases)
+    func returningToPriorTextAfterAnotherControlRegistersNewStep(kind: Control) {
+        let manager = makeManager()
+        let first = make(kind, manager: manager)
+        let second = make(kind, manager: manager)
+        // First control types and deletes back to "", leaving its step buried
+        // once the second control edits.
+        type("a", into: first.handle)
+        first.handle(Self.backspace)
+        #expect(first.text().isEmpty, "precondition")
+        type("x", into: second.handle)
+        type("b", into: first.handle)
+
+        manager.undo()
+        #expect(first.text().isEmpty && second.text() == "x", "\(first.text()) / \(second.text())")
+        manager.undo()
+        #expect(first.text().isEmpty && second.text().isEmpty, "\(first.text()) / \(second.text())")
+    }
+
+    @Test(
+        "Returning to the prior step's text after removeAllActions still registers a fresh undo step",
+        arguments: Control.allCases)
+    func returningToPriorTextAfterRemoveAllActionsRegistersNewStep(kind: Control) {
+        let manager = makeManager()
+        let control = make(kind, manager: manager)
+        type("a", into: control.handle)
+        control.handle(Self.backspace)
+        #expect(control.text().isEmpty, "precondition")
+        manager.removeAllActions()
+
+        type("b", into: control.handle)
+        #expect(manager.canUndo)
+        manager.undo()
+        #expect(control.text().isEmpty)
+    }
 }

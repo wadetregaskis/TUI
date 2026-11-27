@@ -609,11 +609,11 @@ final class TextEditorHandler: PersistedFocusable {
         let handled = edit()
         if !TextEdit.sameBytes(text.wrappedValue, textBefore) {
             if continuingTyping { undoHistory.endTypingRun(unlessNewestIn: undoManager) }
-            if let mark = undoHistory.record(text: undoBefore, caret: caretBefore, continuingTyping: continuingTyping),
+            let canReuse = undoHistory.lastStepIsNewest(in: undoManager)
+            if let mark = undoHistory.record(
+                text: undoBefore, caret: caretBefore, continuingTyping: continuingTyping, canReuseLastStep: canReuse),
                 let undoManager
-            {
-                TextUndoBridge.registerEdit(of: self, mark: mark, on: undoManager)
-            }
+            { TextUndoBridge.registerEdit(of: self, mark: mark, on: undoManager) }
             if typing { undoHistory.noteTyped(text: undoText, caret: cursor) }
         }
         forgetDroppedSteps()

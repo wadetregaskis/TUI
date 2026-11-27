@@ -1186,7 +1186,8 @@ extension TextFieldHandler {
         forgetHistoryIfReplaced()
         if continuingTyping { undoHistory.endTypingRun(unlessNewestIn: undoManager) }
         if let mark = undoHistory.record(
-            text: text.wrappedValue, caret: cursorPosition, continuingTyping: continuingTyping),
+            text: text.wrappedValue, caret: cursorPosition, continuingTyping: continuingTyping,
+            canReuseLastStep: undoHistory.lastStepIsNewest(in: undoManager)),
             let undoManager
         {
             TextUndoBridge.registerEdit(of: self, mark: mark, on: undoManager)

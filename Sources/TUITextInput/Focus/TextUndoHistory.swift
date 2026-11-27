@@ -164,12 +164,14 @@ struct TextUndoHistory<Text: UndoableText, Caret: Equatable> {
     /// - Returns: The mark of the state recorded, to register its step
     ///   against; `nil` when nothing was recorded.
     @discardableResult
-    mutating func record(text: Text, caret: Caret, continuingTyping: Bool = false) -> TextUndoMark? {
+    mutating func record(
+        text: Text, caret: Caret, continuingTyping: Bool = false, canReuseLastStep: Bool = true
+    ) -> TextUndoMark? {
         if continuingTyping, let run = typingRun, run.caret == caret, Text.sameContent(run.text, text) {
             return nil
         }
         typingRun = nil
-        if let last = states.indices.last, states[last].leaves(unchanged: text) {
+        if canReuseLastStep, let last = states.indices.last, states[last].leaves(unchanged: text) {
             // The step is not recorded again, and the newest takes in the edit
             // about to be made, as a snapshot's did: so it keeps its text whole
             // again — it is `text` — until the next step shows where it ends.
@@ -219,6 +221,16 @@ struct TextUndoHistory<Text: UndoableText, Caret: Equatable> {
     mutating func endTypingRun(unlessNewestIn manager: UndoManager?) {
         guard let manager, let mark = typingRun?.mark, !TextUndoBridge.isNewestStep(mark, on: manager) else { return }
         typingRun = nil
+    }
+
+    /// Whether the newest recorded step is still the newest in `manager` (or
+    /// there is no manager), so an edit starting from that step's text may
+    /// reuse it instead of registering a fresh step.
+    @MainActor
+    func lastStepIsNewest(in manager: UndoManager?) -> Bool {
+        guard let manager else { return true }
+        guard let mark = states.last?.mark else { return false }
+        return TextUndoBridge.isNewestStep(mark, on: manager)
     }
 
     /// Notes the text the control has just written, as its binding reads it
