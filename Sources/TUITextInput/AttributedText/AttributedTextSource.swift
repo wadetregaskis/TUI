@@ -229,7 +229,7 @@ final class AttributedTextSource {
     ) -> AttributedString {
         if !range.isEmpty, string.count == 2 {
             let middle = text.characters.index(after: range.lowerBound)
-            if text.characters.index(after: middle) == range.upperBound,
+            if middle < range.upperBound, text.characters.index(after: middle) == range.upperBound,
                 String(text[middle..<range.upperBound].characters) + String(text[range.lowerBound..<middle].characters)
                     == string
             {

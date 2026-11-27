@@ -169,6 +169,15 @@ struct RichTextEditorTests {
         #expect(inks(text.value) == [Runs.blue, Runs.red])
     }
 
+    @Test("Replacing the last character with a two-character string keeps its attributes without trapping")
+    func replacingFinalCharacterWithTwoCharacters() {
+        let text = Box(Runs.runs([("hello ", Runs.red), ("a", Runs.blue)]))
+        let drawn = editor(text)
+        drawn.handler.replace([6..<7], with: "bc")
+        #expect(String(text.value.characters) == "hello bc")
+        #expect(inks(text.value) == Array(repeating: Runs.red, count: 6) + [Runs.blue, Runs.blue])
+    }
+
     @Test("The editor's own write is read back as the same value; a value the app writes is taken whole")
     func appValueIsTakenWhole() throws {
         let text = Box(Runs.runs([("aaa", Runs.red), ("\nbbb", Runs.blue)]))
