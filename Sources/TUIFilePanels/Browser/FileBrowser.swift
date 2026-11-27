@@ -215,18 +215,24 @@ final class FileBrowser {
         directory = folder
         rowIndex = [:]
         hiddenCount = 0
-        if folderFailures[folder.path] == nil, let read = folderListings[folder.path] {
+        if folderFailures.removeValue(forKey: folder.path) == nil,
+            let read = folderListings.removeValue(forKey: folder.path)
+        {
             // Arranged when it was read; `refresh()` arranges it again.
             cancelLoadingPlaceholderTimer()
             listed = (folder, generation, read)
-            rows = folderRows[folder.path] ?? []
-            rowsArrangement = folderArrangements[folder.path]
+            rows = folderRows.removeValue(forKey: folder.path) ?? []
+            rowsArrangement = folderArrangements.removeValue(forKey: folder.path)
             rowIndex =
-                folderIndex[folder.path]
+                folderIndex.removeValue(forKey: folder.path)
                 ?? Dictionary(
                     rows.indices.lazy.map { (self.rows[$0].url, $0) }, uniquingKeysWith: { first, _ in first })
             state = .loaded
         } else {
+            folderListings.removeValue(forKey: folder.path)
+            folderRows.removeValue(forKey: folder.path)
+            folderIndex.removeValue(forKey: folder.path)
+            folderArrangements.removeValue(forKey: folder.path)
             rows = []
             rowsArrangement = nil
             state = .loading
