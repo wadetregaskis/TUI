@@ -91,4 +91,49 @@ struct FocusSectionFiledIDTests {
         manager.register(MockFocusable(id: "old"))
         #expect(manager.focusableIDs == ["new", "old"])
     }
+
+    @Test("reservePlace repoints a persisted handler to its declared focusID")
+    func reservePlaceRepointsPersistedHandler() {
+        let manager = FocusManager()
+        var environment = EnvironmentValues()
+        environment.focusManager = manager
+        let context = RenderContext(
+            availableWidth: 10, availableHeight: 1, environment: environment, tuiContext: TUIContext())
+        // An earlier control holds the old id that the persisted handler used last frame.
+        manager.register(MockFocusable(id: "old"))
+        let handler = Repointable("old")
+
+        FocusRegistration.reservePlace(context: context, handler: handler, focusID: "new")
+        #expect(handler.focusID == "new")
+        #expect(manager.focusableIDs == ["old", "new"])
+
+        // A child registers before the container's own register call.
+        manager.register(MockFocusable(id: "child"))
+        FocusRegistration.register(context: context, handler: handler, focusID: "new")
+        #expect(manager.focusableIDs == ["old", "new", "child"])
+        #expect(manager.sections.allSatisfy { !$0.holdsReservation })
+    }
+
+    @Test("Unregistering, clearing, or repointing a reserved element keeps reservation state consistent")
+    func reservationClearedByUnregisterClearAndReindex() {
+        let section = FocusSection(id: "s")
+        let reserved = MockFocusable(id: "r")
+        section.reserve(reserved)
+        #expect(section.holdsReservation)
+        section.unregister(reserved)
+        #expect(!section.holdsReservation)
+
+        section.reserve(MockFocusable(id: "r2"))
+        #expect(section.holdsReservation)
+        section.clearFocusables()
+        #expect(!section.holdsReservation)
+
+        let repointable = Repointable("before")
+        section.reserve(repointable)
+        #expect(section.holdsReservation)
+        repointable.repoint(focusID: "after")
+        section.reindex()
+        section.register(repointable)
+        #expect(!section.holdsReservation)
+    }
 }

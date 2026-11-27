@@ -37,6 +37,10 @@ package final class FocusSection {
     /// not registered yet this walk (``reserve(_:)``).
     private(set) var reservedIDs: Set<String> = []
 
+    /// The object identities of reserved elements, so ``reindex()`` can rebuild
+    /// ``reservedIDs`` if a persisted handler is repointed before registering.
+    private var reservedHandlers: Set<ObjectIdentifier> = []
+
     /// Where the next element registered is filed: at the end, or — while a
     /// container draws rows that stand above rows it has already drawn
     /// (`FocusManager.registering(at:_:)`) — at this place, which moves on
@@ -64,7 +68,13 @@ extension FocusSection {
         // Registering fills a place reserved for it, where the reservation put
         // it. Asked only while one is held, which is seldom: the id is long to
         // hash.
-        if !reservedIDs.isEmpty { reservedIDs.remove(id) }
+        if !reservedIDs.isEmpty, reservedIDs.remove(id) != nil {
+            if reservedHandlers.remove(ObjectIdentifier(element)) == nil {
+                for existing in focusables where existing.focusID == id {
+                    reservedHandlers.remove(ObjectIdentifier(existing))
+                }
+            }
+        }
         guard claim(id) else { return }
         file(element)
     }
@@ -77,6 +87,7 @@ extension FocusSection {
         guard claim(id) else { return }
         file(element)
         reservedIDs.insert(id)
+        reservedHandlers.insert(ObjectIdentifier(element))
     }
 
     /// Takes back the elements filed at `range`, and any place reserved for
@@ -86,6 +97,7 @@ extension FocusSection {
         for element in focusables[range] {
             let id = element.focusID
             reservedIDs.remove(id)
+            reservedHandlers.remove(ObjectIdentifier(element))
             unclaim(id)
         }
         focusables.removeSubrange(range)
@@ -98,6 +110,12 @@ extension FocusSection {
     func reindex() {
         filedIDCounts.removeAll(keepingCapacity: true)
         for element in focusables { filedIDCounts[element.focusID, default: 0] += 1 }
+        if !reservedHandlers.isEmpty {
+            reservedIDs.removeAll(keepingCapacity: true)
+            for element in focusables where reservedHandlers.contains(ObjectIdentifier(element)) {
+                reservedIDs.insert(element.focusID)
+            }
+        }
     }
 
     /// Counts `id` as filed, unless an element filed here answers to it
@@ -142,6 +160,12 @@ extension FocusSection {
     func unregister(_ element: Focusable) {
         let id = element.focusID
         guard filedIDCounts.removeValue(forKey: id) != nil else { return }
+        if !reservedIDs.isEmpty {
+            reservedIDs.remove(id)
+            for removed in focusables where removed.focusID == id {
+                reservedHandlers.remove(ObjectIdentifier(removed))
+            }
+        }
         focusables.removeAll { $0.focusID == id }
     }
 
@@ -149,5 +173,7 @@ extension FocusSection {
     func clearFocusables() {
         focusables.removeAll()
         filedIDCounts.removeAll()
+        reservedIDs.removeAll()
+        reservedHandlers.removeAll()
     }
 }

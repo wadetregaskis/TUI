@@ -118,6 +118,7 @@ package enum FocusRegistration {
         guard !context.isMeasuring, !context.environment.isFocusSuppressed,
             let manager = context.environment.focusManager
         else { return }
+        repointPersistedHandler(handler, to: focusID, context: context)
         let sectionID = context.environment.activeFocusSectionID
         manager.reservePlace(handler, inSection: sectionID)
         context.environment.volatileReadTracker?.recordReplayableEffect()
@@ -126,6 +127,7 @@ package enum FocusRegistration {
             EffectJournal.Entry(
                 kind: FocusRegistrar.kind, channelToken: context.environment.keyChannelToken
             ) { [handler] replay in
+                repointPersistedHandler(handler, to: focusID, context: replay)
                 replay.environment.focusManager?.reservePlace(handler, inSection: sectionID)
             })
     }
