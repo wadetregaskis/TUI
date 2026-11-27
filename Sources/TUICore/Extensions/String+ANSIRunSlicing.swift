@@ -105,6 +105,11 @@ extension String {
             entered = true
             scratch += link.reopening
         }
+        func appendZeroWidth(_ character: Character) {
+            guard start <= visible, visible < end else { return }
+            enterPiece()
+            scratch.append(character)
+        }
         /// A glyph over `column ..< charEnd` straddles this piece's edge: its
         /// in-window cells are blanked, so the piece is the width it claims,
         /// and outside the link, as the single slice's are. Cut by the left
@@ -137,6 +142,10 @@ extension String {
                 }
             case .visible(let character):
                 let charWidth = character.terminalWidth
+                guard charWidth > 0 else {
+                    appendZeroWidth(character)
+                    return true
+                }
                 let charEnd = visible + charWidth
                 while index < runCount, start < charEnd {
                     if end > visible {

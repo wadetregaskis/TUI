@@ -33,6 +33,9 @@ struct ANSIRunSlicingTests {
         "",
         "x",
         "combining e\u{0301}clair and ZWJ 👩‍👩‍👧 family",
+        "\u{0301}ab",
+        "a\u{1B}[31m\u{0301}b",
+        "a\u{200B}b",
     ]
 
     /// Partitions of a row's width to cut at, including the degenerate ones.

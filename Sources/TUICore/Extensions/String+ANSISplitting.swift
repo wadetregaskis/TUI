@@ -483,22 +483,8 @@ extension String {
     ///   - visibleCount: How many visible columns to include.
     public func ansiAwareSlice(visibleStart: Int, visibleCount: Int) -> String {
         guard visibleCount > 0 else { return "" }
-        guard visibleStart > 0 else {
-            // Not `ansiAwarePrefix`, whose documented contract EXCLUDES a wide
-            // glyph straddling its right edge. This function's is that the
-            // straddler's in-window cells are blanked — the same rule the
-            // walk below applies at both edges for every other window — so
-            // the slice is always the width it says. A gradient background
-            // cuts a row into runs and concatenates the slices unpadded, and
-            // the first run starts at column 0: one cell short there shifted
-            // every later run a column left.
-            let width = strippedLength
-            if width <= visibleCount { return self }
-            // Not closed at the cut: the slice's other windows are not (a run
-            // slicer concatenates them, each restating its own style), and the
-            // window at column zero must not differ from the rest.
-            let (prefix, got) = exactAnsiAwarePrefixWithWidth(visibleCount: visibleCount, closingStyling: false)
-            return got < visibleCount ? prefix + Self.spaces(visibleCount - got) : prefix
+        if visibleStart <= 0, strippedLength <= visibleCount {
+            return self
         }
 
         let end = visibleStart + visibleCount
