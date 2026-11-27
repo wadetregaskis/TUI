@@ -9,6 +9,7 @@
 //  License: MIT
 
 import Foundation
+import Synchronization
 import Testing
 
 @testable import TUIApp
@@ -84,5 +85,116 @@ struct SharedAnimationTests {
         let again = try await animations.animation(atPath: path, maxPixelCount: nil)
         #expect(again != nil)
         #expect(animations.decodeCount == 2, "frames nobody holds are not kept")
+    }
+
+    @Test("An abandoned decode finishing second does not evict a live animation from the weak table")
+    func abandonedDecodeDoesNotOverwriteLiveEntry() async throws {
+        let path = try spinner()
+        final class Gate: Sendable {
+            private struct State {
+                var decodeCount = 0
+                var firstStarted: CheckedContinuation<Void, Never>?
+                var firstStartedFlag = false
+                var firstRelease: CheckedContinuation<Void, Never>?
+                var firstReleasedFlag = false
+                var landCount = 0
+                var secondLanded: CheckedContinuation<Void, Never>?
+            }
+
+            private let state = Mutex(State())
+
+            func decode(_ path: String, _ limit: Int?) async -> SharedAnimation? {
+                let index = state.withLock { s -> Int in
+                    s.decodeCount += 1
+                    return s.decodeCount
+                }
+                let decoded = AnimatedImageDecoder.decode(atPath: path, maxPixelCount: limit).map(SharedAnimation.init)
+                if index == 1 {
+                    await withCheckedContinuation { continuation in
+                        let signal = state.withLock { s -> CheckedContinuation<Void, Never>? in
+                            s.firstStartedFlag = true
+                            let waiter = s.firstStarted
+                            s.firstStarted = nil
+                            if s.firstReleasedFlag {
+                                return waiter
+                            }
+                            s.firstRelease = continuation
+                            return waiter
+                        }
+                        signal?.resume()
+                        if state.withLock({ $0.firstReleasedFlag }) {
+                            continuation.resume()
+                        }
+                    }
+                }
+                return decoded
+            }
+
+            func waitForFirstStart() async {
+                await withCheckedContinuation { continuation in
+                    let alreadyStarted = state.withLock { s -> Bool in
+                        if s.firstStartedFlag { return true }
+                        s.firstStarted = continuation
+                        return false
+                    }
+                    if alreadyStarted { continuation.resume() }
+                }
+            }
+
+            func releaseFirst() {
+                let waiter = state.withLock { s -> CheckedContinuation<Void, Never>? in
+                    s.firstReleasedFlag = true
+                    let continuation = s.firstRelease
+                    s.firstRelease = nil
+                    return continuation
+                }
+                waiter?.resume()
+            }
+
+            func noteLanded() {
+                let waiter = state.withLock { s -> CheckedContinuation<Void, Never>? in
+                    s.landCount += 1
+                    guard s.landCount >= 2 else { return nil }
+                    let continuation = s.secondLanded
+                    s.secondLanded = nil
+                    return continuation
+                }
+                waiter?.resume()
+            }
+
+            func waitForSecondLand() async {
+                await withCheckedContinuation { continuation in
+                    let done = state.withLock { s -> Bool in
+                        if s.landCount >= 2 { return true }
+                        s.secondLanded = continuation
+                        return false
+                    }
+                    if done { continuation.resume() }
+                }
+            }
+        }
+
+        let gate = Gate()
+        let animations = SharedAnimations(
+            decode: { path, limit in await gate.decode(path, limit) },
+            didLand: { gate.noteLanded() })
+
+        // Flight 1 starts and suspends inside decode, then its caller cancels.
+        let caller1 = Task { try await animations.animation(atPath: path, maxPixelCount: nil) }
+        await gate.waitForFirstStart()
+        caller1.cancel()
+        _ = await caller1.result
+
+        // Flight 2 runs to completion and Caller 2 holds the live instance.
+        let live = try #require(await animations.animation(atPath: path, maxPixelCount: nil))
+
+        // Abandoned Flight 1 now finishes and lands after Flight 2.
+        gate.releaseFirst()
+        await gate.waitForSecondLand()
+
+        // A third caller must still receive Caller 2's live instance without re-decoding.
+        let third = try await animations.animation(atPath: path, maxPixelCount: nil)
+        #expect(third === live)
+        #expect(animations.decodeCount == 2)
     }
 }

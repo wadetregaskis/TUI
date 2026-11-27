@@ -50,8 +50,18 @@ package final class SharedAnimations: Sendable {
 
     private let held = Mutex<[Key: Held]>([:])
     private let decodes = JoinedLoads<Key, SharedAnimation?>()
+    private let decode: @Sendable (String, Int?) async -> SharedAnimation?
+    private let didLand: (@Sendable () -> Void)?
 
-    package init() {}
+    package init(
+        decode: @escaping @Sendable (String, Int?) async -> SharedAnimation? = { path, limit in
+            AnimatedImageDecoder.decode(atPath: path, maxPixelCount: limit).map(SharedAnimation.init)
+        },
+        didLand: (@Sendable () -> Void)? = nil
+    ) {
+        self.decode = decode
+        self.didLand = didLand
+    }
 
     /// How many times a file's frames have been decoded through this table.
     package var decodeCount: Int {
@@ -71,22 +81,30 @@ package final class SharedAnimations: Sendable {
     ///   it waited; the decode stops only when every view waiting on it has.
     package func animation(atPath path: String, maxPixelCount: Int?) async throws -> SharedAnimation? {
         guard let file = PlatformImageLoader.cacheKey(forFile: path) else {
-            return AnimatedImageDecoder.decode(atPath: path, maxPixelCount: maxPixelCount).map(SharedAnimation.init)
+            return await decode(path, maxPixelCount)
         }
         let key = Key(file: file, maxPixelCount: maxPixelCount)
         return try await decodes.value(
             for: key,
             held: { held.withLock { $0[key]?.animation }.map { Optional($0) } },
             land: { [self] decoded in
+                defer { didLand?() }
                 guard let decoded else { return nil }
-                held.withLock { table in
+                return held.withLock { table in
                     // Let go of what no view holds any more, so the table holds
                     // nothing the views do not.
                     table = table.filter { $0.value.animation != nil }
+                    // A later decode may already have landed and been handed to
+                    // a live caller while this abandoned decode was finishing;
+                    // keep the live instance instead of overwriting it with one
+                    // that has no strong owner.
+                    if let existing = table[key]?.animation {
+                        return existing
+                    }
                     table[key] = Held(animation: decoded)
+                    return decoded
                 }
-                return decoded
             },
-            load: { AnimatedImageDecoder.decode(atPath: path, maxPixelCount: maxPixelCount).map(SharedAnimation.init) })
+            load: { [decode] in await decode(path, maxPixelCount) })
     }
 }
