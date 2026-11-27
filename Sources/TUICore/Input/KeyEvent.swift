@@ -463,12 +463,15 @@ extension KeyEvent {
         // sequence — e.g. Option-Shift-Tab arrives as ESC ESC [ Z. Parse the
         // inner sequence and mark alt.
         if bytes[1] == 0x1B {
-            if bytes.count > 2, let inner = parseEscapeSequence(Array(bytes.dropFirst())) {
-                return KeyEvent(
-                    key: inner.key, ctrl: inner.ctrl, alt: true, shift: inner.shift,
-                    numericPad: inner.numericPad)
+            guard bytes.count > 2 else {
+                return KeyEvent(key: .escape, alt: true)
             }
-            return KeyEvent(key: .escape, alt: true)
+            guard let inner = parseEscapeSequence(Array(bytes.dropFirst())) else {
+                return nil
+            }
+            return KeyEvent(
+                key: inner.key, ctrl: inner.ctrl, alt: true, shift: inner.shift,
+                numericPad: inner.numericPad)
         }
 
         // CSI sequences: ESC [

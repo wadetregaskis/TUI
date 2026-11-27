@@ -400,6 +400,13 @@ struct KeyEventParseTests {
         #expect(KeyEvent.parse([0x1B, byte]) == nil)
     }
 
+    @Test("Double ESC before an unrecognised byte returns nil instead of Option+Escape",
+          arguments: [UInt8(0x1D), 0xFF, 0x80])
+    func doubleEscapeBeforeNonKeyIsNil(byte: UInt8) {
+        #expect(KeyEvent.parse([0x1B, 0x1B, byte]) == nil)
+        #expect(KeyEvent.parse([0x1B, 0x1B]) == KeyEvent(key: .escape, alt: true))
+    }
+
     @Test("The ruling leaves ESC x as Option-x and a lone ESC as Escape")
     func escapeLetterAndLoneEscapeUnchanged() {
         #expect(KeyEvent.parse([0x1B, 0x78]) == KeyEvent(key: .character("x"), alt: true))

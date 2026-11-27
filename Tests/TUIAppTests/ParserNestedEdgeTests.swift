@@ -121,6 +121,13 @@ struct ParserNestedEdgeTests {
         #expect(decode(Self.esc + [byte]).isEmpty)
     }
 
+    @Test(
+        "Stranded ESC followed by an incomplete UTF-8 lead drops silently rather than emitting a phantom Escape",
+        arguments: [[UInt8(0xC3)], [UInt8(0xE2), 0x80]])
+    func strandedEscapeAndIncompleteUTF8IsNothing(lead: [UInt8]) {
+        #expect(decode(Self.esc + lead).isEmpty)
+    }
+
     /// A key after such a pair is its own: Control-] names nothing, so `b` is
     /// not its Option chord. (A byte of 0x80 or more is dropped as garbage
     /// INSIDE the chord instead, and `ESC 0xFF b` is Option-b, as

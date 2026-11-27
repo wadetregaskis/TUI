@@ -1056,76 +1056,100 @@ extension Terminal {
         let first = input[0]
 
         if first == 0x1B {
-            if input.count == 1 {
-                // Lone ESC — Escape-vs-sequence ambiguity. Defer after the
-                // short timeout so a split sequence's tail can still cancel it.
-                if waited >= Self.bareEscWaitNanos {
-                    heldSince = nil
-                    input.removeFirst(1)
-                    pendingBareEsc = true
-                }
-                return nil
-            }
-            if Self.continuesEscapeSequence(input[1]) {
-                // Incomplete CSI/SS3, or a terminal reply whose terminator has
-                // not arrived: wait for it; drop only a long-dead sequence.
-                if waited >= Self.deadSequenceWaitNanos {
-                    heldSince = nil
-                    // Except an ESC and a string introducer with nothing at
-                    // all behind them: no reply stops after its introducer,
-                    // but a meta-sending terminal's Option chord on that key
-                    // does — Option-_ is `ESC _`, Option-] is `ESC ]`. Redo is
-                    // on Option-_ where nothing better reaches the app, so it
-                    // is delivered, a long-dead-sequence wait late, rather than
-                    // dropped. (Not `[` or `O`: a key's own CSI and SS3 split
-                    // across reads far more often than a reply does.)
-                    if input.count == 2, String.isStringFamilyIntroducer(UInt32(input[1])) {
-                        let chord = [input[0], input[1]]
-                        consume(2)
-                        return finalize(bytes: chord)
-                    }
-                    consume(input.count)
-                }
-                return nil
-            }
-            if input[1] == 0x1B {
-                // ESC ESC — a meta prefix in front of another escape sequence.
-                // With something behind it the inner sequence is simply
-                // incomplete, and the same rule applies as for a bare CSI: keep
-                // waiting, because committing now strands the tail as literal
-                // keystrokes.
-                guard input.count == 2 else {
-                    if waited >= Self.deadSequenceWaitNanos {
-                        heldSince = nil
-                        consume(input.count)
-                    }
-                    return nil
-                }
-                // With nothing behind it once the wait is up, the inner event
-                // IS the Escape key: Option+Escape on a meta-sending terminal,
-                // which `KeyEvent.parse` decodes as alt+escape. Popping one
-                // byte at a time (the generic stuck-byte arm below) instead
-                // delivered TWO Escapes, so one keystroke backed out of two
-                // levels of UI — and made the parser's alt+escape decoding
-                // unreachable from a live terminal.
-                //
-                // The trade: an Escape pressed twice fast enough that both land
-                // in ONE read now reads as that chord instead. A human's two
-                // presses are milliseconds apart and land in separate reads
-                // unless a slow frame batches them, and the recovery is to
-                // press Escape again — against one keystroke reliably doing
-                // two things.
-                if waited >= Self.bareEscWaitNanos {
-                    heldSince = nil
-                    consume(2)
-                    pendingAltEsc = true
-                }
-                return nil
-            }
+            return resolveStuckEscape(waited: waited)
         }
 
         // Any other stuck byte (not a recognised escape introducer): make
         // progress by popping one, after the short timeout.
+        if waited >= Self.bareEscWaitNanos {
+            heldSince = nil
+            if let byte = input.popFirst() {
+                return finalize(bytes: [byte])
+            }
+        }
+        return nil
+    }
+
+    /// Resolves a stuck buffer starting with `0x1B` once enough time has passed.
+    private func resolveStuckEscape(waited: UInt64) -> TerminalInput? {
+        if input.count == 1 {
+            // Lone ESC — Escape-vs-sequence ambiguity. Defer after the
+            // short timeout so a split sequence's tail can still cancel it.
+            if waited >= Self.bareEscWaitNanos {
+                heldSince = nil
+                input.removeFirst(1)
+                pendingBareEsc = true
+            }
+            return nil
+        }
+        if Self.continuesEscapeSequence(input[1]) {
+            // Incomplete CSI/SS3, or a terminal reply whose terminator has
+            // not arrived: wait for it; drop only a long-dead sequence.
+            if waited >= Self.deadSequenceWaitNanos {
+                heldSince = nil
+                // Except an ESC and a string introducer with nothing at
+                // all behind them: no reply stops after its introducer,
+                // but a meta-sending terminal's Option chord on that key
+                // does — Option-_ is `ESC _`, Option-] is `ESC ]`. Redo is
+                // on Option-_ where nothing better reaches the app, so it
+                // is delivered, a long-dead-sequence wait late, rather than
+                // dropped. (Not `[` or `O`: a key's own CSI and SS3 split
+                // across reads far more often than a reply does.)
+                if input.count == 2, String.isStringFamilyIntroducer(UInt32(input[1])) {
+                    let chord = [input[0], input[1]]
+                    consume(2)
+                    return finalize(bytes: chord)
+                }
+                consume(input.count)
+            }
+            return nil
+        }
+        if input[1] == 0x1B {
+            // ESC ESC — a meta prefix in front of another escape sequence.
+            // With something behind it the inner sequence is simply
+            // incomplete, and the same rule applies as for a bare CSI: keep
+            // waiting, because committing now strands the tail as literal
+            // keystrokes.
+            guard input.count == 2 else {
+                if waited >= Self.deadSequenceWaitNanos {
+                    heldSince = nil
+                    consume(input.count)
+                }
+                return nil
+            }
+            // With nothing behind it once the wait is up, the inner event
+            // IS the Escape key: Option+Escape on a meta-sending terminal,
+            // which `KeyEvent.parse` decodes as alt+escape. Popping one
+            // byte at a time (the generic stuck-byte arm below) instead
+            // delivered TWO Escapes, so one keystroke backed out of two
+            // levels of UI — and made the parser's alt+escape decoding
+            // unreachable from a live terminal.
+            //
+            // The trade: an Escape pressed twice fast enough that both land
+            // in ONE read now reads as that chord instead. A human's two
+            // presses are milliseconds apart and land in separate reads
+            // unless a slow frame batches them, and the recovery is to
+            // press Escape again — against one keystroke reliably doing
+            // two things.
+            if waited >= Self.bareEscWaitNanos {
+                heldSince = nil
+                consume(2)
+                pendingAltEsc = true
+            }
+            return nil
+        }
+        if input[1] >= 0x80 {
+            // Incomplete UTF-8 after ESC (meta on a multibyte character
+            // whose continuation bytes never arrived): wait for the tail,
+            // then drop the dead sequence rather than emitting a phantom
+            // bare Escape (CORE2-12).
+            if waited >= Self.deadSequenceWaitNanos {
+                heldSince = nil
+                consume(input.count)
+            }
+            return nil
+        }
+        // Any other stuck byte after ESC: pop one after the short timeout.
         if waited >= Self.bareEscWaitNanos {
             heldSince = nil
             if let byte = input.popFirst() {
