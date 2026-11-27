@@ -71,11 +71,19 @@ package final class FrameBodyKeep {
         let viewType: ObjectIdentifier
         let box: AnyObject
         let lease: ObservationLease?
+        /// Whether this entry was stored during a measure pass rather than a
+        /// draw pass.
+        let fromMeasure: Bool
         /// The pass it was last kept or taken in: one neither in a pass is gone.
         var pass: Int
     }
 
     private var table: [Int: Kept] = [:]
+
+    /// Measure-pass entries whose environment differs from the draw's (such as
+    /// under `.focusable()`, where `IsFocusedKey` is set only during draw):
+    /// kept beside `table` so neither pass evicts the other's kept body.
+    private var measured: [Int: Kept] = [:]
 
     /// The identities a frame drew a live timeline below, whose next draw
     /// evaluates its body to be kept: by hash, with the pass it was seen in.
@@ -107,13 +115,13 @@ package final class FrameBodyKeep {
     package var counts = Counts()
 
     /// How many bodies are kept, for a census of the caches.
-    package var count: Int { table.count }
+    package var count: Int { table.count + measured.count }
 
     package init() {}
 
     /// Whether there is anything to look for, or to keep.
     @inline(__always)
-    var isIdle: Bool { table.isEmpty && wanted.isEmpty }
+    var isIdle: Bool { table.isEmpty && measured.isEmpty && wanted.isEmpty }
 
     /// Starts a pass: what the pass before neither kept nor took has left the
     /// tree, or no longer has a live timeline below it.
@@ -126,19 +134,36 @@ package final class FrameBodyKeep {
             table = table.filter { $0.value.pass >= pass - 1 }
             counts.dropped &+= before - table.count
         }
+        if !measured.isEmpty {
+            let before = measured.count
+            measured = measured.filter { $0.value.pass >= pass - 1 }
+            counts.dropped &+= before - measured.count
+        }
         if !wanted.isEmpty { wanted = wanted.filter { $0.value >= pass - 1 } }
     }
 
     /// Whether a body is kept at `identity`: what to ask before building a key.
     @inline(__always)
-    func holds(_ identity: ViewIdentity) -> Bool {
-        !table.isEmpty && table[identity.structuralHash] != nil
+    func holds(_ identity: ViewIdentity, isMeasuring: Bool = false) -> Bool {
+        let hash = identity.structuralHash
+        if !table.isEmpty, table[hash] != nil { return true }
+        return isMeasuring && !measured.isEmpty && measured[hash] != nil
     }
 
     /// Whether `identity`'s next evaluation is to be kept.
     @inline(__always)
     func wants(_ identity: ViewIdentity) -> Bool {
         !wanted.isEmpty && wanted[identity.structuralHash] != nil
+    }
+
+    /// Whether a measure-pass evaluation at `identity` should be kept: either
+    /// `identity` is wanted, or a draw-pass body is already kept under a
+    /// different environment and no measure-pass body is kept yet.
+    @inline(__always)
+    func wantsMeasured(_ identity: ViewIdentity) -> Bool {
+        let hash = identity.structuralHash
+        if !wanted.isEmpty, wanted[hash] != nil { return true }
+        return !table.isEmpty && table[hash] != nil && measured[hash] == nil
     }
 
     /// Notes that a live timeline was drawn below `identity`, whose body was
@@ -150,41 +175,81 @@ package final class FrameBodyKeep {
 
     /// Keeps `body`, which `key`'s view built at `identity` under the lease
     /// `lease` holds its scopes by.
-    func keep<V: View>(_ body: V.Body, key: PlainKey<V>, identity: ViewIdentity, lease: ObservationLease?) {
+    func keep<V: View>(
+        _ body: V.Body, key: PlainKey<V>, identity: ViewIdentity, lease: ObservationLease?,
+        fromMeasure: Bool = false
+    ) {
         guard isOn else { return }
-        counts.kept &+= 1
-        wanted[identity.structuralHash] = nil
-        table[identity.structuralHash] = Kept(
+        let hash = identity.structuralHash
+        let kept = Kept(
             identity: identity, viewType: ObjectIdentifier(V.self), box: Box(key: key, body: body), lease: lease,
-            pass: pass)
+            fromMeasure: fromMeasure, pass: pass)
+        counts.kept &+= 1
+        if fromMeasure, table[hash] != nil {
+            // Draw already holds an entry under its own environment; store the
+            // measure's alongside it without displacing the draw's.
+            measured[hash] = kept
+            return
+        }
+        wanted[hash] = nil
+        table[hash] = kept
     }
 
     /// Notes that what was kept at `identity` was walked again this pass, and
     /// still has a live timeline below it.
     func touch(_ identity: ViewIdentity) {
-        table[identity.structuralHash]?.pass = pass
+        let hash = identity.structuralHash
+        table[hash]?.pass = pass
+        measured[hash]?.pass = pass
     }
 
     /// Lets go of what is kept at `identity`: it no longer has a live timeline
     /// below it, so the plain memo can keep its buffer.
     func forget(_ identity: ViewIdentity) {
-        if table.removeValue(forKey: identity.structuralHash) != nil { counts.dropped &+= 1 }
+        let hash = identity.structuralHash
+        if table.removeValue(forKey: hash) != nil { counts.dropped &+= 1 }
+        if measured.removeValue(forKey: hash) != nil { counts.dropped &+= 1 }
     }
 
     /// What was kept for a view at `identity` whose key compares equal with
     /// `key`, or `nil`.
-    func take<V: View>(_ key: PlainKey<V>, identity: ViewIdentity, leases: ObservationLeases) -> V.Body? {
-        guard let kept = table[identity.structuralHash], kept.viewType == ObjectIdentifier(V.self),
+    func take<V: View>(
+        _ key: PlainKey<V>, identity: ViewIdentity, leases: ObservationLeases, isMeasuring: Bool = false
+    ) -> V.Body? {
+        let hash = identity.structuralHash
+        if let kept = table[hash], kept.viewType == ObjectIdentifier(V.self), kept.identity == identity {
+            let box = unsafe unsafeDowncast(kept.box, to: Box<V>.self)
+            if box.key == key {
+                counts.taken &+= 1
+                table[hash]?.pass = pass
+                leases.use(kept.lease)
+                return box.body
+            }
+            if !isMeasuring {
+                table[hash] = nil
+                if kept.fromMeasure && kept.pass == pass {
+                    // The measure kept this entry under a measure-only
+                    // environment; move it to `measured` and re-arm `wanted` so
+                    // this draw keeps its own entry right away.
+                    measured[hash] = kept
+                    wanted[hash] = pass
+                } else {
+                    counts.dropped &+= 1
+                }
+                return nil
+            }
+        }
+        guard isMeasuring, let kept = measured[hash], kept.viewType == ObjectIdentifier(V.self),
             kept.identity == identity
         else { return nil }
         let box = unsafe unsafeDowncast(kept.box, to: Box<V>.self)
         guard box.key == key else {
-            table[identity.structuralHash] = nil
+            measured[hash] = nil
             counts.dropped &+= 1
             return nil
         }
         counts.taken &+= 1
-        table[identity.structuralHash]?.pass = pass
+        measured[hash]?.pass = pass
         leases.use(kept.lease)
         return box.body
     }
@@ -193,18 +258,27 @@ package final class FrameBodyKeep {
     /// it: never above it, since nothing below a view changes what its body
     /// builds.
     func drop(at identity: ViewIdentity, includingDescendants: Bool) {
-        guard !table.isEmpty else { return }
-        let before = table.count
-        table = table.filter { _, kept in
-            !(kept.identity == identity || (includingDescendants && identity.isAncestor(of: kept.identity)))
+        if !table.isEmpty {
+            let before = table.count
+            table = table.filter { _, kept in
+                !(kept.identity == identity || (includingDescendants && identity.isAncestor(of: kept.identity)))
+            }
+            counts.dropped &+= before - table.count
         }
-        counts.dropped &+= before - table.count
+        if !measured.isEmpty {
+            let before = measured.count
+            measured = measured.filter { _, kept in
+                !(kept.identity == identity || (includingDescendants && identity.isAncestor(of: kept.identity)))
+            }
+            counts.dropped &+= before - measured.count
+        }
     }
 
     /// Drops everything kept.
     func dropAll() {
-        counts.dropped &+= table.count
+        counts.dropped &+= table.count + measured.count
         table.removeAll()
+        measured.removeAll()
         wanted.removeAll()
     }
 }
@@ -239,9 +313,11 @@ extension RenderContext {
 /// as an evaluation would have left the view, or `nil`.
 @MainActor
 func frameKeptBody<V: View>(of view: V, context: RenderContext) -> V.Body? {
-    guard let cache = context.renderCache, cache.plainMemo.frameBodies.holds(context.identity),
+    guard let cache = context.renderCache,
+        cache.plainMemo.frameBodies.holds(context.identity, isMeasuring: context.isMeasuring),
         let key = context.frameBodyKey(of: view),
-        let body = cache.plainMemo.frameBodies.take(key, identity: context.identity, leases: cache.leases)
+        let body = cache.plainMemo.frameBodies.take(
+            key, identity: context.identity, leases: cache.leases, isMeasuring: context.isMeasuring)
     else { return nil }
     if let plan = propertyPlan(for: V.self) {
         var prepared = view
@@ -311,7 +387,8 @@ func keepMeasuredFrameBody<V: View>(
     guard let cache = context.renderCache, let key = context.frameBodyKey(of: view), key.stamp != nil,
         (context.environment.volatileReadTracker?.cacheUnsafeCount ?? 0) == unsafeBefore
     else { return false }
-    cache.plainMemo.frameBodies.keep(body, key: key, identity: context.identity, lease: lease)
+    cache.plainMemo.frameBodies.keep(
+        body, key: key, identity: context.identity, lease: lease, fromMeasure: true)
     return true
 }
 

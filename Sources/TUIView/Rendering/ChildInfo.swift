@@ -966,7 +966,7 @@ private func measureCompositeBody<V: View>(
     // only where something is kept here, and out of line, as the draw's is
     // (`renderCompositeWhileTimelinesLive`): its `V.Body?` is generic metadata
     // asked of the runtime.
-    if let cache = context.renderCache, cache.plainMemo.frameBodies.holds(context.identity),
+    if let cache = context.renderCache, cache.plainMemo.frameBodies.holds(context.identity, isMeasuring: true),
         let size = measureFrameKeptBody(view, proposal: proposal, context: context, childContext: childContext)
     {
         return size
@@ -986,7 +986,7 @@ private func measureCompositeBody<V: View>(
         // here is kept there, not for this pass alone. The draw would take
         // this pass's keep, and so never reach its own keep across frames,
         // and the body ran at every entry of the timeline (VIEWR-3).
-        let framesWant = cache.plainMemo.frameBodies.wants(context.identity)
+        let framesWant = cache.plainMemo.frameBodies.wantsMeasured(context.identity)
         let unsafeBefore = framesWant ? context.environment.volatileReadTracker?.cacheUnsafeCount ?? 0 : 0
         let sentinel = cache.scopeSentinel(forReader: V.self, at: context.identity)
         let body = withObservationTracking(

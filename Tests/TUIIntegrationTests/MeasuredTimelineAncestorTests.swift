@@ -79,6 +79,18 @@ private struct Host: View {
     }
 }
 
+private struct FocusableHost: View {
+    @State private var number = 0
+
+    var body: some View {
+        VStack {
+            Button("Bump") { number += 1 }
+            Above(number: number)
+        }
+        .focusable()
+    }
+}
+
 @MainActor
 @Suite("A body measured before it is drawn above a live timeline is kept across frames", .serialized)
 struct MeasuredTimelineAncestorTests {
@@ -143,5 +155,27 @@ struct MeasuredTimelineAncestorTests {
         #expect(app.screen.contains("number 1"))
         #expect(changesSeen == [1])
         #expect(tasksSeen == [0, 1])
+    }
+
+    @Test("A composite inside .focusable() above a live timeline is still kept across frames",
+          arguments: Keeping.allCases)
+    func focusableAncestorRunsNoBodyOnTimelineTicks(_ keeping: Keeping) {
+        resetCounts()
+        let app = TestApp(width: 30, height: 3) { FocusableHost() }
+        let bodyKeep = app.renderCache.bodyKeep
+        switch keeping {
+        case .everyBody:
+            bodyKeep.keepsEveryBody = true
+        case .learnedSlow:
+            bodyKeep.keepsEveryBody = false
+            app.renderCache.learnsFromTiming = true
+            bodyKeep.slowBody = .zero
+        }
+        warmUp(app)
+        let (bodies, runs) = (aboveBodies, loopRuns)
+        app.advance(by: .seconds(1))
+        #expect(loopRuns - runs >= 55, "the timeline's content runs at each of its 60 entries")
+        #expect(aboveBodies == bodies, "the body read nothing that moved: \(aboveBodies - bodies) ran")
+        #expect(app.renderCache.plainMemo.frameBodies.counts.taken > 0)
     }
 }
