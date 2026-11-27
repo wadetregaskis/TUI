@@ -446,4 +446,31 @@ struct TextEditorHighlightLayerTests {
             }
         }
     }
+
+    @Test("Attributed styles keep exact grapheme columns when a run boundary splits a combining cluster")
+    func attributedStylesAcrossSplitGraphemeCluster() throws {
+        var attributed = AttributedString("xe\u{0301} world")
+        let scalars = attributed.unicodeScalars
+        let afterLead = scalars.index(after: scalars.startIndex)
+        let baseEnd = scalars.index(after: afterLead)
+        let combiningEnd = scalars.index(after: baseEnd)
+        attributed[afterLead..<baseEnd].foregroundColor = Sample.red
+        attributed[baseEnd..<combiningEnd].foregroundColor = Sample.blue
+        attributed[combiningEnd..<attributed.endIndex].foregroundColor = Sample.green
+
+        let value = Box(attributed)
+        let drawn = editor(TextEditor(text: value.binding), layer: nil)
+        let runs = drawn.handler.attributedStyles(ofLine: 0)
+        #expect(runs.count == 2)
+        #expect(runs.first?.columns == 1..<2)
+        #expect(runs.last?.columns == 2..<8)
+
+        let row = try #require(drawn.rows().first)
+        // Column 0 holds the caret on "x"; column 1 is "e\u{0301}" in red and
+        // columns 2..<8 are " world" in green.
+        #expect(row[1].state.foregroundColour == Self.drawn(ink: Sample.red).foregroundColour)
+        for cell in row[2..<8] {
+            #expect(cell.state.foregroundColour == Self.drawn(ink: Sample.green).foregroundColour, "\(cell.character)")
+        }
+    }
 }

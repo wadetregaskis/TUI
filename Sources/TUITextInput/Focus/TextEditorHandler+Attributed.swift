@@ -87,11 +87,16 @@ extension TextEditorHandler {
         let lower = value.characters.index(value.startIndex, offsetBy: layout.characterStarts[line])
         let upper = value.characters.index(lower, offsetBy: layout.lines[line].count)
         var styles: [EditorStyledRun] = []
+        var cursor = lower
         var column = 0
         for run in value[lower..<upper].runs {
-            let length = value[run.range].characters.count
-            defer { column += length }
-            if let styled = EditorStyledRun(value[run.range], columns: column..<(column + length), styling: styling) {
+            let start = column
+            while cursor < run.range.upperBound {
+                cursor = value.characters.index(after: cursor)
+                column += 1
+            }
+            guard column > start else { continue }
+            if let styled = EditorStyledRun(value[run.range], columns: start..<column, styling: styling) {
                 styles.append(styled)
             }
         }
