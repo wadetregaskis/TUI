@@ -354,6 +354,16 @@ struct HyperlinkCutTests {
         #expect(!Self.leavesLinkOpen(split.prefix))
     }
 
+    @Test("Overlay split cutting through a hyperlink emits only one closing sequence in prefix")
+    func overlaySplitEmitsSingleClosingInPrefix() {
+        let split = Self.linked("Documentation").ansiOverlaySplit(
+            prefixColumns: 4, suffixDropColumns: 8)
+        #expect(split.prefix.stripped == "Docu")
+        #expect(!Self.leavesLinkOpen(split.prefix))
+        let closings = split.prefix.components(separatedBy: TerminalHyperlink.closing).count - 1
+        #expect(closings == 1, "expected a single OSC 8 close in prefix, got \(closings): \(split.prefix.debugDescription)")
+    }
+
     // MARK: - The buffer, end to end
 
     /// The property that actually matters, asked of the primitive every

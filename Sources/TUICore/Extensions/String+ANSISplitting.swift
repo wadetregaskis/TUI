@@ -1193,7 +1193,7 @@ extension String {
         // A line SHORTER than the overlay's column never reaches the cut in
         // `flushVisible`, so its link is still open here — and the overlay is
         // composited straight after it either way.
-        prefix += prefixLink.closingIfOpen
+        if prefixOpen { prefix += prefixLink.closingIfOpen }
         // The suffix begins inside whatever link the dropped columns opened,
         // and carries no width, so it goes in front of the content rather than
         // into a field of its own: `suffixWidth` is unchanged by construction.
