@@ -227,8 +227,15 @@ package final class EffectStage {
         // that hands over another has it run at once — nothing is open now.
         let kept = entries
         entries.removeAll(keepingCapacity: true)
-        for kind in Kind.allCases {
-            for case .effect(let effectKind, let effect) in kept where effectKind == kind { effect() }
+        // Effects run after the walk, outside the pass's render snapshot: any
+        // `Task` started by `.task`, `onAppear` or `onChange` would otherwise
+        // inherit the pass's `StateRegistration.renderPass` for its whole life,
+        // pinning every `@State` it reads to a snapshot that later off-main
+        // writes never clear.
+        StateRegistration.$renderPass.withValue(0) {
+            for kind in Kind.allCases {
+                for case .effect(let effectKind, let effect) in kept where effectKind == kind { effect() }
+            }
         }
     }
 

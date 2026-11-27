@@ -257,12 +257,16 @@ extension LifecycleManager {
         // was safe but left an app no way to say "not on the main actor",
         // which the isolation-carrying parameter now allows.
         // As dispatched from the view the task belongs to, which a `Task`
-        // carries (`StateRegistration.dispatchingIdentity`).
-        StateRegistration.dispatching(from: identity) {
-            if let name, #available(macOS 26, *) {
-                tasks[token] = Task(name: name, priority: priority, operation: operation)
-            } else {
-                tasks[token] = Task(priority: priority, operation: operation)
+        // carries (`StateRegistration.dispatchingIdentity`), and outside any
+        // active render pass (`renderPass == 0`) so the task never inherits a
+        // pass's render snapshot for its lifetime.
+        StateRegistration.$renderPass.withValue(0) {
+            StateRegistration.dispatching(from: identity) {
+                if let name, #available(macOS 26, *) {
+                    tasks[token] = Task(name: name, priority: priority, operation: operation)
+                } else {
+                    tasks[token] = Task(priority: priority, operation: operation)
+                }
             }
         }
     }

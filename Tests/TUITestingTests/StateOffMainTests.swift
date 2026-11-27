@@ -333,4 +333,45 @@ struct StateOffMainTests {
         #expect(app.screen.text == "Count: 3")
         #expect(reads.bodies.first == [[], [5, 6, 7]], "\(reads.bodies)")
     }
+
+    @Test("A .task modifier sees off-main @State writes after reading the state earlier in the same task")
+    func taskSeesOffMainWriteAfterInitialRead() async {
+        @MainActor
+        final class Outcome {
+            var before: Bool?
+            var after: Bool?
+            var done: CheckedContinuation<Void, Never>?
+            var finished = false
+        }
+        struct TaskReader: View {
+            @State private var ready = false
+            let outcome: Outcome
+
+            var body: some View {
+                Text("ok").task {
+                    outcome.before = ready
+                    let binding = $ready
+                    await Task.detached { binding.wrappedValue = true }.value
+                    outcome.after = ready
+                    outcome.finished = true
+                    outcome.done?.resume()
+                    outcome.done = nil
+                }
+            }
+        }
+        let outcome = Outcome()
+        let app = TestApp(width: 10, height: 1) { TaskReader(outcome: outcome) }
+        #expect(app.screen.text == "ok")
+        if !outcome.finished {
+            await withCheckedContinuation { continuation in
+                if outcome.finished {
+                    continuation.resume()
+                } else {
+                    outcome.done = continuation
+                }
+            }
+        }
+        #expect(outcome.before == false)
+        #expect(outcome.after == true)
+    }
 }

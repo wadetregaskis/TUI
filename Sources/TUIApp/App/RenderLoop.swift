@@ -644,15 +644,9 @@ extension RenderLoop {
 
         beginRenderPass()
 
-        // The pass, to its end, as the one every `@State` made in it notes —
-        // the app's body and every view value the walk makes included: what
-        // tells an object made with a view value from one made before
-        // (`StateStorage.inRenderPass(_:)`).
-        return tuiContext.stateStorage.inRenderPass {
-            renderBegunPass(
-                pulsePhase: pulsePhase, cursorTimer: cursorTimer, animationScheduler: animationScheduler,
-                frameNowNanos: frameNowNanos, frameDate: frameDate, writesFrame: writesFrame)
-        }
+        return renderBegunPass(
+            pulsePhase: pulsePhase, cursorTimer: cursorTimer, animationScheduler: animationScheduler,
+            frameNowNanos: frameNowNanos, frameDate: frameDate, writesFrame: writesFrame)
     }
 
     /// The part of ``render(pulsePhase:cursorTimer:animationScheduler:frameNowNanos:frameDate:)``
@@ -683,21 +677,27 @@ extension RenderLoop {
         // the rows the first was, as the root's correction is.
         let geometry = tuiContext.mouseEventDispatcher.geometry
         var reservation: (top: WindowChromeState.Bar, bottom: WindowChromeState.Bar)?
-        let walk = FrameSettling.settle(
-            storage: tuiContext.stateStorage, cache: tuiContext.renderCache, lifecycle: tuiContext.lifecycle,
-            appState: tuiContext.appState, focusManager: focusManager,
-            walk: { effects in
-                walkScene(
-                    size: (terminalWidth, terminalHeight), pulsePhase: pulsePhase, cursorTimer: cursorTimer,
-                    animationScheduler: animationScheduler, frameNowNanos: frameNowNanos, frameDate: frameDate,
-                    effects: effects, reservation: &reservation)
-            },
-            // What the frame's geometry observers are owed, now it is drawn
-            // (`GeometryCoordinator`): reports the frame's effects begin with.
-            endWalk: { geometry.endFrame(frame: $0.frame, retainedBy: tuiContext.stateStorage) },
-            beginRewalk: { [self] in
-                if let reservation { windowChrome.reservation = reservation }
-            })
+        // The walk runs inside `inRenderPass(_:)` so every `@State` created or
+        // read while building view bodies notes this pass (`StateStorage.inRenderPass(_:)`),
+        // while post-walk work (`endRenderPass()`, `onDisappear`, animation
+        // completions) runs with `renderPass == 0`.
+        let walk = tuiContext.stateStorage.inRenderPass {
+            FrameSettling.settle(
+                storage: tuiContext.stateStorage, cache: tuiContext.renderCache, lifecycle: tuiContext.lifecycle,
+                appState: tuiContext.appState, focusManager: focusManager,
+                walk: { effects in
+                    walkScene(
+                        size: (terminalWidth, terminalHeight), pulsePhase: pulsePhase, cursorTimer: cursorTimer,
+                        animationScheduler: animationScheduler, frameNowNanos: frameNowNanos, frameDate: frameDate,
+                        effects: effects, reservation: &reservation)
+                },
+                // What the frame's geometry observers are owed, now it is drawn
+                // (`GeometryCoordinator`): reports the frame's effects begin with.
+                endWalk: { geometry.endFrame(frame: $0.frame, retainedBy: tuiContext.stateStorage) },
+                beginRewalk: { [self] in
+                    if let reservation { windowChrome.reservation = reservation }
+                })
+        }
         // A page too deep says so, even where the place it stopped had no room
         // for the notice. One load a frame for every other page.
         let buffer =
