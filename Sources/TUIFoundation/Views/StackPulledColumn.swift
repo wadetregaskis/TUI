@@ -537,7 +537,8 @@ private enum PulledPlace {
         piece.targetRows = answer.targetLayoutRows?.shifted(by: zero)
         if request.reportsTargetVisibility { piece.loopRows = PulledLoopRows(answer, zero: zero) }
         if seek == nil, answer.seekResolvedOffset != nil {
-            piece.heldShift = position - request.offset
+            let requestedPosition = request.edge == .end ? end + request.offset : request.offset
+            piece.heldShift = position - requestedPosition
             piece.heldRowIsTopRow = answer.resolvedOffsetIsHold
         }
         return piece
