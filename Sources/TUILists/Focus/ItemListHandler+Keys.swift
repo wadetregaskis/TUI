@@ -162,13 +162,14 @@ extension ItemListHandler {
         // anyway, so the staleness that forces `pageDistance` to recompute
         // does not bite here.
         //
-        // In a scroll view's content as tall as its rows (SCROLL-FIT), whose
-        // scroll view scrolls it (`isScrollEnabled` off), a page key that
-        // does not move the cursor — on the first row or the last — is not
-        // taken, so it pages that scroll view on
-        // (`FocusManager.scrollActiveSection(for:)`), as it does over a
-        // focused button. Taken, it moved nothing, and text below the list,
-        // or above it, that nothing focuses was out of the keys' reach.
+        // In a scroll view's content as tall as its rows (SCROLL-FIT) — pulled
+        // (`isScrollEnabled` off) or drawn whole (`maxOffset == 0`), where the
+        // enclosing scroll view is what scrolls it — a page key that does not
+        // move the cursor, on the first row or the last, is not taken, so it
+        // pages that scroll view on (`FocusManager.scrollActiveSection(for:)`),
+        // as it does over a focused button. Taken, it moved nothing, and text
+        // below the list, or above it, that nothing focuses was out of the
+        // keys' reach.
         case .pageUp:
             return pageKeyMovesCursor { glidingPageKey { moveFocus(by: -viewportHeight, wrap: false) } }
 
@@ -181,12 +182,13 @@ extension ItemListHandler {
     }
 
     /// Runs a page key's `move`, and says whether the list takes the key (see
-    /// the page keys above): always where it scrolls itself; where its scroll
-    /// view scrolls it, when the cursor moved.
+    /// the page keys above): always where it scrolls itself (`isScrollEnabled`
+    /// and overflowing); where its scroll view scrolls it, when the cursor
+    /// moved.
     private func pageKeyMovesCursor(_ move: () -> Void) -> Bool {
         let cursor = focusedIndex
         move()
-        return isScrollEnabled || focusedIndex != cursor
+        return (isScrollEnabled && maxOffset > 0) || focusedIndex != cursor
     }
 
     /// The ``Table`` sort chords. `nil` unless the view handed this handler an

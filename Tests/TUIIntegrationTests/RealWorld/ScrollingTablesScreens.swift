@@ -104,15 +104,9 @@ struct ScrollingTablesScreens {
         if size.height >= 12 {
             #expect(LayoutSanity.shows("srv-230", in: app), "End did not reach the last row:\n\(app.screen)")
         }
-        // The table at its last row keeps Page Down, so the footer under it,
-        // which takes no focus, is out of the keyboard's reach: the wheel
-        // alone shows it (SCROLL-FIT's B-SCROLLFIT-5 pages by the outer
-        // viewport, but not past a table at its end).
-        withKnownIssue("Page Down at a table's last row does not page the scroll view to the footer below") {
-            LayoutSanity.reach("End of report", in: app, by: .pageDown, limit: 3)
-        } when: {
-            !LayoutSanity.shows("End of report", in: app)
-        }
+        // Page Down at the last table's last row pages the outer scroll view
+        // down to the non-focusable footer below it.
+        LayoutSanity.reach("End of report", in: app, by: .pageDown, limit: 3)
     }
 
     /// Until SCROLL-FIT's P7 a `List` in scroll content filled the unbounded
