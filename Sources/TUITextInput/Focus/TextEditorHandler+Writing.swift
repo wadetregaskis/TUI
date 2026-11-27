@@ -113,7 +113,7 @@ extension TextEditorHandler {
         write(edit.text)
         // Unless the binding kept something else: that is laid out afresh by
         // the next read.
-        guard !edit.isUnchanged, text.wrappedValue == edit.text else {
+        guard !edit.isUnchanged, TextEdit.sameBytes(text.wrappedValue, edit.text) else {
             return EditedLines(base: before.lines, replacing: edit.replaced, with: edit.lines)
         }
         // The layout before is the edit's alone once the handler lets go,
@@ -197,7 +197,7 @@ extension TextEditorHandler {
         // is given), which the next read lays out afresh.
         // Each line as its string's characters, as an edit spliced in keeps
         // them (``EditorLayout/segmented(_:)``).
-        if text.wrappedValue == joined {
+        if TextEdit.sameBytes(text.wrappedValue, joined) {
             cachedLayout = EditorLayout(text: joined, lines: lines.map(EditorLayout.segmented), lineEnding: ending)
             if drawsLineStyles { lineStyleCache.removeAll() }
             keptLineGaps = nil

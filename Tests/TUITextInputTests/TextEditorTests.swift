@@ -523,4 +523,21 @@ struct TextEditorTests {
         #expect(editor.cursorLine == 2)
         #expect(editor.cursorColumn == 2, "vertical motion keeps the clicked column, not the stale 8")
     }
+
+    @Test("Replacing text with a canonically equivalent shorter UTF-8 form rebuilds the cached layout")
+    func canonicallyEquivalentReplacementRebuildsLayout() {
+        // NFD "e\u{0301}" is 3 UTF-8 bytes; NFC "\u{00E9}" is 2 UTF-8 bytes,
+        // and `String.==` reports them equal. Reusing the NFD layout's byte
+        // offsets against the NFC string traps in `index(atOffset:in:)`.
+        let sink = StringSink("e\u{0301}")
+        let editor = handler(sink)
+        let nfdLayout = editor.layout()
+        #expect(nfdLayout.text.utf8.count == 3)
+
+        sink.value = "\u{00E9}"
+        let nfcLayout = editor.layout()
+        #expect(nfcLayout.text.utf8.count == 2)
+        let endIndex = nfcLayout.index(atOffset: 1, in: sink.value)
+        #expect(endIndex == sink.value.endIndex)
+    }
 }

@@ -364,7 +364,7 @@ final class TextEditorHandler: PersistedFocusable {
     /// with the text of the view being measured, which its render will hand
     /// the handler next.
     func layout(of current: String) -> EditorLayout {
-        if let cachedLayout, cachedLayout.text == current { return cachedLayout }
+        if let cachedLayout, TextEdit.sameBytes(cachedLayout.text, current) { return cachedLayout }
         // The layout of the text the caret is in, kept for the app's edit to
         // be carried from (``followAppEdit()``).
         if let cachedLayout, layoutBeforeAppEdit == nil, TextEdit.sameBytes(cachedLayout.text, selectionText) {
@@ -397,7 +397,9 @@ final class TextEditorHandler: PersistedFocusable {
     /// handler's, as ``layout(of:)`` keeps the text's.
     func displayLayout(of current: String) -> EditorLayout {
         guard let glyph = hidingGlyph else { return layout(of: current) }
-        if let kept = cachedDisplayLayout, kept.text == current, kept.glyph == glyph { return kept.layout }
+        if let kept = cachedDisplayLayout, TextEdit.sameBytes(kept.text, current), kept.glyph == glyph {
+            return kept.layout
+        }
         let fresh = EditorLayout(text: Self.hiding(current, with: glyph))
         cachedDisplayLayout = (current, glyph, fresh)
         return fresh
@@ -426,7 +428,7 @@ final class TextEditorHandler: PersistedFocusable {
         let previous = text.wrappedValue
         text.wrappedValue = newText
         let kept = text.wrappedValue
-        if kept == previous, newText != previous {
+        if TextEdit.sameBytes(kept, previous), !TextEdit.sameBytes(newText, previous) {
             refusedWrite = true
         } else {
             // The text the caller puts the caret in: a binding that kept
@@ -605,7 +607,7 @@ final class TextEditorHandler: PersistedFocusable {
         let undoBefore = attributedSource.map { EditorUndoText.attributed($0.value) } ?? .plain(textBefore)
         let caretBefore = cursor
         let handled = edit()
-        if text.wrappedValue != textBefore {
+        if !TextEdit.sameBytes(text.wrappedValue, textBefore) {
             if continuingTyping { undoHistory.endTypingRun(unlessNewestIn: undoManager) }
             if let mark = undoHistory.record(text: undoBefore, caret: caretBefore, continuingTyping: continuingTyping),
                 let undoManager

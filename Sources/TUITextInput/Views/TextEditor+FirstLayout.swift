@@ -35,10 +35,11 @@ extension _TextEditorCore {
     /// pane beside a tree and under a heading (`EditorLayoutFirstFrameTests`).
     func firstLayout(of current: String, hidingWith glyph: Character?, context: RenderContext) -> EditorLayout {
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: Self.firstLayoutStateIndex)
-        // `String ==` answers from the storage when the binding hands back the
-        // string it handed the last measure, which it does.
+        // Byte equality rather than `String ==`: canonically equivalent forms
+        // (such as NFD `"e\u{0301}"` vs NFC `"\u{00E9}"`) have different UTF-8
+        // lengths, so a layout built for one cannot index into the other.
         if let kept: FirstEditorLayout = context.stateStorage?.trackedValue(for: key), kept.glyph == glyph,
-            kept.text == current
+            TextEdit.sameBytes(kept.text, current)
         {
             return kept.layout
         }
