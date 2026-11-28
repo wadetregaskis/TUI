@@ -413,6 +413,13 @@ extension View {
     /// A picture the cache already holds draws on its first frame whatever
     /// this says: that is a lookup, not a decode.
     ///
+    /// A picture large in pixels loads in a task whatever its file's size: one
+    /// of more than about a megapixel as it is decoded. A picture of flat
+    /// colour — a diagram, a chart, a screenshot — can be thousands of pixels
+    /// each way in a few kilobytes, and decoding it would hold up the frame for
+    /// tens of milliseconds. A JPEG drawn smaller than it is is decoded at the
+    /// smaller size on Apple platforms, so that is the size that counts there.
+    ///
     /// - Parameter bytes: The largest file decoded on the frame; 0 or less
     ///   for none.
     /// - Returns: A modified view.

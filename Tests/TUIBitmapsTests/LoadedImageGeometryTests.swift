@@ -145,6 +145,41 @@ struct LoadedImageGeometryTests {
         #expect(first.height == 5, "the picture, 40 × 10 pixels at two pixels a cell, not a placeholder")
     }
 
+    /// Small in bytes is not small to decode: a picture of one colour
+    /// deflates to almost nothing, and this one's 36 megapixels took 150 ms
+    /// to decode on the frame that first drew it. It loads in a task, and the
+    /// first frame is the placeholder, bounded by the offer's 40 rows, not
+    /// the picture's 20.
+    @Test("A file small in bytes but large in pixels loads in a task")
+    func smallFileOfManyPixelsLoadsInATask() throws {
+        let fixture = try PNGFixture(width: 6000, height: 6000)
+        #expect(fixture.byteCount < 256 * 1024, "the premise: under the byte limit (\(fixture.byteCount) bytes)")
+        #expect(firstFrame(of: fixture.path, width: 40, height: 40).height == 40, "the placeholder, not the picture")
+    }
+
+    /// And a picture under the pixel bound still draws on its first frame: a
+    /// megapixel, which decodes in about 4 ms.
+    @Test("A picture of a megapixel still draws on its first frame")
+    func megapixelDrawsAtOnce() throws {
+        let fixture = try PNGFixture(width: 1000, height: 1000)
+        #expect(firstFrame(of: fixture.path, width: 40, height: 40).height == 20, "the picture, not a placeholder")
+    }
+
+    /// The first frame of `Image(.file(path))` offered `width` × `height`
+    /// cells two pixels tall, with no task started.
+    private func firstFrame(of path: String, width: Int, height: Int) -> FrameBuffer {
+        let tui = Self.snapshotContext()
+        var environment = EnvironmentValues()
+        environment.focusManager = FocusManager()
+        environment.applyRuntimeServices(from: tui)
+        environment.imageCellAspect = 2.0
+        let context = RenderContext(
+            availableWidth: width, availableHeight: height, environment: environment, tuiContext: tui)
+        tui.stateStorage.beginRenderPass()
+        defer { tui.stateStorage.endRenderPass() }
+        return renderToBuffer(Image(.file(path)), context: context)
+    }
+
     /// And it is LAID OUT at its own size on that frame: a stack measures it
     /// before it draws, and a measure that saw only the placeholder's 20 rows
     /// put the text under it 20 rows down for a frame (2026-10-29 review).

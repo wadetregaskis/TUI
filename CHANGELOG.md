@@ -95,6 +95,8 @@ bytes where it is stored, eight where the runtime looks), so it read the `String
 crashes the same way. The payload's type is now read from the case's metadata without a copy, and a payload that holds
 a metatype is not looked into, so a dynamic property beside a metatype in a case is not updated.
 
+**A picture file small in bytes but large in pixels loads in a task, not on the frame that first shows it.** A file of up to 256 KB (`.imageSynchronousDecodeLimit(_:)`) was decoded on that frame, but a picture of flat colour — a diagram, a chart, a screenshot — can be thousands of pixels each way in a few kilobytes: a 6000 × 6000 PNG of one colour is about 120 KB and took 130 to 150 ms to decode, a 3000 × 2000 one 21 to 25 ms. A picture of more than about a megapixel as it is decoded now loads in a task whatever its file's size, and draws its placeholder first; a JPEG drawn smaller than it is counts at the size it is decoded at on Apple platforms. The limit is still set in bytes.
+
 **A gradient background no longer shifts a row a column left where a wide character is cut at its first run.** A row drawn over a gradient is cut into runs and each run sliced from the text; the slice starting at column 0 dropped a wide character straddling its right edge, so it was one cell short and every later run on the row was drawn a column to the left. The cut character's cells are now blanks, as they are at every other run's edges.
 
 **A lazy stack with a title beside its loop, marked `scrollTargetLayout()`, keeps the rows on screen in place too as

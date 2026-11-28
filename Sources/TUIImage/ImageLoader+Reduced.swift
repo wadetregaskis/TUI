@@ -63,6 +63,31 @@ extension PlatformImageLoader {
         return reduction > 1 ? "\(key)#1/\(reduction)" : key
     }
 
+    /// Whether the file at `path` is decoded at a reduction straight from its
+    /// own data (``loadImage(from:maxPixelCount:reducedBy:)``), so that the
+    /// decode costs about the reduced picture's pixels rather than all of its
+    /// own: a JPEG, which ImageIO's thumbnail decodes at a half, a quarter or
+    /// an eighth of its size from its coefficients, and a PDF, rasterised at
+    /// the size wanted. Read from the file's first bytes. `false` wherever the
+    /// picture is decoded whole and averaged down after: every other format,
+    /// and every file on stb_image or WIC.
+    ///
+    /// Measured with ImageHarness `--path decode` (release, 2026-11-28): a
+    /// 3000 × 2000 JPEG decodes through ImageIO in 21 ms whole and in 2.7 ms at
+    /// a quarter, a PNG of the same size in 24 ms whole and 22 ms at a
+    /// quarter; through stb_image, the JPEG in 19 ms whole and 20 ms at a
+    /// quarter.
+    package static func decodesReducedNatively(atPath path: String) -> Bool {
+        #if canImport(ImageIO)
+            guard let file = FileHandle(forReadingAtPath: path) else { return false }
+            defer { try? file.close() }
+            let head = (try? file.read(upToCount: 4)) ?? Data()
+            return head.starts(with: [0xFF, 0xD8, 0xFF]) || head.starts(with: Array("%PDF".utf8))
+        #else
+            return false
+        #endif
+    }
+
     /// The size, in pixels, of the picture ``loadImage(from:maxPixelCount:)``
     /// decodes from the file at `path`, read from its header with nothing
     /// decoded: the same image of a file holding several, turned by its

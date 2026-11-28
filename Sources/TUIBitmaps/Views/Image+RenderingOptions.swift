@@ -277,7 +277,8 @@ extension EnvironmentValues {
 
     /// The largest image file, in bytes, decoded on the frame that first draws
     /// it (``View/imageSynchronousDecodeLimit(_:)``); 0 loads every file in a
-    /// task. Defaults to 256 KB.
+    /// task. Defaults to 256 KB. A picture of more than about a megapixel as it
+    /// is decoded loads in a task whatever its file's size.
     var imageSynchronousDecodeLimit: Int {
         get { self[ImageSynchronousDecodeLimitKey.self] }
         set { self[ImageSynchronousDecodeLimitKey.self] = newValue }

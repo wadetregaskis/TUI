@@ -242,7 +242,7 @@ Image(.file("photo.png"))
 - ``View/imageZoom(_:)`` scales a picture beyond its fitted size.
 - ``View/imageSupersampling(_:)``, ``View/imageEdgeThreshold(_:)`` and ``View/imageInkThreshold(_:)`` tune how the text version samples pixels and finds edges and ink.
 - ``View/imageCellPixels(_:)`` and ``View/imageCellPoints(_:)`` say how big a cell is, for a terminal that doesn't report it or reports it wrongly.
-- ``View/imageSynchronousDecodeLimit(_:)`` sets how large a file still loads on the frame that first draws it.
+- ``View/imageSynchronousDecodeLimit(_:)`` sets how large a file still loads on the frame that first draws it. A picture of more than about a megapixel loads in a task whatever its file's size.
 
 ### Changing the picture itself
 

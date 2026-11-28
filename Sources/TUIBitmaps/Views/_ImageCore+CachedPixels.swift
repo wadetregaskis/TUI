@@ -167,10 +167,12 @@ extension _ImageCore {
         }
     }
 
-    /// The phase of a file of at most `settings.synchronousDecodeLimit` bytes
-    /// (`imageSynchronousDecodeLimit`, 256 KB unless an app says otherwise),
-    /// decoded here, or `nil` for a larger file or one whose size cannot be
-    /// read, which the task loads as before.
+    /// The phase of a file that decodes on the frame that first draws it,
+    /// decoded here: a file of at most `settings.synchronousDecodeLimit` bytes
+    /// (`imageSynchronousDecodeLimit`, 256 KB unless an app says otherwise)
+    /// whose picture is small in pixels too
+    /// (``isSmallPicture(_:atPath:reduction:)``). `nil` for any other, or a
+    /// file whose size cannot be read, which the task loads as before.
     ///
     /// A picture from a file drew a placeholder on its first frames while a
     /// task decoded it, so a small icon flashed in, and an app wanting it at
@@ -179,8 +181,15 @@ extension _ImageCore {
     /// first, as a SwiftUI `Image` of a local picture does. A larger one still
     /// loads in a task, so the frame does not wait on it. The owner
     /// (2026-10-28): keep it, configurable down to none.
+    ///
+    /// The picture's size is `settings.pictureSize` where the view read it
+    /// from the header, and read from the header here otherwise.
     static func smallFilePhase(path: String, settings: LoadSettings) -> ImageLoadingPhase? {
         guard isSmallFile(path: path, limit: settings.synchronousDecodeLimit) else { return nil }
+        let size =
+            settings.pictureSize
+            ?? (try? PlatformImageLoader().pictureSize(atPath: path, maxPixelCount: settings.maxPixelCount))
+        guard isSmallPicture(size, atPath: path, reduction: settings.reduction) else { return nil }
         do {
             return try decodeFile(path: path, settings: settings).phase
         } catch let loadError as ImageLoadError {
@@ -198,6 +207,42 @@ extension _ImageCore {
             return false
         }
         return size <= limit
+    }
+
+    /// The most pixels a picture is decoded at on the frame that first draws
+    /// it (``smallFilePhase(path:settings:)``): a megapixel, 2^20.
+    ///
+    /// A file's bytes say little about its pixels: a picture of flat colour —
+    /// a diagram, a chart, a screenshot — deflates to almost nothing, so a
+    /// 6000 × 6000 PNG of one colour is about 120 KB, well under the 256 KB
+    /// limit, and decoding it is 144 MB of RGBA. Measured with ImageHarness
+    /// `--path decode` (release, 2026-11-28) on flat PNGs, ImageIO decodes 1 MP
+    /// in about 4.5 ms, 6 MP (3000 × 2000) in 25 ms and 36 MP in 150 ms, and
+    /// stb_image in 3.8, 21 and 133 ms. A frame is 16.7 ms, so about a megapixel
+    /// is what a frame can pay for one picture on either decoder, with room for
+    /// the rest of the frame; past it the picture loads in a task.
+    static let synchronousDecodePixelLimit = 1 << 20
+
+    /// Whether a file's picture of `size` pixels, decoded at `reduction` of
+    /// its size, is small enough to decode on the frame that first draws it:
+    /// at most ``synchronousDecodePixelLimit`` pixels as it is decoded. A
+    /// decoder that decodes the file straight to its reduced size
+    /// (``PlatformImageLoader/decodesReducedNatively(atPath:)``, ImageIO's of a
+    /// JPEG or a PDF) pays for the reduced picture's pixels; any other decodes
+    /// all of them, and reduces after. True for a size that cannot be read
+    /// (`nil`): the decode then fails, or is refused by the pixel limit, from
+    /// the header, without decoding it.
+    static func isSmallPicture(
+        _ size: (width: Int, height: Int)?, atPath path: String, reduction: @autoclosure () -> Int
+    ) -> Bool {
+        guard let size else { return true }
+        func pixels(at reduction: Int) -> Int {
+            let (count, overflowed) = (size.width / reduction).multipliedReportingOverflow(by: size.height / reduction)
+            return overflowed ? .max : count
+        }
+        if pixels(at: 1) <= synchronousDecodePixelLimit { return true }
+        guard PlatformImageLoader.decodesReducedNatively(atPath: path) else { return false }
+        return pixels(at: max(1, reduction())) <= synchronousDecodePixelLimit
     }
 
     /// The reductions to look for a picture of `size` under: `reduction`, and
@@ -260,9 +305,9 @@ final class MeasuredPicture {
 extension _ImageCore {
     /// The size a measure lays out a view no render pass has loaded at: the
     /// picture's own where the render pass about to follow draws it on its
-    /// first frame — a small file, decoded there; a file the cache holds at
-    /// any size; a URL the cache holds — and `nil` otherwise, for the
-    /// placeholder's box.
+    /// first frame — a small file, small in pixels too, decoded there; a file
+    /// the cache holds at any size; a URL the cache holds — and `nil`
+    /// otherwise, for the placeholder's box.
     ///
     /// A file's size is read from its header (``headerSize(context:)``), with
     /// nothing decoded: how small its pixels are decoded follows from the box
@@ -276,7 +321,18 @@ extension _ImageCore {
                 .pictureSize
         }
         guard let size = headerSize(context: context) else { return nil }
-        if Self.isSmallFile(path: path, limit: environment.imageSynchronousDecodeLimit) { return size }
+        // At the reduction the render is about to decode it at, from the box
+        // offered here, which is the render's unless the picture fits the
+        // scroll viewport: that is only a JPEG or a PDF's question.
+        if Self.isSmallFile(path: path, limit: environment.imageSynchronousDecodeLimit),
+            Self.isSmallPicture(
+                size, atPath: path,
+                reduction: reduction(
+                    ofPicture: size, in: (context.availableWidth, context.availableHeight), zoom: environment.imageZoom,
+                    environment: environment, state: fileDecodeState(context: context)?.value))
+        {
+            return size
+        }
         let held = Self.cachedPhase(
             of: source, cache: cache, maxPixelCount: environment.imageMaxPixelCount, size: size, nearest: true)
         return held == nil ? nil : size
