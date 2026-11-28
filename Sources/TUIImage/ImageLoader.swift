@@ -264,9 +264,17 @@ extension PlatformImageLoader {
         /// RGBA, and the picture's size: at `reduction` (a power of two) of it
         /// each way, averaged down (``RGBAImage/reduced(by:)``) once it is
         /// decoded, stb_image having no way to decode a picture smaller.
+        ///
+        /// A picture past `maxPixelCount` is refused from its header
+        /// (``stbDeclaredSize(of:maxPixelCount:)``) without decoding it, as
+        /// ImageIO's arm refuses one: the limit is there to refuse the
+        /// allocation, and checked after the decode it refused the picture
+        /// only once stb_image had decoded all of it.
         func decodeWithSTB(
             data: Data, maxPixelCount: Int?, reducedBy reduction: Int = 1
         ) throws -> (image: RGBAImage, width: Int, height: Int) {
+            if maxPixelCount != nil { _ = try Self.stbDeclaredSize(of: data, maxPixelCount: maxPixelCount) }
+
             var width: Int32 = 0
             var height: Int32 = 0
             var channels: Int32 = 0
@@ -293,6 +301,7 @@ extension PlatformImageLoader {
             }
             defer { unsafe stbi_image_free(pixels) }
 
+            // Again, in case the decode and the header disagree.
             let pixelCount = Int(width) * Int(height)
             if let limit = maxPixelCount, pixelCount > limit {
                 throw ImageLoadError.imageTooLarge(pixelCount: pixelCount, limit: limit)
