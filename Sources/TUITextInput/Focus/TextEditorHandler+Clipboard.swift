@@ -159,6 +159,41 @@ extension TextEditorHandler {
         if let undoManager { TextUndoBridge.forget(dropped, on: undoManager) }
     }
 
+    /// Runs `edit`, and if it changed the text, records the text and caret as
+    /// they were before it as one step to take back. Compared after the fact
+    /// rather than pushed by each edit, because an edit can write more than
+    /// once (typing over a selection deletes, then inserts) and is still one
+    /// step to take back.
+    ///
+    /// - Parameters:
+    ///   - typing: Whether the edit is typing (``isTyping(_:)``): what it
+    ///     leaves may be continued by the next typed key's.
+    ///   - continuingTyping: Whether it is typing with no selection, which
+    ///     continues the undo step of the typing before it when made where
+    ///     that left the caret
+    ///     (``TextUndoHistory/record(text:caret:continuingTyping:canReuseLastStep:)``).
+    /// - Returns: What `edit` returns.
+    @MainActor
+    func recordingUndoStep(typing: Bool = false, continuingTyping: Bool = false, _ edit: () -> Bool) -> Bool {
+        let textBefore = text.wrappedValue
+        let undoBefore = attributedSource.map { EditorUndoText.attributed($0.value) } ?? .plain(textBefore)
+        let caretBefore = cursor
+        let handled = edit()
+        if !TextEdit.sameBytes(text.wrappedValue, textBefore) {
+            if continuingTyping { undoHistory.endTypingRun(unlessNewestIn: undoManager) }
+            let canReuse = undoHistory.lastStepIsNewest(in: undoManager)
+            if let mark = undoHistory.record(
+                text: undoBefore, caret: caretBefore, continuingTyping: continuingTyping, canReuseLastStep: canReuse),
+                let undoManager
+            {
+                TextUndoBridge.registerEdit(of: self, mark: mark, on: undoManager)
+            }
+            if typing { undoHistory.noteTyped(text: undoText, caret: cursor) }
+        }
+        forgetDroppedSteps()
+        return handled
+    }
+
     /// Restores `state`, as an undo or a redo does: the text alone, off the
     /// screen, where no caret is drawn.
     ///
