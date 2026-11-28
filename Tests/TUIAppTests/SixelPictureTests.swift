@@ -311,6 +311,33 @@ struct SixelFrameTests {
         }
     }
 
+    /// A list row's breath is a run the row's whole width, so its frames carry
+    /// the picture's cells. A tick that spliced them in as spaces wrote them, and
+    /// the row's erase with them: the pixels went, and no later frame drew them,
+    /// since the layer was never told.
+    @Test("A replay tick over a picture's row moves past its cells, and erases nothing")
+    func replayOverAPicture() {
+        onSixel {
+            var rig = Rig()
+            let rows = picture(in: rig.store)
+            _ = frame(rows, rig: &rig)
+            let built = rig.writer.buildReusingOutputLines(
+                buffer: FrameBuffer(lines: rows), terminalWidth: 40, terminalHeight: 24, bgCode: "",
+                reset: "\u{1B}[0m")
+            let breath = rows[0] + "\u{1B}[39m\u{1B}[1mbreath" + String(repeating: " ", count: 24) + "\u{1B}[0m"
+            let run = AnimatedCellRun(offsetX: 0, offsetY: 0, width: 40, frames: [breath], frameTicks: 1, clock: .content)
+            var lines = built
+            lines[0] = rig.writer.patchingAnimatedRun(run, showing: breath, in: built[0], fields: run.fields(onPage: ""))
+            let terminal = MockTerminal()
+            rig.writer.writeContentDiff(
+                newLines: lines, terminal: terminal, startRow: 1, terminalWidth: 40, bgCode: "", reset: "\u{1B}[0m")
+            let out = terminal.allOutput
+            #expect(out.contains("breath"))
+            #expect(!out.contains("\u{1B}[2K"), "the row's erase would take the pixels")
+            #expect(out.contains("\u{1B}[10C"), "a move past the picture's ten cells")
+        }
+    }
+
     @Test("Past the bound on bytes: a blank cell gets a half block, and a later frame the pixels")
     func budget() {
         onSixel {

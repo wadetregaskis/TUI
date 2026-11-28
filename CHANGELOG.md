@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A picture under a breathing list row keeps its pixels on a Sixel host.** Where pictures are drawn by Sixel, the
+first tick of a focused row's breath wrote spaces over the picture's cells on that row and erased them, and they
+stayed blank after the focus left, until a resize. The tick now steps over the picture's cells, as a frame does.
+
 **A borderless button draws its label in the accent however the label is spelled.** `Button("Open") { … }` under
 `.buttonStyle(.borderless)` drew "Open" in the accent, and `Button { … } label: { Text("Open") }` drew it in the
 secondary grey. Both are now the accent, as the style documents. A `DisclosureGroup`'s header and an `OutlineGroup`'s

@@ -5474,6 +5474,9 @@ strings. `no_kitty_proxy.py` drops APC on the wire, and its Sixel chooses itself
 Live, `Example --page images` through it: mascot, photo, animated ball, a menu over a
 picture and off it, zoom and scroll, all looked at, and every frame's bytes logged.
 
+2026-11-28 (H-49, WRITER-1): the animation replay moves past a picture's cells as a frame does (`CUF`, the row's
+`ESC[2K` dropped), where it wrote spaces and erased the pixels under a breathing list row; not yet looked at on a host.
+
 ### A whole picture as a classic placement — measured 2026-11-01, Warp v0.2026.10.21, Ghostty 1.4.0 and iTerm2 3.7.6
 
 `Tools/TerminalProbes/classic_placement_probe.py`; records in its `data/`

@@ -809,7 +809,14 @@ extension FrameDiffWriter {
         // mark is taken out here and the layer is not told (``HairlineLayer``).
         var frame = appliedHairlines ? HairlineMarker.stripping(frame) : frame
         if appliedPicturesUnderText { frame = PictureUnderTextMarker.stripping(frame) }
-        if appliedClassicPlacements { frame = KittyGraphics.strippingPlaceholders(frame) }
+        // A picture's cells, as `buildLine` leaves them: spaces where a
+        // placement beside the row draws them, bare placeholders on a Sixel
+        // host, which the write moves past. A space written there would erase
+        // the pixels, and nothing would draw them again until a resize: a list
+        // row's breath runs the row's whole width, picture and all.
+        if appliedClassicPlacements {
+            frame = KittyGraphics.extractingPlaceholders(frame, keepingCells: appliedSixel).line
+        }
         return FrameBuffer.patchingAnimatedCells(
             in: line, with: frame, atColumn: run.offsetX, width: run.width,
             fields: fields, compensating: compensatingCursorAdvance)
