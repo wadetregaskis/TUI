@@ -1,0 +1,45 @@
+nest GroupBox in content: A
+nest GroupBox in content, inner styled B: A AB
+nest GroupBox in content, restated A: A AA
+nest GroupBox beside, not in: A
+nest GroupBox in label: A
+nest GroupBox(configuration) alone: P
+nest GroupBox pass over tag: P PA
+nest GroupBox in content, tag over tag: Q QA
+nest Label in title, tag over tag: Q QL
+nest GroupBox fresh in the body: Q
+nest GroupBox fresh in the body, over tag: Q QA
+nest Label in title: L
+nest Label in title, inner styled M: L LM
+nest Label in icon: L
+nest Label(configuration) alone: P
+nest LabeledContent in content: C
+nest LabeledContent(configuration) alone: P
+nest Toggle in label: T
+nest Button in label: B
+nest Button(configuration) primitive: P
+nest ProgressView in label: R
+nest ControlGroup in content: G
+nest Form in content: F
+nest DisclosureGroup in content: D
+colour borderless string: ink=(0.57, 0.57, 0.57) n=394
+colour borderless Text label: ink=(0.57, 0.57, 0.57) n=394
+colour borderless Label label: ink=(0.57, 0.57, 0.57) n=619
+colour plain string: ink=(0.20, 0.20, 0.20) n=418
+colour plain Text label: ink=(0.20, 0.20, 0.20) n=418
+colour plain Label label: ink=(0.20, 0.20, 0.20) n=656
+colour automatic string: ink=(0.20, 0.20, 0.20) n=534
+colour automatic Text label: ink=(0.20, 0.20, 0.20) n=534
+colour automatic Label label: ink=(0.20, 0.20, 0.20) n=822
+colour link string: ink=(0.00, 0.50, 0.88) n=417
+colour link Text label: ink=(0.00, 0.50, 0.88) n=417
+colour link Label label: ink=(0.00, 0.50, 0.88) n=646
+colour DisclosureGroup header: ink=(0.20, 0.20, 0.20) n=483
+colour Text alone: ink=(0.20, 0.20, 0.20) n=418
+colour Text secondary: ink=(0.57, 0.57, 0.57) n=394
+colour Text tertiary: ink=(0.79, 0.79, 0.79) n=314
+colour borderless string, tint red: ink=(1.00, 0.33, 0.24) n=417
+colour borderless Text label, tint red: ink=(1.00, 0.33, 0.24) n=417
+colour Text in the tint: ink=(0.00, 0.57, 1.00) n=417
+colour borderless string, tint accentColor: ink=(0.00, 0.57, 1.00) n=417
+key window: false, active: false

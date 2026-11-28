@@ -1907,3 +1907,32 @@ messages cite that path), and what cites it.
 - **Was:** written here.
 - **Cited by:** `Sources/TUIFoundation/Modifiers/AspectRatioLayout.swift`,
   `Sources/TUIFoundation/Views/StackFillingChild.swift`; `Tests/TUIFoundationTests/AspectRatioLayoutTests.swift`.
+
+### Style nesting and label colours (H-79)
+
+- **Asks:** what style a control gets when it sits inside a custom style's own configuration content (hunt FSTY-3),
+  and what colour a borderless button's label is drawn in, spelled as a string and as a view (FSTY-6)
+  (`nesting.swift`, `nesting.out`). Each custom style's body records its tag, prefixed by the tags of the styled
+  bodies around it, so a nested control drawn in the style records the tag twice. The kinds are `GroupBox`, `Label`,
+  `LabeledContent`, `Toggle`, `Button` (and a primitive style), `ProgressView`, `ControlGroup`, `Form` and
+  `DisclosureGroup`; the `GroupBox` and `Label` cases also nest under two styles, restate the style on the inner
+  control, and draw a fresh control in the style's body. The colour is the drawn pixel farthest from the white
+  background, for `.borderless`, `.plain`, `.automatic` and `.link`, with a string, a `Text` and a `Label` label.
+- **Answers:** a control in a custom style's configuration content draws as the style outside the custom one would,
+  exactly as `X(configuration)` and a fresh control in the style's body do: the default under one style ("A"), the
+  next style out under two ("Q QA"), and the default when the inner style builds `X(configuration)` ("P PA"). A style
+  stated on the inner control reaches it ("A AB", "A AA"). Every kind probed agrees. A borderless button's label is
+  one colour whichever way it is spelled: the secondary tier (0.57 grey, as `Text.foregroundStyle(.secondary)`),
+  and the tint once one is stated (`.tint(.red)` red, `.tint(.accentColor)` the accent); `.plain` and `.automatic`
+  are the primary ink and `.link` the link blue, for every spelling. The window was not key (the probe's process
+  could not activate), but the accent itself resolved to its blue there. No iOS simulator was installed, so iOS is
+  unmeasured.
+- **What TUI does with it:** the style chain's pop covers a style's whole body, configuration content included, as
+  here (`Sources/TUIFoundation/Styles/StyleChain.swift`). A borderless button's two spellings now draw alike, in the
+  accent, the owner's ruling (2026-11-21, O-17) and what TUI's borderless style documents; a disclosure header keeps
+  the secondary tier with an appearance of its own.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-28.
+- **Was:** written here.
+- **Cited by:** `Sources/TUIFoundation/Styles/StyleChain.swift`, `Sources/TUIFoundation/Styles/ButtonStyle.swift`;
+  `Tests/TUIFormsTests/GroupBoxTests.swift`, `Tests/TUIFoundationTests/LabelStyleTests.swift`,
+  `Tests/TUIPresentationTests/ButtonTests.swift`.
