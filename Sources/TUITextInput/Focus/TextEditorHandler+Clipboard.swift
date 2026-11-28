@@ -28,6 +28,20 @@ extension TextEditorHandler {
         return StandInEditingCommand(control: character, shift: event.shift)
     }
 
+    /// Whether ``insert(_:)`` keeps `character`: a line break of any kind, a
+    /// tab, or a character with no control scalar (category Cc) in it.
+    nonisolated static func isInsertable(_ character: Character) -> Bool {
+        if character == "\r\n" || character == "\r" || character == "\n" || character == "\t" { return true }
+        return !character.unicodeScalars.contains { $0.properties.generalCategory == .control }
+    }
+
+    /// Whether ``insert(_:)`` would insert anything of `string`: a paste of
+    /// nothing else, all control characters or empty, must not take the
+    /// selection it lands on. Stops at the first character it keeps.
+    nonisolated static func hasInsertableText(_ string: String) -> Bool {
+        string.contains(where: isInsertable)
+    }
+
     /// Carries out copy, cut, paste or Ctrl-U's kill, and returns whether the
     /// editor took the key.
     ///
