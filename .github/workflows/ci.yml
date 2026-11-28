@@ -164,6 +164,16 @@ jobs:
       - name: Validate target imports
         run: ./Tools/validate-target-imports.py
 
+      # Every library module whose closure leaves out TUIApp has a
+      # `swift build --target` step of its own (or through a module above
+      # it) in the `windows` job below, advisory or binding, so a new module
+      # cannot go unbuilt there because no one remembered its step (hunt
+      # TOOLS-15). Seconds, from the manifest; the self-test first.
+      - name: Every module meant to build on Windows has a Windows step
+        run: |
+          ./Tools/validate-windows-targets.py --self-test
+          ./Tools/validate-windows-targets.py
+
       # Milliseconds, and it guards a failure nothing else can see: a manifest
       # with a path/branch/revision dependency builds and tests perfectly here
       # while being impossible for anyone to depend on, and one with an
@@ -1411,6 +1421,30 @@ jobs:
       # No POSIX API and no `#if`.
       - name: "Build TUITabImages"
         run: swift build --target TUITabImages
+
+      # Three modules no step built until 2026-11-28 (hunt TOOLS-15), each
+      # clear of the console layer: TUIFilePanelImages (on TUIBitmaps and
+      # TUIFilePanels), TUIJSONStyler (on TUITextInput) and TUIEnvironmentDocs
+      # (no dependencies). "Build everything" compiled all three green on
+      # both Windows jobs in CI run 115; as steps of their own they have not
+      # run yet, so advisory, with the umbrella's timeout, until they have,
+      # and binding from then on (CLAUDE.md). The lint job's "Every module
+      # meant to build on Windows has a Windows step" is what asks for a new
+      # module's step.
+      - name: "Build TUIFilePanelImages"
+        continue-on-error: true
+        timeout-minutes: 30
+        run: swift build --target TUIFilePanelImages
+
+      - name: "Build TUIJSONStyler"
+        continue-on-error: true
+        timeout-minutes: 30
+        run: swift build --target TUIJSONStyler
+
+      - name: "Build TUIEnvironmentDocs"
+        continue-on-error: true
+        timeout-minutes: 30
+        run: swift build --target TUIEnvironmentDocs
 
       # The console layer, ported on 2026-11-16 (Documentation/Windows
       # port.md): built and its Example driven on a Windows 11 arm64 VM with
