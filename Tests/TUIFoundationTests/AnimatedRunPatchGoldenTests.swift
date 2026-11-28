@@ -35,8 +35,13 @@ import Testing
 /// what the suffix begins in after the frame's reset, and restored as the netted
 /// state alone a stated 49 was dropped, so the cells after the frame — the pad the
 /// run's width reaches past the line — took the page where the line has the
-/// terminal's own. Re-captured with the 49 said again after that reset. Every other
-/// hash is the four-walk form's still.
+/// terminal's own. Re-captured with the 49 said again after that reset.
+///
+/// And both halves of the five rows on line 6 at column 3 (2026-11-27): cutting
+/// inside an open OSC 8 hyperlink in `ansiOverlaySplit` used to append a second
+/// `ESC]8;;ESC\` close after the prefix's cut had already closed the link; those
+/// five rows were re-captured with the single close. Every other hash is the
+/// four-walk form's still.
 @Suite("The one-walk run patch and splice produce the four-walk bytes")
 struct AnimatedRunPatchGoldenTests {
 
@@ -235,23 +240,23 @@ struct AnimatedRunPatchGoldenTests {
         "5|4|8|6b7ab8ebfd704fe4,6b7ab8ebfd704fe4,6b7ab8ebfd704fe4,6b7ab8ebfd704fe4,6b7ab8ebfd704fe4,6b7ab8ebfd704fe4",
         "5|4|20|e62ebeee3dce8d55,e62ebeee3dce8d55,effbe3d305fa5dcf,e62ebeee3dce8d55,c3620e93286d9d1d,e62ebeee3dce8d55",
         "6|0|0|6dbc5a23cfb68626,6dbc5a23cfb68626,6dbc5a23cfb68626,6dbc5a23cfb68626,6dbc5a23cfb68626,6dbc5a23cfb68626",
-        "6|0|3|2bb7c5d5ed56bc62,2bb7c5d5ed56bc62,2bb7c5d5ed56bc62,2bb7c5d5ed56bc62,2bb7c5d5ed56bc62,2bb7c5d5ed56bc62",
+        "6|0|3|bfb20cd60b60a32b,bfb20cd60b60a32b,bfb20cd60b60a32b,bfb20cd60b60a32b,bfb20cd60b60a32b,bfb20cd60b60a32b",
         "6|0|8|32465f0e27354d13,32465f0e27354d13,32465f0e27354d13,32465f0e27354d13,a2e0b80c9f922da9,32465f0e27354d13",
         "6|0|20|b743562c36c3a148,b743562c36c3a148,2b0cd5210e6b43b8,b743562c36c3a148,9211bf2b8043db48,b743562c36c3a148",
         "6|1|0|3ffa3326aaa60be8,3ffa3326aaa60be8,3ffa3326aaa60be8,3ffa3326aaa60be8,3ffa3326aaa60be8,3ffa3326aaa60be8",
-        "6|1|3|ca3a8813439267a7,ca3a8813439267a7,ca3a8813439267a7,ca3a8813439267a7,ca3a8813439267a7,ca3a8813439267a7",
+        "6|1|3|36f39877451581b8,36f39877451581b8,36f39877451581b8,36f39877451581b8,36f39877451581b8,36f39877451581b8",
         "6|1|8|3de89accae97973a,3de89accae97973a,3de89accae97973a,3de89accae97973a,c9d623ccab95c12e,3de89accae97973a",
         "6|1|20|29f1aeda1b14ee99,29f1aeda1b14ee99,29f1aeda1b14ee99,29f1aeda1b14ee99,5a9ad59c0491a45b,29f1aeda1b14ee99",
         "6|2|0|4d48cd73eb24da9d,4d48cd73eb24da9d,4d48cd73eb24da9d,4d48cd73eb24da9d,4d48cd73eb24da9d,4d48cd73eb24da9d",
-        "6|2|3|ceb5aebb97f5c4f0,ceb5aebb97f5c4f0,ceb5aebb97f5c4f0,ceb5aebb97f5c4f0,ceb5aebb97f5c4f0,ceb5aebb97f5c4f0",
+        "6|2|3|b1eb74038f3dc7a9,b1eb74038f3dc7a9,b1eb74038f3dc7a9,b1eb74038f3dc7a9,b1eb74038f3dc7a9,b1eb74038f3dc7a9",
         "6|2|8|d307da15fd6f6cdd,d307da15fd6f6cdd,d307da15fd6f6cdd,d307da15fd6f6cdd,05c4905da45631e7,d307da15fd6f6cdd",
         "6|2|20|211f41a74478bfb8,211f41a74478bfb8,211f41a74478bfb8,211f41a74478bfb8,c0dc2739592d8f48,211f41a74478bfb8",
         "6|3|0|aad7da105569633c,aad7da105569633c,aad7da105569633c,aad7da105569633c,aad7da105569633c,aad7da105569633c",
-        "6|3|3|3e6fca13541cdedb,3e6fca13541cdedb,3e6fca13541cdedb,3e6fca13541cdedb,3e6fca13541cdedb,3e6fca13541cdedb",
+        "6|3|3|24b257eb551f9bc8,24b257eb551f9bc8,24b257eb551f9bc8,24b257eb551f9bc8,24b257eb551f9bc8,24b257eb551f9bc8",
         "6|3|8|37da503ea8d2deca,37da503ea8d2deca,37da503ea8d2deca,37da503ea8d2deca,bad54478de50c79e,37da503ea8d2deca",
         "6|3|20|216b63d42bad94fd,216b63d42bad94fd,216b63d42bad94fd,216b63d42bad94fd,770f7e8637f3f387,216b63d42bad94fd",
         "6|4|0|99ccd45bdc82292d,99ccd45bdc82292d,99ccd45bdc82292d,99ccd45bdc82292d,99ccd45bdc82292d,99ccd45bdc82292d",
-        "6|4|3|9b01490b1474756f,9b01490b1474756f,9b01490b1474756f,9b01490b1474756f,9b01490b1474756f,9b01490b1474756f",
+        "6|4|3|2b6cd6454fa886fe,2b6cd6454fa886fe,2b6cd6454fa886fe,2b6cd6454fa886fe,2b6cd6454fa886fe,2b6cd6454fa886fe",
         "6|4|8|33e1914d59c31a04,33e1914d59c31a04,33e1914d59c31a04,33e1914d59c31a04,eb640a6f86856b2c,33e1914d59c31a04",
         "6|4|20|0e9c0b27b6c5f59d,0e9c0b27b6c5f59d,991cb17b92609027,0e9c0b27b6c5f59d,8c519bf9ba14bbe5,0e9c0b27b6c5f59d",
         "7|0|0|5ce8419acc458d89,5ce8419acc458d89,5ce8419acc458d89,5ce8419acc458d89,5ce8419acc458d89,5ce8419acc458d89",
