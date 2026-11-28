@@ -35,6 +35,11 @@ from scratch.** Each is a view, which nothing can compare, and each was left in 
 view drew, so no view of the app's in any tab was ever kept from one frame to the next. The sidebar now clears them for
 what it draws. A sidebar tab view nested in a tab no longer shows the outer one's toolbar and accessories as its own.
 
+**A padded view proposed less room than its padding is measured as it draws.** Measured narrower than its insets (as
+a row measures its children), the content was offered no width at all, while drawn it keeps a cell:
+`Text("Hello").padding(.horizontal, 2)` proposed 4 columns measured one row and drew five. The measure now keeps the
+content its cell too.
+
 **A `.position(x:y:)` view measured by being drawn is the size of its space.** A container that measures its content
 by drawing it (a section drawn as one view, a label) took a positioned view's size from its content's drawing, where
 the view's own measure says it fills what it is offered. It now draws as large as its measure says.

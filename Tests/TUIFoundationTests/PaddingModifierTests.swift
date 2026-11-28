@@ -101,4 +101,28 @@ struct PaddingModifierTests {
         #expect(result.height == 1)
         #expect(result.lines[0] == "Test")
     }
+
+    /// A row measures a child with a proposal narrower than the context (a
+    /// child measure does not narrow it), then draws it in a context of the
+    /// width it allotted. The content keeps one cell of a narrow proposal in
+    /// both: measured with none, the text was one row where it drew five.
+    @Test("Measured at a proposal no wider than its insets, it is the size it draws", arguments: 1...6)
+    func narrowProposalMeasuresAsDrawn(width: Int) {
+        let padded = Text("Hello").padding(.horizontal, 2)
+        let measured = measureChild(
+            padded, proposal: ProposedViewSize(width: width, height: nil), context: testContext(width: 80))
+        let drawn = renderToBuffer(padded, context: testContext(width: width))
+        #expect(
+            measured.width == drawn.width && measured.height == drawn.height,
+            "measured \(measured.width)×\(measured.height), drawn \(drawn.width)×\(drawn.height)")
+    }
+
+    @Test("An empty content's padding at a narrow proposal is measured as drawn", arguments: 1...5)
+    func emptyContentNarrowProposal(width: Int) {
+        let padded = EmptyView().padding(.horizontal, 2)
+        let measured = measureChild(
+            padded, proposal: ProposedViewSize(width: width, height: nil), context: testContext(width: 80))
+        let drawn = renderToBuffer(padded, context: testContext(width: width))
+        #expect(measured.width == drawn.width, "measured \(measured.width), drawn \(drawn.width)")
+    }
 }

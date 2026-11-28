@@ -478,13 +478,41 @@ nonisolated public struct ModifiedView<Content: View, Modifier: BufferModifier>:
     /// (`BufferModifier._contentOverhang`): the delta is then negative, the
     /// proposal grows by it and the reported size shrinks by it, never below
     /// zero, as SwiftUI's does.
+    ///
+    /// The delta is the context's, which a child measure does not narrow to
+    /// the proposal. Where the proposal leaves the content less than a cell
+    /// of it, it is the delta of a context the proposal's size instead: that
+    /// is the context the view is drawn in, and the modifier keeps its content
+    /// a cell of it there (padding's rule, `RenderContext.extent(_:insideChrome:)`).
+    /// Taken from a context of 80, `Text("Hello").padding(.horizontal, 2)`
+    /// proposed 4 was offered no width and measured one row, and drew five.
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         let adjustedContext = modifier.adjustContext(context)
         let overhang = modifier._contentOverhang
-        let widthDelta =
-            max(0, context.availableWidth + overhang.width - adjustedContext.availableWidth) - overhang.width
-        let heightDelta =
-            max(0, context.availableHeight + overhang.height - adjustedContext.availableHeight) - overhang.height
+        let contextWidthDelta = Self.delta(
+            from: context.availableWidth, to: adjustedContext.availableWidth, overhang: overhang.width)
+        let contextHeightDelta = Self.delta(
+            from: context.availableHeight, to: adjustedContext.availableHeight, overhang: overhang.height)
+        let narrowWidth = Self.leavesLessThanACell(proposal.width, delta: contextWidthDelta)
+        let narrowHeight = Self.leavesLessThanACell(proposal.height, delta: contextHeightDelta)
+        var widthDelta = contextWidthDelta
+        var heightDelta = contextHeightDelta
+        // Rare (a proposal no wider than the modifier's insets), so the
+        // second `adjustContext` is paid only here.
+        if narrowWidth || narrowHeight {
+            var drawnIn = context
+            if narrowWidth, let width = proposal.width { drawnIn.availableWidth = width }
+            if narrowHeight, let height = proposal.height { drawnIn.availableHeight = height }
+            let adjustedDrawnIn = modifier.adjustContext(drawnIn)
+            if narrowWidth {
+                widthDelta = Self.delta(
+                    from: drawnIn.availableWidth, to: adjustedDrawnIn.availableWidth, overhang: overhang.width)
+            }
+            if narrowHeight {
+                heightDelta = Self.delta(
+                    from: drawnIn.availableHeight, to: adjustedDrawnIn.availableHeight, overhang: overhang.height)
+            }
+        }
 
         // Propagate the modifier's shrink to the proposal too, so a flex
         // child still treats the remaining space as its budget.
@@ -503,6 +531,14 @@ nonisolated public struct ModifiedView<Content: View, Modifier: BufferModifier>:
         }
 
         let childSize = measureChild(content, proposal: adjustedProposal, context: adjustedContext)
+        // An axis the content draws nothing on keeps no cell for it: the
+        // modifier draws as much of itself as the proposal holds.
+        if narrowWidth, childSize.width == 0, let width = proposal.width {
+            widthDelta = min(contextWidthDelta, width)
+        }
+        if narrowHeight, childSize.height == 0, let height = proposal.height {
+            heightDelta = min(contextHeightDelta, height)
+        }
         return ViewSize(
             width: max(0, childSize.width + widthDelta),
             height: max(0, childSize.height + heightDelta),
@@ -529,6 +565,22 @@ nonisolated public struct ModifiedView<Content: View, Modifier: BufferModifier>:
     private static func keepsNaturalSize(_ childSize: ViewSize, heightDelta: Int, inset: Int?) -> Bool {
         guard let inset, childSize.isNaturalSize, heightDelta == inset else { return false }
         return inset == 0 || childSize.height > 0
+    }
+
+    /// The cells a modifier that adjusts `available` to `adjusted` takes of
+    /// it: its insets, less what it offers its content past them.
+    @inline(__always)
+    private static func delta(from available: Int, to adjusted: Int, overhang: Int) -> Int {
+        max(0, available + overhang - adjusted) - overhang
+    }
+
+    /// Whether a proposal of `proposed` cells leaves the content less than a
+    /// cell once `delta` is taken: where a modifier that keeps its content a
+    /// cell (padding) must be asked in a context of the proposal's size.
+    @inline(__always)
+    private static func leavesLessThanACell(_ proposed: Int?, delta: Int) -> Bool {
+        guard let proposed else { return false }
+        return delta > 0 && proposed >= 1 && proposed - delta < 1
     }
 }
 
