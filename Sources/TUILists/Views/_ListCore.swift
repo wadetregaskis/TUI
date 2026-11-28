@@ -73,6 +73,14 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
     /// `nil`.
     var allContentIfKnown: Bool? { knownAllContent }
 
+    /// Whether the handler is to ask these rows' ids a row at a time though
+    /// not every row is content: a windowed source whose rows are costly to
+    /// name all at once, a section of an outline's open rows
+    /// (`windowedSectionSource`). Its answers are handed over unsettled
+    /// (``_ListCore/resolvePopulatedHandler``), as those of a source whose
+    /// rows' types are still to be asked are.
+    var answersRowsWhenAsked = false
+
     /// Resolves a row's type/id on demand — builds no content box (a
     /// `.tag(_:)`-carrying row's VIEW is built to read the tag), so the
     /// windowed path resolves ids only for the rows the handler / window
@@ -2245,7 +2253,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // is known and not every row is content — a `Section` of one `ForEach`
         // (its header and footer name nothing), a `ForEach` whose ids the
         // selection cannot all hold — builds the explicit maps eagerly as
-        // before.
+        // before; but a section of an outline's windowed rows, thousands of
+        // them, hands them over unsettled, as below.
         //
         // A source that does not yet know whether its rows are all content —
         // one with a flattened row, a `Section`'s included: hand-written rows,
@@ -2264,10 +2273,10 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         case true?:
             handler.idAt = idAt
             handler.answerRows(([], []))
-        case false?:
+        case false? where !source.answersRowsWhenAsked:
             handler.idAt = nil
             handler.answerRows(Self.rowAnswers(of: source))
-        case nil:
+        case false?, nil:
             handler.answerRowsWhenAsked(idAt: idAt) {
                 source.allContent ? ([], []) : Self.rowAnswers(of: source)
             }

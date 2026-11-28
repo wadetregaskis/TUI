@@ -59,6 +59,10 @@ extension _ListCore {
                 return content
             })
         source.sectionOutlines = (rowsContent as? any OutlineRowActivating).map { [$0] } ?? []
+        // Its ids a row at a time, as its rows' boxes are made: a header or a
+        // footer made the list name every row on every pass, measures
+        // included, into maps of every id (finding LISTS-8).
+        source.answersRowsWhenAsked = true
         return source
     }
 }

@@ -11,11 +11,12 @@
 
 import Testing
 
-import TUIApp
+@testable import TUIApp
 @testable import TUICore
 @testable import TUIFoundation
 @testable import TUILists
 import TUITesting
+@testable import TUITestSupport
 
 /// A node: an id, and its children stored in it, as an app's tree of values is.
 private struct Node: Identifiable {
@@ -298,5 +299,51 @@ struct OutlineSectionWindowTests {
         // Centred: the section's header is pinned over the top row.
         box.proxy?.scrollTo(1_503, anchor: .center)
         #expect(app.screen.contains("n1503"), "\(app.screen)")
+    }
+
+    /// Seen failing without the section's ids asked a row at a time: its
+    /// header made the list name every row and build a set of every row the
+    /// cursor can land on, on every pass, measures included — 20,003 ids and
+    /// 20,001 landing rows a pass here (finding LISTS-8).
+    @Test("a headed section's outline names its rows a row at a time, not every row each pass")
+    func headedSectionAnswersWhenAsked() throws {
+        let rows = tree(count: 20_000)
+        var open = Set<Int>()
+        var stack = rows
+        while let node = stack.popLast() {
+            guard let children = node.children else { continue }
+            open.insert(node.id)
+            stack += children
+        }
+        let tui = TUIContext()
+        var environment = EnvironmentValues()
+        environment.focusManager = FocusManager()
+        environment.applyRuntimeServices(from: tui)
+        let list = List(selection: Binding<Int?>.constant(nil)) {
+            Section {
+                OutlineGroup(rows, children: \.children, expansion: .constant(open)) { Text(verbatim: "n\($0.id)") }
+            } header: {
+                Text(verbatim: "Things")
+            } footer: {
+                Text(verbatim: "The end")
+            }
+        }
+        var screen: [String] = []
+        for _ in 0..<3 {
+            tui.stateStorage.beginRenderPass()
+            environment.focusManager?.beginRenderPass()
+            let context = RenderContext(availableWidth: 40, availableHeight: 12, environment: environment, tuiContext: tui)
+            context.renderCache?.beginRenderPass()
+            screen = renderToBuffer(list, context: context).lines.map(\.stripped)
+            environment.focusManager?.endRenderPass()
+            tui.stateStorage.endRenderPass()
+            context.renderCache?.removeInactive()
+        }
+        let handler = try #require(environment.focusManager?.currentFocused as? ItemListHandler<Int>)
+        #expect(screen.contains { $0.contains("n5") }, "the tree is open: \(screen)")
+        #expect(handler.rowAnswersAreUnsettled, "a frame named the rows it drew, not all 20,003")
+        // Asked, they are the answers the eager maps gave.
+        #expect(handler.id(at: 0) == nil && handler.id(at: 1) == -1 && handler.id(at: 20_002) == nil)
+        #expect(handler.itemIDs.count == 20_003 && handler.selectableIndices.count == 20_001)
     }
 }
