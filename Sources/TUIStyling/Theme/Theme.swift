@@ -233,22 +233,29 @@ extension Palette {
     /// replace, for the reason `derivedFocusBackground()` gives.
     ///
     /// Derived once per page, text, stated tone, depth and terminal report, and
-    /// kept (`SurfaceLadderMemo`): every field reads this on every render, and
-    /// the walk behind it — `surface(steppedFrom:separation:)`, a lightness step
-    /// at a time, each step quantised and measured — was 7.4% of a page of 200
-    /// fields, for the same answer every time.
+    /// kept (`SurfaceLadderMemo`), as every rung of the ladder is: every field
+    /// reads this on every render, and the walk behind it —
+    /// `surface(steppedFrom:separation:)`, a lightness step at a time, each step
+    /// quantised and measured — was 7.4% of a page of 200 fields, for the same
+    /// answer every time.
     package func derivedFieldBackground() -> Color {
-        let base = background.resolve(with: self)
-        let stated = appHeaderBackground.resolve(with: self)
-        let key = SurfaceLadderMemo.Key(
-            page: base, stated: stated, text: foreground.resolve(with: self),
-            depth: ColorDepth.current, terminal: TerminalColors.current)
+        let key = ladderKey(.field)
         return SurfaceLadderMemo.surface(for: key) {
-            if Self.isVisiblySeparate(stated, from: base, separation: Self.wellSeparation) {
-                return stated
+            if Self.isVisiblySeparate(key.stated, from: key.page, separation: Self.wellSeparation) {
+                return key.stated
             }
-            return surface(steppedFrom: base, separation: Self.wellSeparation)
+            return surface(steppedFrom: key.page, separation: Self.wellSeparation)
         }
+    }
+
+    /// The key a rung of this palette's surface ladder is kept by: its page,
+    /// stated chrome tone and text, resolved, the depth and the terminal's report
+    /// (`SurfaceLadderMemo`).
+    func ladderKey(_ rung: SurfaceLadderMemo.Rung) -> SurfaceLadderMemo.Key {
+        SurfaceLadderMemo.Key(
+            page: background.resolve(with: self), stated: appHeaderBackground.resolve(with: self),
+            text: foreground.resolve(with: self), depth: ColorDepth.current, terminal: TerminalColors.current,
+            rung: rung)
     }
 
     // MARK: - Color Scheme Default
@@ -326,18 +333,22 @@ extension Palette {
     /// Stepping toward black or white in RGB instead — which is what this did —
     /// desaturates as it goes, and on the phosphor palettes it turned the field
     /// grey.
+    ///
+    /// Kept, as every rung of the ladder is (`SurfaceLadderMemo`).
     public var liftedBackground: Color {
-        let base = background.resolve(with: self)
-        let stated = appHeaderBackground.resolve(with: self)
-        // The palette's own opinion wins when it can be seen — but it is an
-        // opinion about a COLOUR, not about what a coarse terminal will make of
-        // it, and on a 256-colour one several palettes' chrome tone quantises
-        // to a saturated corner. Held to the same quiet standard as a derived
-        // step (see `quietest`).
-        if Self.isVisiblySeparate(stated, from: base, separation: Self.planeSeparation) {
-            return Self.quietest(stated, steppedFrom: base, separation: Self.planeSeparation)
+        let key = ladderKey(.plane)
+        return SurfaceLadderMemo.surface(for: key) {
+            let (base, stated) = (key.page, key.stated)
+            // The palette's own opinion wins when it can be seen — but it is an
+            // opinion about a COLOUR, not about what a coarse terminal will make of
+            // it, and on a 256-colour one several palettes' chrome tone quantises
+            // to a saturated corner. Held to the same quiet standard as a derived
+            // step (see `quietest`).
+            if Self.isVisiblySeparate(stated, from: base, separation: Self.planeSeparation) {
+                return Self.quietest(stated, steppedFrom: base, separation: Self.planeSeparation)
+            }
+            return surface(steppedFrom: base, separation: Self.planeSeparation)
         }
-        return surface(steppedFrom: base, separation: Self.planeSeparation)
     }
 
     /// The same step, taken from an arbitrary surface rather than from the page
@@ -397,10 +408,22 @@ extension Palette {
     /// can tell it apart, and the light text on it stops being readable first —
     /// the other direction is taken instead, but only if it lands somewhere
     /// that is still visibly not the page.
+    ///
+    /// Walked once per base, separation, palette colours, depth and terminal
+    /// report, and kept (`SurfaceLadderMemo`): a field off the page, a header's
+    /// two steps, a lifted surface and a stripe's fallback ask this on every
+    /// render.
     func surface(steppedFrom base: Color, separation: Double) -> Color {
+        let key = ladderKey(.stepped(from: base, separation: separation))
+        return SurfaceLadderMemo.surface(for: key) {
+            walkedSurface(from: base, separation: separation, page: key.page, text: key.text)
+        }
+    }
+
+    /// ``surface(steppedFrom:separation:)``'s walk, with nothing kept: what the
+    /// memo's tests compare what it serves with.
+    func walkedSurface(from base: Color, separation: Double, page: Color, text: Color) -> Color {
         let lighter = surfacesRunLighter
-        let text = foreground.resolve(with: self)
-        let page = background.resolve(with: self)
 
         /// Only a walk that moves TOWARD the text can cost readability, and
         /// only that one carries the guard.
@@ -557,6 +580,7 @@ extension Palette {
         from base: Color, lighter: Bool, separation: Double, readableFor text: Color? = nil,
         orBestEffort: Bool = false
     ) -> Color? {
+        SurfaceLadderMemo.walkReporter?()
         var factor = 1.0
         var best: Color?
         while factor > 0, factor < Self.surfaceFactorLimit {

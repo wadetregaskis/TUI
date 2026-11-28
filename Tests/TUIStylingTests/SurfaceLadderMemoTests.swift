@@ -1,8 +1,9 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  SurfaceLadderMemoTests.swift
 //
-//  `Palette.derivedFieldBackground()` keeps what it derived, keyed on everything
-//  the derivation reads. What it serves must be what the derivation answers now:
+//  `Palette.derivedFieldBackground()`, `liftedBackground` and
+//  `surface(steppedFrom:separation:)` keep what they derived, keyed on everything
+//  the derivation reads. What they serve must be what the derivation answers now:
 //  never another palette's surface, another depth's or another terminal report's.
 //
 //  Created by Wade Tregaskis
@@ -79,5 +80,59 @@ struct SurfaceLadderMemoTests {
         // report are both tested by it.
         #expect(redByDepth[.truecolor] != redByDepth[.palette256])
         #expect(terminalPageByReport[false] != terminalPageByReport[true])
+    }
+
+    /// The plane, written out without the memo — over the step, which the next
+    /// test holds to its walk.
+    private static func plane<P: Palette>(_ palette: P) -> Color {
+        let base = palette.background.resolve(with: palette)
+        let stated = palette.appHeaderBackground.resolve(with: palette)
+        return P.isVisiblySeparate(stated, from: base, separation: P.planeSeparation)
+            ? P.quietest(stated, steppedFrom: base, separation: P.planeSeparation)
+            : palette.surface(steppedFrom: base, separation: P.planeSeparation)
+    }
+
+    /// Every rung a render asks of — the plane, and steps from the page, from the
+    /// plane, from a step off the plane and from colours of no palette's, at a
+    /// plane's and a well's separation — served twice at each depth and terminal
+    /// report, against the walk with nothing kept. A key missing the base or the
+    /// separation would serve one step's answer for another.
+    @Test("Across rungs, bases, separations, depths and reports, the served step is the walked one")
+    func servedStepIsWalked() {
+        let reported = TerminalColors(
+            foreground: TerminalColors.RGB(red: 171, green: 178, blue: 191),
+            background: TerminalColors.RGB(red: 40, green: 44, blue: 52))
+        let strangers: [Color] = [.rgb(12, 40, 18), .rgb(240, 230, 210), .rgb(128, 128, 128)]
+        var answers: Set<Color> = []
+        for depth in [ColorDepth.truecolor, .palette256, .basic16] {
+            for terminal in [TerminalColors.unknown, reported] {
+                TerminalColors.withCurrent(terminal) {
+                    ColorDepth.withCurrent(depth) {
+                        for _ in 0..<2 {
+                            for preset in SystemPalette.Preset.allCases {
+                                let palette = SystemPalette(preset)
+                                let lifted = palette.liftedBackground
+                                #expect(lifted == Self.plane(palette), "\(preset) plane @\(depth)")
+                                let page = palette.background.resolve(with: palette)
+                                let bases = [page, lifted, palette.lifted(from: lifted)] + strangers
+                                for base in bases {
+                                    for separation in [SystemPalette.planeSeparation, SystemPalette.wellSeparation] {
+                                        let served = palette.surface(steppedFrom: base, separation: separation)
+                                        let walked = palette.walkedSurface(
+                                            from: base, separation: separation,
+                                            page: page,
+                                            text: palette.foreground.resolve(with: palette))
+                                        #expect(served == walked, "\(preset) from \(base) by \(separation) @\(depth)")
+                                        answers.insert(served)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Many different answers, so the key's base and separation were tested.
+        #expect(answers.count > 40)
     }
 }
