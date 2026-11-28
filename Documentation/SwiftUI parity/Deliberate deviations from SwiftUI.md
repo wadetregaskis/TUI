@@ -653,6 +653,23 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **Decided:** the owner, 2026-11-22 (H20-PULL), on the measurement above.
   **Owner.**
 
+### L22. Offered no width, a cell unsized horizontally still sizes no grid column
+
+- **SwiftUI (measured, macOS 15.8.3, 2026-11-28):** under `.fixedSize()`, a
+  grid offered no width, a wrapping cell under `.gridCellUnsizedAxes(.horizontal)`
+  sizes its column after all: an 11-wide cell in a column its other cell
+  makes 2 gives a column of 11 and a grid 13 wide, where TUI's is 4
+  (`Tools/SwiftUIProbes/Grid narrower than its columns/h76.swift`, `h76.out`,
+  case A; offered 30, SwiftUI's is 4 as well).
+- **TUI:** such a cell never sizes its column, offered a width or none
+  (`GridLattice.Cell.sizingWidth`); the column is its other cells' width
+  whatever the grid is offered, and the cell wraps in it, its row growing to
+  hold it (`GridProbeParityTests`).
+- **Why:** TUI's filling cells answer the whole width there is when offered
+  none, so matching would widen every grid in a stack holding a filling cell
+  to the screen.
+- **Decided:** the owner, 2026-11-28 (H76-UNSIZED, option (a)). **Owner.**
+
 ## State and data flow
 
 ### S1. A dynamic property in an optional field is live

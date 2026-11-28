@@ -46,6 +46,15 @@ struct GridLattice {
 
         /// The width the cell asks its columns for: none, when it is unsized
         /// horizontally.
+        ///
+        /// - Note: Offered no width, too, where SwiftUI's grid lets such a
+        ///   cell size its column after all (a grid 13 wide where TUI's is 4;
+        ///   `Tools/SwiftUIProbes/Grid narrower than its columns/h76.out`,
+        ///   case A): TUI's filling cells answer the whole width when offered
+        ///   none, so matching would widen every grid in a stack holding a
+        ///   filling cell to the screen. A deliberate deviation, the owner's
+        ///   ruling H76-UNSIZED (a), 2026-11-28 (`Documentation/SwiftUI
+        ///   parity/Deliberate deviations from SwiftUI.md`, L22).
         var sizingWidth: Int { unsizedAxes.contains(.horizontal) ? 0 : size.width }
 
         /// The height the cell asks its row for: none, when it is unsized
