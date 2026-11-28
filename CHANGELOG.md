@@ -20,6 +20,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 secondary grey. Both are now the accent, as the style documents. A `DisclosureGroup`'s header and an `OutlineGroup`'s
 triangle, borderless buttons with view labels, keep the secondary grey as an appearance of their own.
 
+**A date picker's month field holds the calendar's months, thirteen in a Hebrew year.** Under
+`.environment(\.calendar, Calendar(identifier: .hebrew))` the month field stopped at 12, so Elul, the thirteenth
+month, could not be reached by Up, the wheel, End or typing, and Up from it went to month 2. The field now takes its
+months from the calendar, as it already did its days: 1 to 13 in the Hebrew, Ethiopic and Coptic calendars.
+
 **A graphical or compact date picker's calendar is spelled in `\.locale`.** Under `.environment(\.locale,
 Locale(identifier: "de_DE"))`, or an app run under `LANG=de_DE.UTF-8` on a Mac set to English, the calendar still
 read "October 2026" from Sunday: its month, weekday names, first weekday and weekend came from `\.calendar`'s own

@@ -93,7 +93,7 @@ struct DateFieldModel {
     func fieldBounds(_ kind: Kind, of date: Date) -> ClosedRange<Int> {
         switch kind {
         case .year: return 1...9999
-        case .month: return 1...12
+        case .month: return monthBounds(of: date)
         case .day:
             let parts = calendar.dateComponents([.year, .month], from: date)
             return 1...daysInMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
@@ -154,7 +154,9 @@ struct DateFieldModel {
         var parts = editableParts(of: date)
         switch kind {
         case .year: parts.year = min(9999, max(1, (parts.year ?? 2000) + delta))
-        case .month: parts.month = wrap((parts.month ?? 1) + delta, 1, 12)
+        case .month:
+            let months = monthBounds(of: date)
+            parts.month = wrap((parts.month ?? 1) + delta, months.lowerBound, months.upperBound)
         case .day:
             let days = daysInMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
             parts.day = wrap((parts.day ?? 1) + delta, 1, days)
@@ -170,7 +172,9 @@ struct DateFieldModel {
         var parts = editableParts(of: date)
         switch kind {
         case .year: parts.year = min(9999, max(1, raw))
-        case .month: parts.month = min(12, max(1, raw))
+        case .month:
+            let months = monthBounds(of: date)
+            parts.month = min(months.upperBound, max(months.lowerBound, raw))
         case .day:
             let days = daysInMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
             parts.day = min(days, max(1, raw))
@@ -205,6 +209,15 @@ struct DateFieldModel {
         let days = daysInMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
         parts.day = min(parts.day ?? 1, days)
         return clamp(calendar.date(from: parts) ?? fallback)
+    }
+
+    /// The months the calendar's year of `date` numbers: 1...12 in the
+    /// Gregorian, 1...13 in the Hebrew, the Ethiopic and the Coptic. Foundation
+    /// numbers the Hebrew months 1...13 in every year, Adar I being 6 and Elul
+    /// 13; a common year has no month 6.
+    private func monthBounds(of date: Date) -> ClosedRange<Int> {
+        guard let months = calendar.range(of: .month, in: .year, for: date), !months.isEmpty else { return 1...12 }
+        return months.lowerBound...(months.upperBound - 1)
     }
 
     /// Wraps `value` into `low...high` inclusive.
