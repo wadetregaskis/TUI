@@ -25,7 +25,9 @@ import TUIView
 /// otherwise be narrower than it.
 ///
 /// Those are the columns' own widths. Offered another width, the columns share
-/// it as a row's children do (``fit(toWidth:grows:rows:minimum:measure:)``).
+/// it as a row's children do (``fit(toWidth:grows:rows:minimum:measure:)``),
+/// and a column a spanning cell or a full-width child widened is asked what
+/// that cell needs as well as what its own cells do.
 struct GridLattice {
     /// One cell, as the lattice needs it.
     struct Cell {
@@ -76,6 +78,21 @@ struct GridLattice {
     /// 37; hunt 11-20, SCROLL-8).
     var hasFillingColumn: Bool { fills.contains(true) }
 
+    /// A cell that made a column wider than its single-column cells ask: a
+    /// spanning cell (Pass B) or a child spanning the whole grid (Pass C).
+    struct Widener {
+        let cell: CellIndex
+        /// The first column the cell covers.
+        let first: Int
+        /// The last column it covers: the one it widened.
+        let last: Int
+    }
+
+    /// The cells that widened a column, so a squeezed grid asks them what
+    /// they need at the width their columns get
+    /// (``fit(toWidth:grows:rows:minimum:measure:)``). Nearly always empty.
+    private(set) var wideners: [Widener] = []
+
     /// The columns between cells.
     let horizontalSpacing: Int
 
@@ -102,12 +119,13 @@ struct GridLattice {
         // The widest child that spans the whole grid, which belongs to no
         // column — see Pass C.
         var fullWidthNeed = 0
+        var fullWidthCells: [(cell: CellIndex, width: Int)] = []
 
         // Pass A: single-column cells set their column's width.
-        for row in rows {
+        for (rowIndex, row) in rows.enumerated() {
             var height = 0
             var index = 0
-            for cell in row.cells {
+            for (cellIndex, cell) in row.cells.enumerated() {
                 height = max(height, cell.sizingHeight)
                 widen(to: index + cell.span)
                 // `span == 1` is not enough on its own. A child that is not in
@@ -127,6 +145,7 @@ struct GridLattice {
                 }
                 if row.spansFullWidth {
                     fullWidthNeed = max(fullWidthNeed, cell.sizingWidth)
+                    fullWidthCells.append((CellIndex(row: rowIndex, cell: cellIndex), cell.sizingWidth))
                 }
                 index += cell.span
             }
@@ -134,14 +153,14 @@ struct GridLattice {
         }
 
         // Pass B: spanning cells grow their last column if they still overflow.
-        for row in rows where !row.spansFullWidth {
+        for (rowIndex, row) in rows.enumerated() where !row.spansFullWidth {
             var index = 0
             // Every cell, not just the spanning ones: a `where` on the loop
             // skips the whole body, `index += span` included, so a spanning
             // cell preceded by any ordinary one measured its width against the
             // wrong columns and grew the wrong column. The render loop advances
             // for every cell; this has to agree with it.
-            for cell in row.cells {
+            for (cellIndex, cell) in row.cells.enumerated() {
                 defer { index += cell.span }
                 guard cell.span > 1 else { continue }
                 let covered =
@@ -149,6 +168,10 @@ struct GridLattice {
                     + (cell.span - 1) * horizontalSpacing
                 if cell.sizingWidth > covered {
                     columns[index + cell.span - 1] += cell.sizingWidth - covered
+                    wideners.append(
+                        Widener(
+                            cell: CellIndex(row: rowIndex, cell: cellIndex), first: index,
+                            last: index + cell.span - 1))
                 }
             }
         }
@@ -161,9 +184,13 @@ struct GridLattice {
         // clip the child instead of moving a column.
         if fullWidthNeed > 0 {
             widen(to: 1)
-            let shortfall = fullWidthNeed - totalWidth
+            let natural = totalWidth
+            let shortfall = fullWidthNeed - natural
             if shortfall > 0 {
                 columns[columns.count - 1] += shortfall
+                for (cell, width) in fullWidthCells where width > natural {
+                    wideners.append(Widener(cell: cell, first: 0, last: columns.count - 1))
+                }
             }
         }
     }
@@ -346,13 +373,44 @@ extension GridLattice {
         func widest(_ column: Int, _ answer: (CellIndex) -> Int) -> Int? {
             members[column].map(answer).max()
         }
+        // A column a span or a full-width child widened answers, besides its
+        // own cells, what that cell needs past the other columns it covers, at
+        // their own widths: offered `offer`, the cell is asked at `offer` and
+        // theirs. Its own cells alone answered 1 for the hunt's description
+        // column of 34, so the grid was 7 wide in 30 and the description
+        // wrapped in a box of 3 (hunt 11-20, SCROLL-5). SwiftUI's grid offers
+        // a span the sum of its columns' equal shares and does not hand on what
+        // a narrower column leaves, so it is narrower than its offer (23 in 30;
+        // `Tools/SwiftUIProbes/Grid narrower than its columns/h45.out`, case
+        // E); this one deals it as the stacks deal, the span's column last as
+        // the most flexible, so it takes what the others leave.
+        var spans: [[(cell: CellIndex, others: Int)]] = []
+        if !wideners.isEmpty {
+            spans = [[(cell: CellIndex, others: Int)]](repeating: [], count: columns.count)
+            for widener in wideners {
+                let box = boxWidth(fromColumn: widener.first, span: widener.last - widener.first + 1)
+                spans[widener.last].append((widener.cell, box - columns[widener.last]))
+            }
+        }
+        func spanNeed(_ column: Int, _ answer: (CellIndex, Int) -> Int) -> Int? {
+            guard column < spans.count else { return nil }
+            return spans[column].map { max(0, answer($0.cell, $0.others) - $0.others) }.max()
+        }
+        func larger(_ own: Int?, _ span: Int?) -> Int? {
+            guard let own else { return span }
+            return max(own, span ?? 0)
+        }
         if shares {
             columns = distributeLinearSpace(
                 naturalSizes: columns, isFlexible: fills, available: max(0, width), spacing: horizontalSpacing,
-                minimumSize: { widest($0, minimum) ?? 0 },
+                minimumSize: { column in larger(widest(column, minimum), spanNeed(column) { cell, _ in minimum(cell) }) ?? 0 },
                 statedMinimum: { column in widest(column) { fills[column] ? minimum($0) : 0 } ?? 0 },
                 sizeAt: { column, offer in
-                    widest(column) { measure($0, ProposedViewSize(width: offer, height: nil)).width }
+                    larger(
+                        widest(column) { measure($0, ProposedViewSize(width: offer, height: nil)).width },
+                        spanNeed(column) { cell, others in
+                            measure(cell, ProposedViewSize(width: offer + others, height: nil)).width
+                        })
                 })
         }
 

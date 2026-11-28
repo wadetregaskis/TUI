@@ -118,6 +118,83 @@ struct GridNarrowTests {
         }
     }
 
+    // MARK: - Spans (hunt 11-20, SCROLL-5)
+
+    /// The hunt's grid: a 36-character description spanning the last two
+    /// columns grows the last from 1 to 34, so the grid is 40 wide.
+    private var spanning: some View {
+        Grid(alignment: .leading) {
+            GridRow { Text("Key"); Text("A description that spans two columns").gridCellColumns(2) }
+            GridRow { Text("a"); Text("b"); Text("c") }
+        }
+    }
+
+    /// The same description as a child in no row, which spans every column.
+    private var fullWidth: some View {
+        Grid(alignment: .leading) {
+            Text("A description that spans two columns")
+            GridRow { Text("Key"); Text("b"); Text("c") }
+        }
+    }
+
+    /// Under its natural width, the last column was dealt what its one
+    /// single-column cell needs, 1, so the grid was 7 wide and the description
+    /// wrapped in a box of 3, 14 lines. The span is now asked what it needs at
+    /// the width its columns get: offered a box of 26 at 30, it wraps to 24
+    /// and 2 lines. SwiftUI's grid offers a span only its columns' equal
+    /// shares, 19⅔ at 30, and leaves its offer unused (23 by 3; `h45.out`,
+    /// case E); TUI's hands the span what the key column leaves.
+    @Test("Squeezed, a column a spanning cell widened is dealt what the cell needs", arguments: [39, 30, 20])
+    func squeezedSpan(width: Int) {
+        let drawn = renderToBuffer(spanning, context: makeRenderContext(width: width, height: 30))
+        #expect(drawn.width <= width, "\(lines(spanning, width: width))")
+        #expect(drawn.lines.count <= (width < 30 ? 4 : 3), "\(lines(spanning, width: width))")
+    }
+
+    @Test("At 30 the hunt's grid wraps its description once")
+    func squeezedSpanText() {
+        #expect(lines(spanning, width: 30) == ["Key A description that spans", "    two columns", "a   b c"])
+    }
+
+    /// Not a plant: a wrapping full-width child answers the width it wraps to
+    /// in the grid's offer, so it was never squeezed. A guard that it stays
+    /// so, as SwiftUI's is no wider than its offer (`h45.out`, case E).
+    @Test("A wrapping full-width child keeps the grid within its offer", arguments: [35, 30, 20])
+    func squeezedFullWidthChild(width: Int) {
+        let drawn = renderToBuffer(fullWidth, context: makeRenderContext(width: width, height: 30))
+        #expect(drawn.width <= width, "\(lines(fullWidth, width: width))")
+        #expect(drawn.lines.count <= 3, "\(lines(fullWidth, width: width))")
+    }
+
+    /// A rigid span keeps its width and the column beside it is dealt what is
+    /// left: 36 in 39 leaves the key column 2, so "Key" wraps (SwiftUI's
+    /// squeezes it to 1 and is 38 wide; `h45.out`, case E). Before, the span
+    /// was drawn in a box of 3.
+    @Test("Squeezed, a rigid span keeps its width")
+    func squeezedRigidSpan() {
+        let grid = Grid(alignment: .leading) {
+            GridRow { Text("Key"); Color.red.frame(width: 36, height: 1).gridCellColumns(2) }
+            GridRow { Text("a"); Text("b"); Text("c") }
+        }
+        let drawn = renderToBuffer(grid, context: makeRenderContext(width: 39, height: 30))
+        #expect(drawn.width == 39, "\(lines(grid, width: 39))")
+        #expect(drawn.lines.count == 3, "\(lines(grid, width: 39))")
+    }
+
+    @Test("The size a squeezed grid with a span reports is the size it draws")
+    func spanMeasureMatchesRender() {
+        for view in [AnyView(spanning), AnyView(fullWidth)] {
+            for width in [5, 10, 20, 30, 39] {
+                let measured = measureChild(
+                    view, proposal: ProposedViewSize(width: width, height: nil),
+                    context: makeRenderContext(width: 60, height: 30))
+                let drawn = renderToBuffer(view, context: makeRenderContext(width: width, height: 30))
+                #expect(measured.width == drawn.width, "at \(width)")
+                #expect(measured.height == drawn.lines.count, "at \(width)")
+            }
+        }
+    }
+
     @Test("GridLayout shares a short width as Grid does")
     func gridLayoutAgrees() {
         let layout = GridLayout(alignment: .topLeading) {

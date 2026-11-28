@@ -121,6 +121,12 @@ dropped the selection and deleted at the caret instead: "hello world" with "worl
 "world". They now delete what is selected, as plain Backspace and Delete do, as a `TextField` does, and as macOS does;
 one undo puts it back. Ctrl-K, Ctrl-U and Ctrl-W still act at the caret.
 
+**A squeezed grid keeps room for a cell that spans columns.** Offered less than its natural width, a `Grid` (or
+`GridLayout`) dealt a column that a `.gridCellColumns(_:)` cell or a full-width child had widened only what its own
+one-column cells needed, so one cell short of its width a grid with a description spanning two columns came out 7
+cells wide and the description wrapped three characters to a line. Such a column now also answers what the spanning
+cell needs at the width its columns get, so the description wraps once and the grid uses its offer.
+
 **A grid places its cells by the alignment guides they set.** `.alignmentGuide(_:computeValue:)` on a cell in a
 `Grid` or `GridLayout` was ignored. As in SwiftUI, a column's cells now put their guides on one line, as a `VStack`'s
 children do, and a row's cells theirs, so a column of prices under `.gridColumnAlignment(.decimal)` with a custom

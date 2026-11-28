@@ -1436,7 +1436,12 @@ messages cite that path), and what cites it.
 - **What TUI does with it:** deals the columns with the stacks' own distribution
   (`Sources/TUIGrid/Views/GridLattice.swift`, `fit(toWidth:grows:rows:minimum:measure:)`), so the shares match in
   whole cells. One deviation, the stacks' own: where even the columns' minimums do not fit (four columns at 5), the
-  columns are placed in order until the width runs out, rather than the grid drawing wider than its frame.
+  columns are placed in order until the width runs out, rather than the grid drawing wider than its frame. A column
+  a spanning cell or a full-width child widened is asked what that cell needs past the other columns it covers, at
+  their own widths (hunt H-45, `h45.out` case E), and is dealt last, as the most flexible: so TUI's grid hands the
+  span what the narrower columns leave and fills its offer where SwiftUI's leaves part of it unused (the hunt's grid
+  at 30: 28 by 3, the description 24 wide, where SwiftUI's is 23 by 3 and 19), and a span's growth stays in its last
+  column where SwiftUI spreads it over every column it covers.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-10.
 - **Also:** `h76.swift` (`h76.out`; top-level code, after `grid.swift`, in points, one point standing for a cell;
   hunt H-76, 2026-11-28): (A) a cell under `.gridCellUnsizedAxes(.horizontal)` wider than its column, as a `Layout`
