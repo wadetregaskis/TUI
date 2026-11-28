@@ -150,20 +150,69 @@ struct DateFieldModel {
     /// Adjusts one component by `delta`, wrapping within the field (no carry),
     /// re-clamping the day to the resulting month, then clamping the whole date
     /// to the allowed range.
+    ///
+    /// A value the calendar does not have that day is stepped past, the same
+    /// way, rather than given back: the hour a daylight-saving change skips
+    /// (2:30 on 8 March 2026 in Los Angeles, which `Calendar.date(from:)`
+    /// answers with 3:30) or the month 6 a common Hebrew year lacks (answered
+    /// with 7). Given back, it stuck the field: every further Down asked for the
+    /// same missing value and got the same date. At most a field's worth of
+    /// values are tried; past them, the first answer stands. The year is not
+    /// stepped past, having no wrap to bound the search.
     func adjusted(date: Date, kind: Kind, by delta: Int) -> Date {
-        var parts = editableParts(of: date)
+        let parts = editableParts(of: date)
+        let tries = kind == .year || delta == 0 ? 1 : fieldSize(kind, of: date, parts: parts)
+        var first: Date?
+        var step = delta
+        for _ in 0..<tries {
+            let (edited, asked) = stepped(parts, kind: kind, by: step, from: date)
+            let result = rebuilt(edited) ?? date
+            if value(kind, of: result) == asked { return clamp(result) }
+            if first == nil { first = result }
+            step += delta.signum()
+        }
+        return clamp(first ?? date)
+    }
+
+    /// `parts` with `kind` moved `delta` within its field, and the value asked
+    /// of it.
+    private func stepped(
+        _ parts: DateComponents, kind: Kind, by delta: Int, from date: Date
+    ) -> (parts: DateComponents, asked: Int) {
+        var parts = parts
+        let asked: Int
         switch kind {
-        case .year: parts.year = min(9999, max(1, (parts.year ?? 2000) + delta))
+        case .year:
+            asked = min(9999, max(1, (parts.year ?? 2000) + delta))
+            parts.year = asked
         case .month:
             let months = monthBounds(of: date)
-            parts.month = wrap((parts.month ?? 1) + delta, months.lowerBound, months.upperBound)
+            asked = wrap((parts.month ?? 1) + delta, months.lowerBound, months.upperBound)
+            parts.month = asked
         case .day:
             let days = daysInMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
-            parts.day = wrap((parts.day ?? 1) + delta, 1, days)
-        case .hour: parts.hour = wrap((parts.hour ?? 0) + delta, 0, 23)
-        case .minute: parts.minute = wrap((parts.minute ?? 0) + delta, 0, 59)
+            asked = wrap((parts.day ?? 1) + delta, 1, days)
+            parts.day = asked
+        case .hour:
+            asked = wrap((parts.hour ?? 0) + delta, 0, 23)
+            parts.hour = asked
+        case .minute:
+            asked = wrap((parts.minute ?? 0) + delta, 0, 59)
+            parts.minute = asked
         }
-        return rebuild(parts, fallback: date)
+        return (parts, asked)
+    }
+
+    /// How many values `kind`'s field holds around `date`: the most an edit
+    /// steps past.
+    private func fieldSize(_ kind: Kind, of date: Date, parts: DateComponents) -> Int {
+        switch kind {
+        case .year: 1
+        case .month: monthBounds(of: date).count
+        case .day: daysInMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
+        case .hour: 24
+        case .minute: 60
+        }
     }
 
     /// Sets one component to an explicit value (from typed digits), clamping the
@@ -205,10 +254,17 @@ struct DateFieldModel {
     /// Re-derives the day for its (possibly changed) month, rebuilds the date,
     /// and clamps to the range.
     private func rebuild(_ parts: DateComponents, fallback: Date) -> Date {
+        clamp(rebuilt(parts) ?? fallback)
+    }
+
+    /// Re-derives the day for its (possibly changed) month and rebuilds the
+    /// date, unclamped: `adjusted` asks whether the edit landed before the
+    /// range has moved it.
+    private func rebuilt(_ parts: DateComponents) -> Date? {
         var parts = parts
         let days = daysInMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
         parts.day = min(parts.day ?? 1, days)
-        return clamp(calendar.date(from: parts) ?? fallback)
+        return calendar.date(from: parts)
     }
 
     /// The months the calendar's year of `date` numbers: 1...12 in the

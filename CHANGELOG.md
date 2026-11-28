@@ -20,6 +20,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 secondary grey. Both are now the accent, as the style documents. A `DisclosureGroup`'s header and an `OutlineGroup`'s
 triangle, borderless buttons with view labels, keep the secondary grey as an appearance of their own.
 
+**A date picker's field steps past an hour or a month the calendar skips, rather than sticking on it.** In Los
+Angeles on 8 March 2026, Down on the hour of 03:30 asked for 02:30, which the clocks skip; the calendar answered
+03:30 again, and every further Down did the same. Down from Adar in a common Hebrew year stuck the same way on the
+Adar I such a year lacks. A step now goes on past a value the day does not have, to 01:30 and to Shevat.
+
 **A date picker's month field holds the calendar's months, thirteen in a Hebrew year.** Under
 `.environment(\.calendar, Calendar(identifier: .hebrew))` the month field stopped at 12, so Elul, the thirteenth
 month, could not be reached by Up, the wheel, End or typing, and Up from it went to month 2. The field now takes its
