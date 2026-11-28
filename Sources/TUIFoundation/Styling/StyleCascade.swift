@@ -52,6 +52,18 @@ public struct StyleCascade: Sendable, Hashable {
         return copy
     }
 
+    /// Returns a copy with each of `added`'s entries appended in order, as that
+    /// many ``appending(_:_:)`` calls would — those with empty attributes
+    /// skipped — in one copy of the entries rather than one a call, and none
+    /// where nothing is added, so the storage stays this cascade's.
+    package func appending(contentsOf added: [Entry]) -> Self {
+        guard added.contains(where: { !$0.attributes.isEmpty }) else { return self }
+        var copy = self
+        copy.entries.reserveCapacity(entries.count + added.count)
+        for entry in added where !entry.attributes.isEmpty { copy.entries.append(entry) }
+        return copy
+    }
+
     /// The effective attributes for a view matching any of `scopes`, resolved
     /// per property with the closest matching entry winning.
     public func resolve(for scopes: Set<StyleScope>) -> StyleAttributes {

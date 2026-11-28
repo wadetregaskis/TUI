@@ -302,11 +302,14 @@ nonisolated package struct ThemeModifier<Content: View>: View {
         if let pickerStyle = theme.pickerStyle { environment.pickerStyle = pickerStyle }
         // Install the theme's scoped entries, broad-first so its more specific
         // ones win within the bundle; deeper subtree entries still win by proximity.
-        var cascade = environment.styleCascade
-        for entry in theme.styles.sorted(by: { $0.scope.specificity < $1.scope.specificity }) {
-            cascade = cascade.appending(entry.scope, entry.attributes)
-        }
-        environment.styleCascade = cascade
+        // Sorted only where they are not in that order already, since a sort is a
+        // new array every pass, and appended in one copy of the cascade rather
+        // than one an entry (hunt H-93, FSTY-9). `sorted(by:)` is stable, so
+        // entries already in order are the order it would give them.
+        let styles = theme.styles
+        let inOrder = zip(styles, styles.dropFirst()).allSatisfy { $0.scope.specificity <= $1.scope.specificity }
+        environment.styleCascade = environment.styleCascade.appending(
+            contentsOf: inOrder ? styles : styles.sorted { $0.scope.specificity < $1.scope.specificity })
         if !theme.indicatorAnimationSpeeds.isEmpty {
             environment.indicatorAnimationSpeeds = Self.applying(
                 theme.indicatorAnimationSpeeds, to: environment.indicatorAnimationSpeeds)
