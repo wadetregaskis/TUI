@@ -33,7 +33,6 @@ import argparse
 import fcntl
 import os
 import pty
-import select
 import shutil
 import struct
 import sys
@@ -41,6 +40,8 @@ import termios
 import time
 
 import pyte
+
+import pty_harness
 
 COLS, ROWS = 120, 40
 
@@ -95,18 +96,14 @@ class App:
         return True
 
     def drain(self, seconds):
+        """Reads for `seconds`; False once the PTY is closed."""
         end = time.time() + seconds
         while time.time() < end:
-            ready, _, _ = select.select([self.fd], [], [], 0.02)
-            if not ready:
-                continue
-            try:
-                data = os.read(self.fd, 65536)
-                if not data:
-                    return
-                self.stream.feed(data)
-            except OSError:
-                return
+            data = pty_harness.read_some(self.fd, min(0.02, max(0.0, end - time.time())))
+            if data is None:
+                return False
+            self.stream.feed(data)
+        return True
 
     def text(self):
         return "\n".join(self.screen.display)
@@ -166,28 +163,25 @@ class App:
         os.write(self.fd, b"\x1b")
         self.drain(0.4)
         os.write(self.fd, b"\x11")  # ⌃Q
-        self.drain(0.6)
-        for _ in range(60):
-            try:
-                finished, status = os.waitpid(self.pid, os.WNOHANG)
-            except ChildProcessError:
-                return True
-            if finished == self.pid:
-                self.exit_status = status
-                return True
-            time.sleep(0.05)
-        self.kill()
-        return False
+        # Reaped as it ends, reading the PTY meanwhile: an exit can wait on
+        # output nobody reads, and the choice is stored on the way out (see
+        # pty_harness).
+        try:
+            status = pty_harness.reap(self.pid, self.fd, pty_harness.BOUND, sink=self.stream.feed)
+        except ChildProcessError:
+            status = self.exit_status
+        if status is None:
+            self.kill()
+            return False
+        self.exit_status = status
+        os.close(self.fd)
+        self.fd = None
+        return True
 
     def kill(self):
-        try:
-            os.kill(self.pid, 9)
-        except ProcessLookupError:
-            pass
-        try:
-            os.waitpid(self.pid, 0)
-        except ChildProcessError:
-            pass
+        if self.fd is not None:
+            pty_harness.end(self.pid, self.fd)
+            self.fd = None
 
 
 def summary(app):
@@ -212,7 +206,7 @@ def main():
         # ~1.3 s locally (more on a busy CI runner), so 20 s gives generous
         # headroom while returning as soon as the frame appears.
         app = App(args.binary, config_dir)
-        if not app.wait_for("en", 20.0):
+        if not app.wait_for("en", pty_harness.BOUND):
             status = f", exit={app.exit_status}" if app.exit_status is not None else ""
             print(f"!! the Theme page never read in English ({summary(app)}{status})")
             print(app.text())
@@ -221,7 +215,7 @@ def main():
         print(f"run 1 (launch)   {summary(app)}")
         if not app.choose("de"):
             failures.append(f"no {OPTION['de']!r} option on the Theme page")
-        elif not app.wait_for("de", 10.0):
+        elif not app.wait_for("de", pty_harness.BOUND):
             failures.append("clicking Deutsch did not redraw the page and the status bar in German")
         print(f"run 1 (Deutsch)  {summary(app)}")
         if not app.quit():
@@ -229,14 +223,14 @@ def main():
 
         # 2. The same directory: German from the first frame.
         app = App(args.binary, config_dir)
-        if not app.wait_for("de", 20.0):
+        if not app.wait_for("de", pty_harness.BOUND):
             failures.append("the relaunch did not open in German: the choice was not stored")
         print(f"run 2 (relaunch) {summary(app)}")
 
         # 3. And back.
         if not app.choose("en"):
             failures.append(f"no {OPTION['en']!r} option on the relaunched page")
-        elif not app.wait_for("en", 10.0):
+        elif not app.wait_for("en", pty_harness.BOUND):
             failures.append("clicking English did not redraw the page in English")
         print(f"run 2 (English)  {summary(app)}")
         app.quit()

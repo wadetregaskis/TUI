@@ -28,7 +28,6 @@ import argparse
 import fcntl
 import os
 import pty
-import select
 import shutil
 import struct
 import sys
@@ -36,6 +35,8 @@ import termios
 import time
 
 import pyte
+
+import pty_harness
 
 COLS, ROWS = 110, 34
 
@@ -70,15 +71,14 @@ class App:
         fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
 
     def drain(self, seconds):
+        """Reads for `seconds`; False once the PTY is closed."""
         end = time.time() + seconds
         while time.time() < end:
-            ready, _, _ = select.select([self.fd], [], [], 0.02)
-            if not ready:
-                continue
-            try:
-                self.stream.feed(os.read(self.fd, 65536))
-            except OSError:
-                return
+            data = pty_harness.read_some(self.fd, min(0.02, max(0.0, end - time.time())))
+            if data is None:
+                return False
+            self.stream.feed(data)
+        return True
 
     def key(self, sequence, wait=0.2):
         os.write(self.fd, sequence)
@@ -92,7 +92,11 @@ class App:
 
     def to_track_editor(self):
         """Launch → the Sliders page, scrolled to the editor's toggles."""
-        self.drain(1.5)
+        # The menu's first paint (its box), not a fixed wait from the launch,
+        # which a loaded machine can spend before the app has drawn anything
+        # (see pty_harness); then a moment for the focus to land.
+        pty_harness.wait_until(lambda: "╭" in "".join(self.screen.display), self.drain)
+        self.drain(0.5)
         self.key(b"\x1b[B" * SLIDERS_MENU_INDEX, 0.5)
         self.key(b"\r", 1.2)
         # Tab through the page until the toggle is on screen. The editor is
@@ -119,23 +123,20 @@ class App:
         # first version of this probe used `kill` and reported a cleanly
         # exiting app as "still running" every time. `tui_walk.py` has always
         # got this right; this is why.
-        for _ in range(60):
-            finished, _ = os.waitpid(self.pid, os.WNOHANG)
-            if finished == self.pid:
-                return True
-            time.sleep(0.05)
-        self.kill()
-        return False
+        # Reaped as it ends, reading the PTY meanwhile: an exit can wait on
+        # output nobody reads, and storage is flushed on the way out (see
+        # pty_harness).
+        if pty_harness.reap(self.pid, self.fd, pty_harness.BOUND, sink=self.stream.feed) is None:
+            self.kill()
+            return False
+        os.close(self.fd)
+        self.fd = None
+        return True
 
     def kill(self):
-        try:
-            os.kill(self.pid, 9)
-        except ProcessLookupError:
-            pass
-        try:
-            os.waitpid(self.pid, 0)
-        except ChildProcessError:
-            pass
+        if self.fd is not None:
+            pty_harness.end(self.pid, self.fd)
+            self.fd = None
 
 
 def toggle_is_on(app, row):
