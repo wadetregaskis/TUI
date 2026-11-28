@@ -2651,6 +2651,29 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   going on from a row the screen no longer shows.
 - **Decided:** [A-FIRSTKEY-1](<../Historical/Lists, tables and tabs/The first key from an empty selection.md#a-firstkey-1-home-end-and-the-page-keys-under-selectionfollowscursor-select-as-appfb-1-says-or-only-scroll-as-macos-does>). **Owner** (2026-11-16).
 
+### V9. A borderless button's label is drawn in the accent
+
+- **SwiftUI (measured, macOS 15.8.3, 2026-11-27):** a `.borderless` button's
+  label is one colour however it is spelled, `Button("Title")`, a `Text` label
+  or a `Label`: the secondary tier (ink 0.57 grey), and the tint once `.tint`
+  states one (`Tools/SwiftUIProbes/Style nesting and label colours
+  (H-79)/nesting.out`). iOS was not measured.
+- **TUI:** both spellings draw the label in the palette's accent; `.tint`
+  replaces it, as in SwiftUI. A disclosure header (`DisclosureGroup`) and an
+  outline's triangle keep the secondary tier, so a disclosure stays quieter
+  than the controls beside it (`_ButtonAppearance.borderless` and
+  `.disclosure`; `ButtonTests`).
+- **Why:** the accent was already TUI's look for a borderless button with a
+  string label; a view label drew grey only because the two spellings fell
+  back to different colours (bug hunt FSTY-6). O-17 settled the disclosure
+  header (stay secondary, with an appearance of its own) and that borderless
+  buttons with a view label turn accent too; shown macOS's measured grey
+  afterwards, the owner kept the accent for both. No reason beyond that was
+  recorded: re-judge it on a measurement of iOS, or if a SwiftUI program is
+  found that relies on the grey.
+- **Decided:** O-17 (a), 2026-11-21, and confirmed against the macOS
+  measurement as O17-CONFIRM (a), 2026-11-28. **Owner.**
+
 ---
 
 ## Presentation and window chrome

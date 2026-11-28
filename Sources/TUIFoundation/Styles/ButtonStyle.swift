@@ -695,10 +695,16 @@ struct _ButtonAppearance: Equatable {
     /// unbordered button alike, as it always has.
     ///
     /// The accent is stated here, so a string label and a `@ViewBuilder` one
-    /// are drawn alike, as SwiftUI draws them (`Tools/SwiftUIProbes/Style
-    /// nesting and label colours (H-79)`). It was `nil`, and the two paths fell
-    /// back differently: the accent for a string, the secondary tier for a view
-    /// (bug hunt FSTY-6; the accent is the owner's ruling, 2026-11-21, O-17).
+    /// are drawn alike, as SwiftUI draws them alike. It was `nil`, and the two
+    /// paths fell back differently: the accent for a string, the secondary
+    /// tier for a view (bug hunt FSTY-6).
+    ///
+    /// The accent itself is a deliberate deviation: macOS SwiftUI draws both
+    /// spellings in the secondary tier, and in the tint once one is stated
+    /// (`Tools/SwiftUIProbes/Style nesting and label colours (H-79)`). The
+    /// owner chose the accent (O-17 (a), 2026-11-21) and kept it once shown
+    /// the measurement (O17-CONFIRM (a), 2026-11-28): deviation V9 in
+    /// `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`.
     static let borderless = Self(
         foregroundColor: Color.palette.accent,
         isBold: false,
