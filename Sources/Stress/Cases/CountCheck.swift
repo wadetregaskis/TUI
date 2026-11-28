@@ -78,9 +78,38 @@ enum CountCheck {
         var shows = false
     }
 
+    /// Whether this is a debug build: the one configuration the counts are
+    /// recorded in, as the gate and CI build `Stress` (`swift run`).
+    ///
+    /// A release build's counts are as deterministic as a debug build's, run
+    /// after run, but they are not the same counts: measured 2026-11-28 on
+    /// d791cb02a, 15 runs of each, nine `bodies` counts took one value in
+    /// every debug run and another in every release run (`grid-scroll open`
+    /// 5396 against 5378, `grid-edit open` 2747 against 2738, `mail-idle open`
+    /// 8155 against 8154, and their `wheel:+3`, `edit:mid` and `@2n` lines).
+    /// The grid's difference is the widest cells of its second column, whose
+    /// bodies a debug build runs 20 times in `grid-edit open` and a release
+    /// build 11, as every other cell; `mail-idle`'s is one more run of its
+    /// `List`'s body. Lanes checked their release A/B binaries, saw those
+    /// nine "improved", and re-recorded them, and the gate then failed on
+    /// them (batch 88c). So a release build checks nothing and records nothing.
+    static var isRecordedConfiguration: Bool {
+        #if DEBUG
+            true
+        #else
+            false
+        #endif
+    }
+
     /// Plays the cases and checks them; the process's exit status.
     @MainActor
     static func run(_ options: Options) -> Int32 {
+        guard isRecordedConfiguration else {
+            print(
+                "check-counts: this is a release build, and the counts are recorded in a debug one, whose counts "
+                    + "differ (Sources/Stress/README.md, \"Checking the counts\"): run `swift run Stress --check-counts`")
+            return 1
+        }
         let cases: [PerfCase]
         switch CaseTable.parse(CaseTables.all) {
         case .success(let parsed): cases = parsed

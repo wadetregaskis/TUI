@@ -662,6 +662,24 @@ its step and `#2`, `#3`, … (`key:right#2`).
   `NO_COLOR` when its output is piped); the language and locale are English
   (US); `TUI_CONFIG_DIR` names a folder that does not exist, so no stored
   setting is read; and every frame is drawn at 24-bit colour.
+- **Nothing is learned from the clock.** The body keep's `slowBody` and the
+  plain memo's `heavySubtree` are lines a body's measured time crosses, so on
+  a loaded machine they would keep or memoize different views; every case's
+  app has `learnsFromTiming` off and `keepsEveryBody` off (`CasePlayer`), as
+  the tests pin them.
+- **The counts are a debug build's.** The gate and CI check them with
+  `swift run`, and a release build counts differently: as deterministic, run
+  after run, but not the same numbers. Fifteen runs of each on 2026-11-28
+  (d791cb02a) gave nine `bodies` counts one value in every debug run and
+  another in every release run: `grid-scroll open` 5396 against 5378,
+  `grid-edit open` 2747 against 2738, `mail-idle open` 8155 against 8154, and
+  their `wheel:+3`, `edit:mid` and `@2n` lines. (The grid's are its second
+  column's widest cells, whose bodies run 20 times in `grid-edit open` in a
+  debug build and 11 in a release one, as every other cell's do.) Lanes that
+  checked their release A/B binaries reported those nine as improved and
+  re-recorded them, and the gate then failed. So a release build refuses
+  `--check-counts`, and exits 1: check an A/B's counts with a debug build of
+  each side.
 - `--counts-file F` reads and writes another file in place of
   `Cases/RecordedCounts.txt`.
 

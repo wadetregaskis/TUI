@@ -98,6 +98,16 @@ final class CasePlayer {
             opensTree: perfCase.composition.opensTree)
         guard let page = perfCase.page(rows: rows, count: count, seed: Self.seed) else { return nil }
         app = perfCase.app(page: page)
+        // Nothing kept or memoized because the clock said it was slow: a body
+        // keep learned from `slowBody`, a composite learned heavy from
+        // `heavySubtree`, or every body kept (`TUI_KEEP_BODIES=all`). What a
+        // count says must not depend on how loaded the machine is. A
+        // `HeadlessApp` already turns the learning off and `pinEnvironment()`
+        // unsets the variable; pinned here as well, as the tests pin them, so
+        // a session's `learnsFromTiming = true` (`DrivenSession`) or a change
+        // of either default cannot reach the recorded counts.
+        app.renderCache.learnsFromTiming = false
+        app.renderCache.bodyKeep.keepsEveryBody = false
     }
 
     /// Plays every phase of `perfCase` and counts each.
