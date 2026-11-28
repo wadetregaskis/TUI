@@ -298,20 +298,21 @@ final class SignalManager {
 
     // MARK: Handing the terminal to another program
 
-    /// What ``beginHandOff()`` changed, for ``endHandOff()`` to put back.
-    private struct HandOffState {
-        /// Each signal's action before the hand-off, whole: a handler's flags
-        /// and mask with it (`FatalSignalTerminalRestore`'s `SIGQUIT` handler
-        /// runs on the alternate stack).
+    /// What ``pause(_:saving:)`` changed, for ``resume(_:)`` to put back: for a
+    /// hand-off.
+    private struct PausedSignals {
+        /// Each signal's action before, whole: a handler's flags and mask with
+        /// it (`FatalSignalTerminalRestore`'s `SIGQUIT` handler runs on the
+        /// alternate stack).
         var actions: [(number: Int32, action: sigaction)]
-        /// The calling thread's signal mask before the hand-off.
+        /// The calling thread's signal mask before.
         var mask: sigset_t
-        /// The sources cancelled for the hand-off, to be made again.
+        /// The sources cancelled, to be made again.
         var paused: [Registration]
     }
 
     /// Set while the terminal is handed to another program.
-    private var handOffState: HandOffState?
+    private var handOffState: PausedSignals?
 
     /// The sources made again after the last hand-off, and how many, for a
     /// test to wait until they are armed (``awaitRearmed()``).
@@ -343,45 +344,58 @@ final class SignalManager {
     /// size.
     func beginHandOff() {
         guard handOffState == nil else { return }
-        let paused = registrations.filter { Self.pausedForHandOff.contains($0.number) }
+        handOffState = pause(Self.pausedForHandOff, saving: [SIGINT, SIGQUIT, SIGTSTP])
+        signal(SIGINT, SIG_IGN)
+        signal(SIGQUIT, SIG_IGN)
+    }
+
+    /// Puts back what ``beginHandOff()`` changed, as the app takes the
+    /// terminal back: each signal's action, the thread's mask, and the
+    /// sources it cancelled, made again (``resume(_:)``).
+    func endHandOff() {
+        guard let state = handOffState else { return }
+        handOffState = nil
+        resume(state)
+    }
+
+    /// Cancels the sources of `numbers`, saves the actions of `saving` and the
+    /// thread's mask, and puts `SIGTSTP` at its default action, unblocked on
+    /// this thread: for a hand-off. Undone by ``resume(_:)``.
+    private func pause(_ numbers: [Int32], saving: [Int32]) -> PausedSignals {
+        let paused = registrations.filter { numbers.contains($0.number) }
         for registration in paused { registration.source.cancel() }
-        registrations.removeAll { Self.pausedForHandOff.contains($0.number) }
+        registrations.removeAll { numbers.contains($0.number) }
         var actions: [(number: Int32, action: sigaction)] = []
-        for number in [SIGINT, SIGQUIT, SIGTSTP] {
+        for number in saving {
             var action = sigaction()
             guard unsafe sigaction(number, nil, &action) == 0 else { continue }
             actions.append((number, action))
         }
-        // Each set by a call of its own, never from a list of handlers: a
-        // handler is a C function pointer, and `SIG_IGN`'s is 1, one of the
-        // low addresses Swift takes for `nil` of an `Optional` around a value
+        // Set by a call of its own, never from a list of handlers: a handler
+        // is a C function pointer, and `SIG_IGN`'s is 1, one of the low
+        // addresses Swift takes for `nil` of an `Optional` around a value
         // holding one. A loop over `[(Int32, Disposition?)]` ran no iteration
         // at all, its iterator's first element read as the end (measured,
         // Swift 6.2.4, debug build). `nil` is `SIG_DFL`, in every C library's
         // spelling of `signal`.
-        signal(SIGINT, SIG_IGN)
-        signal(SIGQUIT, SIG_IGN)
         signal(SIGTSTP, nil)
         var stop = sigset_t()
         unsafe sigemptyset(&stop)
         unsafe sigaddset(&stop, SIGTSTP)
         var mask = sigset_t()
         _ = unsafe pthread_sigmask(SIG_UNBLOCK, &stop, &mask)
-        handOffState = HandOffState(actions: actions, mask: mask, paused: paused)
+        return PausedSignals(actions: actions, mask: mask, paused: paused)
     }
 
-    /// Puts back what ``beginHandOff()`` changed, as the app takes the
-    /// terminal back: each signal's action, the thread's mask, and the
-    /// sources it cancelled, made again.
+    /// Puts back what ``pause(_:saving:)`` changed: each signal's action, the
+    /// thread's mask, and the sources it cancelled, made again.
     ///
     /// Each signal is ignored once more before its action is put back, which
     /// discards one still pending (POSIX: setting `SIG_IGN` discards a pending
     /// signal). On Linux a signal blocked on every thread waits pending, even
     /// ignored, and the source made again would read it from its `signalfd`:
     /// a ⌃C pressed in the other program would shut the app down after all.
-    func endHandOff() {
-        guard let state = handOffState else { return }
-        handOffState = nil
+    private func resume(_ state: PausedSignals) {
         for (number, saved) in state.actions {
             signal(number, SIG_IGN)
             var action = saved
