@@ -1018,8 +1018,11 @@ extension FrameBuffer {
         // line padded, and cut round the overlay's line where it has one of
         // `overlayWidth` cells on the row.
         func pieces(_ base: String, overlayWidth: Int?) -> OverlayRowPieces {
-            Self.paintedOverlayPieces(
-                base: base.padToVisibleWidth(resultWidth), atColumn: position.x, overlayWidth: overlayWidth,
+            // Measured once, for the pad and the split both.
+            let baseWidth = base.strippedLength
+            return Self.paintedOverlayPieces(
+                base: base.padToVisibleWidth(resultWidth, knownVisibleWidth: baseWidth), atColumn: position.x,
+                overlayWidth: overlayWidth, baseWidth: Swift.max(baseWidth, resultWidth),
                 terminalForeground: terminalForeground)
         }
         // One row of the result from the base's line on it ("" past the base's
@@ -1031,7 +1034,7 @@ extension FrameBuffer {
                 let line = overlayLine(onRow: row)
                 return Self.paintedOverlayPieces(
                     base: baseLine, atColumn: position.x, overlayWidth: line?.strippedLength,
-                    terminalForeground: terminalForeground
+                    baseWidth: rowWidths[row], terminalForeground: terminalForeground
                 ).joined(around: line ?? "")
             }
             guard let overlayLine = overlayLine(onRow: row) else { return baseLine }
@@ -1041,6 +1044,7 @@ extension FrameBuffer {
                 overlay: overlayLine,
                 atColumn: position.x,
                 overlayIsPainted: overlayIsPainted,
+                knownBaseWidth: rowWidths[row],
                 terminalForeground: terminalForeground
             )
             fields?[overlayRow] = inserted.fields
@@ -1217,6 +1221,7 @@ extension FrameBuffer {
                 overlay: overlayLine,
                 atColumn: position.x,
                 overlayIsPainted: overlayIsPainted,
+                knownBaseWidth: resultWidth,
                 terminalForeground: terminalForeground)
             storage[row] = inserted.line
             fields?[overlayRow] = inserted.fields
@@ -1383,6 +1388,9 @@ extension FrameBuffer {
     ///   - overlayIsPainted: Whether the overlay already states every field it
     ///     needs, so nothing is painted under it — see
     ///     ``insertOverlay(split:overlay:atColumn:minimumTotalWidth:overlayIsPainted:)``.
+    ///   - knownBaseWidth: `base`'s visible width, where the caller knows it, so
+    ///     the split stops at the overlay's end instead of counting the rest of the
+    ///     row (`String.ansiOverlaySplit`'s `knownTotalWidth`).
     /// - Returns: The composited line with base styling preserved around the overlay,
     ///   and the fields the overlay's bare cells were painted over there, column by
     ///   column (`ANSIOverlaySplit.fieldsUnderOverlay`) — which the overlay's runs
@@ -1408,6 +1416,7 @@ extension FrameBuffer {
         overlay: String,
         atColumn column: Int,
         overlayIsPainted: Bool = false,
+        knownBaseWidth: Int? = nil,
         terminalForeground: () -> SGRState.Colour? = { nil }
     ) -> (line: String, fields: FieldsUnderOverlay) {
         // An overlay starting LEFT of the base is cut to the part that is on it and
@@ -1429,14 +1438,15 @@ extension FrameBuffer {
             guard column + overlay.strippedLength > 0 else { return (base, .none) }
             return insertOverlay(
                 base: base, overlay: overlay.ansiAwareCuttingLeadingColumns(-column), atColumn: 0,
-                overlayIsPainted: overlayIsPainted, terminalForeground: terminalForeground)
+                overlayIsPainted: overlayIsPainted, knownBaseWidth: knownBaseWidth,
+                terminalForeground: terminalForeground)
         }
         let overlayVisibleWidth = overlay.strippedLength
 
         // Split the base into prefix (before overlay) and suffix (after overlay),
         // preserving all ANSI codes in both segments.
         let split = base.ansiOverlaySplit(
-            prefixColumns: column, suffixDropColumns: column + overlayVisibleWidth,
+            prefixColumns: column, suffixDropColumns: column + overlayVisibleWidth, knownTotalWidth: knownBaseWidth,
             terminalForeground: terminalForeground)
         return (
             insertOverlay(split: split, overlay: overlay, atColumn: column, overlayIsPainted: overlayIsPainted),

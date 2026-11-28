@@ -44,12 +44,15 @@ extension FrameBuffer {
     /// on it already padded to the composite's width: the line itself where the
     /// overlay has no line on the row (`overlayWidth` `nil`), else the base cut
     /// round an `overlayWidth`-wide line at `column`, which must not be negative.
+    /// `baseWidth` is the padded line's width, where the caller knows it.
     static func paintedOverlayPieces(
-        base: String, atColumn column: Int, overlayWidth: Int?, terminalForeground: () -> SGRState.Colour?
+        base: String, atColumn column: Int, overlayWidth: Int?, baseWidth: Int? = nil,
+        terminalForeground: () -> SGRState.Colour?
     ) -> OverlayRowPieces {
         guard let overlayWidth else { return OverlayRowPieces(head: base, tail: nil) }
         let split = base.ansiOverlaySplit(
-            prefixColumns: column, suffixDropColumns: column + overlayWidth, terminalForeground: terminalForeground)
+            prefixColumns: column, suffixDropColumns: column + overlayWidth, knownTotalWidth: baseWidth,
+            terminalForeground: terminalForeground)
         let seams = seams(of: split, atColumn: column)
         return OverlayRowPieces(head: seams.head, tail: seams.tail)
     }
