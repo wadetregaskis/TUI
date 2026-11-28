@@ -166,8 +166,8 @@ extension View {
     /// Applies a variant to the SF Symbols within this view.
     ///
     /// ```swift
-    /// Label("Muted", systemImage: "speaker.wave.2")
-    ///     .symbolVariant(.slash)          // speaker.wave.2.slash
+    /// Label("Muted", systemImage: "speaker")
+    ///     .symbolVariant(.slash)          // speaker.slash
     /// ```
     ///
     /// - Parameter variant: The variant to apply.
