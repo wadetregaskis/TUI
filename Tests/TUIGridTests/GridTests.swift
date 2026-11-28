@@ -465,9 +465,11 @@ struct GridTests {
                 GridRow { Text("a long cell").gridCellUnsizedAxes(.horizontal); Text("b") }
             })
         #expect(columnOfB(sized[0]) == 12)
-        // The column is the "aa" cell's width; the unsized cell is drawn in it.
+        // The column is the "aa" cell's width; the unsized cell is drawn in it,
+        // wrapped to five lines ("a", "lo", "ng", "ce", "ll"), and the "b"
+        // beside it is centred in the row they make (GridProbeParityTests).
         #expect(columnOfB(unsized[0]) == 3)
-        #expect(columnOfB(unsized[1]) == 3)
+        #expect(columnOfB(unsized[3]) == 3)
     }
 
     @Test("A cell unsized vertically does not make its row taller")

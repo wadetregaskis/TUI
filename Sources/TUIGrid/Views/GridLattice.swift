@@ -279,8 +279,10 @@ extension GridLattice {
     /// the grid — SwiftUI's grid is wider than its offer; this one places the
     /// columns in order until the width runs out, as TUI's stacks do.
     ///
-    /// Nothing is measured, and nothing changes, when every column fits whole
-    /// and none fills: the case of nearly every grid.
+    /// Nothing is measured, and nothing changes, when every column fits whole,
+    /// none fills and no cell is unsized horizontally alone: the case of
+    /// nearly every grid. Such a cell can be wider than its box at any width,
+    /// so its row's height is found at the box it gets.
     ///
     /// - Parameters:
     ///   - width: The width to fill.
@@ -307,16 +309,30 @@ extension GridLattice {
             }
         }
         let total = totalWidth
-        guard width < total || (grows && width > total && fills.contains(true)) else { return }
+        let shares = width < total || (grows && width > total && fills.contains(true))
+        // A cell unsized horizontally sizes no column, so it can be wider than
+        // its box in a grid that is not squeezed at all, and it wraps there to
+        // more lines than it measured offered nothing. SwiftUI's row grows to
+        // hold them (measured, `Tools/SwiftUIProbes/Grid narrower than its
+        // columns/h76.out`, case A: an 11-wide cell in a column of 2 is drawn
+        // 2 by 6, its row 6 tall); returning here kept the row one line and
+        // drew the cell cut to it (hunt 11-20, SCROLL-6).
+        guard shares || rows.contains(where: { $0.cells.contains { $0.unsizedAxes == .horizontal } }) else {
+            return
+        }
 
         func widest(_ column: Int, _ answer: (CellIndex) -> Int) -> Int? {
             members[column].map(answer).max()
         }
-        columns = distributeLinearSpace(
-            naturalSizes: columns, isFlexible: fills, available: max(0, width), spacing: horizontalSpacing,
-            minimumSize: { widest($0, minimum) ?? 0 },
-            statedMinimum: { column in widest(column) { fills[column] ? minimum($0) : 0 } ?? 0 },
-            sizeAt: { column, offer in widest(column) { measure($0, ProposedViewSize(width: offer, height: nil)).width } })
+        if shares {
+            columns = distributeLinearSpace(
+                naturalSizes: columns, isFlexible: fills, available: max(0, width), spacing: horizontalSpacing,
+                minimumSize: { widest($0, minimum) ?? 0 },
+                statedMinimum: { column in widest(column) { fills[column] ? minimum($0) : 0 } ?? 0 },
+                sizeAt: { column, offer in
+                    widest(column) { measure($0, ProposedViewSize(width: offer, height: nil)).width }
+                })
+        }
 
         // A cell given less than it asked for wraps into more lines; one given
         // as much keeps the height it had.

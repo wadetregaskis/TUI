@@ -121,6 +121,11 @@ dropped the selection and deleted at the caret instead: "hello world" with "worl
 "world". They now delete what is selected, as plain Backspace and Delete do, as a `TextField` does, and as macOS does;
 one undo puts it back. Ctrl-K, Ctrl-U and Ctrl-W still act at the caret.
 
+**A grid cell unsized horizontally wraps in its column, and its row grows to hold it.** A cell under
+`.gridCellUnsizedAxes(.horizontal)` sizes no column, so it can be wider than the one it is drawn in; it was drawn at
+its unwrapped height, a text cut to one line (`a…`), unless the grid happened to be squeezed. As in SwiftUI, its row
+is now as tall as the cell wraps to at its column's width.
+
 **A gradient background no longer shifts a row a column left where a wide character is cut at its first run.** A row drawn over a gradient is cut into runs and each run sliced from the text; the slice starting at column 0 dropped a wide character straddling its right edge, so it was one cell short and every later run on the row was drawn a column to the left. The cut character's cells are now blanks, as they are at every other run's edges.
 
 **A lazy stack with a title beside its loop, marked `scrollTargetLayout()`, keeps the rows on screen in place too as
