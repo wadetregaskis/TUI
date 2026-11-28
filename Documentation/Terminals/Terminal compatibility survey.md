@@ -5369,6 +5369,10 @@ the lines on the shell's screen, Q8). A `SIGQUIT`'s farewell deletes images,
 not strips: on Ghostty the screen switch frees them; under `TUI_HAIRLINES=1`
 on iTerm2 a line can be left behind.
 
+2026-11-28 (H-49, WRITER-7): a run in a colour past the sixteen strips holds its place in the row, so the runs after
+it keep the placement ids they were placed with; counted past it, an unchanged frame deleted and re-placed a line, and
+a line that went was deleted by the wrong id and stayed on screen.
+
 Open, to be read off the review: whether Ghostty's line ends short, exact or
 past the run's last cell (Q3's OPEN item, now on TUI's own rows); and the
 look beside the focused and selected rows, which draw no line.

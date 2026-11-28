@@ -197,6 +197,37 @@ struct HairlineLayerTests {
         terminal.disableRawMode()
     }
 
+    /// Sixteen colours take every strip on the first row; the second row opens
+    /// with a seventeenth, which draws no line, before one of the sixteen.
+    private var pastTheStrips: [[HairlineMarker.Run]] {
+        [
+            (1...UInt8(HairlineLayer.maximumStrips)).map { run(Int($0), 1, ink: $0) },
+            [run(0, 2, ink: UInt8(HairlineLayer.maximumStrips + 1)), run(5, 3, ink: 1)],
+        ]
+    }
+
+    @Test("A colour past the strips draws no line, and an unchanged frame with one sends nothing")
+    func pastTheStripsIdle() {
+        let layer = HairlineLayer(z: 1)
+        let first = frame(layer, pastTheStrips)
+        #expect(first.hold.contains("a=p,i=\(strip),p=\(HairlineLayer.placementID(row: 1, index: 1)),"))
+        let again = frame(layer, pastTheStrips)
+        #expect(again.before.isEmpty)
+        #expect(again.hold.isEmpty)
+    }
+
+    @Test("A line beside a colour past the strips is deleted by the id it was placed with")
+    func pastTheStripsGone() {
+        let layer = HairlineLayer(z: 1)
+        _ = frame(layer, pastTheStrips)
+        var rows = pastTheStrips
+        rows[1].removeLast()
+        let gone = frame(layer, rows)
+        #expect(gone.hold.contains("a=d,d=i,i=\(strip),p=\(HairlineLayer.placementID(row: 1, index: 1)),"))
+        #expect(!gone.hold.contains("p=\(HairlineLayer.placementID(row: 1, index: 0)),"))
+        #expect(!gone.hold.contains("a=p"))
+    }
+
     @Test("A frame that prepared nothing writes nothing")
     func placeWithoutPrepare() {
         let layer = HairlineLayer(z: 1)

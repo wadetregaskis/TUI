@@ -107,7 +107,11 @@ final class HairlineLayer {
     static let maximumRunsPerRow = 255
 
     /// The runs the terminal holds, row by row — what the last frame placed.
-    private var placed: [[HairlineMarker.Run]] = []
+    /// A run in a colour no strip was free for is a hole (`nil`): it placed
+    /// nothing, and keeps its place so that every run after it on the row
+    /// keeps the index its placement id was made from
+    /// (``placementID(row:index:)``).
+    private var placed: [[HairlineMarker.Run?]] = []
 
     /// The geometry the strips and placements were made for.
     private var geometry: Geometry?
@@ -160,30 +164,8 @@ final class HairlineLayer {
         for row in 0..<rowCount {
             let new = row < rows.count ? Array(rows[row].prefix(Self.maximumRunsPerRow)) : []
             let old = held[row]
-            guard new != old else { continue }
-            var kept: [HairlineMarker.Run] = []
-            for index in 0..<max(old.count, new.count) {
-                let placement = Self.placementID(row: row, index: index)
-                let before = index < old.count ? old[index] : nil
-                let after = index < new.count ? new[index] : nil
-                if let before, before == after {
-                    kept.append(before)
-                    continue
-                }
-                // A run that moved in the same colour is placed again by the
-                // same `(i, p)`, which replaces it; one whose colour changed is
-                // another strip's, so the old one goes first.
-                if let before, before.ink != after?.ink, let strip = strips[before.ink] {
-                    deletes.append((strip.id, placement))
-                    strips[before.ink]?.placements -= 1
-                }
-                guard let after else { continue }
-                guard let id = stripID(for: after.ink) else { continue }
-                if before?.ink != after.ink { strips[after.ink]?.placements += 1 }
-                places.append((row, after, id, placement))
-                kept.append(after)
-            }
-            held[row] = kept
+            guard !old.elementsEqual(new, by: { $0 == $1 }) else { continue }
+            held[row] = owe(row: row, holding: old, showing: new)
         }
         while let last = held.last, last.isEmpty { held.removeLast() }
         placed = held
@@ -202,6 +184,47 @@ final class HairlineLayer {
             stripGeneration &+= 1
         }
         return out
+    }
+
+    /// Notes what `row` owes the terminal, holding `old` and to show `new`:
+    /// its deletes and placements, and the strips' counts. Returns what the
+    /// row holds after.
+    private func owe(
+        row: Int, holding old: [HairlineMarker.Run?], showing new: [HairlineMarker.Run]
+    ) -> [HairlineMarker.Run?] {
+        var kept: [HairlineMarker.Run?] = []
+        for index in 0..<max(old.count, new.count) {
+            let placement = Self.placementID(row: row, index: index)
+            let before = index < old.count ? old[index] : nil
+            let after = index < new.count ? new[index] : nil
+            if let before, before == after {
+                kept.append(before)
+                continue
+            }
+            // A run that moved in the same colour is placed again by the
+            // same `(i, p)`, which replaces it; one whose colour changed is
+            // another strip's, so the old one goes first.
+            if let before, before.ink != after?.ink, let strip = strips[before.ink] {
+                deletes.append((strip.id, placement))
+                strips[before.ink]?.placements -= 1
+            }
+            guard let after else { continue }
+            // Past the strips: no line, and a hole where it would be, so the
+            // runs after it are still found by the ids they were placed with.
+            // Counted by position in `kept`, they were one place short: each
+            // frame deleted an id never placed and placed the next again, and
+            // a run that went was deleted by the wrong id, its line left on
+            // screen.
+            guard let id = stripID(for: after.ink) else {
+                kept.append(nil)
+                continue
+            }
+            if before?.ink != after.ink { strips[after.ink]?.placements += 1 }
+            places.append((row, after, id, placement))
+            kept.append(after)
+        }
+        while let last = kept.last, last == nil { kept.removeLast() }
+        return kept
     }
 
     /// Writes the deletes and placements ``prepare(rows:geometry:compressed:)``

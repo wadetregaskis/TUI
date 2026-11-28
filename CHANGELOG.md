@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A hairline list separator in a seventeenth colour no longer leaves a line behind.** With more than sixteen
+separator tints on screen at once, a row holding one of the extra colours before another line sent that line again on
+every frame, and when the line went it was deleted by the wrong id and stayed on screen. Each line is now found by the
+id it was placed with, and an unchanged frame sends nothing.
+
 **A picture under a breathing list row keeps its pixels on a Sixel host.** Where pictures are drawn by Sixel, the
 first tick of a focused row's breath wrote spaces over the picture's cells on that row and erased them, and they
 stayed blank after the focus left, until a resize. The tick now steps over the picture's cells, as a frame does.
