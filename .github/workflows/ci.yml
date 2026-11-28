@@ -1610,8 +1610,12 @@ jobs:
   # string in English whatever the user asked for), which is what makes them worth a
   # gate rather than a test.
   #
-  # A tag is the right moment: it is the last point before something is
-  # published, and a couple of minutes there costs nothing. The cheap half —
+  # A tag, because a release commit is the one that changes VERSION. But a
+  # tag's run starts after release.sh has pushed it, and the release is
+  # published seconds later, so this lane cannot stop a release: release.sh
+  # runs the same script on the release commit before it asks to push
+  # (RELEASING.md; owner, 2026-11-21), and this is the record that it held on
+  # CI's machine too. The cheap half —
   # the manifest constructs that make resolution outright impossible — runs on
   # every push, in `lint`.
   consumer:
@@ -1659,7 +1663,8 @@ jobs:
           # The consumer lane runs on tags only, so it is required exactly when
           # it runs. Adding it to the list unconditionally would make every
           # ordinary push fail on its skip — and leaving it out entirely would
-          # mean the one build that gates a RELEASE could go red unnoticed.
+          # mean the tag's own check of a RELEASE could go red unnoticed
+          # (release.sh ran it before the push; this is CI's run of it).
           if [ "${{ startsWith(github.ref, 'refs/tags/') }}" = "true" ]; then
             required="$required
             consumer:${{ needs.consumer.result }}"

@@ -76,12 +76,19 @@ It shows the last release and offers the next major, minor and patch, then:
    already made, `--skip-clips` none);
 2. writes `VERSION`, turns `## Unreleased` into `## X.Y.Z — <date>` under a
    new empty `## Unreleased`, commits "Release X.Y.Z" and tags `vX.Y.Z`;
-3. **asks**, then pushes the release commit to `staging` and the tag, creates
+3. builds and runs a package that depends on the release commit by exact
+   version (`Tools/verify-versioned-consumer.sh`, a few minutes, with the
+   network or SwiftPM's cache), and stops unless it reads back `X.Y.Z` and the
+   bundled translations;
+4. **asks**, then pushes the release commit to `staging` and the tag, creates
    the release as a draft, uploads the clips and publishes it. `main` moves to
    the release commit when CI passes it, as it does for every push
    ([CONTRIBUTING.md](CONTRIBUTING.md#staging-and-main)). The release does not
    wait for that: it is cut from a `main` that already passed, and adds only
-   the version and the changelog's heading.
+   the version and the changelog's heading. The one check that reads what the
+   release commit changes, the versioned consumer, is CI's on tags only, so it
+   would first run after the release was public; that is why step 3 runs it
+   here (owner, 2026-11-21).
 
 Nothing leaves the machine before the question. Up to it,
 `git reset --hard origin/main && git tag -d vX.Y.Z` undoes everything.

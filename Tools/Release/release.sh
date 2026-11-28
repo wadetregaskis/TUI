@@ -29,7 +29,11 @@
 #      unlocked, and the machine left alone until it is done.
 #   3. Writes Sources/TUIStrings/VERSION, turns `## Unreleased` into
 #      `## X.Y.Z — <date>` under a fresh empty `## Unreleased`, commits
-#      "Release X.Y.Z", and tags it `vX.Y.Z` (annotated).
+#      "Release X.Y.Z", and tags it `vX.Y.Z` (annotated). Then builds and
+#      runs a package that depends on the release commit by exact version
+#      (Tools/verify-versioned-consumer.sh, what CI's tag-only "Versioned
+#      consumer" lane runs), which must read back this version; it stops
+#      here if not. A few minutes, and it needs the network or SwiftPM's cache.
 #   4. Asks, then pushes the release commit to `staging` (`main` follows
 #      once CI passes it, by .github/workflows/promote.yml) and the tag,
 #      creates the release as a draft
@@ -60,7 +64,7 @@ while [ $# -gt 0 ]; do
         --clips) CLIPS="$2"; shift 2 ;;
         --skip-clips) SKIP_CLIPS=1; shift ;;
         --dry-run) DRY_RUN=1; shift ;;
-        -h|--help) sed -n '2,41p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,45p' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
@@ -139,7 +143,7 @@ echo "==> $REPOSITORY $VERSION ($DATE), after ${LAST_TAG:-no release}; notes: $(
 if [ "$DRY_RUN" = 1 ]; then
     echo "==> Dry run: the release body is in $BODY. Nothing changed."
     [ "$SKIP_CLIPS" = 1 ] || echo "    Would film the clips${CLIPS:+ (no: would attach $CLIPS)}."
-    echo "    Would write $VERSION_FILE, date the changelog, commit, tag v$VERSION, push, release, publish."
+    echo "    Would write $VERSION_FILE, date the changelog, commit, tag v$VERSION, run a versioned consumer, push, release, publish."
     exit 0
 fi
 
@@ -169,6 +173,24 @@ git add -- "$VERSION_FILE" "$CHANGELOG"
 git commit --quiet -m "Release $VERSION"
 git tag --annotate "v$VERSION" --file "$SCRATCH/notes.md" --cleanup=verbatim
 echo "==> Committed and tagged v$VERSION locally"
+
+# ── 3b. The versioned consumer, here ──────────────────────────────────────────
+# CI's "Versioned consumer" lane runs on tags only, so it would first run on
+# this tag minutes after the push, with the release already published; and the
+# VERSION it reads back through TUI's resource bundle is exactly what the
+# release commit changed (hunt TOOLS-8; the owner chose this over a draft that
+# waits for the tag's run, 2026-11-21, O-08). So the same check runs on the
+# release commit before the question: the tree as a dependency by exact
+# version, built and run, and it must read this version.
+echo "==> Building and running a versioned consumer of the release commit (a few minutes)"
+CONSUMER_STATUS=0
+Tools/verify-versioned-consumer.sh 2>&1 | tee "$SCRATCH/consumer.log" || CONSUMER_STATUS=$?
+REUSE_CLIPS=""
+[ "${#ASSETS[@]}" -eq 0 ] || REUSE_CLIPS=" (to reuse the clips: --clips $CLIPS)"
+[ "$CONSUMER_STATUS" -eq 0 ] \
+    || fail "the versioned consumer failed (above; log in $SCRATCH/consumer.log). Nothing was pushed. Undo with: git reset --hard origin/main && git tag -d v$VERSION$REUSE_CLIPS"
+grep -Fq "versioned consumer OK — TUI $VERSION," "$SCRATCH/consumer.log" \
+    || fail "the versioned consumer did not report TUI $VERSION (log in $SCRATCH/consumer.log). Nothing was pushed. Undo with: git reset --hard origin/main && git tag -d v$VERSION$REUSE_CLIPS"
 
 # ── 4. Push, release, publish ─────────────────────────────────────────────────
 printf 'Push the release to staging, and v%s, and publish the release on %s? [y/N] ' "$VERSION" "$REPOSITORY"
