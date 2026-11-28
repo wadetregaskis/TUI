@@ -588,6 +588,46 @@ struct ValueHashPlanTests {
         #expect(hash(other) != firstHash)
     }
 
+    /// A string of more than fifteen code units keeps them in a buffer, and its
+    /// bytes are that buffer's address. Hashed by its bytes, two equal strings
+    /// made apart, both alive, hashed apart, so a `Text` made again by a body
+    /// was served from a memo only when the allocator handed back the old
+    /// buffer, which a release build did and a debug build did not
+    /// (`Stress --check-counts`, DEBUG-BODIES).
+    @Test("A String hashes by its code units, wherever they are kept")
+    func stringHashesItsCodeUnits() throws {
+        let words = ["volatile", "harbor", "beacon"]
+        let first = words.joined(separator: "-")
+        let same = words.joined(separator: "-")
+        let other = words.joined(separator: "+")
+        func buffer(_ string: String) -> UInt? {
+            string.utf8.withContiguousStorageIfAvailable { UInt(bitPattern: $0.baseAddress) }
+        }
+        // Two buffers, or the test proves nothing.
+        try #require(first.utf8.count > 15)
+        try #require(buffer(first) != nil && buffer(first) != buffer(same))
+        func hash(_ string: String) -> Int? { withUnsafePointer(to: string) { unsafe plans.valueHash(at: $0) } }
+        let firstHash = try #require(hash(first))
+        #expect(hash(same) == firstHash)
+        #expect(hash(other) != firstHash)
+        // A string of fifteen and one of sixteen that begins with it differ,
+        // and so do two short ones, and two texts that differ only after it.
+        #expect(hash("volatile-harbor") != hash("volatile-harbor!"))
+        #expect(hash("a") != hash("b"))
+        #expect(viewValueHash(Text(verbatim: "a").bold(), plans: plans) != viewValueHash(Text(verbatim: "a"), plans: plans))
+        // Past the limit a string is hashed by its bytes, as it lies: the
+        // same value alike, another apart.
+        let long = String(repeating: first, count: stringCodeUnitsHashed / first.utf8.count + 1)
+        let longCopy = long
+        #expect(hash(long) != nil && hash(long) == hash(longCopy))
+        #expect(hash(long) != hash(long + "!"))
+        // And so does a view holding one: the grid's cells, in the check.
+        let text = try #require(viewValueHash(Text(verbatim: first), plans: plans))
+        #expect(viewValueHash(Text(verbatim: same), plans: plans) == text)
+        #expect(viewValueHash(Text(verbatim: other), plans: plans) != text)
+        withExtendedLifetime((first, same, other)) {}
+    }
+
     @Test("A navigation destination names its type by identifier, not by a metatype, and is read whole")
     func navigationDestination() {
         let modified = EmptyView().navigationDestination(for: Int.self) { _ in EmptyView() }

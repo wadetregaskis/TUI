@@ -123,6 +123,88 @@ extension UUID: _ValueHashing {
     }
 }
 
+// MARK: - String
+
+/// Its UTF-8 code units and their count, not its bytes. A string of more than
+/// fifteen code units keeps them in a buffer of its own, and its bytes are that
+/// buffer's address: two equal strings made apart, as a body makes a `Text`'s
+/// each time it runs, hashed apart, unless the allocator happened to hand the
+/// second the first one's freed buffer. So whether a view holding one was
+/// served from a memo was the allocator's choice, and an optimised build, which
+/// frees sooner, was served where a debug build was not: `Stress
+/// --check-counts` ran the `Grid` cells holding a 16-character slug 20 times
+/// in a debug build and 11 in a release one, where every other cell ran 11 in
+/// both (DEBUG-BODIES). A string of fifteen or fewer is held inline, and
+/// hashed the same either way.
+///
+/// Not Unicode equivalence, which `==` is: a composed `é` and a decomposed one
+/// hash apart, which costs a miss, never a wrong answer. Equal code units are
+/// the same string whatever holds them, so what a hit serves is always the
+/// same string's.
+///
+/// Not every string, though: one of more than ``stringCodeUnitsHashed`` code
+/// units, or one whose units are not kept together (an `NSString` bridged
+/// lazily), is hashed by its bytes, as every string was. Its address costs two
+/// words where its units would cost every lookup its length, and a string that
+/// long is seldom one a body makes afresh: it is the app's, read each time.
+extension String: _ValueHashing {
+    package static func _mixValueHash(
+        at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans
+    ) -> Bool {
+        let utf8 = unsafe pointer.assumingMemoryBound(to: Self.self).pointee.utf8
+        if utf8.count <= stringCodeUnitsHashed,
+            let mixed = utf8.withContiguousStorageIfAvailable({
+                unsafe mixCodeUnits(UnsafeRawBufferPointer($0), into: hash)
+            })
+        {
+            hash = mixed
+            return true
+        }
+        // Its bytes, after a word no count of units can be, so that no string
+        // hashed by its units mixes the words one hashed by its bytes does.
+        hash = mixHashWord(hash, .max)
+        hash = unsafe mixHashWord(hash, pointer.loadUnaligned(as: UInt64.self))
+        hash = unsafe mixHashWord(hash, pointer.loadUnaligned(fromByteOffset: 8, as: UInt64.self))
+        return true
+    }
+}
+
+/// The most UTF-8 code units a string is hashed by (``String/_mixValueHash(at:into:plans:)``):
+/// a long paragraph's worth, 128 words of mixing at most.
+let stringCodeUnitsHashed = 1024
+
+/// `units`' count, then the units eight to a word, little-endian, the last
+/// word filled out with zeros: the count says where the units end, so `"a"`
+/// and `"a\0"` mix different words. Sixteen bytes at a time go to two chains
+/// that run side by side, the second from a constant seed and through the
+/// finalizer before it joins the first: joined by a plain mix, `(even ^ odd)`
+/// times a prime, chains that start alike cancel, and every short string, with
+/// whatever was mixed before it, would hash the same.
+private func mixCodeUnits(_ units: UnsafeRawBufferPointer, into hash: UInt64) -> UInt64 {
+    var even = mixHashWord(hash, UInt64(units.count))
+    var odd: UInt64 = 0x9E37_79B9_7F4A_7C15
+    var offset = 0
+    while offset + 16 <= units.count {
+        even = mixHashWord(even, UInt64(littleEndian: unsafe units.loadUnaligned(fromByteOffset: offset, as: UInt64.self)))
+        odd = mixHashWord(odd, UInt64(littleEndian: unsafe units.loadUnaligned(fromByteOffset: offset + 8, as: UInt64.self)))
+        offset += 16
+    }
+    var hash = mixHashWord(even, finalizeHashWord64(odd))
+    if offset + 8 <= units.count {
+        hash = mixHashWord(hash, UInt64(littleEndian: unsafe units.loadUnaligned(fromByteOffset: offset, as: UInt64.self)))
+        offset += 8
+    }
+    guard offset < units.count else { return hash }
+    var word: UInt64 = 0
+    var shift: UInt64 = 0
+    while offset < units.count {
+        word |= UInt64(unsafe units[offset]) << shift
+        shift += 8
+        offset += 1
+    }
+    return mixHashWord(hash, word)
+}
+
 /// Whether `value` is `nil`, borrowed: no copy of the payload, and no retain
 /// of one.
 @inline(__always)

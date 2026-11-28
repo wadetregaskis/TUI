@@ -153,7 +153,8 @@ package struct ValueHashPlan {
 ///   suite. Otherwise a typed step: `== nil`, then the payload's own plan
 ///   (`String?`, a closure's, `Color?`).
 /// - **``_ValueHashing``** (`ConditionalView`, `Optional`, TUI's payload
-///   enums): a typed step.
+///   enums; `String`, by its code units rather than its buffer's address, and
+///   `UUID`): a typed step.
 /// - **An opaque existential** (`any P`, `Any`): a typed step that loads it as
 ///   its static type and opens it — see ``ExistentialField``. Never its
 ///   container's words: the unused ones are undefined, and a boxed payload's

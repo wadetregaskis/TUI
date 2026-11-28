@@ -30,16 +30,22 @@ struct TextLayoutPaddingTests {
 
     /// The other half of reading a `Text` whole: no optional whose `nil` leaves
     /// bytes unwritten. Its line limit, colours and font are stored as enums of
-    /// its module's own (`TextStyleStatements.swift`), so its value-hash plan
-    /// is the word loop over its bytes, with no typed step to take — at the
-    /// same size it had as optionals.
+    /// its module's own (`TextStyleStatements.swift`), so its style's value-hash
+    /// plan is the word loop over its bytes, with no typed step to take — at the
+    /// same size it had as optionals. The text itself takes one step, its
+    /// string, which is hashed by its code units rather than by the address of
+    /// its buffer (DEBUG-BODIES), and every other byte is one run.
     @MainActor
     @Test("The value hash reads a Text whole, at the size it had")
     func readWhole() {
         let plans = ValueHashPlans()
-        #expect(plans.plan(for: Text.self).shape == .dense)
+        let text = plans.plan(for: Text.self)
+        #expect(text.shape == .steps)
+        #expect(text.stepDescriptions == ["0: String"], "\(text.stepDescriptions)")
+        #expect(
+            text.definedRanges == [MemoryLayout<String>.size..<MemoryLayout<Text>.size], "\(text.definedRanges)")
         #expect(plans.plan(for: TextStyle.self).shape == .dense)
-        #expect(plans.plan(for: FlexibleFrameView<Text>.self).shape == .dense)
+        #expect(plans.plan(for: FlexibleFrameView<Text>.self).shape == .steps)
         // 40 and 64 since the lines' patterns and colours (W11b, 2026-10-18):
         // the underline and strikethrough flags became lines of five bytes
         // each, pattern and colour value, at the style's byte-aligned tail —

@@ -809,10 +809,14 @@ does not, and it sums every frame of a `--cold` run where the totals see only
 the last frame's cache. They are deterministic — the same build and scenario
 give the same numbers on any machine, loaded or not — so a change to how the
 memos key a view is judged on them first: it must serve as often or more before
-its cost is worth timing on a quiet box. (`churn` is the exception: its hits
-move by about ±1.5% from run to run, the extra ones all on a `Text` rebuilt
-within a pass whose string buffer the allocator happened to hand back at the
-old address — the memos key a value by its bytes, an address among them.)
+its cost is worth timing on a quiet box. (`churn`'s hits used to move by about
+±1.5% from run to run, the extra ones all on a `Text` rebuilt within a pass
+whose string buffer the allocator happened to hand back at the old address:
+the memos keyed a string by its bytes, the address among them. A string of up
+to 1,024 code units is keyed by its units now (DEBUG-BODIES), and `churn`
+serves 1,200 a frame where it served about 900, every run. A value holding a
+class reference, a closure, an array or a longer string is still keyed by an
+address.)
 `unkeyed` counts the measures and resolutions whose view the value hash
 cannot read (a payload enum that has not opted in, say, or a value nested too deep for the stack to hash — which
 cuts no tree short, so the stack guard's count of descents stopped leaves
