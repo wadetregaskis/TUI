@@ -42,6 +42,46 @@ struct TextEditorSidewaysRowTests {
         return TextCharacters(text)
     }
 
+    /// The walk from a line's start, made once: the cell each character
+    /// starts at, stepped as ``TabLayout/displayColumn(ofCharIndex:in:tabWidth:)``
+    /// steps (its `advance(from:over:tabWidth:)` over each `Character`), so a
+    /// lookup says what that walk to it says without walking again. Walking
+    /// afresh for every index and every column made the test below quadratic
+    /// in its lines (20.9 s of a serial run); this is one walk a line, and the
+    /// walks themselves are still asked at a sample of places, so the table
+    /// cannot drift from them.
+    private struct Walk {
+        /// `starts[i]`: the cell character `i` starts at; `starts[count]`, the
+        /// cells the line takes.
+        let starts: [Int]
+
+        init(_ line: TextCharacters, tabWidth: TabWidth) {
+            var starts = [0]
+            starts.reserveCapacity(line.count + 1)
+            var column = 0
+            for index in 0..<line.count {
+                column = TabLayout.advance(from: column, over: line[index], tabWidth: tabWidth)
+                starts.append(column)
+            }
+            self.starts = starts
+        }
+
+        /// ``TabLayout/displayColumn(ofCharIndex:in:tabWidth:)``.
+        func column(ofCharIndex index: Int) -> Int { starts[min(index, starts.count - 1)] }
+
+        /// ``TabLayout/charIndex(forDisplayColumn:in:tabWidth:)``: the first
+        /// character whose cells end past `column`, or the line's end. A
+        /// character takes a cell at least, so `starts` only rises.
+        func charIndex(forDisplayColumn column: Int) -> Int {
+            var (low, high) = (0, starts.count - 1)
+            while low < high {
+                let middle = (low + high) / 2
+                if column < starts[middle + 1] { high = middle } else { low = middle + 1 }
+            }
+            return low
+        }
+    }
+
     @Test("A line's sampled cells say what a walk from its start says, at every character and column")
     func cellsMatchTheWalk() {
         var random = SplitMix(state: 0x88)
@@ -49,10 +89,22 @@ struct TextEditorSidewaysRowTests {
             let line = Self.line(&random, trial: trial)
             let tabWidth = Self.tabWidths.randomElement(using: &random)!
             let cells = LineCells(line, tabWidth: tabWidth)
+            let walk = Walk(line, tabWidth: tabWidth)
             var wrong: [String] = []
+            // The table is the walk: asked of the walk itself every 61st
+            // character and column (a prime, so the places fall at every
+            // offset from LineCells' samples, 64 apart), and at the end.
+            for index in Swift.stride(from: 0, through: line.count, by: 61) + [line.count] {
+                let walked = TabLayout.displayColumn(ofCharIndex: index, in: line, tabWidth: tabWidth)
+                if walk.column(ofCharIndex: index) != walked { wrong.append("the table's column of \(index)") }
+            }
+            for column in Swift.stride(from: -3, through: walk.starts[line.count] + 3, by: 61) {
+                let walked = TabLayout.charIndex(forDisplayColumn: column, in: line, tabWidth: tabWidth)
+                if walk.charIndex(forDisplayColumn: column) != walked { wrong.append("the table's index at \(column)") }
+            }
             for index in 0...line.count {
                 let column = cells.column(of: index, in: line)
-                let walked = TabLayout.displayColumn(ofCharIndex: index, in: line, tabWidth: tabWidth)
+                let walked = walk.column(ofCharIndex: index)
                 if column != walked { wrong.append("column(of: \(index)) \(column), not \(walked)") }
             }
             if cells.total != TabLayout.displayColumn(ofCharIndex: line.count, in: line, tabWidth: tabWidth) {
@@ -60,13 +112,13 @@ struct TextEditorSidewaysRowTests {
             }
             for column in -3...(cells.total + 3) {
                 let index = cells.index(atColumn: column, in: line)
-                let walked = TabLayout.charIndex(forDisplayColumn: column, in: line, tabWidth: tabWidth)
+                let walked = walk.charIndex(forDisplayColumn: column)
                 if index != walked { wrong.append("index(atColumn: \(column)) \(index), not \(walked)") }
                 // A walk may start there: a character at or before the one
                 // the column is in, at its own column.
                 let start = cells.start(atOrBefore: column)
                 if start.index > walked || start.column > max(0, column)
-                    || start.column != TabLayout.displayColumn(ofCharIndex: start.index, in: line, tabWidth: tabWidth)
+                    || start.column != walk.column(ofCharIndex: start.index)
                 {
                     wrong.append("start(atOrBefore: \(column)) \(start)")
                 }
