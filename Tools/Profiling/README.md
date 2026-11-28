@@ -916,6 +916,7 @@ about the other:
 | `glyph` | `convert` — an SGR per cell | ~2 per CELL | ns/cell |
 | `pixel` | `recoloured` — the picture a graphics protocol carries | once per PIXEL | ns/pixel |
 | `colour` | `Color.downsampledToPalette256()` alone, over distinct colours | — | ns/colour |
+| `decode` | `PlatformImageLoader` on one file (`--image`), whole or `--reduction R` | once per picture shown | ms/decode |
 
 A cell is about 8×17 device pixels, so the same picture asks the pixel path
 roughly two hundred times more often than the glyph path. That is why an exact
@@ -953,6 +954,19 @@ place. Measure it on `--path pixel`, where the mask runs at radii 1×1 over the
 whole pixel grid (816,000 px at 120×50); on `--path glyph` it runs over the
 box-reduced sub-cell grid instead — 120×100 for the default charset, sixty-odd
 times smaller — so a glyph-path number says almost nothing about it.
+
+`--path decode --image FILE` decodes one picture file as a view does to draw it,
+whole or at `--reduction R` of its size (a power of two, as decode-to-size picks),
+and prints the fastest and the median decode: what a picture decoded on the frame
+that first shows it costs that frame. The decoder is the build's, ImageIO on Apple
+platforms and stb_image elsewhere. On flat PNGs (2026-11-28, release) ImageIO took
+4.5 ms for a megapixel and 25 ms for 3000 × 2000, stb_image 3.8 and 21 ms; a 3000 × 2000 JPEG took 21 ms
+whole and 2.7 ms at a quarter, a PNG 22 ms at a quarter (PNG has no reduced decode):
+
+```bash
+"$BIN" --path decode --image picture.png --iterations 15
+"$BIN" --path decode --image photo.jpg --reduction 4
+```
 
 `--image FILE` converts the frames of an animated file instead (a GIF
 anywhere; an APNG or WebP where ImageIO reads them), each once per iteration,

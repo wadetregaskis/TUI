@@ -48,6 +48,7 @@ struct ImageHarness {
         var edgeContrast = 0.0
         var shapeAware = false
         var image: String?
+        var reduction = 1
 
         var args = CommandLine.arguments.dropFirst().makeIterator()
         while let arg = args.next() {
@@ -63,6 +64,7 @@ struct ImageHarness {
             case "--edge-contrast": edgeContrast = args.next().flatMap { Double($0) } ?? edgeContrast
             case "--shape-aware": shapeAware = true
             case "--image": image = args.next()
+            case "--reduction": reduction = args.next().flatMap(Int.init) ?? reduction
             case "--help", "-h":
                 print(usage)
                 return
@@ -79,6 +81,15 @@ struct ImageHarness {
             return
         }
         let dithering: DitheringMode = dither == "floyd" ? .floydSteinberg : .none
+
+        if path == "decode" {
+            guard let image else {
+                FileHandle.standardError.write(Data("--path decode needs --image FILE\n".utf8))
+                return
+            }
+            measureDecode(of: image, reduction: reduction, iterations: iterations)
+            return
+        }
 
         if path == "colour" {
             measureQuantiser(iterations: iterations, cols: cols, rows: rows)
@@ -181,6 +192,46 @@ struct ImageHarness {
             \(milliseconds(perFrame).formatted(.fixed(3))) ms/frame   first pass slowest \
             \(milliseconds(slowest).formatted(.fixed(3))) ms   checksum=\(checksum)
             """)
+    }
+
+    /// One file decoded as a view decodes it to draw it: whole, or at
+    /// `reduction` of its size (a power of two), as decode-to-size does for
+    /// its box. It is what a picture drawn on the frame that first shows it
+    /// (`_ImageCore.smallFilePhase`) costs that frame, so the bound on what is
+    /// decoded there can be chosen from a number. The decoder is the build's:
+    /// ImageIO on Apple platforms, stb_image elsewhere. Prints the fastest and
+    /// the median of `iterations` decodes, after one untimed one.
+    private static func measureDecode(of file: String, reduction: Int, iterations: Int) {
+        let loader = PlatformImageLoader()
+        func decode() throws -> RGBAImage {
+            reduction > 1
+                ? try loader.loadImage(from: file, maxPixelCount: nil, reducedBy: reduction).image
+                : try loader.loadImage(from: file, maxPixelCount: nil)
+        }
+        let clock = ContinuousClock()
+        var times: [Double] = []
+        var checksum = 0
+        do {
+            let first = try decode()
+            checksum &+= first.width &* first.height
+            for _ in 0..<max(1, iterations) {
+                let start = clock.now
+                let image = try decode()
+                times.append(milliseconds(clock.now - start))
+                checksum &+= Int(image.pixels[image.pixels.count / 2].g)
+            }
+            times.sort()
+            let size = try loader.pictureSize(atPath: file, maxPixelCount: nil)
+            let name = URL(fileURLWithPath: file).lastPathComponent
+            print("""
+                path=decode file=\(name) size=\(size.width)x\(size.height) reduction=\(reduction) \
+                out=\(first.width)x\(first.height) iterations=\(times.count)
+                \(times[0].formatted(.fixed(3))) ms fastest   \(times[times.count / 2].formatted(.fixed(3))) ms median   \
+                checksum=\(checksum)
+                """)
+        } catch {
+            FileHandle.standardError.write(Data("\(file): \(error)\n".utf8))
+        }
     }
 
     private static func milliseconds(_ duration: Duration) -> Double {
@@ -362,5 +413,6 @@ struct ImageHarness {
                             [--dither none|floyd] [--cols C] [--rows R] [--iterations N]
                             [--source-scale S] [--depth truecolor|ansi256|ansi16|mono]
                             [--edge-contrast AMOUNT] [--shape-aware] [--image ANIMATED_FILE]
+               ImageHarness --path decode --image FILE [--reduction R] [--iterations N]
         """
 }
