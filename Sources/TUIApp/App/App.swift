@@ -524,6 +524,10 @@ extension AppRunner {
         loop.textCursorFollowsFocus = TextCursorFollowsFocus.requested(environment: ProcessInfo.processInfo.environment)
         loop.arrowFocusRequested = ArrowFocus.requested(environment: ProcessInfo.processInfo.environment)
         loop.textRespelling = PlainTerminalText.respelling(in: ProcessInfo.processInfo.environment)
+        // And whether it draws SF Symbols: the user's `TUI_SF_SYMBOLS`, else
+        // this Mac's font where the user is provably at it (owner ruling
+        // O-16), asked once, as inside tmux the locality asks tmux.
+        loop.drawsSFSymbols = TerminalClient.drawsSFSymbolsAtLaunch()
         loop.progressAbsence = TerminalCapabilities.progressAbsence(
             program: TerminalHost.program, environment: ProcessInfo.processInfo.environment)
         loop.scenes.quitPrompt = quitPrompt

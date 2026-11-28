@@ -25,6 +25,13 @@
 ///   **Terminal.app with SF Mono**, with the **SF Symbols font installed**
 ///   (it is *not* installed by default — download it from Apple's developer
 ///   site). Elsewhere the codepoints render as missing-glyph boxes.
+/// - **The user at that Mac.** The font TUI can ask about is the one on the
+///   machine the app runs on; over ssh the terminal is the user's, on another
+///   machine. So an app draws no symbols over a session from elsewhere unless
+///   the user says so with `TUI_SF_SYMBOLS=1`, and none at all under
+///   `TUI_SF_SYMBOLS=0` (owner ruling O-16, 2026-11-21). The views read that
+///   launch decision from the environment, as `drawsSFSymbols`, which an app
+///   can set too.
 ///
 /// Because most users won't have that setup, treat symbols as a progressive
 /// enhancement: ``Label/init(_:systemImage:)-(LocalizedStringKey,_)`` falls back to showing just its title
@@ -96,9 +103,11 @@ public enum SFSymbol {
     /// missing-glyph box, which is worse than no icon at all. The font is asked
     /// first, so where no font can draw a symbol the name is never looked up.
     ///
-    /// This is what ``Label/init(_:systemImage:)-(LocalizedStringKey,_)`` gates its icon column on and
-    /// what ``Image/init(systemName:)`` gates its whole self on, so both fall
-    /// back the same way rather than each spelling the rule out again.
+    /// It is this Mac's answer, which an app's launch decision starts from:
+    /// the views — ``Label/init(_:systemImage:)-(LocalizedStringKey,_)``,
+    /// ``Image/init(systemName:)``, a tab, a file panel — ask the environment's
+    /// `drawsSFSymbols` with the name's glyph instead, which over ssh is
+    /// `false` though this Mac has the font.
     ///
     /// - Parameter name: The SF Symbol name, e.g. `"star.fill"`.
     public static func canRender(named name: String) -> Bool {
@@ -134,9 +143,9 @@ public enum SFSymbol {
     ///
     /// The anchor's codepoint is a constant the table's generator writes beside
     /// the table, so the probe searches no names; and ``canRender(named:)`` asks
-    /// this first, so on a Mac without the font it answers — and ``Label``,
-    /// ``Image/init(systemName:)`` and a tab's symbol fall back — without
-    /// reading the table at all.
+    /// this first, so on a Mac without the font it answers without reading the
+    /// table at all. An app's launch decision of whether to draw symbols, and
+    /// the environment's value outside an app, start from this.
     ///
     /// Evaluated once and cached. `false` wherever the table is not compiled in:
     /// any platform without CoreText (Linux, Windows) or without AppKit.

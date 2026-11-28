@@ -202,6 +202,9 @@ public struct _SymbolIcon {
 
     @Environment(\.symbolVariants) private var variants
 
+    /// Whether SF Symbols are drawn here (``EnvironmentValues/drawsSFSymbols``).
+    @Environment(\.drawsSFSymbols) private var drawsSFSymbols
+
     #if canImport(Symbols)
         /// The pulse or breathe a `symbolEffect` above asks of this glyph
         /// (decisions A35); `nil` almost everywhere. Only where the Symbols
@@ -218,7 +221,8 @@ public struct _SymbolIcon {
         // to, so the check has to live where the glyph is emitted. Asked of the
         // base name, as ``Label`` asks it: the variant chooses the cut, not
         // whether there is a symbol.
-        let glyph = SFSymbol.canRender(named: name) ? Self.glyph(for: name, variants: variants) : ""
+        let drawn = SFSymbol.draws(named: name, drawingSymbols: drawsSFSymbols)
+        let glyph = drawn ? Self.glyph(for: name, variants: variants) : ""
         #if canImport(Symbols)
             // One view whether or not an effect is set, not an `if`: a
             // conditional records its branch and allocates a branch identity
@@ -264,7 +268,8 @@ extension _SymbolIcon: View {}
 // MARK: - An icon that draws nothing
 
 extension _SymbolIcon {
-    /// Whether `icon` is an SF Symbol that will not draw here, and so draws
+    /// Whether `icon` is an SF Symbol that will not draw where
+    /// ``EnvironmentValues/drawsSFSymbols`` is `drawingSymbols`, and so draws
     /// nothing: an `Image(systemName:)` or this view, under any wrappers that
     /// draw their content unchanged (`.foregroundStyle`, `.symbolVariant`, an
     /// environment value — `DrawsContentUnchanged`).
@@ -274,15 +279,20 @@ extension _SymbolIcon {
     /// Asked of the base name, as ``body`` asks it. Any other icon — text, a
     /// picture, a stack, a wrapper that draws more than its content — counts
     /// as drawing something: only a symbol is known to vanish.
-    @MainActor package static func drawsNothing(asIcon icon: any View) -> Bool {
+    ///
+    /// The label's own value of `drawingSymbols`, not one a wrapper between it
+    /// and the image sets: an `.environment(\.drawsSFSymbols, _:)` there is a
+    /// wrapper this walk passes through, so the label and its icon could
+    /// disagree. Set it on the label, or above it.
+    @MainActor package static func drawsNothing(asIcon icon: any View, drawingSymbols: Bool) -> Bool {
         var current = icon
         while true {
             if let symbol = current as? _SymbolIcon {
-                return !SFSymbol.canRender(named: symbol.name)
+                return !SFSymbol.draws(named: symbol.name, drawingSymbols: drawingSymbols)
             }
             if let image = current as? Image {
                 guard case .symbol(let name) = image.content else { return false }
-                return !SFSymbol.canRender(named: name)
+                return !SFSymbol.draws(named: name, drawingSymbols: drawingSymbols)
             }
             guard let wrapper = current as? any DrawsContentUnchanged else { return false }
             current = wrapper.wrappedContent
@@ -295,6 +305,7 @@ extension _SymbolIcon {
 @MainActor extension _SymbolIcon: ResolvesOwnEnvironment {
     package func resolveOwnEnvironment(_ environment: EnvironmentValues) {
         _variants.resolveEnvironment(environment)
+        _drawsSFSymbols.resolveEnvironment(environment)
         #if canImport(Symbols)
             _effect.resolveEnvironment(environment)
         #endif

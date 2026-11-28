@@ -152,9 +152,9 @@ nonisolated public struct Image: View {
     /// the surrounding text's colour, and it cannot be scaled.
     ///
     /// Where the symbol would not really draw — a non-Apple platform, a
-    /// terminal without the SF Symbols font, an unknown name — this renders
-    /// **nothing**, because there is nothing else it could honestly show (see
-    /// ``SFSymbol/canRender(named:)``). That is the one place
+    /// terminal without the SF Symbols font, a session over ssh, an unknown
+    /// name — this renders **nothing**, because there is nothing else it could
+    /// honestly show (see ``EnvironmentValues/drawsSFSymbols``). That is the one place
     /// ``Label/init(_:systemImage:)-(LocalizedStringKey,_)`` does better: it can close the gap it was
     /// going to leave, and a bare `Image` in an `HStack` cannot, the spacing
     /// being the stack's.

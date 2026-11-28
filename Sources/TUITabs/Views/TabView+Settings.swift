@@ -14,9 +14,13 @@ extension TabView: SettingsTabsProviding {
     /// for a tab whose label is not text — with its content: the tabs a
     /// `Settings { TabView { … } }` gives the settings panel, as SwiftUI's
     /// settings window shows a tab view's tabs in its toolbar.
-    package var settingsTabs: [SettingsTab] {
+    ///
+    /// A tab's symbol is before its title where `environment` draws symbols
+    /// (``EnvironmentValues/drawsSFSymbols``), as the strip draws it.
+    package func settingsTabs(in environment: EnvironmentValues) -> [SettingsTab] {
         tabs.filter { !$0.isHidden }.map { tab in
-            SettingsTab(title: tab.title.isEmpty ? nil : tab.title, content: tab.content)
+            let tab = tab.drawingSymbol(environment.drawsSFSymbols)
+            return SettingsTab(title: tab.title.isEmpty ? nil : tab.title, content: tab.content)
         }
     }
 }

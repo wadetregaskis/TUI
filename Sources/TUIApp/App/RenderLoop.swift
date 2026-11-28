@@ -500,6 +500,14 @@ internal final class RenderLoop<A: App> {
     /// runner's, for the reason ``statedByVariables`` gives.
     var sceneStorageSession: String?
 
+    /// Whether the app draws SF Symbols, as the app runner decided at launch
+    /// (`TerminalClient.drawsSFSymbolsAtLaunch`), or `nil`: written at the
+    /// root of every frame as ``EnvironmentValues/drawsSFSymbols``, beneath an
+    /// app's own `.environment` writes. `nil` in every loop but the app
+    /// runner's, which leaves the key's own value, this Mac's font, for the
+    /// reason ``statedByVariables`` gives.
+    var drawsSFSymbols: Bool?
+
     init(
         app: A,
         terminal: any HostStateKeeping,
@@ -1187,6 +1195,7 @@ extension RenderLoop {
             environment.textCursorBlinks = false
         }
         environment.sceneStorageSession = sceneStorageSession
+        if let drawsSFSymbols { environment.drawsSFSymbols = drawsSFSymbols }
 
         // Terminal-adaptive defaults belong to the app run loop, where a real
         // terminal exists — the bare EnvironmentValues defaults stay

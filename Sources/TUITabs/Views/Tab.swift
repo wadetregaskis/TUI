@@ -77,11 +77,13 @@ public struct Tab<Value: Hashable, Content: View, Label: View>: TabContent {
 extension Tab: _TabContentPrimitive {
     func appendTabs(to tabs: inout _TabList) {
         let title: String
+        var symbolGlyph: String?
         var customLabel: AnyView?
         var icon: Image?
         switch label {
         case let label as DefaultTabLabel:
             title = label.stripTitle(role: role)
+            symbolGlyph = label.symbolGlyph
             icon = label.image
             // A title its key's Markdown styles is drawn as a label of the
             // app's own is, a view in the chip, so its styles show.
@@ -95,8 +97,8 @@ extension Tab: _TabContentPrimitive {
         if let value { erased = AnyHashable(value) } else { erased = tabs.nextPosition }
         tabs.append(
             _RawTab(
-                value: erased, title: title, customLabel: customLabel, icon: icon, content: AnyView(content),
-                role: role))
+                value: erased, title: title, symbolGlyph: symbolGlyph, customLabel: customLabel, icon: icon,
+                content: AnyView(content), role: role))
     }
 }
 
@@ -448,14 +450,20 @@ nonisolated public struct DefaultTabLabel: View {
         image.resizable().frame(width: 2, height: 1)
     }
 
-    /// The text a tab view's strip draws for this label: the symbol's glyph
-    /// and a space where the terminal can draw the symbol, then the title — or,
-    /// for a tab with no title, its role's own (``TabRole/search``'s "Search").
+    /// The words a tab view's strip draws for this label: the title — or, for
+    /// a tab with no title, its role's own (``TabRole/search``'s "Search").
+    /// The symbol's glyph goes before them where the tab view's environment
+    /// draws symbols (``symbolGlyph``, `_RawTab.drawingSymbol(_:)`).
     @MainActor func stripTitle(role: TabRole?) -> String {
-        let text = title ?? role?.defaultTitle ?? ""
-        guard let systemImage, SFSymbol.canRender(named: systemImage), let glyph = SFSymbol.glyph(named: systemImage)
-        else { return text }
-        return text.isEmpty ? glyph : glyph + " " + text
+        title ?? role?.defaultTitle ?? ""
+    }
+
+    /// The glyph of the SF Symbol, where the name table knows it: drawn before
+    /// the title where ``EnvironmentValues/drawsSFSymbols`` is `true`, which
+    /// the tab view reads, a tab being declared before any environment is
+    /// known.
+    var symbolGlyph: String? {
+        systemImage.flatMap { SFSymbol.glyph(named: $0) }
     }
 }
 

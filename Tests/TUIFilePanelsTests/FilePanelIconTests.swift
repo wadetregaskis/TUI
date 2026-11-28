@@ -94,8 +94,11 @@ struct FilePanelIconTests {
         #expect(alpha.x == beta.x)
     }
 
-    /// A panel over `fixture`'s root, in a terminal that draws emoji chrome.
-    private func panel(_ fixture: FilePanelFixture, caller: FilePanelCaller, icons: FilePanelIcon?) -> some View {
+    /// A panel over `fixture`'s root, in a terminal that draws emoji chrome
+    /// unless `emojiChrome` says it does not.
+    private func panel(
+        _ fixture: FilePanelFixture, caller: FilePanelCaller, icons: FilePanelIcon?, emojiChrome: Bool = true
+    ) -> some View {
         FilePanelPresenter(
             content: Text("Page"), isPresented: caller.binding,
             request: {
@@ -105,8 +108,34 @@ struct FilePanelIconTests {
             },
             onChoose: { caller.chose($0) }, onCancel: { caller.cancelled() }
         )
-        .environment(\.supportsEmojiChrome, true)
+        .environment(\.supportsEmojiChrome, emojiChrome)
         .environment(\.filePanelIcons, icons)
+    }
+
+    /// Owner ruling O-16: over ssh the launch decides no symbols are drawn,
+    /// whatever this Mac's font, and the panel's icons follow that, not the
+    /// font. Where the table has no glyph (off Apple platforms) there is
+    /// nothing to draw either way.
+    @Test("Without emoji, the kinds' SF Symbols are drawn exactly where the environment draws symbols")
+    func symbolIconsFollowTheEnvironment() async throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        for draws in [false, true] {
+            let caller = FilePanelCaller()
+            let driver = FilePanelDriver {
+                panel(fixture, caller: caller, icons: nil, emojiChrome: false).environment(\.drawsSFSymbols, draws)
+            }
+            let shown = await driver.waitFor("notes.md")
+            if draws, let folder = SFSymbol.glyph(named: FileKind.folder.symbolName) {
+                #expect(shown.contains(folder), "\(shown)")
+                #expect(!shown.contains("Alpha/"), "\(shown)")
+            } else {
+                #expect(shown.contains("Alpha/"), "\(shown)")
+                if let folder = SFSymbol.glyph(named: FileKind.folder.symbolName) {
+                    #expect(!shown.contains(folder), "\(shown)")
+                }
+            }
+        }
     }
 
     @Test("In a terminal that draws emoji chrome, each name has its kind's emoji, and a folder no slash")

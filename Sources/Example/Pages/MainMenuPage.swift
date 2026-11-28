@@ -57,6 +57,9 @@ struct MainMenuPage: View {
     /// the top of the list.
     @FocusState private var focusedEntry: DemoPage?
 
+    /// Whether SF Symbols are drawn: not over ssh, unless the user says so.
+    @Environment(\.drawsSFSymbols) private var drawsSFSymbols
+
     /// One row of the menu: the page it opens, its localization key, and the
     /// key that jumps straight to it.
     private struct Entry {
@@ -109,11 +112,12 @@ struct MainMenuPage: View {
     /// Swift logo, a terminal, and the ⌘ key, resolved through the very API the
     /// box advertises (``SFSymbol/glyph(named:)``) — followed by the "(macOS
     /// only)" caveat. Where no font can draw the glyphs — off Apple platforms,
-    /// or on a Mac without the SF Symbols font — only the caveat remains, and
-    /// the font is asked first so that the names are not looked up there.
+    /// on a Mac without the SF Symbols font, or over ssh, where the app does
+    /// not draw them (``EnvironmentValues/drawsSFSymbols``) — only the caveat
+    /// remains, and that is asked first so that the names are not looked up.
     private var sfSymbolsSubtitle: String {
         let caveat = L("feature.sfSymbols.macOSOnly")
-        guard SFSymbol.isFontAvailable else { return caveat }
+        guard drawsSFSymbols else { return caveat }
         let examples = ["swift", "apple.terminal", "command"]
             .compactMap { SFSymbol.glyph(named: $0) }
             .joined()

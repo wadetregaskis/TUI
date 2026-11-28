@@ -65,9 +65,14 @@ struct _RawTab {
     var value: AnyHashable
 
     /// The tab's title, as the strip draws it, for a label that is text: a
-    /// title with an SF Symbol where one can be drawn (see ``DefaultTabLabel``),
-    /// or nothing for a tab with no label.
+    /// title, with its SF Symbol's glyph before it once the tab view has drawn
+    /// it in (``drawingSymbol(_:)``), or nothing for a tab with no label.
     var title: String
+
+    /// The glyph of the tab's SF Symbol, where it has one the name table knows
+    /// (``DefaultTabLabel/symbolGlyph``): not yet in ``title``, because a tab
+    /// is declared before any environment says whether symbols are drawn.
+    var symbolGlyph: String?
 
     /// A label of the app's own (`Tab(content:label:)`), which the strip draws
     /// inside the tab's chip once the tab view has a context — `nil` for the
@@ -137,6 +142,19 @@ struct _RawTab {
     /// disabled tab, which a click does not select either.
     func springLoads(inheriting inherited: SpringLoadingBehavior) -> Bool {
         !isDisabled && (springLoading ?? inherited).allows(byDefault: true)
+    }
+
+    /// This tab with its symbol's glyph and a space before its title where
+    /// `draws` — the tab view's ``EnvironmentValues/drawsSFSymbols`` — and
+    /// unchanged otherwise. The glyph is then the title's, so every reader of
+    /// the title (the strip, a sidebar's row, a settings panel's tab) draws it
+    /// and measures it alike.
+    func drawingSymbol(_ draws: Bool) -> Self {
+        guard draws, let symbolGlyph else { return self }
+        var tab = self
+        tab.title = title.isEmpty ? symbolGlyph : symbolGlyph + " " + title
+        tab.symbolGlyph = nil
+        return tab
     }
 
     /// The key the tab's identity is made from: its content's branch, its

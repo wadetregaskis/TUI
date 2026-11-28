@@ -31,7 +31,10 @@ package struct SettingsTab {
 /// its content without linking them.
 package protocol SettingsTabsProviding {
     /// The tabs, in order, each with its content: the ones the view shows.
-    @MainActor var settingsTabs: [SettingsTab] { get }
+    ///
+    /// - Parameter environment: The walk's environment, which says whether
+    ///   a tab's symbol is drawn.
+    @MainActor func settingsTabs(in environment: EnvironmentValues) -> [SettingsTab]
 }
 
 // MARK: - Seeing Through to the Tab View
@@ -72,7 +75,7 @@ package func settingsTabs<V: View>(of view: V, in walk: RenderContext) -> [Setti
         StackGuard.noteReadThroughStop()
         return nil
     }
-    if let provider = view as? any SettingsTabsProviding { return provider.settingsTabs }
+    if let provider = view as? any SettingsTabsProviding { return provider.settingsTabs(in: walk.environment) }
     if let modified = view as? any SettingsTabsModifiedContent { return modified.settingsTabs(in: walk) }
     if let wrapper = view as? any ContentRewrapping { return settingsTabs(inside: wrapper, walk) }
     guard walk.stateStorage != nil else { return nil }

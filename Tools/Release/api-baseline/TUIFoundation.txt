@@ -1290,6 +1290,7 @@ EnvironmentValues.dismiss | var dismiss: DismissAction { get set }
 EnvironmentValues.dismissWindow | var dismissWindow: DismissWindowAction { get set }
 EnvironmentValues.displayScale | var displayScale: CGFloat { get set }
 EnvironmentValues.dragAutoScrollDelay | var dragAutoScrollDelay: Duration { get set }
+EnvironmentValues.drawsSFSymbols | var drawsSFSymbols: Bool { get set }
 EnvironmentValues.dynamicTypeSize | var dynamicTypeSize: DynamicTypeSize { get set }
 EnvironmentValues.effectiveToggleCharacterSet | var effectiveToggleCharacterSet: ToggleCharacterSet { get }
 EnvironmentValues.focusBreathes | var focusBreathes: Bool { get set }

@@ -29,19 +29,24 @@ enum FilePanelIcon: Equatable {
     case letters
 
     /// The icons drawn where text is (or is not) spelled in ASCII, emoji
-    /// chrome is (or is not) drawn legibly, and the SF Symbols font is (or is
-    /// not) installed.
+    /// chrome is (or is not) drawn legibly, and SF Symbols are (or are not)
+    /// drawn (``EnvironmentValues/drawsSFSymbols``).
     static func resolve(spellsASCII: Bool, supportsEmojiChrome: Bool, symbolsRender: Bool) -> Self {
         if spellsASCII { return .letters }
         if supportsEmojiChrome { return .emoji }
         return symbolsRender ? .symbols : .none
     }
 
-    /// Whether the SF Symbols draw here: the font installed (on Apple
-    /// platforms; never elsewhere) and every kind's symbol known. Asked once:
-    /// the font does not come and go while the app runs.
-    static let symbolsRender: Bool =
-        SFSymbol.isFontAvailable && FileKind.allCases.allSatisfy { SFSymbol.canRender(named: $0.symbolName) }
+    /// Whether the SF Symbols draw where ``EnvironmentValues/drawsSFSymbols``
+    /// is `drawingSymbols`: symbols drawn there, and every kind's symbol
+    /// known (on Apple platforms; never elsewhere).
+    static func symbolsRender(drawingSymbols: Bool) -> Bool {
+        drawingSymbols && symbolsKnown
+    }
+
+    /// Whether the name table knows every kind's symbol. Asked once: the
+    /// table is compiled in.
+    private static let symbolsKnown = FileKind.allCases.allSatisfy { SFSymbol.glyph(named: $0.symbolName) != nil }
 }
 
 private struct FilePanelIconsKey: EnvironmentKey {
@@ -51,9 +56,9 @@ private struct FilePanelIconsKey: EnvironmentKey {
 extension EnvironmentValues {
     /// The icons a file panel draws, where something pins them: `nil`, as
     /// everywhere but in tests, for the terminal's own
-    /// (``FilePanelIcon/resolve(spellsASCII:supportsEmojiChrome:symbolsRender:)``). The
-    /// SF Symbols' font is the machine's, not the environment's, so a test
-    /// pins the icons rather than draw what its host happens to have.
+    /// (``FilePanelIcon/resolve(spellsASCII:supportsEmojiChrome:symbolsRender:)``).
+    /// A test pins the icons rather than draw what its host's font and
+    /// terminal happen to give.
     var filePanelIcons: FilePanelIcon? {
         get { self[FilePanelIconsKey.self] }
         set { self[FilePanelIconsKey.self] = newValue }
@@ -72,6 +77,9 @@ struct FilePanelNameCell: View {
     @Environment(\.textSpelling) private var textSpelling
 
     @Environment(\.filePanelIcons) private var pinned
+
+    /// Whether SF Symbols are drawn here (``EnvironmentValues/drawsSFSymbols``).
+    @Environment(\.drawsSFSymbols) private var drawsSFSymbols
 
     /// The app's icons, where it supplies them.
     @Environment(\.fileDialogIcon) private var appIcons
@@ -95,7 +103,7 @@ struct FilePanelNameCell: View {
             pinned
             ?? FilePanelIcon.resolve(
                 spellsASCII: textSpelling.isASCII, supportsEmojiChrome: supportsEmojiChrome,
-                symbolsRender: FilePanelIcon.symbolsRender)
+                symbolsRender: FilePanelIcon.symbolsRender(drawingSymbols: drawsSFSymbols))
         switch icons {
         case .emoji:
             HStack(spacing: 1) {

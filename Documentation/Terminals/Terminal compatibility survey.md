@@ -664,6 +664,37 @@ the plain ramp, in double-width rows, on macOS 15.8.1:
 
 Warp, kitty and xterm.js are not read.
 
+### SF Symbols over a session from elsewhere — gated 2026-11-28 (owner ruling O-16 (a+c), 2026-11-21)
+
+An SF Symbol is a Plane-16 private-use character, drawn only where the font of
+the terminal **in front of the user** has it. What TUI can ask is whether the
+font is installed on the machine the app runs on (`SFSymbol.isFontAvailable`,
+a CoreText probe). Over ssh, mosh or a session keeper attached from elsewhere
+that is the server's font, which says nothing about the user's terminal: a Mac
+server with the font would send symbols to a terminal whose font lacks them,
+which draws missing-glyph boxes, and a server without it would hide them from
+a Mac terminal that has them.
+
+So the app runner decides once, at launch
+(`TerminalClient.drawsSFSymbolsAtLaunch`), and writes the answer into every
+frame's root as `EnvironmentValues.drawsSFSymbols`, which every view that
+draws a symbol reads (`Label`, `Image(systemName:)`, a tab's strip title, a
+file panel's icons):
+
+| `TUI_SF_SYMBOLS` | Symbols drawn |
+|---|---|
+| `1` | yes, whatever this machine's font, wherever the user is (on Apple platforms: the name table is compiled in only there) |
+| `0` | never |
+| unset | where this Mac has the font **and** `SessionLocality.isLocal()` — the strict test the clipboard uses: no ssh variable, no remote-session daemon or session keeper in the chain, every tmux client local |
+
+An app's own `.environment(\.drawsSFSymbols, _)` goes over the launch's
+answer for its subtree, either way. Outside the app runner (a headless render,
+a test) the value is the font's word alone, as before.
+
+Not measured: which terminals draw SF Symbols over ssh when their own Mac has
+the font. That is the user's to say with `TUI_SF_SYMBOLS=1`; the advance a
+drawn symbol takes on each host is the Plane-16 rows of the tables above.
+
 ## Identifying the host terminal
 
 Every per-terminal model in this document is only as good as the answer to

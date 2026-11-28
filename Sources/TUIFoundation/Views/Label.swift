@@ -29,18 +29,26 @@
 /// ``init(_:systemImage:)-(LocalizedStringKey,_)`` resolves the symbol through ``SFSymbol``, which only
 /// produces a glyph on **Apple platforms** in a **terminal whose font carries
 /// the SF Symbol glyphs** (Terminal.app with SF Mono and the SF Symbols font
-/// installed). When the symbol can't be resolved — a non-Apple platform, or an
-/// unknown name — the label renders **just its title**, with no icon column and
-/// no stray gap, so the call site stays correct everywhere. See ``SFSymbol``.
+/// installed), and only where the user is at that Mac or has said their
+/// terminal draws them (``EnvironmentValues/drawsSFSymbols``, `TUI_SF_SYMBOLS`).
+/// When the symbol isn't drawn — a non-Apple platform, a session over ssh, or
+/// an unknown name — the label renders **just its title**, with no icon column
+/// and no stray gap, so the call site stays correct everywhere. See ``SFSymbol``.
 public struct Label<Title: View, Icon: View> {
     /// How the title and icon are arranged, and which of them is shown. Set by
     /// ``View/labelStyle(_:)`` anywhere above this label.
     @Environment(\.labelStyleChain) private var styles
 
+    /// Whether SF Symbols are drawn here (``EnvironmentValues/drawsSFSymbols``):
+    /// an icon that is a symbol counts as no icon where they are not.
+    @Environment(\.drawsSFSymbols) private var drawsSFSymbols
+
     let title: Title
     let icon: Icon
-    /// When `false`, only the title is rendered (no icon, no leading gap). Set
-    /// by ``init(_:systemImage:)-(LocalizedStringKey,_)`` when the symbol can't be resolved.
+    /// When `false`, only the title is rendered (no icon, no leading gap). An
+    /// icon that is an SF Symbol which will not draw is hidden by the body
+    /// besides (`_SymbolIcon.drawsNothing(asIcon:drawingSymbols:)`), whichever
+    /// initialiser made it.
     let iconIsVisible: Bool
 
     /// Creates a label with a custom title and icon.
@@ -73,14 +81,18 @@ public struct Label<Title: View, Icon: View> {
         // rather than recursing into the custom style. The default style, at
         // the root, has nothing outside it and is drawn as it is.
         //
-        // A builder-spelled icon that is a symbol which will not draw counts as
-        // no icon, as the `systemImage:` spelling's does, so `.iconOnly` shows
-        // the title rather than nothing (`_SymbolIcon.drawsNothing(asIcon:)`).
+        // An icon that is a symbol which will not draw counts as no icon,
+        // however the label is spelled, so `.iconOnly` shows the title rather
+        // than nothing and the default style leaves no gap
+        // (`_SymbolIcon.drawsNothing(asIcon:drawingSymbols:)`). Asked here, of
+        // the environment's `drawsSFSymbols`, so an app's or the launch's
+        // answer decides it (owner ruling O-16).
+        let showsIcon = iconIsVisible && !_SymbolIcon.drawsNothing(asIcon: icon, drawingSymbols: drawsSFSymbols)
         let body = styles.style.makeAnyBody(
             configuration: LabelStyleConfiguration(
                 title: AnyView(title),
                 icon: AnyView(icon),
-                iconIsVisible: iconIsVisible && !_SymbolIcon.drawsNothing(asIcon: icon)))
+                iconIsVisible: showsIcon))
         if styles.isRoot {
             return body
         }
@@ -120,8 +132,9 @@ extension Label where Title == LabelStyleConfiguration.Title, Icon == LabelStyle
 extension Label where Title == Text, Icon == _SymbolIcon {
     /// Creates a label with a string title and an SF Symbol icon.
     ///
-    /// On a terminal that can render the symbol (see ``SFSymbol``) the glyph is
-    /// shown before the title; otherwise only the title is shown. This matches
+    /// Where the symbol is drawn (``EnvironmentValues/drawsSFSymbols``, and a
+    /// name ``SFSymbol`` knows) the glyph is shown before the title; otherwise
+    /// only the title is shown. This matches
     /// SwiftUI's `Label(_:systemImage:)` signature — the icon is modelled as a
     /// terminal glyph (a Private-Use character) rather than a raster image,
     /// because a terminal can only place symbols as text, not size them.
@@ -152,19 +165,17 @@ extension Label where Title == Text, Icon == _SymbolIcon {
     /// A label titled `title` with the SF Symbol `systemImage`, which both
     /// public overloads make.
     private init(titled title: Text, systemImage: String) {
-        // Fall back to the title alone where the symbol would not actually
-        // appear — see ``SFSymbol/canRender(named:)`` for the two halves of
-        // that question, and why either alone is a trap.
-        //
-        // Deliberately asked about the BASE name: a variant applied further
-        // down decides which cut is drawn, but not whether there is an icon at
-        // all — and it cannot, because `_SymbolIcon` falls back to this same base
-        // symbol whenever the varied name is absent.
-        let showIcon = SFSymbol.canRender(named: systemImage)
+        // Whether the symbol appears is the body's question, of the
+        // environment (`drawsSFSymbols`), which an initialiser cannot read: the
+        // icon is a `_SymbolIcon`, which `_SymbolIcon.drawsNothing(asIcon:drawingSymbols:)`
+        // answers for. Asked of the BASE name: a variant applied further down
+        // decides which cut is drawn, but not whether there is an icon at all —
+        // and it cannot, because `_SymbolIcon` falls back to this same base
+        // symbol whenever no cut of the variant ships.
         self.init(
             title: title,
             icon: _SymbolIcon(name: systemImage),
-            iconIsVisible: showIcon)
+            iconIsVisible: true)
     }
 }
 
@@ -187,5 +198,6 @@ package protocol LabelTitled {
 @MainActor extension Label: ResolvesOwnEnvironment {
     package func resolveOwnEnvironment(_ environment: EnvironmentValues) {
         _styles.resolveEnvironment(environment)
+        _drawsSFSymbols.resolveEnvironment(environment)
     }
 }

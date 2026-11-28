@@ -69,6 +69,13 @@ app and the program was noted as a continue from outside, so after the hand-off 
 took the terminal back a second time: a flicker, a second repaint, and a key typed in that moment dropped. The app no
 longer watches for a continue while the terminal is handed over.
 
+**SF Symbols are no longer drawn over ssh, unless the user asks for them with `TUI_SF_SYMBOLS=1`.** TUI drew symbols
+wherever the Mac the app runs on had the SF Symbols font, but over ssh, mosh or a session kept by screen the terminal
+is on another machine, whose font TUI can't see: one without it would draw missing-glyph boxes. An app now decides once,
+at launch: `TUI_SF_SYMBOLS=1` draws symbols, `0` never does, and unset they're drawn where this Mac has the font and the
+user is provably at it, the test the clipboard uses. `Label`, `Image(systemName:)`, a tab's title and a file panel's
+icons read the answer from the environment, as TUI's own `drawsSFSymbols`, which an app can set for part of itself.
+
 **A symbol variant whose cut doesn't ship drops only its enclosing shape, as SwiftUI's does.**
 `Label("Me", systemImage: "person").symbolVariant(.square.fill)` drew `person`, with none of the variant, as
 `person.square.fill` doesn't ship; SwiftUI draws `person.fill`, and so does TUI now. On a miss the shape is dropped and
