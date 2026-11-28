@@ -27,6 +27,10 @@ parent, as an app runs from a shell, and checks:
      `handOffTerminal(running:arguments:)` and so sees it stop, stops too, so
      the shell gets the job back rather than a terminal that looks hung;
      continued, both run on, and the command's exit status is shown.
+  5. A closure that runs the main run loop while it waits, as Foundation's
+     `Process.waitUntilExit()` does, called from a `Task` the button starts:
+     the app draws nothing while the command runs, for none of its loop runs
+     inside the closure (APPRUN-4, measured not to on macOS, 2026-11-28).
 
 Each run ends with ⌃Q, which quits with status 0.
 
@@ -93,7 +97,7 @@ class App:
     in the session is orphaned, and the terminal's ⌃Z is not delivered to an
     orphaned group."""
 
-    def __init__(self, command, rows=30, columns=90):
+    def __init__(self, command, rows=30, columns=90, via=""):
         self.master, self.slave = os.openpty()
         self.resize(rows, columns)
         self.out = b""
@@ -109,6 +113,7 @@ class App:
             "IDLE_PROBE_MODE": "handoff",
             "IDLE_PROBE_HANDOFF_COMMAND": command,
             "IDLE_PROBE_HANDOFF_PIDFILE": self.pidfile,
+            "IDLE_PROBE_HANDOFF_VIA": via,
         })
         self.pid = os.fork()
         if self.pid == 0:
@@ -397,6 +402,22 @@ def stopped_alone():
         app.kill()
 
 
+def run_loop_in_the_closure():
+    print("── 5. a closure that runs the main run loop, from a Task ──", flush=True)
+    app = App("echo CHILD-READY; sleep 2; echo CHILD-DONE", via="process-task")
+    try:
+        app.settle()
+        mark = app.hand_off()
+        check(app.wait_for(b"CHILD-DONE", 10.0, mark), "the command runs to its end")
+        ready = app.out.find(b"CHILD-READY", mark) + len(b"CHILD-READY")
+        during = app.out[ready:app.out.find(b"CHILD-DONE", mark)]
+        check(during.strip() == b"", "the app writes nothing while the command runs (%d bytes)" % len(during.strip()))
+        check(app.wait_for(b"handoffs 1 exit 0", 15.0, mark), "the app takes the terminal back, the status shown")
+        app.quit("5")
+    finally:
+        app.kill()
+
+
 def main():
     if not os.path.exists(BINARY):
         print("no binary at %s" % BINARY)
@@ -405,6 +426,7 @@ def main():
     interrupted_and_resized()
     stopped_with_the_command()
     stopped_alone()
+    run_loop_in_the_closure()
     if failures:
         print("\n%d check(s) failed" % len(failures))
         sys.exit(1)

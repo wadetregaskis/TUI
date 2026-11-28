@@ -22,6 +22,12 @@ import TUI
 ///
 /// The harness's commands write their own process IDs and the app's (`$PPID
 /// $$`) to `IDLE_PROBE_HANDOFF_PIDFILE`, to watch a ⌃Z stop both.
+///
+/// `IDLE_PROBE_HANDOFF_VIA` says how the command is run: unset, by
+/// `handOffTerminal(running:arguments:)`; `process`, by a closure that starts
+/// it with Foundation's `Process` and waits with `waitUntilExit()`, which runs
+/// the main run loop meanwhile; `process-task`, the same from a `Task` the
+/// button starts, as an action that saves first and then hands off would.
 struct HandOffProbe: View {
     @Environment(\.handOffTerminal) private var handOffTerminal
     @Environment(\.scenePhase) private var scenePhase
@@ -30,6 +36,7 @@ struct HandOffProbe: View {
 
     private static let environment = ProcessInfo.processInfo.environment
     private static let command = environment["IDLE_PROBE_HANDOFF_COMMAND"] ?? "true"
+    private static let via = environment["IDLE_PROBE_HANDOFF_VIA"] ?? ""
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -37,8 +44,19 @@ struct HandOffProbe: View {
             Text("phase \(phaseName)")
             Text("handoffs \(handOffs) \(outcome)")
             Button("hand off") {
-                outcome = run(Self.command)
-                handOffs += 1
+                switch Self.via {
+                case "process":
+                    outcome = runWithProcess(Self.command)
+                    handOffs += 1
+                case "process-task":
+                    Task {
+                        outcome = runWithProcess(Self.command)
+                        handOffs += 1
+                    }
+                default:
+                    outcome = run(Self.command)
+                    handOffs += 1
+                }
             }
             Spacer()
             Text("bottom row")
@@ -66,6 +84,28 @@ struct HandOffProbe: View {
             }
         } catch {
             return "failed \(error)"
+        }
+    }
+
+    /// Runs `command` with `/bin/sh -c` through Foundation's `Process` in a
+    /// hand-off closure, and says how it ended. `waitUntilExit()` runs the
+    /// current run loop until the command ends.
+    private func runWithProcess(_ command: String) -> String {
+        handOffTerminal {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/sh")
+            process.arguments = ["-c", command]
+            do {
+                try process.run()
+            } catch {
+                return "failed \(error)"
+            }
+            process.waitUntilExit()
+            switch process.terminationReason {
+            case .exit: return "exit \(process.terminationStatus)"
+            case .uncaughtSignal: return "signal \(process.terminationStatus)"
+            @unknown default: return "ended"
+            }
         }
     }
 }

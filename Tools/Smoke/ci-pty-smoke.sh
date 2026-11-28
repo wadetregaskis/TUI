@@ -162,7 +162,9 @@ echo "── ⌃\\ and SIGQUIT: a quit, not a crash, even when hung ──"
 # screen, no mouse mode, the command reading what is typed at it) and taken back
 # (every mode and line again); ⌃C ends the command and not the app, a resize is
 # drawn at the new size, and ⌃Z stops the app and the command together, leaving
-# no suspend pending. Against IdleProbe's `handoff` mode. Three short runs.
+# no suspend pending, and the terminal taken back once; a closure that runs the
+# main run loop while it waits draws nothing meanwhile. Against IdleProbe's
+# `handoff` mode. Five short runs.
 echo "── handing the terminal to another program ──"
 "$PY" "$HERE/hand_off_smoke.py" "$BUILD_DIR/IdleProbe"
 
