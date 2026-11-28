@@ -35,8 +35,10 @@
 ///
 /// - Note: When the requested variant does not exist — and many do not;
 ///   `"person.square.fill"` is absent while `"person.circle.fill"` is present —
-///   the base symbol is drawn instead. Falling back beats rendering nothing,
-///   and the caller keeps a glyph of the right width either way.
+///   the variant is drawn without its enclosing shape where that ships, as
+///   SwiftUI draws it (`"person.fill"`), and the base symbol where it does
+///   not. Falling back beats rendering nothing, and the caller keeps a glyph
+///   of the right width either way.
 public struct SymbolVariants: Hashable, Sendable {
     /// The enclosing shape, if any. Exclusive: a symbol is in a circle or a
     /// square, never both, and asking for a second one replaces the first.
@@ -143,6 +145,12 @@ public struct SymbolVariants: Hashable, Sendable {
     var nameSuffix: String {
         (isSlashed ? ".slash" : "") + enclosure.nameComponent + (isFilled ? ".fill" : "")
     }
+
+    /// What this variant appends without its enclosing shape: the name looked
+    /// up where ``nameSuffix``'s does not ship, as SwiftUI looks it up.
+    var unenclosedNameSuffix: String {
+        (isSlashed ? ".slash" : "") + (isFilled ? ".fill" : "")
+    }
 }
 
 // MARK: - Environment
@@ -222,15 +230,30 @@ public struct _SymbolIcon {
         #endif
     }
 
-    /// The glyph for `name` under `variants`, falling back to the base symbol.
+    /// The glyph for `name` under `variants`, falling back as SwiftUI does:
+    /// to the variant without its enclosing shape, then to the base symbol.
     ///
     /// Many combinations simply do not exist — `person.circle.fill` ships,
     /// `person.square.fill` does not — so a miss is ordinary rather than
-    /// exceptional, and drawing the unvaried symbol is much better than drawing
+    /// exceptional, and drawing a nearer cut is much better than drawing
     /// nothing: the label keeps its icon, its width, and its meaning.
+    ///
+    /// The order is SwiftUI's, measured by
+    /// `Tools/SwiftUIProbes/Symbol variants on varied names (H-75)/variants.out`:
+    /// on a miss it drops ONLY the enclosure and keeps slash and fill —
+    /// `person` + `.square.fill` draws `person.fill`, `star` +
+    /// `.slash.square.fill` draws `star.slash.fill`, `person` + `.slash.circle`
+    /// draws `person.slash` — and draws the name as written where that misses
+    /// too (`speaker.wave.2` + `.slash`). Whether SwiftUI then drops slash or
+    /// fill as well the probe does not say (no case it drew needed it), so TUI
+    /// goes straight to the name as written there.
     @MainActor static func glyph(for name: String, variants: SymbolVariants) -> String {
         let suffix = variants.nameSuffix
         if !suffix.isEmpty, let varied = SFSymbol.glyph(named: name + suffix) {
+            return varied
+        }
+        let unenclosed = variants.unenclosedNameSuffix
+        if unenclosed != suffix, !unenclosed.isEmpty, let varied = SFSymbol.glyph(named: name + unenclosed) {
             return varied
         }
         return SFSymbol.glyph(named: name) ?? ""

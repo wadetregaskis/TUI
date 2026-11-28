@@ -78,8 +78,10 @@ struct SymbolVariantsTests {
     #if canImport(AppKit)
 
     /// The fallback is the load-bearing part, and it is not hypothetical:
-    /// `person.circle.fill` ships, `person.square.fill` does not.
-    @Test("an absent variant falls back to the base symbol")
+    /// `person.circle.fill` ships, `person.square.fill` does not. SwiftUI then
+    /// drops only the square and draws `person.fill` (the H-75 probe,
+    /// `Tools/SwiftUIProbes/Symbol variants on varied names (H-75)/variants.out`).
+    @Test("an absent variant drops its enclosure, as SwiftUI's does")
     func fallsBackToBase() throws {
         try #require(SFSymbol.glyph(named: "person") != nil, "needs the symbol table")
         try #require(
@@ -87,12 +89,52 @@ struct SymbolVariantsTests {
             "this test relies on person.square.fill being absent")
 
         let base = try #require(SFSymbol.glyph(named: "person"))
-        #expect(_SymbolIcon.glyph(for: "person", variants: .square.fill) == base)
+        let filled = try #require(SFSymbol.glyph(named: "person.fill"))
+        #expect(_SymbolIcon.glyph(for: "person", variants: .square.fill) == filled)
+        #expect(filled != base, "the unenclosed cut is a different glyph")
 
         // …while a variant that DOES exist is used.
         let circled = try #require(SFSymbol.glyph(named: "person.circle.fill"))
         #expect(_SymbolIcon.glyph(for: "person", variants: .circle.fill) == circled)
         #expect(circled != base, "the variant is a different glyph")
+    }
+
+    /// Every case the H-75 probe drew in SwiftUI (macOS 15.8.3, SDK 26.2),
+    /// with the name SwiftUI's pixels matched:
+    /// `Tools/SwiftUIProbes/Symbol variants on varied names (H-75)/variants.out`.
+    /// The first seven are misses SwiftUI answers by dropping the enclosure
+    /// alone, which TUI once answered with the name as written; the rest
+    /// either ship as asked or fall back to the name as written in both.
+    @Test(
+        "a variant resolves to the symbol SwiftUI draws",
+        arguments: [
+            ("person", SymbolVariants.square.fill, "person.fill"),
+            ("person", .slash.circle, "person.slash"),
+            ("star", .slash.square, "star.slash"),
+            ("lock", .slash.rectangle, "lock.slash"),
+            ("person", .slash.circle.fill, "person.slash.fill"),
+            ("star", .slash.square.fill, "star.slash.fill"),
+            ("speaker", .slash.square.fill, "speaker.slash.fill"),
+            ("bell.fill", .slash, "bell.fill"),
+            ("heart.circle", .slash, "heart.circle"),
+            ("heart.circle.fill", .slash, "heart.circle.fill"),
+            ("star.fill", .circle, "star.fill"),
+            ("heart.fill", .circle, "heart.fill"),
+            ("bell.slash", .fill, "bell.slash.fill"),
+            ("star.circle", .fill, "star.circle.fill"),
+            ("bell.fill", .fill, "bell.fill"),
+            ("person.circle", .square, "person.circle"),
+            ("star.circle", .square, "star.circle"),
+            ("person", .square, "person"),
+            ("person", .circle.fill, "person.circle.fill"),
+            ("heart", .slash.circle, "heart.slash.circle"),
+            ("trash", .slash.fill, "trash.slash.fill"),
+            ("speaker.wave.2", .slash, "speaker.wave.2"),
+            ("bell.fill", .none, "bell.fill"),
+        ])
+    func resolvesAsSwiftUIDraws(name: String, variant: SymbolVariants, drawn: String) throws {
+        let expected = try #require(SFSymbol.glyph(named: drawn), "the premise: \(drawn) ships")
+        #expect(_SymbolIcon.glyph(for: name, variants: variant) == expected)
     }
 
     @Test("no variant resolves the name as written")

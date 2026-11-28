@@ -69,6 +69,12 @@ app and the program was noted as a continue from outside, so after the hand-off 
 took the terminal back a second time: a flicker, a second repaint, and a key typed in that moment dropped. The app no
 longer watches for a continue while the terminal is handed over.
 
+**A symbol variant whose cut doesn't ship drops only its enclosing shape, as SwiftUI's does.**
+`Label("Me", systemImage: "person").symbolVariant(.square.fill)` drew `person`, with none of the variant, as
+`person.square.fill` doesn't ship; SwiftUI draws `person.fill`, and so does TUI now. On a miss the shape is dropped and
+the slash and fill kept (`star` under `.slash.square.fill` is `star.slash.fill`), and only where that misses too is the
+name drawn as written.
+
 **A `Label` spelled with an icon builder shows its title under `.iconOnly` where its SF Symbol can't be drawn.**
 `Label { Text("Delete") } icon: { Image(systemName: "trash").foregroundStyle(.red) }` under `.labelStyle(.iconOnly)`,
 or a toolbar the user set to Icon Only, drew nothing at all on Linux and on any Mac without the SF Symbols font, as
