@@ -145,6 +145,8 @@ private struct _IconAndTitle: View {
     @Environment(\.labelReservedIconWidth) private var reservedIconWidth
     /// The list item tint, in a sidebar list's row (``ListItemTint``).
     @Environment(\.labelIconTint) private var iconTint
+    /// Read for whether it decorates text at all (``undecoratedIcon``).
+    @Environment(\.styleCascade) private var cascade
 
     @ViewBuilder var body: some View {
         if configuration.iconIsVisible {
@@ -172,15 +174,39 @@ private struct _IconAndTitle: View {
     /// The icon, without the title's text decorations — and in a sidebar
     /// list's row, in the list item tint.
     @ViewBuilder private var icon: some View {
-        let icon = configuration.icon
-            .underline(false)
-            .strikethrough(false)
         if let iconTint {
-            icon.foregroundStyle(iconTint)
+            undecoratedIcon.foregroundStyle(iconTint)
         } else {
-            icon
+            undecoratedIcon
         }
     }
+
+    /// The icon with any underline or strikethrough the cascade hands down
+    /// taken off: a `Link`'s underline, a struck-through to-do's line, drawn
+    /// or sweeping.
+    ///
+    /// One layer stating both, and only where the cascade states either: a
+    /// label under no decoration — nearly every one — draws its icon bare, so
+    /// its `Text` keeps the empty-cascade fast path. It was always
+    /// `.underline(false).strikethrough(false)`: two layers, one of them the
+    /// animatable sweep with a clip of its own, to undo what was almost never
+    /// there (bug hunt FSTY-5). A static `false` is all the sweep at rest
+    /// stated — the icon's own sweep never moves — and the ancestor's clip only
+    /// takes a strike off.
+    ///
+    /// The branch changes only when an entry stating a decoration comes or
+    /// goes: `.underline(flag)` and `.strikethrough(flag)` state one either
+    /// way, so toggling them keeps the icon's identity.
+    @ViewBuilder private var undecoratedIcon: some View {
+        if cascade.statesLineDecoration {
+            configuration.icon.style(.text, Self.undecorated)
+        } else {
+            configuration.icon
+        }
+    }
+
+    /// Neither underlined nor struck through.
+    private static let undecorated = StyleAttributes(underline: false, strikethrough: false)
 }
 
 /// Shows the title and hides the icon.
@@ -364,5 +390,6 @@ extension _IconAndTitle: ResolvesOwnEnvironment {
         _spacing.resolveEnvironment(environment)
         _reservedIconWidth.resolveEnvironment(environment)
         _iconTint.resolveEnvironment(environment)
+        _cascade.resolveEnvironment(environment)
     }
 }

@@ -136,6 +136,44 @@ struct LabelStyleTests {
         #expect(text(restated.labelStyle(Marked(mark: "A:"))) == "A:A:Inbox", "a style stated on it still reaches it")
     }
 
+    /// The icon keeps its own looks under a decorated label: the title is
+    /// underlined and struck through, the icon neither.
+    @Test("a decorated label's icon is neither underlined nor struck through")
+    func iconUndecorated() {
+        let line =
+            renderToBuffer(
+                label().underline().strikethrough(), context: makeBareRenderContext(width: 30, height: 2)
+            ).lines.first ?? ""
+        let icon = line.ansiSGRStateAt(visibleColumn: 0)
+        let title = line.ansiSGRStateAt(visibleColumn: 2)
+        #expect(icon.underline == nil && !icon.isStruckThrough, "\(line.debugDescription)")
+        #expect(title.underline != nil && title.isStruckThrough, "\(line.debugDescription)")
+    }
+
+    /// Undoing decorations nobody stated costs every label two layers and its
+    /// icon's `Text` the empty-cascade fast path, so an undecorated label hands
+    /// its icon the cascade it was given (bug hunt FSTY-5).
+    @Test("an undecorated label's icon draws under the empty cascade it was given")
+    func iconCascadeUntouched() {
+        final class Seen { var cascades: [StyleCascade] = [] }
+        struct Probe: View {
+            let seen: Seen
+            @Environment(\.styleCascade) private var cascade
+            var body: some View {
+                seen.cascades.append(cascade)
+                return Text(verbatim: "*")
+            }
+        }
+        let seen = Seen()
+        _ = text(Label { Text(verbatim: "Inbox") } icon: { Probe(seen: seen) })
+        #expect(!seen.cascades.isEmpty && seen.cascades.allSatisfy(\.isEmpty), "\(seen.cascades)")
+        seen.cascades = []
+        _ = text(Label { Text(verbatim: "Inbox") } icon: { Probe(seen: seen) }.bold())
+        #expect(
+            !seen.cascades.isEmpty && seen.cascades.allSatisfy { !$0.statesLineDecoration },
+            "a weight is no decoration to undo: \(seen.cascades)")
+    }
+
     /// Labels are ordinary views: what wraps them still reaches inside,
     /// whichever style is in force.
     @Test("modifiers still reach a styled label")

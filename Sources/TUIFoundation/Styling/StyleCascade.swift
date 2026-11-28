@@ -43,6 +43,13 @@ public struct StyleCascade: Sendable, Hashable {
     /// Whether no entries have been contributed.
     public var isEmpty: Bool { entries.isEmpty }
 
+    /// Whether any entry, in any scope, says whether text is underlined or
+    /// struck through: when it is false, no text below can be decorated by the
+    /// cascade, so a view that only undoes decorations has nothing to undo.
+    package var statesLineDecoration: Bool {
+        entries.contains { $0.attributes.underline != nil || $0.attributes.strikethrough != nil }
+    }
+
     /// Returns a copy with `(scope, attributes)` appended as the new innermost
     /// (closest) entry. No-op for empty attributes.
     public func appending(_ scope: StyleScope, _ attributes: StyleAttributes) -> Self {
