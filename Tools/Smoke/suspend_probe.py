@@ -8,8 +8,9 @@ suspend round trip:
      arrives as a KEY) is the
      app's undo by default (`UndoCommand.defaultShortcuts`), and with nothing
      to undo it does nothing: the process does not stop.
-  1. SIGTSTP — what an app that takes Ctrl-Z out of its undo keys
-     (`.undoShortcuts`) re-raises the key as, and what `kill -TSTP` sends —
+  1. SIGTSTP — what `kill -TSTP` sends (the suspend key, in an app that
+     takes Ctrl-Z out of its undo keys, asks for the same suspend and stops
+     the whole process group: job_control_smoke.py) —
      makes the app hand the terminal back FIRST (exit the alternate screen,
      show the cursor, mouse reporting off, focus and palette-change reporting
      off) and then genuinely stop (WUNTRACED).

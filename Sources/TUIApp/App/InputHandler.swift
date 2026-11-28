@@ -33,8 +33,8 @@ import TUIView
 /// 3. **Focus system** (conditional) — Tab/Shift+Tab navigation, Enter/Space
 ///    on focused buttons
 /// 4. **Default bindings** — Control-Q (quit), undo and redo (``UndoShortcuts``),
-///    Ctrl-Z where neither binds it (re-raised as SIGTSTP, so the key and the
-///    external signal suspend by one path), F1 (the list of shortcuts), `t`
+///    Ctrl-Z where neither binds it (a suspend, which stops the whole
+///    foreground process group as the terminal's ⌃Z would), F1 (the list of shortcuts), `t`
 ///    (theme), `a` (appearance)
 ///
 /// Layers 0 and 3 are mutually exclusive, gated on
@@ -119,8 +119,8 @@ internal struct InputHandler {
     let onQuit: () -> Void
 
     /// Invoked when Ctrl-Z falls through every layer unconsumed — the runner
-    /// re-raises SIGTSTP so the suspend machinery handles the key and the
-    /// external signal identically.
+    /// asks its loop for a suspend, served between frames as a `SIGTSTP` is,
+    /// but stopping the whole foreground process group.
     let onSuspend: () -> Void
 
     /// The app's undo manager, whose undo and redo keys (``undoKeys``) are
@@ -542,8 +542,9 @@ extension InputHandler {
         // ordinary key event. Reaching THIS
         // layer means no view claimed it (a text editor binding Ctrl-Z to undo
         // wins, exactly as it should) and the app's undo keys do not include
-        // it, so give it its shell meaning: re-raise it as the signal, which
-        // the suspend machinery observes and acts on between frames. With
+        // it, so give it its shell meaning: a suspend, which the loop serves
+        // between frames, stopping the foreground group as the signal the key
+        // would have been in cooked mode does. With
         // Shift too, which a legacy encoding cannot even send apart from
         // Ctrl-Z (both are 0x1A): only a Ctrl-Shift-Z the redo keys leave
         // unbound reaches here. And with Option, as before the app had an

@@ -153,7 +153,7 @@ struct SignalManagerTests {
         _ = await iterator.next()
         #expect(signals.consumeResizeFlag())
         #expect(!signals.shouldShutdown, "the ⌃C was the other program's")
-        #expect(!signals.consumeSuspendFlag())
+        #expect(signals.consumeSuspendRequest() == nil)
 
         // And after the hand-off, SIGINT is watched again.
         kill(getpid(), SIGINT)

@@ -166,6 +166,15 @@ echo "── ⌃\\ and SIGQUIT: a quit, not a crash, even when hung ──"
 echo "── handing the terminal to another program ──"
 "$PY" "$HERE/hand_off_smoke.py" "$BUILD_DIR/IdleProbe"
 
+# The suspend key where the app is not a job-control shell's own job: under a
+# wrapper (`sh -c`) that is itself a job of `bash -i`, it stops the whole
+# group, so the shell prints its prompt and `fg` brings the app back; as the
+# terminal's session leader, where nothing could continue a stop, the app
+# takes the terminal back at once. Against IdleProbe. Two short runs, about
+# three seconds.
+echo "── the suspend key under a wrapper, and as session leader ──"
+"$PY" "$HERE/job_control_smoke.py" "$BUILD_DIR/IdleProbe"
+
 # Presses that arrive together: a control's action is drawn before the next
 # event is read, by every route, while typing, arrows and a paste stay one batch;
 # and nothing read behind ⌃Q is handled or drawn.

@@ -6,6 +6,17 @@
 
 import TUIFoundation
 
+/// What asked the app to suspend, which says what to stop: the suspend key
+/// stops the terminal's whole foreground process group, as the terminal's own
+/// ⌃Z would; a `SIGTSTP` sent to the app (`kill -TSTP`) stops the app alone.
+/// See ``SignalManager/stopForSuspend(_:)``.
+enum SuspendRequest: Equatable {
+    /// The suspend key, read by the input chain.
+    case key
+    /// A `SIGTSTP`, from `kill` or, in the moment before raw mode, the terminal.
+    case signal
+}
+
 // Signals, and the sources that watch them, are POSIX. WebAssembly's wasip1
 // has neither — no `signal`, no libdispatch, and no process to send one — so
 // the file splits here rather than at a dozen call sites, and the arm at the
@@ -133,29 +144,33 @@ final class SignalManager {
     /// reads it and breaks so the terminal-restore teardown runs.
     private var needsShutdown = false
 
-    /// Set by SIGTSTP (Ctrl-Z). The signal itself no longer stops the process
-    /// (its default action is suppressed by the source registration), because
-    /// stopping mid-frame would strand the user's shell in raw mode on the
-    /// alternate screen. The loop consumes this, hands the terminal back, and
-    /// then ACTUALLY stops — see `App.suspendUntilContinued`.
-    private var suspendRequested = false
+    /// Set by SIGTSTP, or by the suspend key (``requestSuspend()``). The
+    /// signal itself does not stop the process (its default action is
+    /// suppressed by the source registration), because stopping mid-frame
+    /// would strand the user's shell in raw mode on the alternate screen. The
+    /// loop consumes this, hands the terminal back, and then ACTUALLY stops —
+    /// see `AppRunner.suspendUntilContinued` and ``stopForSuspend(_:)``.
+    private var suspendRequested: SuspendRequest?
 
     /// Set by SIGCONT. The case this exists for is resuming from an *external*
     /// `SIGSTOP`, which cannot be caught — nothing was handed back, the shell
     /// had the terminal in our raw mode while the process slept and may have
     /// changed it, so the loop takes it back as a Ctrl-Z resume does and
-    /// repaints (`AppRunner.recoverFromExternalStop`). (Our own suspend path arms
-    /// ``expectSelfResume()`` before it stops, so the SIGCONT its `fg` raises
-    /// is swallowed and doesn't double-repaint through here.)
+    /// repaints (`AppRunner.recoverFromExternalStop`). (A suspend's own stop
+    /// pauses this source, and a re-stop after `bg` arms
+    /// ``expectSelfResume()``, so the SIGCONT their `fg` raises doesn't
+    /// double-repaint through here.)
     private var continueReceived = false
 
-    /// Armed by the suspend path just before its self-`SIGSTOP`: the next
-    /// SIGCONT is OURS (the `fg` that resumed us) and its repaint already
-    /// happened inline, so the source swallows it instead of setting
+    /// Armed just before a self-`SIGSTOP` made while the SIGCONT source is
+    /// watching (`AppRunner.waitUntilForeground`, re-stopping after `bg`): the
+    /// next SIGCONT is OURS (the `fg` that resumes us) and its repaint happens
+    /// inline, so the source swallows it instead of setting
     /// ``continueReceived``. One-shot. A consume-after-resume can't do this
     /// job: the source runs on the main QUEUE, which cannot fire until the
     /// synchronous resume path has finished — the flag it would consume isn't
-    /// set yet.
+    /// set yet. (A suspend's own stop and a hand-off need none: they pause
+    /// the source instead, ``stopForSuspend(_:)`` and ``beginHandOff()``.)
     private var swallowNextContinue = false
 
     /// Wakes the demand-driven run loop when a signal lands while it is
@@ -172,11 +187,19 @@ final class SignalManager {
         return terminalResized
     }
 
-    /// Returns `true` if a suspend (Ctrl-Z / SIGTSTP) was requested since the
-    /// last call, then resets the flag (consume-on-read).
-    func consumeSuspendFlag() -> Bool {
-        defer { suspendRequested = false }
+    /// What asked for a suspend since the last call, if anything did, then
+    /// resets it (consume-on-read).
+    func consumeSuspendRequest() -> SuspendRequest? {
+        defer { suspendRequested = nil }
         return suspendRequested
+    }
+
+    /// Asks for a suspend for the suspend key, which the loop serves between
+    /// frames, and wakes it. A request for the key stops the whole foreground
+    /// group (``stopForSuspend(_:)``), as the terminal's own ⌃Z would.
+    func requestSuspend() {
+        suspendRequested = .key
+        wake?()
     }
 
     /// Returns `true` if a SIGCONT arrived since the last call, then resets
@@ -278,9 +301,9 @@ final class SignalManager {
                 switch kind {
                 case .resize: self.terminalResized = true
                 case .shutdown: self.needsShutdown = true
-                case .suspend: self.suspendRequested = true
+                case .suspend: self.suspendRequested = self.suspendRequested ?? .signal
                 case .resumed:
-                    // Our own suspend's `fg` — already repainted inline.
+                    // The `fg` of our own re-stop — repainted inline.
                     if self.swallowNextContinue {
                         self.swallowNextContinue = false
                     } else {
@@ -299,7 +322,7 @@ final class SignalManager {
     // MARK: Handing the terminal to another program
 
     /// What ``pause(_:saving:)`` changed, for ``resume(_:)`` to put back: for a
-    /// hand-off.
+    /// hand-off, and for a suspend's stop.
     private struct PausedSignals {
         /// Each signal's action before, whole: a handler's flags and mask with
         /// it (`FatalSignalTerminalRestore`'s `SIGQUIT` handler runs on the
@@ -314,14 +337,18 @@ final class SignalManager {
     /// Set while the terminal is handed to another program.
     private var handOffState: PausedSignals?
 
-    /// The sources made again after the last hand-off, and how many, for a
-    /// test to wait until they are armed (``awaitRearmed()``).
+    /// The sources made again after the last hand-off or stop, and how many,
+    /// for a test to wait until they are armed (``awaitRearmed()``).
     private var rearming: (barrier: SignalRegistrationBarrier, count: Int)?
 
     /// The signals whose sources a hand-off cancels: what a terminal in
     /// canonical mode sends the whole foreground group for ⌃C and ⌃Z, and the
     /// `SIGCONT` of the `fg` after a ⌃Z.
     private static let pausedForHandOff: [Int32] = [SIGINT, SIGTSTP, SIGCONT]
+
+    /// The signals whose sources a suspend's stop cancels: the stop's own, and
+    /// the `SIGCONT` of the `fg` that ends it.
+    private static let pausedForStop: [Int32] = [SIGTSTP, SIGCONT]
 
     /// Sets the signals up for the terminal being handed to another program
     /// (`AppRunner.handOffTerminal`): ⌃C, ⌃\\ and ⌃Z are signals again in the
@@ -362,9 +389,44 @@ final class SignalManager {
         resume(state)
     }
 
+    /// Stops the process for a suspend, the terminal handed back already, and
+    /// returns once it runs again: after `fg` (or `bg`), or at once where
+    /// nothing could continue it.
+    ///
+    /// For the suspend key, the stop is the one the terminal's own ⌃Z sends:
+    /// `SIGTSTP` at its default action, to the whole process group. So a
+    /// wrapper the app runs under — `sh -c`, `make run`, `git` running it as
+    /// `$EDITOR` — stops with it, and the job-control shell above it sees its
+    /// job stop and prints its prompt; stopping the app alone left the
+    /// wrapper waiting and the shell with no prompt (H-59, APPRUN-2). And
+    /// where the group is orphaned — the app is the terminal's own command,
+    /// `xterm -e app` or `ssh -t host app`, with no shell to continue it — the
+    /// kernel discards that stop (POSIX), so the app takes the terminal back
+    /// at once and runs on, where a `SIGSTOP`, which the rule does not cover,
+    /// stopped it for good. A `SIGTSTP` sent to the app stops the app alone,
+    /// by `SIGSTOP`, as it always has: whoever sent it can continue it.
+    ///
+    /// `SIGTSTP` is unblocked on this thread for the stop, as for a hand-off:
+    /// on Linux libdispatch blocks the signals it watches on its threads, and
+    /// the thread that signals its own group must take the stop before `kill`
+    /// returns. Both sources are paused across the stop (``pause(_:saving:)``):
+    /// on Darwin a kqueue source fires for a signal at its default action too,
+    /// and the `SIGCONT` of the `fg` needs nothing more: the caller takes the
+    /// terminal back.
+    func stopForSuspend(_ request: SuspendRequest) {
+        let state = pause(Self.pausedForStop, saving: [SIGTSTP, SIGCONT])
+        switch request {
+        case .key: kill(0, SIGTSTP)
+        case .signal: raise(SIGSTOP)
+        }
+        // ── stopped; `fg` resumes here, or the kernel discarded the stop ──
+        resume(state)
+    }
+
     /// Cancels the sources of `numbers`, saves the actions of `saving` and the
     /// thread's mask, and puts `SIGTSTP` at its default action, unblocked on
-    /// this thread: for a hand-off. Undone by ``resume(_:)``.
+    /// this thread: what a hand-off and a suspend's stop share. Undone by
+    /// ``resume(_:)``.
     private func pause(_ numbers: [Int32], saving: [Int32]) -> PausedSignals {
         let paused = registrations.filter { numbers.contains($0.number) }
         for registration in paused { registration.source.cancel() }
@@ -422,8 +484,9 @@ final class SignalManager {
     /// Whether the terminal is handed to another program.
     var isHandedOff: Bool { handOffState != nil }
 
-    /// Returns once the sources the last ``endHandOff()`` made again are
-    /// armed: for a test, which sends them a signal next.
+    /// Returns once the sources the last ``endHandOff()`` or
+    /// ``stopForSuspend(_:)`` made again are armed: for a test, which sends
+    /// them a signal next.
     func awaitRearmed() async {
         guard let (barrier, count) = rearming else { return }
         rearming = nil
@@ -475,8 +538,14 @@ final class SignalManager {
     /// Never true — see the type's doc for how a resize would have to arrive.
     func consumeResizeFlag() -> Bool { false }
 
-    /// Never true: wasip1 has no job control.
-    func consumeSuspendFlag() -> Bool { false }
+    /// Never anything: wasip1 has no job control.
+    func consumeSuspendRequest() -> SuspendRequest? { nil }
+
+    /// A no-op: there is no shell to suspend to.
+    func requestSuspend() {}
+
+    /// A no-op: nothing asks for one (``consumeSuspendRequest()``).
+    func stopForSuspend(_ request: SuspendRequest) {}
 
     /// Never true: nothing can send a continue where nothing can stop.
     func consumeContinueFlag() -> Bool { false }

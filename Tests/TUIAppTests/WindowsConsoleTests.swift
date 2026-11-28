@@ -184,7 +184,7 @@ struct WindowsSignalManagerTests {
     @Test("Nothing suspends a Windows process from its console")
     func noJobControl() {
         let signals = SignalManager()
-        #expect(!signals.consumeSuspendFlag())
+        #expect(signals.consumeSuspendRequest() == nil)
         #expect(!signals.consumeContinueFlag())
         #expect(!signals.shouldShutdown)
     }

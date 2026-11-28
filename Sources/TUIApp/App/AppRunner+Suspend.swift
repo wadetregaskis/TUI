@@ -29,7 +29,7 @@ extension AppRunner {
         // real, and rebuild everything when `fg` resumes us. Runs here —
         // not in the signal handler — because only the loop owns the
         // terminal state it has to tear down and rebuild.
-        if signals.consumeSuspendFlag() {
+        if let request = signals.consumeSuspendRequest() {
             // The one scene-phase transition a terminal can actually
             // report. Render a frame at `.background` BEFORE stopping, so
             // an `onChange(of: scenePhase)` observer gets to run while the
@@ -37,7 +37,7 @@ extension AppRunner {
             // has no other moment. See ``ScenePhase``.
             tuiContext.scenePhase = .background
             renderOutsidePacer(renderer: renderer, cursorTimer: cursorTimer)
-            suspendUntilContinued(renderer: renderer)
+            suspendUntilContinued(renderer: renderer, request: request)
             // The animation clocks are the monotonic clock, which ran on while
             // the process was stopped: looping animations resume where it now
             // is, and the caret and focus breath restart at their bright end.
@@ -61,33 +61,19 @@ extension AppRunner {
     }
 
     /// The Ctrl-Z round trip: hands the terminal back to the shell exactly the
-    /// way quitting would, stops the process for real, and — execution resumes
-    /// at the next line when `fg` delivers SIGCONT — rebuilds the terminal
-    /// exactly the way `run` set it up.
+    /// way quitting would, stops for real — the suspend key the whole
+    /// foreground group, a `SIGTSTP` the app alone (``SignalManager/stopForSuspend(_:)``)
+    /// — and, once execution resumes at the next line, after `fg` or at once
+    /// where nothing could continue a stop, rebuilds the terminal exactly the
+    /// way `run` set it up.
     ///
-    /// `SIGSTOP` is used for the stop because it cannot be caught or ignored:
-    /// SIGTSTP's default action is suppressed by the signal source's
-    /// registration (stopping the instant it lands would strand the shell in
-    /// raw mode on the alternate screen), so re-raising it would just re-enter
-    /// the handler.
-    private func suspendUntilContinued(renderer: RenderLoop<A>) {
+    /// The stop is made with the `SIGTSTP` and `SIGCONT` sources paused, so
+    /// our own resume leaves nothing pending: the repaint is forced below.
+    /// Job control is POSIX, absent on wasip1 and Windows, where nothing asks
+    /// for a suspend and the stop is a no-op.
+    private func suspendUntilContinued(renderer: RenderLoop<A>, request: SuspendRequest) {
         handBackTerminal(renderer: renderer)
-        // Our own resume delivers a SIGCONT too; the repaint is already
-        // forced below, so arm the source to swallow that one signal.
-        // Arming (not consume-after-resume): the SIGCONT source runs on the
-        // main queue, which cannot fire until this synchronous path has
-        // finished — a consume here would run before the flag is ever set,
-        // and the loop would double-repaint on the next iteration.
-        signals.expectSelfResume()
-        // The stop itself, and the dance with the foreground process group that
-        // follows it, are job control — POSIX, and absent on wasip1. The whole
-        // path is unreachable there (nothing ever sets the suspend flag), but
-        // unreachable code still has to compile. And on Windows, which has no
-        // job control either.
-        #if !canImport(WASILibc) && !os(Windows)
-        raise(SIGSTOP)
-        // ── stopped; `fg` resumes here ──
-        #endif
+        signals.stopForSuspend(request)
         waitUntilForeground()
         retakeTerminal(renderer: renderer)
     }

@@ -19,8 +19,8 @@ stack as the specification says. Cases:
   2. A terminal that does not: nothing is pushed or popped, and the one
      question rode on the colour exchange rather than costing a round trip.
   3. Ctrl-Z, sent as its report, is the app's undo (the default), and with
-     nothing to undo does nothing; SIGTSTP, what an unbound Ctrl-Z is
-     re-raised as: popped before the stop, pushed again on SIGCONT; the app
+     nothing to undo does nothing; SIGTSTP, which suspends as an unbound
+     Ctrl-Z does: popped before the stop, pushed again on SIGCONT; the app
      still quits.
   4. SIGABRT after the push: the flags are popped on the way down, and the
      shell's line discipline (echo, canonical input) is put back.
@@ -201,7 +201,7 @@ term.finish()
 
 # 3. Suspend and resume. Ctrl-Z is the app's undo by default, so with
 # nothing to undo its report does nothing; the suspend comes from SIGTSTP,
-# which is what an unbound Ctrl-Z is re-raised as.
+# which suspends by the same path as an unbound Ctrl-Z.
 term = FakeTerminal(speaks_protocol=True)
 term.pump(3.0)
 term.send(b"\x1b[122;5u")  # Ctrl-Z, as its report

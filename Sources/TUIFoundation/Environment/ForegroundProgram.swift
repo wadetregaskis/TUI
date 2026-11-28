@@ -94,10 +94,13 @@
         /// Waits for `child` to end, and says how it did.
         ///
         /// A child that stops alone — one that stops itself, as a program that
-        /// reads ⌃Z as a key may — stops this process too, as ⌃Z stops the two
-        /// together, so that the shell sees the job stopped and takes the
+        /// reads ⌃Z as a key may — stops this process's whole group too, as ⌃Z
+        /// stops it, so that the shell sees the job stopped and takes the
         /// terminal back: otherwise this process would wait on, in the
-        /// foreground, and the terminal look hung. `fg` continues both.
+        /// foreground, and the terminal look hung. The group, not this process
+        /// alone, so that a wrapper the app runs under (`sh -c`, `make run`)
+        /// stops too, as the shell sees only its own child stop (H-59). `fg`
+        /// continues them all.
         private static func wait(for child: pid_t) throws(LaunchError) -> Termination {
             var status: Int32 = 0
             while true {
@@ -114,10 +117,12 @@
                 let again = try continuedOrEnded(child, status: &status)
                 if again == child, let ended = WaitStatus(status).termination { return ended }
                 if again == 0 {
-                    // The stop the line discipline sends for ⌃Z: this process
-                    // has it at its default action while the terminal is handed
-                    // over (`SignalManager.beginHandOff()`).
-                    raise(SIGTSTP)
+                    // The stop the line discipline sends for ⌃Z, to the whole
+                    // group as it sends it: this process has it at its default
+                    // action while the terminal is handed over
+                    // (`SignalManager.beginHandOff()`), and the child, stopped
+                    // already, takes nothing more from it.
+                    kill(0, SIGTSTP)
                 }
             }
         }

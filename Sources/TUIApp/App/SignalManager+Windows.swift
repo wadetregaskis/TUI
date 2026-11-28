@@ -62,8 +62,14 @@ final class SignalManager {
         return resized
     }
 
-    /// Never true: no job control.
-    func consumeSuspendFlag() -> Bool { false }
+    /// Never anything: no job control.
+    func consumeSuspendRequest() -> SuspendRequest? { nil }
+
+    /// A no-op: ⌃Z is only a key on Windows, which has no job control.
+    func requestSuspend() {}
+
+    /// A no-op: nothing asks for one (``consumeSuspendRequest()``).
+    func stopForSuspend(_ request: SuspendRequest) {}
 
     /// Never true: no job control.
     func consumeContinueFlag() -> Bool { false }

@@ -6560,7 +6560,8 @@ goes nowhere (the owner's ruling, 2026-11-01: it is the copy key, and quitting i
 ⌃Q's and ⌃\\'s). Ctrl-Z is the app's undo by default (2026-10-04, the owner's choice; see
 "Undo and redo"), with nothing to undo doing nothing; where the app takes it
 out of its undo keys (`.undoShortcuts`), an unclaimed Ctrl-Z reaches layer 4,
-which re-raises it as SIGTSTP, as it always did. A shortcut on ⌃Z (an app's
+which suspends the app, stopping its whole process group as the signal would
+(H-59, 2026-11-28; it re-raised `SIGTSTP` at the app alone before). A shortcut on ⌃Z (an app's
 ⌘Z under `.control`) comes before either, for as long as it is on screen.
 SIGINT itself still shuts the app down; it comes from `kill -INT`, not from
 the keyboard.

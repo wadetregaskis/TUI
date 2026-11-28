@@ -235,7 +235,7 @@ These keys do something by themselves, once nothing else has taken them. All but
 |-----|--------|-----------|
 | ⌃Q | Quit application | Enabled by default; gated by ``QuitBehavior`` |
 | Undo and redo | ``UndoCommand/defaultShortcuts``: ⌃Z, ⌃- and ⌃/ undo; ⌃Y, ⌃⇧Z, ⌃_ and ⌥_ redo | Always, after your shortcuts; set app-wide with ``Scene/undoShortcuts(_:)``. A bound key is taken whether or not there is a step, so ⌃Z with nothing to undo does nothing. A focused text field or editor takes ⌃Y first, as its yank |
-| ⌃Z | Suspend the app, as the shell's `^Z` would (not on Windows, which has no suspending) | Only where the undo keys leave it out, and only once no view has claimed the key, so a focused text field's or editor's undo wins |
+| ⌃Z | Suspend the app, as the shell's `^Z` would: the whole foreground process group stops, a wrapper the app runs under included (not on Windows, which has no suspending) | Only where the undo keys leave it out, and only once no view has claimed the key, so a focused text field's or editor's undo wins |
 | `?` | Show the focused view's `View.help(_:)` tooltip | Enabled by default; falls through when the focused view has no help text. Reachable behind a modal, unlike `t` and `a` |
 | F1 (fn-F1 on a Mac keyboard) | Show the list of the shortcuts in force, or take it down | Enabled by default; see "The List of Shortcuts" below |
 | F2 (fn-F2 on a Mac keyboard), or ⌃, | Open the settings panel, or close it | Enabled by default. ⌃, is the `Settings` scene's ⌘, through the command key, and arrives only under the kitty keyboard protocol, and never on Windows Terminal, which keeps it for its own settings; see "The Settings Panel" below |

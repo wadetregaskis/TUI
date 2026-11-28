@@ -54,6 +54,16 @@ Terminal wrote Apple Terminal's width repairs into screen's own grid. Where a se
 foot or another terminal started from a GNOME Terminal tab is no longer named GNOME Terminal by the `VTE_VERSION` it
 inherited when its `TERM` or its own variable names it.
 
+**The suspend key stops the app's whole process group, as the terminal's ⌃Z does in a shell.** Under a wrapper that
+waits for the app without seeing it stop (`sh -c`, `make run`, `git` running it as `$EDITOR`), the suspend key (⌃⌥Z,
+or ⌃Z where the app's undo keys leave it out) stopped the app alone: the shell never saw its job stop, and showed no
+prompt until a second ⌃Z. It now stops every process in the terminal's foreground group, the wrapper and any child the
+app started in its own group included, and `fg` continues them all. Where nothing could continue a stop, the app run as
+the terminal's own command (`xterm -e app`, `ssh -t host app`), the key used to stop it for good; the stop is now
+discarded, as the kernel discards a ⌃Z there, and the app takes the terminal back at once. A `SIGTSTP` sent to the app
+(`kill -TSTP`) still stops the app alone. A program the app hands the terminal to that stops itself alone now stops the
+app's group with it too.
+
 **⌃Z and `fg` in a program the app hands the terminal to take the terminal back once.** The `fg` that continued the
 app and the program was noted as a continue from outside, so after the hand-off ended the app turned raw mode off and
 took the terminal back a second time: a flicker, a second repaint, and a key typed in that moment dropped. The app no

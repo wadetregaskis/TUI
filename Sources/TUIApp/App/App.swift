@@ -310,18 +310,14 @@ extension AppRunner {
                 self?.isRunning = false
                 self?.wakeLoop?()
             },
-            // Ctrl-Z, unconsumed by any view: give it its shell meaning by
-            // re-raising the signal it would have been in cooked mode. The
-            // SIGTSTP source observes it and the loop suspends between frames.
-            onSuspend: {
-                // Job control, so POSIX-only: wasip1 has no process to signal
-                // and no shell to hand the terminal back to. Ctrl-Z there is a
-                // keystroke like any other, and an app that wants it can bind
-                // it; what it must not be is a crash. Nor has Windows job
-                // control: there ⌃Z is a key too.
-                #if !canImport(WASILibc) && !os(Windows)
-                    kill(getpid(), SIGTSTP)
-                #endif
+            // Ctrl-Z, unconsumed by any view: give it its shell meaning. The
+            // loop suspends between frames, and stops the whole foreground
+            // group, as the signal the key would have been in cooked mode
+            // does (`SignalManager.stopForSuspend(_:)`). A no-op where there
+            // is no job control: wasip1 and Windows, where ⌃Z is a key like
+            // any other.
+            onSuspend: { [weak self] in
+                self?.signals.requestSuspend()
             },
             undoManager: tuiContext.undoManager,
             undoKeys: tuiContext.undoKeys,
