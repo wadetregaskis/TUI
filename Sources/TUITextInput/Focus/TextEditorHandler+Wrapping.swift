@@ -32,10 +32,10 @@ extension TextEditorHandler {
 
     /// The affinity the caret's row is read by: the editor's — under
     /// `.automatic`, the caret's own lean (``caretLean``) — except for a
-    /// selection's head the pointer put on a wrapped row's first character
-    /// (``rowEdgeHead``), which is read on that row.
+    /// selection's head the pointer put on a wrapped row's first character or
+    /// its end (``rowEdgeHead``), which is read on that row.
     var caretAffinity: TextSelectionAffinity {
-        if rowEdgeHead == cursor { return .downstream }
+        if rowEdgeHead == cursor { return rowEdgeHeadAffinity }
         return selectionAffinity == .automatic ? caretLean : selectionAffinity
     }
 
@@ -46,10 +46,9 @@ extension TextEditorHandler {
     }
 
     /// Ends ``rowEdgeHead``'s reading once a key has moved the head off
-    /// the row start the pointer put it on, or left it the end of no
+    /// the row edge the pointer put it on, or left it the end of no
     /// selection: an offset the keys come back to is read by the caret rule,
     /// and so is a plain caret, by the editor's affinity like every other.
-    /// (The editor has no keyboard selection, so after any key this ends it.)
     func forgetMovedRowEdgeHead() {
         if rowEdgeHead != cursor || selectionRange == nil { rowEdgeHead = nil }
     }
@@ -138,29 +137,30 @@ extension TextEditorHandler {
     /// The position a selection's end takes at `column` of the on-screen
     /// `row` — a drag's start and its head, a Shift-click's end: as
     /// ``position(atScreenRow:column:in:)``, but a wrapped row's first
-    /// character is reachable under `.upstream` too
-    /// (``SoftWrapLayout/selectionOffset(inRow:atColumn:affinity:)``).
+    /// character is reachable under `.upstream` too, and its last under any
+    /// other affinity (``SoftWrapLayout/selectionOffset(inRow:atColumn:)``).
     func selectionPosition(atScreenRow row: Int, column: Int, in rows: WrappedRows) -> TextEditorPosition {
         let (line, rowInLine) = rows.location(ofRow: topRow(in: rows) + row)
         let column = column - alignmentCells(line: line, rowInLine: rowInLine, in: rows)
-        let offset = rows.lines[line].selectionOffset(inRow: rowInLine, atColumn: column, affinity: selectionAffinity)
+        let offset = rows.lines[line].selectionOffset(inRow: rowInLine, atColumn: column)
         return TextEditorPosition(line: line, column: offset)
     }
 
     /// Moves a selection's head — a drag's, a Shift-click's end — to
     /// ``selectionPosition(atScreenRow:column:in:)``, and reads it on the row
     /// the pointer put it on. Under `.upstream` that can be a wrapped row's
-    /// first character, which the caret rule reads on the row before: the
-    /// head is kept as ``rowEdgeHead`` while it stays there.
+    /// first character, which the caret rule reads on the row before, and
+    /// under any other its end, which it reads on the row after: the head is
+    /// kept as ``rowEdgeHead`` while it stays there.
     func placeSelectionHead(atScreenRow row: Int, column: Int, in rows: WrappedRows) {
         let position = selectionPosition(atScreenRow: row, column: column, in: rows)
         rowEdgeHead = nil
         moveCursor(toLine: position.line, column: position.column)
         let onScreen = topRow(in: rows) + row
         guard rows.row(ofLine: cursorLine, column: cursorColumn, affinity: selectionAffinity) != onScreen,
-            rows.row(ofLine: cursorLine, column: cursorColumn, affinity: .downstream) == onScreen
+            let affinity = rows.edgeAffinity(ofLine: cursorLine, column: cursorColumn, onRow: onScreen)
         else { return }
-        rowEdgeHead = cursor
+        (rowEdgeHead, rowEdgeHeadAffinity) = (cursor, affinity)
         syncDesiredColumn()
     }
 

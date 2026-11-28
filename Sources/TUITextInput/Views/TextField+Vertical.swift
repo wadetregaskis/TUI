@@ -244,7 +244,7 @@ extension _TextFieldCore {
             let column = max(0, min(event.x - leading, layout.width - 1))
             let offset =
                 asSelectionEnd
-                ? layout.selectionOffset(inRow: row, atColumn: column, affinity: handler.selectionAffinity)
+                ? layout.selectionOffset(inRow: row, atColumn: column)
                 : layout.offset(inRow: row, atColumn: column, affinity: handler.selectionAffinity)
             return (offset, row)
         }

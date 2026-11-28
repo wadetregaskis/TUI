@@ -209,7 +209,7 @@ enum TextFieldMouseHandler {
             case .released where event.button == .left:
                 // A drag or a Shift-click that ends on its own anchor leaves no
                 // selection, and its head is a caret: on a wrapped row's first
-                // character (`rowEdgeHead`), it goes where a click there puts
+                // character or its end (`rowEdgeHead`), it goes where a click there puts
                 // it, read by the field's affinity like every caret.
                 if !handler.hasSelection, handler.rowEdgeHead == handler.cursorPosition {
                     handler.cursorPosition = caretOffset(event)

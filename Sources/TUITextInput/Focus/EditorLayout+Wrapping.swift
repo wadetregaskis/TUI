@@ -161,6 +161,13 @@ struct WrappedRows {
         let line = min(max(0, line), lines.count - 1)
         return rowStarts[line] + lines[line].row(of: column, affinity: affinity) * (1 + gap(ofLine: line))
     }
+
+    /// The affinity that reads `column` of `line` on `row`, as
+    /// ``SoftWrapLayout/edgeAffinity(of:onRow:)`` reads an offset on a row of
+    /// one line's layout; `nil` where neither does.
+    func edgeAffinity(ofLine line: Int, column: Int, onRow row: Int) -> TextSelectionAffinity? {
+        [TextSelectionAffinity.downstream, .upstream].first { self.row(ofLine: line, column: column, affinity: $0) == row }
+    }
 }
 
 /// Where a row of ``WrappedRows`` is: its line, which of the line's rows, and

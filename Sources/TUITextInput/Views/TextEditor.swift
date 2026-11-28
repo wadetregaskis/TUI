@@ -942,8 +942,8 @@ struct _TextEditorCore: View, Renderable, Layoutable {
                 handler.finishBlock()
                 // A drag or a Shift-click that ends on its own anchor leaves no
                 // selection, and its head is a caret. Where the head is a
-                // wrapped row's first character (`rowEdgeHead`, drawn at that
-                // row's first cell while it ended a selection), the caret goes
+                // wrapped row's first character or its end (`rowEdgeHead`, drawn
+                // on that row while it ended a selection), the caret goes
                 // where a click there puts it, read by the editor's affinity
                 // like every caret, rather than staying drawn where no caret
                 // can be.

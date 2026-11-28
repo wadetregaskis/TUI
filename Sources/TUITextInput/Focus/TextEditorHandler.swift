@@ -92,13 +92,18 @@ final class TextEditorHandler: PersistedFocusable {
     )?
 
     /// A selection's head that a drag or a Shift-click put on a wrapped row's
-    /// first character under `.upstream`, while the head is still there; `nil`
-    /// otherwise. The caret rule reads that offset on the row before, whose
-    /// end it is, but the head is on the row the pointer put it on, and is read
-    /// there (``caretAffinity``): read on the row before, it scrolled the
-    /// editor up a row under the pointer, and Shift+Down from it stayed on
-    /// its own row.
+    /// first character under `.upstream`, or on its end (after its last
+    /// character) under any other affinity, while the head is still there;
+    /// `nil` otherwise. The caret rule reads that offset on the row before, or
+    /// after, but the head is on the row the pointer put it on, and is read
+    /// there, by ``rowEdgeHeadAffinity`` (``caretAffinity``): read on the row
+    /// before, it scrolled the editor up a row under the pointer, and
+    /// Shift+Down from it stayed on its own row.
     var rowEdgeHead: TextEditorPosition?
+
+    /// The affinity ``rowEdgeHead`` is read by: `.downstream` at a row's
+    /// start, `.upstream` at its end.
+    var rowEdgeHeadAffinity = TextSelectionAffinity.downstream
 
     /// The app's selection binding — `TextField(…selection:)`,
     /// `TextEditor(text:selection:)` — or `nil` for none. See

@@ -390,14 +390,27 @@ struct SoftWrapLayout: Equatable {
     /// The offset a selection's end takes at `column` of `row` — where a drag
     /// starts or reaches, or a Shift-click extends to: as
     /// ``offset(inRow:atColumn:affinity:)``, except that a row's first
-    /// character is always reachable. A selection's end is drawn as the edge
-    /// of a range, never as a caret, so `.upstream`'s lean has nothing to say
-    /// about it: under it a drag starting on a wrapped row's first cell could
-    /// not take that row's first character, "bbbb" selecting as "bbb".
-    func selectionOffset(inRow row: Int, atColumn column: Int, affinity: TextSelectionAffinity) -> Int {
-        offset(
-            inRow: row, atColumn: column, first: rows[row].start,
-            last: lastCaretOffset(inRow: row, affinity: affinity))
+    /// character and its last are always reachable. A selection's end is
+    /// drawn as the edge of a range, never as a caret, so the affinity has
+    /// nothing to say about it. Under `.upstream` a drag starting on a wrapped
+    /// row's first cell could not take that row's first character, "bbbb"
+    /// selecting as "bbb"; under any other, a drag past a wrapped row's text
+    /// stopped before its last character, which a row broken inside a word or
+    /// between wide characters ends in: "abcdefgh" over two rows selected
+    /// "abcdefg" of its first. Past the text it is the row's end, the edge
+    /// after that character: the next row's start, which the head is read off
+    /// the row the pointer is on (`placeSelectionHead`).
+    func selectionOffset(inRow row: Int, atColumn column: Int) -> Int {
+        offset(inRow: row, atColumn: column, first: rows[row].start, last: rows[row].end)
+    }
+
+    /// The affinity that reads `offset` on `row`: `.downstream` for a wrapped
+    /// row's start, `.upstream` for its end, either for an offset inside it;
+    /// `nil` for one that is not on it. For a selection's head the pointer
+    /// put on a row's edge, which is read on that row whatever the
+    /// layout's own affinity reads it on.
+    func edgeAffinity(of offset: Int, onRow row: Int) -> TextSelectionAffinity? {
+        [TextSelectionAffinity.downstream, .upstream].first { self.row(of: offset, affinity: $0) == row }
     }
 
     /// The offset before the character whose cells hold `column`, held to
