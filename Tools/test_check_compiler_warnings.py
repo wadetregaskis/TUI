@@ -71,6 +71,20 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(own, {})
         self.assertEqual(len(dependencies), 1)
 
+    def test_a_clone_under_a_directory_named_checkouts_is_tui_s_own(self):
+        own, dependencies = checker.parse(["/x/checkouts/TUI/Sources/A.swift:1:1: warning: w"])
+        self.assertEqual(list(own), ["/x/checkouts/TUI/Sources/A.swift:1:1: warning: w"])
+        self.assertEqual(dependencies, set())
+
+    def test_a_dependency_in_any_scratch_directory_or_xcode_s_is_theirs(self):
+        for path in (
+            "/work/TUI/.build/checkouts/dep/Sources/D.swift",
+            "/work/TUI/.build-64-h55/checkouts/dep/Sources/D.swift",
+            "/Users/me/Library/Developer/Xcode/DerivedData/TUI-abc/SourcePackages/checkouts/dep/D.swift",
+        ):
+            own, dependencies = checker.parse([f"{path}:1:1: warning: w"])
+            self.assertEqual((own, len(dependencies)), ({}, 1), path)
+
     def test_an_expansion_without_its_origin_still_counts(self):
         # Cut short, the log holds no note: the warning is not lost.
         own, _ = checker.parse(in_expansion("Tests/ATests/A.swift", 58, 17, 157)[:1])

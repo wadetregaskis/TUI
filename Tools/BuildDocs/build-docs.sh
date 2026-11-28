@@ -85,6 +85,42 @@ if [ -z "$DOCC" ]; then
     exit 1
 fi
 
+# `--strict`'s reading of DocC's output: a diagnostic is a line that starts
+# `warning: ` or `error: `, once colour is stripped (Swift Build began colouring
+# its diagnostics into a pipe, which is why check-compiler-warnings.py strips
+# it; a DocC that did the same would otherwise count as silent).
+ESC="$(printf '\033')"
+count_diagnostics() {
+    sed "s/${ESC}\[[0-9;]*m//g" "$1" | grep -cE '^(warning|error): ' || true
+}
+
+# The canary for that reading (hunt TOOLS-19): a catalogue of one page with one
+# broken link, which DocC must report and the count must see. Should DocC change
+# how it prints a diagnostic, the count would read 0 and `--strict` would print
+# "DocC reported nothing" whatever the real archive held; this fails instead.
+# Seconds, and before the expensive part.
+if [ "$STRICT" -eq 1 ]; then
+    echo "==> Checking that --strict still sees a DocC warning"
+    CANARY="$(mktemp -d)"
+    mkdir "$CANARY/Canary.docc"
+    printf '# Canary\n\nA page whose one link, ``NoSuchSymbolAnywhere``, resolves to nothing.\n' \
+        > "$CANARY/Canary.docc/Canary.md"
+    "$DOCC" convert "$CANARY/Canary.docc" \
+        --fallback-display-name Canary \
+        --fallback-bundle-identifier dev.tuikit.canary \
+        --output-path "$CANARY/Canary.doccarchive" \
+        --analyze > "$CANARY/diagnostics" 2>&1 || true
+    if [ "$(count_diagnostics "$CANARY/diagnostics")" -lt 1 ]; then
+        cat "$CANARY/diagnostics" >&2
+        echo "error: DocC's warning for a broken link (above) is not one --strict counts:" >&2
+        echo "       the count reads lines starting 'warning: ' or 'error: '; fix" >&2
+        echo "       count_diagnostics in this script for the new shape" >&2
+        rm -rf "$CANARY"
+        exit 1
+    fi
+    rm -rf "$CANARY"
+fi
+
 echo "==> Emitting symbol graphs for every target"
 # `dump-symbol-graph` prints the directory it wrote to; capture it rather than
 # guessing, since the path carries the build triple.
@@ -256,9 +292,9 @@ python3 Tools/BuildDocs/which_module.py \
 # conforming type — 93 warnings from a single line of View+AlertPresenting.swift.
 # The count is the honest measure of the work; the warning total is not.
 if [ "$STRICT" -eq 1 ]; then
-    COUNT=$(grep -cE '^(warning|error): ' "$DIAGNOSTICS" || true)
+    COUNT=$(count_diagnostics "$DIAGNOSTICS")
     if [ "$COUNT" -gt 0 ]; then
-        SITES=$(grep -A 1 -E '^(warning|error): ' "$DIAGNOSTICS" \
+        SITES=$(sed "s/${ESC}\[[0-9;]*m//g" "$DIAGNOSTICS" | grep -A 1 -E '^(warning|error): ' \
             | grep -oE '^ *--> [^:]+:[0-9]+' | sort -u | wc -l | tr -d ' ')
         echo "error: DocC reported $COUNT diagnostics from $SITES source lines" >&2
         echo "       (the archive still built — DocC warnings never fail it, so" >&2

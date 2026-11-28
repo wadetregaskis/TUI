@@ -11,7 +11,7 @@ incremental build, which is the trap when counting by hand.
 Reads one or more build logs (`swift build … 2>&1 | tee LOG`) and reports each
 distinct warning once: compiler diagnostics with a location, and the build system's
 own (`warning: 'TUI': found 1 file(s) which are unhandled`, a linker's `ld:
-warning:`). A diagnostic in a dependency's checkout (`…/checkouts/…`) is not
+warning:`). A diagnostic in a dependency's checkout (`…/.build/checkouts/…`) is not
 TUI's to fix and is counted apart, printed, and not failed on.
 
 A warning inside a macro's expansion — an unsafe expression inside `#expect`,
@@ -41,8 +41,13 @@ import sys
 LOCATED = re.compile(r"^(?P<path>/[^:]+):(?P<line>\d+):(?P<col>\d+): warning: (?P<message>.*)$")
 # Any other line that is a warning: SwiftPM's, the linker's, a driver's.
 UNLOCATED = re.compile(r"(^|\s)warning: ")
-# Swift Build and SwiftPM print a dependency's diagnostics with its checkout's path.
-DEPENDENCY = "/checkouts/"
+# Swift Build and SwiftPM print a dependency's diagnostics with its checkout's path:
+# `checkouts/` in the scratch directory (`.build`, or a `--scratch-path` such as
+# `.build-64`), or in Xcode's `SourcePackages`. Not any `/checkouts/`: a clone that
+# lives under a directory of that name (`~/checkouts/TUI`) would file every one of
+# its own warnings as a dependency's (hunt TOOLS-19). A scratch path named some
+# other way counts a dependency's as TUI's, which fails on the strict side.
+DEPENDENCY = re.compile(r"/(?:\.build[^/]*|SourcePackages)/checkouts/")
 # `macro expansion #expect:1:157: warning: message`: a warning in a macro's
 # expansion, whose own place is in the expanded code, not in a file.
 IN_EXPANSION = re.compile(r"^macro expansion (?P<macro>#?[\w.]+):\d+:\d+: warning: (?P<message>.*)$")
@@ -84,7 +89,7 @@ def parse(lines):
                 }
                 line = f"{origin['path']}:{origin['line']}:{origin['col']}: warning: {located['message']}"
         if located:
-            if DEPENDENCY in located["path"]:
+            if DEPENDENCY.search(located["path"]):
                 dependencies.add(line)
             else:
                 own.setdefault(line, located)
