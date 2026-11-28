@@ -123,8 +123,9 @@ extension TextFieldHandler {
     /// own keys in how they treat it. Ctrl-D is the Delete key, so it deletes a
     /// selection. Ctrl-Y inserts, as a paste does, so it replaces one. Ctrl-K
     /// and Ctrl-T start from the caret, as the motions do, so they drop the
-    /// selection first. ``TextEditorHandler`` drops its selection before any
-    /// Emacs chord, so there Ctrl-D and Ctrl-Y act at the caret.
+    /// selection first. ``TextEditorHandler`` deletes its selection for Ctrl-D
+    /// too, and drops it before the other Emacs chords, so there Ctrl-Y acts at
+    /// the caret.
     ///
     /// The two ends of the line go together. With Ctrl-A moving and Ctrl-E
     /// typing an "e", a field would have half of readline's pair, which is the

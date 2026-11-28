@@ -97,8 +97,9 @@ import TUIFoundation
 /// - Ctrl+V pastes, where the editor pages down. Ctrl+O, Ctrl+P and Ctrl+N,
 ///   the editor's open a line, previous line and next line, do nothing in a
 ///   field and pass on to the rest of the app.
-/// - Ctrl+D deletes a selection, as Delete does, and Ctrl+Y replaces one, as a
-///   paste does. The editor drops its selection first and acts at the cursor.
+/// - Ctrl+D deletes a selection, as Delete does, here and in the editor.
+///   Ctrl+Y replaces one, as a paste does, where the editor drops its
+///   selection first and acts at the cursor.
 /// - Option is read before Control, so Option+Ctrl+B and F move by a word,
 ///   as Option+B and F do. In the editor they move by a character.
 ///

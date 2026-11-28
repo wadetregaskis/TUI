@@ -101,6 +101,11 @@ a metatype is not looked into, so a dynamic property beside a metatype in a case
 
 **A picture file small in bytes but large in pixels loads in a task, not on the frame that first shows it.** A file of up to 256 KB (`.imageSynchronousDecodeLimit(_:)`) was decoded on that frame, but a picture of flat colour — a diagram, a chart, a screenshot — can be thousands of pixels each way in a few kilobytes: a 6000 × 6000 PNG of one colour is about 120 KB and took 130 to 150 ms to decode, a 3000 × 2000 one 21 to 25 ms. A picture of more than about a megapixel as it is decoded now loads in a task whatever its file's size, and draws its placeholder first; a JPEG drawn smaller than it is counts at the size it is decoded at on Apple platforms. The limit is still set in bytes.
 
+**Option-Backspace, Option-Delete and Ctrl-D in a `TextEditor` delete the selection.** With text selected they
+dropped the selection and deleted at the caret instead: "hello world" with "world" selected lost "hello " and kept
+"world". They now delete what is selected, as plain Backspace and Delete do, as a `TextField` does, and as macOS does;
+one undo puts it back. Ctrl-K, Ctrl-U and Ctrl-W still act at the caret.
+
 **A gradient background no longer shifts a row a column left where a wide character is cut at its first run.** A row drawn over a gradient is cut into runs and each run sliced from the text; the slice starting at column 0 dropped a wide character straddling its right edge, so it was one cell short and every later run on the row was drawn a column to the left. The cut character's cells are now blanks, as they are at every other run's edges.
 
 **A lazy stack with a title beside its loop, marked `scrollTargetLayout()`, keeps the rows on screen in place too as

@@ -28,7 +28,7 @@ import TUIFoundation
 /// | Option-Ctrl-A | Select the whole document |
 /// | Ctrl-B / Ctrl-F | Back / forward one character |
 /// | Ctrl-P / Ctrl-N | Previous / next row |
-/// | Ctrl-D | Delete forward |
+/// | Ctrl-D | Delete forward (the selection, if there is one) |
 /// | Ctrl-K | Kill to end of line (yank with Ctrl-Y) |
 /// | Ctrl-U | Kill to start of line, as readline's `unix-line-discard` (yank with Ctrl-Y) |
 /// | Ctrl-W | Kill the word before the cursor, as readline's `unix-word-rubout` (yank with Ctrl-Y) |
@@ -41,14 +41,15 @@ import TUIFoundation
 /// | Ctrl-Shift-Z | Redo, where the terminal tells it from Ctrl-Z (the kitty keyboard protocol) |
 /// | Option-← / → | Move by a word |
 /// | Option-B / F | Move by a word (Emacs) |
-/// | Option-Backspace / Delete | Delete the word before / after the cursor |
+/// | Option-Backspace / Delete | Delete the word before / after the cursor (the selection, if there is one) |
 /// | Option-Tab | Insert a literal tab (plain Tab moves focus) |
 ///
 /// ``TextField`` and ``SecureField`` read the Emacs chords from the same
 /// table, and they differ where a field is one line with a keyboard selection.
 /// There, Ctrl-U kills everything before the caret, and Ctrl-O, Ctrl-P and Ctrl-N do nothing. Ctrl-D
-/// deletes a field's selection and Ctrl-Y replaces it, where the editor drops
-/// its selection before any Emacs chord and acts at the cursor. A field
+/// deletes the selection in both, as Delete does, and so do Option-Backspace and
+/// Option-Delete. Ctrl-Y replaces a field's selection, where the editor drops
+/// its selection before the other Emacs chords and acts at the cursor. A field
 /// reads Option first, so Option-Ctrl-B and F move by a word in a field and by
 /// a character here.
 ///

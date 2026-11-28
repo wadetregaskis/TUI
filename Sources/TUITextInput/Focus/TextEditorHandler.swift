@@ -608,6 +608,10 @@ final class TextEditorHandler: PersistedFocusable {
             if !event.ctrl, !event.alt, let handled = replace(with: event.key, removing: { deleteSelection(span) }) {
                 return handled
             }
+            if deletesSelection(event) {
+                deleteSelection(span)
+                return true
+            }
             clearSelection()
         }
         // A block, likewise: its columns go from every row, and what is typed
@@ -615,6 +619,10 @@ final class TextEditorHandler: PersistedFocusable {
         if let block {
             if !event.ctrl, !event.alt, let handled = replace(with: event.key, removing: { deleteBlock(block) }) {
                 return handled
+            }
+            if deletesSelection(event) {
+                deleteBlock(block)
+                return true
             }
             clearSelection()
         }
@@ -638,6 +646,22 @@ final class TextEditorHandler: PersistedFocusable {
         }
 
         return handleBaseKey(event)
+    }
+
+    /// Whether `event` is a modified key that deletes, and so with a selection
+    /// deletes the selection, as plain Backspace and Delete do: Option-Backspace
+    /// and Option-Delete, the word's deletions, and Ctrl-D, the Delete key's
+    /// chord. A field does the same (`TextFieldHandler.deleteWordBackward()`),
+    /// as an `NSTextView` does. Not Ctrl-K, Ctrl-U or Ctrl-W: the kills are
+    /// documented as acting at the caret, and the selection goes first.
+    private func deletesSelection(_ event: KeyEvent) -> Bool {
+        if event.alt, !event.ctrl {
+            switch event.key {
+            case .backspace, .delete: return true
+            default: break
+            }
+        }
+        return editingCommand(for: event) == .deleteForward
     }
 
     /// If `key` is a text edit, replaces the selection with it and returns true;

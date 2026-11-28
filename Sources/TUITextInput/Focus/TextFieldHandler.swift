@@ -77,9 +77,10 @@ import TUIFoundation
 /// - Ctrl+V is paste here, and the editor's page down. Ctrl+O, Ctrl+P and
 ///   Ctrl+N are the editor's open-a-line, previous line and next line; a
 ///   field declines them and they propagate.
-/// - The editor drops its selection before any Emacs chord and acts at the
-///   caret. A field's Ctrl+D deletes the selection, as its Delete key does, and
-///   its Ctrl+Y replaces it, as a paste does. Ctrl+K and Ctrl+T drop it in both.
+/// - Ctrl+D deletes the selection in both, as Delete does. A field's Ctrl+Y
+///   replaces it, as a paste does, where the editor drops its selection before
+///   the other Emacs chords and acts at the caret. Ctrl+K and Ctrl+T drop it
+///   in both.
 /// - A field reads Option before Control, so Option+Ctrl+B and F move by a
 ///   word here, and by a character in the editor.
 /// - Each field keeps its own kill, apart from the editor's and from the
