@@ -58,8 +58,11 @@ extension TextEditorHandler {
             // Over the selection, as a typed key goes; the clipboard's line
             // breaks kept, as the terminal's own paste keeps them. What the
             // content type turns away is dropped first, and a paste with
-            // nothing left leaves the selection be.
-            guard let pasted = clipboard.read(), !pasted.isEmpty, let kept = admitted(pasted) else { return true }
+            // nothing left, or nothing but control characters, leaves the
+            // selection be.
+            guard let pasted = clipboard.read(), Self.hasInsertableText(pasted), let kept = admitted(pasted),
+                Self.hasInsertableText(kept)
+            else { return true }
             if let span = selectionRange { deleteSelection(span) }
             if let block { deleteBlock(block) }
             insert(kept)
