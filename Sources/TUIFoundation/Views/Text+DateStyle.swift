@@ -123,7 +123,8 @@ struct DateStyleSource: LiveTextSource, Equatable {
         case .timer:
             // `Int(clamping:)`: a date at an infinity or NaN (an ETA divided by
             // a rate of 0) trapped `Int(_:)` in `Text`'s initialiser (RICH-1).
-            return TimeSpan.clock(seconds: Int(clamping: abs(now.timeIntervalSince(date))), showsHours: true)
+            return TimeSpan.clock(
+                seconds: Int(clamping: abs(now.timeIntervalSince(date))), showsHours: true, locale: environment.locale)
         }
     }
 

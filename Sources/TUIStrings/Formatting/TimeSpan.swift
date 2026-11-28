@@ -249,18 +249,27 @@ package enum TimeSpan {
     // MARK: Clock faces
 
     /// Whole seconds on a clock face: `m:ss`, or `h:mm:ss` from an hour when
-    /// `showsHours` (otherwise the minutes run past 59: `62:05`).
+    /// `showsHours` (otherwise the minutes run past 59: `62:05`), spelled in
+    /// `locale` as SwiftUI spells its faces (`ClockSpelling`): `1.02.05` in
+    /// Finnish, `١:٠٢:٠٥` in Arabic.
     ///
-    /// - Parameter padsLeading: Whether the leading field takes two digits, as
-    ///   a stopwatch's does (`00:05`, `01:02:05`) and a timer's does not.
-    package static func clock(seconds: Int, showsHours: Bool, padsLeading: Bool = false) -> String {
+    /// - Parameters:
+    ///   - padsLeading: Whether the leading field takes two digits, as a
+    ///     stopwatch's does (`00:05`, `01:02:05`) and a timer's does not.
+    ///   - fraction: A fraction of a second after the seconds, in units of
+    ///     `1/10^fractionDigits`, where `fractionDigits` is above zero:
+    ///     `00:05.25`.
+    package static func clock(
+        seconds: Int, showsHours: Bool, padsLeading: Bool = false, fraction: Int = 0, fractionDigits: Int = 0,
+        locale: Locale
+    ) -> String {
         let total = max(0, seconds)
         let hours = showsHours ? total / 3_600 : 0
         let minutes = showsHours ? total / 60 % 60 : total / 60
         let secs = total % 60
-        func two(_ value: Int) -> String { value < 10 ? "0\(value)" : "\(value)" }
-        guard hours > 0 else { return "\(padsLeading ? two(minutes) : "\(minutes)"):\(two(secs))" }
-        return "\(padsLeading ? two(hours) : "\(hours)"):\(two(minutes)):\(two(secs))"
+        return ClockSpelling.face(
+            hours > 0 ? .hourMinuteSecond : .minuteSecond, values: hours > 0 ? [hours, minutes, secs] : [minutes, secs],
+            padsLeading: padsLeading, fraction: fraction, fractionDigits: fractionDigits, locale: locale)
     }
 
     // MARK: When a spelling changes

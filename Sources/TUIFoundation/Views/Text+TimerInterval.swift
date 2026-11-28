@@ -92,7 +92,7 @@ struct TimerIntervalSource: LiveTextSource, Equatable {
     }
 
     func text(at now: Date, in environment: LiveTextEnvironment) -> String {
-        TimeSpan.clock(seconds: seconds(at: now), showsHours: showsHours)
+        TimeSpan.clock(seconds: seconds(at: now), showsHours: showsHours, locale: environment.locale)
     }
 
     func nextChange(after now: Date, in environment: LiveTextEnvironment) -> Date? {

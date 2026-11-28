@@ -14,6 +14,8 @@ import TUICore
 /// SwiftUI's rules for a timer's and a stopwatch's face, measured on macOS 15
 /// and pinned in `SystemFormatStyleClockTests`:
 ///
+/// - The face is spelled in the locale, its digits and separators
+///   (`ClockSpelling`): `1.02.05` in Finnish, `00:05,25` in German.
 /// - The face is `m:ss`, or `h:mm:ss` from an hour when `showsHours`; a
 ///   stopwatch pads its leading field to two digits (`00:05`, `01:02:05`).
 /// - Those are two or three fields; a fraction of a second is one more, shown
@@ -119,21 +121,22 @@ package struct ClockFace: Sendable {
             var ladder = [widest]
             ladder.append(TimeSpan.unitList(fields, width: .condensedAbbreviated, locale: locale, calendar: calendar))
             if fields.count > 1 {
-                var parts = [String(fields[0].value)]
-                parts += fields.dropFirst().map { (field: TimeSpanField) -> String in
-                    field.value < 10 ? "0\(field.value)" : String(field.value)
-                }
-                ladder.append(parts.joined(separator: ":"))
+                let face: ClockSpelling.Fields =
+                    fields[0].unit != .hour ? .minuteSecond : fields.count > 2 ? .hourMinuteSecond : .hourMinute
+                ladder.append(
+                    ClockSpelling.face(face, values: fields.map(\.value), padsLeading: false, locale: locale))
             }
             return ladder
         case .face:
             guard padsLeading else { return [widest] }
             let whole = max(0, Int(clamping: (value + Self.slack).rounded(.down)))
-            var ladder = [widest, TimeSpan.clock(seconds: whole, showsHours: showsHours, padsLeading: false)]
+            var ladder = [
+                widest, TimeSpan.clock(seconds: whole, showsHours: showsHours, padsLeading: false, locale: locale),
+            ]
             let hours = showsHours ? whole / 3_600 : 0
             if hours > 0 {
                 let minutes = whole / 60 % 60
-                ladder.append("\(hours):\(minutes < 10 ? "0" : "")\(minutes)")
+                ladder.append(ClockSpelling.face(.hourMinute, values: [hours, minutes], padsLeading: false, locale: locale))
             }
             let leading: TimeSpanField =
                 hours > 0
@@ -149,10 +152,9 @@ package struct ClockFace: Sendable {
         switch shape(for: value, roundsUp: roundsUp) {
         case .face(let stepUnits, let scale, let digits):
             let total = quantised(value, stepUnits: stepUnits, scale: scale, roundsUp: roundsUp)
-            let clock = TimeSpan.clock(seconds: total / scale, showsHours: showsHours, padsLeading: padsLeading)
-            guard digits > 0 else { return clock }
-            let fraction = String(total % scale)
-            return clock + "." + String(repeating: "0", count: digits - fraction.count) + fraction
+            return TimeSpan.clock(
+                seconds: total / scale, showsHours: showsHours, padsLeading: padsLeading, fraction: total % scale,
+                fractionDigits: digits, locale: locale)
         case .units(let units):
             var calendar = Calendar(identifier: .gregorian)
             calendar.locale = locale

@@ -20,6 +20,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 secondary grey. Both are now the accent, as the style documents. A `DisclosureGroup`'s header and an `OutlineGroup`'s
 triangle, borderless buttons with view labels, keep the secondary grey as an appearance of their own.
 
+**Timers and stopwatches read in the locale's digits and separators.** `Text(timerInterval:)`, `Text(_:style:
+.timer)` and the `.timer` and `.stopwatch` format styles wrote `1:02:05` and `00:05.25` in every locale. They now
+write what SwiftUI does, `Duration.TimeFormatStyle`'s spelling in `\.locale`: `1.02.05` in Finnish, `١:٠٢:٠٥` in
+Arabic, `१:०२:०५` under `hi_IN@numbers=deva`, `01:02:05` in Afrikaans, a stopwatch's `00:05,25` in German. A face's
+value and its rounding are unchanged, and a leading field of four digits is still not grouped.
+
 **A date picker in the Japanese calendar keeps 29 February of an earlier era's leap year.** The field counted a
 month's days in the calendar's current era, so February of Heisei 8 (1996) had the 28 days of Reiwa 8's (2026), and
 any edit of 29 February 1996 moved it to the 28th. A month's days are now counted in its own era.

@@ -1960,5 +1960,6 @@ messages cite that path), and what cites it.
   2026-11-28. The two programs have `@main` and are built alone (`swiftc -parse-as-library`); the clock probe's
   pixel comparisons are exact, so a run on another Mac may print "no candidate matched" where fonts differ.
 - **Was:** written here.
-- **Cited by:** `Sources/TUIPickers/Styles/GraphicalDatePickerStyle.swift`;
-  `Tests/TUIPickersTests/GraphicalDatePickerLocaleTests.swift`.
+- **Cited by:** `Sources/TUIPickers/Styles/GraphicalDatePickerStyle.swift`,
+  `Sources/TUIStrings/Formatting/ClockSpelling.swift`; `Tests/TUIPickersTests/GraphicalDatePickerLocaleTests.swift`,
+  `Tests/TUIFoundationTests/ClockSpellingTests.swift`.

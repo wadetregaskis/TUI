@@ -18,7 +18,11 @@ import Testing
 @Suite("Text(timerInterval:)")
 struct TextTimerIntervalTests {
     private let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
-    private let environment = LiveTextEnvironment.current
+    /// In English, whose faces are ASCII: elsewhere the digits and separators
+    /// are the locale's (`ClockSpellingTests`).
+    private let environment = LiveTextEnvironment(
+        locale: Locale(identifier: "en_US"), calendar: Calendar(identifier: .gregorian),
+        timeZone: TimeZone(identifier: "UTC")!)
 
     private func source(
         length: Double, pause: Double? = nil, countsDown: Bool = true, showsHours: Bool = true
