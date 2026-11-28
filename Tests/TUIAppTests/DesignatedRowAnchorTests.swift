@@ -503,7 +503,7 @@ struct DesignatedRowAnchorTests {
             let view = ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     Text("Title")
-                    ForEach(0..<50, id: \.self) { i in
+                    ForEach(0..<100, id: \.self) { i in
                         Text("row \(i)")
                     }
                 }
@@ -517,17 +517,19 @@ struct DesignatedRowAnchorTests {
         let initial = frame(nil)
         #expect(initial.first == "Title", "precondition: starts at top: \(initial)")
 
-        // Scroll into the pulled ForEach near the end while designating a row:
-        // the anchor moves from Title into ForEach past its midpoint, so the
-        // column hands ForEach an end-anchored request (`edge == .end`, negative
-        // `request.offset`) with `holdsDesignatedRow == true`.
-        position.value.scrollTo(y: 40)
-        var nearEnd: [String] = []
-        for _ in 0..<3 { nearEnd = frame(45) }
-        #expect(screenLine(of: 45, in: nearEnd) != nil, "row 45 visible: \(nearEnd)")
+        // Jump into the pulled ForEach past its midpoint while designating a row:
+        // `scrollTo(y:)` moves `scrollOffset` before drawing (`seek == nil`) and
+        // advances the column's anchor from Title into ForEach past its midpoint,
+        // handing ForEach an end-anchored request (`edge == .end`, negative
+        // `request.offset`) with `holdsDesignatedRow == true`. Without converting
+        // `request.offset` from `.end` to line coordinates, `heldShift` added the
+        // stack's full height and flung the viewport to the very bottom, losing row 62.
+        position.value.scrollTo(y: 60)
+        let nearMid = frame(62)
+        #expect(screenLine(of: 62, in: nearMid) != nil, "row 62 should stay in view, got \(nearMid)")
 
         // Scrolling back to the top must place the title on line 0 with no
-        // phantom blank lines or inflated height above it.
+        // phantom blank lines above it.
         position.value.scrollTo(y: 0)
         let backAtTop = frame(nil)
         #expect(backAtTop.first == "Title", "expected Title on line 0, got \(backAtTop)")
