@@ -285,6 +285,14 @@ extension VerticalAlignment {
 // MARK: - Placing a Child
 
 extension HorizontalAlignment {
+    /// This guide's default position in a view `width` cells wide: for a
+    /// container in another module that works its own guide arithmetic out
+    /// (`Grid`), where ``childOffset(childWidth:in:)``'s clamp to the region
+    /// is not the rule.
+    package func defaultPosition(inWidth width: Int) -> Double {
+        self[dimensions: ViewDimensions(width: width, height: 0)]
+    }
+
     /// The leading (x) offset at which to place a `childWidth`-wide element
     /// inside a `totalWidth`-wide region so that its guide meets the region's.
     ///
@@ -312,6 +320,11 @@ extension HorizontalAlignment {
 }
 
 extension VerticalAlignment {
+    /// The vertical twin of ``HorizontalAlignment/defaultPosition(inWidth:)``.
+    package func defaultPosition(inHeight height: Int) -> Double {
+        self[dimensions: ViewDimensions(width: 0, height: height)]
+    }
+
     /// The top (y) offset at which to place a `childHeight`-tall element inside
     /// a `totalHeight`-tall region so that its guide meets the region's.
     ///

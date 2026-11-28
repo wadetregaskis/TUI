@@ -121,6 +121,13 @@ dropped the selection and deleted at the caret instead: "hello world" with "worl
 "world". They now delete what is selected, as plain Backspace and Delete do, as a `TextField` does, and as macOS does;
 one undo puts it back. Ctrl-K, Ctrl-U and Ctrl-W still act at the caret.
 
+**A grid places its cells by the alignment guides they set.** `.alignmentGuide(_:computeValue:)` on a cell in a
+`Grid` or `GridLayout` was ignored. As in SwiftUI, a column's cells now put their guides on one line, as a `VStack`'s
+children do, and a row's cells theirs, so a column of prices under `.gridColumnAlignment(.decimal)` with a custom
+`.decimal` guide lines up on the point. The run of a column's cells sits in the column where the alignment puts a view
+of the run's width; the guides do not widen the column, so a cell they push out of it is drawn over the gap beside it,
+or cut at the grid's edge, where SwiftUI draws it outside the grid. A cell's `.gridCellAnchor(_:)` still wins.
+
 **Flexible lazy-grid columns take equal shares of the width, each held to its own range, as SwiftUI's do.** A
 `LazyVGrid` (or `LazyHGrid`) gave each `.flexible` track its minimum and then shared what was left, so a minimum was a
 head start: `[GridItem(.flexible(minimum: 20)), GridItem(.flexible())]` in 61 columns was 40 and 20, where SwiftUI's

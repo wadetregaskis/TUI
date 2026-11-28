@@ -379,6 +379,10 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable {
         let origins = lattice.columnOrigins
         // Holding a pulled view, served by the lattice's places.
         if let pulled = renderPulledGrid(rows, lattice: lattice, context: context) { return pulled }
+        // Where the guides some cells set place the cells of their columns
+        // and rows; `nil`, at the cost of a `Bool` a cell, in a grid none of
+        // whose cells can hold one.
+        let seats = guideSeats(rows, lattice: lattice, context: context)
 
         // A `.gradientExtent(.subtree)` ramp spanning this grid. A grid is the
         // one container that places children two-dimensionally without being a
@@ -401,7 +405,8 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable {
             let rowHeight = heights[rowIndex]
             var canvas = FrameBuffer(emptyWithWidth: width, height: max(1, rowHeight))
             var index = 0
-            for (cell, span) in zip(row.cells, row.spans) {
+            for (cellIndex, (cell, span)) in zip(row.cells, row.spans).enumerated() {
+                let guided = (x: seats?.x[rowIndex][cellIndex], y: seats?.y[rowIndex][cellIndex])
                 let boxWidth =
                     row.spansFullWidth ? width : lattice.boxWidth(fromColumn: index, span: span)
                 let box = CellRect(
@@ -420,7 +425,7 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable {
                         context: context)
                     let seat = placement(
                         width: measured.width, height: measured.height, in: box, cell: cell,
-                        rowAlignment: rowAlignment, columnAlignment: columnGuide)
+                        rowAlignment: rowAlignment, columnAlignment: columnGuide, guided: guided)
                     childContext = context.placingChild(
                         gradient: gradientFrame, x: seat.x, y: rowTops[rowIndex] + seat.y)
                 }
@@ -430,7 +435,7 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable {
                     context: childContext)
                 let seat = placement(
                     width: rendered.width, height: rendered.height, in: box, cell: cell,
-                    rowAlignment: rowAlignment, columnAlignment: columnGuide)
+                    rowAlignment: rowAlignment, columnAlignment: columnGuide, guided: guided)
                 // In place: the row's canvas is uniform, so a cell touches only
                 // the lines it covers, not a copy of the canvas per cell (hunt
                 // 11-20, SCROLL-19).
@@ -440,6 +445,11 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable {
                 targets.append(ChildPlacement(x: seat.x, y: rowTops[rowIndex] + seat.y))
                 index += span
             }
+            // A guide can push a cell past the grid's trailing edge, where
+            // SwiftUI draws it outside the grid; this grid is the width it
+            // told its parent, so what is past it is cut, as what a guide
+            // pushes before its leading edge is.
+            if seats != nil, canvas.width > width { canvas = canvas.clamped(toWidth: width, height: canvas.height) }
             result.appendVertically(canvas, spacing: rowIndex > 0 ? verticalSpacing : 0)
         }
         // While a cell is on its way to where the lattice now puts it under an
@@ -456,18 +466,19 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable {
     }
 
     /// Where a cell of this size sits inside its box — see
-    /// ``GridLattice/placement(width:height:in:anchor:rowAlignment:columnAlignment:gridAlignment:)``.
+    /// ``GridLattice/placement(width:height:in:anchor:rowAlignment:columnAlignment:gridAlignment:guided:)``.
     func placement(
         width renderedWidth: Int,
         height renderedHeight: Int,
         in box: CellRect,
         cell: ChildView,
         rowAlignment: VerticalAlignment?,
-        columnAlignment: HorizontalAlignment?
+        columnAlignment: HorizontalAlignment?,
+        guided: (x: Int?, y: Int?) = (nil, nil)
     ) -> (x: Int, y: Int) {
         GridLattice.placement(
             width: renderedWidth, height: renderedHeight, in: box, anchor: cell.gridCellAnchor,
-            rowAlignment: rowAlignment, columnAlignment: columnAlignment, gridAlignment: alignment)
+            rowAlignment: rowAlignment, columnAlignment: columnAlignment, gridAlignment: alignment, guided: guided)
     }
 }
 

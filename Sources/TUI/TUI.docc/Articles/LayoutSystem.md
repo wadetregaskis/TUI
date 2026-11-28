@@ -101,7 +101,11 @@ Spacings are whole cells, defaulting to one column and no rows. A cell can span
 with ``View/gridCellColumns(_:)``, and placement precedence runs
 ``View/gridCellAnchor(_:)`` → ``View/gridColumnAlignment(_:)`` → the row's
 alignment → the grid's. A cell that should fill its column or row rather than
-size it — a rule, a fill — takes ``View/gridCellUnsizedAxes(_:)``.
+size it — a rule, a fill — takes ``View/gridCellUnsizedAxes(_:)``. A cell's
+own ``View/alignmentGuide(_:computeValue:)-(HorizontalAlignment,_)`` lines its
+column up on that guide, as a `VStack`'s children line up, and a row's cells
+theirs: a column of prices under a custom guide and
+``View/gridColumnAlignment(_:)`` sits on the decimal point, as in SwiftUI.
 
 Offered less width than its columns ask for, a grid shares it among them the
 way an `HStack` shares a row among its children, as SwiftUI's does: the least

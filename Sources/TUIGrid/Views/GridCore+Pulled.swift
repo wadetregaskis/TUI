@@ -76,6 +76,9 @@ extension GridRow: ScrollPlacing {}
             guard let piece else { continue }
             result.composite(with: piece.buffer, at: (x: placed[index].x, y: piece.y))
         }
+        // A guide can push a cell past the grid's trailing edge (see the
+        // eager drawing): cut there.
+        if result.width > width { result = result.clamped(toWidth: width, height: result.height) }
         let clampHeight = max(band.height, context.availableHeight)
         let targets = placed.indices.map { ChildPlacement(x: placed[$0].x, y: band.pieces[$0]?.y ?? 0) }
         let pictures = band.pieces.map { $0?.buffer }
@@ -97,18 +100,20 @@ extension GridRow: ScrollPlacing {}
         let rowTops = lattice.rowTops(spacing: verticalSpacing)
         let origins = lattice.columnOrigins
         let width = lattice.totalWidth
+        let seats = guideSeats(rows, lattice: lattice, context: context)
         var placed: [LayoutPlacedSubview] = []
         for (rowIndex, row) in rows.enumerated() {
             let rowHeight = max(1, heights[rowIndex])
             var index = 0
-            for (cell, span) in zip(row.cells, row.spans) {
+            for (cellIndex, (cell, span)) in zip(row.cells, row.spans).enumerated() {
                 let boxWidth = max(0, row.spansFullWidth ? width : lattice.boxWidth(fromColumn: index, span: span))
                 let box = CellRect(x: row.spansFullWidth ? 0 : origins[index], y: 0, width: boxWidth, height: rowHeight)
                 let measured = cell.measure(
                     proposal: ProposedViewSize(width: boxWidth, height: rowHeight), context: context)
                 let seat = placement(
                     width: measured.width, height: measured.height, in: box, cell: cell, rowAlignment: row.alignment,
-                    columnAlignment: row.spansFullWidth ? nil : lattice.columnAlignment[index])
+                    columnAlignment: row.spansFullWidth ? nil : lattice.columnAlignment[index],
+                    guided: (x: seats?.x[rowIndex][cellIndex], y: seats?.y[rowIndex][cellIndex]))
                 placed.append(
                     LayoutPlacedSubview(
                         child: cell, x: seat.x, y: rowTops[rowIndex] + seat.y, width: boxWidth,

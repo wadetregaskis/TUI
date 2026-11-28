@@ -97,6 +97,19 @@ public struct LayoutSubview: @MainActor Equatable {
         return ViewDimensions(width: size.width, height: size.height, explicitGuides: explicit)
     }
 
+    /// The value this subview gives `guide` laid out `width` by `height`, and
+    /// whether it set it (`ChildView.guide(_:width:height:context:)`): for a
+    /// layout in another module that works its own guide arithmetic out,
+    /// `GridLayout`.
+    package func guide(_ guide: HorizontalAlignment, width: Int, height: Int) -> (value: Double, isExplicit: Bool) {
+        child.guide(guide, width: width, height: height, context: context)
+    }
+
+    /// The vertical twin of the horizontal `guide(_:width:height:)`.
+    package func guide(_ guide: VerticalAlignment, width: Int, height: Int) -> (value: Double, isExplicit: Bool) {
+        child.guide(guide, width: width, height: height, context: context)
+    }
+
     /// The spacing this subview prefers between itself and the next view.
     ///
     /// A ``ViewSpacing``: for every view, one column beside it and no row above

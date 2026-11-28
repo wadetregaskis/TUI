@@ -237,6 +237,10 @@ struct GridLattice {
     /// Precedence matches SwiftUI: the cell's own `gridCellAnchor` beats the
     /// column's `gridColumnAlignment`, which beats the row's alignment, which
     /// beats the grid's. Each axis floors exactly once — see ``AlignmentID``.
+    /// Where a cell in its column (or row) sets an explicit value for the
+    /// guide that aligns it, `guided` holds the cell's place in its box on
+    /// that axis, which the run of its column's (or row's) cells decides
+    /// (``guideSeats(spans:spansFullWidth:rowAlignments:gridAlignment:cell:horizontalGuide:verticalGuide:)``).
     /// Takes a size rather than a buffer, because a `.gradientExtent(.subtree)`
     /// ramp has to know where a cell will land BEFORE the cell renders — and
     /// the only size available then is the measured one.
@@ -247,7 +251,8 @@ struct GridLattice {
         anchor: UnitPoint?,
         rowAlignment: VerticalAlignment?,
         columnAlignment: HorizontalAlignment?,
-        gridAlignment: Alignment
+        gridAlignment: Alignment,
+        guided: (x: Int?, y: Int?) = (nil, nil)
     ) -> (x: Int, y: Int) {
         if let anchor {
             // `Int(cells:)` before the clamp below: a `gridCellAnchor` of NaN
@@ -262,8 +267,8 @@ struct GridLattice {
         let horizontal = columnAlignment ?? gridAlignment.horizontal
         let vertical = rowAlignment ?? gridAlignment.vertical
         return (
-            x: box.x + horizontal.childOffset(childWidth: renderedWidth, in: box.width),
-            y: box.y + vertical.childOffset(childHeight: renderedHeight, in: box.height)
+            x: box.x + (guided.x ?? horizontal.childOffset(childWidth: renderedWidth, in: box.width)),
+            y: box.y + (guided.y ?? vertical.childOffset(childHeight: renderedHeight, in: box.height))
         )
     }
 }

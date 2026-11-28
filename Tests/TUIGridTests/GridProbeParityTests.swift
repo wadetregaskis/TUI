@@ -108,6 +108,80 @@ struct GridProbeParityTests {
         #expect(layout.isWidthFlexible, "GridLayout as Grid")
     }
 
+    // MARK: A cell's own alignment guide (h76.out, case C)
+
+    /// SwiftUI: leading guides 0, 2 and -1 on cells 3, 5 and 4 wide put them
+    /// at 2, 0 and 3, in a column that stays 5 wide (its neighbour at 6), as a
+    /// `VStack(alignment: .leading)` of them is drawn. TUI put all three at 0.
+    @Test("A column's cells put their leading guides on one line, and the column keeps its width")
+    func leadingGuidesShareALine() {
+        let grid = Grid(alignment: .leading) {
+            GridRow { Text("aaa").alignmentGuide(.leading) { _ in 0 }; Text("n") }
+            GridRow { Text("bbbbb").alignmentGuide(.leading) { _ in 2 }; Text("n") }
+            GridRow { Text("cccc").alignmentGuide(.leading) { _ in -1 } }
+        }
+        #expect(lines(grid, width: 30) == ["  aaa n", "bbbbb n", "   cccc"])
+        let layout = GridLayout(alignment: .leading) {
+            GridRow { Text("aaa").alignmentGuide(.leading) { _ in 0 }; Text("n") }
+            GridRow { Text("bbbbb").alignmentGuide(.leading) { _ in 2 }; Text("n") }
+            GridRow { Text("cccc").alignmentGuide(.leading) { _ in -1 } }
+        }
+        #expect(lines(layout, width: 30) == ["  aaa n", "bbbbb n", "   cccc"], "GridLayout as Grid")
+    }
+
+    /// The hunt's case: prices on their decimal point, a custom guide whose
+    /// default is the trailing edge. SwiftUI puts the run's trailing edge on
+    /// the column's and the points in one column, "100.0" over the gap.
+    @Test("A custom guide lines a column up on it: prices on their decimal point")
+    func decimalColumn() {
+        let grid = Grid(alignment: .leading) {
+            GridRow { Text("a"); Text("1.5").alignmentGuide(.decimalPoint) { _ in 1 }.gridColumnAlignment(.decimalPoint) }
+            GridRow { Text("b"); Text("12.25").alignmentGuide(.decimalPoint) { _ in 2 } }
+            GridRow { Text("c"); Text("100.0").alignmentGuide(.decimalPoint) { _ in 3 } }
+        }
+        let drawn = lines(grid, width: 30)
+        #expect(drawn == ["a  1.5", "b 12.25", "c100.0"], "\(drawn)")
+    }
+
+    /// SwiftUI, a centred column: a 3-wide cell whose centre guide is 0 over a
+    /// 9-wide one whose centre guide is 2 is at 2 and 0; and a run wider than
+    /// its column with trailing guides sits with its trailing edge on the
+    /// column's, the widest cell 2 before the grid's leading edge.
+    @Test("A centred or trailing column places the run of its cells, not each cell, in its box")
+    func centreAndTrailingRuns() {
+        let centred = Grid(alignment: .center) {
+            GridRow { Text("aaa").alignmentGuide(HorizontalAlignment.center) { _ in 0 } }
+            GridRow { Text("bbbbbbbbb").alignmentGuide(HorizontalAlignment.center) { _ in 2 } }
+        }
+        #expect(lines(centred, width: 30) == ["  aaa", "bbbbbbbbb"])
+        let trailing = Grid(alignment: .trailing) {
+            GridRow { Text("aaa").alignmentGuide(.trailing) { _ in 1 } }
+            GridRow { Text("bbbbbbbbb") }
+            GridRow { Text("cccc").alignmentGuide(.trailing) { _ in 6 } }
+        }
+        #expect(lines(trailing, width: 30) == ["      aaa", "bbbbbbb", " cccc"])
+    }
+
+    /// SwiftUI: in a row aligned `.top`, a cell whose top guide is -1 is a
+    /// line down, beside a 3-line cell that sets the row's height.
+    @Test("A row's cells put their vertical guides on one line")
+    func rowGuides() {
+        let grid = Grid(alignment: .topLeading) {
+            GridRow { Text("a\nb\nc"); Text("x").alignmentGuide(.top) { _ in -1 }; Text("y") }
+        }
+        #expect(lines(grid, width: 30) == ["a   y", "b x", "c"])
+    }
+
+    /// SwiftUI: a cell's `gridCellAnchor` beats its guide.
+    @Test("A cell's anchor beats its guide")
+    func anchorBeatsGuide() {
+        let grid = Grid(alignment: .leading) {
+            GridRow { Text("aaa").alignmentGuide(.leading) { _ in 2 }.gridCellAnchor(.trailing) }
+            GridRow { Text("bbbbbbbbb") }
+        }
+        #expect(lines(grid, width: 30) == ["      aaa", "bbbbbbbbb"])
+    }
+
     // MARK: Flexible and adaptive tracks (h76.out, case D)
 
     private func extents(_ items: [GridItem], _ available: Int) -> [Int] {
@@ -167,4 +241,13 @@ struct GridProbeParityTests {
         let spaced = [GridItem(.adaptive(minimum: 30), spacing: 8), GridItem(.flexible(), spacing: 0)]
         #expect(extents(spaced, 150) == [32, 31, 71])
     }
+}
+
+/// A guide on a price's decimal point, at its trailing edge by default, as the
+/// probe's custom guide is.
+private extension HorizontalAlignment {
+    enum DecimalPoint: AlignmentID {
+        static func defaultValue(in dimensions: ViewDimensions) -> Double { dimensions[HorizontalAlignment.trailing] }
+    }
+    static let decimalPoint = HorizontalAlignment(DecimalPoint.self)
 }

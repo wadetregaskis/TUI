@@ -105,10 +105,11 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
         let lattice = fitted(cache: &cache, subviews: subviews, width: bounds.width)
         let origins = lattice.columnOrigins
         let rowTops = lattice.rowTops(spacing: rowGap)
+        let seats = guideSeats(lattice, rows: cache.rows, subviews: subviews)
         for (rowIndex, row) in cache.rows.enumerated() {
             let rowHeight = max(1, lattice.heights[rowIndex])
             var column = 0
-            for index in row.cells {
+            for (cellIndex, index) in row.cells.enumerated() {
                 let subview = subviews[index]
                 let span = row.spansFullWidth ? 1 : subview.child.gridSpan
                 let boxWidth =
@@ -124,7 +125,8 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
                     width: min(size.width, box.width), height: min(size.height, box.height),
                     in: box, anchor: subview.child.gridCellAnchor, rowAlignment: row.alignment,
                     columnAlignment: row.spansFullWidth ? nil : lattice.columnAlignment[column],
-                    gridAlignment: alignment)
+                    gridAlignment: alignment,
+                    guided: (x: seats?.x[rowIndex][cellIndex], y: seats?.y[rowIndex][cellIndex]))
                 subview.place(at: CellPoint(x: seat.x, y: seat.y), proposal: cellProposal)
                 column += span
             }
@@ -175,6 +177,40 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
             },
             measure: { subviews[rows[$0.row].cells[$0.cell]].sizeThatFits($1) })
         return lattice
+    }
+
+    /// Where the guides some subviews set place the cells of their columns
+    /// and rows, as in a ``Grid``
+    /// (``GridLattice/guideSeats(spans:spansFullWidth:rowAlignments:gridAlignment:cell:horizontalGuide:verticalGuide:)``);
+    /// `nil` when no subview can hold one.
+    @MainActor private func guideSeats(
+        _ lattice: GridLattice, rows: [GridRowGroup<Int>], subviews: Subviews
+    ) -> GridGuideSeats? {
+        guard rows.contains(where: { $0.cells.contains { subviews[$0].child.providesAlignmentGuide } }) else {
+            return nil
+        }
+        let spans = rows.map { row in row.cells.map { row.spansFullWidth ? 1 : subviews[$0].child.gridSpan } }
+        let sizes: [[ViewSize]] = rows.enumerated().map { rowIndex, row in
+            var column = 0
+            return zip(row.cells, spans[rowIndex]).map { index, span in
+                defer { column += span }
+                let boxWidth =
+                    row.spansFullWidth ? lattice.totalWidth : lattice.boxWidth(fromColumn: column, span: span)
+                return subviews[index].sizeThatFits(
+                    ProposedViewSize(width: max(0, boxWidth), height: max(1, lattice.heights[rowIndex])))
+            }
+        }
+        func subview(_ index: GridLattice.CellIndex) -> LayoutSubview { subviews[rows[index.row].cells[index.cell]] }
+        return lattice.guideSeats(
+            spans: spans, spansFullWidth: rows.map(\.spansFullWidth), rowAlignments: rows.map(\.alignment),
+            gridAlignment: alignment,
+            cell: { index in
+                GridLattice.GuideCell(
+                    providesGuide: subview(index).child.providesAlignmentGuide,
+                    isAnchored: subview(index).child.gridCellAnchor != nil, size: sizes[index.row][index.cell])
+            },
+            horizontalGuide: { index, guide, size in subview(index).guide(guide, width: size.width, height: size.height) },
+            verticalGuide: { index, guide, size in subview(index).guide(guide, width: size.width, height: size.height) })
     }
 
     /// The grid's lattice over `rows`, from each cell's size at an

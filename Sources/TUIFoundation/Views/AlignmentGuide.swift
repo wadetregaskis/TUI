@@ -409,6 +409,36 @@ extension ChildView {
         childContext.isMeasuring = true
         return TUIFoundation.explicitGuide(of: wrappedView, query, in: dimensions, context: childContext)
     }
+
+    /// The value this child gives `guide` laid out `width` by `height` in its
+    /// container's `context`, and whether the child set it: for a container
+    /// that works its own guide arithmetic out, `Grid` in another module.
+    ///
+    /// An explicit value is checked as a stack's run checks one
+    /// (`checkedGuide(_:dimensions:context:)`), and one that is not a number
+    /// is the child's own origin, as a run takes it.
+    package func guide(
+        _ guide: HorizontalAlignment, width: Int, height: Int, context: RenderContext
+    ) -> (value: Double, isExplicit: Bool) {
+        let dimensions = ViewDimensions(width: width, height: height)
+        guard let explicit = explicitGuide(.horizontal(guide), at: dimensions, context: context) else {
+            return (dimensions[guide], false)
+        }
+        let checked = checkedGuide(explicit, dimensions: dimensions, context: context)
+        return (checked.isFinite ? checked : 0, true)
+    }
+
+    /// The vertical twin of the horizontal `guide(_:width:height:context:)`.
+    package func guide(
+        _ guide: VerticalAlignment, width: Int, height: Int, context: RenderContext
+    ) -> (value: Double, isExplicit: Bool) {
+        let dimensions = ViewDimensions(width: width, height: height)
+        guard let explicit = explicitGuide(.vertical(guide), at: dimensions, context: context) else {
+            return (dimensions[guide], false)
+        }
+        let checked = checkedGuide(explicit, dimensions: dimensions, context: context)
+        return (checked.isFinite ? checked : 0, true)
+    }
 }
 
 /// The explicit values `children` give `query`'s guide, each translated into

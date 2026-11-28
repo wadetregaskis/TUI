@@ -1461,8 +1461,9 @@ messages cite that path), and what cites it.
   200)]` at 300: 175 and 200).
 - **Ran (`h76.swift`):** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-28.
 - **Was:** written here.
-- **Cited by:** `Sources/TUIGrid/Views/GridLattice.swift`, `Sources/TUIGrid/Views/GridItem.swift`,
-  `Tests/TUIGridTests/GridNarrowTests.swift`, `Tests/TUIGridTests/GridProbeParityTests.swift`.
+- **Cited by:** `Sources/TUIGrid/Views/GridLattice.swift`, `Sources/TUIGrid/Views/GridLattice+Guides.swift`,
+  `Sources/TUIGrid/Views/GridItem.swift`, `Tests/TUIGridTests/GridNarrowTests.swift`,
+  `Tests/TUIGridTests/GridProbeParityTests.swift`.
 
 ### Redacted text fields
 
