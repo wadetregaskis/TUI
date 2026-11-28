@@ -58,7 +58,11 @@ colours. No built-in palette paints a colour the report changes, so those bytes
 are the same either way; the unit tests pin what is published and grounded.
 
 Usage:
-  colour_query_smoke.py <binary> [--case NAME|all]
+  colour_query_smoke.py <binary> [--case NAME|all] [--bound SECONDS] [--settle SECONDS]
+
+Each case runs until its edge is seen (frame one, under tmux the slots request
+after it, or for a key case the app's exit), then --settle seconds more, and
+gives up after --bound seconds, saying what it had seen by then.
 """
 import argparse
 import collections
@@ -151,7 +155,68 @@ CASES = {
 }
 
 
-def run(binary, case, config_dir, seconds):
+def reached(case, out):
+    """Whether the run has shown what `case` waits for: frame one, and under
+    tmux the slots request that follows it. A key case waits for the app to
+    exit instead, which ends the read on its own."""
+    tmux, _, _, _, key, _, _ = CASES[case]
+    if key is not None:
+        return False
+    frame_one = out.find(GLYPH)
+    if frame_one == -1:
+        return False
+    return not tmux or SLOTS_REQUEST in out[frame_one:]
+
+
+def seen(out, request):
+    """What a run that gave up had got to, for its report."""
+    frame_one = out.find(GLYPH)
+    return (f"{len(out)} bytes read, the request {'seen' if request in out else 'never seen'}, "
+            f"frame one {'drawn' if frame_one != -1 else 'not drawn'}")
+
+
+def reap(pid, fd, seconds):
+    """Whether `pid` is reaped within `seconds`, reading the PTY meanwhile.
+
+    The read is the point. An exiting app's last close of its terminal waits
+    for the output it left there to be read, and it goes on drawing until it
+    exits (the focus breathes). Waited on without a read, a full PTY holds it
+    in its exit, even after a `SIGKILL`, for as long as the wait lasts
+    (2026-11-28: a killed Example sat in state `E` for four minutes while this
+    script sat in `waitpid`). What is read here comes after the edge the case
+    waited for, so it is not checked.
+    """
+    drained = False
+    until = time.time() + seconds
+    while True:
+        waited, _ = os.waitpid(pid, os.WNOHANG)
+        if waited == pid:
+            return True
+        if time.time() >= until:
+            return False
+        if drained:
+            time.sleep(0.02)
+            continue
+        readable, _, _ = select.select([fd], [], [], 0.02)
+        if readable:
+            try:
+                drained = not os.read(fd, 65536)
+            except OSError:
+                drained = True
+
+
+def run(binary, case, config_dir, bound, settle):
+    """Runs `case` until its edge (`reached`, or the app's exit for a key
+    case), then `settle` seconds more so a second request or an exit after it
+    is seen, or until `bound` seconds have passed, whichever is first.
+
+    Waits on edges, not on a fixed window: a window of three seconds counted
+    from the fork was spent, on a loaded machine, before the app had written a
+    byte (2026-11-28: "request sent 0 times ... frame one was never drawn"),
+    or before its quit had been reaped. Returns the bytes, where the answer
+    went in, whether the app exited, and, when the bound ran out before the
+    edge, how long the run had waited (None otherwise).
+    """
     tmux, answers, fences, delay, key, environment, _ = CASES[case]
     pid, fd = pty.fork()
     if pid == 0:
@@ -176,9 +241,16 @@ def run(binary, case, config_dir, seconds):
     answered_at = None   # len(out) when the colour exchange was answered
     colour_asked = False  # a colour query has been sent, and its fence not yet
     exited = False
-    deadline = time.time() + seconds
-    while time.time() < deadline:
+    closed = False       # the read hit EOF (EIO on Linux): the app is closing the PTY
+    gave_up = False
+    started = time.time()
+    deadline = started + bound
+    settled_at = None    # once the edge is seen: when to stop reading
+    while settled_at is None or time.time() < settled_at:
         now = time.time()
+        if now >= deadline:
+            gave_up = True
+            break
         for item in [q for q in queued if q[0] <= now]:
             queued.remove(item)
             os.write(fd, item[1])
@@ -191,6 +263,7 @@ def run(binary, case, config_dir, seconds):
             except OSError:
                 data = b""
             if not data:
+                closed = True
                 break
             out += data
             while True:
@@ -219,27 +292,33 @@ def run(binary, case, config_dir, seconds):
                     os.write(fd, b"\x1b[0n")
                 elif sequence == b"\x1b[6n":
                     os.write(fd, b"\x1b[2;3R")   # a cursor report, off row 1 (a key's shape there): a narrow ambiguous-width answer
+            if settled_at is None and reached(case, out):
+                settled_at = time.time() + settle
         waited, _ = os.waitpid(pid, os.WNOHANG)
         if waited == pid:
             exited = True
             break
     # An app that quits closes the PTY, which ends the read loop above (EOF, or
-    # EIO on Linux) before its `waitpid` runs. So give it a moment to be reaped
-    # before calling it still running.
-    grace = time.time() + 1.0
-    while not exited and time.time() < grace:
-        waited, _ = os.waitpid(pid, os.WNOHANG)
-        exited = waited == pid
-        if not exited:
-            time.sleep(0.02)
+    # EIO on Linux) before its `waitpid` runs. So give it time to be reaped
+    # before calling it still running: generous, since a loaded machine can be
+    # slow to finish an exit that has begun, and an app that exited is reaped
+    # at once. An app still running is killed.
+    if not exited and closed:
+        exited = reap(pid, fd, 10.0)
     if not exited:
         try:
             os.killpg(pid, signal.SIGKILL)
         except OSError:
             pass
-        os.waitpid(pid, 0)
-    os.close(fd)
-    return out, answered_at, exited
+        if not reap(pid, fd, 10.0):
+            # Closing the master hangs the PTY up, which frees an exit stuck
+            # draining its output; only then can a blocking wait end.
+            os.close(fd)
+            fd = None
+            os.waitpid(pid, 0)
+    if fd is not None:
+        os.close(fd)
+    return out, answered_at, exited, (time.time() - started if gave_up else None)
 
 
 def ground(sgrs):
@@ -292,10 +371,15 @@ def check_clear_grounds(out, start):
     return problems
 
 
-def check(case, out, answered_at, exited):
+def check(case, out, answered_at, exited, gave_up_after):
     tmux, answers, fences, delay, key, environment, _ = CASES[case]
     request = TMUX_REQUEST if tmux else NATIVE_REQUEST
     problems = []
+    if gave_up_after is not None:
+        waited_for = "the app to exit" if key is not None else (
+            "frame one and the slots request after it" if tmux else "frame one")
+        problems.append(f"gave up after {gave_up_after:.0f} s waiting for {waited_for} "
+                        f"({seen(out, request)})")
     count = out.count(request)
     if count != 1:
         problems.append(f"request sent {count} times")
@@ -347,17 +431,26 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("--case", default="all", choices=[*CASES, "all"])
-    parser.add_argument("--seconds", type=float, default=3.0)
+    # How long a case may take to reach its edge before it is called failed:
+    # far past any healthy start (well under a second), so only a hang meets it.
+    parser.add_argument("--bound", type=float, default=60.0)
+    # How long to keep reading once the edge is seen, so a second request, or
+    # the app exiting when it should not, is caught. Past the requester's
+    # one-second resend (`TerminalColorRequester.defaultFenceTimeoutNanos`).
+    parser.add_argument("--settle", type=float, default=1.5)
     args = parser.parse_args()
 
-    # A hard stop for the whole run, whatever a case does.
-    signal.alarm(120)
+    cases = list(CASES) if args.case == "all" else [args.case]
+    # A hard stop for the whole run, whatever a case does: every case's bound,
+    # its settle and its reaping grace, and some.
+    signal.alarm(int(len(cases) * (args.bound + args.settle + 12) + 30))
     config_dir = tempfile.mkdtemp(prefix="tuikit-colour-query-smoke-", dir=os.environ.get("TMPDIR"))
     failures = 0
     try:
-        for case in CASES if args.case == "all" else [args.case]:
-            out, answered_at, exited = run(args.binary, case, config_dir, args.seconds)
-            problems = check(case, out, answered_at, exited)
+        for case in cases:
+            out, answered_at, exited, gave_up_after = run(
+                args.binary, case, config_dir, args.bound, args.settle)
+            problems = check(case, out, answered_at, exited, gave_up_after)
             failures += bool(problems)
             print(f"{case:<15} {'FAIL' if problems else 'ok  '} {CASES[case][6]}"
                   + (f": {'; '.join(problems)}" if problems else ""))

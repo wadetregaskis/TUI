@@ -179,8 +179,9 @@ echo "── presses in one write: each sees what the last one did ──"
 # its first frame (under tmux the sixteen slots follow that frame, once, rather
 # than hold it for tmux's half second), and an app whose grounds are clear
 # clears frame one's rows on the terminal's own background (SGR 49) whether the
-# terminal reported its page or not. Eight short runs, about half a minute
-# (27.5 s measured).
+# terminal reported its page or not. Eight short runs, each waiting for its edge
+# (frame one, or the app's exit) rather than a fixed window: about 13 s
+# measured, and a minute a case before one is called hung.
 echo "── colours: asked before the first frame ──"
 "$PY" "$HERE/colour_query_smoke.py" "$BUILD_DIR/Example"
 
