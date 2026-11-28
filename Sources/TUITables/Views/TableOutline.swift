@@ -471,6 +471,18 @@ struct _TableOutlineSource<Value: Identifiable>: View {
         firstLevel = hasher.finalize()
     }
 
+    /// The same key for a `Table(_:children:)`'s roots: their count, their
+    /// ids and which are branches.
+    init(roots: _TableOutlineRoots<Value>) {
+        var hasher = Hasher()
+        hasher.combine(roots.values.count)
+        for value in roots.values {
+            hasher.combine(value.id)
+            hasher.combine(roots.isBranch(value))
+        }
+        firstLevel = hasher.finalize()
+    }
+
     var body: Never {
         fatalError("_TableOutlineSource is a key, never drawn")
     }

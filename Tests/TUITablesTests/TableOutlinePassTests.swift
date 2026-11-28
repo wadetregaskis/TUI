@@ -134,4 +134,91 @@ struct TableOutlinePassTests {
         #expect(!other.lines.contains { $0.stripped.contains(" c") })
         #expect(cache.rowWork.listed == 4 + 3)
     }
+
+    // MARK: - Table(_:children:) over roots it cannot keep from pass to pass
+
+    /// A folder of a class: its rows can change under one array, so the
+    /// table's outline of them is not kept from pass to pass.
+    private final class Folder: Identifiable {
+        let id: String
+        var children: [Folder]?
+        init(_ id: String, children: [Folder]? = nil) {
+            self.id = id
+            self.children = children
+        }
+    }
+
+    /// A row of values whose page sorts them in its body: a new array each
+    /// time the body is evaluated, as the draw evaluates it again.
+    private struct Entry: Identifiable {
+        let id: String
+        var children: [Self]?
+    }
+
+    private struct ClassRows: View {
+        let rows: [Folder]
+        var body: some View {
+            Table(rows, children: \.children, expansion: .constant(["top", "a", "b"])) {
+                TableColumn("Name") { (row: Folder) in Text(verbatim: row.id) }
+            }
+        }
+    }
+
+    private struct SortedRows: View {
+        let rows: [Entry]
+        var body: some View {
+            Table(rows.sorted { $0.id < $1.id }, children: \.children, expansion: .constant(["top", "a", "b"])) {
+                TableColumn("Name") { (row: Entry) in Text(verbatim: row.id) }
+            }
+        }
+    }
+
+    /// `top`, with `a` and `b` under it and three files in each: nine rows open.
+    private static func folders() -> [Folder] {
+        [Folder("top", children: ["a", "b"].map { name in Folder(name, children: (1...3).map { Folder("\(name)\($0)") }) })]
+    }
+
+    private static func entries() -> [Entry] {
+        [Entry(id: "top", children: ["a", "b"].map { name in Entry(id: name, children: (1...3).map { Entry(id: "\(name)\($0)") }) })]
+    }
+
+    /// Seen failing without the pass's outline kept: each prepare (the
+    /// stack's measures and the draw) flattened every open row again, 36
+    /// rows a pass for these nine of a class, and 18 for the sorted rows
+    /// (finding TABLES-5).
+    @Test("A class's rows, or rows sorted in the body, are listed once a pass, not once a prepare")
+    func uncomparableRootsOncePerPass() throws {
+        for sorted in [false, true] {
+            let context = memoisedContext()
+            let cache = try #require(context.renderCache)
+            let page = VStack(alignment: .leading, spacing: 0) {
+                Text("title")
+                if sorted { SortedRows(rows: Self.entries()) } else { ClassRows(rows: Self.folders()) }
+            }
+            let drawn = renderToBuffer(page, context: context)
+            #expect(drawn.lines.contains { $0.stripped.contains("a2") }, "\(drawn.lines.map(\.stripped))")
+            #expect(cache.rowWork.listed == 9, "sorted \(sorted): the nine open rows, once for the pass")
+            cache.beginRenderPass()
+            _ = renderToBuffer(page, context: context)
+            #expect(cache.rowWork.listed == 18, "sorted \(sorted): and once for the next, which may differ")
+        }
+    }
+
+    @Test("A class's rows changed in place between passes show the change")
+    func classRowsChangedInPlace() throws {
+        let context = memoisedContext()
+        let cache = try #require(context.renderCache)
+        let rows = Self.folders()
+        let page = VStack(alignment: .leading, spacing: 0) {
+            Text("title")
+            ClassRows(rows: rows)
+        }
+        _ = renderToBuffer(page, context: context)
+        rows[0].children?[0].children?.append(Folder("added"))
+        rows[0].children?[1].children = nil
+        cache.beginRenderPass()
+        let lines = renderToBuffer(page, context: context).lines.map(\.stripped)
+        #expect(lines.contains { $0.contains("added") }, "a row appended in place: \(lines)")
+        #expect(!lines.contains { $0.contains("b1") }, "a branch made a leaf in place: \(lines)")
+    }
 }

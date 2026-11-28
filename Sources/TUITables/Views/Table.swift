@@ -780,7 +780,24 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     default: _TableOutlineCache<Value>()
                 ).value ?? _TableOutlineCache()
             let listedBefore = cache.listed
-            let outline = cache.outline(of: roots, expansion: expansion)
+            let outline: _TableOutline<Value>
+            if cache.keeps(roots) {
+                outline = cache.outline(of: roots, expansion: expansion)
+            } else {
+                // Roots the cache cannot keep from pass to pass (a class's
+                // rows, computed children, or roots in a new array, as a body
+                // that sorts them or a collection that is not an array gives
+                // each time it is evaluated) are kept for the pass at this
+                // place, as row content's outline is below: each measure and
+                // the draw prepares the table, and each flattened every open
+                // row again (finding TABLES-5). Under the roots' first level,
+                // on the premise row content's is (`_TableOutlineSource`).
+                let make = { cache.outline(of: roots, expansion: expansion) }
+                outline =
+                    context.renderCache?.composedOncePerPass(
+                        for: _TableOutlineSource(roots: roots), context: context, readsLayout: false, make)
+                    ?? make()
+            }
             context.renderCache?.rowWork.listed &+= cache.listed &- listedBefore
             return outline
         }

@@ -38,7 +38,8 @@ struct _TableOutlineRoots<Value: Identifiable> {
     /// the children are a stored property of a value type, and are values
     /// themselves. A class's rows, or children a computed property or a class
     /// collection gives, can change under one buffer, and are flattened again
-    /// every pass.
+    /// every pass: once a pass, the table keeping that outline for the pass's
+    /// measures and its draw.
     private let comparesByStorage: Bool
 
     /// The app's expansion, from `Table(_:children:expansion:)`, or `nil` for
@@ -146,10 +147,18 @@ final class _TableOutlineCache<Value: Identifiable> {
     /// made again.
     private(set) var listed = 0
 
+    /// Whether `roots` are the rows the outline kept here was made from, so
+    /// that ``outline(of:expansion:)`` keeps it: `false` before the first, and
+    /// always for rows that cannot be compared (``_TableOutlineRoots``), whose
+    /// outline the table keeps for the pass alone.
+    func keeps(_ roots: _TableOutlineRoots<Value>) -> Bool {
+        self.roots?.hasSameRows(as: roots) ?? false
+    }
+
     /// The outline of `roots` with the branches `expansion` opens: the one
     /// made last, where neither has changed since.
     func outline(of roots: _TableOutlineRoots<Value>, expansion: OutlineExpansion<Value.ID>) -> _TableOutline<Value> {
-        if self.roots.map({ !$0.hasSameRows(as: roots) }) ?? true {
+        if !keeps(roots) {
             branchIndices = roots.values.indices.filter { roots.isBranch(roots.values[$0]) }
             self.roots = roots
             outline = nil
