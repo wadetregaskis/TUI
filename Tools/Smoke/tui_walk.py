@@ -32,6 +32,8 @@ import time
 
 import pyte
 
+import pty_harness
+
 SEQUENCES = {
     "down": "\x1b[B", "up": "\x1b[A", "left": "\x1b[D", "right": "\x1b[C",
     "enter": "\r", "esc": "\x1b", "tab": "\t", "space": " ",
@@ -378,12 +380,10 @@ def main() -> int:
         print(f"ok item {item}  (opened in {open_latency * 1000:.0f} ms, back in {back_latency * 1000:.0f} ms)", flush=True)
 
     os.write(fd, b"\x11")  # ⌃Q
-    pump(0.3)
-    try:
-        os.kill(pid, 9)
-    except ProcessLookupError:
-        pass
-    os.waitpid(pid, 0)
+    # A moment for the quit, then a kill, reading the PTY throughout and closing
+    # it before any blocking wait: an app that cannot drain its output cannot
+    # finish exiting (see pty_harness).
+    pty_harness.end(pid, fd, grace=0.3)
     if walked < args.min_items:
         print(f"FAIL: walked {walked} items, fewer than the {args.min_items} expected — "
               "a Down that moves nothing ends the walk")
