@@ -36,6 +36,23 @@ import Testing
 /// one call — makes a descriptor at EOF that is nothing else's business.
 @Suite("StdinArrivalNotifier")
 struct StdinArrivalNotifierTests {
+    /// The timeout of a wait that only a `wake()` or a `stop()` may end: an hour.
+    ///
+    /// A wait that runs out on its own is a wait the test lost track of. The
+    /// tests that `settle` on ``StdinArrivalNotifier/hasWaiter`` read a state that
+    /// the waiter's own timeout ends, so a timeout shorter than the test's next
+    /// turn on the main actor ends it before the test can see it, and the test
+    /// fails on scheduling. CI run 115 (Linux 6.2) measured that turn: the whole
+    /// suite stalled, and one `settle` turn came back after about 580 s, by when
+    /// the 60-second timeouts these used had resumed their waiters. The settle
+    /// then never saw a waiter, `wake()` found none and set a pending wake, and
+    /// three tests failed with no fault in the notifier. An hour is far past any
+    /// stall measured, and still finite: a waiter that `wake()` or `stop()`
+    /// fails to resume ends after it, so a regression fails late rather than
+    /// hanging the suite for ever. A resumed waiter cancels its timeout, so no
+    /// hour-long sleep outlives its test.
+    static let longerThanAnyStall: UInt64 = 3_600_000_000_000
+
     // For the pipe tests, which wasip1 cannot run, and which test the dispatch
     // source Windows does not arm (its console's reader wakes the loop).
     #if !canImport(WASILibc) && !os(Windows)
@@ -100,10 +117,8 @@ struct StdinArrivalNotifierTests {
         let notifier = StdinArrivalNotifier()
 
         let waiter = Task { @MainActor in
-            // A 60-second timeout: if stop() fails to resume us, the test
-            // hangs far past any reasonable runtime, surfacing the bug
-            // rather than passing spuriously.
-            await notifier.waitForArrival(timeoutNanoseconds: 60_000_000_000)
+            // `longerThanAnyStall`: only stop() may end this wait.
+            await notifier.waitForArrival(timeoutNanoseconds: Self.longerThanAnyStall)
         }
 
         await settle(until: { notifier.hasWaiter })  // registered, not merely started
@@ -279,7 +294,7 @@ struct StdinArrivalNotifierTests {
     func wakeResumesPendingWaiter() async {
         let notifier = StdinArrivalNotifier()
         let waiter = Task { @MainActor in
-            await notifier.waitForArrival(timeoutNanoseconds: 60_000_000_000)
+            await notifier.waitForArrival(timeoutNanoseconds: Self.longerThanAnyStall)
         }
         await settle(until: { notifier.hasWaiter })  // registered, not merely started
         notifier.wake()
@@ -291,7 +306,7 @@ struct StdinArrivalNotifierTests {
     func wakeResumeLeavesNoPendingWake() async {
         let notifier = StdinArrivalNotifier()
         let waiter = Task { @MainActor in
-            await notifier.waitForArrival(timeoutNanoseconds: 60_000_000_000)
+            await notifier.waitForArrival(timeoutNanoseconds: Self.longerThanAnyStall)
         }
         await settle(until: { notifier.hasWaiter })  // registered, not merely started
         notifier.wake()  // resumes the waiter; the wake is consumed
@@ -337,11 +352,11 @@ struct StdinArrivalNotifierTests {
             return condition()
         }
 
-        // 60-second timeouts throughout: nothing here may be resumed BY a
+        // `longerThanAnyStall` throughout: nothing here may be resumed BY a
         // timeout, or the test would pass without the guard.
         let first = Task { @MainActor in
             flags.firstStarted = true
-            await notifier.waitForArrival(timeoutNanoseconds: 60_000_000_000)
+            await notifier.waitForArrival(timeoutNanoseconds: Self.longerThanAnyStall)
             flags.firstReturned = true
         }
         // Observing `firstStarted` means the task has also run ON to its
@@ -352,7 +367,7 @@ struct StdinArrivalNotifierTests {
 
         let second = Task { @MainActor in
             flags.secondStarted = true
-            await notifier.waitForArrival(timeoutNanoseconds: 60_000_000_000)
+            await notifier.waitForArrival(timeoutNanoseconds: Self.longerThanAnyStall)
             flags.secondReturned = true
         }
         #expect(await waitUntil { flags.secondStarted })
@@ -403,7 +418,7 @@ struct StdinArrivalNotifierTests {
             for _ in 0..<10_000 {
                 if counter.stop { break }
                 counter.entered += 1
-                await notifier.waitForArrival(timeoutNanoseconds: 30_000_000_000)
+                await notifier.waitForArrival(timeoutNanoseconds: Self.longerThanAnyStall)
                 counter.completed += 1
             }
         }
