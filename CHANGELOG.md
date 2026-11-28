@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A resize no longer blanks the bottom row for a frame.** A frame drawn at a new size before the app had seen the
+terminal's resize signal kept the last frame's rows: it rewrote only the rows it judged changed, and erased the rows
+the screen had lost, each erase landing on the new last row, usually the status bar. A frame that finds the size
+changed now rewrites every row, as the signal's frame does.
+
 **A hairline list separator in a seventeenth colour no longer leaves a line behind.** With more than sixteen
 separator tints on screen at once, a row holding one of the extra colours before another line sent that line again on
 every frame, and when the line went it was deleted by the wrong id and stayed on screen. Each line is now found by the

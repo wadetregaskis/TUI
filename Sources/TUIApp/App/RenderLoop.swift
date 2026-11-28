@@ -675,6 +675,13 @@ extension RenderLoop {
         // `RenderCache.terminalResizedAtNanos`.
         if let last = lastFrameSize, last != terminalSize {
             tuiContext.renderCache.terminalResizedAtNanos = frameNowNanos
+            // The size is read here, not told: a resize can reach the frame
+            // before the loop has seen its `SIGWINCH`, which comes round on
+            // the next pass. Its screen is thrown away all the same. Kept,
+            // the diff trusted every row it found unchanged to be where the
+            // terminal had it before, and erased the rows the screen had
+            // lost, each erase landing on the new last row.
+            invalidateScreen()
         }
         lastFrameSize = terminalSize
 
@@ -1081,14 +1088,7 @@ extension RenderLoop {
     }
 
     func invalidateDiffCache() {
-        diffWriter.invalidate()
-        // The screen is thrown away, so what the hairline layer says is on it
-        // is not to be trusted either: its strips go, and every line is placed
-        // again by the next frame.
-        hairlines.invalidate()
-        picturesUnderText.invalidate()
-        classicPictures.invalidate()
-        sixelPictures.invalidate()
+        invalidateScreen()
         // A SIGWINCH is also our signal that the tmux CLIENT may have changed —
         // either a real resize (attaching from a different-sized terminal), or
         // the synthetic one our tmux hooks send for a SAME-size attach/detach

@@ -50,6 +50,21 @@ extension RenderLoop {
         environment.publish(reading)
         windowBaseEnvironment?.publish(reading)
     }
+
+    /// Forgets what the screen shows: the writer's rows, and every layer's
+    /// model of what it placed there. The part of ``invalidateDiffCache()`` a
+    /// frame that finds the terminal resized owes before the signal is seen,
+    /// here and not `private` for the reason the file's note gives.
+    func invalidateScreen() {
+        diffWriter.invalidate()
+        // The screen is thrown away, so what the hairline layer says is on it
+        // is not to be trusted either: its strips go, and every line is placed
+        // again by the next frame.
+        hairlines.invalidate()
+        picturesUnderText.invalidate()
+        classicPictures.invalidate()
+        sixelPictures.invalidate()
+    }
 }
 
 /// One frame's reading of the terminal's size and cell geometry.
