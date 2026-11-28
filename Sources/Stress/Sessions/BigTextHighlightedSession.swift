@@ -11,6 +11,11 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Not on WebAssembly: its gate blocks a thread on `DispatchSemaphore`, and
+// WebAssembly has no Dispatch, nor a second thread to wait for (CI #115's
+// wasm32 build stopped here). The session is listed only where it builds.
+#if canImport(Dispatch)
+
 import Dispatch
 import Synchronization
 import TUI
@@ -154,3 +159,5 @@ final class HighlightGate: Sendable {
         return answeredOne.wait(timeout: .now() + Self.patience) == .success
     }
 }
+
+#endif

@@ -365,7 +365,12 @@ enum Sessions {
             BigTextSession.descriptor,
             BigTextOpenSession.descriptor,
             BigTextRichSession.descriptor,
-            BigTextHighlightedSession.descriptor,
+        ]
+        #if canImport(Dispatch)
+        // Its gate waits on a semaphore: not on WebAssembly (see the session's file).
+        pages.append(BigTextHighlightedSession.descriptor)
+        #endif
+        pages += [
             BigTextFindSession.descriptor,
             BigTextFindQuerySession.descriptor,
             BigTextRichFindSession.descriptor,
