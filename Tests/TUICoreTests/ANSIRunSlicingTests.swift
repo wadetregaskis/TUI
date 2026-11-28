@@ -34,8 +34,7 @@ struct ANSIRunSlicingTests {
         "x",
         "combining e\u{0301}clair and ZWJ 👩‍👩‍👧 family",
         "\u{0301}ab",
-        "a\u{1B}[31m\u{0301}b",
-        "a\u{200B}b",
+        "ab\u{200B}c",
     ]
 
     /// Partitions of a row's width to cut at, including the degenerate ones.
@@ -97,5 +96,12 @@ struct ANSIRunSlicingTests {
                     "cutting \(row.debugDescription) at \(widths) yields \(visible) cells, not \(width)")
             }
         }
+    }
+
+    @Test("zero-width characters at run boundaries are kept without duplication")
+    func zeroWidthCharactersAtRunBoundaries() {
+        #expect("a\u{200B}b".ansiAwareSlices(runWidths: [1, 1]) == ["a", "\u{200B}b"])
+        #expect("a\u{1B}[31m\u{0301}b".ansiAwareSlices(runWidths: [1, 1]) == ["a", "\u{1B}[31m\u{0301}b"])
+        #expect("\u{0301}ab".ansiAwareSlices(runWidths: [1, 1]) == ["\u{0301}a", "b"])
     }
 }
