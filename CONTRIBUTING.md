@@ -458,7 +458,8 @@ to. `@unchecked Sendable` and `nonisolated(unsafe)` turn that off, so the
 SwiftLint rule `concurrency_escape` refuses them in `Sources`; the few that have
 to stay say why in a comment and disable the rule on their line, and
 `grep -rn "disable:this concurrency_escape" Sources` lists them.
-`Tools/check-ratchets.py` fails CI if there are more of them than there were, and
+`Tools/check-ratchets.py` fails CI if there are more of them than there were (it
+counts the constructs, however a comment excuses them), and
 the same for sleeps in the tests (`Task.sleep`, `Thread.sleep`, `usleep`). In order of preference:
 
 - **Not `Sendable` at all.** A class the render path holds (a store, a per-frame

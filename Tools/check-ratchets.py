@@ -22,18 +22,29 @@ RATCHETS = [
     # spelling; `StateBacking`'s, which `State`'s checked conformance (SwiftUI's)
     # needs; and `OffMainCell`, the lock a `@State` read or written off the main
     # actor goes through, holding a value that need not be `Sendable`.
+    # The constructs are counted, not the comment that excuses them (hunt TOOLS-9,
+    # 2026-11-28): a `disable:next`, a region `disable` or a second rule on the
+    # line satisfies SwiftLint too, and a count of `disable:this concurrency_escape`
+    # alone would read "at the limit" past every one of those. Counted where the
+    # rule looks: code only (not comments or string literals), in `Sources/` less
+    # the rule's excluded directories. 15 constructs, each with its comment, when
+    # the count changed to them.
     {
         "name": "unsafe-concurrency exceptions",
-        "pattern": r"disable:this concurrency_escape",
+        "pattern": r"@unchecked\s+Sendable|nonisolated\(unsafe\)",
+        "code_only": True,
         "paths": ["Sources"],
+        "exclude": r"^Sources/TUI(MacrosPlugin|WidthCorpus)/",
         "limit": 15,
         "instead": "try dropping Sendable, a Mutex, an Atomic, @MainActor or sending",
     },
     # The exceptions to the SwiftLint rule `safe_escape`: a type marked `@safe`, which
     # silences strict memory safety for every use of it. Each says why on its line.
+    # The attribute is counted, in code only, as above.
     {
         "name": "@safe exceptions",
-        "pattern": r"disable:this safe_escape",
+        "pattern": r"@safe\b",
+        "code_only": True,
         "paths": ["Sources", "Tests"],
         "limit": 0,
         "instead": "remove the unsafe storage, or mark the type @unsafe",
@@ -95,20 +106,51 @@ RATCHETS = [
 ]
 
 
-def count(pattern, lines):
-    """How many of `lines` match `pattern`."""
+# A string literal on one line, `"…"` with its escapes: its contents are not code.
+STRING_LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"')
+
+
+def code_of(lines):
+    """Each of `lines` with its comments and one-line string literals blanked: what a compiler reads.
+
+    A `//` comment runs to the end of its line, a `/* … */` one may span lines. Strings
+    are blanked first, so a `//` inside one (a URL) does not end the line's code. A
+    multi-line string's middle lines are read as code: none of these patterns is in
+    one today, and the miscount would be on the strict side.
+    """
+    in_block = False
+    for line in lines:
+        text = line
+        if in_block:
+            if "*/" not in text:
+                yield ""
+                continue
+            text = text.split("*/", 1)[1]
+            in_block = False
+        text = STRING_LITERAL.sub('""', text).split("//", 1)[0]
+        while "/*" in text:
+            before, after = text.split("/*", 1)
+            if "*/" in after:
+                text = before + " " + after.split("*/", 1)[1]
+            else:
+                text, in_block = before, True
+        yield text
+
+
+def count(pattern, lines, code_only=False):
+    """How many of `lines` match `pattern`; with `code_only`, in their code alone."""
     compiled = re.compile(pattern)
-    return sum(1 for line in lines if compiled.search(line))
+    return sum(1 for line in (code_of(lines) if code_only else lines) if compiled.search(line))
 
 
-def tracked_lines(paths):
-    """Every line of the Swift files git tracks under `paths`."""
+def tracked_lines(paths, exclude=None):
+    """Every line of the Swift files git tracks under `paths`, less files whose path matches `exclude`."""
     listed = subprocess.run(
         ["git", "ls-files", "-z", "--"] + paths, capture_output=True, text=True, check=True
     ).stdout
     lines = []
     for path in listed.split("\0"):
-        if path.endswith(".swift"):
+        if path.endswith(".swift") and not (exclude and re.search(exclude, path)):
             with open(path, encoding="utf-8", errors="replace") as source:
                 lines.extend(source)
     return lines
@@ -140,6 +182,32 @@ def self_test():
     assert count(stats["pattern"], ["        holders.counts[holder, default: 0] += 1"]) == 0
     assert count(stats["pattern"], ["        counts += privateEntryCounts"]) == 0
     assert count(stats["pattern"], ["    // stats.hits += 1 trapped here"]) == 0
+    escapes = next(ratchet for ratchet in RATCHETS if "unsafe-concurrency" in ratchet["name"])
+    assert escapes["code_only"]
+    for spelled in [
+        ["    nonisolated(unsafe) var x = 0  // swiftlint:disable:this concurrency_escape"],
+        ["    // swiftlint:disable:next concurrency_escape", "    nonisolated(unsafe) var x = 0"],
+        ["// swiftlint:disable concurrency_escape", "final class C: @unchecked Sendable {}"],
+        ["final class C: @unchecked  Sendable {}  // swiftlint:disable:this force_cast concurrency_escape"],
+        ["final class C: Hashable, @unchecked Sendable {}"],
+    ]:
+        assert count(escapes["pattern"], spelled, code_only=True) == 1, spelled
+    for unspelled in [
+        ["    // swiftlint:disable:next concurrency_escape"],
+        ["    /// `@unchecked Sendable` turns the checks off"],
+        ["    // nonisolated(unsafe) was here"],
+        ['    let rule = "nonisolated(unsafe)"'],
+        ["    /* a note:", "       nonisolated(unsafe) would race", "    */"],
+        ['    let url = "https://x.test//"  // nonisolated(unsafe)'],
+    ]:
+        assert count(escapes["pattern"], unspelled, code_only=True) == 0, unspelled
+    assert re.search(escapes["exclude"], "Sources/TUIMacrosPlugin/EntryMacro.swift")
+    assert not re.search(escapes["exclude"], "Sources/TUIView/State/State.swift")
+    safes = next(ratchet for ratchet in RATCHETS if "@safe" in ratchet["name"])
+    assert safes["code_only"]
+    assert count(safes["pattern"], ["@safe struct Buffer {"], code_only=True) == 1
+    assert count(safes["pattern"], ["// swiftlint:disable:next safe_escape", "@safe struct B {"], code_only=True) == 1
+    assert count(safes["pattern"], ["/// Not `@safe`: see above", "@safety struct S {}"], code_only=True) == 0
     print("check-ratchets: self-test passed")
     return 0
 
@@ -149,7 +217,8 @@ def main():
         return self_test()
     failed = False
     for ratchet in RATCHETS:
-        found = count(ratchet["pattern"], tracked_lines(ratchet["paths"]))
+        lines = tracked_lines(ratchet["paths"], ratchet.get("exclude"))
+        found = count(ratchet["pattern"], lines, ratchet.get("code_only", False))
         limit = ratchet["limit"]
         if found > limit:
             failed = True

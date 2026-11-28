@@ -580,7 +580,8 @@ custom_rules:
   # is in a `Mutex` or an `Atomic`, or is `@MainActor`. Before reaching for one,
   # try those. One that truly has to stay says why in a comment and disables this
   # rule on its line: `grep -rn "disable:this concurrency_escape" Sources` is the
-  # allowlist. The tests are not held to it: they drive threads on purpose.
+  # allowlist, and Tools/check-ratchets.py caps the constructs themselves, however
+  # they are excused. The tests are not held to it: they drive threads on purpose.
   concurrency_escape:
     included: 'Sources/'
     excluded: 'Sources/TUI(MacrosPlugin|WidthCorpus)/'
@@ -608,7 +609,7 @@ custom_rules:
   # protocol instead of a closure over a pointer), or mark the type `@unsafe`.
   # One that truly has to stay says why and disables this rule on its line:
   # `grep -rn "disable:this safe_escape" Sources` is the allowlist, and
-  # Tools/check-ratchets.py caps it. The tests are held to it too.
+  # Tools/check-ratchets.py caps the attribute itself. The tests are held to it too.
   safe_escape:
     name: "Safe escape"
     message: >-
