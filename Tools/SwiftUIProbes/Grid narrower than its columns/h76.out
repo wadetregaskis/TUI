@@ -1,0 +1,97 @@
+A unsized wide cell	[ideal]	whole=13x2@0,0	r0c0=2x1@0,0	r0c1=1x1@12,0	r1c0=11x1@0,1	r1c1=1x1@12,1
+  asked	r1c0	nil
+A unsized wide cell	[30]	whole=4x7@0,0	r0c0=2x1@0,0	r0c1=1x1@3,0	r1c0=2x6@0,1	r1c1=1x1@3,3.50
+  asked	r1c0	0,inf,2,0,inf,2
+A unsized wide cell	[3]	whole=4x7@0,0	r0c0=2x1@0,0	r0c1=1x1@3,0	r1c0=2x6@0,1	r1c1=1x1@3,3.50
+  asked	r1c0	0,inf,2,0,inf,2
+A unsized wide Text	[ideal]	whole=160.50x48@0,0	r0c0=25x24@0,0	r1c0=136x24@0,24
+A unsized wide Text	[600]	whole=49.50x144@0,0	r0c0=25x24@0,0	r1c0=25x120@0,24
+A one line	[ideal]	whole=12.50x24@0,0	line=12.50x24@0,0
+B filling grid then END	[40]	whole=40x1@0,0	grid=37x1@0,0	c0=4x1@0,0	c1=32x1@5,0	end=3x1@37,0
+B rigid grid then END	[40]	whole=9x1@0,0	grid=6x1@0,0	c0=4x1@0,0	c1=1x1@5,0	end=3x1@6,0
+B filling grid then filling	[40]	whole=40x1@0,0	grid=20x1@0,0	c1=15x1@5,0	other=20x1@20,0
+B filling grid in VStack	[40]	whole=40x2@0,0	grid=40x1@0,0	c1=35x1@5,0	end=3x1@0,1
+  answers	rigid	nil→6x1 0→6x1 inf→6x1 40→6x1
+  answers	filling	nil→6x1 0→6x1 inf→infx1 40→40x1
+  answers	rigid	nil→6x1 0→6x1 inf→6x1 40→6x1
+  answers	rigid	nil→6x1 0→6x1 inf→6x1 40→6x1
+  answers	filling	nil→6x1 0→6x1 inf→infx1 40→40x1
+  answers	rigid	nil→6x1 0→6x1 inf→6x1 40→6x1
+  answers	filling	nil→6x1 0→6x1 inf→infx1 40→40x1
+B answers	[40]	whole=40x1@0,0
+C leading guides	[ideal]	whole=7x6@0,0	grid=7x3@0,0	g0=3x1@2,0	g1=5x1@0,1	g2=4x1@3,2	n0=1x1@6,0	s0=3x1@2,3	s1=5x1@0,4	s2=4x1@3,5
+C center guides, column alignment	[ideal]	whole=11x3@0,0	g0=3x1@4.50,0	g1=9x1@0,1	g2=4x1@0.50,2	n0=1x1@10,0
+C decimal column	[ideal]	whole=7x3@0,0	g0=3x1@3,0	g1=5x1@2,1	g2=5x1@1,2	b0=1x1@0,0
+C center guides, grid alignment	[ideal]	whole=11x3@0,0	g0=3x1@4.50,0	g1=9x1@0,1	g2=4x1@0.50,2	n0=1x1@10,0
+C center guides in VStack	[ideal]	whole=9x3@0,0	g0=3x1@4.50,0	g1=9x1@0,1	g2=4x1@0.50,2
+C leading guides, column alignment	[ideal]	whole=7x3@0,0	g0=3x1@2,0	g1=5x1@0,1	g2=4x1@3,2	n0=1x1@6,0
+C trailing guides	[ideal]	whole=11x3@0,0	g0=3x1@6,0	g1=9x1@-2,1	g2=4x1@1,2	n0=1x1@10,0
+C leading guides at 30	[30]	whole=7x3@0,0	grid=7x3@0,0	g0=3x1@2,0	g1=5x1@0,1	g2=4x1@3,2	n0=1x1@6,0
+C decimal at 30	[30]	whole=7x3@0,0	grid=7x3@0,0	g0=3x1@1,0	g1=5x1@0,1	g2=5x1@-1,2	n0=1x1@6,0
+C center guide, one row	[ideal]	whole=9x2@0,0	g0=3x1@2,0	g1=9x1@0,1
+C row top guides	[ideal]	whole=5x3@0,0	t0=1x3@0,0	t1=1x1@2,1	t2=1x1@4,0
+C anchor beats guide	[ideal]	whole=9x2@0,0	a0=3x1@6,0	a1=9x1@0,1
+D [flex(min 200), flex] default spacing	[61]	whole=218x4@0,0	c0=200x1@0,0	c1=10x1@208,0	c2=200x1@0,1	c3=10x1@208,1	c4=200x1@0,2	c5=10x1@208,2	c6=200x1@0,3	c7=10x1@208,3
+D [flex(min 200), flex] default spacing	[150]	whole=218x4@0,0	c0=200x1@0,0	c1=10x1@208,0	c2=200x1@0,1	c3=10x1@208,1	c4=200x1@0,2	c5=10x1@208,2	c6=200x1@0,3	c7=10x1@208,3
+D [flex(min 200), flex] default spacing	[300]	whole=300x4@0,0	c0=200x1@0,0	c1=92x1@208,0	c2=200x1@0,1	c3=92x1@208,1	c4=200x1@0,2	c5=92x1@208,2	c6=200x1@0,3	c7=92x1@208,3
+D [flex(min 200), flex] default spacing	[500]	whole=500x4@0,0	c0=246x1@0,0	c1=246x1@254,0	c2=246x1@0,1	c3=246x1@254,1	c4=246x1@0,2	c5=246x1@254,2	c6=246x1@0,3	c7=246x1@254,3
+D [flex(min 200), flex] spacing 0	[61]	whole=210x4@0,0	c0=200x1@0,0	c1=10x1@200,0	c2=200x1@0,1	c3=10x1@200,1	c4=200x1@0,2	c5=10x1@200,2	c6=200x1@0,3	c7=10x1@200,3
+D [flex(min 200), flex] spacing 0	[150]	whole=210x4@0,0	c0=200x1@0,0	c1=10x1@200,0	c2=200x1@0,1	c3=10x1@200,1	c4=200x1@0,2	c5=10x1@200,2	c6=200x1@0,3	c7=10x1@200,3
+D [flex(min 200), flex] spacing 0	[300]	whole=300x4@0,0	c0=200x1@0,0	c1=100x1@200,0	c2=200x1@0,1	c3=100x1@200,1	c4=200x1@0,2	c5=100x1@200,2	c6=200x1@0,3	c7=100x1@200,3
+D [flex(min 200), flex] spacing 0	[500]	whole=500x4@0,0	c0=250x1@0,0	c1=250x1@250,0	c2=250x1@0,1	c3=250x1@250,1	c4=250x1@0,2	c5=250x1@250,2	c6=250x1@0,3	c7=250x1@250,3
+D [flex, flex(min 200)] spacing 0	[61]	whole=230.50x4@0,0	c0=115.25x1@0,0	c1=200x1@115.25,0	c2=115.25x1@0,1	c3=200x1@115.25,1	c4=115.25x1@0,2	c5=200x1@115.25,2	c6=115.25x1@0,3	c7=200x1@115.25,3
+D [flex, flex(min 200)] spacing 0	[150]	whole=275x4@0,0	c0=137.50x1@0,0	c1=200x1@137.50,0	c2=137.50x1@0,1	c3=200x1@137.50,1	c4=137.50x1@0,2	c5=200x1@137.50,2	c6=137.50x1@0,3	c7=200x1@137.50,3
+D [flex, flex(min 200)] spacing 0	[300]	whole=350x4@0,0	c0=175x1@0,0	c1=200x1@175,0	c2=175x1@0,1	c3=200x1@175,1	c4=175x1@0,2	c5=200x1@175,2	c6=175x1@0,3	c7=200x1@175,3
+D [flex, flex(min 200)] spacing 0	[500]	whole=500x4@0,0	c0=250x1@0,0	c1=250x1@250,0	c2=250x1@0,1	c3=250x1@250,1	c4=250x1@0,2	c5=250x1@250,2	c6=250x1@0,3	c7=250x1@250,3
+D [flex(min 20), flex] spacing 1	[61]	whole=61x4@0,0	c0=30x1@0,0	c1=30x1@31,0	c2=30x1@0,1	c3=30x1@31,1	c4=30x1@0,2	c5=30x1@31,2	c6=30x1@0,3	c7=30x1@31,3
+D [flex(min 20), flex] spacing 1	[150]	whole=150x4@0,0	c0=74.50x1@0,0	c1=74.50x1@75.50,0	c2=74.50x1@0,1	c3=74.50x1@75.50,1	c4=74.50x1@0,2	c5=74.50x1@75.50,2	c6=74.50x1@0,3	c7=74.50x1@75.50,3
+D [flex(min 20), flex] spacing 1	[300]	whole=300x4@0,0	c0=149.50x1@0,0	c1=149.50x1@150.50,0	c2=149.50x1@0,1	c3=149.50x1@150.50,1	c4=149.50x1@0,2	c5=149.50x1@150.50,2	c6=149.50x1@0,3	c7=149.50x1@150.50,3
+D [flex(min 20), flex] spacing 1	[500]	whole=500x4@0,0	c0=249.50x1@0,0	c1=249.50x1@250.50,0	c2=249.50x1@0,1	c3=249.50x1@250.50,1	c4=249.50x1@0,2	c5=249.50x1@250.50,2	c6=249.50x1@0,3	c7=249.50x1@250.50,3
+D [flex(min 20, max 25), flex] spacing 0	[61]	whole=61x4@0,0	c0=25x1@0,0	c1=36x1@25,0	c2=25x1@0,1	c3=36x1@25,1	c4=25x1@0,2	c5=36x1@25,2	c6=25x1@0,3	c7=36x1@25,3
+D [flex(min 20, max 25), flex] spacing 0	[150]	whole=150x4@0,0	c0=25x1@0,0	c1=125x1@25,0	c2=25x1@0,1	c3=125x1@25,1	c4=25x1@0,2	c5=125x1@25,2	c6=25x1@0,3	c7=125x1@25,3
+D [flex(min 20, max 25), flex] spacing 0	[300]	whole=300x4@0,0	c0=25x1@0,0	c1=275x1@25,0	c2=25x1@0,1	c3=275x1@25,1	c4=25x1@0,2	c5=275x1@25,2	c6=25x1@0,3	c7=275x1@25,3
+D [flex(min 20, max 25), flex] spacing 0	[500]	whole=500x4@0,0	c0=25x1@0,0	c1=475x1@25,0	c2=25x1@0,1	c3=475x1@25,1	c4=25x1@0,2	c5=475x1@25,2	c6=25x1@0,3	c7=475x1@25,3
+D [flex(min 40), flex(min 10), flex] spacing 0	[61]	whole=61x3@0,0	c0=40x1@0,0	c1=10.50x1@40,0	c2=10.50x1@50.50,0	c3=40x1@0,1	c4=10.50x1@40,1	c5=10.50x1@50.50,1	c6=40x1@0,2	c7=10.50x1@40,2
+D [flex(min 40), flex(min 10), flex] spacing 0	[150]	whole=150x3@0,0	c0=50x1@0,0	c1=50x1@50,0	c2=50x1@100,0	c3=50x1@0,1	c4=50x1@50,1	c5=50x1@100,1	c6=50x1@0,2	c7=50x1@50,2
+D [flex(min 40), flex(min 10), flex] spacing 0	[300]	whole=300x3@0,0	c0=100x1@0,0	c1=100x1@100,0	c2=100x1@200,0	c3=100x1@0,1	c4=100x1@100,1	c5=100x1@200,1	c6=100x1@0,2	c7=100x1@100,2
+D [flex(min 40), flex(min 10), flex] spacing 0	[500]	whole=500x3@0,0	c0=166.67x1@0,0	c1=166.67x1@166.67,0	c2=166.67x1@333.33,0	c3=166.67x1@0,1	c4=166.67x1@166.67,1	c5=166.67x1@333.33,1	c6=166.67x1@0,2	c7=166.67x1@166.67,2
+D [fixed 50, flex(min 20), flex] spacing 0	[61]	whole=80x3@0,0	c0=50x1@0,0	c1=20x1@50,0	c2=10x1@70,0	c3=50x1@0,1	c4=20x1@50,1	c5=10x1@70,1	c6=50x1@0,2	c7=20x1@50,2
+D [fixed 50, flex(min 20), flex] spacing 0	[150]	whole=150x3@0,0	c0=50x1@0,0	c1=50x1@50,0	c2=50x1@100,0	c3=50x1@0,1	c4=50x1@50,1	c5=50x1@100,1	c6=50x1@0,2	c7=50x1@50,2
+D [fixed 50, flex(min 20), flex] spacing 0	[300]	whole=300x3@0,0	c0=50x1@0,0	c1=125x1@50,0	c2=125x1@175,0	c3=50x1@0,1	c4=125x1@50,1	c5=125x1@175,1	c6=50x1@0,2	c7=125x1@50,2
+D [fixed 50, flex(min 20), flex] spacing 0	[500]	whole=500x3@0,0	c0=50x1@0,0	c1=225x1@50,0	c2=225x1@275,0	c3=50x1@0,1	c4=225x1@50,1	c5=225x1@275,1	c6=50x1@0,2	c7=225x1@50,2
+D [flex(min 20), fixed 50, flex] spacing 0	[61]	whole=80x3@0,0	c0=20x1@0,0	c1=50x1@20,0	c2=10x1@70,0	c3=20x1@0,1	c4=50x1@20,1	c5=10x1@70,1	c6=20x1@0,2	c7=50x1@20,2
+D [flex(min 20), fixed 50, flex] spacing 0	[150]	whole=150x3@0,0	c0=50x1@0,0	c1=50x1@50,0	c2=50x1@100,0	c3=50x1@0,1	c4=50x1@50,1	c5=50x1@100,1	c6=50x1@0,2	c7=50x1@50,2
+D [flex(min 20), fixed 50, flex] spacing 0	[300]	whole=300x3@0,0	c0=125x1@0,0	c1=50x1@125,0	c2=125x1@175,0	c3=125x1@0,1	c4=50x1@125,1	c5=125x1@175,1	c6=125x1@0,2	c7=50x1@125,2
+D [flex(min 20), fixed 50, flex] spacing 0	[500]	whole=500x3@0,0	c0=225x1@0,0	c1=50x1@225,0	c2=225x1@275,0	c3=225x1@0,1	c4=50x1@225,1	c5=225x1@275,1	c6=225x1@0,2	c7=50x1@225,2
+D [flex(min 60), adaptive(min 30)] spacing 0	[61]	whole=61x4@0,0	c0=60x1@0,0	c1=1x1@60,0	c2=60x1@0,1	c3=1x1@60,1	c4=60x1@0,2	c5=1x1@60,2	c6=60x1@0,3	c7=1x1@60,3
+D [flex(min 60), adaptive(min 30)] spacing 0	[150]	whole=150x3@0,0	c0=75x1@0,0	c1=37.50x1@75,0	c2=37.50x1@112.50,0	c3=75x1@0,1	c4=37.50x1@75,1	c5=37.50x1@112.50,1	c6=75x1@0,2	c7=37.50x1@75,2
+D [flex(min 60), adaptive(min 30)] spacing 0	[300]	whole=300x2@0,0	c0=150x1@0,0	c1=30x1@150,0	c2=30x1@180,0	c3=30x1@210,0	c4=30x1@240,0	c5=30x1@270,0	c6=150x1@0,1	c7=30x1@150,1
+D [flex(min 60), adaptive(min 30)] spacing 0	[500]	whole=500x1@0,0	c0=250x1@0,0	c1=31.25x1@250,0	c2=31.25x1@281.25,0	c3=31.25x1@312.50,0	c4=31.25x1@343.75,0	c5=31.25x1@375,0	c6=31.25x1@406.25,0	c7=31.25x1@437.50,0
+D [adaptive(min 30), flex(min 60)] spacing 0	[61]	whole=90.50x4@0,0	c0=45.25x1@0,0	c1=60x1@45.25,0	c2=45.25x1@0,1	c3=60x1@45.25,1	c4=45.25x1@0,2	c5=60x1@45.25,2	c6=45.25x1@0,3	c7=60x1@45.25,3
+D [adaptive(min 30), flex(min 60)] spacing 0	[150]	whole=150x3@0,0	c0=37.50x1@0,0	c1=37.50x1@37.50,0	c2=75x1@75,0	c3=37.50x1@0,1	c4=37.50x1@37.50,1	c5=75x1@75,1	c6=37.50x1@0,2	c7=37.50x1@37.50,2
+D [adaptive(min 30), flex(min 60)] spacing 0	[300]	whole=300x2@0,0	c0=30x1@0,0	c1=30x1@30,0	c2=30x1@60,0	c3=30x1@90,0	c4=30x1@120,0	c5=150x1@150,0	c6=30x1@0,1	c7=30x1@30,1
+D [adaptive(min 30), flex(min 60)] spacing 0	[500]	whole=500x1@0,0	c0=31.25x1@0,0	c1=31.25x1@31.25,0	c2=31.25x1@62.50,0	c3=31.25x1@93.75,0	c4=31.25x1@125,0	c5=31.25x1@156.25,0	c6=31.25x1@187.50,0	c7=31.25x1@218.75,0
+D [flex, flex(max 20)] spacing 0	[61]	whole=61x4@0,0	c0=30.50x1@5.25,0	c1=20x1@35.75,0	c2=30.50x1@5.25,1	c3=20x1@35.75,1	c4=30.50x1@5.25,2	c5=20x1@35.75,2	c6=30.50x1@5.25,3	c7=20x1@35.75,3
+D [flex, flex(max 20)] spacing 0	[150]	whole=150x4@0,0	c0=75x1@27.50,0	c1=20x1@102.50,0	c2=75x1@27.50,1	c3=20x1@102.50,1	c4=75x1@27.50,2	c5=20x1@102.50,2	c6=75x1@27.50,3	c7=20x1@102.50,3
+D [flex, flex(max 20)] spacing 0	[300]	whole=300x4@0,0	c0=150x1@65,0	c1=20x1@215,0	c2=150x1@65,1	c3=20x1@215,1	c4=150x1@65,2	c5=20x1@215,2	c6=150x1@65,3	c7=20x1@215,3
+D [flex, flex(max 20)] spacing 0	[500]	whole=500x4@0,0	c0=250x1@115,0	c1=20x1@365,0	c2=250x1@115,1	c3=20x1@365,1	c4=250x1@115,2	c5=20x1@365,2	c6=250x1@115,3	c7=20x1@365,3
+D [adaptive(min 30, max 40)] spacing 0	[61]	whole=61x4@0,0	c0=30.50x1@0,0	c1=30.50x1@30.50,0	c2=30.50x1@0,1	c3=30.50x1@30.50,1	c4=30.50x1@0,2	c5=30.50x1@30.50,2	c6=30.50x1@0,3	c7=30.50x1@30.50,3
+D [adaptive(min 30, max 40)] spacing 0	[150]	whole=150x2@0,0	c0=30x1@0,0	c1=30x1@30,0	c2=30x1@60,0	c3=30x1@90,0	c4=30x1@120,0	c5=30x1@0,1	c6=30x1@30,1	c7=30x1@60,1
+D [adaptive(min 30, max 40)] spacing 0	[300]	whole=300x1@0,0	c0=30x1@0,0	c1=30x1@30,0	c2=30x1@60,0	c3=30x1@90,0	c4=30x1@120,0	c5=30x1@150,0	c6=30x1@180,0	c7=30x1@210,0
+D [adaptive(min 30, max 40)] spacing 0	[500]	whole=500x1@0,0	c0=31.25x1@0,0	c1=31.25x1@31.25,0	c2=31.25x1@62.50,0	c3=31.25x1@93.75,0	c4=31.25x1@125,0	c5=31.25x1@156.25,0	c6=31.25x1@187.50,0	c7=31.25x1@218.75,0
+D [adaptive(min 30, max 40), flex] spacing 0	[61]	whole=61x4@0,0	c0=30.50x1@0,0	c1=30.50x1@30.50,0	c2=30.50x1@0,1	c3=30.50x1@30.50,1	c4=30.50x1@0,2	c5=30.50x1@30.50,2	c6=30.50x1@0,3	c7=30.50x1@30.50,3
+D [adaptive(min 30, max 40), flex] spacing 0	[150]	whole=150x3@0,0	c0=37.50x1@0,0	c1=37.50x1@37.50,0	c2=75x1@75,0	c3=37.50x1@0,1	c4=37.50x1@37.50,1	c5=75x1@75,1	c6=37.50x1@0,2	c7=37.50x1@37.50,2
+D [adaptive(min 30, max 40), flex] spacing 0	[300]	whole=300x2@0,0	c0=30x1@0,0	c1=30x1@30,0	c2=30x1@60,0	c3=30x1@90,0	c4=30x1@120,0	c5=150x1@150,0	c6=30x1@0,1	c7=30x1@30,1
+D [adaptive(min 30, max 40), flex] spacing 0	[500]	whole=500x1@0,0	c0=31.25x1@0,0	c1=31.25x1@31.25,0	c2=31.25x1@62.50,0	c3=31.25x1@93.75,0	c4=31.25x1@125,0	c5=31.25x1@156.25,0	c6=31.25x1@187.50,0	c7=31.25x1@218.75,0
+D [adaptive(min 30), adaptive(min 20)] spacing 0	[61]	whole=61x4@0,0	c0=30.50x1@0,0	c1=30.50x1@30.50,0	c2=30.50x1@0,1	c3=30.50x1@30.50,1	c4=30.50x1@0,2	c5=30.50x1@30.50,2	c6=30.50x1@0,3	c7=30.50x1@30.50,3
+D [adaptive(min 30), adaptive(min 20)] spacing 0	[150]	whole=150x2@0,0	c0=37.50x1@0,0	c1=37.50x1@37.50,0	c2=25x1@75,0	c3=25x1@100,0	c4=25x1@125,0	c5=37.50x1@0,1	c6=37.50x1@37.50,1	c7=25x1@75,1
+D [adaptive(min 30), adaptive(min 20)] spacing 0	[300]	whole=300x1@0,0	c0=30x1@0,0	c1=30x1@30,0	c2=30x1@60,0	c3=30x1@90,0	c4=30x1@120,0	c5=21.43x1@150,0	c6=21.43x1@171.43,0	c7=21.43x1@192.86,0
+D [adaptive(min 30), adaptive(min 20)] spacing 0	[500]	whole=500x1@0,0	c0=31.25x1@0,0	c1=31.25x1@31.25,0	c2=31.25x1@62.50,0	c3=31.25x1@93.75,0	c4=31.25x1@125,0	c5=31.25x1@156.25,0	c6=31.25x1@187.50,0	c7=31.25x1@218.75,0
+D [adaptive(min 30) spacing 8, flex]	[61]	whole=61x4@0,0	c0=26.50x1@0,0	c1=26.50x1@34.50,0	c2=26.50x1@0,1	c3=26.50x1@34.50,1	c4=26.50x1@0,2	c5=26.50x1@34.50,2	c6=26.50x1@0,3	c7=26.50x1@34.50,3
+D [adaptive(min 30) spacing 8, flex]	[150]	whole=150x3@0,0	c0=31.50x1@0,0	c1=31.50x1@39.50,0	c2=71x1@79,0	c3=31.50x1@0,1	c4=31.50x1@39.50,1	c5=71x1@79,1	c6=31.50x1@0,2	c7=31.50x1@39.50,2
+D [adaptive(min 30) spacing 8, flex]	[300]	whole=300x2@0,0	c0=30.50x1@0,0	c1=30.50x1@38.50,0	c2=30.50x1@77,0	c3=30.50x1@115.50,0	c4=146x1@154,0	c5=30.50x1@0,1	c6=30.50x1@38.50,1	c7=30.50x1@77,1
+D [adaptive(min 30) spacing 8, flex]	[500]	whole=500x2@0,0	c0=34.33x1@0,0	c1=34.33x1@42.33,0	c2=34.33x1@84.67,0	c3=34.33x1@127,0	c4=34.33x1@169.33,0	c5=34.33x1@211.67,0	c6=246x1@254,0	c7=34.33x1@0,1
+D [flex(max 20), flex(max 30), flex] spacing 0	[61]	whole=61x3@0,0	c0=20x1@0,0	c1=20.50x1@20,0	c2=20.50x1@40.50,0	c3=20x1@0,1	c4=20.50x1@20,1	c5=20.50x1@40.50,1	c6=20x1@0,2	c7=20.50x1@20,2
+D [flex(max 20), flex(max 30), flex] spacing 0	[150]	whole=150x3@0,0	c0=20x1@0,0	c1=30x1@20,0	c2=100x1@50,0	c3=20x1@0,1	c4=30x1@20,1	c5=100x1@50,1	c6=20x1@0,2	c7=30x1@20,2
+D [flex(max 20), flex(max 30), flex] spacing 0	[300]	whole=300x3@0,0	c0=20x1@0,0	c1=30x1@20,0	c2=250x1@50,0	c3=20x1@0,1	c4=30x1@20,1	c5=250x1@50,1	c6=20x1@0,2	c7=30x1@20,2
+D [flex(max 20), flex(max 30), flex] spacing 0	[500]	whole=500x3@0,0	c0=20x1@0,0	c1=30x1@20,0	c2=450x1@50,0	c3=20x1@0,1	c4=30x1@20,1	c5=450x1@50,1	c6=20x1@0,2	c7=30x1@20,2

@@ -1438,6 +1438,28 @@ messages cite that path), and what cites it.
   whole cells. One deviation, the stacks' own: where even the columns' minimums do not fit (four columns at 5), the
   columns are placed in order until the width runs out, rather than the grid drawing wider than its frame.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-10.
+- **Also:** `h76.swift` (`h76.out`; top-level code, after `grid.swift`, in points, one point standing for a cell;
+  hunt H-76, 2026-11-28): (A) a cell under `.gridCellUnsizedAxes(.horizontal)` wider than its column, as a `Layout`
+  that wraps like text and as a monospaced `Text`; (B) a grid with a `.frame(maxWidth: .infinity)` column beside a
+  sibling in an `HStack`, beside another filling view, in a `VStack`, and its answers to nil, 0, ∞ and 40; (C) cells
+  with `.alignmentGuide` on `.leading`, `.center`, `.trailing`, a custom guide whose default is trailing, and `.top`,
+  through the grid's alignment and `gridColumnAlignment`, and under `gridCellAnchor`; (D) `LazyVGrid` columns of
+  `.flexible` tracks with different minimums and maximums, `.fixed` and `.adaptive` ones among them, at 61, 150, 300
+  and 500. A cell's frame is read inside its `.alignmentGuide`, because a `.background` outside it is centred on the
+  cell's explicit centre guide. **Answers:** (A) offered a width, the row grows to the height the cell wraps to in
+  its column (2 by 6 for 11 in a column of 2); offered none (`.fixedSize()`), the cell sizes its column after all,
+  13 wide where offered 30 it is 4. (B) the grid is flexible: 37 of 40 beside a 3-wide view, 20 beside another
+  filling view; it answers 6 offered nil or 0 and the offer past that. (C) a column's cells put their guides on one
+  line, as a `VStack`'s do, and the run they make is placed in the column's box by the alignment's default (leading
+  edge on leading, trailing edge on trailing, middle on middle), past the box where the run is wider; the column
+  keeps its widest cell's width, so a pushed cell overlaps the gap or the next column; a row's cells do the same; an
+  anchor beats a guide. (D) the gaps and fixed tracks come off the top, and the other items take what is left in
+  order, each offered an equal share of what is left for it and those after it: a flexible track held to its range,
+  an adaptive item repeating as often as its minimum fits its share; a capped track's remainder is not handed back
+  (`[.flexible(), .flexible(maximum: 20)]` at 300 is 150 and 20, centred). Where the tracks need more than the
+  width, the grid is as wide as they are and lays them out again at that width (`[.flexible(), .flexible(minimum:
+  200)]` at 300: 175 and 200).
+- **Ran (`h76.swift`):** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-28.
 - **Was:** written here.
 - **Cited by:** `Sources/TUIGrid/Views/GridLattice.swift`, `Tests/TUIGridTests/GridNarrowTests.swift`.
 
