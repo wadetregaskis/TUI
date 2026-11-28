@@ -554,6 +554,11 @@ extension ButtonStyle where Self == _AppearanceButtonStyle {
 
     /// The link appearance (``LinkButtonStyle``).
     public static var link: Self { Self(appearance: .link) }
+
+    /// A disclosure control's appearance: borderless, its label in the
+    /// secondary tier (`_ButtonAppearance.disclosure`). Package-only, for the
+    /// framework's disclosure headers and triangles; SwiftUI has no such style.
+    package static var disclosure: Self { Self(appearance: .disclosure) }
 }
 
 extension ButtonStyle where Self == DestructiveButtonStyle {
@@ -602,7 +607,9 @@ struct _LinkButtonStyle: ButtonStyle, Equatable {
 /// Framework infrastructure — built-in ``ButtonStyle`` types hand one of
 /// these to ``_ButtonStyleBody`` for procedural rendering.
 struct _ButtonAppearance: Equatable {
-    /// The label colour, or `nil` to use the palette accent.
+    /// The label colour. Every built-in appearance states one: under `nil`
+    /// a string label fell back to the accent and a `@ViewBuilder` one to the
+    /// secondary tier, so one button drew in two colours by how it was spelled.
     var foregroundColor: Color?
 
     /// Whether the label is bold even when unfocused.
@@ -686,13 +693,31 @@ struct _ButtonAppearance: Equatable {
     ///
     /// Its variant stays `.plain`: `.buttonVariant(_:)` scoping treats every
     /// unbordered button alike, as it always has.
+    ///
+    /// The accent is stated here, so a string label and a `@ViewBuilder` one
+    /// are drawn alike, as SwiftUI draws them (`Tools/SwiftUIProbes/Style
+    /// nesting and label colours (H-79)`). It was `nil`, and the two paths fell
+    /// back differently: the accent for a string, the secondary tier for a view
+    /// (bug hunt FSTY-6; the accent is the owner's ruling, 2026-11-21, O-17).
     static let borderless = Self(
-        foregroundColor: nil,
+        foregroundColor: Color.palette.accent,
         isBold: false,
         horizontalPadding: 0,
         isPlain: true,
         variant: .plain
     )
+
+    /// A disclosure control's appearance — a ``DisclosureGroup``'s header, an
+    /// ``OutlineGroup``'s triangle: the borderless one with its label in the
+    /// secondary tier, so a disclosure stays quieter than the controls beside
+    /// it (owner, 2026-11-21, O-17 (a)). It used to get that colour by leaning
+    /// on the view-label path's fallback, which the borderless appearance no
+    /// longer reaches.
+    static let disclosure: Self = {
+        var appearance = borderless
+        appearance.foregroundColor = Color.palette.foregroundSecondary
+        return appearance
+    }()
 
     /// The plain appearance — no brackets, no background, no padding, and the
     /// label in the ordinary text colour: SwiftUI's plain button "doesn't

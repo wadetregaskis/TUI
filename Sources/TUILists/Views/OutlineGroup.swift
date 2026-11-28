@@ -519,7 +519,9 @@ struct _OutlineRow<Element, ID: Hashable, Leaf: View> {
                 .onTapGesture { toggle() }
         } else {
             Button(action: toggle, label: { glyph })
-                .buttonStyle(.borderless)
+                // A disclosure's own appearance, as a `DisclosureGroup`'s
+                // header: borderless, in the secondary tier.
+                .buttonStyle(.disclosure)
                 // Only when the triangle is the focus stop. Inside a list the
                 // row is focusable and the LIST answers these keys, with the
                 // whole ladder — recursive open on Option, and a Left that

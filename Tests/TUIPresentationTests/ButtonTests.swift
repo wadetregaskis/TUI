@@ -277,6 +277,32 @@ struct ButtonTests {
         }
     }
 
+    /// A borderless button draws its label in one colour however the label is
+    /// spelled, as SwiftUI does (`Tools/SwiftUIProbes/Style nesting and label
+    /// colours (H-79)`): a string title rested in the accent and a view label
+    /// in the secondary tier (bug hunt FSTY-6). The accent is the owner's
+    /// (2026-11-21, O-17); a disclosure header keeps the secondary tier.
+    @Test("A borderless button's label is the accent, spelled as a string or as a view")
+    func borderlessLabelColourIgnoresSpelling() {
+        withColorDepth(.truecolor) {
+            let context = createTestContext()
+            context.environment.focusManager!.register(FocusSentinel())
+            let palette = context.environment.palette
+            func code(_ color: Color) -> String {
+                let rgb = color.resolve(with: palette).rgbComponents!
+                return "38;2;\(rgb.red);\(rgb.green);\(rgb.blue)"
+            }
+            let string = ansiRendered(Button("Open") {}.buttonStyle(.borderless), context: context)
+            let view = ansiRendered(Button {} label: { Text("Open") }.buttonStyle(.borderless), context: context)
+            #expect(string.contains(code(palette.accent)), "string label: \(string.debugDescription)")
+            #expect(view.contains(code(palette.accent)), "view label: \(view.debugDescription)")
+            let header = ansiRendered(DisclosureGroup("Open") { Text("Body") }, context: context)
+            #expect(
+                header.contains(code(palette.foregroundSecondary)) && !header.contains(code(palette.accent)),
+                "a disclosure header stays secondary: \(header.debugDescription)")
+        }
+    }
+
     /// Hovers the first hit region of `view` and returns the render before and the
     /// buffer after. `focused`: whether the button is the first registrant, and so
     /// takes the focus, or a sentinel holds it.

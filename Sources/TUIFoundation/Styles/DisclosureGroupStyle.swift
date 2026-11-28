@@ -110,7 +110,10 @@ public struct AutomaticDisclosureGroupStyle: DisclosureGroupStyle, Equatable {
                     }
                 }
             )
-            .buttonStyle(.borderless)
+            // Borderless, in the secondary tier rather than the accent: a
+            // disclosure stays quieter than the controls beside it (owner,
+            // 2026-11-21, O-17 (a)).
+            .buttonStyle(.disclosure)
             // Left closes and Right opens, which is what an outline view does
             // everywhere else in this framework — a `List(_:children:)` has
             // answered these keys since it gained a tree, and a disclosure that
