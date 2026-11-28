@@ -72,4 +72,17 @@ struct ForEachStandaloneTests {
         #expect(size.height == lines.count, "\(size) vs \(lines)")
         #expect(size.width == 11, "the widest element, \"Large Title\": \(size)")
     }
+
+    /// Rows that take the height they are offered. Each was measured in the
+    /// whole of it, the answers summed, so three rows reported 27 rows for
+    /// the 3 they drew: they are drawn at their answer to no height.
+    @Test("A standalone ForEach of filling rows measures what it draws")
+    func fillingRowsMeasureAsDrawn() {
+        let loop = ForEach(0..<3, id: \.self) { _ in Text("x").frame(maxHeight: .infinity) }.padding(0)
+        let context = makeRenderContext(width: 10, height: 9)
+        let size = measureChild(loop, proposal: .fixed(10, 9), context: context)
+        let drawn = renderToBuffer(loop, context: context)
+        #expect(size.height <= 9, "\(size)")
+        #expect(size.width == drawn.width && size.height == drawn.height, "measured \(size), drawn \(drawn.width)×\(drawn.height)")
+    }
 }

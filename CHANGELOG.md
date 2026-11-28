@@ -35,6 +35,10 @@ from scratch.** Each is a view, which nothing can compare, and each was left in 
 view drew, so no view of the app's in any tab was ever kept from one frame to the next. The sidebar now clears them for
 what it draws. A sidebar tab view nested in a tab no longer shows the outer one's toolbar and accessories as its own.
 
+**A `ForEach` drawn on its own measures the rows it draws.** A loop no container lays out (a whole `body`, or one
+under a modifier) asked each row about the whole height when measured and about none when drawn, so three rows that
+take what they are offered measured 27 rows in 9 and drew 3. It is now measured as it draws.
+
 **A fitted view under a title in a column is measured as wide as it draws.** An `.aspectRatio(_:contentMode: .fit)`
 view was measured for the column's whole height, rows the title had taken: a square under a title in 24 rows measured
 48 columns and drew 46. Asked for its natural size, as a stack asks first, it answered as its bare content, so a
