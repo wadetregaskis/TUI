@@ -253,8 +253,13 @@ def durations_from_event_stream(path):
     with --no-parallel gives a median of 0.11 ms and a sum that matches the
     reported suite time. `peak_concurrency` is the guard that tells the two
     apart before any of it is believed.
+
+    A test a trait skips (`.disabled`, `.enabled(if:)` false) never starts:
+    the stream gives it one `testSkipped` event and no start or end. It is
+    measured all the same — it costs nothing — so it is timed at 0 rather than
+    left untimed, which would make a calibration refuse to write the table.
     """
-    started, ended = {}, {}
+    started, ended, skipped = {}, {}, set()
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
         for line in fh:
             line = line.strip()
@@ -270,6 +275,9 @@ def durations_from_event_stream(path):
             tid = p.get("testID")
             if not tid or "/" not in tid:  # suites have no '/', and we want tests
                 continue
+            if p.get("kind") == "testSkipped":  # needs no instant: it is 0
+                skipped.add(tid)
+                continue
             when = p.get("instant", {}).get("absolute")
             if when is None:
                 continue
@@ -277,8 +285,10 @@ def durations_from_event_stream(path):
                 started[tid] = when
             elif p.get("kind") == "testEnded":
                 ended[tid] = when
-    return {strip_source_location(t): ended[t] - started[t]
-            for t in ended if t in started}
+    durations = {strip_source_location(t): 0.0 for t in skipped}
+    durations.update({strip_source_location(t): ended[t] - started[t]
+                      for t in ended if t in started})
+    return durations
 
 
 def peak_concurrency(path):

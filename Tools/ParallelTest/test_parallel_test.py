@@ -432,6 +432,26 @@ class TestEventStream(unittest.TestCase):
         finally:
             os.unlink(path)
 
+    def test_a_trait_skipped_test_is_measured_at_zero(self):
+        # A skipped test gets one testSkipped event and never starts or ends.
+        # Left untimed, it made --calibrate refuse to write the table ("timed
+        # N-1 of N tests"); it costs nothing, so it is timed at 0.
+        skipped = ('{"kind":"event","payload":{"kind":"testSkipped",'
+                   '"testID":"M.A/s()/A.swift:9:1","instant":{"absolute":102.5},'
+                   '"comments":[]},"version":0}\n')
+        with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as fh:
+            fh.write(self.STREAM + skipped)
+            path = fh.name
+        try:
+            d = pt.durations_from_event_stream(path)
+            self.assertEqual(sorted(d), ["M.A/s()", "M.A/t()"])
+            self.assertEqual(d["M.A/s()"], 0.0)
+            self.assertAlmostEqual(d["M.A/t()"], 1.5)
+            # A skip is not a test in flight: the serial guard is unchanged.
+            self.assertEqual(pt.peak_concurrency(path), 1)
+        finally:
+            os.unlink(path)
+
     def test_peak_concurrency(self):
         # The guard that tells a serial calibration from a contended one.
         with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as fh:

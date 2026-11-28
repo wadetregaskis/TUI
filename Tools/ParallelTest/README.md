@@ -257,7 +257,10 @@ and then queue: the median test "lasted" 49.05 s of a 53.1 s run, and the
 durations summed to 296,541 s. The xunit `time` attribute has the same shape —
 both are really completion timestamps. Weights therefore come only from a
 serial `--calibrate` run, and are written only if the event stream proves the
-run actually stayed serial (peak concurrency 1).
+run actually stayed serial (peak concurrency 1) and timed every test. A test a
+trait skips counts as timed, at 0 s: its one event is `testSkipped`, with no
+start or end, and before 2026-11-28 three such tests made every calibration
+refuse to write ("timed 17203 of 17206 tests").
 
 **4. A failing run's xunit is not well-formed XML.** Failure messages are
 written verbatim, and this package's expectations quote ANSI escapes, so a
