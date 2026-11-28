@@ -50,11 +50,12 @@ write there is the caret turning on or off, so the gaps between writes are the
 blink's holds. A check of the formula cannot stand in for this one. The
 irregular blink the owner reported (2026-09-12) held 709, 43 and 369 ms in
 turn while every unit test of the timer passed: two defects in the live loop,
-which only a timeline of what the app wrote showed. It judges the holds'
-REGULARITY, not their length, so a slow runner cannot fail it: exit 1 if a
-hold is under half the median or over half as long again, or the on and off
-halves' means differ by over a fifth of it; 2 if the phase held under six
-holds (inconclusive — the caret was not blinking).
+which only a timeline of what the app wrote showed. It judges the toggles'
+REGULARITY against the lattice they are scheduled on, not their length, so a
+slow runner cannot fail it, and one late wake does not (`blink_verdict` has
+the rules): exit 1 if more than one toggle is off the lattice, a toggle is
+dropped or doubled, or the on and off halves differ; 2 if the phase held
+under six holds (inconclusive — the caret was not blinking).
 
 The child runs with an isolated TUI_CONFIG_DIR, never the real preferences.
 """
@@ -164,33 +165,94 @@ def report(name, blob, cluster):
 
 
 def blink_verdict(reads):
-    """The holds between the writes `reads` timed, and whether they are regular.
+    """The caret's toggles among the writes `reads` timed, and whether they keep
+    to a lattice.
 
     Reads closer than 30 ms are one write: a frame can arrive in more than one
     read, and no blink holds for 30 ms.
+
+    Judged against the lattice the blink is scheduled on, not hold by hold. The
+    caret's clock is a lattice from the focus's zero (`CursorTimer`): a wake
+    served late shows the toggle late, and the next back on time. So a late
+    toggle is one write off the lattice with the rest on it, where a pacing
+    defect moves the lattice, drops or doubles a toggle, or makes the on and off
+    halves unequal. CI run 115 (Linux 6.3) held 78 341 272 350 350 …, 6,719 bytes
+    in all: the frame F2 asked for (6,121 bytes, and a write of 157 after it, as
+    on this Mac, measured 2026-11-28: the frame inside the watch in 8 runs of 8),
+    then nine 49-byte toggles, the first 78 ms late and every other on time.
+    Judged hold by hold that was "irregular"; it is a loaded runner's late wake,
+    and the toggle after it was on time.
+
+    Exit 1 when more than one toggle is off the lattice (by over a fifth of the
+    period), when two toggles on it are not one step apart (a toggle dropped or
+    doubled: the owner's 709, 43 and 369 ms), or when the on and off halves'
+    means differ by over a fifth of the period; 2 when under six holds were
+    seen. The key's frame, among the first writes and over twice a toggle's
+    size, is not the caret's: it is named and left out.
     """
-    starts = []
-    for when, _ in reads:
-        if not starts or when - starts[-1][1] > 0.030:
-            starts.append([when, when])
+    writes = []  # [first read's time, last read's time, bytes]
+    for when, size in reads:
+        if not writes or when - writes[-1][1] > 0.030:
+            writes.append([when, when, size])
         else:
-            starts[-1][1] = when
-    holds = [(b[0] - a[0]) * 1000 for a, b in zip(starts, starts[1:])]
-    print(f"blink   {len(starts)} writes, {len(holds)} holds (ms): "
-          + " ".join(f"{hold:.0f}" for hold in holds))
+            writes[-1][1] = when
+            writes[-1][2] += size
+    # The caret's toggles are most of the writes, so the median write is one. The
+    # key's frames come first, and are bigger: everything up to the last of the
+    # first three writes that is over twice a toggle is the key's, not the caret's.
+    sizes = sorted(size for _, _, size in writes)
+    toggle = sizes[len(sizes) // 2] if sizes else 0
+    frames = 1 + max((index for index in range(min(3, len(writes))) if writes[index][2] > 2 * toggle), default=-1)
+    times = [first * 1000 for first, _, _ in writes[frames:]]
+    holds = [later - earlier for earlier, later in zip(times, times[1:])]
+    print(f"blink   {len(writes)} writes (bytes: " + " ".join(str(size) for _, _, size in writes)
+          + f"), {len(holds)} holds (ms): " + " ".join(f"{hold:.0f}" for hold in holds))
+    if frames:
+        print(f"        the first {frames} write(s) the key's frame, not the caret's: left out")
     if len(holds) < 6:
         print("INCONCLUSIVE: under six holds — the caret was not blinking, or something else moved")
         return 2
-    median = sorted(holds)[len(holds) // 2]
-    odd, even = holds[0::2], holds[1::2]
-    halves = abs(sum(odd) / len(odd) - sum(even) / len(even))
-    outliers = [hold for hold in holds if hold < median * 0.5 or hold > median * 1.5]
-    print(f"        median {median:.0f} ms, on/off halves {halves:.0f} ms apart")
-    if outliers or halves > median * 0.2:
-        print(f"FAIL: irregular blink — {len(outliers)} hold(s) outside half to one and a half "
-              f"times the median, halves {halves:.0f} ms apart (at most {median * 0.2:.0f})")
+    period = sorted(holds)[len(holds) // 2]
+
+    def wrapped(offset):
+        """`offset` from the lattice's nearest point, in (-period/2, period/2]."""
+        return (offset + period / 2) % period - period / 2
+
+    phases = [wrapped(when - times[0]) for when in times]
+    centre = sorted(phases)[len(phases) // 2]
+    deviations = [wrapped(phase - centre) for phase in phases]
+    on_lattice = [abs(deviation) <= period * 0.2 for deviation in deviations]
+    off = [index for index, kept in enumerate(on_lattice) if not kept]
+    # Each toggle on the lattice is one step after the one before it on the
+    # lattice, counting the toggles between them: a missing or an extra toggle
+    # is a step too many or too few.
+    kept = [index for index, held in enumerate(on_lattice) if held]
+    missteps = []
+    for earlier, later in zip(kept, kept[1:]):
+        steps = round((times[later] - deviations[later] - times[earlier] + deviations[earlier]) / period)
+        if steps != later - earlier:
+            missteps.append((earlier, later, steps))
+    # The halves, from the holds between neighbours both on the lattice.
+    halves_of = ([], [])
+    for index, hold in enumerate(holds):
+        if on_lattice[index] and on_lattice[index + 1]:
+            halves_of[index % 2].append(hold)
+    halves = (abs(sum(halves_of[0]) / len(halves_of[0]) - sum(halves_of[1]) / len(halves_of[1]))
+              if all(halves_of) else 0)
+    print(f"        period {period:.0f} ms; off the lattice: "
+          + (", ".join(f"toggle {index} by {deviations[index]:+.0f} ms" for index in off) or "none")
+          + f"; on/off halves {halves:.0f} ms apart")
+    if len(off) > 1 or missteps or halves > period * 0.2:
+        reasons = []
+        if len(off) > 1:
+            reasons.append(f"{len(off)} toggles off the lattice (at most one, a late wake)")
+        for earlier, later, steps in missteps:
+            reasons.append(f"toggles {earlier} and {later} {steps} step(s) apart, not {later - earlier}")
+        if halves > period * 0.2:
+            reasons.append(f"halves {halves:.0f} ms apart (at most {period * 0.2:.0f})")
+        print("FAIL: irregular blink — " + "; ".join(reasons))
         return 1
-    print("PASS: a regular blink")
+    print("PASS: a regular blink" + (" (one toggle late, the next on time)" if off else ""))
     return 0
 
 
