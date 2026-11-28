@@ -35,8 +35,8 @@ public struct GridItem: Sendable, Equatable {
         /// Exactly this many cells, whatever is available.
         case fixed(Int)
 
-        /// Between `minimum` and `maximum` cells, sharing what is left over
-        /// with the other flexible tracks.
+        /// Between `minimum` and `maximum` cells: an equal share of what the
+        /// fixed tracks and the tracks before it leave, held to that range.
         ///
         /// - Note: `minimum` defaults to one cell rather than SwiftUI's ten
         ///   points — a cell is already the smallest unit that can hold
@@ -132,15 +132,28 @@ extension GridItem {
 
     /// Turns track *descriptions* into concrete tracks that fit `available`.
     ///
-    /// Two passes, because `.adaptive` makes the track count depend on the
-    /// space and the spacing total depend on the track count:
+    /// SwiftUI's rule, measured (`Tools/SwiftUIProbes/Grid narrower than its
+    /// columns/h76.out`, case D):
     ///
-    /// 1. **Expand.** Every non-adaptive item becomes one track at its
-    ///    minimum; each adaptive item repeats to fill its share of what those
-    ///    leave behind.
-    /// 2. **Grow.** Whatever is still unclaimed is handed round the tracks that
-    ///    can still take it, one pass per round, until it runs out or every
-    ///    track is at its maximum.
+    /// 1. Every gap between two items, and every `.fixed` track, comes off
+    ///    the top.
+    /// 2. The other items take what is left **in order**, each offered an
+    ///    equal share of what is left for it and the items after it. A
+    ///    `.flexible` track takes its offer held to its range; an `.adaptive`
+    ///    item repeats as many times as its minimum fits into its offer, and
+    ///    its repeats share that offer.
+    ///
+    /// So `[.flexible(minimum: 200), .flexible()]` at 300 is 200 and 100, at
+    /// 500 is 250 and 250, and `[.flexible(minimum: 20), .flexible()]` with a
+    /// gap of 1 at 61 is 30 and 30 — a minimum is a floor on a share, not a
+    /// head start on it. What a track's maximum leaves is not handed on:
+    /// `[.flexible(), .flexible(maximum: 20)]` at 300 is 150 and 20.
+    ///
+    /// Whole cells: a share is rounded up, so the cell a division leaves goes
+    /// to the first items (31 over three tracks is 11, 10 and 10, as the cells
+    /// were handed round before), and an adaptive item's repeats are the same
+    /// width but for its first ones, which take a cell more each to use its
+    /// whole share.
     ///
     /// - Parameters:
     ///   - items: The track descriptions.
@@ -152,67 +165,60 @@ extension GridItem {
         let defaultSpacing = defaultSpacing(wrapping: axis)
         guard !items.isEmpty, available > 0 else { return [] }
 
-        // Pass 1a: what the non-adaptive tracks demand, and every gap between
-        // two items, so the adaptive ones know what is left to divide. The gap
-        // after each item but the last, adaptive items' included: charging
-        // only the others theirs left the gap between two adaptive groups
-        // unpaid, and the tracks one cell wider than the room per extra group.
-        var claimed = 0
-        var adaptiveItems = 0
+        // Pass 1: the gap after each item but the last, adaptive items'
+        // included (charging only the others theirs left the gap between two
+        // adaptive groups unpaid), and the fixed tracks.
+        var remaining = available
+        var sharing = 0
         for (index, item) in items.enumerated() {
-            if index < items.count - 1 { claimed += item.spacing ?? defaultSpacing }
-            switch item.size {
-            case .fixed(let width): claimed += max(0, width)
-            case .flexible(let minimum, _): claimed += max(1, minimum)
-            case .adaptive: adaptiveItems += 1
-            }
+            if index < items.count - 1 { remaining -= item.spacing ?? defaultSpacing }
+            if case .fixed(let width) = item.size { remaining -= max(0, width) } else { sharing += 1 }
         }
-        let share = adaptiveItems > 0 ? max(0, available - claimed) / adaptiveItems : 0
 
-        // Pass 1b: expand into concrete tracks at their minimum width.
+        // Pass 2: in order, each other item takes its share of the rest.
         var tracks: [GridTrack] = []
-        var ceilings: [Int] = []
         for item in items {
             let gap = item.spacing ?? defaultSpacing
             switch item.size {
             case .fixed(let width):
-                let width = max(0, width)
-                tracks.append(GridTrack(extent: width, alignment: item.alignment, spacing: gap))
-                ceilings.append(width)
+                tracks.append(GridTrack(extent: max(0, width), alignment: item.alignment, spacing: gap))
             case .flexible(let minimum, let maximum):
-                let minimum = max(1, minimum)
-                tracks.append(GridTrack(extent: minimum, alignment: item.alignment, spacing: gap))
-                ceilings.append(max(minimum, maximum))
+                let least = max(1, minimum)
+                let extent = min(max(share(of: remaining, among: sharing), least), max(least, maximum))
+                tracks.append(GridTrack(extent: extent, alignment: item.alignment, spacing: gap))
+                remaining -= extent
+                sharing -= 1
             case .adaptive(let minimum, let maximum):
+                let offer = share(of: remaining, among: sharing)
                 let unit = max(1, minimum)
                 // At least one track even when nothing fits: a grid that
                 // renders one clipped column is far easier to understand than
-                // one that silently renders nothing.
-                // A negative gap as wide as the track leaves each repeat no
-                // width at all, and nothing to divide by: one track, then.
-                let count = unit + gap > 0 ? max(1, (share + gap) / (unit + gap)) : 1
-                for _ in 0..<count {
-                    tracks.append(GridTrack(extent: unit, alignment: item.alignment, spacing: gap))
-                    ceilings.append(max(unit, maximum))
+                // one that silently renders nothing. A negative gap as wide as
+                // the track leaves each repeat no width at all, and nothing to
+                // divide by: one track, then.
+                let count = unit + gap > 0 ? max(1, (offer + gap) / (unit + gap)) : 1
+                // What the repeats share once their own gaps are paid: the
+                // offer, even below the minimum (SwiftUI draws a 1-wide repeat
+                // offered 1), and at least a cell each.
+                let shared = max(count, offer - (count - 1) * gap)
+                let (each, over) = shared.quotientAndRemainder(dividingBy: count)
+                for repeatIndex in 0..<count {
+                    let extent = each + (repeatIndex < over ? 1 : 0)
+                    tracks.append(
+                        GridTrack(extent: min(extent, max(unit, maximum)), alignment: item.alignment, spacing: gap))
                 }
-            }
-        }
-
-        // Pass 2: hand out the remainder.
-        let gaps = tracks.dropLast().reduce(0) { $0 + $1.spacing }
-        var leftover = available - gaps - tracks.reduce(0) { $0 + $1.extent }
-        while leftover > 0 {
-            let growable = tracks.indices.filter { tracks[$0].extent < ceilings[$0] }
-            guard !growable.isEmpty else { break }
-            // At least one cell each per round, so this always terminates:
-            // every iteration either places a cell or finds nothing growable.
-            let each = max(1, leftover / growable.count)
-            for index in growable where leftover > 0 {
-                let step = min(each, ceilings[index] - tracks[index].extent, leftover)
-                tracks[index].extent += step
-                leftover -= step
+                remaining -= offer
+                sharing -= 1
             }
         }
         return tracks
+    }
+
+    /// `remaining` over `count`, rounded up: the share the first of `count`
+    /// items is offered. Toward zero for a negative `remaining`, which is
+    /// rounding up there too.
+    private static func share(of remaining: Int, among count: Int) -> Int {
+        let (quotient, remainder) = remaining.quotientAndRemainder(dividingBy: count)
+        return quotient + (remainder > 0 ? 1 : 0)
     }
 }

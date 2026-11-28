@@ -107,4 +107,64 @@ struct GridProbeParityTests {
             }, proposal: .unspecified, context: context)
         #expect(layout.isWidthFlexible, "GridLayout as Grid")
     }
+
+    // MARK: Flexible and adaptive tracks (h76.out, case D)
+
+    private func extents(_ items: [GridItem], _ available: Int) -> [Int] {
+        GridItem.resolve(items, available: available).map(\.extent)
+    }
+
+    /// SwiftUI's `[.flexible(minimum: 200), .flexible()]`, gaps of 0: 200
+    /// and 100 at 300, 250 and 250 at 500. TUI gave 250 and 50, then 350
+    /// and 150: the minimum was a head start on the share.
+    @Test("Flexible tracks with different minimums take equal shares, each held to its range")
+    func flexibleSharesInOrder() {
+        let items = [GridItem(.flexible(minimum: 200), spacing: 0), GridItem(.flexible(), spacing: 0)]
+        #expect(extents(items, 300) == [200, 100])
+        #expect(extents(items, 500) == [250, 250])
+        // The hunt's case, a gap of 1 at 61: SwiftUI's 30 and 30, where TUI gave 40 and 20.
+        #expect(extents([GridItem(.flexible(minimum: 20)), GridItem(.flexible())], 61) == [30, 30])
+    }
+
+    /// SwiftUI: `[.flexible(), .flexible(maximum: 20)]` at 300 is 150 and 20,
+    /// the tracks centred in the rest; and `[.flexible(maximum: 20),
+    /// .flexible(maximum: 30), .flexible()]` at 150 is 20, 30 and 100.
+    @Test("What a capped track leaves goes to the tracks after it, never back to those before")
+    func cappedShareIsNotHandedBack() {
+        #expect(extents([GridItem(.flexible(), spacing: 0), GridItem(.flexible(maximum: 20), spacing: 0)], 300) == [150, 20])
+        let three = [
+            GridItem(.flexible(maximum: 20), spacing: 0), GridItem(.flexible(maximum: 30), spacing: 0),
+            GridItem(.flexible(), spacing: 0),
+        ]
+        #expect(extents(three, 150) == [20, 30, 100])
+    }
+
+    /// SwiftUI: a fixed track comes off the top wherever it is, so
+    /// `[.fixed(50), .flexible(minimum: 20), .flexible()]` and the same with
+    /// the fixed one second are 50, 125 and 125 at 300 either way.
+    @Test("Fixed tracks come off the top wherever they stand")
+    func fixedComesOffTheTop() {
+        let first = [GridItem(.fixed(50), spacing: 0), GridItem(.flexible(minimum: 20), spacing: 0), GridItem(.flexible(), spacing: 0)]
+        let second = [first[1], first[0], first[2]]
+        #expect(extents(first, 300) == [50, 125, 125])
+        #expect(extents(second, 300) == [125, 50, 125])
+    }
+
+    /// SwiftUI: `[.flexible(minimum: 60), .adaptive(minimum: 30)]` at 150 is
+    /// 75 and two repeats of 37.5, at 300 is 150 and five of 30; with the
+    /// adaptive item first, it is offered the first half. TUI offered the
+    /// adaptive item all the flexible track's minimum left, and the flexible
+    /// track the rest.
+    @Test("An adaptive item repeats within its own share")
+    func adaptiveTakesItsShare() {
+        let flexibleFirst = [GridItem(.flexible(minimum: 60), spacing: 0), GridItem(.adaptive(minimum: 30), spacing: 0)]
+        #expect(extents(flexibleFirst, 150) == [75, 38, 37])
+        #expect(extents(flexibleFirst, 300) == [150, 30, 30, 30, 30, 30])
+        let adaptiveFirst = [GridItem(.adaptive(minimum: 30), spacing: 0), GridItem(.flexible(minimum: 60), spacing: 0)]
+        #expect(extents(adaptiveFirst, 150) == [38, 37, 75])
+        // Its own gap of 8 between its repeats and after them: 142 left, 71
+        // offered, two repeats of 31.5 in SwiftUI, and 71 for the last track.
+        let spaced = [GridItem(.adaptive(minimum: 30), spacing: 8), GridItem(.flexible(), spacing: 0)]
+        #expect(extents(spaced, 150) == [32, 31, 71])
+    }
 }

@@ -121,6 +121,14 @@ dropped the selection and deleted at the caret instead: "hello world" with "worl
 "world". They now delete what is selected, as plain Backspace and Delete do, as a `TextField` does, and as macOS does;
 one undo puts it back. Ctrl-K, Ctrl-U and Ctrl-W still act at the caret.
 
+**Flexible lazy-grid columns take equal shares of the width, each held to its own range, as SwiftUI's do.** A
+`LazyVGrid` (or `LazyHGrid`) gave each `.flexible` track its minimum and then shared what was left, so a minimum was a
+head start: `[GridItem(.flexible(minimum: 20)), GridItem(.flexible())]` in 61 columns was 40 and 20, where SwiftUI's
+is 30 and 30. Tracks now take what the gaps and `.fixed` tracks leave in order, each an equal share of what is left
+for it and the tracks after it, held to its minimum and maximum; an `.adaptive` item repeats within its own share; and
+what a track's maximum leaves goes to the tracks after it, not back to those before
+(`[.flexible(), .flexible(maximum: 20)]` in 300 is 150 and 20).
+
 **A grid with a filling column says it is flexible.** A `Grid` (or `GridLayout`) with a cell under
 `.frame(maxWidth: .infinity)` grows into the width it is offered, but told the container measuring it that it was
 rigid at that width, as SwiftUI's grid never does. It now reports itself flexible. Beside `Text("END")` in an `HStack`,

@@ -1,8 +1,8 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  AdaptiveGridItemGapTests.swift
 //
-//  `GridItem.resolve` divides what the fixed and flexible items leave among the
-//  adaptive ones, and charged each fixed or flexible item its trailing gap but
+//  `GridItem.resolve` shares what the gaps and fixed items leave among the
+//  others, and once charged each fixed or flexible item its trailing gap but
 //  no adaptive item its own. With two adaptive items the gap between their two
 //  groups was never set aside, so the tracks and gaps came to one cell more
 //  than was available, and nothing ever shrank them: the last column was cut.
