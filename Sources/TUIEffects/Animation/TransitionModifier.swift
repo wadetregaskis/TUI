@@ -231,18 +231,28 @@ private enum StateIndex {
 
         let animation = Self.insertionAnimation(of: transition, context: context)
 
-        // The departure re-declaration and the parting picture are per-frame
-        // work no memo may skip: a cached buffer would starve the store of the
-        // re-declaration (pruning the entry, so the removal snaps) and would
-        // freeze the picture the removal plays.
-        context.environment.volatileReadTracker?.recordRenderSideEffect()
-
         let key = AnimationStore.Key(
             identity: context.identity, owner: ObjectIdentifier(Self.self),
             slot: StateIndex.phase)
+        // Kept while the view is drawn or served and no longer: a served
+        // view's record goes with its picture (`DepartureStore.Departure.arrivalKey`).
         let phase = storage.animations.arrivalPhase(
             for: key, animation: animation,
-            nowNanos: context.environment.frameNowNanos, isMeasuring: false)
+            nowNanos: context.environment.frameNowNanos, isMeasuring: false, keptByMemos: false)
+
+        // The departure re-declaration is per-frame work a served buffer
+        // skips: unmade, the store prunes the record and the removal snaps.
+        // At rest the record is a function of what the memo keys on (this
+        // buffer, the transition, the palette the fade reads), so the value
+        // memo leaves it again on a hit (`DepartureStore.declareAgain(_:animations:)`):
+        // a replayable effect, which every gate that cannot replay still
+        // declines. Arriving, or back while leaving, the picture moves each
+        // frame and no memo may keep it (H91-TRANSITION, 2026-11-28).
+        if phase == 1 {
+            context.environment.volatileReadTracker?.recordReplayableEffect()
+        } else {
+            context.environment.volatileReadTracker?.recordRenderSideEffect()
+        }
 
         // Leave the parting picture behind on EVERY frame, so whatever holds
         // this slot can play it out if the next frame does not contain us.
@@ -271,7 +281,7 @@ private enum StateIndex {
         storage.departures.present(
             DepartureStore.Departure(
                 viewType: Self.self, width: buffer.width, height: buffer.lines.count,
-                explicitAnimation: transition.removalAnimation,
+                explicitAnimation: transition.removalAnimation, arrivalKey: key,
                 render: { departurePhase, now in
                     let arrived = TransitionClock.presence(
                         arriving: arrival?.fraction(at: now) ?? 1, returningFrom: returning, at: now)

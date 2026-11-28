@@ -73,15 +73,34 @@ package final class DepartureStore {
         /// ``departing(at:ofType:nowNanos:frameAnimation:)``.
         public let viewType: ObjectIdentifier
 
+        /// The view's arrival record in the animation store, which a memo
+        /// serving the view at rest declares again with the picture
+        /// (``DepartureStore/declareAgain(_:animations:)``): `nil` where the
+        /// view keeps none, or the memos keep it (`AnimationStore.declareAgain(_:)`).
+        package let arrivalKey: AnimationStore.Key?
+
         /// Creates a departure record.
         public init(
             viewType: Any.Type, width: Int, height: Int, explicitAnimation: Animation??,
+            render: @escaping (_ phase: Double, _ nowNanos: Int64) -> FrameBuffer
+        ) {
+            self.init(
+                viewType: viewType, width: width, height: height, explicitAnimation: explicitAnimation,
+                arrivalKey: nil, render: render)
+        }
+
+        /// Creates a departure record for a view whose arrival record is
+        /// `arrivalKey`, which a memo serving it declares again with it.
+        package init(
+            viewType: Any.Type, width: Int, height: Int, explicitAnimation: Animation??,
+            arrivalKey: AnimationStore.Key?,
             render: @escaping (_ phase: Double, _ nowNanos: Int64) -> FrameBuffer
         ) {
             self.viewType = ObjectIdentifier(viewType)
             self.width = width
             self.height = height
             self.explicitAnimation = explicitAnimation
+            self.arrivalKey = arrivalKey
             self.render = render
         }
 
@@ -94,7 +113,7 @@ package final class DepartureStore {
         }
     }
 
-    private struct Entry {
+    fileprivate struct Entry {
         var departure: Departure
         /// When the view stopped being rendered, or `nil` while it is still
         /// present.
@@ -120,6 +139,13 @@ package final class DepartureStore {
             departure.viewType == type || erasedBy == type
         }
 
+        /// Whether this is the record of a view at rest: present this pass,
+        /// not leaving, and not coming back from a removal. The only kind a
+        /// memo serving the view may leave again (``declareAgain(_:animations:)``).
+        var isResting: Bool {
+            presentThisPass && leftAtNanos == nil && returningFrom == nil
+        }
+
         /// The removal playing, once it has started.
         var removalPlaying: TransitionClock? {
             guard let leftAtNanos, let animation else { return nil }
@@ -137,6 +163,14 @@ package final class DepartureStore {
     /// that leaves for longer than the carry takes stays where the carry
     /// landed.
     private var carries: [ViewIdentity: Carry] = [:]
+
+    /// The identities written while a memo renders on a miss
+    /// (``beginLogging()``), for the memo to leave their records again each
+    /// time it serves what it drew (``declareAgain(_:animations:)``).
+    private var declaredLog: [ViewIdentity] = []
+
+    /// How many memos are rendering on a miss, outermost to innermost.
+    private var loggingDepth = 0
 
     /// Where a removal starting is reported, for the completions waiting on
     /// the change that removed the view — see ``AnimationCompletionTracker``.
@@ -161,7 +195,8 @@ extension DepartureStore {
     /// Called on every frame the view renders. Re-declaring is what tells the
     /// store it has not left — the same contract the animation scheduler uses
     /// for its tokens, and for the same reason: nothing else can report an
-    /// absence.
+    /// absence. On a frame a memo serves the view at rest instead, the memo
+    /// re-declares it (``declareAgain(_:animations:)``).
     ///
     /// `returningFrom` is the removal the view came back during, while it is
     /// still arriving (``removalInterrupted(at:nowNanos:)``): kept with the
@@ -172,6 +207,7 @@ extension DepartureStore {
         entries[identity] = Entry(
             departure: departure, leftAtNanos: nil, animation: nil, presentThisPass: true,
             returningFrom: returningFrom)
+        logDeclaration(identity)
     }
 
     /// The removal a view at `identity` has come back during, before it has
@@ -473,6 +509,7 @@ extension DepartureStore {
         else { return }
         entry.erasedBy = ObjectIdentifier(eraser)
         entries[identity] = entry
+        logDeclaration(identity)
     }
 
     /// Records that `wrapper`, the view at `identity`, drew the picture left a step
@@ -499,6 +536,7 @@ extension DepartureStore {
                 viewType: wrapper, width: left.width, height: left.height, explicitAnimation: left.explicitAnimation,
                 render: left.render),
             leftAtNanos: nil, animation: nil, presentThisPass: true)
+        logDeclaration(identity)
     }
 
     /// Whether `entry`'s removal will actually PLAY: already resolved, named by
@@ -628,6 +666,77 @@ extension DepartureStore {
     public func removeAll() {
         entries.removeAll()
         carries.removeAll()
+    }
+}
+
+// MARK: - Served by a memo
+
+extension DepartureStore {
+    /// The records of the views at rest a memo's render left, for each hit
+    /// on what it stored to leave again (``declareAgain(_:animations:)``).
+    package struct DeclaredDepartures {
+        fileprivate let records: [(identity: ViewIdentity, entry: Entry)]
+    }
+
+    /// Notes `identity` as written this pass for the memos rendering around
+    /// it. The same identity written twice running (a picture and the
+    /// `AnyView` that vouches for it) is noted once.
+    @inline(__always)
+    private func logDeclaration(_ identity: ViewIdentity) {
+        guard loggingDepth > 0, declaredLog.last != identity else { return }
+        declaredLog.append(identity)
+    }
+
+    /// Begins a memo's log of the identities its render writes, returning
+    /// where its slice starts (``endLogging(from:)``).
+    package func beginLogging() -> Int {
+        loggingDepth += 1
+        return declaredLog.count
+    }
+
+    /// Ends the innermost memo's log and returns the records its render left
+    /// at rest, as they stand now: `nil` where it left none. The log empties
+    /// when the outermost ends; an inner memo's identities stay in it for the
+    /// memo around it.
+    ///
+    /// Only a record at rest (``Entry/isResting``): one arriving or coming
+    /// back from a removal moves from frame to frame, its view declared a
+    /// render side effect, and no memo stores what it drew.
+    package func endLogging(from start: Int) -> DeclaredDepartures? {
+        loggingDepth -= 1
+        defer { if loggingDepth == 0 { declaredLog.removeAll(keepingCapacity: true) } }
+        guard start < declaredLog.count else { return nil }
+        var records: [(identity: ViewIdentity, entry: Entry)] = []
+        for identity in declaredLog[start...] {
+            guard let entry = entries[identity], entry.isResting else { continue }
+            records.append((identity, entry))
+        }
+        return records.isEmpty ? nil : DeclaredDepartures(records: records)
+    }
+
+    /// Leaves `declared` again, as the views that left them would had they
+    /// been drawn: what a memo serving a subtree does for the views at rest
+    /// in it (`ValueMemo`).
+    ///
+    /// A view re-declares its parting picture on every frame it renders,
+    /// since nothing else can report its absence, and a record not declared
+    /// by the end of a pass is dropped (``endRenderPass()``). Nothing in a
+    /// served subtree renders, so until 2026-11-28 a view with a transition
+    /// declined every memo above it on every frame, at rest as well: a page
+    /// holding one was drawn afresh on every idle frame (27.5 to 29.5 µs
+    /// against 7 to 8.7 µs without, Stress `app-shapes/resting-transition`;
+    /// H91-TRANSITION). At rest the record is a function of what the memo
+    /// keys on — the picture it stored, the transition, the palette — so the
+    /// one the memo kept is the one the view would leave.
+    ///
+    /// The view's arrival record goes with it (``Departure/arrivalKey``),
+    /// declared again in `animations` on every hit and kept no longer: a row
+    /// that leaves and comes back arrives again, as one drawn afresh does.
+    package func declareAgain(_ declared: DeclaredDepartures, animations: AnimationStore) {
+        for (identity, entry) in declared.records {
+            entries[identity] = entry
+            if let key = entry.departure.arrivalKey { animations.declareArrivalAgain(key) }
+        }
     }
 }
 

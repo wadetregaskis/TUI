@@ -16,10 +16,13 @@ import TUICore
 // ## Why one record per `if`, and not a re-declaration per frame
 //
 // An explicit `.transition` re-declares its view every frame it renders (see
-// `DepartureStore`): nothing else can report that the view has gone. That makes
-// every subtree holding one uncacheable, which is fine for the views an app
+// `DepartureStore`): nothing else can report that the view has gone. That made
+// every subtree holding one uncacheable, which was fine for the views an app
 // chose to transition and not for every `if` in it — measured, a version that
-// did that cost +9.5% on `dashboard` and +7.4% on `menus`, warm.
+// did that cost +9.5% on `dashboard` and +7.4% on `menus`, warm. (Since
+// H91-TRANSITION a memo stores a subtree whose transitions are at rest and
+// leaves their records again on each hit, `DepartureStore.declareAgain(_:animations:)`:
+// a journal entry and a write per record, where this record costs nothing.)
 //
 // Here the `if` reports for itself instead: it renders both ways, so it can say
 // "I hold a view, and this is what it drew" and "I am empty" (`OptionalPresence`),

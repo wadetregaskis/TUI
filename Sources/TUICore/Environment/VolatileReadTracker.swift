@@ -112,12 +112,14 @@ package final class VolatileReadTracker {
     /// - `NavigationStack`, while a screen is pushed — that depth's focus
     ///   section, the Escape handler and its status-bar claim, and the
     ///   collections that read the root's and the screen's titles.
-    /// - `.transition(_:)`, twice: the view carrying one, which re-declares
-    ///   its parting picture every frame it is present, and the `nil` it
-    ///   leaves behind, for every frame it spends drawing that picture
-    ///   part-way gone. A buffer stored on the first frame of a removal was
-    ///   served on every frame after it, the view frozen where it started
-    ///   leaving until the row's value next changed.
+    /// - `.transition(_:)`, twice: the view carrying one, while it arrives or
+    ///   comes back during its removal, and always for a transition with a
+    ///   body of the app's own; and the `nil` it leaves behind, for every
+    ///   frame it spends drawing that picture part-way gone. A buffer stored
+    ///   on the first frame of a removal was served on every frame after it,
+    ///   the view frozen where it started leaving until the row's value next
+    ///   changed. At rest the view's re-declared parting picture is replayed
+    ///   instead (below).
     ///
     /// The pattern is the same each time: a **per-frame registry** the render
     /// loop empties and the view tree refills. Anything that writes to one
@@ -155,6 +157,11 @@ package final class VolatileReadTracker {
     ///   `DragAndDropSession.beginFrame()` empties exactly as the handler table
     ///   is emptied, and which nothing in the buffer reveals: a served
     ///   destination kept its region and its handler and accepted nothing;
+    /// - `.transition(_:)` at rest, once per frame its view re-declares its
+    ///   parting picture: the memo leaves the record again on a hit
+    ///   (`DepartureStore.declareAgain(_:animations:)`), which no journal entry of the
+    ///   view's own makes — the memo logs the store's writes, as it logs the
+    ///   animation records;
     /// - the buffer memo itself, once per hit that replays a stored subtree's
     ///   registrations, so an enclosing gate sees the same delta whether the
     ///   subtree rendered or was served.

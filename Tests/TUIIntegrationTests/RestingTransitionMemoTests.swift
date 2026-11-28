@@ -195,6 +195,7 @@ struct RestingTransitionMemoTests {
 
         frames(12)
         #expect(warm.screen.contains("DETAIL"), "precondition: the detail is shown")
+        #expect(warm.renderCache.rowWork.served > 0, "nothing was served at rest, so this proved nothing")
         frames(15, after: "a")  // hidden, half-way
         frames(45, after: "a")  // back mid-removal, then at rest
         frames(33, after: "a")  // hidden to the end
@@ -208,5 +209,26 @@ struct RestingTransitionMemoTests {
         #expect(warm.screen.contains("DETAIL"), "the detail did not come back")
         #expect(warm.departureCount == cold.departureCount, "a finished removal is still tracked")
         #expect(leaving > 0, "nothing ever left by a transition, so this proved nothing")
+    }
+
+    /// The composite holding the resting view is served on an idle frame, as
+    /// the same composite without the transition is: until H91-TRANSITION its
+    /// body ran on every frame (20 of 20 here), since the transition declined
+    /// every memo above it.
+    @Test("An idle frame runs no body above a view resting with a transition", arguments: RestingTransitionShape.allCases)
+    func idleFramesRunNoBody(shape: RestingTransitionShape) {
+        let app = TestApp(PageApp(shape: shape, kind: .opacity), width: 30, height: 12)
+        var tick: Int64 = 0
+        func frames(_ count: Int) {
+            for _ in 0..<count {
+                app.frame(atNanos: AnimationClock.nanoseconds(atTick: tick))
+                tick += 1
+            }
+        }
+        frames(3)
+        #expect(app.screen.contains("DETAIL"), "precondition: the detail is shown")
+        _ = BodyRuns.take("holder")
+        frames(20)
+        #expect(BodyRuns.take("holder") == 0, "the composite above the resting view was drawn afresh")
     }
 }

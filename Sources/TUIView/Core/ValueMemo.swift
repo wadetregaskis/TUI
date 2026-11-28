@@ -193,6 +193,10 @@ func renderValueMemoized<Key: Equatable, Row>(
     // drawn, so nothing in it would.
     let animations = context.isMeasuring ? nil : context.stateStorage?.animations
     let animationLogStart = animations?.beginLogging()
+    // And the parting pictures of the views at rest in it, which a hit
+    // leaves again (`DepartureStore.declareAgain(_:animations:)`), for the same reason.
+    let departures = context.isMeasuring ? nil : context.stateStorage?.departures
+    let departureLogStart = departures?.beginLogging()
 
     // The scopes this render arms are kept alive by the entry it stores, for as
     // long as that is kept — and, stored or not, by what encloses this memo
@@ -220,6 +224,9 @@ func renderValueMemoized<Key: Equatable, Row>(
     let lease = cache.leases.endComputation(leaseMark)
     if let animations, let animationLogStart {
         journalAnimationRecords(animations.endLogging(from: animationLogStart), in: journal, context: context)
+    }
+    if let departures, let departureLogStart {
+        journalDepartures(departures.endLogging(from: departureLogStart), in: journal, context: context)
     }
 
     if RenderCache.isStorable(
@@ -259,6 +266,25 @@ private func journalAnimationRecords(
         EffectJournal.Entry(
             kind: animationRecordsKind, channelToken: context.environment.keyChannelToken
         ) { served in served.stateStorage?.animations.declareAgain(declared) })
+}
+
+/// The parting pictures of the views at rest a memo's render left, as one
+/// journal entry that leaves them again (`DepartureStore.declareAgain(_:animations:)`),
+/// as `journalAnimationRecords` does for animation records.
+private let restingDeparturesKind = EffectJournal.Kind("restingDepartures")
+
+@MainActor
+private func journalDepartures(
+    _ declared: DepartureStore.DeclaredDepartures?, in journal: EffectJournal, context: RenderContext
+) {
+    guard let declared else { return }
+    journal.append(
+        EffectJournal.Entry(
+            kind: restingDeparturesKind, channelToken: context.environment.keyChannelToken
+        ) { served in
+            guard let storage = served.stateStorage else { return }
+            storage.departures.declareAgain(declared, animations: storage.animations)
+        })
 }
 
 extension RenderContext {
@@ -340,9 +366,14 @@ private func verifyServe(
     // served one does.
     let animations = context.isMeasuring ? nil : context.stateStorage?.animations
     let animationLogStart = animations?.beginLogging()
+    let departures = context.isMeasuring ? nil : context.stateStorage?.departures
+    let departureLogStart = departures?.beginLogging()
     let fresh = render(context)
     if let animations, let animationLogStart {
         journalAnimationRecords(animations.endLogging(from: animationLogStart), in: journal, context: context)
+    }
+    if let departures, let departureLogStart {
+        journalDepartures(departures.endLogging(from: departureLogStart), in: journal, context: context)
     }
     _ = cache.leases.endComputation(checkMark)
     // A measure takes a served buffer's size and nothing else: no buffer a
@@ -374,9 +405,11 @@ private func verifyServe(
     // they fall among the others: each memo between here and a record has an entry
     // holding it (a memo logs what those inside it declare, served or not), so which
     // memos there are moves them, and declaring one twice or sooner is declaring it.
+    // The resting departures a memo leaves again count as one for the same reason.
     func kinds(_ effects: [EffectJournal.Entry]) -> [EffectJournal.Kind] {
-        var kinds = effects.map(\.kind).filter { $0 != animationRecordsKind }
-        if effects.contains(where: { $0.kind == animationRecordsKind }) { kinds.append(animationRecordsKind) }
+        let counted = [animationRecordsKind, restingDeparturesKind]
+        var kinds = effects.map(\.kind).filter { !counted.contains($0) }
+        for kind in counted where effects.contains(where: { $0.kind == kind }) { kinds.append(kind) }
         return kinds
     }
     let freshKinds = kinds(ownChannelEffects(journal, since: start, context: context))

@@ -435,6 +435,20 @@ extension AnimationStore {
     public func arrivalPhase(
         for key: Key, animation: Animation?, nowNanos: Int64, isMeasuring: Bool
     ) -> Double {
+        arrivalPhase(for: key, animation: animation, nowNanos: nowNanos, isMeasuring: isMeasuring, keptByMemos: true)
+    }
+
+    /// ``arrivalPhase(for:animation:nowNanos:isMeasuring:)``, where
+    /// `keptByMemos: false` leaves the record out of what a memo rendering
+    /// around it declares again (``declareAgain(_:)``), which keeps a record
+    /// for ``keepPasses`` after its view was last served: a caller that
+    /// declares it again itself on every hit (``declareArrivalAgain(_:)``)
+    /// keeps it exactly while the view is drawn or served. A transition's
+    /// view does, so that a row that left and comes back within that second
+    /// arrives again rather than being found already there.
+    package func arrivalPhase(
+        for key: Key, animation: Animation?, nowNanos: Int64, isMeasuring: Bool, keptByMemos: Bool
+    ) -> Double {
         if let record = records[key], let from = record.from as? Double,
             let target = record.target as? Double
         {
@@ -447,10 +461,10 @@ extension AnimationStore {
             {
                 store(
                     Record(from: phase, target: target, animation: nil, startNanos: nowNanos),
-                    for: key, isMeasuring: isMeasuring)
+                    for: key, isMeasuring: isMeasuring, logs: keptByMemos)
             } else if !isMeasuring {
                 // Logged on every ask, as `value(for:…)` logs (VIEWS-4).
-                logDeclaration(key)
+                if keptByMemos { logDeclaration(key) }
                 if record.lastPass != pass { records[key]?.lastPass = pass }
             }
             return phase
@@ -458,14 +472,24 @@ extension AnimationStore {
         guard let animation else {
             store(
                 Record(from: 1.0, target: 1.0, animation: nil, startNanos: nowNanos),
-                for: key, isMeasuring: isMeasuring)
+                for: key, isMeasuring: isMeasuring, logs: keptByMemos)
             return 1
         }
         store(
             Record(from: 0.0, target: 1.0, animation: animation, startNanos: nowNanos),
-            for: key, isMeasuring: isMeasuring)
+            for: key, isMeasuring: isMeasuring, logs: keptByMemos)
         noteStarted(animation, at: nowNanos, key: key, isMeasuring: isMeasuring)
         return 0
+    }
+
+    /// Declares the arrival at `key` again this pass, as its view would had
+    /// it been drawn: what a memo serving a transition at rest does for its
+    /// arrival record (`DepartureStore.declareAgain(_:animations:)`), which it asked for
+    /// with `keptByMemos: false`. Stamped on every hit, as a trigger is, so
+    /// the record goes on the first pass that neither draws nor serves it.
+    package func declareArrivalAgain(_ key: Key) {
+        guard let index = records.index(forKey: key) else { return }
+        if records.values[index].lastPass != pass { records.values[index].lastPass = pass }
     }
 
     /// The arrival running at `key` (``arrivalPhase(for:animation:nowNanos:isMeasuring:)``):
@@ -821,11 +845,11 @@ extension AnimationStore {
     /// reads the store and never writes it. It still gets the right answer:
     /// every branch above computes the value it returns *before* deciding what
     /// to store, so measure and render agree on the frame a change lands.
-    private func store(_ record: Record, for key: Key, isMeasuring: Bool) {
+    private func store(_ record: Record, for key: Key, isMeasuring: Bool, logs: Bool = true) {
         guard !isMeasuring else { return }
         var stamped = record
         stamped.lastPass = pass
-        logDeclaration(key)
+        if logs { logDeclaration(key) }
         let unsettles = stamped.isUnsettled ? 1 : 0
         // Swapped in through the subscript, which keeps the key already filed
         // and hands back the record it replaces, in one lookup. NOT
