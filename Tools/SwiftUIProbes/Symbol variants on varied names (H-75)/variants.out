@@ -1,0 +1,46 @@
+bell.fill + .slash -> bell.fill
+    exists: bell bell.fill bell.circle bell.circle.fill bell.square bell.square.fill bell.slash bell.slash.fill bell.slash.circle bell.slash.circle.fill
+heart.circle + .slash -> heart.circle
+    exists: heart heart.fill heart.circle heart.circle.fill heart.square heart.square.fill heart.rectangle heart.rectangle.fill heart.slash heart.slash.fill heart.slash.circle heart.slash.circle.fill
+person + .square.fill -> person.fill
+    exists: person person.fill person.circle person.circle.fill person.slash person.slash.fill
+heart.circle.fill + .slash -> heart.circle.fill
+    exists: heart heart.fill heart.circle heart.circle.fill heart.square heart.square.fill heart.rectangle heart.rectangle.fill heart.slash heart.slash.fill heart.slash.circle heart.slash.circle.fill
+star.fill + .circle -> star.fill
+    exists: star star.fill star.circle star.circle.fill star.square star.square.fill star.slash star.slash.fill
+heart.fill + .circle -> heart.fill
+    exists: heart heart.fill heart.circle heart.circle.fill heart.square heart.square.fill heart.rectangle heart.rectangle.fill heart.slash heart.slash.fill heart.slash.circle heart.slash.circle.fill
+bell.slash + .fill -> bell.slash.fill
+    exists: bell bell.fill bell.circle bell.circle.fill bell.square bell.square.fill bell.slash bell.slash.fill bell.slash.circle bell.slash.circle.fill
+star.circle + .fill -> star.circle.fill
+    exists: star star.fill star.circle star.circle.fill star.square star.square.fill star.slash star.slash.fill
+bell.fill + .fill -> bell.fill
+    exists: bell bell.fill bell.circle bell.circle.fill bell.square bell.square.fill bell.slash bell.slash.fill bell.slash.circle bell.slash.circle.fill
+person.circle + .square -> person.circle
+    exists: person person.fill person.circle person.circle.fill person.slash person.slash.fill
+star.circle + .square -> star.circle
+    exists: star star.fill star.circle star.circle.fill star.square star.square.fill star.slash star.slash.fill
+person + .square -> person
+    exists: person person.fill person.circle person.circle.fill person.slash person.slash.fill
+person + .circle.fill -> person.circle.fill
+    exists: person person.fill person.circle person.circle.fill person.slash person.slash.fill
+heart + .slash.circle -> heart.slash.circle
+    exists: heart heart.fill heart.circle heart.circle.fill heart.square heart.square.fill heart.rectangle heart.rectangle.fill heart.slash heart.slash.fill heart.slash.circle heart.slash.circle.fill
+trash + .slash.fill -> trash.slash.fill
+    exists: trash trash.fill trash.circle trash.circle.fill trash.square trash.square.fill trash.slash trash.slash.fill trash.slash.circle trash.slash.circle.fill trash.slash.square trash.slash.square.fill
+speaker.wave.2 + .slash -> speaker.wave.2
+    exists: speaker.wave.2 speaker.wave.2.fill speaker.wave.2.circle speaker.wave.2.circle.fill
+bell.fill + .none -> bell.fill
+    exists: bell bell.fill bell.circle bell.circle.fill bell.square bell.square.fill bell.slash bell.slash.fill bell.slash.circle bell.slash.circle.fill
+person + .slash.circle -> person.slash
+    exists: person person.fill person.circle person.circle.fill person.slash person.slash.fill
+star + .slash.square -> star.slash
+    exists: star star.fill star.circle star.circle.fill star.square star.square.fill star.slash star.slash.fill
+lock + .slash.rectangle -> lock.slash
+    exists: lock lock.fill lock.circle lock.circle.fill lock.square lock.square.fill lock.rectangle lock.rectangle.fill lock.slash lock.slash.fill
+person + .slash.circle.fill -> person.slash.fill
+    exists: person person.fill person.circle person.circle.fill person.slash person.slash.fill
+star + .slash.square.fill -> star.slash.fill
+    exists: star star.fill star.circle star.circle.fill star.square star.square.fill star.slash star.slash.fill
+speaker + .slash.square.fill -> speaker.slash.fill
+    exists: speaker speaker.fill speaker.circle speaker.circle.fill speaker.square speaker.square.fill speaker.slash speaker.slash.fill speaker.slash.circle speaker.slash.circle.fill

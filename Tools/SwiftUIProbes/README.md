@@ -1963,3 +1963,25 @@ messages cite that path), and what cites it.
 - **Cited by:** `Sources/TUIPickers/Styles/GraphicalDatePickerStyle.swift`,
   `Sources/TUIStrings/Formatting/ClockSpelling.swift`; `Tests/TUIPickersTests/GraphicalDatePickerLocaleTests.swift`,
   `Tests/TUIFoundationTests/ClockSpellingTests.swift`.
+
+### Symbol variants on varied names (H-75)
+
+- **Asks:** which symbol SwiftUI draws for `Image(systemName: base).symbolVariant(v)` when `base` already carries
+  a variant component, and which components a miss drops (`variants.swift`, `variants.out`; a program alone,
+  `@main`, built with `-parse-as-library`). SwiftUI shows no resolved name, so each case is drawn by an
+  `ImageRenderer` at 32 points and its pixels compared with every name the case could mean, each drawn plainly:
+  the stem with every subset of slash, an enclosure and fill, in SF Symbols' order. `NSImage(systemSymbolName:)`
+  says which of those names exist.
+- **Answers:** a variant is appended to the name as written, never merged with the name's own components:
+  `bell.fill` + `.slash` draws `bell.fill` (`bell.slash.fill` ships), `heart.circle` + `.slash` draws
+  `heart.circle`, `star.fill` + `.circle` draws `star.fill`, `bell.fill` + `.fill` draws `bell.fill`. A miss
+  falls back by dropping the enclosure and keeping the rest: `person` + `.square.fill` draws `person.fill`,
+  `person` + `.slash.circle` draws `person.slash`, `star` + `.slash.square.fill` draws `star.slash.fill`.
+  `speaker.wave.2` + `.slash` draws `speaker.wave.2`, as no slashed cut of it ships.
+- **What TUI does with it:** appends to the name as written, as SwiftUI does
+  (`Sources/TUIFoundation/SFSymbols/SymbolVariants.swift`). On a miss it draws the name as written, with none of
+  the variant, so `person` + `.square.fill` draws `person` where SwiftUI draws `person.fill`: a difference put to
+  the owner (H-75), not yet decided.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-28.
+- **Was:** written here.
+- **Cited by:** `Tests/TUIFoundationTests/SymbolVariantsTests.swift`.

@@ -101,6 +101,26 @@ struct SymbolVariantsTests {
         #expect(_SymbolIcon.glyph(for: "star", variants: .none) == base)
     }
 
+    /// A variant is appended to the name as written, not merged with the
+    /// components the name already carries, as in SwiftUI: measured by
+    /// `Tools/SwiftUIProbes/Symbol variants on varied names (H-75)/variants.out`,
+    /// where `bell.fill` + `.slash` draws `bell.fill` though `bell.slash.fill`
+    /// ships, `heart.circle` + `.slash` draws `heart.circle` though
+    /// `heart.slash.circle` ships, and `star.fill` + `.circle` draws `star.fill`
+    /// though `star.circle.fill` ships.
+    @Test(
+        "a variant on a name that already carries one draws the name as written",
+        arguments: [
+            ("bell.fill", SymbolVariants.slash, "bell.slash.fill"),
+            ("heart.circle", .slash, "heart.slash.circle"),
+            ("star.fill", .circle, "star.circle.fill"),
+        ])
+    func variantAppendsToTheNameAsWritten(name: String, variant: SymbolVariants, merged: String) throws {
+        let written = try #require(SFSymbol.glyph(named: name))
+        try #require(SFSymbol.glyph(named: merged) != nil, "the premise: the merged name ships")
+        #expect(_SymbolIcon.glyph(for: name, variants: variant) == written)
+    }
+
     #endif
 
     /// An unknown symbol yields nothing rather than a stray suffix lookup that
