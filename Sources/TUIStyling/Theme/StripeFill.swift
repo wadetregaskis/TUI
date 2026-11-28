@@ -56,9 +56,20 @@ extension Palette {
     /// accent or the text cannot be measured — the terminal's own colours
     /// before it has reported them.
     ///
-    /// Chosen once per ground, palette colours and depth, and kept.
+    /// Chosen once per ground, palette colours, depth and terminal report, and
+    /// kept — looked up before anything is derived (`StripeInputs`), since a
+    /// list asks for every striped row it draws and a header for each frame.
     package func stripeFill(over ground: Color, at depth: ColorDepth = .current) -> Color? {
         guard depth > .noColor else { return nil }
+        let inputs = StripeInputs(
+            ground: ground, resolvedGround: ground.resolve(with: self), depth: depth,
+            terminal: TerminalColors.current, roles: PaletteRoleSnapshot(self))
+        return StripeInputs.stripe(for: inputs) { chosenStripe(over: ground, at: depth) }
+    }
+
+    /// ``stripeFill(over:at:)``'s choice, with nothing kept before it: what the
+    /// memo's tests compare what it serves with.
+    func chosenStripe(over ground: Color, at depth: ColorDepth) -> Color? {
         let target = steppedStripe(over: ground)
         // Resolved first, as every derivation of the palette's (`restingControlFace`).
         let text = foreground.resolve(with: self).spendingAlpha(over: ground)
@@ -126,6 +137,47 @@ extension Palette {
             }
         }
         return colour.opacity(high, over: ground)
+    }
+}
+
+/// Everything ``Palette/stripeFill(over:at:)`` reads, by value, and the stripes
+/// it chose for them: the ground as given (the choice compares it with the page
+/// and composites the text over it) and resolved, the depth, the terminal's
+/// report (what a terminal or ANSI colour measures as, and at 16 colours the
+/// slots it paints), and the palette's roles (``PaletteRoleSnapshot``). So a key
+/// that matches is the same choice, and this answers before the share of the
+/// accent is found by halving, the ladder is asked, the row fills are placed and
+/// the coarse terminal's key is built — which every striped row a list drew paid
+/// before (hunt H-93, STYLE-8), and at truecolour with nothing kept at all.
+///
+/// Cleared past 256 entries: an app has a handful of palettes, each over a
+/// handful of grounds, at one depth.
+struct StripeInputs: Hashable {
+    let ground: Color
+    let resolvedGround: Color
+    let depth: ColorDepth
+    let terminal: TerminalColors
+    let roles: PaletteRoleSnapshot
+
+    private static let cache = Mutex<[Self: Color?]>([:])
+
+    /// Told of every stripe chosen rather than served, while a task binds it:
+    /// the test seam that counts what a render's stripes cost
+    /// (`StripeFillMemoTests`), as `SurfaceLadderMemo.walkReporter` counts walks.
+    @TaskLocal static var choiceReporter: TaskLocalReporter<Void>?
+
+    /// The stripe kept for `inputs`, or `choose`'s, kept. `choose` runs outside
+    /// the lock: it is a pure function of `inputs`, so two threads choosing for
+    /// the same inputs at once store the same answer.
+    static func stripe(for inputs: Self, choose: () -> Color?) -> Color? {
+        if let known = cache.withLock({ $0[inputs] }) { return known }
+        choiceReporter?()
+        let answer = choose()
+        cache.withLock { cache in
+            if cache.count > 256 { cache.removeAll(keepingCapacity: true) }
+            cache[inputs] = .some(answer)
+        }
+        return answer
     }
 }
 
