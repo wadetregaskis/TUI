@@ -1,26 +1,40 @@
 # TUISearch public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+DismissSearchAction | conforms to Swift.Sendable
 DismissSearchAction | struct DismissSearchAction
 DismissSearchAction.callAsFunction() | @MainActor func callAsFunction()
 EnvironmentValues.dismissSearch | var dismissSearch: DismissSearchAction { get set }
 EnvironmentValues.isSearching | var isSearching: Bool { get set }
 EnvironmentValues.searchFieldIconPlacement | var searchFieldIconPlacement: SearchFieldIconPlacement { get set }
+SearchFieldIconPlacement | conforms to Swift.Equatable
+SearchFieldIconPlacement | conforms to Swift.Hashable
+SearchFieldIconPlacement | conforms to Swift.Sendable
 SearchFieldIconPlacement | enum SearchFieldIconPlacement
 SearchFieldIconPlacement.leading | case leading
 SearchFieldIconPlacement.trailing | case trailing
+SearchFieldPlacement | conforms to Swift.Equatable
+SearchFieldPlacement | conforms to Swift.Sendable
 SearchFieldPlacement | struct SearchFieldPlacement
 SearchFieldPlacement.automatic | static let automatic: SearchFieldPlacement
 SearchFieldPlacement.navigationBarDrawer | static let navigationBarDrawer: SearchFieldPlacement
 SearchFieldPlacement.sidebar | static let sidebar: SearchFieldPlacement
 SearchFieldPlacement.toolbar | static let toolbar: SearchFieldPlacement
 SearchFieldPlacement.toolbarPrincipal | static var toolbarPrincipal: SearchFieldPlacement { get }
+SearchPresentationToolbarBehavior | conforms to Swift.Equatable
+SearchPresentationToolbarBehavior | conforms to Swift.Hashable
+SearchPresentationToolbarBehavior | conforms to Swift.Sendable
 SearchPresentationToolbarBehavior | struct SearchPresentationToolbarBehavior
 SearchPresentationToolbarBehavior.automatic | static var automatic: SearchPresentationToolbarBehavior { get }
 SearchPresentationToolbarBehavior.avoidHidingContent | static var avoidHidingContent: SearchPresentationToolbarBehavior { get }
+SearchScopeActivation | conforms to Swift.Equatable
+SearchScopeActivation | conforms to Swift.Sendable
 SearchScopeActivation | struct SearchScopeActivation
 SearchScopeActivation.automatic | static var automatic: SearchScopeActivation { get }
 SearchScopeActivation.onSearchPresentation | static var onSearchPresentation: SearchScopeActivation { get }
 SearchScopeActivation.onTextEntry | static var onTextEntry: SearchScopeActivation { get }
+SearchToolbarBehavior | conforms to Swift.Equatable
+SearchToolbarBehavior | conforms to Swift.Hashable
+SearchToolbarBehavior | conforms to Swift.Sendable
 SearchToolbarBehavior | struct SearchToolbarBehavior
 SearchToolbarBehavior.automatic | static var automatic: SearchToolbarBehavior { get }
 View.searchCompletion(_:) | nonisolated func searchCompletion(_ completion: String) -> some View

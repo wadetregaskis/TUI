@@ -1,6 +1,16 @@
 # TUITerminalHost public API (not a product: public API reaches clients by re-export).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+TerminalCapabilities | conforms to Swift.Equatable
+TerminalCapabilities | conforms to Swift.Hashable
+TerminalCapabilities | conforms to Swift.Sendable
 TerminalCapabilities | struct TerminalCapabilities
+TerminalCapabilities.Feature | conforms to Swift.Equatable
+TerminalCapabilities.Feature | conforms to Swift.ExpressibleByArrayLiteral
+TerminalCapabilities.Feature | conforms to Swift.Hashable
+TerminalCapabilities.Feature | conforms to Swift.OptionSet
+TerminalCapabilities.Feature | conforms to Swift.RawRepresentable
+TerminalCapabilities.Feature | conforms to Swift.Sendable
+TerminalCapabilities.Feature | conforms to Swift.SetAlgebra
 TerminalCapabilities.Feature | struct Feature
 TerminalCapabilities.Feature.capsLock | static let capsLock: TerminalCapabilities.Feature
 TerminalCapabilities.Feature.clipboardWrites | static let clipboardWrites: TerminalCapabilities.Feature
@@ -29,6 +39,9 @@ TerminalCapabilities.Feature.strikethrough | static let strikethrough: TerminalC
 TerminalCapabilities.Feature.strikethroughColor | static let strikethroughColor: TerminalCapabilities.Feature
 TerminalCapabilities.Feature.textDecorations | static let textDecorations: TerminalCapabilities.Feature
 TerminalCapabilities.Feature.underlineColor | static let underlineColor: TerminalCapabilities.Feature
+TerminalCapabilities.Status | conforms to Swift.Equatable
+TerminalCapabilities.Status | conforms to Swift.Hashable
+TerminalCapabilities.Status | conforms to Swift.Sendable
 TerminalCapabilities.Status | enum Status
 TerminalCapabilities.Status.supported | case supported
 TerminalCapabilities.Status.undetermined | case undetermined
@@ -40,11 +53,21 @@ TerminalCapabilities.supports(_:) | func supports(_ features: TerminalCapabiliti
 TerminalCapabilities.supportsAny(of:) | func supportsAny(of features: TerminalCapabilities.Feature) -> Bool
 TerminalCapabilities.undetermined | var undetermined: TerminalCapabilities.Feature { get }
 TerminalCapabilities.unsupported | let unsupported: TerminalCapabilities.Feature
+TerminalClient | conforms to Swift.Equatable
+TerminalClient | conforms to Swift.Sendable
 TerminalClient | struct TerminalClient
+TerminalClient.ClipboardWriteSupport | conforms to Swift.Equatable
+TerminalClient.ClipboardWriteSupport | conforms to Swift.Hashable
+TerminalClient.ClipboardWriteSupport | conforms to Swift.Sendable
 TerminalClient.ClipboardWriteSupport | enum ClipboardWriteSupport
 TerminalClient.ClipboardWriteSupport.honoured | case honoured
 TerminalClient.ClipboardWriteSupport.unconfirmed | case unconfirmed
 TerminalClient.ClipboardWriteSupport.unsupported | case unsupported
+TerminalClient.Program | conforms to Swift.CaseIterable
+TerminalClient.Program | conforms to Swift.Equatable
+TerminalClient.Program | conforms to Swift.Hashable
+TerminalClient.Program | conforms to Swift.RawRepresentable
+TerminalClient.Program | conforms to Swift.Sendable
 TerminalClient.Program | enum Program
 TerminalClient.Program.appleTerminal | case appleTerminal
 TerminalClient.Program.ghostty | case ghostty
@@ -59,6 +82,10 @@ TerminalClient.Program.warp | case warp
 TerminalClient.Program.windowsConsole | case windowsConsole
 TerminalClient.Program.windowsTerminal | case windowsTerminal
 TerminalClient.Program.xtermJS | case xtermJS
+TerminalClient.Signal | conforms to Swift.Equatable
+TerminalClient.Signal | conforms to Swift.Hashable
+TerminalClient.Signal | conforms to Swift.RawRepresentable
+TerminalClient.Signal | conforms to Swift.Sendable
 TerminalClient.Signal | enum Signal
 TerminalClient.Signal.deviceAttributes | case deviceAttributes
 TerminalClient.Signal.explicitOverride | case explicitOverride

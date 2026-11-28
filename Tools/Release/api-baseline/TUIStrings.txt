@@ -11,6 +11,9 @@ FormatStyle.stopwatch(startingAt:showsHours:maxFieldCount:maxPrecision:) | stati
 FormatStyle.timer(countingDownIn:showsHours:maxFieldCount:maxPrecision:) | static func timer(countingDownIn interval: Range<Date>, showsHours: Bool = true, maxFieldCount: Int = 3, maxPrecision: Duration = .seconds(1)) -> SystemFormatStyle.Timer [extension where Self == SystemFormatStyle.Timer]
 FormatStyle.timer(countingUpIn:showsHours:maxFieldCount:maxPrecision:) | static func timer(countingUpIn interval: Range<Date>, showsHours: Bool = true, maxFieldCount: Int = 3, maxPrecision: Duration = .seconds(1)) -> SystemFormatStyle.Timer [extension where Self == SystemFormatStyle.Timer]
 LocalizationKey | enum LocalizationKey
+LocalizationKey.Appearance | conforms to Swift.Equatable
+LocalizationKey.Appearance | conforms to Swift.Hashable
+LocalizationKey.Appearance | conforms to Swift.RawRepresentable
 LocalizationKey.Appearance | enum Appearance
 LocalizationKey.Appearance.blank | case blank
 LocalizationKey.Appearance.block | case block
@@ -21,6 +24,9 @@ LocalizationKey.Appearance.heavy | case heavy
 LocalizationKey.Appearance.init(rawValue:) | init?(rawValue: String)
 LocalizationKey.Appearance.line | case line
 LocalizationKey.Appearance.rounded | case rounded
+LocalizationKey.Button | conforms to Swift.Equatable
+LocalizationKey.Button | conforms to Swift.Hashable
+LocalizationKey.Button | conforms to Swift.RawRepresentable
 LocalizationKey.Button | enum Button
 LocalizationKey.Button.add | case add
 LocalizationKey.Button.apply | case apply
@@ -50,6 +56,9 @@ LocalizationKey.Button.save | case save
 LocalizationKey.Button.search | case search
 LocalizationKey.Button.submit | case submit
 LocalizationKey.Button.yes | case yes
+LocalizationKey.Dialog | conforms to Swift.Equatable
+LocalizationKey.Dialog | conforms to Swift.Hashable
+LocalizationKey.Dialog | conforms to Swift.RawRepresentable
 LocalizationKey.Dialog | enum Dialog
 LocalizationKey.Dialog.confirm | case confirm
 LocalizationKey.Dialog.deleteConfirmation | case deleteConfirmation
@@ -65,6 +74,9 @@ LocalizationKey.Dialog.quitTitle | case quitTitle
 LocalizationKey.Dialog.quitWorkInProgress | case quitWorkInProgress
 LocalizationKey.Dialog.success | case success
 LocalizationKey.Dialog.unsavedChanges | case unsavedChanges
+LocalizationKey.Error | conforms to Swift.Equatable
+LocalizationKey.Error | conforms to Swift.Hashable
+LocalizationKey.Error | conforms to Swift.RawRepresentable
 LocalizationKey.Error | enum Error
 LocalizationKey.Error.accessDenied | case accessDenied
 LocalizationKey.Error.fileNotFound | case fileNotFound
@@ -78,6 +90,10 @@ LocalizationKey.Error.permissionDenied | case permissionDenied
 LocalizationKey.Error.requiredField | case requiredField
 LocalizationKey.Error.timeout | case timeout
 LocalizationKey.Error.unknown | case unknown
+LocalizationKey.Label | conforms to Swift.CaseIterable
+LocalizationKey.Label | conforms to Swift.Equatable
+LocalizationKey.Label | conforms to Swift.Hashable
+LocalizationKey.Label | conforms to Swift.RawRepresentable
 LocalizationKey.Label | enum Label
 LocalizationKey.Label.accent | case accent
 LocalizationKey.Label.background | case background
@@ -133,6 +149,10 @@ LocalizationKey.Label.toolbarShow | case toolbarShow
 LocalizationKey.Label.total | case total
 LocalizationKey.Label.value | case value
 LocalizationKey.Label.warning | case warning
+LocalizationKey.Menu | conforms to Swift.CaseIterable
+LocalizationKey.Menu | conforms to Swift.Equatable
+LocalizationKey.Menu | conforms to Swift.Hashable
+LocalizationKey.Menu | conforms to Swift.RawRepresentable
 LocalizationKey.Menu | enum Menu
 LocalizationKey.Menu.about | case about
 LocalizationKey.Menu.aboutVersion | case aboutVersion
@@ -198,6 +218,9 @@ LocalizationKey.Menu.undo | case undo
 LocalizationKey.Menu.view | case view
 LocalizationKey.Menu.window | case window
 LocalizationKey.Menu.yank | case yank
+LocalizationKey.Placeholder | conforms to Swift.Equatable
+LocalizationKey.Placeholder | conforms to Swift.Hashable
+LocalizationKey.Placeholder | conforms to Swift.RawRepresentable
 LocalizationKey.Placeholder | enum Placeholder
 LocalizationKey.Placeholder.chooseFile | case chooseFile
 LocalizationKey.Placeholder.enterName | case enterName
@@ -206,6 +229,10 @@ LocalizationKey.Placeholder.enterValue | case enterValue
 LocalizationKey.Placeholder.init(rawValue:) | init?(rawValue: String)
 LocalizationKey.Placeholder.search | case search
 LocalizationKey.Placeholder.selectOption | case selectOption
+LocalizationKey.StatusBar | conforms to Swift.CaseIterable
+LocalizationKey.StatusBar | conforms to Swift.Equatable
+LocalizationKey.StatusBar | conforms to Swift.Hashable
+LocalizationKey.StatusBar | conforms to Swift.RawRepresentable
 LocalizationKey.StatusBar | enum StatusBar
 LocalizationKey.StatusBar.activate | case activate
 LocalizationKey.StatusBar.appearance | case appearance
@@ -256,13 +283,24 @@ LocalizationKey.StatusBar.submit | case submit
 LocalizationKey.StatusBar.theme | case theme
 LocalizationKey.StatusBar.toggle | case toggle
 LocalizationKey.StatusBar.undo | case undo
+LocalizationKey.Validation | conforms to Swift.Equatable
+LocalizationKey.Validation | conforms to Swift.Hashable
+LocalizationKey.Validation | conforms to Swift.RawRepresentable
 LocalizationKey.Validation | enum Validation
 LocalizationKey.Validation.emailInvalid | case emailInvalid
 LocalizationKey.Validation.fieldRequired | case fieldRequired
 LocalizationKey.Validation.init(rawValue:) | init?(rawValue: String)
 LocalizationKey.Validation.passwordTooShort | case passwordTooShort
 LocalizationKey.Validation.usernameTaken | case usernameTaken
+LocalizationService | conforms to Swift.Sendable
 LocalizationService | final class LocalizationService
+LocalizationService.Language | conforms to Swift.CaseIterable
+LocalizationService.Language | conforms to Swift.Decodable
+LocalizationService.Language | conforms to Swift.Encodable
+LocalizationService.Language | conforms to Swift.Equatable
+LocalizationService.Language | conforms to Swift.Hashable
+LocalizationService.Language | conforms to Swift.RawRepresentable
+LocalizationService.Language | conforms to Swift.Sendable
 LocalizationService.Language | enum Language
 LocalizationService.Language.displayName | var displayName: String { get }
 LocalizationService.Language.english | case english
@@ -288,6 +326,8 @@ LocalizationService.string(for:) | func string(for key: LocalizationKey.StatusBa
 LocalizationService.string(for:) | func string(for key: LocalizationKey.Validation) -> String
 LocalizationService.string(for:) | func string(for key: String) -> String
 SFSymbol | enum SFSymbol
+SFSymbol.Entry | conforms to Swift.Equatable
+SFSymbol.Entry | conforms to Swift.Sendable
 SFSymbol.Entry | struct Entry
 SFSymbol.Entry.glyph | let glyph: String
 SFSymbol.Entry.name | let name: String
@@ -301,7 +341,13 @@ StorageDiagnostics.lastFailure | static var lastFailure: StorageFailure? { get }
 StorageDiagnostics.onFailure | static var onFailure: ((StorageFailure) -> Void)? { get set }
 StorageDiagnostics.report(_:) | static func report(_ failure: StorageFailure)
 StorageDiagnostics.reset() | static func reset()
+StorageFailure | conforms to Swift.CustomStringConvertible
+StorageFailure | conforms to Swift.Sendable
 StorageFailure | struct StorageFailure
+StorageFailure.Operation | conforms to Swift.Equatable
+StorageFailure.Operation | conforms to Swift.Hashable
+StorageFailure.Operation | conforms to Swift.RawRepresentable
+StorageFailure.Operation | conforms to Swift.Sendable
 StorageFailure.Operation | enum Operation
 StorageFailure.Operation.createDirectory | case createDirectory
 StorageFailure.Operation.encode | case encode
@@ -314,7 +360,15 @@ StorageFailure.key | let key: String?
 StorageFailure.operation | let operation: StorageFailure.Operation
 StorageFailure.path | let path: String?
 StorageFailure.underlying | let underlying: (any Error)?
+SystemFormatStyle | conforms to Swift.Sendable
 SystemFormatStyle | enum SystemFormatStyle
+SystemFormatStyle.DateOffset | conforms to Foundation.DiscreteFormatStyle
+SystemFormatStyle.DateOffset | conforms to Foundation.FormatStyle
+SystemFormatStyle.DateOffset | conforms to Swift.Decodable
+SystemFormatStyle.DateOffset | conforms to Swift.Encodable
+SystemFormatStyle.DateOffset | conforms to Swift.Equatable
+SystemFormatStyle.DateOffset | conforms to Swift.Hashable
+SystemFormatStyle.DateOffset | conforms to Swift.Sendable
 SystemFormatStyle.DateOffset | struct DateOffset
 SystemFormatStyle.DateOffset.FormatInput | typealias FormatInput = Date
 SystemFormatStyle.DateOffset.FormatOutput | typealias FormatOutput = AttributedString
@@ -327,6 +381,13 @@ SystemFormatStyle.DateOffset.init(to:allowedFields:maxFieldCount:sign:) | init(t
 SystemFormatStyle.DateOffset.input(after:) | func input(after referenceDate: Date) -> Date?
 SystemFormatStyle.DateOffset.input(before:) | func input(before referenceDate: Date) -> Date?
 SystemFormatStyle.DateOffset.locale(_:) | func locale(_ locale: Locale) -> SystemFormatStyle.DateOffset
+SystemFormatStyle.DateReference | conforms to Foundation.DiscreteFormatStyle
+SystemFormatStyle.DateReference | conforms to Foundation.FormatStyle
+SystemFormatStyle.DateReference | conforms to Swift.Decodable
+SystemFormatStyle.DateReference | conforms to Swift.Encodable
+SystemFormatStyle.DateReference | conforms to Swift.Equatable
+SystemFormatStyle.DateReference | conforms to Swift.Hashable
+SystemFormatStyle.DateReference | conforms to Swift.Sendable
 SystemFormatStyle.DateReference | struct DateReference
 SystemFormatStyle.DateReference.FormatInput | typealias FormatInput = Date
 SystemFormatStyle.DateReference.FormatOutput | typealias FormatOutput = AttributedString
@@ -339,6 +400,13 @@ SystemFormatStyle.DateReference.init(to:allowedFields:maxFieldCount:thresholdFie
 SystemFormatStyle.DateReference.input(after:) | func input(after referenceDate: Date) -> Date?
 SystemFormatStyle.DateReference.input(before:) | func input(before referenceDate: Date) -> Date?
 SystemFormatStyle.DateReference.locale(_:) | func locale(_ locale: Locale) -> SystemFormatStyle.DateReference
+SystemFormatStyle.Stopwatch | conforms to Foundation.DiscreteFormatStyle
+SystemFormatStyle.Stopwatch | conforms to Foundation.FormatStyle
+SystemFormatStyle.Stopwatch | conforms to Swift.Decodable
+SystemFormatStyle.Stopwatch | conforms to Swift.Encodable
+SystemFormatStyle.Stopwatch | conforms to Swift.Equatable
+SystemFormatStyle.Stopwatch | conforms to Swift.Hashable
+SystemFormatStyle.Stopwatch | conforms to Swift.Sendable
 SystemFormatStyle.Stopwatch | struct Stopwatch
 SystemFormatStyle.Stopwatch.FormatInput | typealias FormatInput = Date
 SystemFormatStyle.Stopwatch.FormatOutput | typealias FormatOutput = AttributedString
@@ -348,6 +416,13 @@ SystemFormatStyle.Stopwatch.format(_:) | func format(_ input: Date) -> Attribute
 SystemFormatStyle.Stopwatch.init(from:) | init(from decoder: any Decoder) throws
 SystemFormatStyle.Stopwatch.init(startingAt:showsHours:maxFieldCount:maxPrecision:) | init(startingAt startDate: Date, showsHours: Bool = true, maxFieldCount: Int = 4, maxPrecision: Duration = .milliseconds(10))
 SystemFormatStyle.Stopwatch.locale(_:) | func locale(_ locale: Locale) -> SystemFormatStyle.Stopwatch
+SystemFormatStyle.Timer | conforms to Foundation.DiscreteFormatStyle
+SystemFormatStyle.Timer | conforms to Foundation.FormatStyle
+SystemFormatStyle.Timer | conforms to Swift.Decodable
+SystemFormatStyle.Timer | conforms to Swift.Encodable
+SystemFormatStyle.Timer | conforms to Swift.Equatable
+SystemFormatStyle.Timer | conforms to Swift.Hashable
+SystemFormatStyle.Timer | conforms to Swift.Sendable
 SystemFormatStyle.Timer | struct Timer
 SystemFormatStyle.Timer.FormatInput | typealias FormatInput = Date
 SystemFormatStyle.Timer.FormatOutput | typealias FormatOutput = AttributedString

@@ -1,11 +1,19 @@
 # TUIForms public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+AutomaticFormStyle | conforms to FormStyle
+AutomaticFormStyle | conforms to Swift.Equatable
+AutomaticFormStyle | conforms to Swift.Sendable
 AutomaticFormStyle | struct AutomaticFormStyle
 AutomaticFormStyle.init() | init()
 AutomaticFormStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AutomaticFormStyle.Configuration) -> some View
+AutomaticLabeledContentStyle | conforms to LabeledContentStyle
+AutomaticLabeledContentStyle | conforms to Swift.Equatable
+AutomaticLabeledContentStyle | conforms to Swift.Sendable
 AutomaticLabeledContentStyle | struct AutomaticLabeledContentStyle
 AutomaticLabeledContentStyle.init() | init()
 AutomaticLabeledContentStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AutomaticLabeledContentStyle.Configuration) -> some View
+Card | conforms to Swift.Equatable [where Content : Equatable, Content : View, Footer : Equatable, Footer : View]
+Card | conforms to View
 Card | nonisolated struct Card<Content, Footer> where Content : View, Footer : View
 Card.==(_:_:) | static func == (lhs: Card<Content, Footer>, rhs: Card<Content, Footer>) -> Bool [extension where Content : Equatable, Content : View, Footer : Equatable, Footer : View]
 Card.body | @MainActor var body: some View { get }
@@ -16,13 +24,20 @@ Card.init(title:borderStyle:borderColor:titleColor:backgroundColor:padding:conte
 Card.init(title:borderStyle:borderColor:titleColor:backgroundColor:padding:showFooterSeparator:content:footer:) | init(title titleKey: LocalizedStringKey, borderStyle: BorderStyle? = nil, borderColor: Color? = nil, titleColor: Color? = nil, backgroundColor: Color? = nil, padding: EdgeInsets = EdgeInsets(all: 1), showFooterSeparator: Bool = true, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer)
 Card.init(title:borderStyle:borderColor:titleColor:backgroundColor:padding:showFooterSeparator:content:footer:) | init(title: String? = nil, borderStyle: BorderStyle? = nil, borderColor: Color? = nil, titleColor: Color? = nil, backgroundColor: Color? = nil, padding: EdgeInsets = EdgeInsets(all: 1), showFooterSeparator: Bool = true, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer)
 Card.init(title:borderStyle:borderColor:titleColor:backgroundColor:padding:showFooterSeparator:content:footer:) | init<S>(title: S, borderStyle: BorderStyle? = nil, borderColor: Color? = nil, titleColor: Color? = nil, backgroundColor: Color? = nil, padding: EdgeInsets = EdgeInsets(all: 1), showFooterSeparator: Bool = true, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) where S : StringProtocol
+ColumnsFormStyle | conforms to FormStyle
+ColumnsFormStyle | conforms to Swift.Equatable
+ColumnsFormStyle | conforms to Swift.Sendable
 ColumnsFormStyle | struct ColumnsFormStyle
 ColumnsFormStyle.init() | init()
 ColumnsFormStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: ColumnsFormStyle.Configuration) -> some View
+DefaultGroupBoxStyle | conforms to GroupBoxStyle
+DefaultGroupBoxStyle | conforms to Swift.Equatable
+DefaultGroupBoxStyle | conforms to Swift.Sendable
 DefaultGroupBoxStyle | struct DefaultGroupBoxStyle
 DefaultGroupBoxStyle.init() | init()
 DefaultGroupBoxStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: DefaultGroupBoxStyle.Configuration) -> some View
 EnvironmentValues.formStyle | var formStyle: any FormStyle { get set }
+Form | conforms to View
 Form | nonisolated struct Form<Content> where Content : View
 Form.body | @MainActor var body: some View { get }
 Form.init(_:) | init(_ configuration: FormStyleConfiguration) [extension where Content == AnyView]
@@ -30,6 +45,7 @@ Form.init(content:) | init(@ViewBuilder content: () -> Content)
 FormStyle.automatic | static var automatic: AutomaticFormStyle { get } [extension where Self == AutomaticFormStyle]
 FormStyle.columns | static var columns: ColumnsFormStyle { get } [extension where Self == ColumnsFormStyle]
 FormStyle.grouped | static var grouped: GroupedFormStyle { get } [extension where Self == GroupedFormStyle]
+GroupBox | conforms to View
 GroupBox | nonisolated struct GroupBox<Label, Content> where Label : View, Content : View
 GroupBox.body | @MainActor var body: some View { get }
 GroupBox.init(_:) | init(_ configuration: GroupBoxStyleConfiguration) [extension where Label == AnyView, Content == _StyledContent]
@@ -37,6 +53,7 @@ GroupBox.init(_:content:) | init(_ titleKey: LocalizedStringKey, @ViewBuilder co
 GroupBox.init(_:content:) | init<S>(_ title: S, @ViewBuilder content: () -> Content) where S : StringProtocol [extension where Label == Text, Content : View]
 GroupBox.init(content:) | init(@ViewBuilder content: () -> Content) [extension where Label == EmptyView, Content : View]
 GroupBox.init(content:label:) | init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label)
+GroupBoxStyle | conforms to Swift.Sendable
 GroupBoxStyle | protocol GroupBoxStyle : Sendable
 GroupBoxStyle.Body | associatedtype Body : View
 GroupBoxStyle.Configuration | typealias Configuration = GroupBoxStyleConfiguration
@@ -47,9 +64,13 @@ GroupBoxStyleConfiguration.Content | typealias Content = _StyledContent
 GroupBoxStyleConfiguration.Label | typealias Label = AnyView
 GroupBoxStyleConfiguration.content | let content: GroupBoxStyleConfiguration.Content
 GroupBoxStyleConfiguration.label | let label: GroupBoxStyleConfiguration.Label
+GroupedFormStyle | conforms to FormStyle
+GroupedFormStyle | conforms to Swift.Equatable
+GroupedFormStyle | conforms to Swift.Sendable
 GroupedFormStyle | struct GroupedFormStyle
 GroupedFormStyle.init() | init()
 GroupedFormStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: GroupedFormStyle.Configuration) -> some View
+LabeledContent | conforms to View
 LabeledContent | nonisolated struct LabeledContent<Label, Content> where Label : View, Content : View
 LabeledContent.body | @MainActor var body: some View { get }
 LabeledContent.init(_:) | init(_ configuration: LabeledContentStyleConfiguration) [extension where Label == AnyView, Content == AnyView]
@@ -60,6 +81,7 @@ LabeledContent.init(_:value:) | init<S>(_ titleKey: LocalizedStringKey, value: S
 LabeledContent.init(_:value:format:) | init<F>(_ titleKey: LocalizedStringKey, value: F.FormatInput, format: F) where F : FormatStyle, F.FormatInput : Equatable, F.FormatOutput == String [extension where Label == Text, Content == Text]
 LabeledContent.init(_:value:format:) | init<S, F>(_ title: S, value: F.FormatInput, format: F) where S : StringProtocol, F : FormatStyle, F.FormatInput : Equatable, F.FormatOutput == String [extension where Label == Text, Content == Text]
 LabeledContent.init(content:label:) | init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label)
+LabeledContentStyle | conforms to Swift.Sendable
 LabeledContentStyle | protocol LabeledContentStyle : Sendable
 LabeledContentStyle.Body | associatedtype Body : View
 LabeledContentStyle.Configuration | typealias Configuration = LabeledContentStyleConfiguration
@@ -70,6 +92,8 @@ LabeledContentStyleConfiguration.Content | typealias Content = AnyView
 LabeledContentStyleConfiguration.Label | typealias Label = AnyView
 LabeledContentStyleConfiguration.content | let content: LabeledContentStyleConfiguration.Content
 LabeledContentStyleConfiguration.label | let label: LabeledContentStyleConfiguration.Label
+Panel | conforms to Swift.Equatable [where Content : Equatable, Content : View, Footer : Equatable, Footer : View]
+Panel | conforms to View
 Panel | nonisolated struct Panel<Content, Footer> where Content : View, Footer : View
 Panel.==(_:_:) | static func == (lhs: Panel<Content, Footer>, rhs: Panel<Content, Footer>) -> Bool [extension where Content : Equatable, Content : View, Footer : Equatable, Footer : View]
 Panel.body | @MainActor var body: some View { get }

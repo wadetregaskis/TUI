@@ -1,5 +1,6 @@
 # TUIPresentation public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+AlertPanel | conforms to View
 AlertPanel | nonisolated struct AlertPanel<Actions> where Actions : View
 AlertPanel.body | @MainActor var body: some View { get }
 AlertPanel.error(message:) | static func error<S>(message: S) -> AlertPanel<EmptyView> where S : StringProtocol [extension where Actions == EmptyView]
@@ -33,11 +34,14 @@ AlertPanel.warning(title:message:actions:) | static func warning<S1, S2>(title: 
 AlertPresentationModifier.body | @MainActor var body: Never { get }
 AlertPresentationModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View, Actions : View, Message : View]
 AlertPresentationModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View, Actions : View, Message : View]
+AutomaticPresentationSizing | conforms to PresentationSizing
 AutomaticPresentationSizing | struct AutomaticPresentationSizing
 AutomaticPresentationSizing.proposedSize(for:context:) | func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize
 CustomPresentationDetent | protocol CustomPresentationDetent : SendableMetatype
 CustomPresentationDetent.Context | typealias Context = PresentationDetent.Context
 CustomPresentationDetent.height(in:) | static func height(in context: Self.Context) -> Int?
+Dialog | conforms to Swift.Equatable [where Content : Equatable, Content : View, Footer : Equatable, Footer : View]
+Dialog | conforms to View
 Dialog | nonisolated struct Dialog<Content, Footer> where Content : View, Footer : View
 Dialog.==(_:_:) | static func == (lhs: Dialog<Content, Footer>, rhs: Dialog<Content, Footer>) -> Bool [extension where Content : Equatable, Content : View, Footer : Equatable, Footer : View]
 Dialog.body | @MainActor var body: some View { get }
@@ -45,34 +49,48 @@ Dialog.init(title:borderStyle:borderColor:titleColor:padding:content:) | init(ti
 Dialog.init(title:borderStyle:borderColor:titleColor:padding:content:) | init<S>(title: S, borderStyle: BorderStyle? = nil, borderColor: Color? = nil, titleColor: Color? = nil, padding: EdgeInsets = EdgeInsets(horizontal: 2, vertical: 1), @ViewBuilder content: () -> Content) where S : StringProtocol [extension where Content : View, Footer == EmptyView]
 Dialog.init(title:borderStyle:borderColor:titleColor:padding:showFooterSeparator:footerAlignment:content:footer:) | init(title titleKey: LocalizedStringKey, borderStyle: BorderStyle? = nil, borderColor: Color? = nil, titleColor: Color? = nil, padding: EdgeInsets = EdgeInsets(horizontal: 2, vertical: 1), showFooterSeparator: Bool = true, footerAlignment: HorizontalAlignment = .leading, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer)
 Dialog.init(title:borderStyle:borderColor:titleColor:padding:showFooterSeparator:footerAlignment:content:footer:) | init<S>(title: S, borderStyle: BorderStyle? = nil, borderColor: Color? = nil, titleColor: Color? = nil, padding: EdgeInsets = EdgeInsets(horizontal: 2, vertical: 1), showFooterSeparator: Bool = true, footerAlignment: HorizontalAlignment = .leading, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) where S : StringProtocol
+DialogSeverity | conforms to Swift.Equatable
+DialogSeverity | conforms to Swift.Sendable
 DialogSeverity | struct DialogSeverity
 DialogSeverity.automatic | static let automatic: DialogSeverity
 DialogSeverity.critical | static let critical: DialogSeverity
 DialogSeverity.standard | static let standard: DialogSeverity
+FittedPresentationSizing | conforms to PresentationSizing
 FittedPresentationSizing | struct FittedPresentationSizing
 FittedPresentationSizing.proposedSize(for:context:) | func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize
+FormPresentationSizing | conforms to PresentationSizing
 FormPresentationSizing | struct FormPresentationSizing
 FormPresentationSizing.proposedSize(for:context:) | func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize
 ModalPresentationModifier.body | @MainActor var body: Never { get }
 ModalPresentationModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View, Modal : View]
 ModalPresentationModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View, Modal : View]
+PagePresentationSizing | conforms to PresentationSizing
 PagePresentationSizing | struct PagePresentationSizing
 PagePresentationSizing.proposedSize(for:context:) | func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize
+PresentationAdaptation | conforms to Swift.Equatable
+PresentationAdaptation | conforms to Swift.Hashable
+PresentationAdaptation | conforms to Swift.Sendable
 PresentationAdaptation | struct PresentationAdaptation
 PresentationAdaptation.automatic | static var automatic: PresentationAdaptation { get }
 PresentationAdaptation.fullScreenCover | static var fullScreenCover: PresentationAdaptation { get }
 PresentationAdaptation.none | static var none: PresentationAdaptation { get }
 PresentationAdaptation.popover | static var popover: PresentationAdaptation { get }
 PresentationAdaptation.sheet | static var sheet: PresentationAdaptation { get }
+PresentationBackgroundInteraction | conforms to Swift.Sendable
 PresentationBackgroundInteraction | struct PresentationBackgroundInteraction
 PresentationBackgroundInteraction.automatic | static var automatic: PresentationBackgroundInteraction { get }
 PresentationBackgroundInteraction.disabled | static var disabled: PresentationBackgroundInteraction { get }
 PresentationBackgroundInteraction.enabled | static var enabled: PresentationBackgroundInteraction { get }
 PresentationBackgroundInteraction.enabled(upThrough:) | static func enabled(upThrough detent: PresentationDetent) -> PresentationBackgroundInteraction
+PresentationContentInteraction | conforms to Swift.Equatable
+PresentationContentInteraction | conforms to Swift.Sendable
 PresentationContentInteraction | struct PresentationContentInteraction
 PresentationContentInteraction.automatic | static var automatic: PresentationContentInteraction { get }
 PresentationContentInteraction.resizes | static var resizes: PresentationContentInteraction { get }
 PresentationContentInteraction.scrolls | static var scrolls: PresentationContentInteraction { get }
+PresentationDetent | conforms to Swift.Equatable
+PresentationDetent | conforms to Swift.Hashable
+PresentationDetent | conforms to Swift.Sendable
 PresentationDetent | struct PresentationDetent
 PresentationDetent.Context | @dynamicMemberLookup struct Context
 PresentationDetent.Context.maxDetentValue | let maxDetentValue: Int

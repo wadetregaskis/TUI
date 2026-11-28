@@ -1,19 +1,34 @@
 # TUITabs public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+AdaptableTabBarPlacement | conforms to Swift.Equatable
+AdaptableTabBarPlacement | conforms to Swift.Hashable
+AdaptableTabBarPlacement | conforms to Swift.Sendable
 AdaptableTabBarPlacement | struct AdaptableTabBarPlacement
 AdaptableTabBarPlacement.automatic | static let automatic: AdaptableTabBarPlacement
 AdaptableTabBarPlacement.tabBar | static let tabBar: AdaptableTabBarPlacement
 AnyTabContent | @MainActor struct AnyTabContent<SelectionValue> where SelectionValue : Hashable
+AnyTabContent | conforms to Swift.Sendable
+AnyTabContent | conforms to TabContent
 AnyTabContent.TabValue | typealias TabValue = SelectionValue
 AnyTabContent.body | @MainActor var body: AnyTabContent<SelectionValue> { get }
 AnyTabContent.init(_:) | @MainActor init<T>(_ tabContent: T) where SelectionValue == T.TabValue, T : TabContent
 AppStorage.init(wrappedValue:_:store:) | init(wrappedValue: Value = TabViewCustomization(), _ key: String, store: UserDefaults? = nil) where Value == TabViewCustomization
+BorderedTabViewStyle | conforms to Swift.Equatable
+BorderedTabViewStyle | conforms to Swift.Sendable
+BorderedTabViewStyle | conforms to TabViewStyle
 BorderedTabViewStyle | struct BorderedTabViewStyle
 BorderedTabViewStyle.init() | init()
+CompactTabViewStyle | conforms to Swift.Equatable
+CompactTabViewStyle | conforms to Swift.Sendable
+CompactTabViewStyle | conforms to TabViewStyle
 CompactTabViewStyle | struct CompactTabViewStyle
 CompactTabViewStyle.init() | init()
+DefaultTabLabel | conforms to View
 DefaultTabLabel | nonisolated struct DefaultTabLabel
 DefaultTabLabel.body | @MainActor var body: some View { get }
+DefaultTabViewStyle | conforms to Swift.Equatable
+DefaultTabViewStyle | conforms to Swift.Sendable
+DefaultTabViewStyle | conforms to TabViewStyle
 DefaultTabViewStyle | struct DefaultTabViewStyle
 DefaultTabViewStyle.init() | init()
 EnvironmentValues.isTabBarShowingSections | var isTabBarShowingSections: Bool { get }
@@ -32,14 +47,23 @@ ForEach.init(_:id:content:) | @MainActor init<V>(_ data: Data, id: KeyPath<Data.
 Group.TabValue | typealias TabValue = Content.TabValue [extension where Content : TabContent]
 Group.body | @MainActor var body: Group<Content> { get } [extension where Content : TabContent]
 Group.init(content:) | init<V>(@TabContentBuilder<V> content: () -> Content) where V == Content.TabValue [extension where Content : TabContent]
+GroupedTabViewStyle | conforms to Swift.Equatable
+GroupedTabViewStyle | conforms to Swift.Sendable
+GroupedTabViewStyle | conforms to TabViewStyle
 GroupedTabViewStyle | struct GroupedTabViewStyle
 GroupedTabViewStyle.init() | init()
+Optional | conforms to TabContent [where Wrapped : TabContent]
 Optional.TabValue | typealias TabValue = Wrapped.TabValue [extension where Wrapped : TabContent]
 Optional.body | @MainActor var body: Wrapped? { get } [extension where Wrapped : TabContent]
 SceneStorage.init(wrappedValue:_:store:) | init(wrappedValue: Value = TabViewCustomization(), _ key: String, store: UserDefaults? = nil) where Value == TabViewCustomization
+SidebarAdaptableTabViewStyle | conforms to Swift.Equatable
+SidebarAdaptableTabViewStyle | conforms to Swift.Sendable
+SidebarAdaptableTabViewStyle | conforms to TabViewStyle
 SidebarAdaptableTabViewStyle | struct SidebarAdaptableTabViewStyle
 SidebarAdaptableTabViewStyle.init() | init()
 Tab | @MainActor struct Tab<Value, Content, Label> where Value : Hashable, Content : View, Label : View
+Tab | conforms to Swift.Sendable
+Tab | conforms to TabContent
 Tab.TabValue | typealias TabValue = Value
 Tab.body | @MainActor var body: Tab<Value, Content, Label> { get }
 Tab.init(_:systemImage:role:content:) | @MainActor init(_ titleKey: LocalizedStringKey, systemImage: String, role: TabRole? = nil, @ViewBuilder content: () -> Content) [extension where Value == Never, Content : View, Label == DefaultTabLabel]
@@ -61,10 +85,19 @@ Tab.init(value:role:content:) | @MainActor init(value: Value, role: TabRole?, @V
 Tab.init(value:role:content:) | @MainActor init<V>(value: V, role: TabRole?, @ViewBuilder content: () -> Content) where Value == V?, V : Hashable [extension where Value : Hashable, Content : View, Label == DefaultTabLabel]
 Tab.init(value:role:content:label:) | @MainActor init(value: Value, role: TabRole? = nil, @ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label) [extension where Value : Hashable, Content : View, Label : View]
 Tab.init(value:role:content:label:) | @MainActor init<V>(value: V, role: TabRole? = nil, @ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label) where Value == V?, V : Hashable [extension where Value : Hashable, Content : View, Label : View]
+TabBarMinimizeBehavior | conforms to Swift.Equatable
+TabBarMinimizeBehavior | conforms to Swift.Hashable
+TabBarMinimizeBehavior | conforms to Swift.Sendable
 TabBarMinimizeBehavior | struct TabBarMinimizeBehavior
 TabBarMinimizeBehavior.automatic | static let automatic: TabBarMinimizeBehavior
+TabBarOnlyTabViewStyle | conforms to Swift.Equatable
+TabBarOnlyTabViewStyle | conforms to Swift.Sendable
+TabBarOnlyTabViewStyle | conforms to TabViewStyle
 TabBarOnlyTabViewStyle | struct TabBarOnlyTabViewStyle
 TabBarOnlyTabViewStyle.init() | init()
+TabBarPlacement | conforms to Swift.Equatable
+TabBarPlacement | conforms to Swift.Hashable
+TabBarPlacement | conforms to Swift.Sendable
 TabBarPlacement | struct TabBarPlacement
 TabBarPlacement.bottomBar | static let bottomBar: TabBarPlacement
 TabBarPlacement.ornament | static let ornament: TabBarPlacement
@@ -94,6 +127,8 @@ TabContent.springLoadingBehavior(_:) | @MainActor func springLoadingBehavior(_ b
 TabContent.swipeActions(edge:allowsFullSwipe:content:) | @MainActor func swipeActions<T>(edge: HorizontalEdge = .trailing, allowsFullSwipe: Bool = true, @ViewBuilder content: () -> T) -> some TabContent<Self.TabValue> where T : View
 TabContent.tabPlacement(_:) | @MainActor func tabPlacement(_ placement: TabPlacement) -> some TabContent<Self.TabValue>
 TabContentBuilder | @MainActor @resultBuilder struct TabContentBuilder<TabValue> where TabValue : Hashable
+TabContentBuilder | conforms to Swift.Sendable
+TabContentBuilder.Content | conforms to View
 TabContentBuilder.Content | nonisolated struct Content<C> where C : TabContent
 TabContentBuilder.Content.body | @MainActor var body: some View { get }
 TabContentBuilder.buildBlock(_:) | @MainActor static func buildBlock(_ content: some TabContent<TabValue>) -> some TabContent<TabValue>
@@ -111,18 +146,31 @@ TabContentBuilder.buildEither(second:) | @MainActor static func buildEither<T, F
 TabContentBuilder.buildExpression(_:) | @MainActor static func buildExpression(_ content: some TabContent<TabValue>) -> some TabContent<TabValue>
 TabContentBuilder.buildIf(_:) | @MainActor static func buildIf(_ content: (some TabContent<TabValue>)?) -> (some TabContent<TabValue>)?
 TabContentBuilder.buildLimitedAvailability(_:) | @MainActor static func buildLimitedAvailability<T>(_ content: T) -> AnyTabContent<T.TabValue> where T : TabContent
+TabCustomizationBehavior | conforms to Swift.Equatable
+TabCustomizationBehavior | conforms to Swift.Sendable
 TabCustomizationBehavior | struct TabCustomizationBehavior
 TabCustomizationBehavior.automatic | static var automatic: TabCustomizationBehavior { get }
+TabPlacement | conforms to Swift.Equatable
+TabPlacement | conforms to Swift.Hashable
+TabPlacement | conforms to Swift.Sendable
 TabPlacement | struct TabPlacement
 TabPlacement.automatic | static let automatic: TabPlacement
 TabPlacement.pinned | static let pinned: TabPlacement
 TabPlacement.sidebarOnly | static let sidebarOnly: TabPlacement
+TabRole | conforms to Swift.Equatable
+TabRole | conforms to Swift.Hashable
+TabRole | conforms to Swift.Sendable
 TabRole | struct TabRole
 TabRole.search | static var search: TabRole { get }
+TabSearchActivation | conforms to Swift.Equatable
+TabSearchActivation | conforms to Swift.Hashable
+TabSearchActivation | conforms to Swift.Sendable
 TabSearchActivation | struct TabSearchActivation
 TabSearchActivation.automatic | static var automatic: TabSearchActivation { get }
 TabSearchActivation.searchTabSelection | static var searchTabSelection: TabSearchActivation { get }
 TabSection | @MainActor struct TabSection<Header, Content, Footer, SelectionValue> where Header : View, Content : TabContent, Footer : View, SelectionValue == Content.TabValue
+TabSection | conforms to Swift.Sendable
+TabSection | conforms to TabContent
 TabSection.TabValue | typealias TabValue = Content.TabValue
 TabSection.body | @MainActor var body: TabSection<Header, Content, Footer, SelectionValue> { get }
 TabSection.init(_:content:) | @MainActor init(_ titleKey: LocalizedStringKey, @TabContentBuilder<SelectionValue> content: () -> Content) [extension where Header == Text, Content : TabContent, Footer == EmptyView, SelectionValue == Content.TabValue]
@@ -134,19 +182,35 @@ TabSection.init(content:) | @MainActor init<V>(@TabContentBuilder<V?> content: (
 TabSection.init(content:header:) | @MainActor init(@TabContentBuilder<SelectionValue> content: () -> Content, @ViewBuilder header: () -> Header) [extension where Header : View, Content : TabContent, Footer == EmptyView, SelectionValue == Content.TabValue]
 TabSection.init(content:header:) | @MainActor init<V>(@TabContentBuilder<V?> content: () -> Content, @ViewBuilder header: () -> Header) where SelectionValue == V?, V : Hashable, Content.TabValue == V? [extension where Header : View, Content : TabContent, Footer == EmptyView, SelectionValue == Content.TabValue]
 TabView | @MainActor struct TabView<SelectionValue, Content> where SelectionValue : Hashable, Content : View
+TabView | conforms to Swift.Sendable
+TabView | conforms to View
 TabView.body | @MainActor var body: some View { get }
 TabView.init(content:) | @MainActor init<C>(@TabContentBuilder<Never> content: () -> C) where Content == TabContentBuilder<Never>.Content<C>, C : TabContent [extension where SelectionValue == Never, Content : View]
 TabView.init(selection:content:) | @MainActor init<C>(selection: Binding<SelectionValue>, @TabContentBuilder<SelectionValue> content: () -> C) where Content == TabContentBuilder<SelectionValue>.Content<C>, C : TabContent
+TabViewBottomAccessoryPlacement | conforms to Swift.Equatable
+TabViewBottomAccessoryPlacement | conforms to Swift.Hashable
+TabViewBottomAccessoryPlacement | conforms to Swift.Sendable
 TabViewBottomAccessoryPlacement | enum TabViewBottomAccessoryPlacement
 TabViewBottomAccessoryPlacement.expanded | case expanded
 TabViewBottomAccessoryPlacement.inline | case inline
+TabViewContentSizing | conforms to Swift.Equatable
+TabViewContentSizing | conforms to Swift.Hashable
+TabViewContentSizing | conforms to Swift.Sendable
 TabViewContentSizing | enum TabViewContentSizing
 TabViewContentSizing.activeTab | case activeTab
 TabViewContentSizing.largestTab | case largestTab
+TabViewCustomization | conforms to Swift.Decodable
+TabViewCustomization | conforms to Swift.Encodable
+TabViewCustomization | conforms to Swift.Equatable
+TabViewCustomization | conforms to Swift.Sendable
 TabViewCustomization | struct TabViewCustomization
+TabViewCustomization.SectionCustomization | conforms to Swift.Equatable
+TabViewCustomization.SectionCustomization | conforms to Swift.Sendable
 TabViewCustomization.SectionCustomization | struct SectionCustomization
 TabViewCustomization.SectionCustomization.resetTabOrder() | mutating func resetTabOrder()
 TabViewCustomization.SectionCustomization.tabOrder | var tabOrder: [String]? { get }
+TabViewCustomization.TabCustomization | conforms to Swift.Equatable
+TabViewCustomization.TabCustomization | conforms to Swift.Sendable
 TabViewCustomization.TabCustomization | struct TabCustomization
 TabViewCustomization.TabCustomization.sidebarVisibility | var sidebarVisibility: Visibility
 TabViewCustomization.encode(to:) | func encode(to encoder: any Encoder) throws
@@ -156,9 +220,13 @@ TabViewCustomization.resetSectionOrder() | mutating func resetSectionOrder()
 TabViewCustomization.resetVisibility() | mutating func resetVisibility()
 TabViewCustomization.subscript(section:) | subscript(section id: String) -> TabViewCustomization.SectionCustomization { get set }
 TabViewCustomization.subscript(tab:) | subscript(tab id: String) -> TabViewCustomization.TabCustomization { get set }
+TabViewHeaderWrap | conforms to Swift.Equatable
+TabViewHeaderWrap | conforms to Swift.Hashable
+TabViewHeaderWrap | conforms to Swift.Sendable
 TabViewHeaderWrap | enum TabViewHeaderWrap
 TabViewHeaderWrap.minimal | case minimal
 TabViewHeaderWrap.toContentWidth | case toContentWidth
+TabViewStyle | conforms to Swift.Sendable
 TabViewStyle | protocol TabViewStyle : Sendable
 TabViewStyle.automatic | static var automatic: DefaultTabViewStyle { get } [extension where Self == DefaultTabViewStyle]
 TabViewStyle.bordered | static var bordered: BorderedTabViewStyle { get } [extension where Self == BorderedTabViewStyle]

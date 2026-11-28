@@ -1,10 +1,12 @@
 # TUIChrome public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
 CustomizableToolbarContent | @MainActor @preconcurrency protocol CustomizableToolbarContent : ToolbarContent where Self.Body : CustomizableToolbarContent
+CustomizableToolbarContent | conforms to ToolbarContent
 CustomizableToolbarContent.customizationBehavior(_:) | nonisolated func customizationBehavior(_ behavior: ToolbarCustomizationBehavior) -> some CustomizableToolbarContent
 CustomizableToolbarContent.defaultCustomization(_:options:) | nonisolated func defaultCustomization(_ defaultVisibility: Visibility = .automatic, options: ToolbarCustomizationOptions = []) -> some CustomizableToolbarContent
 CustomizableToolbarContent.hidden(_:) | nonisolated func hidden(_ hidden: Bool = true) -> some CustomizableToolbarContent
 CustomizableToolbarContent.sharedBackgroundVisibility(_:) | nonisolated func sharedBackgroundVisibility(_ visibility: Visibility) -> some CustomizableToolbarContent
+DefaultToolbarItem | conforms to ToolbarContent
 DefaultToolbarItem | nonisolated struct DefaultToolbarItem
 DefaultToolbarItem.body | @MainActor var body: Never { get }
 DefaultToolbarItem.init(kind:placement:) | init(kind: ToolbarDefaultItemKind, placement: ToolbarItemPlacement = .automatic)
@@ -21,19 +23,36 @@ HelpModifier.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any Vi
 HelpModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
 HelpModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
 HelpModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
+LabeledToolbarItemGroupContent | conforms to View
 LabeledToolbarItemGroupContent | nonisolated struct LabeledToolbarItemGroupContent<Content, Label> where Content : View, Label : View
 LabeledToolbarItemGroupContent.body | @MainActor var body: some View { get }
+Never | conforms to CustomizableToolbarContent
+Never | conforms to ToolbarContent
+NotificationAction | conforms to Swift.Sendable
 NotificationAction | struct NotificationAction
 NotificationAction.init(_:role:action:) | init(_ titleKey: LocalizedStringKey, role: ButtonRole? = nil, action: @escaping @MainActor () -> Void)
 NotificationAction.init(_:role:action:) | init<S>(_ title: S, role: ButtonRole? = nil, action: @escaping @MainActor () -> Void) where S : StringProtocol
+NotificationDesktopDelivery | conforms to Swift.Equatable
+NotificationDesktopDelivery | conforms to Swift.Hashable
+NotificationDesktopDelivery | conforms to Swift.Sendable
 NotificationDesktopDelivery | enum NotificationDesktopDelivery
 NotificationDesktopDelivery.always | case always
 NotificationDesktopDelivery.never | case never
 NotificationDesktopDelivery.whenInactive | case whenInactive
+NotificationID | conforms to Swift.Equatable
+NotificationID | conforms to Swift.Hashable
+NotificationID | conforms to Swift.Sendable
 NotificationID | struct NotificationID
+NotificationLayer | conforms to Swift.Equatable
+NotificationLayer | conforms to Swift.Hashable
+NotificationLayer | conforms to Swift.Sendable
 NotificationLayer | enum NotificationLayer
 NotificationLayer.abovePresentations | case abovePresentations
 NotificationLayer.belowPresentations | case belowPresentations
+NotificationPlacement | conforms to Swift.CaseIterable
+NotificationPlacement | conforms to Swift.Equatable
+NotificationPlacement | conforms to Swift.Hashable
+NotificationPlacement | conforms to Swift.Sendable
 NotificationPlacement | enum NotificationPlacement
 NotificationPlacement.bottom | case bottom
 NotificationPlacement.bottomLeading | case bottomLeading
@@ -41,6 +60,7 @@ NotificationPlacement.bottomTrailing | case bottomTrailing
 NotificationPlacement.top | case top
 NotificationPlacement.topLeading | case topLeading
 NotificationPlacement.topTrailing | case topTrailing
+NotificationService | conforms to Swift.Sendable
 NotificationService | final class NotificationService
 NotificationService.current | static var current: NotificationService { get set }
 NotificationService.defaultPlacement | var defaultPlacement: NotificationPlacement { get set }
@@ -52,16 +72,26 @@ NotificationService.post(_:style:duration:placement:layer:actions:desktop:) | @d
 NotificationService.post(_:style:duration:placement:layer:actions:desktop:) | @discardableResult func post<S>(_ message: S, style: NotificationStyle = .plain, duration: TimeInterval? = 3.0, placement: NotificationPlacement? = nil, layer: NotificationLayer? = nil, actions: [NotificationAction] = [], desktop: NotificationDesktopDelivery = .never) -> NotificationID where S : StringProtocol
 NotificationService.post(style:duration:placement:layer:actions:content:) | @discardableResult func post<Content>(style: NotificationStyle = .plain, duration: TimeInterval? = 3.0, placement: NotificationPlacement? = nil, layer: NotificationLayer? = nil, actions: [NotificationAction] = [], @ViewBuilder content: @escaping @MainActor () -> Content) -> NotificationID where Content : View
 NotificationService.width | var width: Int { get set }
+NotificationStyle | conforms to Swift.CaseIterable
+NotificationStyle | conforms to Swift.Equatable
+NotificationStyle | conforms to Swift.Hashable
+NotificationStyle | conforms to Swift.Sendable
 NotificationStyle | enum NotificationStyle
 NotificationStyle.error | case error
 NotificationStyle.info | case info
 NotificationStyle.plain | case plain
 NotificationStyle.success | case success
 NotificationStyle.warning | case warning
+Optional | conforms to CustomizableToolbarContent [where Wrapped : CustomizableToolbarContent]
+Optional | conforms to ToolbarContent [where Wrapped : CustomizableToolbarContent]
+Optional | conforms to ToolbarContent [where Wrapped : ToolbarContent]
 Optional.body | @MainActor var body: Never { get } [extension where Wrapped : ToolbarContent]
+SpacerSizing | conforms to Swift.Equatable
+SpacerSizing | conforms to Swift.Sendable
 SpacerSizing | struct SpacerSizing
 SpacerSizing.fixed | static let fixed: SpacerSizing
 SpacerSizing.flexible | static let flexible: SpacerSizing
+StatusBar | conforms to View
 StatusBar | nonisolated struct StatusBar
 StatusBar.alignment | let alignment: StatusBarAlignment
 StatusBar.allItems | @MainActor var allItems: [any StatusBarItemProtocol] { get }
@@ -114,40 +144,65 @@ ToolbarContentBuilder.buildIf(_:) | static func buildIf<Content>(_ content: Cont
 ToolbarContentBuilder.buildIf(_:) | static func buildIf<Content>(_ content: Content?) -> Content? where Content : ToolbarContent
 ToolbarContentBuilder.buildLimitedAvailability(_:) | static func buildLimitedAvailability(_ content: any CustomizableToolbarContent) -> some CustomizableToolbarContent
 ToolbarContentBuilder.buildLimitedAvailability(_:) | static func buildLimitedAvailability(_ content: any ToolbarContent) -> some ToolbarContent
+ToolbarCustomizationBehavior | conforms to Swift.Equatable
+ToolbarCustomizationBehavior | conforms to Swift.Sendable
 ToolbarCustomizationBehavior | struct ToolbarCustomizationBehavior
 ToolbarCustomizationBehavior.default | static var `default`: ToolbarCustomizationBehavior { get }
 ToolbarCustomizationBehavior.disabled | static var disabled: ToolbarCustomizationBehavior { get }
 ToolbarCustomizationBehavior.reorderable | static var reorderable: ToolbarCustomizationBehavior { get }
+ToolbarCustomizationOptions | conforms to Swift.Equatable
+ToolbarCustomizationOptions | conforms to Swift.ExpressibleByArrayLiteral
+ToolbarCustomizationOptions | conforms to Swift.OptionSet
+ToolbarCustomizationOptions | conforms to Swift.RawRepresentable
+ToolbarCustomizationOptions | conforms to Swift.Sendable
+ToolbarCustomizationOptions | conforms to Swift.SetAlgebra
 ToolbarCustomizationOptions | struct ToolbarCustomizationOptions
 ToolbarCustomizationOptions.alwaysAvailable | static let alwaysAvailable: ToolbarCustomizationOptions
 ToolbarCustomizationOptions.init(rawValue:) | init(rawValue: Int)
 ToolbarCustomizationOptions.rawValue | let rawValue: Int
+ToolbarItem | conforms to CustomizableToolbarContent [where ID == String, Content : View]
+ToolbarItem | conforms to Swift.Identifiable [where ID : Hashable, Content : View]
+ToolbarItem | conforms to ToolbarContent
+ToolbarItem | conforms to ToolbarContent [where ID == String, Content : View]
 ToolbarItem | nonisolated struct ToolbarItem<ID, Content> where Content : View
 ToolbarItem.body | @MainActor var body: Never { get }
 ToolbarItem.id | let id: ID
 ToolbarItem.init(id:placement:content:) | init(id: String, placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> Content) [extension where ID == String, Content : View]
 ToolbarItem.init(placement:content:) | init(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> Content) [extension where ID == (), Content : View]
+ToolbarItemGroup | conforms to ToolbarContent
 ToolbarItemGroup | nonisolated struct ToolbarItemGroup<Content> where Content : View
 ToolbarItemGroup.body | @MainActor var body: Never { get }
 ToolbarItemGroup.init(placement:content:) | init(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> Content)
 ToolbarItemGroup.init(placement:content:label:) | init<C, L>(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> C, @ViewBuilder label: () -> L) where Content == LabeledToolbarItemGroupContent<C, L>, C : View, L : View [extension where Content : View]
+ToolbarLabelStyle | conforms to Swift.Decodable
+ToolbarLabelStyle | conforms to Swift.Encodable
+ToolbarLabelStyle | conforms to Swift.Equatable
+ToolbarLabelStyle | conforms to Swift.Sendable
 ToolbarLabelStyle | struct ToolbarLabelStyle
 ToolbarLabelStyle.automatic | static var automatic: ToolbarLabelStyle { get }
 ToolbarLabelStyle.iconOnly | static var iconOnly: ToolbarLabelStyle { get }
 ToolbarLabelStyle.init(from:) | init(from decoder: any Decoder) throws
 ToolbarLabelStyle.titleAndIcon | static var titleAndIcon: ToolbarLabelStyle { get }
 ToolbarLabelStyle.titleOnly | static var titleOnly: ToolbarLabelStyle { get }
+ToolbarPlacement | conforms to Swift.Equatable
 ToolbarPlacement | struct ToolbarPlacement
 ToolbarPlacement.accessoryBar(id:) | static func accessoryBar<ID>(id: ID) -> ToolbarPlacement where ID : Hashable
 ToolbarPlacement.automatic | static var automatic: ToolbarPlacement { get }
 ToolbarPlacement.bottomBar | static var bottomBar: ToolbarPlacement { get }
 ToolbarPlacement.windowToolbar | static var windowToolbar: ToolbarPlacement { get }
+ToolbarRole | conforms to Swift.Equatable
+ToolbarRole | conforms to Swift.Sendable
 ToolbarRole | struct ToolbarRole
 ToolbarRole.automatic | static var automatic: ToolbarRole { get }
 ToolbarRole.editor | static var editor: ToolbarRole { get }
+ToolbarSpacer | conforms to CustomizableToolbarContent
+ToolbarSpacer | conforms to ToolbarContent
 ToolbarSpacer | nonisolated struct ToolbarSpacer
 ToolbarSpacer.body | @MainActor var body: Never { get }
 ToolbarSpacer.init(_:placement:) | init(_ sizing: SpacerSizing = .flexible, placement: ToolbarItemPlacement = .automatic)
+ToolbarTitleMenu | conforms to CustomizableToolbarContent [where Content : View]
+ToolbarTitleMenu | conforms to ToolbarContent
+ToolbarTitleMenu | conforms to ToolbarContent [where Content : View]
 ToolbarTitleMenu | nonisolated struct ToolbarTitleMenu<Content> where Content : View
 ToolbarTitleMenu.body | @MainActor var body: Never { get }
 ToolbarTitleMenu.init() | init() [extension where Content == EmptyView]

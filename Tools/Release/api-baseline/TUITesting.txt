@@ -1,6 +1,10 @@
 # TUITesting public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
 TestApp | @MainActor final class TestApp
+TestApp | conforms to Swift.Sendable
+TestApp.ScrollDirection | conforms to Swift.Equatable
+TestApp.ScrollDirection | conforms to Swift.Hashable
+TestApp.ScrollDirection | conforms to Swift.Sendable
 TestApp.ScrollDirection | enum ScrollDirection
 TestApp.ScrollDirection.down | case down
 TestApp.ScrollDirection.left | case left
@@ -36,9 +40,19 @@ TestApp.undoManager | @MainActor let undoManager: UndoManager
 TestApp.wait(for:timeout:) | @MainActor func wait(for text: String, timeout: Duration = .seconds(60)) async throws
 TestApp.wait(until:timeout:) | @MainActor func wait(until condition: @MainActor () -> Bool, timeout: Duration = .seconds(60)) async throws
 TestApp.windowTitle | @MainActor var windowTitle: String? { get }
+TestAppError | conforms to Swift.CustomStringConvertible
+TestAppError | conforms to Swift.Error
+TestAppError | conforms to Swift.Sendable
 TestAppError | struct TestAppError
 TestAppError.description | let description: String
+TestClock | conforms to Swift.Sendable
+TestClock | conforms to _Concurrency.Clock
 TestClock | final class TestClock
+TestClock.Instant | conforms to Swift.Comparable
+TestClock.Instant | conforms to Swift.Equatable
+TestClock.Instant | conforms to Swift.Hashable
+TestClock.Instant | conforms to Swift.InstantProtocol
+TestClock.Instant | conforms to Swift.Sendable
 TestClock.Instant | struct Instant
 TestClock.Instant.<(_:_:) | static func < (lhs: TestClock.Instant, rhs: TestClock.Instant) -> Bool
 TestClock.Instant.advanced(by:) | func advanced(by duration: Duration) -> TestClock.Instant
@@ -49,9 +63,16 @@ TestClock.minimumResolution | var minimumResolution: Duration { get }
 TestClock.now | var now: TestClock.Instant { get }
 TestClock.sleep(until:tolerance:) | func sleep(until deadline: TestClock.Instant, tolerance: Duration? = nil) async throws
 TestClock.sleepers | var sleepers: Int { get }
+TestScreen | conforms to Swift.CustomStringConvertible
+TestScreen | conforms to Swift.Equatable
+TestScreen | conforms to Swift.Sendable
 TestScreen | struct TestScreen
 TestScreen.==(_:_:) | static func == (lhs: TestScreen, rhs: TestScreen) -> Bool
+TestScreen.CellStyle | conforms to Swift.Equatable
+TestScreen.CellStyle | conforms to Swift.Sendable
 TestScreen.CellStyle | struct CellStyle
+TestScreen.CellStyle.Colour | conforms to Swift.Equatable
+TestScreen.CellStyle.Colour | conforms to Swift.Sendable
 TestScreen.CellStyle.Colour | enum Colour
 TestScreen.CellStyle.Colour.indexed(_:) | case indexed(Int)
 TestScreen.CellStyle.Colour.named(_:) | case named(Int)

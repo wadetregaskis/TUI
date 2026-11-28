@@ -1,23 +1,39 @@
 # TUILists public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+AlternatingRowBackgroundBehavior | conforms to Swift.Equatable
+AlternatingRowBackgroundBehavior | conforms to Swift.Hashable
+AlternatingRowBackgroundBehavior | conforms to Swift.Sendable
 AlternatingRowBackgroundBehavior | struct AlternatingRowBackgroundBehavior
 AlternatingRowBackgroundBehavior.automatic | static let automatic: AlternatingRowBackgroundBehavior
 AlternatingRowBackgroundBehavior.disabled | static let disabled: AlternatingRowBackgroundBehavior
 AlternatingRowBackgroundBehavior.enabled | static let enabled: AlternatingRowBackgroundBehavior
+BorderedListStyle | conforms to ListStyle
+BorderedListStyle | conforms to Swift.Equatable
+BorderedListStyle | conforms to Swift.Sendable
 BorderedListStyle | struct BorderedListStyle
 BorderedListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
 BorderedListStyle.init() | init()
 BorderedListStyle.rowPadding | var rowPadding: EdgeInsets { get }
 BorderedListStyle.showsBorder | var showsBorder: Bool { get }
+EditActions | conforms to Swift.Equatable
+EditActions | conforms to Swift.ExpressibleByArrayLiteral
+EditActions | conforms to Swift.OptionSet
+EditActions | conforms to Swift.RawRepresentable
+EditActions | conforms to Swift.Sendable
+EditActions | conforms to Swift.SetAlgebra
 EditActions | struct EditActions<Data>
 EditActions.all | static var all: EditActions<Data> { get } [extension where Data : MutableCollection, Data : RangeReplaceableCollection]
 EditActions.delete | static var delete: EditActions<Data> { get } [extension where Data : RangeReplaceableCollection]
 EditActions.init(rawValue:) | init(rawValue: Int)
 EditActions.move | static var move: EditActions<Data> { get } [extension where Data : MutableCollection]
 EditActions.rawValue | let rawValue: Int
+EditButton | conforms to View
 EditButton | struct EditButton
 EditButton.body | @MainActor var body: some View { get }
 EditButton.init() | init()
+EditMode | conforms to Swift.Equatable
+EditMode | conforms to Swift.Hashable
+EditMode | conforms to Swift.Sendable
 EditMode | enum EditMode
 EditMode.active | case active
 EditMode.inactive | case inactive
@@ -33,6 +49,10 @@ EnvironmentValues.sidebarRowSize | var sidebarRowSize: SidebarRowSize { get }
 ForEach.init(_:editActions:content:) | nonisolated init<C>(_ data: Binding<C>, editActions: EditActions<C>, @ViewBuilder content: @escaping (Binding<C.Element>) -> Content) where Data == IndexedIdentifierCollection<C, ID>, ID == C.Element.ID, C : MutableCollection, C : RandomAccessCollection, C : RangeReplaceableCollection, C.Element : Identifiable, C.Index == Int [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
 ForEach.init(_:id:editActions:content:) | nonisolated init<C>(_ data: Binding<C>, id: KeyPath<C.Element, ID>, editActions: EditActions<C>, @ViewBuilder content: @escaping (Binding<C.Element>) -> Content) where Data == IndexedIdentifierCollection<C, ID>, C : MutableCollection, C : RandomAccessCollection, C : RangeReplaceableCollection, C.Index == Int [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
 ForEach.init(sections:content:) | init<V>(sections view: V, @ViewBuilder content: @escaping (SectionConfiguration) -> Content) where Data == ForEachSectionCollection<Content>, ID == SectionConfiguration.ID, V : View [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
+ForEachSectionCollection | conforms to Swift.BidirectionalCollection [where Content : View]
+ForEachSectionCollection | conforms to Swift.Collection [where Content : View]
+ForEachSectionCollection | conforms to Swift.RandomAccessCollection [where Content : View]
+ForEachSectionCollection | conforms to Swift.Sequence [where Content : View]
 ForEachSectionCollection | nonisolated struct ForEachSectionCollection<Content> where Content : View
 ForEachSectionCollection.Element | typealias Element = SectionConfiguration [extension where Content : View]
 ForEachSectionCollection.Index | typealias Index = Int [extension where Content : View]
@@ -40,6 +60,15 @@ ForEachSectionCollection.Indices | typealias Indices = Range<Int> [extension whe
 ForEachSectionCollection.endIndex | @MainActor var endIndex: Int { get } [extension where Content : View]
 ForEachSectionCollection.startIndex | @MainActor var startIndex: Int { get } [extension where Content : View]
 ForEachSectionCollection.subscript(_:) | @MainActor subscript(position: Int) -> SectionConfiguration { get } [extension where Content : View]
+IndexedIdentifierCollection | conforms to Swift.BidirectionalCollection [where Base : BidirectionalCollection, ID : Hashable]
+IndexedIdentifierCollection | conforms to Swift.BidirectionalCollection [where Base : RandomAccessCollection, ID : Hashable]
+IndexedIdentifierCollection | conforms to Swift.Collection
+IndexedIdentifierCollection | conforms to Swift.Collection [where Base : BidirectionalCollection, ID : Hashable]
+IndexedIdentifierCollection | conforms to Swift.Collection [where Base : RandomAccessCollection, ID : Hashable]
+IndexedIdentifierCollection | conforms to Swift.RandomAccessCollection [where Base : RandomAccessCollection, ID : Hashable]
+IndexedIdentifierCollection | conforms to Swift.Sequence
+IndexedIdentifierCollection | conforms to Swift.Sequence [where Base : BidirectionalCollection, ID : Hashable]
+IndexedIdentifierCollection | conforms to Swift.Sequence [where Base : RandomAccessCollection, ID : Hashable]
 IndexedIdentifierCollection | struct IndexedIdentifierCollection<Base, ID> where Base : Collection, ID : Hashable
 IndexedIdentifierCollection.Element | struct Element
 IndexedIdentifierCollection.Index | typealias Index = Base.Index
@@ -50,16 +79,23 @@ IndexedIdentifierCollection.index(after:) | func index(after i: IndexedIdentifie
 IndexedIdentifierCollection.index(before:) | func index(before i: IndexedIdentifierCollection<Base, ID>.Index) -> IndexedIdentifierCollection<Base, ID>.Index [extension where Base : BidirectionalCollection, ID : Hashable]
 IndexedIdentifierCollection.startIndex | var startIndex: IndexedIdentifierCollection<Base, ID>.Index { get }
 IndexedIdentifierCollection.subscript(_:) | subscript(position: IndexedIdentifierCollection<Base, ID>.Index) -> IndexedIdentifierCollection<Base, ID>.Element { get }
+InsetGroupedListStyle | conforms to ListStyle
+InsetGroupedListStyle | conforms to Swift.Equatable
+InsetGroupedListStyle | conforms to Swift.Sendable
 InsetGroupedListStyle | struct InsetGroupedListStyle
 InsetGroupedListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
 InsetGroupedListStyle.init() | init()
 InsetGroupedListStyle.rowPadding | var rowPadding: EdgeInsets { get }
 InsetGroupedListStyle.showsBorder | var showsBorder: Bool { get }
+InsetListStyle | conforms to ListStyle
+InsetListStyle | conforms to Swift.Equatable
+InsetListStyle | conforms to Swift.Sendable
 InsetListStyle | struct InsetListStyle
 InsetListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
 InsetListStyle.init() | init()
 InsetListStyle.rowPadding | var rowPadding: EdgeInsets { get }
 InsetListStyle.showsBorder | var showsBorder: Bool { get }
+List | conforms to View
 List | nonisolated struct List<SelectionValue, Content, Footer> where SelectionValue : Hashable, SelectionValue : Sendable, Content : View, Footer : View
 List.body | @MainActor var body: some View { get }
 List.disabled(_:) | func disabled(_ disabled: Bool = true) -> List<SelectionValue, Content, Footer> [extension where SelectionValue : Hashable, SelectionValue : Sendable, Content : View, Footer : View]
@@ -129,11 +165,16 @@ ListRowSeparatorModifier.renderToBuffer(context:) | @MainActor func renderToBuff
 ListRowSeparatorModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
 ListRowSeparatorModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
 ListRowSeparatorModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
+ListRowType | conforms to Swift.Equatable
+ListRowType | conforms to Swift.Sendable
 ListRowType | enum ListRowType<SelectionValue> where SelectionValue : Hashable, SelectionValue : Sendable
 ListRowType.content(id:) | case content(id: SelectionValue)
 ListRowType.footer | case footer
 ListRowType.header | case header
 ListRowType.unselectable | case unselectable
+ListSeparatorStyle | conforms to Swift.Equatable
+ListSeparatorStyle | conforms to Swift.Hashable
+ListSeparatorStyle | conforms to Swift.Sendable
 ListSeparatorStyle | enum ListSeparatorStyle
 ListSeparatorStyle.automatic | case automatic
 ListSeparatorStyle.hairline | case hairline
@@ -145,6 +186,9 @@ ListStyle.insetGrouped | static var insetGrouped: InsetGroupedListStyle { get } 
 ListStyle.plain | static var plain: PlainListStyle { get } [extension where Self == PlainListStyle]
 ListStyle.sidebar | static var sidebar: SidebarListStyle { get } [extension where Self == SidebarListStyle]
 ListStyle.surface | static var surface: SurfaceListStyle { get } [extension where Self == SurfaceListStyle]
+OutlineGroup | conforms to ChildViewProvider [where Data : RandomAccessCollection, ID : Hashable, Leaf : View]
+OutlineGroup | conforms to LazyChildViewProvider [where Data : RandomAccessCollection, ID : Hashable, Leaf : View]
+OutlineGroup | conforms to View [where Data : RandomAccessCollection, ID : Hashable, Leaf : View]
 OutlineGroup | nonisolated struct OutlineGroup<Data, ID, Leaf> where Data : RandomAccessCollection, ID : Hashable
 OutlineGroup.body | @MainActor var body: some View { get } [extension where Data : RandomAccessCollection, ID : Hashable, Leaf : View]
 OutlineGroup.childViewCollection(context:) | @MainActor func childViewCollection(context: RenderContext) -> ChildViewCollection [extension where Data : RandomAccessCollection, ID : Hashable, Leaf : View]
@@ -157,11 +201,18 @@ OutlineGroup.init(_:id:children:expansion:content:) | init<C, E>(_ data: Binding
 OutlineGroup.init(_:id:children:expansion:content:) | init<C, E>(_ root: Binding<E>, id: KeyPath<E, ID>, children: WritableKeyPath<E, C?>, expansion: Binding<Set<ID>>? = nil, @ViewBuilder content: @escaping (Binding<E>) -> Leaf) where Data == Binding<C>, C : MutableCollection, C : RandomAccessCollection, E == C.Element [extension where Data : RandomAccessCollection, ID : Hashable, Leaf : View]
 OutlineGroup.init(_:id:children:expansion:content:) | init<DataElement>(_ data: Data, id: KeyPath<DataElement, ID>, children: KeyPath<DataElement, Data?>, expansion: Binding<Set<ID>>? = nil, @ViewBuilder content: @escaping (DataElement) -> Leaf) where DataElement == Data.Element [extension where Data : RandomAccessCollection, ID : Hashable, Leaf : View]
 OutlineGroup.init(_:id:children:expansion:content:) | init<DataElement>(_ root: DataElement, id: KeyPath<DataElement, ID>, children: KeyPath<DataElement, Data?>, expansion: Binding<Set<ID>>? = nil, @ViewBuilder content: @escaping (DataElement) -> Leaf) where DataElement == Data.Element [extension where Data : RandomAccessCollection, ID : Hashable, Leaf : View]
+PlainListStyle | conforms to ListStyle
+PlainListStyle | conforms to Swift.Equatable
+PlainListStyle | conforms to Swift.Sendable
 PlainListStyle | struct PlainListStyle
 PlainListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
 PlainListStyle.init() | init()
 PlainListStyle.rowPadding | var rowPadding: EdgeInsets { get }
 PlainListStyle.showsBorder | var showsBorder: Bool { get }
+RowAction | conforms to Swift.CaseIterable
+RowAction | conforms to Swift.Equatable
+RowAction | conforms to Swift.Hashable
+RowAction | conforms to Swift.Sendable
 RowAction | enum RowAction
 RowAction.cancelMove | case cancelMove
 RowAction.customizeColumns | case customizeColumns
@@ -180,11 +231,19 @@ RowAction.revealTrailingSwipeActions | case revealTrailingSwipeActions
 RowAction.reverseSortOrder | case reverseSortOrder
 RowAction.selectAll | case selectAll
 RowAction.sortNextColumn | case sortNextColumn
+RowReorderFeedback | conforms to Swift.CaseIterable
+RowReorderFeedback | conforms to Swift.Equatable
+RowReorderFeedback | conforms to Swift.Hashable
+RowReorderFeedback | conforms to Swift.RawRepresentable
+RowReorderFeedback | conforms to Swift.Sendable
 RowReorderFeedback | enum RowReorderFeedback
 RowReorderFeedback.cursor | case cursor
 RowReorderFeedback.dimmed | case dimmed
 RowReorderFeedback.init(rawValue:) | init?(rawValue: String)
 RowReorderFeedback.live | case live
+RowShortcuts | conforms to Swift.Equatable
+RowShortcuts | conforms to Swift.Hashable
+RowShortcuts | conforms to Swift.Sendable
 RowShortcuts | struct RowShortcuts
 RowShortcuts.default | static let `default`: RowShortcuts
 RowShortcuts.hint(for:commandKey:) | func hint(for action: RowAction, commandKey: CommandKeyBinding = .control) -> String?
@@ -192,6 +251,7 @@ RowShortcuts.hint(for:on:commandKey:) | func hint(for action: RowAction, on term
 RowShortcuts.init(_:) | init(_ overrides: [RowAction : ShortcutSet] = [:])
 RowShortcuts.overrides | let overrides: [RowAction : ShortcutSet]
 RowShortcuts.shortcuts(for:commandKey:) | func shortcuts(for action: RowAction, commandKey: CommandKeyBinding = .control) -> [KeyboardShortcut]
+SelectableListRow | conforms to Swift.Sendable
 SelectableListRow | struct SelectableListRow<SelectionValue> where SelectionValue : Hashable, SelectionValue : Sendable
 SelectableListRow.badge | @MainActor var badge: BadgeValue? { get }
 SelectableListRow.buffer | @MainActor var buffer: FrameBuffer { get }
@@ -205,18 +265,30 @@ SelectionDisabledModifier.renderToBuffer(context:) | @MainActor func renderToBuf
 SelectionDisabledModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
 SelectionDisabledModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
 SelectionDisabledModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
+SelectionMode | conforms to Swift.Equatable
+SelectionMode | conforms to Swift.Hashable
+SelectionMode | conforms to Swift.Sendable
 SelectionMode | enum SelectionMode
 SelectionMode.multi | case multi
 SelectionMode.single | case single
+SidebarListStyle | conforms to ListStyle
+SidebarListStyle | conforms to Swift.Equatable
+SidebarListStyle | conforms to Swift.Sendable
 SidebarListStyle | struct SidebarListStyle
 SidebarListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
 SidebarListStyle.init() | init()
 SidebarListStyle.rowPadding | var rowPadding: EdgeInsets { get }
 SidebarListStyle.showsBorder | var showsBorder: Bool { get }
+SidebarRowSize | conforms to Swift.Equatable
+SidebarRowSize | conforms to Swift.Hashable
+SidebarRowSize | conforms to Swift.Sendable
 SidebarRowSize | enum SidebarRowSize
 SidebarRowSize.large | case large
 SidebarRowSize.medium | case medium
 SidebarRowSize.small | case small
+SurfaceListStyle | conforms to ListStyle
+SurfaceListStyle | conforms to Swift.Equatable
+SurfaceListStyle | conforms to Swift.Sendable
 SurfaceListStyle | struct SurfaceListStyle
 SurfaceListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
 SurfaceListStyle.init() | init()

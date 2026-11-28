@@ -10,18 +10,29 @@ App.maxFrameRate | @MainActor var maxFrameRate: Int { get }
 App.run() | @MainActor func run() async
 App.runWithoutTerminal(_:) | @MainActor static func runWithoutTerminal(_ situation: NoTerminal) async -> NoTerminal.Outcome
 App.runWithoutTerminal(_:) | @MainActor static func runWithoutTerminal(_ situation: NoTerminal) async -> NoTerminal.Outcome
+BuiltInSettingsTab | conforms to Swift.CaseIterable
+BuiltInSettingsTab | conforms to Swift.Equatable
+BuiltInSettingsTab | conforms to Swift.Hashable
+BuiltInSettingsTab | conforms to Swift.Sendable
 BuiltInSettingsTab | enum BuiltInSettingsTab
 BuiltInSettingsTab.accessibility | case accessibility
 BuiltInSettingsTab.view | case view
+DefaultWindowToolbarStyle | conforms to WindowToolbarStyle
 DefaultWindowToolbarStyle | struct DefaultWindowToolbarStyle
 DefaultWindowToolbarStyle.init() | init()
+DefaultWindowVisibilityToggleLabel | conforms to View
 DefaultWindowVisibilityToggleLabel | struct DefaultWindowVisibilityToggleLabel
 DefaultWindowVisibilityToggleLabel.body | @MainActor @ViewBuilder var body: some View { get }
+ExpandedWindowToolbarStyle | conforms to WindowToolbarStyle
 ExpandedWindowToolbarStyle | struct ExpandedWindowToolbarStyle
 ExpandedWindowToolbarStyle.init() | init()
 Group.body | @MainActor var body: Never { get } [extension where Content : Scene]
 Group.init(content:) | init(@SceneBuilder content: () -> Content) [extension where Content : Scene]
+Never | conforms to Scene
 NoTerminal | struct NoTerminal
+NoTerminal.Connection | conforms to Swift.Equatable
+NoTerminal.Connection | conforms to Swift.Hashable
+NoTerminal.Connection | conforms to Swift.Sendable
 NoTerminal.Connection | enum Connection
 NoTerminal.Connection.closed | case closed
 NoTerminal.Connection.device | case device
@@ -30,6 +41,9 @@ NoTerminal.Connection.file | case file
 NoTerminal.Connection.pipe | case pipe
 NoTerminal.Connection.socket | case socket
 NoTerminal.Connection.terminal | case terminal
+NoTerminal.Outcome | conforms to Swift.Equatable
+NoTerminal.Outcome | conforms to Swift.ExpressibleByIntegerLiteral
+NoTerminal.Outcome | conforms to Swift.Sendable
 NoTerminal.Outcome | enum Outcome
 NoTerminal.Outcome.drawOnControllingTerminal | case drawOnControllingTerminal
 NoTerminal.Outcome.exit(_:) | case exit(Int32)
@@ -43,12 +57,19 @@ NoTerminal.output | let output: NoTerminal.Connection
 NoTerminal.pipedInput | let pipedInput: FileHandle?
 NoTerminal.pipedOutput | let pipedOutput: FileHandle?
 NoTerminal.reportFailure() | func reportFailure() -> NoTerminal.Outcome
+PresentedWindowContent | conforms to View
 PresentedWindowContent | nonisolated struct PresentedWindowContent<Data, Content> where Data : Decodable, Data : Encodable, Data : Hashable, Content : View
 PresentedWindowContent.body | @MainActor var body: some View { get }
+QuitConfirmation | conforms to Swift.Equatable
+QuitConfirmation | conforms to Swift.Hashable
+QuitConfirmation | conforms to Swift.Sendable
 QuitConfirmation | enum QuitConfirmation
 QuitConfirmation.always | case always
 QuitConfirmation.automatic | case automatic
 QuitConfirmation.whenWarned | case whenWarned
+RenderOnceOutput | conforms to Swift.Equatable
+RenderOnceOutput | conforms to Swift.Hashable
+RenderOnceOutput | conforms to Swift.Sendable
 RenderOnceOutput | enum RenderOnceOutput
 RenderOnceOutput.automatic | case automatic
 RenderOnceOutput.escapeSequences | case escapeSequences
@@ -87,6 +108,7 @@ Scene.windowToolbarLabelStyle(fixed:) | @MainActor func windowToolbarLabelStyle(
 Scene.windowToolbarStyle(_:) | @MainActor func windowToolbarStyle(_ style: any WindowToolbarStyle) -> some Scene
 Scene.windowToolbarStyle(_:) | @MainActor func windowToolbarStyle<S>(_ style: S) -> some Scene where S : WindowToolbarStyle
 SceneBuilder | @MainActor @resultBuilder struct SceneBuilder
+SceneBuilder | conforms to Swift.Sendable
 SceneBuilder.buildBlock(_:) | @MainActor static func buildBlock<Content>(_ content: Content) -> Content where Content : Scene
 SceneBuilder.buildBlock(_:) | @MainActor static func buildBlock<each Content>(_ content: repeat each Content) -> some Scene where repeat each Content : Scene
 SceneBuilder.buildExpression(_:) | @MainActor static func buildExpression<Content>(_ content: Content) -> Content where Content : Scene
@@ -106,18 +128,26 @@ TerminalClient.hairlineSupport | @MainActor static var hairlineSupport: Bool? { 
 TerminalClient.hairlinesSupported | @MainActor static var hairlinesSupported: Bool { get }
 TerminalClient.pictureUnderTextSupport | @MainActor static var pictureUnderTextSupport: Bool? { get set }
 TerminalClient.picturesUnderTextSupported | @MainActor static var picturesUnderTextSupported: Bool { get }
+UnifiedCompactWindowToolbarStyle | conforms to WindowToolbarStyle
 UnifiedCompactWindowToolbarStyle | struct UnifiedCompactWindowToolbarStyle
 UnifiedCompactWindowToolbarStyle.init() | init()
 UnifiedCompactWindowToolbarStyle.init(showsTitle:) | init(showsTitle: Bool)
+UnifiedWindowToolbarStyle | conforms to WindowToolbarStyle
 UnifiedWindowToolbarStyle | struct UnifiedWindowToolbarStyle
 UnifiedWindowToolbarStyle.init() | init()
 UnifiedWindowToolbarStyle.init(showsTitle:) | init(showsTitle: Bool)
 Window | @MainActor struct Window<Content> where Content : View
+Window | conforms to Scene
+Window | conforms to Scene [where Content : View]
+Window | conforms to Swift.Sendable
 Window.body | @MainActor var body: Never { get }
 Window.init(_:id:content:) | @MainActor init(_ title: Text, id: String, @ViewBuilder content: () -> Content)
 Window.init(_:id:content:) | @MainActor init(_ titleKey: LocalizedStringKey, id: String, @ViewBuilder content: () -> Content)
 Window.init(_:id:content:) | @MainActor init<S>(_ title: S, id: String, @ViewBuilder content: () -> Content) where S : StringProtocol
 WindowGroup | @MainActor struct WindowGroup<Content> where Content : View
+WindowGroup | conforms to Scene
+WindowGroup | conforms to Scene [where Content : View]
+WindowGroup | conforms to Swift.Sendable
 WindowGroup.body | @MainActor var body: Never { get }
 WindowGroup.content | @MainActor let content: Content
 WindowGroup.init(_:for:content:) | @MainActor init<D, C>(_ title: Text, for type: D.Type, @ViewBuilder content: @escaping (Binding<D?>) -> C) where Content == PresentedWindowContent<D, C>, D : Decodable, D : Encodable, D : Hashable, C : View [extension where Content : View]
@@ -151,6 +181,7 @@ WindowToolbarStyle.unified | static var unified: UnifiedWindowToolbarStyle { get
 WindowToolbarStyle.unified(showsTitle:) | static func unified(showsTitle: Bool) -> UnifiedWindowToolbarStyle [extension where Self == UnifiedWindowToolbarStyle]
 WindowToolbarStyle.unifiedCompact | static var unifiedCompact: UnifiedCompactWindowToolbarStyle { get } [extension where Self == UnifiedCompactWindowToolbarStyle]
 WindowToolbarStyle.unifiedCompact(showsTitle:) | static func unifiedCompact(showsTitle: Bool) -> UnifiedCompactWindowToolbarStyle [extension where Self == UnifiedCompactWindowToolbarStyle]
+WindowVisibilityToggle | conforms to View [where Label : View]
 WindowVisibilityToggle | struct WindowVisibilityToggle<Label> where Label : View
 WindowVisibilityToggle.body | @MainActor @ViewBuilder var body: some View { get }
 WindowVisibilityToggle.init(windowID:) | init(windowID: String) [extension where Label == DefaultWindowVisibilityToggleLabel]

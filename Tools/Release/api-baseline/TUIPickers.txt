@@ -1,8 +1,12 @@
 # TUIPickers public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+CompactDatePickerStyle | conforms to DatePickerStyle
+CompactDatePickerStyle | conforms to Swift.Equatable
+CompactDatePickerStyle | conforms to Swift.Sendable
 CompactDatePickerStyle | struct CompactDatePickerStyle
 CompactDatePickerStyle.init() | init()
 CompactDatePickerStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: CompactDatePickerStyle.Configuration) -> some View
+DatePicker | conforms to View [where Label : View]
 DatePicker | struct DatePicker<Label> where Label : View
 DatePicker.Components | typealias Components = DatePickerComponents
 DatePicker.body | @ViewBuilder @MainActor var body: some View { get }
@@ -20,11 +24,18 @@ DatePicker.init(selection:displayedComponents:label:) | init(selection: Binding<
 DatePicker.init(selection:in:displayedComponents:label:) | init(selection: Binding<Date>, in range: ClosedRange<Date>, displayedComponents: DatePicker<Label>.Components = [.hourAndMinute, .date], @ViewBuilder label: () -> Label) [extension where Label : View]
 DatePicker.init(selection:in:displayedComponents:label:) | init(selection: Binding<Date>, in range: PartialRangeFrom<Date>, displayedComponents: DatePicker<Label>.Components = [.hourAndMinute, .date], @ViewBuilder label: () -> Label) [extension where Label : View]
 DatePicker.init(selection:in:displayedComponents:label:) | init(selection: Binding<Date>, in range: PartialRangeThrough<Date>, displayedComponents: DatePicker<Label>.Components = [.hourAndMinute, .date], @ViewBuilder label: () -> Label) [extension where Label : View]
+DatePickerComponents | conforms to Swift.Equatable
+DatePickerComponents | conforms to Swift.ExpressibleByArrayLiteral
+DatePickerComponents | conforms to Swift.OptionSet
+DatePickerComponents | conforms to Swift.RawRepresentable
+DatePickerComponents | conforms to Swift.Sendable
+DatePickerComponents | conforms to Swift.SetAlgebra
 DatePickerComponents | struct DatePickerComponents
 DatePickerComponents.date | static let date: DatePickerComponents
 DatePickerComponents.hourAndMinute | static let hourAndMinute: DatePickerComponents
 DatePickerComponents.init(rawValue:) | init(rawValue: UInt)
 DatePickerComponents.rawValue | let rawValue: UInt
+DatePickerStyle | conforms to Swift.Sendable
 DatePickerStyle | protocol DatePickerStyle : Sendable
 DatePickerStyle.Body | associatedtype Body : View
 DatePickerStyle.Configuration | typealias Configuration = DatePickerStyleConfiguration
@@ -35,6 +46,7 @@ DatePickerStyle.graphical | static var graphical: GraphicalDatePickerStyle { get
 DatePickerStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
 DatePickerStyle.stepperField | static var stepperField: StepperFieldDatePickerStyle { get } [extension where Self == StepperFieldDatePickerStyle]
 DatePickerStyleConfiguration | struct DatePickerStyleConfiguration
+DatePickerStyleConfiguration.Label | conforms to View
 DatePickerStyleConfiguration.Label | nonisolated struct Label
 DatePickerStyleConfiguration.Label.body | @MainActor var body: some View { get }
 DatePickerStyleConfiguration.displayedComponents | var displayedComponents: DatePickerComponents
@@ -42,6 +54,9 @@ DatePickerStyleConfiguration.label | let label: DatePickerStyleConfiguration.Lab
 DatePickerStyleConfiguration.maximumDate | var maximumDate: Date?
 DatePickerStyleConfiguration.minimumDate | var minimumDate: Date?
 DatePickerStyleConfiguration.selection | @Binding var selection: Date { get nonmutating set }
+DefaultDatePickerStyle | conforms to DatePickerStyle
+DefaultDatePickerStyle | conforms to Swift.Equatable
+DefaultDatePickerStyle | conforms to Swift.Sendable
 DefaultDatePickerStyle | struct DefaultDatePickerStyle
 DefaultDatePickerStyle.init() | init()
 DefaultDatePickerStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: DefaultDatePickerStyle.Configuration) -> some View
@@ -49,22 +64,40 @@ EnvironmentValues.datePickerDistinguishesPastDays | var datePickerDistinguishesP
 EnvironmentValues.datePickerDistinguishesWeekends | var datePickerDistinguishesWeekends: Bool { get set }
 EnvironmentValues.datePickerShowsStepper | var datePickerShowsStepper: Bool { get set }
 EnvironmentValues.radioButtonGroupEdgeBehavior | var radioButtonGroupEdgeBehavior: RadioButtonGroupEdgeBehavior { get set }
+FieldDatePickerStyle | conforms to DatePickerStyle
+FieldDatePickerStyle | conforms to Swift.Equatable
+FieldDatePickerStyle | conforms to Swift.Sendable
 FieldDatePickerStyle | struct FieldDatePickerStyle
 FieldDatePickerStyle.init() | init()
 FieldDatePickerStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: FieldDatePickerStyle.Configuration) -> some View
+GraphicalDatePickerStyle | conforms to DatePickerStyle
+GraphicalDatePickerStyle | conforms to Swift.Equatable
+GraphicalDatePickerStyle | conforms to Swift.Sendable
 GraphicalDatePickerStyle | struct GraphicalDatePickerStyle
 GraphicalDatePickerStyle.init() | init()
 GraphicalDatePickerStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: GraphicalDatePickerStyle.Configuration) -> some View
+InlinePickerStyle | conforms to PickerStyle
+InlinePickerStyle | conforms to Swift.Equatable
+InlinePickerStyle | conforms to Swift.Sendable
 InlinePickerStyle | struct InlinePickerStyle
 InlinePickerStyle.init() | init()
+MenuPickerStyle | conforms to PickerStyle
+MenuPickerStyle | conforms to Swift.Equatable
+MenuPickerStyle | conforms to Swift.Sendable
 MenuPickerStyle | struct MenuPickerStyle
 MenuPickerStyle.init() | init()
+PalettePickerStyle | conforms to PickerStyle
+PalettePickerStyle | conforms to Swift.Equatable
+PalettePickerStyle | conforms to Swift.Sendable
 PalettePickerStyle | struct PalettePickerStyle
 PalettePickerStyle.init() | init()
+PaletteSelectionEffect | conforms to Swift.Equatable
+PaletteSelectionEffect | conforms to Swift.Sendable
 PaletteSelectionEffect | struct PaletteSelectionEffect
 PaletteSelectionEffect.automatic | static let automatic: PaletteSelectionEffect
 PaletteSelectionEffect.custom | static let custom: PaletteSelectionEffect
 PaletteSelectionEffect.symbolVariant(_:) | static func symbolVariant(_ variant: SymbolVariants) -> PaletteSelectionEffect
+Picker | conforms to View [where Label : View, SelectionValue : Hashable, Content : View]
 Picker | struct Picker<Label, SelectionValue, Content> where Label : View, SelectionValue : Hashable, Content : View
 Picker.body | @MainActor @ViewBuilder var body: some View { get }
 Picker.disabled(_:) | func disabled(_ disabled: Bool = true) -> Picker<Label, SelectionValue, Content> [extension where Label : View, SelectionValue : Hashable, Content : View]
@@ -95,6 +128,7 @@ PickerStyle.menu | static var menu: MenuPickerStyle { get } [extension where Sel
 PickerStyle.palette | static var palette: PalettePickerStyle { get } [extension where Self == PalettePickerStyle]
 PickerStyle.radioGroup | static var radioGroup: RadioGroupPickerStyle { get } [extension where Self == RadioGroupPickerStyle]
 PickerStyle.segmented | static var segmented: SegmentedPickerStyle { get } [extension where Self == SegmentedPickerStyle]
+RadioButtonGroup | conforms to View
 RadioButtonGroup | nonisolated struct RadioButtonGroup<Value> where Value : Hashable
 RadioButtonGroup.body | @MainActor var body: some View { get }
 RadioButtonGroup.disabled(_:) | func disabled(_ disabled: Bool = true) -> RadioButtonGroup<Value> [extension where Value : Hashable]
@@ -108,6 +142,9 @@ RadioButtonGroupBuilder.buildEither(first:) | static func buildEither(first item
 RadioButtonGroupBuilder.buildEither(second:) | static func buildEither(second items: [RadioButtonItem<Value>]) -> [RadioButtonItem<Value>]
 RadioButtonGroupBuilder.buildExpression(_:) | static func buildExpression(_ item: RadioButtonItem<Value>) -> [RadioButtonItem<Value>]
 RadioButtonGroupBuilder.buildOptional(_:) | static func buildOptional(_ items: [RadioButtonItem<Value>]?) -> [RadioButtonItem<Value>]
+RadioButtonGroupEdgeBehavior | conforms to Swift.Equatable
+RadioButtonGroupEdgeBehavior | conforms to Swift.Hashable
+RadioButtonGroupEdgeBehavior | conforms to Swift.Sendable
 RadioButtonGroupEdgeBehavior | enum RadioButtonGroupEdgeBehavior
 RadioButtonGroupEdgeBehavior.contain | case contain
 RadioButtonGroupEdgeBehavior.escape | case escape
@@ -120,13 +157,25 @@ RadioButtonItem.init(_:_:content:) | @MainActor init<Content, S>(_ value: Value,
 RadioButtonItem.init(_:_:content:) | @MainActor init<Content>(_ value: Value, _ labelKey: LocalizedStringKey, @ViewBuilder content: @escaping () -> Content) where Content : View
 RadioButtonItem.init(_:content:label:) | @MainActor init<Content, Label>(_ value: Value, @ViewBuilder content: @escaping () -> Content, @ViewBuilder label: @escaping () -> Label) where Content : View, Label : View
 RadioButtonItem.init(_:label:) | @MainActor init<Label>(_ value: Value, @ViewBuilder label: @escaping () -> Label) where Label : View
+RadioButtonOrientation | conforms to Swift.Equatable
+RadioButtonOrientation | conforms to Swift.Hashable
+RadioButtonOrientation | conforms to Swift.Sendable
 RadioButtonOrientation | enum RadioButtonOrientation
 RadioButtonOrientation.horizontal | case horizontal
 RadioButtonOrientation.vertical | case vertical
+RadioGroupPickerStyle | conforms to PickerStyle
+RadioGroupPickerStyle | conforms to Swift.Equatable
+RadioGroupPickerStyle | conforms to Swift.Sendable
 RadioGroupPickerStyle | struct RadioGroupPickerStyle
 RadioGroupPickerStyle.init() | init()
+SegmentedPickerStyle | conforms to PickerStyle
+SegmentedPickerStyle | conforms to Swift.Equatable
+SegmentedPickerStyle | conforms to Swift.Sendable
 SegmentedPickerStyle | struct SegmentedPickerStyle
 SegmentedPickerStyle.init() | init()
+StepperFieldDatePickerStyle | conforms to DatePickerStyle
+StepperFieldDatePickerStyle | conforms to Swift.Equatable
+StepperFieldDatePickerStyle | conforms to Swift.Sendable
 StepperFieldDatePickerStyle | struct StepperFieldDatePickerStyle
 StepperFieldDatePickerStyle.init() | init()
 StepperFieldDatePickerStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: StepperFieldDatePickerStyle.Configuration) -> some View

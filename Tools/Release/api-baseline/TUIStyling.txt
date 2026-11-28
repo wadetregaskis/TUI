@@ -1,5 +1,10 @@
 # TUIStyling public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+ANSIColor | conforms to Swift.CaseIterable
+ANSIColor | conforms to Swift.Equatable
+ANSIColor | conforms to Swift.Hashable
+ANSIColor | conforms to Swift.RawRepresentable
+ANSIColor | conforms to Swift.Sendable
 ANSIColor | enum ANSIColor
 ANSIColor.backgroundCode | var backgroundCode: UInt8 { get }
 ANSIColor.black | case black
@@ -23,8 +28,16 @@ ANSIColor.red | case red
 ANSIColor.white | case white
 ANSIColor.xtermRGB | var xtermRGB: (red: UInt8, green: UInt8, blue: UInt8) { get }
 ANSIColor.yellow | case yellow
+Appearance | conforms to Cyclable
+Appearance | conforms to Swift.Equatable
+Appearance | conforms to Swift.Hashable
+Appearance | conforms to Swift.Sendable
 Appearance | struct Appearance
 Appearance.==(_:_:) | static func == (lhs: Appearance, rhs: Appearance) -> Bool
+Appearance.ID | conforms to Swift.Equatable
+Appearance.ID | conforms to Swift.Hashable
+Appearance.ID | conforms to Swift.RawRepresentable
+Appearance.ID | conforms to Swift.Sendable
 Appearance.ID | struct ID
 Appearance.ID.blank | static let blank: Appearance.ID
 Appearance.ID.block | static let block: Appearance.ID
@@ -53,7 +66,17 @@ Appearance.rounded | static let rounded: Appearance
 AppearanceRegistry | struct AppearanceRegistry
 AppearanceRegistry.all | static let all: [Appearance]
 AppearanceRegistry.appearance(withId:) | static func appearance(withId id: Appearance.ID) -> Appearance?
+AppleTerminalPalette | conforms to Cyclable
+AppleTerminalPalette | conforms to Palette
+AppleTerminalPalette | conforms to Swift.Equatable
+AppleTerminalPalette | conforms to Swift.Hashable
+AppleTerminalPalette | conforms to Swift.Sendable
 AppleTerminalPalette | struct AppleTerminalPalette
+AppleTerminalPalette.Profile | conforms to Swift.CaseIterable
+AppleTerminalPalette.Profile | conforms to Swift.Equatable
+AppleTerminalPalette.Profile | conforms to Swift.Hashable
+AppleTerminalPalette.Profile | conforms to Swift.RawRepresentable
+AppleTerminalPalette.Profile | conforms to Swift.Sendable
 AppleTerminalPalette.Profile | enum Profile
 AppleTerminalPalette.Profile.basic | case basic
 AppleTerminalPalette.Profile.displayName | var displayName: String { get }
@@ -87,6 +110,9 @@ AppleTerminalPalette.overlayBackground | let overlayBackground: Color
 AppleTerminalPalette.statusBarBackground | let statusBarBackground: Color
 AppleTerminalPalette.success | let success: Color
 AppleTerminalPalette.warning | let warning: Color
+BorderStyle | conforms to Swift.Equatable
+BorderStyle | conforms to Swift.Hashable
+BorderStyle | conforms to Swift.Sendable
 BorderStyle | struct BorderStyle
 BorderStyle.block | static let block: BorderStyle
 BorderStyle.bottomHorizontal | let bottomHorizontal: Character
@@ -109,7 +135,14 @@ BorderStyle.topLeft | let topLeft: Character
 BorderStyle.topRight | let topRight: Character
 BorderStyle.vertical | let vertical: Character
 Color | @frozen struct Color
+Color | conforms to Swift.CustomStringConvertible
+Color | conforms to Swift.Equatable
+Color | conforms to Swift.Hashable
+Color | conforms to Swift.Sendable
 Color.ColorValue | @frozen enum ColorValue
+Color.ColorValue | conforms to Swift.Equatable
+Color.ColorValue | conforms to Swift.Hashable
+Color.ColorValue | conforms to Swift.Sendable
 Color.ColorValue.ansi(_:) | case ansi(ANSIColor)
 Color.ColorValue.lightDark(_:) | case lightDark(Color.LightDarkIndex)
 Color.ColorValue.palette256(_:) | case palette256(UInt8)
@@ -119,13 +152,28 @@ Color.ColorValue.system(_:) | case system(Color.SystemColor)
 Color.ColorValue.terminalBackground | case terminalBackground
 Color.ColorValue.terminalDefault | case terminalDefault
 Color.ColorValue.terminalForeground | case terminalForeground
+Color.DeltaEMethod | conforms to Swift.Equatable
+Color.DeltaEMethod | conforms to Swift.Hashable
+Color.DeltaEMethod | conforms to Swift.Sendable
 Color.DeltaEMethod | enum DeltaEMethod
 Color.DeltaEMethod.ok | case ok
+Color.LightDarkIndex | conforms to Swift.Equatable
+Color.LightDarkIndex | conforms to Swift.Hashable
+Color.LightDarkIndex | conforms to Swift.Sendable
 Color.LightDarkIndex | struct LightDarkIndex
+Color.RGBColorSpace | conforms to Swift.Equatable
+Color.RGBColorSpace | conforms to Swift.Hashable
+Color.RGBColorSpace | conforms to Swift.Sendable
 Color.RGBColorSpace | enum RGBColorSpace
 Color.RGBColorSpace.displayP3 | case displayP3
 Color.RGBColorSpace.sRGB | case sRGB
 Color.RGBColorSpace.sRGBLinear | case sRGBLinear
+Color.Resolved | conforms to Swift.CustomStringConvertible
+Color.Resolved | conforms to Swift.Decodable
+Color.Resolved | conforms to Swift.Encodable
+Color.Resolved | conforms to Swift.Equatable
+Color.Resolved | conforms to Swift.Hashable
+Color.Resolved | conforms to Swift.Sendable
 Color.Resolved | struct Resolved
 Color.Resolved.blue | var blue: Float { get set }
 Color.Resolved.cgColor | var cgColor: CGColor { get }
@@ -154,6 +202,11 @@ Color.Semantic.overlayBackground | static let overlayBackground: Color
 Color.Semantic.statusBarBackground | static let statusBarBackground: Color
 Color.Semantic.success | static let success: Color
 Color.Semantic.warning | static let warning: Color
+Color.SystemColor | conforms to Swift.CaseIterable
+Color.SystemColor | conforms to Swift.Equatable
+Color.SystemColor | conforms to Swift.Hashable
+Color.SystemColor | conforms to Swift.RawRepresentable
+Color.SystemColor | conforms to Swift.Sendable
 Color.SystemColor | enum SystemColor
 Color.SystemColor.blue | case blue
 Color.SystemColor.brown | case brown
@@ -243,6 +296,12 @@ Color.value | let value: Color.ColorValue
 Color.warning | static let warning: Color
 Color.white | static let white: Color
 Color.yellow | static let yellow: Color
+ColorDepth | conforms to Swift.Comparable
+ColorDepth | conforms to Swift.Equatable
+ColorDepth | conforms to Swift.Hashable
+ColorDepth | conforms to Swift.RawRepresentable
+ColorDepth | conforms to Swift.Sendable
+ColorDepth | conforms to Synchronization.AtomicRepresentable
 ColorDepth | enum ColorDepth
 ColorDepth.<(_:_:) | static func < (lhs: ColorDepth, rhs: ColorDepth) -> Bool
 ColorDepth.basic16 | case basic16
@@ -257,19 +316,36 @@ ColorDepth.withCap(_:operation:) | @discardableResult nonisolated(nonsending) st
 ColorDepth.withCap(_:operation:) | @discardableResult static func withCap<T>(_ depth: ColorDepth, operation: () throws -> T) rethrows -> T
 ColorDepth.withCurrent(_:operation:) | @discardableResult nonisolated(nonsending) static func withCurrent<T>(_ depth: ColorDepth, operation: nonisolated(nonsending) () async throws -> T) async rethrows -> T
 ColorDepth.withCurrent(_:operation:) | @discardableResult static func withCurrent<T>(_ depth: ColorDepth, operation: () throws -> T) rethrows -> T
+ColorScheme | conforms to Swift.CaseIterable
+ColorScheme | conforms to Swift.Equatable
+ColorScheme | conforms to Swift.Hashable
+ColorScheme | conforms to Swift.Sendable
 ColorScheme | enum ColorScheme
 ColorScheme.dark | case dark
 ColorScheme.light | case light
+ContentMode | conforms to Swift.Equatable
+ContentMode | conforms to Swift.Hashable
+ContentMode | conforms to Swift.Sendable
 ContentMode | enum ContentMode
 ContentMode.fill | case fill
 ContentMode.fit | case fit
+Cyclable | conforms to Swift.Sendable
 Cyclable | protocol Cyclable : Sendable
 Cyclable.id | var id: String { get }
 Cyclable.name | var name: String { get }
+Gradient | conforms to Swift.Equatable
+Gradient | conforms to Swift.Hashable
+Gradient | conforms to Swift.Sendable
 Gradient | struct Gradient
+Gradient.ColorSpace | conforms to Swift.Equatable
+Gradient.ColorSpace | conforms to Swift.Hashable
+Gradient.ColorSpace | conforms to Swift.Sendable
 Gradient.ColorSpace | struct ColorSpace
 Gradient.ColorSpace.device | static let device: Gradient.ColorSpace
 Gradient.ColorSpace.perceptual | static let perceptual: Gradient.ColorSpace
+Gradient.Stop | conforms to Swift.Equatable
+Gradient.Stop | conforms to Swift.Hashable
+Gradient.Stop | conforms to Swift.Sendable
 Gradient.Stop | struct Stop
 Gradient.Stop.color | var color: Color
 Gradient.Stop.init(color:location:) | init(color: Color, location: Double)
@@ -287,6 +363,11 @@ Gradient.resolvingStops(with:) | func resolvingStops(with palette: any Palette) 
 Gradient.sampled(count:) | func sampled(count: Int) -> [Color]
 Gradient.stops | var stops: [Gradient.Stop]
 Gradient.withStops(_:) | func withStops(_ stops: [Gradient.Stop]) -> Gradient
+LiveTerminalPalette | conforms to Cyclable
+LiveTerminalPalette | conforms to Palette
+LiveTerminalPalette | conforms to Swift.Equatable
+LiveTerminalPalette | conforms to Swift.Hashable
+LiveTerminalPalette | conforms to Swift.Sendable
 LiveTerminalPalette | struct LiveTerminalPalette
 LiveTerminalPalette.accent | let accent: Color
 LiveTerminalPalette.appHeaderBackground | let appHeaderBackground: Color
@@ -305,6 +386,8 @@ LiveTerminalPalette.overlayBackground | let overlayBackground: Color
 LiveTerminalPalette.statusBarBackground | let statusBarBackground: Color
 LiveTerminalPalette.success | let success: Color
 LiveTerminalPalette.warning | let warning: Color
+Palette | conforms to Cyclable
+Palette | conforms to Swift.Sendable
 Palette | protocol Palette : Cyclable
 Palette.accent | var accent: Color { get }
 Palette.accentFillPulse(over:) | func accentFillPulse(over surface: Color? = nil) -> (dim: Color, bright: Color)
@@ -358,6 +441,10 @@ PaletteRegistry.palette(withId:) | static func palette(withId id: String) -> (an
 PaletteRegistry.palette(withName:) | static func palette(withName name: String) -> (any Palette)?
 PaletteRegistry.phosphorPresets | static let phosphorPresets: [any Palette]
 PaletteRegistry.terminalPalettes | static let terminalPalettes: [any Palette]
+SemanticColor | conforms to Swift.Equatable
+SemanticColor | conforms to Swift.Hashable
+SemanticColor | conforms to Swift.RawRepresentable
+SemanticColor | conforms to Swift.Sendable
 SemanticColor | enum SemanticColor
 SemanticColor.accent | case accent
 SemanticColor.appHeaderBackground | case appHeaderBackground
@@ -374,7 +461,17 @@ SemanticColor.overlayBackground | case overlayBackground
 SemanticColor.statusBarBackground | case statusBarBackground
 SemanticColor.success | case success
 SemanticColor.warning | case warning
+SystemPalette | conforms to Cyclable
+SystemPalette | conforms to Palette
+SystemPalette | conforms to Swift.Equatable
+SystemPalette | conforms to Swift.Hashable
+SystemPalette | conforms to Swift.Sendable
 SystemPalette | struct SystemPalette
+SystemPalette.Preset | conforms to Swift.CaseIterable
+SystemPalette.Preset | conforms to Swift.Equatable
+SystemPalette.Preset | conforms to Swift.Hashable
+SystemPalette.Preset | conforms to Swift.RawRepresentable
+SystemPalette.Preset | conforms to Swift.Sendable
 SystemPalette.Preset | enum Preset
 SystemPalette.Preset.amber | case amber
 SystemPalette.Preset.blue | case blue
@@ -402,6 +499,9 @@ SystemPalette.overlayBackground | let overlayBackground: Color
 SystemPalette.statusBarBackground | let statusBarBackground: Color
 SystemPalette.success | let success: Color
 SystemPalette.warning | let warning: Color
+TextContentType | conforms to Swift.Equatable
+TextContentType | conforms to Swift.Hashable
+TextContentType | conforms to Swift.Sendable
 TextContentType | enum TextContentType
 TextContentType.URL | case URL
 TextContentType.addressCity | case addressCity
@@ -451,12 +551,24 @@ TextContentType.streetAddressLine2 | case streetAddressLine2
 TextContentType.sublocality | case sublocality
 TextContentType.telephoneNumber | case telephoneNumber
 TextContentType.username | case username
+TextCursorStyle | conforms to Swift.Equatable
+TextCursorStyle | conforms to Swift.Sendable
 TextCursorStyle | struct TextCursorStyle
+TextCursorStyle.Animation | conforms to Swift.CaseIterable
+TextCursorStyle.Animation | conforms to Swift.Equatable
+TextCursorStyle.Animation | conforms to Swift.Hashable
+TextCursorStyle.Animation | conforms to Swift.RawRepresentable
+TextCursorStyle.Animation | conforms to Swift.Sendable
 TextCursorStyle.Animation | enum Animation
 TextCursorStyle.Animation.blink | case blink
 TextCursorStyle.Animation.init(rawValue:) | init?(rawValue: String)
 TextCursorStyle.Animation.none | case none
 TextCursorStyle.Animation.pulse | case pulse
+TextCursorStyle.Shape | conforms to Swift.CaseIterable
+TextCursorStyle.Shape | conforms to Swift.Equatable
+TextCursorStyle.Shape | conforms to Swift.Hashable
+TextCursorStyle.Shape | conforms to Swift.RawRepresentable
+TextCursorStyle.Shape | conforms to Swift.Sendable
 TextCursorStyle.Shape | enum Shape
 TextCursorStyle.Shape.bar | case bar
 TextCursorStyle.Shape.block | case block

@@ -1,6 +1,13 @@
 # TUIFilePanels public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+Data | conforms to FileExportContents
 Data.fileData(as:) | func fileData(as contentType: UTType) throws -> Data
+FileDialogBrowserOptions | conforms to Swift.Equatable
+FileDialogBrowserOptions | conforms to Swift.ExpressibleByArrayLiteral
+FileDialogBrowserOptions | conforms to Swift.OptionSet
+FileDialogBrowserOptions | conforms to Swift.RawRepresentable
+FileDialogBrowserOptions | conforms to Swift.Sendable
+FileDialogBrowserOptions | conforms to Swift.SetAlgebra
 FileDialogBrowserOptions | struct FileDialogBrowserOptions
 FileDialogBrowserOptions.displayFileExtensions | static let displayFileExtensions: FileDialogBrowserOptions
 FileDialogBrowserOptions.enumeratePackages | static let enumeratePackages: FileDialogBrowserOptions
@@ -8,6 +15,7 @@ FileDialogBrowserOptions.includeHiddenFiles | static let includeHiddenFiles: Fil
 FileDialogBrowserOptions.init(rawValue:) | init(rawValue: Int)
 FileDialogBrowserOptions.rawValue | let rawValue: Int
 FileDocument | @preconcurrency protocol FileDocument : Sendable
+FileDocument | conforms to Swift.Sendable
 FileDocument.ReadConfiguration | typealias ReadConfiguration = FileDocumentReadConfiguration
 FileDocument.WriteConfiguration | typealias WriteConfiguration = FileDocumentWriteConfiguration
 FileDocument.fileWrapper(configuration:) | func fileWrapper(configuration: Self.WriteConfiguration) throws -> FileWrapper
@@ -24,6 +32,8 @@ FileDocumentWriteConfiguration.existingFile | let existingFile: FileWrapper?
 FileExportContents | protocol FileExportContents
 FileExportContents.fileData(as:) | func fileData(as contentType: UTType) throws -> Data
 ReferenceFileDocument | @preconcurrency protocol ReferenceFileDocument : ObservableObject, Sendable
+ReferenceFileDocument | conforms to Combine.ObservableObject
+ReferenceFileDocument | conforms to Swift.Sendable
 ReferenceFileDocument.ReadConfiguration | typealias ReadConfiguration = FileDocumentReadConfiguration
 ReferenceFileDocument.Snapshot | associatedtype Snapshot
 ReferenceFileDocument.WriteConfiguration | typealias WriteConfiguration = FileDocumentWriteConfiguration
@@ -33,6 +43,7 @@ ReferenceFileDocument.readableContentTypes | static var readableContentTypes: [U
 ReferenceFileDocument.snapshot(contentType:) | func snapshot(contentType: UTType) throws -> Self.Snapshot
 ReferenceFileDocument.writableContentTypes | static var writableContentTypes: [UTType] { get }
 ReferenceFileDocument.writableContentTypes | static var writableContentTypes: [UTType] { get }
+String | conforms to FileExportContents
 String.fileData(as:) | func fileData(as contentType: UTType) throws -> Data
 View.fileDialogBrowserOptions(_:) | nonisolated func fileDialogBrowserOptions(_ options: FileDialogBrowserOptions) -> some View
 View.fileDialogConfirmationLabel(_:) | nonisolated func fileDialogConfirmationLabel(_ label: Text?) -> some View

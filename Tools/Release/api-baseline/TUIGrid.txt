@@ -1,5 +1,6 @@
 # TUIGrid public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+Grid | conforms to View
 Grid | nonisolated struct Grid<Content> where Content : View
 Grid.alignment | let alignment: Alignment
 Grid.body | @MainActor var body: some View { get }
@@ -7,7 +8,11 @@ Grid.content | let content: Content
 Grid.horizontalSpacing | let horizontalSpacing: Int
 Grid.init(alignment:horizontalSpacing:verticalSpacing:content:) | init(alignment: Alignment = .center, horizontalSpacing: Int? = nil, verticalSpacing: Int? = nil, @ViewBuilder content: () -> Content)
 Grid.verticalSpacing | let verticalSpacing: Int
+GridItem | conforms to Swift.Equatable
+GridItem | conforms to Swift.Sendable
 GridItem | struct GridItem
+GridItem.Size | conforms to Swift.Equatable
+GridItem.Size | conforms to Swift.Sendable
 GridItem.Size | enum Size
 GridItem.Size.adaptive(minimum:maximum:) | case adaptive(minimum: Int, maximum: Int = .max)
 GridItem.Size.fixed(_:) | case fixed(Int)
@@ -16,6 +21,10 @@ GridItem.alignment | var alignment: Alignment?
 GridItem.init(_:spacing:alignment:) | init(_ size: GridItem.Size = .flexible(), spacing: Int? = nil, alignment: Alignment? = nil)
 GridItem.size | var size: GridItem.Size { get set }
 GridItem.spacing | var spacing: Int? { get set }
+GridLayout | conforms to Animatable
+GridLayout | conforms to Layout
+GridLayout | conforms to Swift.Equatable
+GridLayout | conforms to Swift.Sendable
 GridLayout | nonisolated struct GridLayout
 GridLayout.AnimatableData | typealias AnimatableData = EmptyAnimatableData
 GridLayout.Cache | struct Cache
@@ -32,6 +41,9 @@ GridLayout.sizeThatFits(proposal:subviews:cache:) | @MainActor func sizeThatFits
 GridLayout.spacing(subviews:cache:) | @MainActor func spacing(subviews: GridLayout.Subviews, cache: inout GridLayout.Cache) -> ViewSpacing
 GridLayout.updateCache(_:subviews:) | @MainActor func updateCache(_ cache: inout GridLayout.Cache, subviews: GridLayout.Subviews)
 GridLayout.verticalSpacing | var verticalSpacing: Int?
+GridRow | conforms to ChildInfoProvider [where Content : View]
+GridRow | conforms to ChildViewProvider [where Content : View]
+GridRow | conforms to View
 GridRow | nonisolated struct GridRow<Content> where Content : View
 GridRow._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get }
 GridRow.alignment | let alignment: VerticalAlignment?
@@ -40,6 +52,7 @@ GridRow.childInfos(context:) | @MainActor func childInfos(context: RenderContext
 GridRow.childViews(context:) | @MainActor func childViews(context: RenderContext) -> [ChildView] [extension where Content : View]
 GridRow.content | let content: Content
 GridRow.init(alignment:content:) | init(alignment: VerticalAlignment? = nil, @ViewBuilder content: () -> Content)
+LazyHGrid | conforms to View
 LazyHGrid | nonisolated struct LazyHGrid<Content> where Content : View
 LazyHGrid.alignment | let alignment: VerticalAlignment
 LazyHGrid.body | @MainActor var body: some View { get }
@@ -47,6 +60,7 @@ LazyHGrid.content | let content: Content
 LazyHGrid.init(rows:alignment:spacing:pinnedViews:content:) | init(rows: [GridItem], alignment: VerticalAlignment = .center, spacing: Int? = nil, pinnedViews: PinnedScrollableViews = .init(), @ViewBuilder content: () -> Content)
 LazyHGrid.rows | let rows: [GridItem]
 LazyHGrid.spacing | let spacing: Int
+LazyVGrid | conforms to View
 LazyVGrid | nonisolated struct LazyVGrid<Content> where Content : View
 LazyVGrid.alignment | let alignment: HorizontalAlignment
 LazyVGrid.body | @MainActor var body: some View { get }

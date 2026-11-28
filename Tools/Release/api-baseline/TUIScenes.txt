@@ -1,6 +1,9 @@
 # TUIScenes public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
 AlertScene | @MainActor struct AlertScene<Actions, Message> where Actions : View, Message : View
+AlertScene | conforms to Scene
+AlertScene | conforms to Scene [where Actions : View, Message : View]
+AlertScene | conforms to Swift.Sendable
 AlertScene.body | @MainActor var body: Never { get }
 AlertScene.init(_:isPresented:actions:) | @MainActor init(_ title: Text, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions) [extension where Actions : View, Message == EmptyView]
 AlertScene.init(_:isPresented:actions:) | @MainActor init(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions) [extension where Actions : View, Message == EmptyView]
@@ -21,5 +24,8 @@ Scene.dialogSuppressionToggle(_:isSuppressed:) | @MainActor func dialogSuppressi
 Scene.dialogSuppressionToggle(_:isSuppressed:) | @MainActor func dialogSuppressionToggle<S>(_ title: S, isSuppressed: Binding<Bool>) -> some Scene where S : StringProtocol
 Scene.dialogSuppressionToggle(isSuppressed:) | @MainActor func dialogSuppressionToggle(isSuppressed: Binding<Bool>) -> some Scene
 Settings | @MainActor struct Settings<Content> where Content : View
+Settings | conforms to Scene
+Settings | conforms to Scene [where Content : View]
+Settings | conforms to Swift.Sendable
 Settings.body | @MainActor var body: Never { get }
 Settings.init(content:) | @MainActor init(@ViewBuilder content: () -> Content)

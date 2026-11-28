@@ -1,6 +1,10 @@
 # TUIImage public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+ASCIIArt | conforms to Swift.Equatable
+ASCIIArt | conforms to Swift.Sendable
 ASCIIArt | struct ASCIIArt
+ASCIIArt.CoverageRun | conforms to Swift.Equatable
+ASCIIArt.CoverageRun | conforms to Swift.Sendable
 ASCIIArt.CoverageRun | struct CoverageRun
 ASCIIArt.CoverageRun.columns | var columns: Range<Int>
 ASCIIArt.CoverageRun.field | var field: UInt8
@@ -11,7 +15,12 @@ ASCIIArt.coverage | var coverage: [ASCIIArt.CoverageRun]
 ASCIIArt.init(lines:coverage:uncovered:) | init(lines: [String], coverage: [ASCIIArt.CoverageRun] = [], uncovered: [ASCIIArt.CoverageRun] = [])
 ASCIIArt.lines | var lines: [String]
 ASCIIArt.uncovered | var uncovered: [ASCIIArt.CoverageRun]
+ASCIICharacterSet | conforms to Swift.Equatable
+ASCIICharacterSet | conforms to Swift.Sendable
 ASCIICharacterSet | enum ASCIICharacterSet
+ASCIICharacterSet.BlockStyle | conforms to Swift.Equatable
+ASCIICharacterSet.BlockStyle | conforms to Swift.Hashable
+ASCIICharacterSet.BlockStyle | conforms to Swift.Sendable
 ASCIICharacterSet.BlockStyle | enum BlockStyle
 ASCIICharacterSet.BlockStyle.braille | case braille
 ASCIICharacterSet.BlockStyle.coarse | case coarse
@@ -25,6 +34,8 @@ ASCIICharacterSet.customRamp(_:) | case customRamp(String)
 ASCIICharacterSet.maximumGlyphs(shapeAware:) | func maximumGlyphs(shapeAware: Bool) -> Int?
 ASCIICharacterSet.unicode | static var unicode: ASCIICharacterSet { get }
 ASCIICharacterSet.unicode(glyphs:) | case unicode(glyphs: Int?)
+ASCIIColorMode | conforms to Swift.Equatable
+ASCIIColorMode | conforms to Swift.Sendable
 ASCIIColorMode | enum ASCIIColorMode
 ASCIIColorMode.ansi16 | case ansi16
 ASCIIColorMode.ansi256 | case ansi256
@@ -35,6 +46,7 @@ ASCIIColorMode.mono | case mono
 ASCIIColorMode.palette(_:) | case palette(ASCIIPalette)
 ASCIIColorMode.resolved(with:) | func resolved(with palette: any Palette) -> ASCIIColorMode
 ASCIIColorMode.trueColor | case trueColor
+ASCIIConverter | conforms to Swift.Sendable
 ASCIIConverter | struct ASCIIConverter
 ASCIIConverter.cellAspectRange | static let cellAspectRange: ClosedRange<Double>
 ASCIIConverter.convert(_:width:height:) | func convert(_ image: RGBAImage, width: Int, height: Int) -> ASCIIArt
@@ -42,15 +54,28 @@ ASCIIConverter.init(characterSet:shapeAware:colorMode:dithering:supersampling:ed
 ASCIIConverter.recoloured(_:width:height:monoInk:monoPaper:) | func recoloured(_ image: RGBAImage, width: Int, height: Int, monoInk: RGBA = RGBA(r: 255, g: 255, b: 255), monoPaper: RGBA = RGBA(r: 0, g: 0, b: 0)) -> RGBAImage
 ASCIIConverter.sanitizedCellAspect(_:) | static func sanitizedCellAspect(_ ratio: Double) -> Double
 ASCIIConverter.targetSize(imageWidth:imageHeight:maxWidth:maxHeight:contentMode:overrideAspectRatio:cellAspect:) | static func targetSize(imageWidth: Int, imageHeight: Int, maxWidth: Int, maxHeight: Int? = nil, contentMode: ContentMode = .fit, overrideAspectRatio: Double? = nil, cellAspect: Double = 2.0) -> (width: Int, height: Int)
+ASCIIPalette | conforms to Swift.Equatable
+ASCIIPalette | conforms to Swift.Sendable
 ASCIIPalette | struct ASCIIPalette
 ASCIIPalette.==(_:_:) | static func == (lhs: ASCIIPalette, rhs: ASCIIPalette) -> Bool
+ASCIIPalette.Adaptation | conforms to Swift.CaseIterable
+ASCIIPalette.Adaptation | conforms to Swift.Equatable
+ASCIIPalette.Adaptation | conforms to Swift.Hashable
+ASCIIPalette.Adaptation | conforms to Swift.Sendable
 ASCIIPalette.Adaptation | enum Adaptation
 ASCIIPalette.Adaptation.leastError | case leastError
 ASCIIPalette.Adaptation.popularity | case popularity
+ASCIIPalette.AdaptationTarget | conforms to Swift.CaseIterable
+ASCIIPalette.AdaptationTarget | conforms to Swift.Equatable
+ASCIIPalette.AdaptationTarget | conforms to Swift.Hashable
+ASCIIPalette.AdaptationTarget | conforms to Swift.Sendable
 ASCIIPalette.AdaptationTarget | enum AdaptationTarget
 ASCIIPalette.AdaptationTarget.allCases | static let allCases: [ASCIIPalette.AdaptationTarget]
 ASCIIPalette.AdaptationTarget.automatic | case automatic
 ASCIIPalette.AdaptationTarget.depth(_:) | case depth(ColorDepth)
+ASCIIPalette.Adaptive | conforms to Swift.Equatable
+ASCIIPalette.Adaptive | conforms to Swift.Hashable
+ASCIIPalette.Adaptive | conforms to Swift.Sendable
 ASCIIPalette.Adaptive | struct Adaptive
 ASCIIPalette.Adaptive.count | let count: Int
 ASCIIPalette.Adaptive.method | let method: ASCIIPalette.Adaptation
@@ -66,11 +91,19 @@ ASCIIPalette.mapping | let mapping: ASCIIPaletteMapping
 ASCIIPalette.resolved(with:) | func resolved(with palette: any Palette) -> ASCIIPalette
 ASCIIPalette.shades(_:) | static func shades(_ count: Int) -> ASCIIPalette
 ASCIIPalette.spread(_:) | static func spread(_ count: Int) -> ASCIIPalette
+ASCIIPaletteMapping | conforms to Swift.Equatable
+ASCIIPaletteMapping | conforms to Swift.Hashable
+ASCIIPaletteMapping | conforms to Swift.Sendable
 ASCIIPaletteMapping | enum ASCIIPaletteMapping
 ASCIIPaletteMapping.nearestColor | case nearestColor
 ASCIIPaletteMapping.toneRamp | case toneRamp
+ASCIIToneCurve | conforms to Swift.Equatable
+ASCIIToneCurve | conforms to Swift.ExpressibleByArrayLiteral
+ASCIIToneCurve | conforms to Swift.Sendable
 ASCIIToneCurve | struct ASCIIToneCurve
 ASCIIToneCurve.==(_:_:) | static func == (lhs: ASCIIToneCurve, rhs: ASCIIToneCurve) -> Bool
+ASCIIToneCurve.Channels | conforms to Swift.Equatable
+ASCIIToneCurve.Channels | conforms to Swift.Sendable
 ASCIIToneCurve.Channels | struct Channels
 ASCIIToneCurve.Channels.blue | let blue: ASCIIToneCurve.Ramp
 ASCIIToneCurve.Channels.green | let green: ASCIIToneCurve.Ramp
@@ -80,7 +113,12 @@ ASCIIToneCurve.Channels.init(red:green:blue:) | init(red: ASCIIToneCurve.Ramp, g
 ASCIIToneCurve.Channels.inverted | static let inverted: ASCIIToneCurve.Channels
 ASCIIToneCurve.Channels.isIdentity | var isIdentity: Bool { get }
 ASCIIToneCurve.Channels.red | let red: ASCIIToneCurve.Ramp
+ASCIIToneCurve.Ramp | conforms to Swift.Equatable
+ASCIIToneCurve.Ramp | conforms to Swift.ExpressibleByArrayLiteral
+ASCIIToneCurve.Ramp | conforms to Swift.Sendable
 ASCIIToneCurve.Ramp | struct Ramp
+ASCIIToneCurve.Ramp.Point | conforms to Swift.Equatable
+ASCIIToneCurve.Ramp.Point | conforms to Swift.Sendable
 ASCIIToneCurve.Ramp.Point | struct Point
 ASCIIToneCurve.Ramp.Point.init(input:output:) | init(input: Double, output: Double)
 ASCIIToneCurve.Ramp.Point.input | let input: Double
@@ -93,6 +131,8 @@ ASCIIToneCurve.Ramp.inverted | static let inverted: ASCIIToneCurve.Ramp
 ASCIIToneCurve.Ramp.isIdentity | var isIdentity: Bool { get }
 ASCIIToneCurve.Ramp.points | let points: [ASCIIToneCurve.Ramp.Point]
 ASCIIToneCurve.Ramp.value(at:) | func value(at input: Double) -> Double
+ASCIIToneCurve.Stop | conforms to Swift.Equatable
+ASCIIToneCurve.Stop | conforms to Swift.Sendable
 ASCIIToneCurve.Stop | struct Stop
 ASCIIToneCurve.Stop.from | let from: Color
 ASCIIToneCurve.Stop.init(at:to:) | init(at position: Double, to: Color)
@@ -110,9 +150,15 @@ ASCIIToneCurve.init(arrayLiteral:) | init(arrayLiteral elements: (Color, Color).
 ASCIIToneCurve.inverted | static let inverted: ASCIIToneCurve
 ASCIIToneCurve.resolved(with:) | func resolved(with palette: any Palette) -> ASCIIToneCurve
 ASCIIToneCurve.stops | let stops: [ASCIIToneCurve.Stop]
+DitheringMode | conforms to Swift.Equatable
+DitheringMode | conforms to Swift.Hashable
+DitheringMode | conforms to Swift.Sendable
 DitheringMode | enum DitheringMode
 DitheringMode.floydSteinberg | case floydSteinberg
 DitheringMode.none | case none
+ImageAdjustments | conforms to Swift.Equatable
+ImageAdjustments | conforms to Swift.Hashable
+ImageAdjustments | conforms to Swift.Sendable
 ImageAdjustments | struct ImageAdjustments
 ImageAdjustments.blackPoint | var blackPoint: Double
 ImageAdjustments.contrast | var contrast: Double
@@ -121,6 +167,10 @@ ImageAdjustments.highlights | var highlights: Double
 ImageAdjustments.init(exposure:blackPoint:highlights:contrast:) | init(exposure: Double = 0, blackPoint: Double = 0, highlights: Double = 0, contrast: Double = 0)
 ImageAdjustments.isIdentity | var isIdentity: Bool { get }
 ImageAdjustments.none | static let none: ImageAdjustments
+ImageLoadError | conforms to Foundation.LocalizedError
+ImageLoadError | conforms to Swift.CustomStringConvertible
+ImageLoadError | conforms to Swift.Error
+ImageLoadError | conforms to Swift.Sendable
 ImageLoadError | enum ImageLoadError
 ImageLoadError.decodingFailed(_:) | case decodingFailed(String)
 ImageLoadError.description | var description: String { get }
@@ -129,9 +179,12 @@ ImageLoadError.errorDescription | var errorDescription: String? { get }
 ImageLoadError.fileNotFound(_:) | case fileNotFound(String)
 ImageLoadError.imageTooLarge(pixelCount:limit:) | case imageTooLarge(pixelCount: Int, limit: Int)
 ImageLoadError.unsupportedFormat(_:) | case unsupportedFormat(String)
+ImageLoader | conforms to Swift.Sendable
 ImageLoader | protocol ImageLoader : Sendable
 ImageLoader.loadImage(from:) | func loadImage(from data: Data) throws -> RGBAImage
 ImageLoader.loadImage(from:) | func loadImage(from path: String) throws -> RGBAImage
+PlatformImageLoader | conforms to ImageLoader
+PlatformImageLoader | conforms to Swift.Sendable
 PlatformImageLoader | struct PlatformImageLoader
 PlatformImageLoader.cachedImage(fromFile:cache:maxPixelCount:) | func cachedImage(fromFile path: String, cache: URLImageCache?, maxPixelCount: Int?) throws -> RGBAImage?
 PlatformImageLoader.cachedImage(fromURL:cache:maxPixelCount:) | func cachedImage(fromURL urlString: String, cache: URLImageCache?, maxPixelCount: Int?) throws -> RGBAImage?
@@ -142,6 +195,8 @@ PlatformImageLoader.loadImage(from:cache:maxPixelCount:) | func loadImage(from p
 PlatformImageLoader.loadImage(from:maxPixelCount:) | func loadImage(from data: Data, maxPixelCount: Int?) throws -> RGBAImage
 PlatformImageLoader.loadImage(from:maxPixelCount:) | func loadImage(from path: String, maxPixelCount: Int?) throws -> RGBAImage
 PlatformImageLoader.loadImage(fromURL:cache:timeout:maxPixelCount:) | func loadImage(fromURL urlString: String, cache: URLImageCache? = nil, timeout: TimeInterval = 30, maxPixelCount: Int? = nil) async throws -> RGBAImage
+RGBA | conforms to Swift.Equatable
+RGBA | conforms to Swift.Sendable
 RGBA | struct RGBA
 RGBA.a | var a: UInt8
 RGBA.b | var b: UInt8
@@ -149,6 +204,7 @@ RGBA.g | var g: UInt8
 RGBA.init(r:g:b:a:) | init(r: UInt8, g: UInt8, b: UInt8, a: UInt8 = .max)
 RGBA.luminance | var luminance: Double { get }
 RGBA.r | var r: UInt8
+RGBAImage | conforms to Swift.Sendable
 RGBAImage | struct RGBAImage
 RGBAImage.addError(at:_:rError:gError:bError:) | mutating func addError(at x: Int, _ y: Int, rError: Int16, gError: Int16, bError: Int16)
 RGBAImage.height | let height: Int
@@ -161,6 +217,7 @@ RGBAImage.scaled(to:_:) | func scaled(to targetWidth: Int, _ targetHeight: Int) 
 RGBAImage.setPixel(at:_:value:) | mutating func setPixel(at x: Int, _ y: Int, value: RGBA)
 RGBAImage.sharpened(amount:radiusX:radiusY:) | func sharpened(amount: Double, radiusX: Int = 1, radiusY: Int = 1) -> RGBAImage
 RGBAImage.width | let width: Int
+URLImageCache | conforms to Swift.Sendable
 URLImageCache | final class URLImageCache
 URLImageCache.byteCount | var byteCount: Int { get }
 URLImageCache.byteLimit | let byteLimit: Int

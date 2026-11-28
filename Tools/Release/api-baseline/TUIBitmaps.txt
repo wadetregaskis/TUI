@@ -1,10 +1,12 @@
 # TUIBitmaps public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+AsyncImage | conforms to View
 AsyncImage | nonisolated struct AsyncImage<Content> where Content : View
 AsyncImage.body | @MainActor var body: some View { get }
 AsyncImage.init(url:scale:) | init(url: URL?, scale: CGFloat = 1) where Content == _AsyncImageDefaultContent
 AsyncImage.init(url:scale:content:placeholder:) | init<I, P>(url: URL?, scale: CGFloat = 1, @ViewBuilder content: @escaping (Image) -> I, @ViewBuilder placeholder: @escaping () -> P) where Content == ConditionalView<I, P>, I : View, P : View
 AsyncImage.init(url:scale:transaction:content:) | init(url: URL?, scale: CGFloat = 1, transaction: Transaction = Transaction(), @ViewBuilder content: @escaping (AsyncImagePhase) -> Content)
+AsyncImagePhase | conforms to Swift.Sendable
 AsyncImagePhase | enum AsyncImagePhase
 AsyncImagePhase.empty | case empty
 AsyncImagePhase.error | var error: (any Error)? { get }
@@ -21,10 +23,16 @@ Image.init(_:bundle:label:) | nonisolated init(_ name: String, bundle: Bundle? =
 Image.init(_:scale:orientation:label:) | nonisolated init(_ cgImage: CGImage, scale: CGFloat, orientation: Image.Orientation = .up, label: Text)
 Image.init(decorative:bundle:) | nonisolated init(decorative name: String, bundle: Bundle? = nil)
 Image.init(decorative:scale:orientation:) | nonisolated init(decorative cgImage: CGImage, scale: CGFloat, orientation: Image.Orientation = .up)
+ImageFitTarget | conforms to Swift.CaseIterable
+ImageFitTarget | conforms to Swift.Equatable
+ImageFitTarget | conforms to Swift.Hashable
+ImageFitTarget | conforms to Swift.Sendable
 ImageFitTarget | enum ImageFitTarget
 ImageFitTarget.naturalSize | case naturalSize
 ImageFitTarget.proposedSize | case proposedSize
 ImageFitTarget.viewport | case viewport
+ImageSource | conforms to Swift.Equatable
+ImageSource | conforms to Swift.Sendable
 ImageSource | enum ImageSource
 ImageSource.file(_:) | case file(String)
 ImageSource.url(_:) | case url(String)
@@ -56,7 +64,9 @@ View.imageURLTimeout(_:) | nonisolated func imageURLTimeout(_ seconds: TimeInter
 View.imageZoom(_:) | nonisolated func imageZoom(_ factor: Double) -> some View
 View.terminalGraphics(_:) | nonisolated func terminalGraphics(_ enabled: Bool = true) -> some View
 View.urlImageCache(_:) | nonisolated func urlImageCache(_ cache: URLImageCache?) -> some View
+_AsyncImageDefaultContent | conforms to View
 _AsyncImageDefaultContent | nonisolated struct _AsyncImageDefaultContent
 _AsyncImageDefaultContent.body | @MainActor var body: some View { get }
+_ImageIcon | conforms to View
 _ImageIcon | nonisolated struct _ImageIcon
 _ImageIcon.body | @MainActor var body: some View { get }

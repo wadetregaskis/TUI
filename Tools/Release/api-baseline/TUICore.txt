@@ -10,6 +10,10 @@ Animatable.AnimatableData | associatedtype AnimatableData : VectorArithmetic
 Animatable.animatableData | @MainActor var animatableData: EmptyAnimatableData { get set } [extension where Self.AnimatableData == EmptyAnimatableData]
 Animatable.animatableData | @MainActor var animatableData: Self { get set } [extension where Self == Self.AnimatableData]
 Animatable.animatableData | @MainActor var animatableData: Self.AnimatableData { get set }
+AnimatablePair | conforms to Swift.AdditiveArithmetic
+AnimatablePair | conforms to Swift.Equatable [where First : VectorArithmetic, Second : VectorArithmetic]
+AnimatablePair | conforms to Swift.Sendable [where First : Sendable, First : VectorArithmetic, Second : Sendable, Second : VectorArithmetic]
+AnimatablePair | conforms to VectorArithmetic
 AnimatablePair | struct AnimatablePair<First, Second> where First : VectorArithmetic, Second : VectorArithmetic
 AnimatablePair.+(_:_:) | static func + (lhs: AnimatablePair<First, Second>, rhs: AnimatablePair<First, Second>) -> AnimatablePair<First, Second>
 AnimatablePair.+=(_:_:) | static func += (lhs: inout AnimatablePair<First, Second>, rhs: AnimatablePair<First, Second>)
@@ -22,6 +26,10 @@ AnimatablePair.scale(by:) | mutating func scale(by rhs: Double)
 AnimatablePair.second | var second: Second
 AnimatablePair.zero | static var zero: AnimatablePair<First, Second> { get }
 AnimatableValues | @frozen struct AnimatableValues<each Value> where repeat each Value : VectorArithmetic
+AnimatableValues | conforms to Swift.AdditiveArithmetic
+AnimatableValues | conforms to Swift.Equatable
+AnimatableValues | conforms to Swift.Sendable [where each Value : Sendable, each Value : VectorArithmetic]
+AnimatableValues | conforms to VectorArithmetic
 AnimatableValues.+(_:_:) | static func + (lhs: AnimatableValues<repeat each Value>, rhs: AnimatableValues<repeat each Value>) -> AnimatableValues<repeat each Value>
 AnimatableValues.+=(_:_:) | static func += (lhs: inout AnimatableValues<repeat each Value>, rhs: AnimatableValues<repeat each Value>)
 AnimatableValues.-(_:_:) | static func - (lhs: AnimatableValues<repeat each Value>, rhs: AnimatableValues<repeat each Value>) -> AnimatableValues<repeat each Value>
@@ -32,6 +40,8 @@ AnimatableValues.magnitudeSquared | var magnitudeSquared: Double { get }
 AnimatableValues.scale(by:) | mutating func scale(by rhs: Double)
 AnimatableValues.value | var value: (repeat each Value)
 AnimatableValues.zero | static var zero: AnimatableValues<repeat each Value> { get }
+AnimatedCellRun | conforms to Swift.Equatable
+AnimatedCellRun | conforms to Swift.Sendable
 AnimatedCellRun | struct AnimatedCellRun
 AnimatedCellRun.alpha | var alpha: AnimatedRunAlpha?
 AnimatedCellRun.clipped(toColumns:) | func clipped(toColumns columns: Range<Int>) -> AnimatedCellRun?
@@ -50,7 +60,11 @@ AnimatedCellRun.offsetY | var offsetY: Int
 AnimatedCellRun.shifted(byX:y:) | func shifted(byX x: Int, y: Int) -> AnimatedCellRun
 AnimatedCellRun.timeUntilChange(afterElapsed:) | func timeUntilChange(afterElapsed elapsed: Double) -> Double
 AnimatedCellRun.width | let width: Int
+AnimatedRunAlpha | conforms to Swift.Equatable
+AnimatedRunAlpha | conforms to Swift.Sendable
 AnimatedRunAlpha | struct AnimatedRunAlpha
+AnimatedRunAlpha.Span | conforms to Swift.Equatable
+AnimatedRunAlpha.Span | conforms to Swift.Sendable
 AnimatedRunAlpha.Span | struct Span
 AnimatedRunAlpha.Span.cells | var cells: Int
 AnimatedRunAlpha.Span.field | var field: Double
@@ -66,6 +80,12 @@ AnimatedRunAlpha.isTranslucent | var isTranslucent: Bool { get }
 AnimatedRunAlpha.perFrame | var perFrame: [[AnimatedRunAlpha.Span]]
 AnimatedRunAlpha.spans(atFrame:) | func spans(atFrame index: Int) -> [AnimatedRunAlpha.Span]
 AnimatedRunAlpha.varies | var varies: Bool { get }
+Animation | conforms to Swift.CustomDebugStringConvertible
+Animation | conforms to Swift.CustomReflectable
+Animation | conforms to Swift.CustomStringConvertible
+Animation | conforms to Swift.Equatable
+Animation | conforms to Swift.Hashable
+Animation | conforms to Swift.Sendable
 Animation | struct Animation
 Animation.animate(value:time:context:) | func animate<V>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? where V : VectorArithmetic
 Animation.base | var base: any CustomAnimation { get }
@@ -117,6 +137,11 @@ Animation.timingCurve(_:_:_:_:duration:) | static func timingCurve(_ p1x: Double
 Animation.timingCurve(_:duration:) | static func timingCurve(_ curve: UnitCurve, duration: TimeInterval) -> Animation
 Animation.totalDuration | var totalDuration: TimeInterval? { get }
 Animation.velocity(value:time:context:) | func velocity<V>(value: V, time: TimeInterval, context: AnimationContext<V>) -> V? where V : VectorArithmetic
+AnimationClock | conforms to Swift.CaseIterable
+AnimationClock | conforms to Swift.Equatable
+AnimationClock | conforms to Swift.Hashable
+AnimationClock | conforms to Swift.RawRepresentable
+AnimationClock | conforms to Swift.Sendable
 AnimationClock | enum AnimationClock
 AnimationClock.content | case content
 AnimationClock.cursor | case cursor
@@ -130,8 +155,12 @@ AnimationClock.standardFrameTicks | static let standardFrameTicks: Int
 AnimationClock.step(atElapsed:frameTicks:) | static func step(atElapsed elapsed: Double, frameTicks: Int) -> Int64
 AnimationClock.tick(atNanoseconds:) | static func tick(atNanoseconds nanoseconds: Int64) -> Int64
 AnimationClock.ticksPerSecond | static let ticksPerSecond: Int
+AnimationCompletion | conforms to Swift.Sendable
 AnimationCompletion | final class AnimationCompletion
 AnimationCompletion.criteria | let criteria: AnimationCompletionCriteria
+AnimationCompletionCriteria | conforms to Swift.Equatable
+AnimationCompletionCriteria | conforms to Swift.Hashable
+AnimationCompletionCriteria | conforms to Swift.Sendable
 AnimationCompletionCriteria | struct AnimationCompletionCriteria
 AnimationCompletionCriteria.logicallyComplete | static let logicallyComplete: AnimationCompletionCriteria
 AnimationCompletionCriteria.removed | static let removed: AnimationCompletionCriteria
@@ -146,6 +175,10 @@ AnimationState.subscript(_:) | subscript<K>(key: K.Type) -> K.Value where K : An
 AnimationStateKey | protocol AnimationStateKey
 AnimationStateKey.Value | associatedtype Value
 AnimationStateKey.defaultValue | static var defaultValue: Self.Value { get }
+BlendMode | conforms to Swift.CaseIterable
+BlendMode | conforms to Swift.Equatable
+BlendMode | conforms to Swift.Hashable
+BlendMode | conforms to Swift.Sendable
 BlendMode | enum BlendMode
 BlendMode.color | case color
 BlendMode.colorBurn | case colorBurn
@@ -168,6 +201,8 @@ BlendMode.saturation | case saturation
 BlendMode.screen | case screen
 BlendMode.softLight | case softLight
 BlendMode.sourceAtop | case sourceAtop
+CGFloat | conforms to Animatable
+CGFloat | conforms to VectorArithmetic
 CGFloat.AnimatableData | typealias AnimatableData = CGFloat
 CGFloat.magnitudeSquared | var magnitudeSquared: Double { get }
 CGFloat.scale(by:) | mutating func scale(by rhs: Double)
@@ -186,15 +221,24 @@ Character.windowsConsoleCursorAdvance | var windowsConsoleCursorAdvance: Int { g
 Character.windowsConsoleRespelling | var windowsConsoleRespelling: Character? { get }
 Character.windowsTerminalCursorAdvance | var windowsTerminalCursorAdvance: Int { get }
 Character.xtermJSCursorAdvance | var xtermJSCursorAdvance: Int { get }
+CustomAnimation | conforms to Swift.Equatable
+CustomAnimation | conforms to Swift.Hashable
+CustomAnimation | conforms to Swift.Sendable
 CustomAnimation | protocol CustomAnimation : Hashable, Sendable
 CustomAnimation.animate(value:time:context:) | nonisolated func animate<V>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? where V : VectorArithmetic
 CustomAnimation.shouldMerge(previous:value:time:context:) | func shouldMerge<V>(previous: Animation, value: V, time: TimeInterval, context: inout AnimationContext<V>) -> Bool where V : VectorArithmetic
 CustomAnimation.shouldMerge(previous:value:time:context:) | nonisolated func shouldMerge<V>(previous: Animation, value: V, time: TimeInterval, context: inout AnimationContext<V>) -> Bool where V : VectorArithmetic
 CustomAnimation.velocity(value:time:context:) | func velocity<V>(value: V, time: TimeInterval, context: AnimationContext<V>) -> V? where V : VectorArithmetic
 CustomAnimation.velocity(value:time:context:) | nonisolated func velocity<V>(value: V, time: TimeInterval, context: AnimationContext<V>) -> V? where V : VectorArithmetic
+Double | conforms to Animatable
+Double | conforms to VectorArithmetic
 Double.AnimatableData | typealias AnimatableData = Double
 Double.magnitudeSquared | var magnitudeSquared: Double { get }
 Double.scale(by:) | mutating func scale(by rhs: Double)
+EmptyAnimatableData | conforms to Swift.AdditiveArithmetic
+EmptyAnimatableData | conforms to Swift.Equatable
+EmptyAnimatableData | conforms to Swift.Sendable
+EmptyAnimatableData | conforms to VectorArithmetic
 EmptyAnimatableData | struct EmptyAnimatableData
 EmptyAnimatableData.+(_:_:) | static func + (lhs: EmptyAnimatableData, rhs: EmptyAnimatableData) -> EmptyAnimatableData
 EmptyAnimatableData.+=(_:_:) | static func += (lhs: inout EmptyAnimatableData, rhs: EmptyAnimatableData)
@@ -207,6 +251,7 @@ EmptyAnimatableData.zero | static var zero: EmptyAnimatableData { get }
 EnvironmentKey | protocol EnvironmentKey
 EnvironmentKey.Value | associatedtype Value
 EnvironmentKey.defaultValue | static var defaultValue: Self.Value { get }
+EnvironmentValues | conforms to Swift.CustomStringConvertible
 EnvironmentValues | struct EnvironmentValues
 EnvironmentValues.description | var description: String { get }
 EnvironmentValues.init() | init()
@@ -214,8 +259,11 @@ EnvironmentValues.setting(_:to:) | func setting<V>(_ keyPath: WritableKeyPath<En
 EnvironmentValues.storedObject(ofType:) | func storedObject(ofType type: any Any.Type) -> Any?
 EnvironmentValues.subscript(_:) | subscript<K>(key: K.Type) -> K.Value where K : EnvironmentKey { get set }
 EnvironmentValues.subscript(observable:) | subscript<T>(observable type: T.Type) -> T? where T : Observable { get set }
+Float | conforms to VectorArithmetic
 Float.magnitudeSquared | var magnitudeSquared: Double { get }
 Float.scale(by:) | mutating func scale(by rhs: Double)
+FrameBuffer | conforms to Swift.Equatable
+FrameBuffer | conforms to Swift.Sendable
 FrameBuffer | struct FrameBuffer
 FrameBuffer.==(_:_:) | static func == (lhs: FrameBuffer, rhs: FrameBuffer) -> Bool
 FrameBuffer.animatedCells | var animatedCells: [AnimatedCellRun]
@@ -252,6 +300,8 @@ FrameBuffer.shiftedHitTestRegions(byX:y:) | func shiftedHitTestRegions(byX dx: I
 FrameBuffer.splicing(_:into:atColumn:) | static func splicing(_ span: String, into line: String, atColumn column: Int) -> String
 FrameBuffer.trimmingTrailingBlankCells() | func trimmingTrailingBlankCells() -> FrameBuffer
 FrameBuffer.width | var width: Int { get }
+GradientFrame | conforms to Swift.Equatable
+GradientFrame | conforms to Swift.Sendable
 GradientFrame | struct GradientFrame
 GradientFrame.height | var height: Int
 GradientFrame.init(originX:originY:width:height:isProvisional:) | init(originX: Int = 0, originY: Int = 0, width: Int, height: Int, isProvisional: Bool = false)
@@ -261,7 +311,12 @@ GradientFrame.originX | var originX: Int
 GradientFrame.originY | var originY: Int
 GradientFrame.resolvingExtent(width:height:) | func resolvingExtent(width: Int, height: Int) -> GradientFrame
 GradientFrame.width | var width: Int
+HitTestRegion | conforms to Swift.Equatable
+HitTestRegion | conforms to Swift.Sendable
 HitTestRegion | struct HitTestRegion
+HitTestRegion.HandlerID | conforms to Swift.Equatable
+HitTestRegion.HandlerID | conforms to Swift.Hashable
+HitTestRegion.HandlerID | conforms to Swift.Sendable
 HitTestRegion.HandlerID | struct HandlerID
 HitTestRegion.HandlerID.geometryMarkerBit | static let geometryMarkerBit: UInt64
 HitTestRegion.HandlerID.init(_:) | init(_ raw: UInt64)
@@ -288,6 +343,9 @@ HitTestRegion.topClip | var topClip: Int
 HitTestRegion.width | let width: Int
 Int.init(clamping:) | init(clamping value: Double)
 Int64.init(clamping:) | init(clamping value: Double)
+Key | conforms to Swift.Equatable
+Key | conforms to Swift.Hashable
+Key | conforms to Swift.Sendable
 Key | enum Key
 Key.backspace | case backspace
 Key.character(_:) | case character(Character)
@@ -327,7 +385,12 @@ Key.right | case right
 Key.space | case space
 Key.tab | case tab
 Key.up | case up
+KeyEvent | conforms to Swift.Equatable
+KeyEvent | conforms to Swift.Sendable
 KeyEvent | struct KeyEvent
+KeyEvent.Phase | conforms to Swift.Equatable
+KeyEvent.Phase | conforms to Swift.Hashable
+KeyEvent.Phase | conforms to Swift.Sendable
 KeyEvent.Phase | enum Phase
 KeyEvent.Phase.press | case press
 KeyEvent.Phase.release | case release
@@ -347,11 +410,18 @@ KeyEvent.phase | let phase: KeyEvent.Phase
 KeyEvent.shift | let shift: Bool
 KittyGraphics | enum KittyGraphics
 KittyGraphics.ImageID | typealias ImageID = UInt32
+KittyGraphics.PixelFormat | conforms to Swift.Equatable
+KittyGraphics.PixelFormat | conforms to Swift.Hashable
+KittyGraphics.PixelFormat | conforms to Swift.RawRepresentable
+KittyGraphics.PixelFormat | conforms to Swift.Sendable
 KittyGraphics.PixelFormat | enum PixelFormat
 KittyGraphics.PixelFormat.init(rawValue:) | init?(rawValue: Int)
 KittyGraphics.PixelFormat.rgb | case rgb
 KittyGraphics.PixelFormat.rgba | case rgba
 KittyGraphics.PixelFormat.stride | var stride: Int { get }
+KittyGraphics.PlaceholderCell | conforms to Swift.Equatable
+KittyGraphics.PlaceholderCell | conforms to Swift.Hashable
+KittyGraphics.PlaceholderCell | conforms to Swift.Sendable
 KittyGraphics.PlaceholderCell | struct PlaceholderCell
 KittyGraphics.PlaceholderCell.character | var character: Character { get }
 KittyGraphics.PlaceholderCell.column | var column: Int
@@ -375,6 +445,9 @@ KittyGraphics.withHairlineSupport(_:operation:) | @discardableResult static func
 KittyGraphics.withPictureUnderTextSupport(_:operation:) | @discardableResult static func withPictureUnderTextSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T
 KittyGraphics.withSupport(_:compression:operation:) | @discardableResult nonisolated(nonsending) static func withSupport<T>(_ supported: Bool, compression: Bool? = nil, operation: nonisolated(nonsending) () async throws -> T) async rethrows -> T
 KittyGraphics.withSupport(_:compression:operation:) | @discardableResult static func withSupport<T>(_ supported: Bool, compression: Bool? = nil, operation: () throws -> T) rethrows -> T
+ModifierKeyState | conforms to Swift.Equatable
+ModifierKeyState | conforms to Swift.Hashable
+ModifierKeyState | conforms to Swift.Sendable
 ModifierKeyState | struct ModifierKeyState
 ModifierKeyState.capsLock | var capsLock: Bool
 ModifierKeyState.command | var command: Bool
@@ -382,6 +455,9 @@ ModifierKeyState.control | var control: Bool
 ModifierKeyState.init(shift:control:option:command:capsLock:) | init(shift: Bool = false, control: Bool = false, option: Bool = false, command: Bool = false, capsLock: Bool = false)
 ModifierKeyState.option | var option: Bool
 ModifierKeyState.shift | var shift: Bool
+MouseButton | conforms to Swift.Equatable
+MouseButton | conforms to Swift.Hashable
+MouseButton | conforms to Swift.Sendable
 MouseButton | enum MouseButton
 MouseButton.isWheel | var isWheel: Bool { get }
 MouseButton.left | case left
@@ -392,6 +468,8 @@ MouseButton.scrollDown | case scrollDown
 MouseButton.scrollLeft | case scrollLeft
 MouseButton.scrollRight | case scrollRight
 MouseButton.scrollUp | case scrollUp
+MouseEvent | conforms to Swift.Equatable
+MouseEvent | conforms to Swift.Sendable
 MouseEvent | struct MouseEvent
 MouseEvent.button | let button: MouseButton
 MouseEvent.clickCount | let clickCount: Int
@@ -411,6 +489,9 @@ MouseEvent.withClick(count:shift:ctrl:meta:) | func withClick(count: Int, shift:
 MouseEvent.withClickCount(_:) | func withClickCount(_ count: Int) -> MouseEvent
 MouseEvent.x | let x: Int
 MouseEvent.y | let y: Int
+MousePhase | conforms to Swift.Equatable
+MousePhase | conforms to Swift.Hashable
+MousePhase | conforms to Swift.Sendable
 MousePhase | enum MousePhase
 MousePhase.dragged | case dragged
 MousePhase.entered | case entered
@@ -425,7 +506,12 @@ OpacityCycle.phase(atStep:) | func phase(atStep step: Int) -> Double
 OpacityCycle.phases | var phases: [Double]
 OpacityCycle.scale | var scale: Double
 OpacityCycle.scaled(by:) | func scaled(by factor: Double) -> OpacityCycle
+OpacityRegion | conforms to Swift.Equatable
+OpacityRegion | conforms to Swift.Sendable
 OpacityRegion | struct OpacityRegion
+OpacityRegion.Frost | conforms to Swift.Equatable
+OpacityRegion.Frost | conforms to Swift.Hashable
+OpacityRegion.Frost | conforms to Swift.Sendable
 OpacityRegion.Frost | enum Frost
 OpacityRegion.Frost.averaging(columns:rows:pixelsAcross:pixelsDown:) | case averaging(columns: UInt8, rows: UInt8, pixelsAcross: UInt8 = 2, pixelsDown: UInt8 = 4)
 OpacityRegion.Frost.droppingGlyphs | case droppingGlyphs
@@ -482,6 +568,8 @@ PreferenceValues | struct PreferenceValues
 PreferenceValues.init() | init()
 PreferenceValues.merge(_:) | mutating func merge(_ other: PreferenceValues)
 PreferenceValues.subscript(_:) | subscript<K>(key: K.Type) -> K.Value where K : PreferenceKey { get set }
+ProposedViewSize | conforms to Swift.Equatable
+ProposedViewSize | conforms to Swift.Sendable
 ProposedViewSize | struct ProposedViewSize
 ProposedViewSize.fixed(_:_:) | static func fixed(_ width: Int, _ height: Int) -> ProposedViewSize
 ProposedViewSize.height | var height: Int?
@@ -505,6 +593,9 @@ SGRState.rendered(changingFrom:) | func rendered(changingFrom previous: SGRState
 SGRState.renderedBackground | var renderedBackground: String { get }
 SGRState.setBackground(parameters:) | mutating func setBackground(parameters: [String]?)
 SGRState.setForeground(parameters:) | mutating func setForeground(parameters: [String]?)
+Spring | conforms to Swift.Equatable
+Spring | conforms to Swift.Hashable
+Spring | conforms to Swift.Sendable
 Spring | struct Spring
 Spring.bounce | var bounce: Double { get }
 Spring.bouncy | static var bouncy: Spring { get }
@@ -536,6 +627,9 @@ Spring.velocity(target:initialVelocity:time:) | func velocity<V>(target: V, init
 StackGuard.hasHeadroom() | @MainActor static func hasHeadroom() -> Bool
 StackGuard.reserveBytes | static let reserveBytes: UInt
 StackGuard.truncationCount | @MainActor static var truncationCount: Int
+String.SkinToneFallbackScope | conforms to Swift.Equatable
+String.SkinToneFallbackScope | conforms to Swift.Hashable
+String.SkinToneFallbackScope | conforms to Swift.Sendable
 String.SkinToneFallbackScope | enum SkinToneFallbackScope
 String.SkinToneFallbackScope.all | case all
 String.SkinToneFallbackScope.keepingTmuxMerged | case keepingTmuxMerged
@@ -590,17 +684,37 @@ TerminalHyperlink.localHostName | let localHostName: String?
 TerminalHyperlink.maximumURILength | static let maximumURILength: Int
 TerminalHyperlink.opening | var opening: String? { get }
 TerminalHyperlink.withSupport(_:operation:) | @discardableResult static func withSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T
+TerminalInput | conforms to Swift.Equatable
+TerminalInput | conforms to Swift.Sendable
 TerminalInput | enum TerminalInput
 TerminalInput.focusChanged(isFocused:) | case focusChanged(isFocused: Bool)
 TerminalInput.key(_:) | case key(KeyEvent)
 TerminalInput.modifierKeys(_:) | case modifierKeys(ModifierKeyState)
 TerminalInput.mouse(_:) | case mouse(MouseEvent)
+TerminalQuirks | conforms to Swift.Decodable
+TerminalQuirks | conforms to Swift.Encodable
+TerminalQuirks | conforms to Swift.Equatable
+TerminalQuirks | conforms to Swift.Sendable
 TerminalQuirks | struct TerminalQuirks
+TerminalQuirks.Keycaps | conforms to Swift.CaseIterable
+TerminalQuirks.Keycaps | conforms to Swift.Decodable
+TerminalQuirks.Keycaps | conforms to Swift.Encodable
+TerminalQuirks.Keycaps | conforms to Swift.Equatable
+TerminalQuirks.Keycaps | conforms to Swift.Hashable
+TerminalQuirks.Keycaps | conforms to Swift.RawRepresentable
+TerminalQuirks.Keycaps | conforms to Swift.Sendable
 TerminalQuirks.Keycaps | enum Keycaps
 TerminalQuirks.Keycaps.alwaysTwoColumns | case alwaysTwoColumns
 TerminalQuirks.Keycaps.correct | case correct
 TerminalQuirks.Keycaps.init(rawValue:) | init?(rawValue: String)
 TerminalQuirks.Keycaps.underAdvances | case underAdvances
+TerminalQuirks.SkinTones | conforms to Swift.CaseIterable
+TerminalQuirks.SkinTones | conforms to Swift.Decodable
+TerminalQuirks.SkinTones | conforms to Swift.Encodable
+TerminalQuirks.SkinTones | conforms to Swift.Equatable
+TerminalQuirks.SkinTones | conforms to Swift.Hashable
+TerminalQuirks.SkinTones | conforms to Swift.RawRepresentable
+TerminalQuirks.SkinTones | conforms to Swift.Sendable
 TerminalQuirks.SkinTones | enum SkinTones
 TerminalQuirks.SkinTones.init(rawValue:) | init?(rawValue: String)
 TerminalQuirks.SkinTones.keep | case keep
@@ -643,21 +757,41 @@ TerminalSymbols.radioSelected | static let radioSelected: String
 TerminalSymbols.radioUnselected | static let radioUnselected: String
 TerminalSymbols.rightArrow | static let rightArrow: String
 TerminalSymbols.toneCurveStop | static let toneCurveStop: String
+TerminalWidthTraits.ChromeOverhang | conforms to Swift.CaseIterable
+TerminalWidthTraits.ChromeOverhang | conforms to Swift.Equatable
+TerminalWidthTraits.ChromeOverhang | conforms to Swift.Hashable
+TerminalWidthTraits.ChromeOverhang | conforms to Swift.RawRepresentable
+TerminalWidthTraits.ChromeOverhang | conforms to Swift.Sendable
 TerminalWidthTraits.ChromeOverhang | enum ChromeOverhang
 TerminalWidthTraits.ChromeOverhang.contained | case contained
 TerminalWidthTraits.ChromeOverhang.init(rawValue:) | init?(rawValue: String)
 TerminalWidthTraits.ChromeOverhang.keyboardSymbols | case keyboardSymbols
 TerminalWidthTraits.ChromeOverhang.returnArrow | case returnArrow
+TerminalWidthTraits.SkinTone | conforms to Swift.CaseIterable
+TerminalWidthTraits.SkinTone | conforms to Swift.Equatable
+TerminalWidthTraits.SkinTone | conforms to Swift.Hashable
+TerminalWidthTraits.SkinTone | conforms to Swift.RawRepresentable
+TerminalWidthTraits.SkinTone | conforms to Swift.Sendable
 TerminalWidthTraits.SkinTone | enum SkinTone
 TerminalWidthTraits.SkinTone.detached | case detached
 TerminalWidthTraits.SkinTone.detachedOnBMPBases | case detachedOnBMPBases
 TerminalWidthTraits.SkinTone.init(rawValue:) | init?(rawValue: String)
 TerminalWidthTraits.SkinTone.merged | case merged
 TerminalWidthTraits.SkinTone.separated | case separated
+TerminalWidthTraits.TextClusters | conforms to Swift.CaseIterable
+TerminalWidthTraits.TextClusters | conforms to Swift.Equatable
+TerminalWidthTraits.TextClusters | conforms to Swift.Hashable
+TerminalWidthTraits.TextClusters | conforms to Swift.RawRepresentable
+TerminalWidthTraits.TextClusters | conforms to Swift.Sendable
 TerminalWidthTraits.TextClusters | enum TextClusters
 TerminalWidthTraits.TextClusters.clustered | case clustered
 TerminalWidthTraits.TextClusters.init(rawValue:) | init?(rawValue: String)
 TerminalWidthTraits.TextClusters.perCodePoint | case perCodePoint
+TerminalWidthTraits.ZWJSequences | conforms to Swift.CaseIterable
+TerminalWidthTraits.ZWJSequences | conforms to Swift.Equatable
+TerminalWidthTraits.ZWJSequences | conforms to Swift.Hashable
+TerminalWidthTraits.ZWJSequences | conforms to Swift.RawRepresentable
+TerminalWidthTraits.ZWJSequences | conforms to Swift.Sendable
 TerminalWidthTraits.ZWJSequences | enum ZWJSequences
 TerminalWidthTraits.ZWJSequences.composed | case composed
 TerminalWidthTraits.ZWJSequences.decomposedDroppingJoiners | case decomposedDroppingJoiners
@@ -672,6 +806,8 @@ TerminalWidthTraits.skinTone | var skinTone: TerminalWidthTraits.SkinTone
 TerminalWidthTraits.textClusters | var textClusters: TerminalWidthTraits.TextClusters
 TerminalWidthTraits.withTraits(_:operation:) | static func withTraits<R>(_ traits: TerminalWidthTraits, operation: () throws -> R) rethrows -> R
 TerminalWidthTraits.zwjSequences | var zwjSequences: TerminalWidthTraits.ZWJSequences
+Transaction | conforms to Swift.Equatable
+Transaction | conforms to Swift.Sendable
 Transaction | struct Transaction
 Transaction.$ambient | static let $ambient: TaskLocal<Transaction?>
 Transaction.==(_:_:) | static func == (lhs: Transaction, rhs: Transaction) -> Bool
@@ -693,6 +829,9 @@ TransactionKey._valuesEqual(_:_:) | static func _valuesEqual(_ lhs: Self.Value, 
 TransactionKey._valuesEqual(_:_:) | static func _valuesEqual(_ lhs: Self.Value, _ rhs: Self.Value) -> Bool [extension where Self.Value : Equatable]
 TransactionKey.defaultValue | static var defaultValue: Self.Value { get }
 Unicode.Scalar.terminalImagePlaceholder | static let terminalImagePlaceholder: Unicode.Scalar
+UnitCurve | conforms to Swift.Equatable
+UnitCurve | conforms to Swift.Hashable
+UnitCurve | conforms to Swift.Sendable
 UnitCurve | struct UnitCurve
 UnitCurve.circularEaseIn | static let circularEaseIn: UnitCurve
 UnitCurve.circularEaseInOut | static let circularEaseInOut: UnitCurve
@@ -704,14 +843,22 @@ UnitCurve.inverse | var inverse: UnitCurve { get }
 UnitCurve.linear | static let linear: UnitCurve
 UnitCurve.value(at:) | func value(at progress: Double) -> Double
 UnitCurve.velocity(at:) | func velocity(at progress: Double) -> Double
+VectorArithmetic | conforms to Swift.AdditiveArithmetic
+VectorArithmetic | conforms to Swift.Equatable
 VectorArithmetic | protocol VectorArithmetic : AdditiveArithmetic
 VectorArithmetic.interpolate(towards:amount:) | mutating func interpolate(towards other: Self, amount: Double)
 VectorArithmetic.interpolated(towards:amount:) | func interpolated(towards other: Self, amount: Double) -> Self
 VectorArithmetic.magnitudeSquared | var magnitudeSquared: Double { get }
 VectorArithmetic.scale(by:) | mutating func scale(by rhs: Double)
 VectorArithmetic.scaled(by:) | func scaled(by rhs: Double) -> Self
+ViewIdentity | conforms to Swift.CustomStringConvertible
+ViewIdentity | conforms to Swift.Equatable
+ViewIdentity | conforms to Swift.Hashable
+ViewIdentity | conforms to Swift.Sendable
 ViewIdentity | struct ViewIdentity
 ViewIdentity.==(_:_:) | static func == (lhs: ViewIdentity, rhs: ViewIdentity) -> Bool
+ViewIdentity.ChildStep | conforms to Swift.Equatable
+ViewIdentity.ChildStep | conforms to Swift.Sendable
 ViewIdentity.ChildStep | struct ChildStep
 ViewIdentity.ChildStep.index | let index: Int?
 ViewIdentity.ChildStep.key | let key: String?
@@ -734,6 +881,8 @@ ViewIdentity.leafType | var leafType: (any Any.Type)? { get }
 ViewIdentity.parent | var parent: ViewIdentity? { get }
 ViewIdentity.path | var path: String { get }
 ViewIdentity.structuralHash | var structuralHash: Int { get }
+ViewSize | conforms to Swift.Equatable
+ViewSize | conforms to Swift.Sendable
 ViewSize | struct ViewSize
 ViewSize.==(_:_:) | static func == (lhs: ViewSize, rhs: ViewSize) -> Bool
 ViewSize.fixed(_:_:) | static func fixed(_ width: Int, _ height: Int) -> ViewSize

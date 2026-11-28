@@ -2,15 +2,20 @@
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
 AttributedString.replaceSelection(_:with:) | mutating func replaceSelection(_ selection: inout AttributedTextSelection, with newContent: some AttributedStringProtocol)
 AttributedString.replaceSelection(_:withCharacters:) | mutating func replaceSelection(_ selection: inout AttributedTextSelection, withCharacters newContent: some Collection<Character>)
-AttributedString.subscript(_:) | subscript(selection: AttributedTextSelection) -> DiscontiguousAttributedSubstring { get }
+AttributedString.subscript(_:) | subscript(selection: AttributedTextSelection) -> DiscontiguousAttributedSubstring { get } [introduced: iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, watchOS 26.0]
 AttributedString.transform(updating:body:) | mutating func transform<E>(updating selection: inout AttributedTextSelection, body: (inout AttributedString) throws(E) -> Void) throws(E) where E : Error
 AttributedString.transformAttributes(in:body:) | mutating func transformAttributes<E>(in selection: inout AttributedTextSelection, body: (inout AttributeContainer) throws(E) -> Void) throws(E) where E : Error
+AttributedTextSelection | conforms to Swift.Equatable
+AttributedTextSelection | conforms to Swift.Sendable
 AttributedTextSelection | struct AttributedTextSelection
+AttributedTextSelection.Attributes | conforms to Swift.Sequence
 AttributedTextSelection.Attributes | struct Attributes<Text>
 AttributedTextSelection.Attributes.makeIterator() | func makeIterator() -> some IteratorProtocol<AttributeContainer>
 AttributedTextSelection.Attributes.subscript(_:) | subscript<K>(type: K.Type) -> some Sequence<Optional<K.Value>> where K : AttributedStringKey, K.Value : Sendable { get }
 AttributedTextSelection.Attributes.subscript(_:) | subscript<K>(type: KeyPath<AttributeDynamicLookup, K>) -> some Sequence<Optional<K.Value>> where K : AttributedStringKey, K.Value : Sendable { get }
 AttributedTextSelection.Indices | @frozen enum Indices
+AttributedTextSelection.Indices | conforms to Swift.Equatable
+AttributedTextSelection.Indices | conforms to Swift.Sendable
 AttributedTextSelection.Indices.insertionPoint(_:) | case insertionPoint(AttributedString.Index)
 AttributedTextSelection.Indices.ranges(_:) | case ranges(RangeSet<AttributedString.Index>)
 AttributedTextSelection.affinity(in:) | func affinity(in text: AttributedString) -> TextSelectionAffinity
@@ -21,9 +26,15 @@ AttributedTextSelection.init(insertionPoint:typingAttributes:) | init(insertionP
 AttributedTextSelection.init(range:) | init(range: Range<AttributedString.Index>)
 AttributedTextSelection.init(ranges:) | init(ranges: RangeSet<AttributedString.Index>)
 AttributedTextSelection.typingAttributes(in:) | func typingAttributes(in text: AttributedString) -> AttributeContainer
+AutomaticTextEditorStyle | conforms to Swift.Equatable
+AutomaticTextEditorStyle | conforms to Swift.Sendable
+AutomaticTextEditorStyle | conforms to TextEditorStyle
 AutomaticTextEditorStyle | struct AutomaticTextEditorStyle
 AutomaticTextEditorStyle.init() | init()
 AutomaticTextEditorStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AutomaticTextEditorStyle.Configuration) -> some View
+DefaultTextFieldStyle | conforms to Swift.Equatable
+DefaultTextFieldStyle | conforms to Swift.Sendable
+DefaultTextFieldStyle | conforms to TextFieldStyle
 DefaultTextFieldStyle | struct DefaultTextFieldStyle
 DefaultTextFieldStyle.drawsFieldSurface | var drawsFieldSurface: Bool { get }
 DefaultTextFieldStyle.init() | init()
@@ -34,16 +45,26 @@ EnvironmentValues.textCursorStyle | var textCursorStyle: TextCursorStyle { get s
 FindContext | struct FindContext
 FindContext.isPresented | var isPresented: Binding<Bool>?
 FindContext.supportsReplace | var supportsReplace: Bool
+PlainTextEditorStyle | conforms to Swift.Equatable
+PlainTextEditorStyle | conforms to Swift.Sendable
+PlainTextEditorStyle | conforms to TextEditorStyle
 PlainTextEditorStyle | struct PlainTextEditorStyle
 PlainTextEditorStyle.init() | init()
 PlainTextEditorStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: PlainTextEditorStyle.Configuration) -> some View
+PlainTextFieldStyle | conforms to Swift.Equatable
+PlainTextFieldStyle | conforms to Swift.Sendable
+PlainTextFieldStyle | conforms to TextFieldStyle
 PlainTextFieldStyle | struct PlainTextFieldStyle
 PlainTextFieldStyle.drawsFieldSurface | var drawsFieldSurface: Bool { get }
 PlainTextFieldStyle.init() | init()
+RoundedBorderTextFieldStyle | conforms to Swift.Equatable
+RoundedBorderTextFieldStyle | conforms to Swift.Sendable
+RoundedBorderTextFieldStyle | conforms to TextFieldStyle
 RoundedBorderTextFieldStyle | struct RoundedBorderTextFieldStyle
 RoundedBorderTextFieldStyle.drawsFieldSurface | var drawsFieldSurface: Bool { get }
 RoundedBorderTextFieldStyle.fieldBorder | var fieldBorder: BorderStyle? { get }
 RoundedBorderTextFieldStyle.init() | init()
+SecureField | conforms to View [where Label : View]
 SecureField | struct SecureField<Label> where Label : View
 SecureField.body | @MainActor @ViewBuilder var body: some View { get }
 SecureField.disabled(_:) | func disabled(_ disabled: Bool = true) -> SecureField<Label> [extension where Label : View]
@@ -54,13 +75,20 @@ SecureField.init(_:text:prompt:) | init(_ titleKey: LocalizedStringKey, text: Bi
 SecureField.init(_:text:prompt:) | init<S>(_ title: S, text: Binding<String>, prompt: Text?) where S : StringProtocol [extension where Label == Text]
 SecureField.init(text:prompt:label:) | init(text: Binding<String>, prompt: Text? = nil, @ViewBuilder label: () -> Label) [extension where Label : View]
 SecureField.onSubmit(_:) | func onSubmit(_ action: @escaping () -> Void) -> SecureField<Label> [extension where Label : View]
+SquareBorderTextFieldStyle | conforms to Swift.Equatable
+SquareBorderTextFieldStyle | conforms to Swift.Sendable
+SquareBorderTextFieldStyle | conforms to TextFieldStyle
 SquareBorderTextFieldStyle | struct SquareBorderTextFieldStyle
 SquareBorderTextFieldStyle.drawsFieldSurface | var drawsFieldSurface: Bool { get }
 SquareBorderTextFieldStyle.fieldBorder | var fieldBorder: BorderStyle? { get }
 SquareBorderTextFieldStyle.init() | init()
+TabWidth | conforms to Swift.Equatable
+TabWidth | conforms to Swift.Hashable
+TabWidth | conforms to Swift.Sendable
 TabWidth | enum TabWidth
 TabWidth.fixed(_:) | case fixed(_: Int)
 TabWidth.periodic(_:) | case periodic(_: Int)
+TextEditor | conforms to View
 TextEditor | struct TextEditor
 TextEditor._paintsToItsEdges | nonisolated static var _paintsToItsEdges: Bool { get }
 TextEditor.body | @ViewBuilder @MainActor var body: some View { get }
@@ -69,10 +97,13 @@ TextEditor.focusID(_:) | func focusID(_ id: String) -> TextEditor
 TextEditor.init(text:) | init(text: Binding<String>)
 TextEditor.init(text:selection:) | init(text: Binding<AttributedString>, selection: Binding<AttributedTextSelection>? = nil)
 TextEditor.init(text:selection:) | init(text: Binding<String>, selection: Binding<TextSelection?>)
+TextEditorMark | conforms to Swift.Equatable
+TextEditorMark | conforms to Swift.Sendable
 TextEditorMark | struct TextEditorMark
 TextEditorMark.attributes | var attributes: AttributeContainer
 TextEditorMark.init(_:attributes:) | init(_ range: Range<String.Index>, attributes: AttributeContainer)
 TextEditorMark.range | var range: Range<String.Index>
+TextEditorStyle | conforms to Swift.Sendable
 TextEditorStyle | protocol TextEditorStyle : Sendable
 TextEditorStyle.Body | associatedtype Body : View
 TextEditorStyle.Configuration | typealias Configuration = TextEditorStyleConfiguration
@@ -80,6 +111,7 @@ TextEditorStyle.automatic | static var automatic: AutomaticTextEditorStyle { get
 TextEditorStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
 TextEditorStyle.plain | static var plain: PlainTextEditorStyle { get } [extension where Self == PlainTextEditorStyle]
 TextEditorStyleConfiguration | struct TextEditorStyleConfiguration
+TextField | conforms to View [where Label : View]
 TextField | struct TextField<Label> where Label : View
 TextField.body | @ViewBuilder @MainActor var body: some View { get }
 TextField.disabled(_:) | func disabled(_ disabled: Bool = true) -> TextField<Label> [extension where Label : View]

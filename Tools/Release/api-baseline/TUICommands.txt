@@ -1,10 +1,15 @@
 # TUICommands public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
 CommandGroup | @MainActor struct CommandGroup<Content> where Content : View
+CommandGroup | conforms to Commands
+CommandGroup | conforms to Swift.Sendable
 CommandGroup.body | @MainActor var body: Never { get }
 CommandGroup.init(after:addition:) | @MainActor init(after group: CommandGroupPlacement, @ViewBuilder addition: () -> Content)
 CommandGroup.init(before:addition:) | @MainActor init(before group: CommandGroupPlacement, @ViewBuilder addition: () -> Content)
 CommandGroup.init(replacing:addition:) | @MainActor init(replacing group: CommandGroupPlacement, @ViewBuilder addition: () -> Content)
+CommandGroupPlacement | conforms to Swift.Equatable
+CommandGroupPlacement | conforms to Swift.Hashable
+CommandGroupPlacement | conforms to Swift.Sendable
 CommandGroupPlacement | struct CommandGroupPlacement
 CommandGroupPlacement.accessibility | static let accessibility: CommandGroupPlacement
 CommandGroupPlacement.appInfo | static let appInfo: CommandGroupPlacement
@@ -28,6 +33,8 @@ CommandGroupPlacement.windowArrangement | static let windowArrangement: CommandG
 CommandGroupPlacement.windowList | static let windowList: CommandGroupPlacement
 CommandGroupPlacement.windowSize | static let windowSize: CommandGroupPlacement
 CommandMenu | @MainActor struct CommandMenu<Content> where Content : View
+CommandMenu | conforms to Commands
+CommandMenu | conforms to Swift.Sendable
 CommandMenu.body | @MainActor var body: Never { get }
 CommandMenu.init(_:content:) | @MainActor init(_ name: Text, @ViewBuilder content: () -> Content)
 CommandMenu.init(_:content:) | @MainActor init(_ nameKey: LocalizedStringKey, @ViewBuilder content: () -> Content)
@@ -36,6 +43,7 @@ Commands | @MainActor @preconcurrency protocol Commands
 Commands.Body | associatedtype Body : Commands
 Commands.body | @CommandsBuilder @MainActor var body: Self.Body { get }
 CommandsBuilder | @MainActor @resultBuilder struct CommandsBuilder
+CommandsBuilder | conforms to Swift.Sendable
 CommandsBuilder.buildBlock() | @MainActor static func buildBlock() -> EmptyCommands
 CommandsBuilder.buildBlock(_:) | @MainActor static func buildBlock<Content>(_ content: Content) -> Content where Content : Commands
 CommandsBuilder.buildBlock(_:_:) | @MainActor static func buildBlock<C0, C1>(_ c0: C0, _ c1: C1) -> some Commands where C0 : Commands, C1 : Commands
@@ -53,28 +61,42 @@ CommandsBuilder.buildExpression(_:) | @MainActor static func buildExpression<Con
 CommandsBuilder.buildIf(_:) | @MainActor static func buildIf<Content>(_ content: Content?) -> Content? where Content : Commands
 CommandsBuilder.buildLimitedAvailability(_:) | @MainActor static func buildLimitedAvailability(_ content: any Commands) -> some Commands
 DisplayCommands | @MainActor struct DisplayCommands
+DisplayCommands | conforms to Commands
+DisplayCommands | conforms to Swift.Sendable
 DisplayCommands.body | @MainActor var body: some Commands { get }
 DisplayCommands.init(palette:appearance:controlStyle:) | @MainActor init(palette: Binding<any Palette>? = nil, appearance: Binding<Appearance>? = nil, controlStyle: Binding<ControlStyle>? = nil)
 EmptyCommands | @MainActor struct EmptyCommands
+EmptyCommands | conforms to Commands
+EmptyCommands | conforms to Swift.Sendable
 EmptyCommands.body | @MainActor var body: Never { get }
 EmptyCommands.init() | @MainActor init()
 Group.body | @MainActor var body: Never { get } [extension where Content : Commands]
 Group.init(content:) | init(@CommandsBuilder content: () -> Content) [extension where Content : Commands]
 InspectorCommands | @MainActor struct InspectorCommands
+InspectorCommands | conforms to Commands
+InspectorCommands | conforms to Swift.Sendable
 InspectorCommands.body | @MainActor var body: some Commands { get }
 InspectorCommands.init() | @MainActor init()
+Never | conforms to Commands
+Optional | conforms to Commands [where Wrapped : Commands]
 Optional.body | @MainActor var body: Never { get } [extension where Wrapped : Commands]
 Scene.aboutPanel(applicationName:applicationVersion:version:copyright:credits:) | @MainActor func aboutPanel(applicationName: String? = nil, applicationVersion: String? = nil, version: String? = nil, copyright: String? = nil, credits: String? = nil) -> some Scene
 Scene.commands(content:) | @MainActor func commands<Content>(@CommandsBuilder content: () -> Content) -> some Scene where Content : Commands
 Scene.commandsRemoved() | @MainActor func commandsRemoved() -> some Scene
 Scene.commandsReplaced(content:) | @MainActor func commandsReplaced<Content>(@CommandsBuilder content: () -> Content) -> some Scene where Content : Commands
 SidebarCommands | @MainActor struct SidebarCommands
+SidebarCommands | conforms to Commands
+SidebarCommands | conforms to Swift.Sendable
 SidebarCommands.body | @MainActor var body: some Commands { get }
 SidebarCommands.init() | @MainActor init()
 TextEditingCommands | @MainActor struct TextEditingCommands
+TextEditingCommands | conforms to Commands
+TextEditingCommands | conforms to Swift.Sendable
 TextEditingCommands.body | @MainActor var body: some Commands { get }
 TextEditingCommands.init() | @MainActor init()
 ToolbarCommands | @MainActor struct ToolbarCommands
+ToolbarCommands | conforms to Commands
+ToolbarCommands | conforms to Swift.Sendable
 ToolbarCommands.body | @MainActor var body: some Commands { get }
 ToolbarCommands.init() | @MainActor init()
 _ConditionalContent.body | @MainActor var body: Never { get } [extension where TrueContent : Commands, FalseContent : Commands]

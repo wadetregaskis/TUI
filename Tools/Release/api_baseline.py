@@ -12,7 +12,23 @@ every `public` and `open` declaration in that module, sorted, one per line:
 
 that is, the declaration's path (its owner and name), then its declaration as
 the compiler prints it, then — where they apply — the constraints of the
-extension it sits in (`where Self : Equatable`) and `[deprecated: …]`.
+extension it sits in (`where Self : Equatable`), `[introduced: macOS 26.0]`
+from an `@available` and `[deprecated: …]`.
+
+And one line per public relationship of a public type, which no declaration
+line shows (a struct's line carries no inheritance clause, and a marker or a
+synthesized conformance adds no member):
+
+    Color | conforms to Swift.Hashable
+    Binding | conforms to Swift.Sendable [where Value : Sendable]
+    MyPanel | inherits from Panel
+
+a conformance (`conformsTo`) or a superclass or refined protocol
+(`inheritsFrom`) whose source is one of the module's public types and whose
+target is public; or another module's type that the module makes conform to
+one of TUI's protocols (`Double | conforms to VectorArithmetic`). Until
+2026-11-28 these were not recorded, so removing `Sendable` or `Hashable` from a
+type, or raising an `@available`, passed `--check` (hunt TOOLS-7).
 
 An unconditionally unavailable declaration — the `@available(*, unavailable,
 message:)` stubs that turn SwiftUI's deprecated spellings into a compile error
@@ -78,9 +94,39 @@ def constraints_text(constraints):
         for c in constraints)
 
 
+RELATIONSHIP_WORDS = {"conformsTo": "conforms to", "inheritsFrom": "inherits from"}
+# Conformances no declaration states: every type is `Copyable` and `Escapable`
+# unless it says `~Copyable` or `~Escapable`, and `SendableMetatype` comes with
+# `Sendable` (Swift 6.2). The graph lists the first two only for some types (a
+# generic one's, with its constraints), so 1,181 lines would record the
+# compiler's habits rather than TUI's API; a `Sendable` line already says
+# what the third would.
+IMPLIED_CONFORMANCES = {"s:s8CopyableP", "s:s9EscapableP", "s:s16SendableMetatypeP"}
+
+
+def path_of(symbol):
+    return ".".join(symbol.get("pathComponents") or [symbol["names"]["title"]])
+
+
+def version_text(version):
+    parts = [version.get("major", 0), version.get("minor", 0)]
+    if version.get("patch"):
+        parts.append(version["patch"])
+    return ".".join(str(part) for part in parts)
+
+
+def introduced(symbol):
+    """`macOS 26.0`, one per platform an `@available` names an introduction on, by
+    platform, or ''. Only a written `@available` (on the declaration, or the
+    extension it is in): the package's `platforms:` floor is in no graph."""
+    return ", ".join(sorted(
+        f"{entry.get('domain', '*')} {version_text(entry['introduced'])}"
+        for entry in symbol.get("availability") or [] if "introduced" in entry))
+
+
 def line_for(symbol):
     """One line for one declaration: path | declaration [where …] [flags]."""
-    path = ".".join(symbol.get("pathComponents") or [symbol["names"]["title"]])
+    path = path_of(symbol)
     declaration = "".join(
         fragment.get("spelling", "") for fragment in symbol.get("declarationFragments", []))
     declaration = re.sub(r"\s+", " ", declaration).strip()
@@ -88,37 +134,118 @@ def line_for(symbol):
     extension = (symbol.get("swiftExtension") or {}).get("constraints") or []
     if extension:
         line += f" [extension where {constraints_text(extension)}]"
+    since = introduced(symbol)
+    if since:
+        line += f" [introduced: {since}]"
     deprecated = api_parity.deprecation(symbol)
     if deprecated:
         line += f" [deprecated: {deprecated}]"
     return line
 
 
-def module_lines(directory, module):
+def is_api(symbol):
+    """Whether `symbol` is public API: public or open, not `@_spi`, not a synthesized copy."""
+    # One protocol-extension member replicated onto each conforming
+    # type: one declaration, recorded once under the protocol.
+    if "::SYNTHESIZED::" in symbol.get("identifier", {}).get("precise", ""):
+        return False
+    if symbol.get("accessLevel") not in ("public", "open"):
+        return False
+    # An `@_spi` declaration is public to the compiler but not public API:
+    # a client must `@_spi(Name) import` it and takes no stability promise
+    # (the TextEditor highlighting seam ships this way, A-ATTRED-10).
+    return not symbol.get("spi")
+
+
+class Graphs:
+    """Every symbol graph extracted into one directory, read once.
+
+    `symbols` is every symbol of every graph by precise id, public or not, so
+    that a relationship's target can be named and its access read whatever
+    module declares it; `extended` names the types a graph of extensions
+    (`TUICore@Swift`) adds to but does not declare, as the lines of the
+    members it adds name it (`Int`, for `Int.cycle()`).
+    """
+
+    def __init__(self, directory):
+        self.files = []
+        self.symbols = {}
+        self.extended = {}
+        for entry in sorted(os.listdir(directory)):
+            if not entry.endswith(".symbols.json"):
+                continue
+            with open(os.path.join(directory, entry)) as handle:
+                graph = json.load(handle)
+            self.files.append((entry, graph))
+            for symbol in graph.get("symbols", []):
+                self.symbols.setdefault(symbol["identifier"]["precise"], symbol)
+            members = {symbol["identifier"]["precise"]: symbol for symbol in graph.get("symbols", [])}
+            for relation in graph.get("relationships", []):
+                member = members.get(relation.get("source"))
+                if relation.get("kind") == "memberOf" and member and len(member.get("pathComponents", [])) > 1:
+                    # Named as its members' lines name it: `Int`, for `Int.cycle()`.
+                    self.extended.setdefault(relation["target"], ".".join(member["pathComponents"][:-1]))
+
+
+def relationship_lines(graph, own, graphs, extends_another_module):
+    """The lines for `graph`'s public conformances and inheritance.
+
+    `own` is the graph's public symbols by precise id, and a relationship's
+    source must be one of them; or, where the graph is of the module's
+    extensions of another module's types (`extends_another_module`), a type
+    that no graph here declares, which is that module's. A target that a graph
+    here declares must be public API, and is named by its path; one that none
+    does (the standard library's, Foundation's) is public by being reachable
+    from here at all, and is named by the graph's fallback, `Swift.Hashable`.
+    """
+    lines = set()
+    for relation in graph.get("relationships", []):
+        words = RELATIONSHIP_WORDS.get(relation.get("kind"))
+        if not words or relation.get("target") in IMPLIED_CONFORMANCES:
+            continue
+        source, target = relation.get("source", ""), relation.get("target", "")
+        if source in own:
+            name = path_of(own[source])
+        elif extends_another_module and source not in graphs.symbols and target in graphs.symbols:
+            # Another module's type, conforming to one of TUI's protocols. Not to
+            # another module's: the graph repeats those the extended type already
+            # had and those a TUI protocol's refinements imply (`Double` to
+            # `Equatable`, through `VectorArithmetic`), which this module did not
+            # declare.
+            name = graphs.extended.get(source, source)
+        else:
+            continue  # a type that is not public API, or a synthesized copy
+        if target in graphs.symbols:
+            if not is_api(graphs.symbols[target]):
+                continue
+            target_name = path_of(graphs.symbols[target])
+        else:
+            target_name = relation.get("targetFallback") or target
+        line = f"{name} | {words} {target_name}"
+        if relation.get("swiftConstraints"):
+            line += f" [where {constraints_text(relation['swiftConstraints'])}]"
+        lines.add(line)
+    return lines
+
+
+def module_lines(graphs, module):
     """Every public declaration the module declares, including its extensions
-    of other modules' types (`TUICore@Swift.symbols.json`), sorted."""
+    of other modules' types (`TUICore@Swift.symbols.json`), and every public
+    relationship of its types, sorted."""
     lines = []
-    for entry in sorted(os.listdir(directory)):
-        if not entry.endswith(".symbols.json"):
+    for entry, graph in graphs.files:
+        owner, _, extended = entry.split(".symbols.json")[0].partition("@")
+        if owner != module:
             continue
-        if entry.split(".symbols.json")[0].split("@")[0] != module:
-            continue
-        with open(os.path.join(directory, entry)) as handle:
-            graph = json.load(handle)
+        own = {}
         for symbol in graph.get("symbols", []):
-            # One protocol-extension member replicated onto each conforming
-            # type: one declaration, recorded once under the protocol.
-            if "::SYNTHESIZED::" in symbol.get("identifier", {}).get("precise", ""):
-                continue
-            if symbol.get("accessLevel") not in ("public", "open"):
-                continue
-            # An `@_spi` declaration is public to the compiler but not public API:
-            # a client must `@_spi(Name) import` it and takes no stability promise
-            # (the TextEditor highlighting seam ships this way, A-ATTRED-10).
-            if symbol.get("spi"):
-                continue
-            lines.append(line_for(symbol))
+            if is_api(symbol):
+                own[symbol["identifier"]["precise"]] = symbol
+                lines.append(line_for(symbol))
+        lines.extend(relationship_lines(graph, own, graphs, extends_another_module=bool(extended)))
     return sorted(lines)
+
+
 
 
 def header(module, is_product, toolchain, target):
@@ -187,7 +314,8 @@ def main():
         # extracted at `public`, the graph silently drops every name with a
         # leading underscore, and the members of underscored types with them.
         api_parity.extract(sorted(modules), work, search_paths, sdk, args.target, access_level="internal")
-        current = {module: module_lines(work, module) for module in modules}
+        graphs = Graphs(work)
+        current = {module: module_lines(graphs, module) for module in modules}
     finally:
         if not args.work_dir:
             shutil.rmtree(work, ignore_errors=True)

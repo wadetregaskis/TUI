@@ -283,6 +283,13 @@ jobs:
       - name: Compiler warnings check tests
         run: python3 -m unittest discover -s Tools -p 'test_check_compiler_warnings.py'
 
+      # The public-API record's reading of a symbol graph: a conformance and a
+      # superclass each a line, an `@available` on its declaration's, what is not public left
+      # out, and a removed conformance a `-` line. On hand-written graphs: no
+      # build, under a second. The macOS 15 lane checks the real record.
+      - name: API baseline tool tests
+        run: python3 -m unittest discover -s Tools/Release -p 'test_*.py'
+
       # quick.py's verdicts (what it calls a pass, and which checkout it will
       # run in) on parallel_test output and scratch checkouts the tests write:
       # no build, no toolchain, under a second. Tools/Dev/README.md.

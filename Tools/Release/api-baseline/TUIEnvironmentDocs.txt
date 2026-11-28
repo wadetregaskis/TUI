@@ -1,24 +1,51 @@
 # TUIEnvironmentDocs public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+ManPageFormat | conforms to Swift.CaseIterable
+ManPageFormat | conforms to Swift.Equatable
+ManPageFormat | conforms to Swift.Hashable
+ManPageFormat | conforms to Swift.RawRepresentable
+ManPageFormat | conforms to Swift.Sendable
 ManPageFormat | enum ManPageFormat
 ManPageFormat.init(rawValue:) | init?(rawValue: String)
 ManPageFormat.man | case man
 ManPageFormat.mdoc | case mdoc
+TUIEnvironmentVariable | conforms to Swift.Equatable
+TUIEnvironmentVariable | conforms to Swift.Hashable
+TUIEnvironmentVariable | conforms to Swift.Identifiable
+TUIEnvironmentVariable | conforms to Swift.Sendable
 TUIEnvironmentVariable | struct TUIEnvironmentVariable
+TUIEnvironmentVariable.Audience | conforms to Swift.CaseIterable
+TUIEnvironmentVariable.Audience | conforms to Swift.Equatable
+TUIEnvironmentVariable.Audience | conforms to Swift.Hashable
+TUIEnvironmentVariable.Audience | conforms to Swift.RawRepresentable
+TUIEnvironmentVariable.Audience | conforms to Swift.Sendable
 TUIEnvironmentVariable.Audience | enum Audience
 TUIEnvironmentVariable.Audience.detected | case detected
 TUIEnvironmentVariable.Audience.developer | case developer
 TUIEnvironmentVariable.Audience.endUser | case endUser
 TUIEnvironmentVariable.Audience.init(rawValue:) | init?(rawValue: String)
+TUIEnvironmentVariable.CodeSetting | conforms to Swift.Equatable
+TUIEnvironmentVariable.CodeSetting | conforms to Swift.Hashable
+TUIEnvironmentVariable.CodeSetting | conforms to Swift.Sendable
 TUIEnvironmentVariable.CodeSetting | enum CodeSetting
 TUIEnvironmentVariable.CodeSetting.cannotOverride(_:) | case cannotOverride(String)
 TUIEnvironmentVariable.CodeSetting.explanation | var explanation: String? { get }
 TUIEnvironmentVariable.CodeSetting.none | case none
 TUIEnvironmentVariable.CodeSetting.overrides(_:) | case overrides(String)
+TUIEnvironmentVariable.Reading | conforms to Swift.CaseIterable
+TUIEnvironmentVariable.Reading | conforms to Swift.Equatable
+TUIEnvironmentVariable.Reading | conforms to Swift.Hashable
+TUIEnvironmentVariable.Reading | conforms to Swift.RawRepresentable
+TUIEnvironmentVariable.Reading | conforms to Swift.Sendable
 TUIEnvironmentVariable.Reading | enum Reading
 TUIEnvironmentVariable.Reading.eachUse | case eachUse
 TUIEnvironmentVariable.Reading.init(rawValue:) | init?(rawValue: String)
 TUIEnvironmentVariable.Reading.once | case once
+TUIEnvironmentVariable.Topic | conforms to Swift.CaseIterable
+TUIEnvironmentVariable.Topic | conforms to Swift.Equatable
+TUIEnvironmentVariable.Topic | conforms to Swift.Hashable
+TUIEnvironmentVariable.Topic | conforms to Swift.RawRepresentable
+TUIEnvironmentVariable.Topic | conforms to Swift.Sendable
 TUIEnvironmentVariable.Topic | enum Topic
 TUIEnvironmentVariable.Topic.appearance | case appearance
 TUIEnvironmentVariable.Topic.diagnostics | case diagnostics

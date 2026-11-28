@@ -1,11 +1,18 @@
 # TUIColorPicker public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+ColorPicker | conforms to View
 ColorPicker | struct ColorPicker
 ColorPicker.body | @MainActor @ViewBuilder var body: some View { get }
 ColorPicker.init(_:selection:supportsOpacity:step:) | init(_ titleKey: LocalizedStringKey, selection: Binding<Color>, supportsOpacity: Bool = true, step: Double = 5)
 ColorPicker.init(_:selection:supportsOpacity:step:) | init<S>(_ title: S, selection: Binding<Color>, supportsOpacity: Bool = true, step: Double = 5) where S : StringProtocol
 ColorPicker.init(selection:supportsOpacity:label:) | init<Label>(selection: Binding<Color>, supportsOpacity: Bool = true, @ViewBuilder label: () -> Label) where Label : View
+ColorPickerPanel | conforms to View
 ColorPickerPanel | struct ColorPickerPanel
+ColorPickerPanel.Mode | conforms to Swift.CaseIterable
+ColorPickerPanel.Mode | conforms to Swift.Equatable
+ColorPickerPanel.Mode | conforms to Swift.Hashable
+ColorPickerPanel.Mode | conforms to Swift.RawRepresentable
+ColorPickerPanel.Mode | conforms to Swift.Sendable
 ColorPickerPanel.Mode | enum Mode
 ColorPickerPanel.Mode.cmyk | case cmyk
 ColorPickerPanel.Mode.crayons | case crayons
@@ -24,6 +31,7 @@ ColorPickerPanel.init(_:selection:supportsOpacity:isPresented:) | init<S>(_ titl
 ColorPickerPanel.init(selection:supportsOpacity:isPresented:) | init(selection: Binding<Color>, supportsOpacity: Bool = true, isPresented: Binding<Bool>)
 EnvironmentValues.colorPickerChannels | var colorPickerChannels: Visibility { get set }
 EnvironmentValues.colorPickerLabelWidth | var colorPickerLabelWidth: Int { get set }
+GradientEditorPanel | conforms to View
 GradientEditorPanel | struct GradientEditorPanel
 GradientEditorPanel.body | @MainActor @ViewBuilder var body: some View { get }
 GradientEditorPanel.init(_:gradient:isPresented:) | init(_ titleKey: LocalizedStringKey, gradient: Binding<Gradient>, isPresented: Binding<Bool>)

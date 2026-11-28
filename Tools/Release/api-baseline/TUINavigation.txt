@@ -1,24 +1,33 @@
 # TUINavigation public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
+AutomaticNavigationTransition | conforms to NavigationTransition
 AutomaticNavigationTransition | struct AutomaticNavigationTransition
 AutomaticNavigationTransition.automatic | static var automatic: AutomaticNavigationTransition { get }
+BalancedNavigationSplitViewStyle | conforms to NavigationSplitViewStyle
+BalancedNavigationSplitViewStyle | conforms to Swift.Equatable
+BalancedNavigationSplitViewStyle | conforms to Swift.Sendable
 BalancedNavigationSplitViewStyle | struct BalancedNavigationSplitViewStyle
 BalancedNavigationSplitViewStyle.init() | init()
 BalancedNavigationSplitViewStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: BalancedNavigationSplitViewStyle.Configuration) -> some View
 BalancedNavigationSplitViewStyle.sidebarProportion | var sidebarProportion: Double { get }
 BalancedNavigationSplitViewStyle.threeColumnProportions | var threeColumnProportions: (sidebar: Double, content: Double, detail: Double) { get }
+EmptyMatchedTransitionSourceConfiguration | conforms to MatchedTransitionSourceConfiguration
+EmptyMatchedTransitionSourceConfiguration | conforms to Swift.Sendable
 EmptyMatchedTransitionSourceConfiguration | struct EmptyMatchedTransitionSourceConfiguration
 EmptyMatchedTransitionSourceConfiguration._update(configuration:) | func _update(configuration: inout _ResolvedMatchedTransitionSourceConfiguration)
 EnvironmentValues.navigationLinkIndicatorVisibility | var navigationLinkIndicatorVisibility: Visibility { get set }
 EnvironmentValues.navigationSplitViewResizable | var navigationSplitViewResizable: Bool { get set }
+HSplitView | conforms to View
 HSplitView | nonisolated struct HSplitView<Content> where Content : View
 HSplitView.body | @MainActor var body: some View { get }
 HSplitView.init(content:) | init(@ViewBuilder content: () -> Content)
+MatchedTransitionSourceConfiguration | conforms to Swift.Sendable
 MatchedTransitionSourceConfiguration | protocol MatchedTransitionSourceConfiguration : Sendable
 MatchedTransitionSourceConfiguration._update(configuration:) | func _update(configuration: inout _ResolvedMatchedTransitionSourceConfiguration)
 MatchedTransitionSourceConfiguration.background(_:) | func background(_ style: Color) -> some MatchedTransitionSourceConfiguration
 MatchedTransitionSourceConfiguration.clipShape(_:) | func clipShape(_ shape: RoundedRectangle) -> some MatchedTransitionSourceConfiguration
 MatchedTransitionSourceConfiguration.shadow(color:radius:x:y:) | func shadow(color: Color = Color(.sRGBLinear, white: 0, opacity: 0.33), radius: Int, x: Int = 0, y: Int = 0) -> some MatchedTransitionSourceConfiguration
+NavigationLink | conforms to View
 NavigationLink | nonisolated struct NavigationLink<Label, Destination> where Label : View, Destination : View
 NavigationLink._providesContainerValues | @MainActor static var _providesContainerValues: Bool { get }
 NavigationLink.body | @MainActor var body: some View { get }
@@ -28,7 +37,11 @@ NavigationLink.init(_:value:) | init<P>(_ titleKey: LocalizedStringKey, value: P
 NavigationLink.init(_:value:) | init<S, P>(_ title: S, value: P?) where Label == Text, S : StringProtocol, P : Hashable [extension where Label : View, Destination == Never]
 NavigationLink.init(destination:label:) | init(@ViewBuilder destination: () -> Destination, @ViewBuilder label: () -> Label) [extension where Label : View, Destination : View]
 NavigationLink.init(value:label:) | init<P>(value: P?, @ViewBuilder label: () -> Label) where P : Hashable [extension where Label : View, Destination == Never]
+NavigationPath | conforms to Swift.Equatable
 NavigationPath | struct NavigationPath
+NavigationPath.CodableRepresentation | conforms to Swift.Decodable
+NavigationPath.CodableRepresentation | conforms to Swift.Encodable
+NavigationPath.CodableRepresentation | conforms to Swift.Equatable
 NavigationPath.CodableRepresentation | struct CodableRepresentation
 NavigationPath.CodableRepresentation.encode(to:) | func encode(to encoder: any Encoder) throws
 NavigationPath.CodableRepresentation.init(from:) | init(from decoder: any Decoder) throws
@@ -40,6 +53,8 @@ NavigationPath.init(_:) | init(_ codable: NavigationPath.CodableRepresentation)
 NavigationPath.init(_:) | init<S>(_ elements: S) where S : Sequence, S.Element : Hashable
 NavigationPath.isEmpty | var isEmpty: Bool { get }
 NavigationPath.removeLast(_:) | mutating func removeLast(_ k: Int = 1)
+NavigationSplitView | conforms to Swift.Equatable [where Sidebar : Equatable, Sidebar : View, Content : Equatable, Content : View, Detail : Equatable, Detail : View]
+NavigationSplitView | conforms to View
 NavigationSplitView | nonisolated struct NavigationSplitView<Sidebar, Content, Detail> where Sidebar : View, Content : View, Detail : View
 NavigationSplitView.==(_:_:) | static func == (lhs: NavigationSplitView<Sidebar, Content, Detail>, rhs: NavigationSplitView<Sidebar, Content, Detail>) -> Bool [extension where Sidebar : Equatable, Sidebar : View, Content : Equatable, Content : View, Detail : Equatable, Detail : View]
 NavigationSplitView.body | @MainActor var body: some View { get }
@@ -51,6 +66,9 @@ NavigationSplitView.init(preferredCompactColumn:sidebar:content:detail:) | init(
 NavigationSplitView.init(preferredCompactColumn:sidebar:detail:) | init(preferredCompactColumn: Binding<NavigationSplitViewColumn>, @ViewBuilder sidebar: () -> Sidebar, @ViewBuilder detail: () -> Detail) [extension where Sidebar : View, Content == EmptyView, Detail : View]
 NavigationSplitView.init(sidebar:content:detail:) | init(@ViewBuilder sidebar: () -> Sidebar, @ViewBuilder content: () -> Content, @ViewBuilder detail: () -> Detail) [extension where Sidebar : View, Content : View, Detail : View]
 NavigationSplitView.init(sidebar:detail:) | init(@ViewBuilder sidebar: () -> Sidebar, @ViewBuilder detail: () -> Detail) [extension where Sidebar : View, Content == EmptyView, Detail : View]
+NavigationSplitViewColumn | conforms to Swift.Equatable
+NavigationSplitViewColumn | conforms to Swift.Hashable
+NavigationSplitViewColumn | conforms to Swift.Sendable
 NavigationSplitViewColumn | struct NavigationSplitViewColumn
 NavigationSplitViewColumn.content | static var content: NavigationSplitViewColumn { get }
 NavigationSplitViewColumn.detail | static var detail: NavigationSplitViewColumn { get }
@@ -59,12 +77,18 @@ NavigationSplitViewStyle.automatic | static var automatic: AutomaticNavigationSp
 NavigationSplitViewStyle.balanced | static var balanced: BalancedNavigationSplitViewStyle { get } [extension where Self == BalancedNavigationSplitViewStyle]
 NavigationSplitViewStyle.prominentDetail | static var prominentDetail: ProminentDetailNavigationSplitViewStyle { get } [extension where Self == ProminentDetailNavigationSplitViewStyle]
 NavigationSplitViewStyle.sizeToFitFromLeft | static var sizeToFitFromLeft: SizeToFitFromLeftNavigationSplitViewStyle { get } [extension where Self == SizeToFitFromLeftNavigationSplitViewStyle]
+NavigationSplitViewVisibility | conforms to Swift.Decodable
+NavigationSplitViewVisibility | conforms to Swift.Encodable
+NavigationSplitViewVisibility | conforms to Swift.Equatable
+NavigationSplitViewVisibility | conforms to Swift.Hashable
+NavigationSplitViewVisibility | conforms to Swift.Sendable
 NavigationSplitViewVisibility | struct NavigationSplitViewVisibility
 NavigationSplitViewVisibility.all | static var all: NavigationSplitViewVisibility { get }
 NavigationSplitViewVisibility.automatic | static var automatic: NavigationSplitViewVisibility { get }
 NavigationSplitViewVisibility.detailOnly | static var detailOnly: NavigationSplitViewVisibility { get }
 NavigationSplitViewVisibility.doubleColumn | static var doubleColumn: NavigationSplitViewVisibility { get }
 NavigationSplitViewVisibility.init(from:) | init(from decoder: any Decoder) throws
+NavigationStack | conforms to View [where Root : View]
 NavigationStack | struct NavigationStack<Root> where Root : View
 NavigationStack.body | @MainActor var body: some View { get }
 NavigationStack.init(path:root:) | init(path: Binding<NavigationPath>, @ViewBuilder root: () -> Root)
@@ -73,17 +97,24 @@ NavigationStack.init(root:) | init(@ViewBuilder root: () -> Root)
 NavigationTransition | protocol NavigationTransition
 NavigationTransition.automatic | static var automatic: AutomaticNavigationTransition { get } [extension where Self == AutomaticNavigationTransition]
 NavigationTransition.zoom(sourceID:in:) | static func zoom(sourceID: some Hashable, in namespace: Namespace.ID) -> ZoomNavigationTransition [extension where Self == ZoomNavigationTransition]
+ProminentDetailNavigationSplitViewStyle | conforms to NavigationSplitViewStyle
+ProminentDetailNavigationSplitViewStyle | conforms to Swift.Equatable
+ProminentDetailNavigationSplitViewStyle | conforms to Swift.Sendable
 ProminentDetailNavigationSplitViewStyle | struct ProminentDetailNavigationSplitViewStyle
 ProminentDetailNavigationSplitViewStyle.init() | init()
 ProminentDetailNavigationSplitViewStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: ProminentDetailNavigationSplitViewStyle.Configuration) -> some View
 ProminentDetailNavigationSplitViewStyle.sidebarProportion | var sidebarProportion: Double { get }
 ProminentDetailNavigationSplitViewStyle.threeColumnProportions | var threeColumnProportions: (sidebar: Double, content: Double, detail: Double) { get }
+SizeToFitFromLeftNavigationSplitViewStyle | conforms to NavigationSplitViewStyle
+SizeToFitFromLeftNavigationSplitViewStyle | conforms to Swift.Equatable
+SizeToFitFromLeftNavigationSplitViewStyle | conforms to Swift.Sendable
 SizeToFitFromLeftNavigationSplitViewStyle | struct SizeToFitFromLeftNavigationSplitViewStyle
 SizeToFitFromLeftNavigationSplitViewStyle.init() | init()
 SizeToFitFromLeftNavigationSplitViewStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: SizeToFitFromLeftNavigationSplitViewStyle.Configuration) -> some View
 SizeToFitFromLeftNavigationSplitViewStyle.sidebarProportion | var sidebarProportion: Double { get }
 SizeToFitFromLeftNavigationSplitViewStyle.sizesToFit | var sizesToFit: Bool { get }
 SizeToFitFromLeftNavigationSplitViewStyle.threeColumnProportions | var threeColumnProportions: (sidebar: Double, content: Double, detail: Double) { get }
+VSplitView | conforms to View
 VSplitView | nonisolated struct VSplitView<Content> where Content : View
 VSplitView.body | @MainActor var body: some View { get }
 VSplitView.init(content:) | init(@ViewBuilder content: () -> Content)
@@ -104,5 +135,7 @@ View.navigationSplitViewStyle(_:) | nonisolated func navigationSplitViewStyle<S>
 View.navigationTransition(_:) | nonisolated func navigationTransition(_ style: some NavigationTransition) -> some View
 View.splitViewDividerGrip(_:) | nonisolated func splitViewDividerGrip(_ visibility: Visibility) -> some View
 View.toolbar(removing:) | nonisolated func toolbar(removing defaultItemKind: ToolbarDefaultItemKind?) -> some View
+ZoomNavigationTransition | conforms to NavigationTransition
 ZoomNavigationTransition | struct ZoomNavigationTransition
+_ResolvedMatchedTransitionSourceConfiguration | conforms to Swift.Sendable
 _ResolvedMatchedTransitionSourceConfiguration | struct _ResolvedMatchedTransitionSourceConfiguration

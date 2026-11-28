@@ -143,7 +143,9 @@ The changelog records each deprecation under its release, saying what replaces i
 ## How it is checked
 
 `Tools/Release/api_baseline.py --check` lists every public declaration added and removed since the baseline was
-written. Before a release, a removed or changed line means a major release, a deprecation done wrong, or an
+written, and every public conformance and superclass (`Color | conforms to Swift.Hashable`), and a declaration's
+line carries its `@available` introduction, so a dropped `Sendable` or a raised availability shows too (since
+2026-11-28). Before a release, a removed or changed line means a major release, a deprecation done wrong, or an
 underscored or experimental name (which the policy allows); an added one means at least a minor. CI runs the check
 (decision 10), so the baseline is rewritten in the commit that changes the public API, and a release's diff of it
 is the sum of those commits.
