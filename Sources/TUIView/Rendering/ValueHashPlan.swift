@@ -149,7 +149,10 @@ package struct ValueHashPlan {
 ///   dense (`Int?`, `Date?`); or a payload that is ONE builtin, reference,
 ///   existential metatype of one word (`Any.Type`: no witness tables) or
 ///   one-byte enum, whose spare values `nil` writes whole (`Bool?`, a class
-///   reference's, `[Int]?`). `OptionalWholeBytesTests` measures both in the
+///   reference's, `[Int]?`). Not a fixed-size array of two or more such
+///   scalars, read as one run: it lends its optional the spare values of its
+///   first element only, so `nil` writes that one and leaves the rest
+///   (`InlineArray<2, Bool>?`). `OptionalWholeBytesTests` measures both in the
 ///   suite. Otherwise a typed step: `== nil`, then the payload's own plan
 ///   (`String?`, a closure's, `Color?`).
 /// - **``_ValueHashing``** (`ConditionalView`, `Optional`, TUI's payload
@@ -415,7 +418,10 @@ package struct ValueHashPlan {
     /// An `InlineArray`'s storage: its elements, each by its own plan, at the
     /// element's stride — the gap after each is the element's own alignment padding.
     /// An element read whole as bytes, with no padding after it, makes the whole
-    /// array one run of bytes, whatever its count.
+    /// array one run of bytes, whatever its count. That run is the element's
+    /// leaf only for one element: two or more are not one scalar to the
+    /// optional rule, whose `nil` writes the first element's spare value and
+    /// leaves the others' bytes as they were.
     private func describeFixedArray(
         _ type: Any.Type, at base: Int, size: Int, path: PlanPath, into items: inout [Item]
     ) throws {
@@ -428,7 +434,7 @@ package struct ValueHashPlan {
         var first: [Item] = unsafe []
         try unsafe describe(element, at: 0, path: .element(path, 0), into: &first)
         if case .bytes(0, layout.size, let leaf)? = unsafe first.first, unsafe first.count == 1, layout.size == stride {
-            unsafe items.append(.bytes(offset: base, count: size, leaf: leaf))
+            unsafe items.append(.bytes(offset: base, count: size, leaf: count == 1 ? leaf : .other))
             return
         }
         guard unsafe count <= Self.fixedArrayElementLimit else {

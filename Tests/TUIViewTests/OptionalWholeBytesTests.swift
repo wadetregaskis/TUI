@@ -118,6 +118,10 @@ struct OptionalWholeBytesTests {
         expectWhole(AnyObject.Type.self)
         expectWhole(SmallChoice.self)
         expectWhole(OneByteWithPayload.self)
+        if #available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *) {
+            // A fixed-size array of one is its element.
+            expectWhole(InlineArray<1, Bool>.self)
+        }
     }
 
     /// The other side, and the proof the measurement sees anything.
@@ -134,5 +138,17 @@ struct OptionalWholeBytesTests {
         #expect(plans.plan(for: String?.self).shape == .steps)
         #expect(plans.plan(for: (() -> Void)?.self).shape == .steps)
         #expect(plans.plan(for: (any Witnessed.Type)?.self).shape == .steps)
+        // A fixed-size array lends its optional its FIRST element's spare
+        // values: no tag byte, and `nil` writes element 0 alone. Its elements
+        // make one run of bytes, but not one scalar, so the optional is read
+        // through `== nil`, not whole (H-77, UNSAFE-2: it was read whole).
+        // Older Apple runtimes have no `InlineArray`: nothing to measure there.
+        if #available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *) {
+            #expect(MemoryLayout<InlineArray<2, Bool>?>.size == 2)
+            #if _pointerBitWidth(_64) && (arch(arm64) || arch(x86_64))
+            #expect(unwrittenBytesOfNil(InlineArray<2, Bool>.self) == [1])
+            #endif
+            #expect(plans.plan(for: InlineArray<2, Bool>?.self).shape == .steps)
+        }
     }
 }
