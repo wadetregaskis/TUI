@@ -69,6 +69,12 @@ app and the program was noted as a continue from outside, so after the hand-off 
 took the terminal back a second time: a flicker, a second repaint, and a key typed in that moment dropped. The app no
 longer watches for a continue while the terminal is handed over.
 
+**A `Label` spelled with an icon builder shows its title under `.iconOnly` where its SF Symbol can't be drawn.**
+`Label { Text("Delete") } icon: { Image(systemName: "trash").foregroundStyle(.red) }` under `.labelStyle(.iconOnly)`,
+or a toolbar the user set to Icon Only, drew nothing at all on Linux and on any Mac without the SF Symbols font, as
+the icon was an empty symbol and the title was hidden. A symbol icon that won't draw, under any modifiers that draw it
+unchanged, now counts as no icon, as `Label(_:systemImage:)`'s always has, and the title is shown.
+
 **A gradient background no longer shifts a row a column left where a wide character is cut at its first run.** A row drawn over a gradient is cut into runs and each run sliced from the text; the slice starting at column 0 dropped a wide character straddling its right edge, so it was one cell short and every later run on the row was drawn a column to the left. The cut character's cells are now blanks, as they are at every other run's edges.
 
 **A lazy stack with a title beside its loop, marked `scrollTargetLayout()`, keeps the rows on screen in place too as

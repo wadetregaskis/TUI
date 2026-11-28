@@ -134,7 +134,7 @@ A scroll bar appears over the content's last column while the pointer is over an
 
 An `Image` is drawn in real pixels where the terminal supports the Kitty graphics protocol or Sixel, and as text characters everywhere else (<doc:WorkingWithImages>).
 
-- `Image(systemName:)` draws nothing unless the terminal's font has that symbol, so don't rely on SF Symbols for anything essential.
+- `Image(systemName:)` draws nothing unless the terminal's font has that symbol, so don't rely on SF Symbols for anything essential. A `Label` whose icon is such a symbol shows its title instead, under `.labelStyle(.iconOnly)` too, whether it's spelled `Label(_:systemImage:)` or `Label { … } icon: { Image(systemName:) }`.
 - An image made from a `CGImage` or `NSImage` is read once. Drawing into it later won't change what's on screen.
 - An image that isn't `.resizable()` draws at its natural size only where TUI knows how big a cell is: Apple's Terminal, Warp, iTerm2, Ghostty on its own Mac, and the classic Windows console on its own PC. Elsewhere it fits the space it's offered.
 

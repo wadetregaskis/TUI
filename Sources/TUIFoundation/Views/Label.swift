@@ -72,11 +72,15 @@ public struct Label<Title: View, Icon: View> {
         // a custom style draws decorates the label as it would otherwise look
         // rather than recursing into the custom style. The default style, at
         // the root, has nothing outside it and is drawn as it is.
+        //
+        // A builder-spelled icon that is a symbol which will not draw counts as
+        // no icon, as the `systemImage:` spelling's does, so `.iconOnly` shows
+        // the title rather than nothing (`_SymbolIcon.drawsNothing(asIcon:)`).
         let body = styles.style.makeAnyBody(
             configuration: LabelStyleConfiguration(
                 title: AnyView(title),
                 icon: AnyView(icon),
-                iconIsVisible: iconIsVisible))
+                iconIsVisible: iconIsVisible && !_SymbolIcon.drawsNothing(asIcon: icon)))
         if styles.isRoot {
             return body
         }

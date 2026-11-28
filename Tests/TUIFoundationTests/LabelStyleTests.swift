@@ -96,6 +96,49 @@ struct LabelStyleTests {
         #expect(text(unresolvable) == "Inbox")
     }
 
+    /// The builder spelling SwiftUI uses to tint or vary the icon falls back
+    /// the same way: a symbol that will not draw counts as no icon. The name is
+    /// one no table holds, so the symbol is absent on every host, font or not;
+    /// the wrappers between the label and the image draw their content
+    /// unchanged.
+    @Test("iconOnly shows the title when a builder-spelled symbol icon cannot be drawn")
+    func iconOnlyFallsBackForBuilderSymbol() {
+        let absent = "tuikit.no.such.symbol"
+        #expect(!SFSymbol.canRender(named: absent), "the premise: this name must not resolve anywhere")
+        let tinted = Label { Text(verbatim: "Delete") } icon: {
+            Image(systemName: absent).foregroundStyle(.red).symbolVariant(.fill)
+        }
+        #expect(text(tinted.labelStyle(.iconOnly)) == "Delete")
+        // No gap is left before the title either.
+        #expect(text(tinted) == "Delete")
+        let bare = Label { Text(verbatim: "Delete") } icon: { Image(systemName: absent) }
+        #expect(text(bare.labelStyle(.iconOnly)) == "Delete")
+    }
+
+    /// A real symbol's name: on a host whose font draws it the icon is what
+    /// `.iconOnly` shows, and on one without (every Linux machine, most Macs)
+    /// the title is.
+    @Test("iconOnly shows a builder-spelled symbol exactly when it can be drawn")
+    func iconOnlyBuilderSymbolFollowsTheFont() {
+        let label = Label { Text(verbatim: "Delete") } icon: {
+            Image(systemName: "trash").foregroundStyle(.red)
+        }
+        let drawn = text(label.labelStyle(.iconOnly))
+        if SFSymbol.canRender(named: "trash") {
+            #expect(drawn == SFSymbol.glyph(named: "trash"), "\(drawn.debugDescription)")
+        } else {
+            #expect(drawn == "Delete", "\(drawn.debugDescription)")
+        }
+    }
+
+    /// An icon that is not a symbol is never second-guessed: an empty `Text`
+    /// is what the app asked for.
+    @Test("iconOnly takes a non-symbol icon literally")
+    func iconOnlyKeepsNonSymbolIcon() {
+        let label = Label { Text(verbatim: "Inbox") } icon: { Text(verbatim: "") }
+        #expect(text(label.labelStyle(.iconOnly)).isEmpty)
+    }
+
     /// A style is any type conforming to the protocol, as in SwiftUI — not a
     /// closed set, because a terminal can compose two views however it likes.
     @Test("a custom style can rearrange the halves")

@@ -238,6 +238,35 @@ public struct _SymbolIcon {
 }
 extension _SymbolIcon: View {}
 
+// MARK: - An icon that draws nothing
+
+extension _SymbolIcon {
+    /// Whether `icon` is an SF Symbol that will not draw here, and so draws
+    /// nothing: an `Image(systemName:)` or this view, under any wrappers that
+    /// draw their content unchanged (`.foregroundStyle`, `.symbolVariant`, an
+    /// environment value — `DrawsContentUnchanged`).
+    ///
+    /// What ``Label``'s builder-spelled icon is asked, so `.iconOnly` shows the
+    /// title in its place, as it does for ``Label/init(_:systemImage:)-(LocalizedStringKey,_)``.
+    /// Asked of the base name, as ``body`` asks it. Any other icon — text, a
+    /// picture, a stack, a wrapper that draws more than its content — counts
+    /// as drawing something: only a symbol is known to vanish.
+    @MainActor package static func drawsNothing(asIcon icon: any View) -> Bool {
+        var current = icon
+        while true {
+            if let symbol = current as? _SymbolIcon {
+                return !SFSymbol.canRender(named: symbol.name)
+            }
+            if let image = current as? Image {
+                guard case .symbol(let name) = image.content else { return false }
+                return !SFSymbol.canRender(named: name)
+            }
+            guard let wrapper = current as? any DrawsContentUnchanged else { return false }
+            current = wrapper.wrappedContent
+        }
+    }
+}
+
 // MARK: - Environment without reflection
 
 @MainActor extension _SymbolIcon: ResolvesOwnEnvironment {
