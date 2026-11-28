@@ -76,6 +76,11 @@ enum StateAccessBench {
             availableWidth: 40, availableHeight: 1, environment: environment,
             identity: ViewIdentity(rootType: StateAccessView.self))
         var pass = 0
+        // `@MainActor` stated: Swift 6.3 takes a local function here as
+        // nonisolated, so its capture of `context` (the main actor's) was a
+        // send across isolation (CI #115, Linux 6.3 release build). 6.2 and
+        // 6.4 take it as the enclosing function's isolation either way.
+        @MainActor
         func render() {
             pass += 1
             storage.beginRenderPass()
