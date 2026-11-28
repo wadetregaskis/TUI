@@ -174,11 +174,15 @@ struct OutlineExpansionBindingTests {
         var flattenings = 0
         func nodes() -> [String] {
             let reading = expansion.read()
-            return kept.nodes(roots: tree, keyPaths: keyPaths, comparesByStorage: true, expansion: reading) {
-                flattenings += 1
-                return OutlineGroup(tree, children: \.children) { Text(verbatim: $0.id) }
-                    .visibleNodes(expanded: reading.open)
-            }.map(\.id)
+            return kept.nodes(
+                roots: tree, keyPaths: keyPaths, comparesByStorage: true, expansion: reading,
+                isSameRoot: { _, _ in false },
+                flatten: {
+                    flattenings += 1
+                    return OutlineGroup(tree, children: \.children) { Text(verbatim: $0.id) }
+                        .visibleNodes(expanded: reading.open)
+                }
+            ).map(\.id)
         }
         #expect(nodes() == ["root", "alpha", "bravo", "other", "last"])
         #expect(nodes() == ["root", "alpha", "bravo", "other", "last"])

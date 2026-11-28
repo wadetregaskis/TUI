@@ -36,6 +36,16 @@ enum OutlineStateIndex {
 /// `OutlineGroup($tree, children:)`) can change under one buffer, and is
 /// flattened again every pass, still drawing only the rows on screen.
 ///
+/// One root is the exception to "one buffer": `OutlineGroup(root, children:)`
+/// puts its root in an array of its own each time it is made, so the buffer
+/// was new every time the body around it was evaluated, and the whole open
+/// tree was walked again on every cursor move (finding LISTS-6). For one root
+/// the test is the root's id and its children's buffer, which the kept root
+/// holds: a change anywhere beneath the root copies that buffer, so it is the
+/// same buffer only while every row beneath is the same. The root's other
+/// fields, its name, can still change, so its row is drawn from this pass's
+/// root, not the kept one (``OutlineGroup/row(for:expansion:rowOwnsFocus:)``).
+///
 /// Not actor-isolated, as ``OutlineActivation`` is not: the disclosure
 /// closures read it from key dispatch, and the render loop is the only writer.
 final class OutlineVisibleNodes<Element, ID: Hashable> {
@@ -55,16 +65,17 @@ final class OutlineVisibleNodes<Element, ID: Hashable> {
     /// The nodes of `roots` with the branches `expansion` read open: those of
     /// the last call where nothing has changed since, else `flatten()`'s. The
     /// outline's own set and the app's are compared alike, so an unchanged set
-    /// keeps the rows, and a change flattens them again, once.
+    /// keeps the rows, and a change flattens them again, once. `isSameRoot`
+    /// tells one lone root from another (see above).
     func nodes(
         roots: [Element], keyPaths: [AnyKeyPath], comparesByStorage: Bool, expansion: OutlineExpansion<ID>.Reading,
-        flatten: () -> [OutlineNode<Element, ID>]
+        isSameRoot: (_ kept: Element, _ root: Element) -> Bool, flatten: () -> [OutlineNode<Element, ID>]
     ) -> [OutlineNode<Element, ID>] {
         if let kept = self.roots, comparesByStorage, self.keyPaths == keyPaths, kept.count == roots.count,
             expansionSeen == expansion,
             kept.withUnsafeBufferPointer({ mine in
                 roots.withUnsafeBufferPointer { theirs in unsafe mine.baseAddress == theirs.baseAddress }
-            }) {
+            }) || (roots.count == 1 && isSameRoot(kept[0], roots[0])) {
             return nodes
         }
         nodes = flatten()
@@ -177,11 +188,30 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
         // Read once for the pass: what the kept rows are compared with, and
         // what a flattening opens.
         let reading = expansion.read()
+        let (idOf, childrenOf) = (idKeyPath, childrenKeyPath)
         _ = kept.nodes(
             roots: roots, keyPaths: [idKeyPath, childrenKeyPath], comparesByStorage: comparesByStorage,
-            expansion: reading
-        ) { visibleNodes(expanded: reading.open) }
+            expansion: reading,
+            isSameRoot: { kept, root in
+                kept[keyPath: idOf] == root[keyPath: idOf]
+                    && Self.sharesStorage(kept[keyPath: childrenOf], root[keyPath: childrenOf])
+            },
+            flatten: { visibleNodes(expanded: reading.open) })
         return kept
+    }
+
+    /// Whether two children collections are one: both `nil`, or one
+    /// contiguous buffer of one length, as an `Array` of an app's tree of
+    /// values stores them. Asked only of a buffer something holds (the kept
+    /// root's), whose address no other collection can then be given. A
+    /// collection without contiguous storage is never the same.
+    private static func sharesStorage(_ mine: Data?, _ theirs: Data?) -> Bool {
+        guard let mine, let theirs else { return mine == nil && theirs == nil }
+        guard mine.count == theirs.count else { return false }
+        let same = mine.withContiguousStorageIfAvailable { mine in
+            theirs.withContiguousStorageIfAvailable { theirs in unsafe mine.baseAddress == theirs.baseAddress }
+        }
+        return same.flatMap { $0 } ?? false
     }
 
     /// One row's box: its size and its drawing, both made only when the list

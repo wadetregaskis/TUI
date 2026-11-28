@@ -322,11 +322,16 @@ final class OutlineActivation {
     ///   cursor — is the focusable here. When it is, the triangle must not be a
     ///   second Tab stop inside the row: it would take the row's Space with it,
     ///   and a tree of N branches would add N stops nobody asked for.
+    ///
+    /// A lone root is drawn from this outline's root, not the node's: the kept
+    /// nodes keep one root over another with its id and its children
+    /// (``OutlineVisibleNodes``), and the rest of it, its name, may differ.
     func row(
         for node: Node, expansion: OutlineExpansion<ID>, rowOwnsFocus: Bool = false
     ) -> _OutlineRow<Data.Element, ID, Leaf> {
         _OutlineRow(
-            element: node.element, id: node.id, depth: node.depth, isBranch: node.isBranch,
+            element: node.parent < 0 && roots.count == 1 ? roots[0] : node.element, id: node.id, depth: node.depth,
+            isBranch: node.isBranch,
             isExpanded: node.isExpanded, expansion: expansion, rowOwnsFocus: rowOwnsFocus,
             content: content)
     }

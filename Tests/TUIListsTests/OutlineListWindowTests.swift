@@ -81,7 +81,38 @@ private final class Chosen {
 @Observable
 private final class Model {
     var tree: [Item]
+    /// Read by a page's body and by nothing else: a write evaluates the body
+    /// again and changes nothing the outline reads.
+    var tick = 0
     init(tree: [Item]) { self.tree = tree }
+}
+
+/// A node with a name beside its id: what a root holds that its id and its
+/// children do not say.
+private struct Named: Identifiable {
+    let id: Int
+    var name: String
+    var children: [Self]?
+}
+
+/// A model holding one root, as an app with a single tree does.
+@MainActor
+@Observable
+private final class Roots {
+    var root: Named
+    init(root: Named) { self.root = root }
+}
+
+/// A node of a class: changed in place, under the same array.
+private final class Folder: Identifiable {
+    let id: Int
+    var name: String
+    var children: [Folder]?
+    init(id: Int, name: String, children: [Folder]? = nil) {
+        self.id = id
+        self.name = name
+        self.children = children
+    }
 }
 
 @MainActor
@@ -257,5 +288,113 @@ struct OutlineListWindowTests {
         #expect(app.screen.contains("n1"))
         model.tree[0].children?[0].children?[0] = Item(raw: 9_999, reads: IDReads())
         #expect(app.screen.contains("n9999"), "\(app.screen)")
+    }
+
+    // MARK: - One root
+
+    /// Seen failing without the root compared by its id and its children:
+    /// `OutlineGroup(root, children:)` puts the root in a new array each time
+    /// the body around it is evaluated, and each walked the open tree again,
+    /// 1,002 ids an idle frame, and 4,008 three Downs and a scroll, here
+    /// (finding LISTS-6).
+    @Test("an outline of one root walks no tree on an idle frame or a cursor move")
+    func singleRootWalksNoTree() {
+        let reads = IDReads()
+        let model = Model(tree: tree(count: 1_000, reads: reads))
+        let app = TestApp(width: 40, height: 12) {
+            // swiftlint:disable:next redundant_discardable_let
+            let _ = model.tick
+            List { OutlineGroup(model.tree[0], children: \.children) { Text(verbatim: "n\($0.raw)") } }
+        }
+        openAll(app)
+        #expect(app.screen.contains("n1"), "the tree opened: \(app.screen)")
+        reads.count = 0
+        model.tick += 1
+        _ = app.screen
+        #expect(reads.count < 100, "ids read by an idle frame over 1,001 open rows: \(reads.count)")
+        reads.count = 0
+        app.press(.down, times: 3)
+        app.scroll(.down, by: 5)
+        #expect(reads.count < 100, "ids read by two steps over 1,001 open rows: \(reads.count)")
+    }
+
+    /// The same tree as one root and as an array of it: the two must draw,
+    /// move, open, close and select alike.
+    @Test("one root draws, moves, opens, closes and selects as the array of it does")
+    func singleRootAsArray() {
+        let rows = tree(count: 2_000)
+        let (single, array) = (Chosen(), Chosen())
+        let single1 = TestApp(width: 40, height: 12) {
+            List(selection: Binding(get: { single.one }, set: { single.one = $0 })) {
+                OutlineGroup(rows[0], children: \.children) { Text(verbatim: "n\($0.raw)") }
+            }
+        }
+        let lists = [single1, windowed(rows, chosen: array)]
+        for app in lists { openAll(app) }
+        #expect(lists[0].screen == lists[1].screen, "opened")
+        let steps: [(String, (TestApp) -> Void)] = [
+            ("Page Down", { $0.press(.pageDown, times: 6) }),
+            ("Space selects", { $0.press(.space) }),
+            ("Left walks out", { $0.press(.left) }),
+            ("Left closes", { $0.press(.left) }),
+            ("Right opens", { $0.press(.right) }),
+            ("Home, and Left closes the root", { $0.press(.home); $0.press(.left) }),
+            ("Option-Right opens it all", { $0.press(.right, modifiers: .option) }),
+            ("End", { $0.press(.end) }),
+        ]
+        for (name, step) in steps {
+            for app in lists { step(app) }
+            #expect(lists[0].screen == lists[1].screen, "after \(name)")
+            #expect(single.one == array.one, "selection after \(name)")
+        }
+    }
+
+    @Test("an outline of one root shows every edit to it: its name, its rows, their order")
+    func singleRootShowsEdits() {
+        let model = Roots(root: Named(id: 0, name: "top", children: (1...5).map { Named(id: $0, name: "c\($0)") }))
+        let app = TestApp(width: 40, height: 12) {
+            List { OutlineGroup(model.root, children: \.children) { Text(verbatim: $0.name) } }
+        }
+        openAll(app)
+        #expect(app.screen.contains("c5"), "\(app.screen)")
+        model.root.name = "renamed"
+        #expect(app.screen.contains("renamed") && !app.screen.contains("top"), "the root's own name: \(app.screen)")
+        model.root.children?[2].name = "edited"
+        #expect(app.screen.contains("edited") && !app.screen.contains("c3"), "a row beneath: \(app.screen)")
+        model.root.children?.append(Named(id: 6, name: "added"))
+        #expect(app.screen.contains("added"), "a row added: \(app.screen)")
+        model.root.children?.remove(at: 0)
+        #expect(!app.screen.contains("c1"), "a row removed: \(app.screen)")
+        model.root.children?.reverse()
+        let lines = app.screen.lines
+        let added = lines.firstIndex { $0.contains("added") }
+        let c2 = lines.firstIndex { $0.contains("c2") }
+        #expect(added != nil && c2 != nil && added! < c2!, "reordered: \(app.screen)")
+        model.root.children?[0].children = [Named(id: 7, name: "inner")]
+        #expect(!app.screen.contains("inner"), "a new branch starts closed: \(app.screen)")
+    }
+
+    /// A class's nodes can change under one array: the root's children
+    /// appended to in place keep their buffer's address only by chance, and
+    /// the outline must not trust it (``OutlineVisibleNodes``).
+    @Test("an outline of one class root shows its children changed in place")
+    func singleClassRootShowsEdits() {
+        let root = Folder(id: 0, name: "top", children: [Folder(id: 1, name: "first")])
+        let model = Model(tree: [])
+        let app = TestApp(width: 40, height: 12) {
+            // swiftlint:disable:next redundant_discardable_let
+            let _ = model.tick
+            List { OutlineGroup(root, children: \.children) { Text(verbatim: $0.name) } }
+        }
+        openAll(app)
+        #expect(app.screen.contains("first"), "\(app.screen)")
+        root.children?.append(Folder(id: 2, name: "second"))
+        root.name = "renamed"
+        model.tick += 1
+        #expect(app.screen.contains("second"), "a child appended in place: \(app.screen)")
+        #expect(app.screen.contains("renamed"), "the root renamed in place: \(app.screen)")
+        root.children?.removeAll()
+        model.tick += 1
+        #expect(!app.screen.contains("first"), "the children removed in place: \(app.screen)")
     }
 }
