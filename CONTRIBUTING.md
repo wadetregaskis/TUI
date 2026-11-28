@@ -59,8 +59,12 @@ next release branch's nightlies take that place when it is cut.
 **Compiler warnings.** The build has none, in every target, and the 6.2 macOS
 job (`macos-15`) fails if it gains one: it builds every target from a clean
 checkout, then `TUIBenchmarks` (`TUI_BENCHMARKS=1`, which no other step
-builds), and `Tools/check-compiler-warnings.py` reads both logs. A warning in a
-dependency's own code is printed and not counted. Locally, a count means
+builds), and `Tools/check-compiler-warnings.py` reads both logs. So do the
+binding 6.4 jobs, swift.org's and Xcode 27's on macOS 27 and both Linux 6.4
+ones, from their own clean build: strict memory safety is on from 6.4 only, so
+an expression that uses something unsafe without `unsafe` is a warning there
+and nowhere else. A warning in a dependency's own code is printed and not
+counted. Locally, a count means
 nothing after an incremental build, which compiles only what changed: build
 into a fresh `--scratch-path`, or after `swift package clean`.
 

@@ -373,8 +373,10 @@ jobs:
             # pair 6.4.0 does not (see that step). The Span check reads it too.
             release_build: true
             dedup_check: true
-            # The compiler-warnings check: see that step.
+            # The compiler-warnings check, and the benchmarks build it also
+            # reads, which only this lane does: see those steps.
             warnings_check: true
+            benchmarks: true
           - name: "macOS 26 · Xcode 26"
             runner: macos-26
             xcode: "26"
@@ -408,6 +410,9 @@ jobs:
             # One app per library product, each on its product alone: see
             # that step.
             product_smoke: true
+            # The compiler-warnings check, which is what makes strict memory
+            # safety (6.4's) binding: see that step.
+            warnings_check: true
           # Trunk only. "latest" (with `development`) was the newest snapshot
           # on ANY branch, ranked by date, and on 2026-09-28 that was
           # `swift-6.4.x-DEVELOPMENT-SNAPSHOT-2026-09-26-a`, not trunk's
@@ -440,6 +445,8 @@ jobs:
             experimental: false
             # The deprecations report: see that step.
             deprecated_report: true
+            # The compiler-warnings check, on Xcode's own 6.4: see that step.
+            warnings_check: true
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -788,17 +795,23 @@ jobs:
         run: python3 Tools/APIParity/api_parity.py --deprecated
 
       # TUI builds with no compiler warnings, every target included
-      # (CONTRIBUTING.md, "What CI covers"). This lane checks: its Build step
-      # compiled everything from a clean checkout (no cache), so nothing hides
-      # behind an incremental build; `TUIBenchmarks`, which only
-      # TUI_BENCHMARKS adds to the graph and no other step builds, is built
-      # here. Swift 6.2, the oldest Swift TUI supports, on macOS: the lane
-      # whose diagnostics every contributor's Xcode 26 shows. A warning in a
-      # dependency's own code (the benchmark plugin's deprecations) is printed
-      # and not counted. Before the type-check budget, which rebuilds with a
-      # different command line.
+      # (CONTRIBUTING.md, "What CI covers"). The lanes that set
+      # `warnings_check` check: their Build step compiled everything from a
+      # clean checkout (no cache), so nothing hides behind an incremental
+      # build. Swift 6.2, the oldest Swift TUI supports, on macOS 15: the lane
+      # whose diagnostics every contributor's Xcode 26 shows, which also
+      # builds `TUIBenchmarks` (`benchmarks`), which only TUI_BENCHMARKS adds
+      # to the graph and no other step builds. And the two binding 6.4 lanes,
+      # swift.org's and Xcode 27's: strict memory safety is on from 6.4 only
+      # (Package.swift), so an unmarked unsafe expression is a warning there
+      # and nowhere else, and until 2026-11-28 no lane failed on one (hunt
+      # TOOLS-2; CI run 115's 6.4 logs had none). The Linux 6.4 lanes check
+      # too, for the code only Glibc compiles. A warning in a dependency's own
+      # code (the benchmark plugin's deprecations) is printed and not counted.
+      # Before the type-check budget, which rebuilds with a different command
+      # line.
       - name: Build the benchmarks
-        if: matrix.warnings_check
+        if: matrix.benchmarks
         env:
           TUI_BENCHMARKS: "1"
         run: |
@@ -807,7 +820,12 @@ jobs:
 
       - name: No compiler warnings
         if: matrix.warnings_check
-        run: python3 Tools/check-compiler-warnings.py --github "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/benchmarks-build.log"
+        run: |
+          logs=("$RUNNER_TEMP/build.log")
+          if [ "${{ matrix.benchmarks }}" = "true" ]; then
+            logs+=("$RUNNER_TEMP/benchmarks-build.log")
+          fi
+          python3 Tools/check-compiler-warnings.py --github "${logs[@]}"
 
       # A guard against type-check regressions that cannot flake: the library
       # and every module it builds on, rebuilt with every
@@ -921,12 +939,15 @@ jobs:
             image: "swift:6.4-noble"
             smoke: quick
             experimental: false
+            # The compiler-warnings check: see that step.
+            warnings_check: true
           # The one x86_64 lane: 6.4, the Swift TUI is optimised for first.
           - name: "Linux · Swift 6.4 · x86_64"
             runner: ubuntu-24.04
             image: "swift:6.4-noble"
             smoke: quick
             experimental: false
+            warnings_check: true
           - name: "Linux · Swift main nightly · arm64"
             runner: ubuntu-24.04-arm
             image: "swiftlang/swift:nightly-main-noble"
@@ -968,8 +989,13 @@ jobs:
         if: matrix.image == 'swift:6.2-noble'
         run: swift package resolve && swift package resolve swift-syntax --version 602.0.0
 
+      # Logged for the compiler-warnings step at the end of the job. Bash for
+      # `pipefail`, without which the pipe's status would be `tee`'s.
       - name: Build
-        run: swift build --build-tests
+        shell: bash
+        run: |
+          set -o pipefail
+          swift build --build-tests 2>&1 | tee "$RUNNER_TEMP/build.log"
 
       # Several processes rather than `swift test`'s one; the macOS job's Test
       # step says why, and why `-j 4` is an experiment. Linux runners have
@@ -1014,6 +1040,15 @@ jobs:
         if: matrix.release_build
         timeout-minutes: 30
         run: swift build -c release
+
+      # The macOS job's step says what it checks; here it is the 6.4 lanes, for
+      # strict memory safety in the code only Glibc compiles (`#elseif
+      # canImport(Glibc)` arms), which Linux and macOS also disagree about
+      # in places (Documentation/Historical/Swift language and platforms/
+      # Strict memory safety.md).
+      - name: No compiler warnings
+        if: matrix.warnings_check
+        run: python3 Tools/check-compiler-warnings.py --github "$RUNNER_TEMP/build.log"
 
   # ── The suite in release ───────────────────────────────────────────────────
   # The tests, built `-c release` with the invariant checks forced on (`assert`

@@ -1306,7 +1306,8 @@ if Context.environment["TUI_BENCHMARKS"] != nil {
 // on 6.2 and 6.3, and on 6.4 that `unsafe` is a warning, "no unsafe operations occur within 'unsafe' expression",
 // which no flag silences (measured 2026-11-02 on 6.2.4, 6.3.3 and 6.4.0). No one spelling is clean on both, so
 // the code is marked as 6.4 checks it, and 6.2 and 6.3 build it unchecked: without the flag they have nothing to
-// say about an `unsafe` that 6.4 needs. CI's 6.4 lanes do the checking.
+// say about an `unsafe` that 6.4 needs. CI's binding 6.4 lanes do the checking: each fails on a warning
+// (`warnings_check` in .github/workflows/ci.yml).
 #if compiler(>=6.4)
     for target in package.targets where [.regular, .executable, .test, .macro].contains(target.type) {
         target.swiftSettings = (target.swiftSettings ?? []) + [.strictMemorySafety()]
