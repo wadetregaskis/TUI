@@ -34,6 +34,7 @@ import TUIFoundation
 /// |-----|--------|
 /// | `→` or `+` | Increment by step |
 /// | `←` or `-` | Decrement by step |
+/// | `Shift+→` / `Shift+←` | Increment / decrement by five steps |
 /// | `Home` | Jump to minimum |
 /// | `End` | Jump to maximum |
 ///
@@ -52,6 +53,12 @@ import TUIFoundation
 ///
 /// Slider(value: $brightness, in: 0...100, step: 5)
 /// ```
+///
+/// A slider with no `step:` is continuous: the pointer sets the value under it,
+/// and each arrow key, ◀/▶ press and wheel notch moves it by a twentieth of its
+/// range — 5 on `0...100`, 0.05 on `0...1` — as macOS SwiftUI's arrow keys move
+/// a step-less `Slider` (measured: `Tools/SwiftUIProbes/Slider keyboard and
+/// wheel increment (H-28)`).
 ///
 /// ## With a Description
 ///
@@ -82,8 +89,10 @@ nonisolated public struct Slider<Label: View, ValueLabel: View>: View {
     /// The range of valid values.
     let bounds: ClosedRange<Double>
 
-    /// The step size for increment/decrement.
-    let step: Double
+    /// The distance between each valid value, or `nil` for a continuous
+    /// slider, whose keys and wheel move it by a fraction of its range
+    /// (`_SliderCore.continuousStepFraction`).
+    let step: Double?
 
     /// The label view describing the slider's purpose, drawn to the left of
     /// the track.
@@ -187,12 +196,14 @@ extension Slider where Label == EmptyView, ValueLabel == EmptyView {
     /// - Parameters:
     ///   - value: The selected value within `bounds`.
     ///   - bounds: The range of valid values. Defaults to `0...1`.
-    ///   - step: The distance between each valid value. Defaults to `0.01`.
+    ///   - step: The distance between each valid value, or `nil` (the default)
+    ///     for a continuous slider, whose arrow keys and wheel move it by a
+    ///     twentieth of `bounds`, as macOS SwiftUI's do.
     ///   - onEditingChanged: A callback for when editing begins and ends.
     public init<V: BinaryFloatingPoint>(
         value: Binding<V>,
         in bounds: ClosedRange<V> = 0...1,
-        step: V.Stride = 0.01,
+        step: V.Stride? = nil,
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) where V.Stride: BinaryFloatingPoint {
         self.value = Binding(
@@ -200,7 +211,7 @@ extension Slider where Label == EmptyView, ValueLabel == EmptyView {
             set: { value.wrappedValue = V($0) }
         )
         self.bounds = Double(bounds.lowerBound)...Double(bounds.upperBound)
-        self.step = Double(step)
+        self.step = step.map { Double($0) }
         self.label = nil
         self.minimumValueLabel = nil
         self.maximumValueLabel = nil
@@ -225,13 +236,15 @@ extension Slider where Label == Text, ValueLabel == EmptyView {
     ///   - titleKey: The key for the slider's title.
     ///   - value: The selected value within `bounds`.
     ///   - bounds: The range of valid values. Defaults to `0...1`.
-    ///   - step: The distance between each valid value. Defaults to `0.01`.
+    ///   - step: The distance between each valid value, or `nil` (the default)
+    ///     for a continuous slider, whose arrow keys and wheel move it by a
+    ///     twentieth of `bounds`, as macOS SwiftUI's do.
     ///   - onEditingChanged: A callback for when editing begins and ends.
     public init<V: BinaryFloatingPoint>(
         _ titleKey: LocalizedStringKey,
         value: Binding<V>,
         in bounds: ClosedRange<V> = 0...1,
-        step: V.Stride = 0.01,
+        step: V.Stride? = nil,
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) where V.Stride: BinaryFloatingPoint {
         self.init(
@@ -244,14 +257,16 @@ extension Slider where Label == Text, ValueLabel == EmptyView {
     ///   - title: The slider's title.
     ///   - value: The selected value within `bounds`.
     ///   - bounds: The range of valid values. Defaults to `0...1`.
-    ///   - step: The distance between each valid value. Defaults to `0.01`.
+    ///   - step: The distance between each valid value, or `nil` (the default)
+    ///     for a continuous slider, whose arrow keys and wheel move it by a
+    ///     twentieth of `bounds`, as macOS SwiftUI's do.
     ///   - onEditingChanged: A callback for when editing begins and ends.
     @_disfavoredOverload
     public init<S: StringProtocol, V: BinaryFloatingPoint>(
         _ title: S,
         value: Binding<V>,
         in bounds: ClosedRange<V> = 0...1,
-        step: V.Stride = 0.01,
+        step: V.Stride? = nil,
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) where V.Stride: BinaryFloatingPoint {
         self.init(
@@ -267,13 +282,15 @@ extension Slider where ValueLabel == EmptyView {
     /// - Parameters:
     ///   - value: The selected value within `bounds`.
     ///   - bounds: The range of valid values. Defaults to `0...1`.
-    ///   - step: The distance between each valid value. Defaults to `0.01`.
+    ///   - step: The distance between each valid value, or `nil` (the default)
+    ///     for a continuous slider, whose arrow keys and wheel move it by a
+    ///     twentieth of `bounds`, as macOS SwiftUI's do.
     ///   - label: A view describing the purpose of the slider.
     ///   - onEditingChanged: A callback for when editing begins and ends.
     public init<V: BinaryFloatingPoint>(
         value: Binding<V>,
         in bounds: ClosedRange<V> = 0...1,
-        step: V.Stride = 0.01,
+        step: V.Stride? = nil,
         @ViewBuilder label: () -> Label,
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) where V.Stride: BinaryFloatingPoint {
@@ -282,7 +299,7 @@ extension Slider where ValueLabel == EmptyView {
             set: { value.wrappedValue = V($0) }
         )
         self.bounds = Double(bounds.lowerBound)...Double(bounds.upperBound)
-        self.step = Double(step)
+        self.step = step.map { Double($0) }
         self.label = label()
         self.minimumValueLabel = nil
         self.maximumValueLabel = nil

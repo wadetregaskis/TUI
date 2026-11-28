@@ -1,0 +1,6 @@
+in: 0.0...100.0 width 200 (first responder true) start 50.0 | Right 55.00000000000001 | Left 50.0 | wheel -1 50.0 (delta 0.0) | NSSlider continuous true ticks 0 altIncrement 0.0 min 0.0 max 1.0
+in: 0.0...100.0 width 400 (first responder true) start 50.0 | Right 55.00000000000001 | Left 50.0 | wheel -1 50.0 (delta 0.0) | NSSlider continuous true ticks 0 altIncrement 0.0 min 0.0 max 1.0
+in: 0.0...1.0 width 200 (first responder true) start 0.5 | Right 0.55 | Left 0.5 | wheel -1 0.5 (delta 0.0) | NSSlider continuous true ticks 0 altIncrement 0.0 min 0.0 max 1.0
+in: 0.0...255.0 width 200 (first responder true) start 127.5 | Right 140.25 | Left 127.5 | wheel -1 127.5 (delta 0.0) | NSSlider continuous true ticks 0 altIncrement 0.0 min 0.0 max 1.0
+in: -1.0...1.0 width 200 (first responder true) start 0.0 | Right 0.10000000000000009 | Left 0.0 | wheel -1 0.0 (delta 0.0) | NSSlider continuous true ticks 0 altIncrement 0.0 min 0.0 max 1.0
+in: 20.0...20000.0 width 200 (first responder true) start 10010.0 | Right 11009.0 | Left 10010.0 | wheel -1 10010.0 (delta 0.0) | NSSlider continuous true ticks 0 altIncrement 0.0 min 0.0 max 1.0

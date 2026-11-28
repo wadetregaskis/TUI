@@ -505,6 +505,6 @@ struct SliderArrowZoneTests {
             Text("0")
         } maximumValueLabel: {
             Text("10")
-        }.step == 0.01, "without one, the slider's default step, as the other initialisers take")
+        }.step == nil, "without one, a continuous slider, as the other initialisers make")
     }
 }

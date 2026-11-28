@@ -33,7 +33,7 @@ extension Slider {
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) where V.Stride: BinaryFloatingPoint {
         self.init(
-            value: value, in: bounds, step: 0.01, label: label,
+            value: value, in: bounds, stepOrContinuous: nil, label: label,
             minimumValueLabel: minimumValueLabel, maximumValueLabel: maximumValueLabel,
             onEditingChanged: onEditingChanged)
     }
@@ -58,12 +58,30 @@ extension Slider {
         @ViewBuilder maximumValueLabel: () -> ValueLabel,
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) where V.Stride: BinaryFloatingPoint {
+        self.init(
+            value: value, in: bounds, stepOrContinuous: step, label: label,
+            minimumValueLabel: minimumValueLabel, maximumValueLabel: maximumValueLabel,
+            onEditingChanged: onEditingChanged)
+    }
+
+    /// The value-label forms' shared body: `step` is the distance between each
+    /// valid value, or `nil` for a continuous slider (SwiftUI's forms with no
+    /// `step:`), which the public stepped form's `step: V.Stride = 1` cannot say.
+    nonisolated init<V: BinaryFloatingPoint>(
+        value: Binding<V>,
+        in bounds: ClosedRange<V>,
+        stepOrContinuous step: V.Stride?,
+        label: () -> Label,
+        minimumValueLabel: () -> ValueLabel,
+        maximumValueLabel: () -> ValueLabel,
+        onEditingChanged: @escaping (Bool) -> Void
+    ) where V.Stride: BinaryFloatingPoint {
         self.value = Binding(
             get: { Double(value.wrappedValue) },
             set: { value.wrappedValue = V($0) }
         )
         self.bounds = Double(bounds.lowerBound)...Double(bounds.upperBound)
-        self.step = Double(step)
+        self.step = step.map { Double($0) }
         self.label = label()
         self.minimumValueLabel = minimumValueLabel()
         self.maximumValueLabel = maximumValueLabel()

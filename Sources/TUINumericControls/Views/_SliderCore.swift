@@ -28,7 +28,10 @@ enum SliderStateIndex {
 struct _SliderCore: View, Renderable, Layoutable {
     let value: Binding<Double>
     let bounds: ClosedRange<Double>
-    let step: Double
+    /// The distance between each valid value, or `nil` for a continuous
+    /// slider: the pointer sets the value under it, unsnapped, and the keys,
+    /// the wheel and the arrows move it by ``keyStep``.
+    let step: Double?
     let trackStyle: TrackStyle
     let focusID: String?
     let isDisabled: Bool
@@ -50,6 +53,25 @@ struct _SliderCore: View, Renderable, Layoutable {
     var selectableBounds: ClosedRange<Double> {
         guard let enabledBounds else { return bounds }
         return enabledBounds.clamped(to: bounds)
+    }
+
+    /// The share of its range a continuous slider's arrow key, ◀/▶ press and
+    /// wheel notch move it by: a twentieth, as macOS SwiftUI's arrow keys move
+    /// a step-less `Slider` (`Tools/SwiftUIProbes/Slider keyboard and wheel
+    /// increment (H-28)`: 50 to 55 on `0...100`, 0.5 to 0.55 on `0...1`,
+    /// whatever its width). It was an absolute 0.01, which suited `0...1` only:
+    /// 10,000 presses from end to end of `0...100` (hunt CTRLS-4).
+    static let continuousStepFraction = 0.05
+
+    /// What one arrow key, ◀/▶ press or wheel notch moves the value by: the
+    /// step, or for a continuous slider ``continuousStepFraction`` of the
+    /// whole range (not of `enabledBounds`: SwiftUI's `NSSlider` steps over
+    /// its whole range). Zero for a range with no finite width, which then
+    /// does not move.
+    var keyStep: Double {
+        if let step { return step }
+        let span = bounds.upperBound - bounds.lowerBound
+        return span.isFinite ? span * Self.continuousStepFraction : 0
     }
 
     /// Minimum track width.
@@ -164,7 +186,7 @@ struct _SliderCore: View, Renderable, Layoutable {
                 focusID: persistedFocusID,
                 value: value,
                 bounds: selectableBounds,
-                step: step,
+                step: keyStep,
                 canBeFocused: !isDisabled
             )
         )
@@ -180,7 +202,7 @@ struct _SliderCore: View, Renderable, Layoutable {
         handler.value = context.undoable(value, coalescing: true, propertyIndex: StateIndex.undo)
         handler.plainValue = value
         handler.bounds = selectableBounds
-        handler.step = step
+        handler.step = keyStep
         handler.gridOrigin = bounds.lowerBound
         handler.canBeFocused = !isDisabled
         // Captured at render so Shift+arrow can accelerate at event time.
@@ -407,6 +429,7 @@ struct _SliderCore: View, Renderable, Layoutable {
         let bounds = self.bounds
         let selectable = self.selectableBounds
         let step = self.step
+        let keyStep = self.keyStep
 
         // Along the grid a click snaps to, as the keys step.
         let decrementOnce: @MainActor () -> Void = {
@@ -414,14 +437,14 @@ struct _SliderCore: View, Renderable, Layoutable {
                 selectable.upperBound,
                 max(
                     selectable.lowerBound,
-                    SliderHandler.stepped(value.wrappedValue, by: -1, step: step, origin: bounds.lowerBound)))
+                    SliderHandler.stepped(value.wrappedValue, by: -1, step: keyStep, origin: bounds.lowerBound)))
         }
         let incrementOnce: @MainActor () -> Void = {
             value.wrappedValue = min(
                 selectable.upperBound,
                 max(
                     selectable.lowerBound,
-                    SliderHandler.stepped(value.wrappedValue, by: 1, step: step, origin: bounds.lowerBound)))
+                    SliderHandler.stepped(value.wrappedValue, by: 1, step: keyStep, origin: bounds.lowerBound)))
         }
         let stopArrowTimers: @MainActor () -> Void = {
             leftArrowTimer.stop()
@@ -494,7 +517,7 @@ struct _SliderCore: View, Renderable, Layoutable {
         value: Binding<Double>,
         bounds: ClosedRange<Double>,
         selectable: ClosedRange<Double>,
-        step: Double,
+        step: Double?,
         track: TrackGeometry,
         leftArrowTimer: AutoRepeatTimer,
         rightArrowTimer: AutoRepeatTimer,
@@ -575,13 +598,14 @@ struct _SliderCore: View, Renderable, Layoutable {
     /// applies it. Snaps to the nearest multiple of `step` so
     /// keyboard and mouse adjustments stay in lockstep —
     /// dragging across the track lands on the same values you'd
-    /// reach by tapping →.
+    /// reach by tapping →. A continuous slider (no `step`) takes the
+    /// value under the cell as it is.
     private static func applyTrackValue(
         eventX: Int,
         value: Binding<Double>,
         bounds: ClosedRange<Double>,
         selectable: ClosedRange<Double>,
-        step: Double,
+        step: Double?,
         track: TrackGeometry
     ) {
         let pos = max(0, min(track.width - 1, eventX - track.left))
@@ -590,7 +614,7 @@ struct _SliderCore: View, Renderable, Layoutable {
             ? Double(pos) / Double(track.width - 1)
             : 0) * range
         let snapped: Double
-        if step > 0 {
+        if let step, step > 0 {
             let stepsFromLow = ((raw - bounds.lowerBound) / step).rounded()
             snapped = bounds.lowerBound + stepsFromLow * step
         } else {

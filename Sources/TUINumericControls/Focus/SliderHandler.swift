@@ -23,6 +23,9 @@ import TUIFoundation
 /// | `Shift+→` / `Shift+←` | Increment / decrement by 5× the step |
 /// | `Home` | Jump to minimum |
 /// | `End` | Jump to maximum |
+///
+/// A slider with no `step:` hands this a step of a twentieth of its range
+/// (`_SliderCore.keyStep`), so the handler always has one.
 final class SliderHandler<V: BinaryFloatingPoint>: PersistedFocusable where V.Stride: BinaryFloatingPoint {
     /// The unique identifier for this focusable element.
     var focusID: String

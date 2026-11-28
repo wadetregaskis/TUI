@@ -29,6 +29,13 @@ id it was placed with, and an unchanged frame sends nothing.
 first tick of a focused row's breath wrote spaces over the picture's cells on that row and erased them, and they
 stayed blank after the focus left, until a resize. The tick now steps over the picture's cells, as a frame does.
 
+**A slider with no `step:` moves by a twentieth of its range from the keyboard and the wheel.** `Slider(value: $v,
+in: 0...100)` moved by 0.01 for each arrow key, wheel notch and ◀/▶ press, whatever its range: 10,000 presses from end
+to end. It now moves by 5% of its range, 5 here and 0.05 on `0...1`, which is what macOS SwiftUI's arrow keys do
+(Shift still takes five of those steps). The pointer is no longer snapped to hundredths either: a click or a drag
+sets the value under it. A slider given a `step:` moves by it as before. An app that relied on the old 0.01 can say
+so with `step: 0.01`.
+
 **A borderless button draws its label in the accent however the label is spelled.** `Button("Open") { … }` under
 `.buttonStyle(.borderless)` drew "Open" in the accent, and `Button { … } label: { Text("Open") }` drew it in the
 secondary grey. Both are now the accent, as the style documents. A `DisclosureGroup`'s header and an `OutlineGroup`'s

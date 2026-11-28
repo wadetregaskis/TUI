@@ -2058,3 +2058,23 @@ messages cite that path), and what cites it.
 - **Was:** written here.
 - **Cited by:** `Sources/TUITabs/Views/TabViewSidebarAccessories.swift`, `CHANGELOG.md`;
   `Tests/TUIIntegrationTests/NestedSidebarTabViewTests.swift`; H-91 in the maintainers' working notes.
+
+### Slider keyboard and wheel increment (H-28)
+
+- **Asks:** how far one Right arrow, one Left arrow and one scroll-wheel notch move a step-less
+  `Slider(value:in:)` (hunt CTRLS-4), and whether that depends on the range or the slider's width
+  (`sliderstep.swift`, `sliderstep.out`). Each case hosts one slider in a key window, its value at the middle of
+  its range, makes its `NSSlider` the first responder and sends the arrows through the window as the keyboard
+  would, then a one-line wheel event to the `NSSlider`'s `scrollWheel(with:)`. Ranges `0...100` (200 and 400
+  points wide), `0...1`, `0...255`, `-1...1` and `20...20_000`.
+- **Answers:** an arrow moves the value by a twentieth of the range, whatever the range and the width: 50 to 55 on
+  `0...100` at both widths, 0.5 to 0.55, 127.5 to 140.25, 0 to 0.1, 10,010 to 11,009; Left brings it back. SwiftUI
+  backs the slider with an `NSSlider` over `0...1` (continuous, no tick marks, no `altIncrementValue`), so the step
+  is AppKit's 0.05 of that. The wheel notch moved nothing.
+- **What TUI does with it:** a slider with no `step:` moves by a twentieth of its range for each arrow key, ◀/▶
+  press and wheel notch (TUI's wheel steps a slider, as it does every control with a value).
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-28. Built alone
+  (`swiftc -parse-as-library`).
+- **Was:** written here.
+- **Cited by:** `Sources/TUINumericControls/Views/_SliderCore.swift`;
+  `Tests/TUINumericControlsTests/SliderContinuousStepTests.swift`.

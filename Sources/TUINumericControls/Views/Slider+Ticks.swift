@@ -41,7 +41,7 @@ import TUIFoundation
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) where V.Stride: BinaryFloatingPoint {
         self.init(
-            value: value, in: bounds, step: 0.01, label: label,
+            value: value, in: bounds, stepOrContinuous: nil, label: label,
             minimumValueLabel: minimumValueLabel, maximumValueLabel: maximumValueLabel,
             onEditingChanged: onEditingChanged)
         configure(
@@ -83,7 +83,7 @@ import TUIFoundation
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) where V.Stride: BinaryFloatingPoint {
         self.init(
-            value: value, in: bounds, step: 0.01, label: label,
+            value: value, in: bounds, stepOrContinuous: nil, label: label,
             minimumValueLabel: minimumValueLabel, maximumValueLabel: maximumValueLabel,
             onEditingChanged: onEditingChanged)
         configure(
