@@ -319,11 +319,25 @@ check(cpu < 1.0, f"under a low cap, the wait for the frame does not spin ({cpu:.
 # 7. Keys read behind the quit key, in the same write: the run has ended, so
 # none of them runs. A Return typed after ⌃Q ran the focused button's action in
 # an app the person had already left, and a frame could be drawn before it went.
+#
+# The trace counts every frame, the focused button's breath among them: a
+# replay of it drew no view and writes a line, so a breath that fell between the
+# count below and the app reading ⌃Q was counted as a frame after the quit
+# (CI run 115, macOS 27: one such line, with no view drawn, in one case of two
+# on each lane). The breath is held still here, so an idle app traces nothing,
+# and the count is taken once the trace has stopped growing as well as the log.
 for label, behind in (("Return", RETURN), ("Return, Return and letters", RETURN + RETURN + b"abc")):
     trace = tempfile.mktemp(dir=SCRATCH)
-    app = App("button", gated=False, TUI_FRAME_TRACE=trace)
+    app = App("button", gated=False, TUI_FRAME_TRACE=trace, TUI_BREATHING="0")
     start = len(app.lines())
-    frames_before = len(open(trace).readlines())
+    frames_before, quiet_since, deadline = len(open(trace).readlines()), time.time(), time.time() + 5
+    while time.time() < deadline and time.time() - quiet_since < 0.4:
+        app.pump(0.05)
+        count = len(open(trace).readlines())
+        if count != frames_before:
+            frames_before, quiet_since = count, time.time()
+    check(time.time() - quiet_since >= 0.4,
+          f"⌃Q then {label} in one write: an idle app with its breath held traces no frames")
     os.write(app.master, b"\x11" + behind)
     deadline, status = time.time() + 5, None
     while time.time() < deadline and status is None:
