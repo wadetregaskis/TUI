@@ -38,6 +38,7 @@ final class LocalHTTPServer: @unchecked Sendable {
     private let listener: Int32
     private let status: String
     private let body: Data
+    private let endless: Bool
     private var holdUntil: Int
     private let lock = NSCondition()
     private var requests = 0
@@ -73,10 +74,14 @@ final class LocalHTTPServer: @unchecked Sendable {
     ///   - status: The status line after the protocol, such as `200 OK`.
     ///   - body: What every request is answered with.
     ///   - holdUntil: How many requests must arrive before any is answered.
-    init(status: String = "200 OK", body: Data, holdUntil: Int = 0) throws {
+    ///   - endless: Whether the body goes on after `body`, in zeros, until the
+    ///     client hangs up, with no `Content-Length`: a camera's stream, or a
+    ///     file larger than anything a test would send.
+    init(status: String = "200 OK", body: Data, holdUntil: Int = 0, endless: Bool = false) throws {
         _ = Self.ignoreSIGPIPE
         self.status = status
         self.body = body
+        self.endless = endless
         self.holdUntil = holdUntil
 
         #if canImport(Darwin)
@@ -171,16 +176,24 @@ final class LocalHTTPServer: @unchecked Sendable {
             lock.broadcast()
             while requests < holdUntil { lock.wait() }
         }
-        var response = Data(
-            "HTTP/1.1 \(status)\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n".utf8)
+        let length = endless ? "" : "Content-Length: \(body.count)\r\n"
+        var response = Data("HTTP/1.1 \(status)\r\n\(length)Connection: close\r\n\r\n".utf8)
         response.append(body)
-        unsafe response.withUnsafeBytes { bytes in
+        guard send(response, on: connection), endless else { return }
+        let zeros = Data(count: 64 * 1_024)
+        while send(zeros, on: connection) {}
+    }
+
+    /// Writes all of `data`: `false` once the client has hung up.
+    private func send(_ data: Data, on connection: Int32) -> Bool {
+        unsafe data.withUnsafeBytes { bytes in
             var sent = 0
             while sent < bytes.count {
                 let count = unsafe write(connection, bytes.baseAddress! + sent, bytes.count - sent)
-                guard count > 0 else { return }
+                guard count > 0 else { return false }
                 sent += count
             }
+            return true
         }
     }
 }

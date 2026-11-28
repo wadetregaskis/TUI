@@ -108,6 +108,11 @@ private struct ImageURLTimeoutKey: EnvironmentKey {
     static let defaultValue: TimeInterval = 30
 }
 
+/// Environment key for the most bytes a URL download may be.
+private struct ImageMaxDownloadByteCountKey: EnvironmentKey {
+    static let defaultValue: Int? = nil
+}
+
 private struct ImageSynchronousDecodeLimitKey: EnvironmentKey {
     static let defaultValue = 256 * 1_024
 }
@@ -273,6 +278,13 @@ extension EnvironmentValues {
     var imageURLTimeout: TimeInterval {
         get { self[ImageURLTimeoutKey.self] }
         set { self[ImageURLTimeoutKey.self] = newValue }
+    }
+
+    /// The most bytes a URL image's download may be
+    /// (``View/imageMaxDownloadByteCount(_:)``); `nil` means no limit (default).
+    var imageMaxDownloadByteCount: Int? {
+        get { self[ImageMaxDownloadByteCountKey.self] }
+        set { self[ImageMaxDownloadByteCountKey.self] = newValue }
     }
 
     /// The largest image file, in bytes, decoded on the frame that first draws

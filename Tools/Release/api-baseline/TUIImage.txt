@@ -175,6 +175,7 @@ ImageLoadError | enum ImageLoadError
 ImageLoadError.decodingFailed(_:) | case decodingFailed(String)
 ImageLoadError.description | var description: String { get }
 ImageLoadError.downloadFailed(_:) | case downloadFailed(String)
+ImageLoadError.downloadTooLarge(byteCount:limit:) | case downloadTooLarge(byteCount: Int, limit: Int)
 ImageLoadError.errorDescription | var errorDescription: String? { get }
 ImageLoadError.fileNotFound(_:) | case fileNotFound(String)
 ImageLoadError.imageTooLarge(pixelCount:limit:) | case imageTooLarge(pixelCount: Int, limit: Int)
@@ -194,7 +195,7 @@ PlatformImageLoader.loadImage(from:) | func loadImage(from path: String) throws 
 PlatformImageLoader.loadImage(from:cache:maxPixelCount:) | func loadImage(from path: String, cache: URLImageCache?, maxPixelCount: Int?) throws -> RGBAImage
 PlatformImageLoader.loadImage(from:maxPixelCount:) | func loadImage(from data: Data, maxPixelCount: Int?) throws -> RGBAImage
 PlatformImageLoader.loadImage(from:maxPixelCount:) | func loadImage(from path: String, maxPixelCount: Int?) throws -> RGBAImage
-PlatformImageLoader.loadImage(fromURL:cache:timeout:maxPixelCount:) | func loadImage(fromURL urlString: String, cache: URLImageCache? = nil, timeout: TimeInterval = 30, maxPixelCount: Int? = nil) async throws -> RGBAImage
+PlatformImageLoader.loadImage(fromURL:cache:timeout:maxPixelCount:maxDownloadByteCount:) | func loadImage(fromURL urlString: String, cache: URLImageCache? = nil, timeout: TimeInterval = 30, maxPixelCount: Int? = nil, maxDownloadByteCount: Int? = nil) async throws -> RGBAImage
 RGBA | conforms to Swift.Equatable
 RGBA | conforms to Swift.Sendable
 RGBA | struct RGBA

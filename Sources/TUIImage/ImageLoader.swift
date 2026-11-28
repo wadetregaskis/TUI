@@ -69,6 +69,11 @@ public enum ImageLoadError: Error, LocalizedError, CustomStringConvertible {
     /// The image exceeds the maximum allowed pixel count.
     case imageTooLarge(pixelCount: Int, limit: Int)
 
+    /// A URL download was longer than the most bytes it was allowed: the
+    /// length its response declared, or, for one that declared none, the
+    /// bytes it had sent when it was stopped.
+    case downloadTooLarge(byteCount: Int, limit: Int)
+
     public var description: String {
         switch self {
         case .fileNotFound(let path):
@@ -81,6 +86,8 @@ public enum ImageLoadError: Error, LocalizedError, CustomStringConvertible {
             return "Image download failed: \(reason)"
         case .imageTooLarge(let pixelCount, let limit):
             return "Image too large: \(pixelCount) pixels (limit: \(limit))"
+        case .downloadTooLarge(let byteCount, let limit):
+            return "Image download too large: \(byteCount) bytes (limit: \(limit))"
         }
     }
 
@@ -942,7 +949,15 @@ extension PlatformImageLoader {
     /// Calls for one URL through one cache while its download runs wait for
     /// that download rather than starting their own, so a page of
     /// rows showing one picture downloads and decodes it once. The download
-    /// runs with the first caller's `timeout`.
+    /// runs with the first caller's `timeout` and `maxDownloadByteCount`.
+    ///
+    /// A download given `maxDownloadByteCount` stops past it: one whose
+    /// response declares a longer body is refused once its first bytes arrive,
+    /// and one that declares none once it has sent more. It runs on a session
+    /// of its own, whose delegate sees the body as it arrives, so it shares no
+    /// connection with other downloads; one with no limit runs on
+    /// `URLSession.shared`, which gathers the whole body, however long, before
+    /// it hands any of it over.
     ///
     /// The download *suspends* — it never blocks the calling thread — and it
     /// honours cancellation: cancelling the enclosing task throws
@@ -962,14 +977,18 @@ extension PlatformImageLoader {
     ///   - cache: The image cache to use, or `nil` to cache nothing.
     ///   - timeout: The download timeout in seconds (default: 30).
     ///   - maxPixelCount: The maximum allowed total pixel count, or `nil` for no limit.
+    ///   - maxDownloadByteCount: The most bytes the download may be, or `nil`
+    ///     for no limit (the default). A file URL is read whatever it says.
     /// - Returns: The decoded image.
     /// - Throws: `CancellationError` if the task was cancelled; `ImageLoadError`
-    ///   on network or decoding failure, or if the image exceeds the size limit.
+    ///   on network or decoding failure, or if the image or its download
+    ///   exceeds its limit.
     public func loadImage(
         fromURL urlString: String,
         cache: URLImageCache? = nil,
         timeout: TimeInterval = 30,
-        maxPixelCount: Int? = nil
+        maxPixelCount: Int? = nil,
+        maxDownloadByteCount: Int? = nil
     ) async throws -> RGBAImage {
         if let path = Self.filePath(ofURL: urlString) {
             try Task.checkCancellation()
@@ -979,10 +998,12 @@ extension PlatformImageLoader {
             return cached
         }
         guard let cache else {
-            return try await Self.downloadImage(fromURL: urlString, timeout: timeout, maxPixelCount: maxPixelCount)
+            return try await Self.downloadImage(
+                fromURL: urlString, timeout: timeout, maxPixelCount: maxPixelCount, byteLimit: maxDownloadByteCount)
         }
         let image = try await cache.joinedLoad(urlString, maxPixelCount: maxPixelCount) {
-            try await Self.downloadImage(fromURL: urlString, timeout: timeout, maxPixelCount: maxPixelCount)
+            try await Self.downloadImage(
+                fromURL: urlString, timeout: timeout, maxPixelCount: maxPixelCount, byteLimit: maxDownloadByteCount)
         }
         // Held already when this asked, where another caller loaded it under
         // another limit.
@@ -991,7 +1012,7 @@ extension PlatformImageLoader {
 
     /// The picture at `urlString`, downloaded and decoded, with no cache.
     private static func downloadImage(
-        fromURL urlString: String, timeout: TimeInterval, maxPixelCount: Int?
+        fromURL urlString: String, timeout: TimeInterval, maxPixelCount: Int?, byteLimit: Int?
     ) async throws -> RGBAImage {
         #if !canImport(FoundationNetworking) && !canImport(Darwin)
             // No URL loading on this platform, and this is where that has to be
@@ -1015,7 +1036,11 @@ extension PlatformImageLoader {
 
         let data: Data
         do {
-            data = try await Self.download(request)
+            if let byteLimit {
+                data = try await Self.download(request, byteLimit: byteLimit)
+            } else {
+                data = try await Self.download(request)
+            }
         } catch let error as ImageLoadError {
             throw error
         } catch {
@@ -1035,7 +1060,7 @@ extension PlatformImageLoader {
     /// that is not HTTP's. Its body is no picture, whatever it holds: a server's
     /// 404 page went on to the decoder, which reported a picture that would not
     /// decode rather than one that was not there.
-    private static func httpFailure(of response: URLResponse?, for request: URLRequest) -> ImageLoadError? {
+    static func httpFailure(of response: URLResponse?, for request: URLRequest) -> ImageLoadError? {
         guard let status = (response as? HTTPURLResponse)?.statusCode, !(200..<300).contains(status) else { return nil }
         let reason = HTTPURLResponse.localizedString(forStatusCode: status)
         return .downloadFailed("HTTP \(status) (\(reason)): \(request.url?.absoluteString ?? "")")

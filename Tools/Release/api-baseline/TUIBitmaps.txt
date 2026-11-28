@@ -49,6 +49,7 @@ View.imageEdgeContrast(_:) | nonisolated func imageEdgeContrast(_ amount: Double
 View.imageEdgeThreshold(_:) | nonisolated func imageEdgeThreshold(_ threshold: Double?) -> some View
 View.imageFitTarget(_:) | nonisolated func imageFitTarget(_ target: ImageFitTarget) -> some View
 View.imageInkThreshold(_:) | nonisolated func imageInkThreshold(_ threshold: Double?) -> some View
+View.imageMaxDownloadByteCount(_:) | nonisolated func imageMaxDownloadByteCount(_ bytes: Int?) -> some View
 View.imageMaxPixelCount(_:) | nonisolated func imageMaxPixelCount(_ maxPixels: Int?) -> some View
 View.imagePlaceholder(_:) | nonisolated func imagePlaceholder(_ text: String?) -> some View
 View.imagePlaceholder(_:) | nonisolated func imagePlaceholder(_ textKey: LocalizedStringKey) -> some View

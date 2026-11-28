@@ -430,7 +430,8 @@ private struct _AsyncImageCore<Content: View>: View, Renderable, Layoutable {
         let settings = _ImageCore.LoadSettings(
             maxPixelCount: context.environment.imageMaxPixelCount,
             urlTimeout: context.environment.imageURLTimeout,
-            urlCache: context.environment.resolvedURLImageCache)
+            urlCache: context.environment.resolvedURLImageCache,
+            maxDownloadByteCount: context.environment.imageMaxDownloadByteCount)
         let transaction = self.transaction
         let scale = self.scale
         lifecycle.startTask(token: token, priority: .userInitiated) {

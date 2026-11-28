@@ -313,7 +313,8 @@ struct _ImageCore: View, Renderable, Layoutable {
                     maxPixelCount: maxPixelCount, urlTimeout: urlTimeout,
                     urlCache: context.environment.resolvedURLImageCache,
                     synchronousDecodeLimit: context.environment.imageSynchronousDecodeLimit,
-                    reduction: reduced.reduction, pictureSize: reduced.size),
+                    reduction: reduced.reduction, pictureSize: reduced.size,
+                    maxDownloadByteCount: context.environment.imageMaxDownloadByteCount),
                 imageStore: context.environment.terminalImageStore, pin: pin.value,
                 playback: animationPlayback(context: context).value, loads: decoded == nil, measured: measured,
                 fileState: reduced.size == nil ? nil : fileDecodeState(context: context)?.value)
@@ -462,6 +463,9 @@ extension _ImageCore {
         /// The file's picture's size, read from its header, where it is
         /// decoded for its box: `nil` for a URL or a picture decoded whole.
         var pictureSize: (width: Int, height: Int)?
+        /// The most bytes a download may be (`imageMaxDownloadByteCount`), or
+        /// `nil` for no limit.
+        var maxDownloadByteCount: Int?
     }
 
     /// Render-pass-only load management: resets the phase on a source change,
@@ -625,7 +629,8 @@ extension _ImageCore {
                     fromURL: urlString,
                     cache: settings.urlCache,
                     timeout: settings.urlTimeout,
-                    maxPixelCount: settings.maxPixelCount
+                    maxPixelCount: settings.maxPixelCount,
+                    maxDownloadByteCount: settings.maxDownloadByteCount
                 )
             }
             // Store the raw image — or where the cache keeps it, if it does;

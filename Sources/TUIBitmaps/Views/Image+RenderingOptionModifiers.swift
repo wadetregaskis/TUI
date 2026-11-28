@@ -394,6 +394,34 @@ extension View {
         environment(\.imageURLTimeout, seconds)
     }
 
+    /// Sets the most bytes a URL image's download may be. A TUI-specific
+    /// modifier: SwiftUI's `AsyncImage` has no such limit.
+    ///
+    /// A download that says it is longer is refused once its first bytes
+    /// arrive, and one that does not say is stopped once it has sent more, and
+    /// fails with `ImageLoadError.downloadTooLarge`. Without a limit, the
+    /// default, a download is gathered whole, however long: an address that
+    /// streams without end, such as a camera's, takes memory until the app
+    /// runs out. `imageMaxPixelCount(_:)` limits the decoded picture, not the
+    /// download.
+    ///
+    /// ```swift
+    /// AsyncImage(url: avatarURL)
+    ///     .imageMaxDownloadByteCount(16 << 20)  // 16 MiB
+    /// ```
+    ///
+    /// A limited download runs on a `URLSession` of its own, so it shares no
+    /// connection with other downloads; an unlimited one runs on
+    /// `URLSession.shared`. Views loading one URL through one cache at once
+    /// share one download, under the first one's limit.
+    ///
+    /// - Parameter bytes: The most bytes a download may be, or `nil` for no
+    ///   limit.
+    /// - Returns: A modified view.
+    nonisolated public func imageMaxDownloadByteCount(_ bytes: Int?) -> some View {
+        environment(\.imageMaxDownloadByteCount, bytes.map { max(0, $0) })
+    }
+
     /// Sets the largest image file, in bytes, that is decoded on the frame that
     /// first draws it, so that the picture is there on that frame rather than
     /// a placeholder. A larger file loads in a task, off the frame, and draws

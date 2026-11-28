@@ -102,7 +102,8 @@ extension _ImageCore {
                     maxPixelCount: context.environment.imageMaxPixelCount,
                     urlTimeout: context.environment.imageURLTimeout,
                     urlCache: cache,
-                    synchronousDecodeLimit: context.environment.imageSynchronousDecodeLimit),
+                    synchronousDecodeLimit: context.environment.imageSynchronousDecodeLimit,
+                    maxDownloadByteCount: context.environment.imageMaxDownloadByteCount),
                 imageStore: nil, loads: decoded == nil)
         }
         // What the holder converted is looked for first: a picture the cache

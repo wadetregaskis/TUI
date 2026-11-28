@@ -150,7 +150,7 @@ struct Avatar: View {
 }
 ```
 
-Downloads give up after 30 seconds. Use `.imageURLTimeout(10)` to change that, and `.imageMaxPixelCount(4_000_000)` to refuse pictures that are too big.
+Downloads give up after 30 seconds. Use `.imageURLTimeout(10)` to change that, and `.imageMaxPixelCount(4_000_000)` to refuse pictures that are too big. A download is gathered whole, however long it is, unless `.imageMaxDownloadByteCount(16 << 20)` (16 MiB) or another limit stops it.
 
 ### The cache
 
