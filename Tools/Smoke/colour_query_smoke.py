@@ -76,6 +76,8 @@ import sys
 import tempfile
 import time
 
+import pty_harness
+
 # Ghostty 1.3.1, default configuration, measured 2026-09-14.
 FOREGROUND = (255, 255, 255)
 BACKGROUND = (40, 44, 52)
@@ -173,36 +175,6 @@ def seen(out, request):
     frame_one = out.find(GLYPH)
     return (f"{len(out)} bytes read, the request {'seen' if request in out else 'never seen'}, "
             f"frame one {'drawn' if frame_one != -1 else 'not drawn'}")
-
-
-def reap(pid, fd, seconds):
-    """Whether `pid` is reaped within `seconds`, reading the PTY meanwhile.
-
-    The read is the point. An exiting app's last close of its terminal waits
-    for the output it left there to be read, and it goes on drawing until it
-    exits (the focus breathes). Waited on without a read, a full PTY holds it
-    in its exit, even after a `SIGKILL`, for as long as the wait lasts
-    (2026-11-28: a killed Example sat in state `E` for four minutes while this
-    script sat in `waitpid`). What is read here comes after the edge the case
-    waited for, so it is not checked.
-    """
-    drained = False
-    until = time.time() + seconds
-    while True:
-        waited, _ = os.waitpid(pid, os.WNOHANG)
-        if waited == pid:
-            return True
-        if time.time() >= until:
-            return False
-        if drained:
-            time.sleep(0.02)
-            continue
-        readable, _, _ = select.select([fd], [], [], 0.02)
-        if readable:
-            try:
-                drained = not os.read(fd, 65536)
-            except OSError:
-                drained = True
 
 
 def run(binary, case, config_dir, bound, settle):
@@ -303,21 +275,14 @@ def run(binary, case, config_dir, bound, settle):
     # before calling it still running: generous, since a loaded machine can be
     # slow to finish an exit that has begun, and an app that exited is reaped
     # at once. An app still running is killed.
+    # What is read while reaping comes after the edge the case waited for, so
+    # it is not checked.
     if not exited and closed:
-        exited = reap(pid, fd, 10.0)
-    if not exited:
-        try:
-            os.killpg(pid, signal.SIGKILL)
-        except OSError:
-            pass
-        if not reap(pid, fd, 10.0):
-            # Closing the master hangs the PTY up, which frees an exit stuck
-            # draining its output; only then can a blocking wait end.
-            os.close(fd)
-            fd = None
-            os.waitpid(pid, 0)
-    if fd is not None:
+        exited = pty_harness.reap(pid, fd, 10.0) is not None
+    if exited:
         os.close(fd)
+    else:
+        pty_harness.end(pid, fd, group=True)
     return out, answered_at, exited, (time.time() - started if gave_up else None)
 
 
