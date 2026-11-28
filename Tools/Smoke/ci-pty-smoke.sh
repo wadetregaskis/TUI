@@ -147,8 +147,8 @@ echo "── kitty keyboard protocol: pushed where spoken, popped on every exit 
 # runtime's crash reporter (which printed a backtrace on the alternate screen
 # and waited half a minute for a key). A user's `stty quit undef` is kept, and
 # so is the quit key across a suspend. Against IdleProbe, the smallest app,
-# whose `keys` mode shows each key and `hang` mode hangs. Five short runs,
-# about fifteen seconds.
+# whose `keys` mode shows each key and `hang` mode hangs. About forty short
+# runs, each key waited for rather than given a window: about a minute.
 # No terminal: stdout or stdin a pipe, a file or /dev/null, or TERM=dumb. One clear
 # line on stderr, a non-zero status and not one escape code in the pipe, where it
 # once sat there forever writing the alternate screen into it; and what an app

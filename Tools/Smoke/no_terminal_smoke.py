@@ -37,7 +37,6 @@ import os
 import re
 import select
 import shutil
-import signal
 import struct
 import subprocess
 import sys
@@ -45,9 +44,13 @@ import tempfile
 import termios
 import time
 
+import pty_harness
+
 BINARY = sys.argv[1] if len(sys.argv) > 1 else "./.build/debug/IdleProbe"
 ALT_SCREEN = b"\x1b[?1049"
 ANY_ESCAPE = b"\x1b"
+# IdleProbe's text mode, the default: its first frame is up, and it reads keys.
+FIRST_FRAME = b"idle probe"
 
 SCRATCH = tempfile.mkdtemp(prefix="tuikit-no-terminal-smoke-")
 atexit.register(shutil.rmtree, SCRATCH, ignore_errors=True)
@@ -117,6 +120,28 @@ def run(env, stdin, stdout, stderr=subprocess.PIPE, timeout=8.0, preexec=None):
         process.kill()
         out, err = process.communicate()
         return None, out or b"", (err or b"").decode(errors="replace"), time.time() - started
+
+
+def quit_once_drawn(pid, master):
+    """Reads `pid`'s terminal until its first frame is up, sends ⌃Q, and reads
+    on until it has ended (see pty_harness: edges, not windows, and never a
+    wait without a read). Returns what it drew, its wait status (None if it had
+    to be killed), and the wait for the frame. Closes `master`."""
+    screen = bytearray()
+    pump = pty_harness.pump_into(master, screen.extend)
+    drawn = pty_harness.wait_until(lambda: FIRST_FRAME in screen, pump)
+    status = None
+    if drawn:
+        try:
+            os.write(master, b"\x11")
+        except OSError:
+            pass
+        status = pty_harness.reap(pid, master, pty_harness.BOUND, sink=screen.extend)
+    if status is None:
+        pty_harness.end(pid, master, sink=screen.extend)
+    else:
+        os.close(master)
+    return bytes(screen), status, drawn
 
 
 def one_line(text):
@@ -203,11 +228,15 @@ check(status == 1 and ANY_ESCAPE not in out and err, f"FORCE_COLOR doesn't let a
 master, slave = pty_pair()
 env = environment(IDLE_PROBE_NO_TERMINAL="report")
 process = subprocess.Popen([BINARY], stdin=subprocess.DEVNULL, stdout=slave, stderr=slave, env=env)
-out = drain(master, 1.5)
-process.wait(timeout=5)
-tail = drain(master, 0.2)
-out += tail
-check(process.returncode == 7, f"renderOnce on a terminal: the status (got {process.returncode})")
+# Read until it has ended, not for a window, and never wait without reading
+# (see pty_harness); then what is still in the PTY.
+collected = bytearray()
+ended = pty_harness.wait_until(lambda: process.poll() is not None, pty_harness.pump_into(master, collected.extend))
+if not ended:
+    process.kill()
+    process.wait()
+out = bytes(collected) + drain(master, 0.2)
+check(process.returncode == 7, f"renderOnce on a terminal: the status (got {process.returncode}, {ended})")
 check(ALT_SCREEN not in out, "renderOnce on a terminal: no alternate screen")
 check(re.search(rb"\x1b\[\d*;?\d*H", out) is None, f"renderOnce on a terminal: no cursor move: {out!r}")
 check(b"\x1b[" in out, "renderOnce on a terminal: styled")
@@ -235,30 +264,13 @@ if pid == 0:
     os._exit(127)
 os.close(out_write)
 os.close(in_read)
-screen = drain(master, 3.0)
-check(ALT_SCREEN in screen, "controlling terminal: the app draws on it")
-try:
-    os.write(master, b"\x11")
-except OSError:
-    pass
-screen += drain(master, 1.0)
-deadline = time.time() + 5
-status = None
-while time.time() < deadline and status is None:
-    done, wait_status = os.waitpid(pid, os.WNOHANG)
-    if done == pid:
-        status = wait_status
-    else:
-        time.sleep(0.05)
-if status is None:
-    os.kill(pid, signal.SIGKILL)
-    os.waitpid(pid, 0)
+screen, status, drawn = quit_once_drawn(pid, master)
+check(ALT_SCREEN in screen, f"controlling terminal: the app draws on it ({drawn})")
 check(status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0,
       f"controlling terminal: ⌃Q quits with status 0 (got {status})")
 piped = os.read(out_read, 4096)
 check(piped == b"from stdin: a line of data\n", f"controlling terminal: stdin's data, and its answer down the pipe: {piped!r}")
 check(ALT_SCREEN + b"l" in screen, "controlling terminal: the alternate screen left")
-os.close(master)
 os.close(slave)
 os.close(in_write)
 os.close(out_read)
@@ -280,23 +292,9 @@ if pid == 0:
     except Exception:
         pass
     os._exit(127)
-screen = drain(master, 2.5)
-check(ALT_SCREEN + b"h" in screen and b"report" not in screen, "a terminal for both: it runs, and is not asked")
-os.write(master, b"\x11")
-screen += drain(master, 1.0)
-deadline = time.time() + 5
-status = None
-while time.time() < deadline and status is None:
-    done, wait_status = os.waitpid(pid, os.WNOHANG)
-    if done == pid:
-        status = wait_status
-    else:
-        time.sleep(0.05)
-if status is None:
-    os.kill(pid, signal.SIGKILL)
-    os.waitpid(pid, 0)
+screen, status, drawn = quit_once_drawn(pid, master)
+check(ALT_SCREEN + b"h" in screen and b"report" not in screen, f"a terminal for both: it runs, and is not asked ({drawn})")
 check(status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0, "a terminal for both: ⌃Q quits")
-os.close(master)
 os.close(slave)
 
 if failures:

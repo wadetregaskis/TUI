@@ -38,7 +38,6 @@ import fcntl
 import os
 import re
 import resource
-import select
 import shutil
 import signal
 import struct
@@ -46,6 +45,8 @@ import sys
 import tempfile
 import termios
 import time
+
+import pty_harness
 
 BINARY = sys.argv[1] if len(sys.argv) > 1 else "./.build/debug/IdleProbe"
 
@@ -113,10 +114,11 @@ class App:
         # On screen once the first frame is in the log, and settled once frames
         # have stopped coming: the focus lands a frame or two after the first, and
         # a press before that reaches nothing.
-        deadline = time.time() + 15
+        deadline = time.time() + pty_harness.BOUND
         seen, quiet_since = 0, None
         while time.time() < deadline:
-            self.pump(0.05)
+            if not self.pump(0.05):
+                return  # it ended; the checks say what that cost
             count = len(self.log()) if os.path.exists(self.log_path) else 0
             if count != seen or not count:
                 seen, quiet_since = count, time.time()
@@ -124,19 +126,18 @@ class App:
                 return
 
     def pump(self, seconds):
+        """Reads and answers for `seconds`; False once the PTY is closed."""
         until = time.time() + seconds
         while time.time() < until:
-            readable, _, _ = select.select([self.master], [], [], 0.02)
-            if not readable:
-                continue
-            try:
-                data = os.read(self.master, 65536)
-            except OSError:
-                return
-            if not data:
-                return
-            self.pending += data
-            self.answer()
+            data = pty_harness.read_some(self.master, min(0.02, max(0.0, until - time.time())))
+            if data is None:
+                return False
+            self.feed(data)
+        return True
+
+    def feed(self, data):
+        self.pending += data
+        self.answer()
 
     def answer(self):
         while True:
@@ -152,8 +153,13 @@ class App:
             elif sequence == b"\x1b[c":
                 os.write(self.master, b"\x1b[?62;22c")
 
-    def send(self, data, settle=0.6):
+    def send(self, data, settle=0.6, until=None):
+        """Writes `data`, waits for `until` when there is one (an edge, for at
+        most pty_harness.BOUND: see there), then reads `settle` seconds more,
+        so that what should not happen has had its chance to."""
         os.write(self.master, data)
+        if until is not None:
+            pty_harness.wait_until(until, self.pump)
         self.pump(settle)
 
     def log(self):
@@ -171,17 +177,20 @@ class App:
         return sum(1 for what in self.lines() if what.startswith("ran "))
 
     def finish(self):
+        # SIGTERM, three seconds to go, then SIGKILL: reading throughout, and the
+        # master closed before any blocking wait (see pty_harness).
         os.kill(self.pid, signal.SIGTERM)
-        deadline = time.time() + 3
-        while time.time() < deadline:
-            self.pump(0.05)
-            done, _ = os.waitpid(self.pid, os.WNOHANG)
-            if done == self.pid:
-                os.close(self.master)
-                return
-        os.kill(self.pid, signal.SIGKILL)
-        os.waitpid(self.pid, 0)
-        os.close(self.master)
+        pty_harness.end(self.pid, self.master, grace=3.0, sink=self.feed)
+
+
+def typed(app, since):
+    """Whether a frame since log line `since` shows text in the field."""
+    return any(what.startswith("body ") and what != "body 0" for what in app.lines(since))
+
+
+def heard(app, since, count):
+    """Whether `count` keys have been heard since log line `since`."""
+    return sum(1 for what in app.lines(since) if what.startswith("key ")) >= count
 
 
 # 1 and 2. (label, control, what comes before the two presses, one press, env)
@@ -209,20 +218,20 @@ PRESSES = [
 for label, control, opening, press, env in PRESSES:
     if control not in ("menu", "link"):
         app = App(control, gated=False, **env)
-        app.send(opening + press + press)
+        app.send(opening + press + press, until=lambda: app.runs() >= 2)
         check(app.runs() == 2, f"{label}: with no .disabled, two presses in one write run it twice ({app.runs()})")
         app.finish()
     app = App(control, **env)
     if opening:
         app.send(opening)
-    app.send(press + press)
+    app.send(press + press, until=lambda: app.runs() >= 1)
     check(app.runs() == 1, f"{label}: the action's .disabled stops the second press ({app.runs()})")
     app.finish()
 
 # 3. Order, and a frame between.
 app = App("button", gated=False)
 start = len(app.lines())
-app.send(b"a" + RETURN + b"b" + RETURN + b"c")
+app.send(b"a" + RETURN + b"b" + RETURN + b"c", until=lambda: "key character(\"c\")" in app.lines(start))
 events = app.lines(start)
 presses = [what for what in events if not what.startswith("body")]
 # `key` is an ancestor's `onKeyEvent`, which hears a key before the focused control.
@@ -236,13 +245,13 @@ app.finish()
 # A menu opened and chosen from in one write: the Return that opens it gets a
 # frame, so the next one finds the menu there.
 app = App("menu")
-app.send(RETURN + RETURN)
+app.send(RETURN + RETURN, until=lambda: app.runs() >= 1)
 check(app.runs() == 1, f"Return Return opens a menu and chooses its item ({app.runs()})")
 app.finish()
 
 # Twenty activations behind one another, none lost.
 app = App("button", gated=False)
-app.send(RETURN * 20, settle=1.5)
+app.send(RETURN * 20, settle=1.5, until=lambda: app.runs() >= 20)
 check(app.runs() == 20, f"twenty presses in one write, every one runs ({app.runs()})")
 app.finish()
 
@@ -250,7 +259,7 @@ app.finish()
 app = App("field")
 before = len(app.lines())
 text = b"abcdefghij" * 10
-app.send(text)
+app.send(text, until=lambda: "body 100" in app.lines(before))
 frames = [what for what in app.lines(before) if what.startswith("body")]
 check(frames and frames[-1] == "body 100", f"typing: every character arrives ({frames[-1:]})")
 check(len(frames) <= 4, f"typing: a hundred characters in one write stay one batch ({len(frames)} frames)")
@@ -258,14 +267,14 @@ app.finish()
 
 app = App("field")
 before = len(app.lines())
-app.send(b"\x1b[200~" + b"pasted words\rand a return" + b"\x1b[201~")
+app.send(b"\x1b[200~" + b"pasted words\rand a return" + b"\x1b[201~", until=lambda: typed(app, before))
 frames = [what for what in app.lines(before) if what.startswith("body")]
 check(len(frames) <= 3, f"paste: a pasted text is one event ({len(frames)} frames)")
 app.finish()
 
 app = App("list")
 before = len(app.lines())
-app.send(DOWN * 60)
+app.send(DOWN * 60, until=lambda: heard(app, before, 60))
 frames = [what for what in app.lines(before) if what.startswith("body")]
 check(len(frames) <= 4, f"arrow keys: sixty in one write stay one batch ({len(frames)} frames)")
 app.finish()
@@ -339,12 +348,8 @@ for label, behind in (("Return", RETURN), ("Return, Return and letters", RETURN 
     check(time.time() - quiet_since >= 0.4,
           f"⌃Q then {label} in one write: an idle app with its breath held traces no frames")
     os.write(app.master, b"\x11" + behind)
-    deadline, status = time.time() + 5, None
-    while time.time() < deadline and status is None:
-        app.pump(0.05)
-        done, code = os.waitpid(app.pid, os.WNOHANG)
-        if done == app.pid:
-            status = code
+    # Reaped as it ends, reading the PTY meanwhile (see pty_harness).
+    status = pty_harness.reap(app.pid, app.master, pty_harness.BOUND, sink=app.feed)
     if status is None:
         app.finish()
     else:

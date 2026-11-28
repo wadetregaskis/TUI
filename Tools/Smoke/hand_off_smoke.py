@@ -55,6 +55,8 @@ import tempfile
 import termios
 import time
 
+import pty_harness
+
 BINARY = sys.argv[1] if len(sys.argv) > 1 else "./.build/debug/IdleProbe"
 
 ENTER_ALT = b"\x1b[?1049h"
@@ -204,7 +206,7 @@ class App:
 
     def settle(self):
         """Until the first frame is up, and a little more."""
-        self.wait_for(b"bottom row", 30.0)
+        self.wait_for(b"bottom row", pty_harness.BOUND)
         self.pump(0.5)
 
     def hand_off(self):
@@ -212,7 +214,7 @@ class App:
         Returns where the output stood at the press."""
         mark = len(self.out)
         os.write(self.master, b" ")
-        check(self.wait_for(b"CHILD-READY", 15.0, mark), "the button hands the terminal to the command")
+        check(self.wait_for(b"CHILD-READY", pty_harness.BOUND, mark), "the button hands the terminal to the command")
         return mark
 
     def running(self):
@@ -225,28 +227,20 @@ class App:
     def quit(self, label):
         """⌃Q, and the exit status: 0, at once."""
         os.write(self.master, b"\x11")
-        deadline = time.time() + 15.0
+        deadline = time.time() + pty_harness.BOUND
         while time.time() < deadline and self.running():
             self.pump(0.05)
         check(self.status is not None and os.WIFEXITED(self.status) and os.WEXITSTATUS(self.status) == 0,
               label + ": ⌃Q quits with status 0")
 
     def kill(self):
+        # Reading the PTY while it dies, and closing it before any blocking
+        # wait: an exit can wait on output nobody reads (see pty_harness).
         if self.status is None:
-            try:
-                os.killpg(self.pid, signal.SIGKILL)
-            except OSError:
-                pass
-            try:
-                os.kill(self.pid, signal.SIGKILL)
-                os.waitpid(self.pid, 0)
-            except OSError:
-                pass
-        for fd in (self.master, self.slave):
-            try:
-                os.close(fd)
-            except OSError:
-                pass
+            pty_harness.end(self.pid, self.master, group=True)
+        else:
+            os.close(self.master)
+        os.close(self.slave)
 
     def pids(self):
         """The app's process ID and the command's, as a command's `WRITE-PIDS`
@@ -305,8 +299,8 @@ def handed_over_and_back():
               "⌃C and ⌃Z are signal characters again")
 
         os.write(app.master, b"hello\r")
-        check(app.wait_for(b"CHILD-GOT:hello", 10.0, mark), "the command reads the line typed at it")
-        check(app.wait_for(b"handoffs 1 exit 0", 15.0, mark), "the app takes the terminal back, the status shown")
+        check(app.wait_for(b"CHILD-GOT:hello", pty_harness.BOUND, mark), "the command reads the line typed at it")
+        check(app.wait_for(b"handoffs 1 exit 0", pty_harness.BOUND, mark), "the app takes the terminal back, the status shown")
         back = app.out[app.out.find(b"CHILD-GOT:hello", mark):]
         check(ENTER_ALT in back, "the alternate screen again")
         for sequence, name in ((PASTE_ON, "bracketed paste"), (FOCUS_ON, "focus reports")):
@@ -331,7 +325,7 @@ def interrupted_and_resized():
         app.resize(40, 100)
         app.pump(0.3)
         os.write(app.master, b"\x03")
-        check(app.wait_for(b"handoffs 1 signal 2", 15.0, mark), "⌃C ends the command (SIGINT)")
+        check(app.wait_for(b"handoffs 1 signal 2", pty_harness.BOUND, mark), "⌃C ends the command (SIGINT)")
         back = app.out[app.out.find(ENTER_ALT, mark):]
         check(re.search(rb"\x1b\[40;\d+H", back) is not None and b"bottom row" in back,
               "the repaint is at the new size, down to its last row")
@@ -353,7 +347,7 @@ def stopped_with_the_command():
         if app_pid is None:
             return
         os.write(app.master, b"\x1a")
-        deadline = time.time() + 5.0
+        deadline = time.time() + pty_harness.BOUND
         while time.time() < deadline and not (stopped(app_pid) and stopped(command_pid)):
             app.pump(0.1)
         check(stopped(app_pid) and stopped(command_pid), "⌃Z stops the app and the command together")
@@ -362,7 +356,7 @@ def stopped_with_the_command():
         app.pump(0.5)
         check(not stopped(command_pid) and not stopped(app_pid), "continued, both run on")
         os.write(app.master, b"\x03")
-        check(app.wait_for(b"handoffs 1 signal 2", 15.0, mark), "the command ends, and the app takes the terminal back")
+        check(app.wait_for(b"handoffs 1 signal 2", pty_harness.BOUND, mark), "the command ends, and the app takes the terminal back")
         retaken = app.out.find(ENTER_ALT, mark)
         app.pump(2.0)
         check(not stopped(app_pid) and app.running(), "the app does not stop itself after: no suspend pending")
@@ -386,15 +380,15 @@ def stopped_alone():
         check(app_pid is not None, "the command says who is who")
         if app_pid is None:
             return
-        deadline = time.time() + 5.0
+        deadline = time.time() + pty_harness.BOUND
         while time.time() < deadline and not (stopped(app_pid) and stopped(command_pid)):
             app.pump(0.1)
         check(stopped(command_pid), "the command stops itself")
         check(stopped(app_pid), "the app stops with it, so the shell gets the job back")
         # What `fg` does.
         os.killpg(app_pid, signal.SIGCONT)
-        check(app.wait_for(b"CHILD-RESUMED", 10.0, mark), "continued, the command runs on")
-        check(app.wait_for(b"handoffs 1 exit 5", 15.0, mark), "and once it ends the app takes the terminal back")
+        check(app.wait_for(b"CHILD-RESUMED", pty_harness.BOUND, mark), "continued, the command runs on")
+        check(app.wait_for(b"handoffs 1 exit 5", pty_harness.BOUND, mark), "and once it ends the app takes the terminal back")
         app.pump(1.0)
         check(not stopped(app_pid) and app.running(), "the app runs on, not stopped again")
         app.quit("4")

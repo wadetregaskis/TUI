@@ -83,7 +83,6 @@ import fcntl
 import os
 import re
 import resource
-import select
 import shutil
 import signal
 import struct
@@ -91,6 +90,8 @@ import sys
 import tempfile
 import termios
 import time
+
+import pty_harness
 
 BINARY = sys.argv[1] if len(sys.argv) > 1 else "./.build/debug/IdleProbe"
 
@@ -213,20 +214,22 @@ class App:
         os._exit(os.WEXITSTATUS(status) if os.WIFEXITED(status) else 1)
 
     def pump(self, seconds):
+        """Reads and answers for `seconds`; False once the PTY is closed (never,
+        while the harness holds the slave open, but an app's end can be)."""
         until = time.time() + seconds
         while time.time() < until:
-            readable, _, _ = select.select([self.master], [], [], 0.05)
-            if not readable:
-                continue
-            try:
-                data = os.read(self.master, 65536)
-            except OSError:
-                return
-            if not data:
-                return
+            data = pty_harness.read_some(self.master, min(0.05, max(0.0, until - time.time())))
+            if data is None:
+                return False
             self.out += data
             self.pending += data
             self.answer()
+        return True
+
+    def until(self, condition):
+        """Pumps until `condition()` holds, for at most pty_harness.BOUND: an
+        edge, where a fixed window was a race a loaded machine could lose."""
+        return pty_harness.wait_until(condition, self.pump)
 
     def answer(self):
         while True:
@@ -253,7 +256,7 @@ class App:
         which by then has given up the quit key: launching a debug build on a busy
         machine takes as long as it takes. In `hang` mode, on until the main
         thread has stopped."""
-        deadline = time.time() + 30.0
+        deadline = time.time() + pty_harness.BOUND
         while time.time() < deadline and b"idle probe" not in self.out:
             self.pump(0.1)
         self.pump(1.5 if self.hangs else 0.3)
@@ -444,20 +447,21 @@ check(is_raw(app.termios_now()) and quit_key_of(app.termios_now()) == DISABLED,
 check(not app.termios_now()[0] & termios.IXON, "running: flow control off, so ⌃Q is a key rather than XON")
 for byte, name in ((b"\x1a", "ctrl-z"), (b"\x19", "ctrl-y"), (b"\x14", "ctrl-t")):
     os.write(app.master, byte)
-    app.pump(0.6)
+    app.until(lambda: ("key " + name).encode() in app.out)
     check(("key " + name).encode() in app.out and running(app), name + " arrives as a key, and raises no signal")
 
 # ⌃C: heard as a key, and nothing takes it, so it goes nowhere.
 mark = len(app.out)
 os.write(app.master, b"\x03")
-app.pump(0.6)
+app.until(lambda: b"key ctrl-c" in app.out)
+app.pump(0.3)
 check(b"key ctrl-c" in app.out and running(app), "ctrl-c arrives as a key, and raises no signal")
 check(not asks(app, mark), "ctrl-c: nothing takes it, so no dialog")
 
 # ⌃\: the first asks, and touches nobody.
 mark = len(app.out)
 os.write(app.master, b"\x1c")
-app.pump(0.6)
+app.until(lambda: asks(app, mark))
 check(asks(app, mark), "⌃\\ on a responsive app: it asks")
 check(b"again to quit" in visible(app.out[mark:]), "⌃\\ on a responsive app: it says a second ⌃\\ quits")
 check(running(app), "⌃\\ on a responsive app: nothing ends")
@@ -482,14 +486,14 @@ app.finish()
 app = App(env={"IDLE_PROBE_MODE": "keys"})
 app.settle()
 os.write(app.master, b"\x1c")
-app.pump(0.5)
+app.until(lambda: asks(app, 0))
 mark = len(app.out)
 os.write(app.master, b"\r")
 app.pump(0.8)
 check(running(app) and QUIT_TITLE not in visible(app.out[mark:]), "the dialog: Return stays")
 mark = len(app.out)
 os.write(app.master, b"\x1c")
-app.pump(0.5)
+app.until(lambda: asks(app, mark))
 check(asks(app, mark), "the dialog comes back on another ⌃\\")
 mark = len(app.out)
 os.write(app.master, b"\x1b")
@@ -497,7 +501,7 @@ app.pump(0.8)
 check(running(app) and QUIT_TITLE not in visible(app.out[mark:]), "the dialog: Escape stays")
 mark = len(app.out)
 os.write(app.master, b"\x1c")
-app.pump(0.5)
+app.until(lambda: asks(app, mark))
 check(asks(app, mark), "the dialog comes back after Escape")
 os.write(app.master, b"\t")
 app.pump(0.3)
@@ -561,7 +565,7 @@ check(running(app), "a slow frame: it goes on")
 found_a, found_b = app.out.find(b"key a"), app.out.find(b"key b")
 check(0 <= found_a < found_b, "a slow frame: keys from before and after the watch read them arrive, in order")
 os.write(app.master, b"c")
-app.pump(0.6)
+app.until(lambda: b"key c" in app.out)
 check(b"key c" in app.out, "a slow frame: the loop hears keys after it")
 quit_cleanly(app, "a slow frame")
 app.finish()
@@ -585,7 +589,8 @@ def quit_undefined(attrs):
 app = App(env={"IDLE_PROBE_MODE": "keys"}, setup=quit_undefined)
 app.settle()
 os.write(app.master, b"\x1c")
-app.pump(1.5)
+app.until(lambda: b"key ctrl-\\" in app.out)
+app.pump(0.5)
 check(running(app) and b"key ctrl-\\" in app.out and not asks(app, 0),
       "stty quit undef: ⌃\\ ends nothing, asks nothing, and arrives as a key")
 quit_cleanly(app, "stty quit undef")
@@ -605,11 +610,11 @@ while time.time() < deadline and not stopped:
 check(stopped, "suspend: SIGTSTP stops it")
 check(app.termios_now() == app.before, "suspend: the termios while stopped is the one from before the launch")
 os.kill(app.pid, signal.SIGCONT)
-app.pump(1.5)
+app.until(lambda: is_raw(app.termios_now()))
 check(is_raw(app.termios_now()) and running(app), "resume: raw again")
 mark = len(app.out)
 os.write(app.master, b"\x1c")
-app.pump(0.6)
+app.until(lambda: asks(app, mark))
 check(asks(app, mark) and running(app), "after a resume, ⌃\\: it asks")
 mark = len(app.out)
 os.write(app.master, b"\x1c")
@@ -627,7 +632,8 @@ for bound, ran in (("4", b"key ran ctrl-4"), ("\\", b"key ran ctrl-\\")):
     check(quit_key_of(running_attrs) == DISABLED and bool(running_attrs[3] & termios.ISIG),
           name + ": the quit key masked, signals still on")
     os.write(app.master, b"\x1c")
-    app.pump(1.0)
+    app.until(lambda: ran in app.out)
+    app.pump(0.3)
     check(ran in app.out and running(app) and not asks(app, 0), name + ": 0x1C runs the binding, and asks nothing")
     quit_cleanly(app, name)
     app.finish()
@@ -639,7 +645,7 @@ app.settle()
 check(quit_key_of(app.termios_now()) == DISABLED, "⌃⌥\\ bound: the quit key masked")
 mark = len(app.out)
 os.write(app.master, b"\x1c")
-app.pump(0.6)
+app.until(lambda: asks(app, mark))
 check(asks(app, mark) and running(app), "⌃⌥\\ bound, unclaimed 0x1C: it asks")
 mark = len(app.out)
 os.write(app.master, b"\x1c")
@@ -662,7 +668,8 @@ app = App(env={"IDLE_PROBE_MODE": "keys", **WHEN_WARNED})
 app.settle()
 mark = len(app.out)
 os.write(app.master, b"\x03")
-app.pump(0.6)
+app.until(lambda: b"key ctrl-c" in app.out)
+app.pump(0.3)
 check(b"key ctrl-c" in app.out and running(app) and not asks(app, mark), "whenWarned, ⌃C: goes nowhere")
 quit_cleanly(app, "whenWarned")
 check(not asks(app, mark), "whenWarned, ⌃Q: no dialog")
@@ -681,7 +688,7 @@ os.write(app.master, b"\x03")
 app.pump(0.6)
 check(running(app) and not asks(app, 0), ".always: ⌃C goes nowhere")
 os.write(app.master, b"\x11")
-app.pump(0.6)
+app.until(lambda: asks(app, 0))
 check(asks(app, 0) and running(app), ".always: ⌃Q asks")
 app.finish()
 
@@ -691,7 +698,7 @@ os.write(app.master, b"\x03")
 app.pump(0.6)
 check(running(app) and not asks(app, 0), "a warning active: ⌃C goes nowhere")
 os.write(app.master, b"\x11")
-app.pump(0.6)
+app.until(lambda: asks(app, 0))
 check(asks(app, 0) and running(app), "a warning active: ⌃Q asks")
 check(b"Uploading 6 photos" in visible(app.out), "a warning active: the dialog names it")
 os.write(app.master, b"\x11")
@@ -709,7 +716,7 @@ os.write(app.master, b"\x03")
 app.pump(0.6)
 check(running(app) and not asks(app, 0), "whenWarned, a warning active: ⌃C goes nowhere")
 os.write(app.master, b"\x11")
-app.pump(0.6)
+app.until(lambda: asks(app, 0))
 check(asks(app, 0) and running(app), "whenWarned, a warning active: ⌃Q asks")
 app.finish()
 
@@ -722,7 +729,7 @@ probe, child = child_of(child_file, app)
 check_child_in_group(probe, child, app, "kitty")
 mark = len(app.out)
 os.write(app.master, b"\x1b[92;5u")
-app.pump(0.6)
+app.until(lambda: asks(app, mark))
 check(asks(app, mark) and running(app), "kitty, ⌃\\ as a report: it asks")
 mark = len(app.out)
 # A key in the same read as the report: the thread that sent the signal goes
@@ -740,7 +747,8 @@ app.finish()
 app = App(env={"IDLE_PROBE_MODE": "keys"}, kitty=True)
 app.settle()
 os.write(app.master, b"\x1b[99;5u")
-app.pump(0.6)
+app.until(lambda: b"key ctrl-c" in app.out)
+app.pump(0.3)
 check(b"key ctrl-c" in app.out and running(app) and not asks(app, 0), "kitty, ⌃C as a report: goes nowhere")
 os.write(app.master, b"\x1b[113;5u")
 status = app.wait_for_exit(EVENT_WAIT)
@@ -762,7 +770,7 @@ app.finish()
 app = App(env={"IDLE_PROBE_MODE": "keys"}, kitty=True, setup=quit_undefined)
 app.settle()
 os.write(app.master, b"\x1b[92;5u")
-app.pump(1.0)
+app.until(lambda: b"key ctrl-\\" in app.out)
 check(b"key ctrl-\\" in app.out and running(app), "kitty, stty quit undef: the report is an ordinary key")
 app.finish()
 
@@ -770,7 +778,8 @@ app.finish()
 app = App(env={"IDLE_PROBE_MODE": "keys", "IDLE_PROBE_SHORTCUTS": "\\"}, kitty=True)
 app.settle()
 os.write(app.master, b"\x1b[92;5u")
-app.pump(1.0)
+app.until(lambda: b"key ran ctrl-\\" in app.out)
+app.pump(0.3)
 check(b"key ran ctrl-\\" in app.out and running(app) and not asks(app, 0),
       "kitty, ⌃\\ bound: the report runs the binding, and quits nothing")
 app.finish()
