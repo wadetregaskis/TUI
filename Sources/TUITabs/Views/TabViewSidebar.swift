@@ -49,13 +49,19 @@ struct _TabSidebarLayout: View {
 
     var body: some View {
         let compact = horizontalSizeClass == .compact
+        let handedOn = _InheritedTabViewSidebarAccessories(
+            header: accessories.header, footer: accessories.footer, bottomBar: accessories.bottomBar,
+            toolbar: toolbar)
         _TabViewSidebarAccessoryModifier(content: drawn(compact: compact)) { environment in
-            // Spent: drawn here and by nothing below. Left in place, a view in
-            // the environment, which no stamp can compare, kept every memo in
-            // every tab's content from serving (H-91, FSTY-4), and a sidebar
-            // tab view nested in a tab drew this one's toolbar and accessories
-            // as its own. Above, they stay uncomparable, so nothing between
-            // the modifier that wrote them and here serves an old one.
+            // Spent: drawn here. Left in place, a view in the environment,
+            // which no stamp can compare, kept every memo in every tab's
+            // content from serving (H-91, FSTY-4). Above, they stay
+            // uncomparable, so nothing between the modifier that wrote them
+            // and here serves an old one. A sidebar tab view nested in a tab
+            // still draws each it sets none of, as SwiftUI's does (H91-NESTED):
+            // handed on under a key no stamp compares, which it records a
+            // read of where it takes one.
+            environment.inheritedTabViewSidebarAccessories = handedOn
             environment.tabViewSidebarAccessories = _TabViewSidebarAccessories()
             environment.tabViewSidebarToolbar = nil
         }

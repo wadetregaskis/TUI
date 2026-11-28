@@ -4,7 +4,9 @@
 //  A `.sidebarAdaptable` tab view's content toolbar and sidebar accessories
 //  are views, which no environment stamp can compare: the sidebar clears them
 //  for what it draws, so every tab's content keeps its memos (H-91, FSTY-4),
-//  and what is between the modifier and the sidebar never serves an old one.
+//  and what is between the modifier and the sidebar never serves an old one;
+//  nor does what is between the sidebar and one nested in a tab, which draws
+//  them too.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -97,6 +99,22 @@ private struct StatefulToolbar: View {
     }
 }
 
+/// A sidebar tab view whose header and toolbar are drawn from state, its tab
+/// an app composite holding a sidebar tab view of its own, which draws them
+/// too (`Tools/SwiftUIProbes/Nested sidebar tab views (H-91)/nested.out`).
+private struct NestedStatefulAccessories: View {
+    @State private var count = 0
+    var body: some View {
+        Probe.write = { count += 1 }
+        return TabView(selection: .constant(0)) {
+            Tab("Outer", value: 0) { Middle() }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+        .tabViewSidebarHeader { Text(verbatim: "head=\(count)") }
+        .contentToolbar(for: .tabViewSidebar) { Text(verbatim: "tool=\(count)") }
+    }
+}
+
 @MainActor
 @Suite("A content toolbar keeps the memos of the tab view's content", .serialized)
 struct ContentToolbarMemoTests {
@@ -147,6 +165,21 @@ struct ContentToolbarMemoTests {
             Probe.write?()
             settle(app, nanos: &nanos, frames: 1)
             #expect(text(app).contains("tool=\(expected)"), "\(text(app))")
+        }
+    }
+
+    @Test("A sidebar tab view nested in a tab draws the outer one's accessories as they change, through an app composite")
+    func nestedFollowsState() {
+        let app = app(NestedStatefulAccessories())
+        var nanos: Int64 = 0
+        settle(app, nanos: &nanos)
+        func drawn(_ word: String) -> Int { text(app).components(separatedBy: word).count - 1 }
+        // Twice each: in the outer sidebar and in the nested one.
+        #expect(drawn("head=0") == 2 && drawn("tool=0") == 2, "\(text(app))")
+        for expected in 1...2 {
+            Probe.write?()
+            settle(app, nanos: &nanos, frames: 1)
+            #expect(drawn("head=\(expected)") == 2 && drawn("tool=\(expected)") == 2, "\(text(app))")
         }
     }
 }

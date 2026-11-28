@@ -184,7 +184,8 @@ frame, as before.
 **A sidebar tab view with a content toolbar, a header, a footer or a bottom bar no longer redraws every tab's content
 from scratch.** Each is a view, which nothing can compare, and each was left in the environment of everything the tab
 view drew, so no view of the app's in any tab was ever kept from one frame to the next. The sidebar now clears them for
-what it draws. A sidebar tab view nested in a tab no longer shows the outer one's toolbar and accessories as its own.
+what it draws. A sidebar tab view nested in a tab still draws the outer one's header, footer, bottom bar and toolbar,
+each where it sets none of its own, as SwiftUI's does (measured on macOS 15.8).
 
 **A `ForEach` drawn on its own measures the rows it draws.** A loop no container lays out (a whole `body`, or one
 under a modifier) asked each row about the whole height when measured and about none when drawn, so three rows that

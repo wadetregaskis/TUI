@@ -88,7 +88,8 @@ inclusion in CI." So no CI job runs them. Rerun them when:
    syntax`, `Localization keys` and `Undo and the pointer leaving (INPUT)`; since 2026-11-10, `Navigation path and
    view destinations` and `Grid narrower than its columns` too; since 2026-11-23, `ViewThatFits widths and spacers
    across the axis (H-62, H-64)`, `Traits through layers and menus (H-63)` and `A control at opacity zero (H-68b)`;
-   since 2026-11-24, `Navigation identities (H-69)`; since 2026-11-25, `Aspect ratio past its space (H-65)`.
+   since 2026-11-24, `Navigation identities (H-69)`; since 2026-11-25, `Aspect ratio past its space (H-65)`; since
+   2026-11-28, `Nested sidebar tab views (H-91)`.
 
 The rest only when their subject comes up.
 
@@ -2049,6 +2050,11 @@ messages cite that path), and what cites it.
   An automatic outer tab view draws no sidebar, and the inner one draws the accessories written on the outer.
   `.contentToolbar(for: .tabViewSidebar)` (iOS 18.4 and visionOS 2.4) and `tabViewBottomAccessory` (iOS 26) are
   unavailable on macOS, so neither is measured.
+- **What TUI does with it:** a sidebar tab view leaves its header, footer, bottom bar and content toolbar to its
+  tabs' content under a key no stamp compares, and one nested there draws each it sets none of
+  (`Sources/TUITabs/Views/TabViewSidebarAccessories.swift`); the content toolbar by analogy, unmeasured. A window
+  toolbar's items join the window's bars from anywhere in the page, as they did.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-28; twice, the same.
 - **Was:** written here.
-- **Cited by:** H-91 in the maintainers' working notes.
+- **Cited by:** `Sources/TUITabs/Views/TabViewSidebarAccessories.swift`, `CHANGELOG.md`;
+  `Tests/TUIIntegrationTests/NestedSidebarTabViewTests.swift`; H-91 in the maintainers' working notes.

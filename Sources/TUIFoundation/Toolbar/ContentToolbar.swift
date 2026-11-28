@@ -59,7 +59,10 @@ extension View {
     ///
     /// Shown only by a `.sidebarAdaptable` tab view, as the sidebar's header
     /// and footer are; a tab view drawing a strip, or a compact size class's,
-    /// has no sidebar to put it in.
+    /// has no sidebar to put it in. A sidebar tab view nested in one of the
+    /// tabs draws it too, unless it has one of its own, as it draws the outer
+    /// one's header and footer (SwiftUI's draws those; its content toolbar is
+    /// not on macOS, where that was measured).
     ///
     /// - Parameters:
     ///   - placement: The content view whose toolbar to populate.
@@ -99,7 +102,10 @@ extension EnvironmentValues {
     /// sidebar clears it for what it draws (TUITabs' `_TabSidebarLayout`):
     /// left in place, it kept every memo in every tab's content from serving
     /// (H-91). Between this modifier and the sidebar it stays, uncomparable,
-    /// so no memo there serves a sidebar drawn with another toolbar.
+    /// so no memo there serves a sidebar drawn with another toolbar. Below,
+    /// the sidebar hands it on, under a key no stamp compares, to a sidebar
+    /// tab view nested in a tab, which draws it where it has none of its own
+    /// (TUITabs' `_InheritedTabViewSidebarAccessories`).
     package var tabViewSidebarToolbar: AnyView? {
         get { self[TabViewSidebarToolbarKey.self] }
         set { self[TabViewSidebarToolbarKey.self] = newValue }

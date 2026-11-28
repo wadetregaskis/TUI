@@ -3,7 +3,7 @@
 *How a tab's label is drawn, the sidebar-adaptable style, tab customization,
 minimizing the tab bar, `Tab`'s image initialisers, and the forms declined.
 Ids: B75, B76, B76-SELECT, B79, B96, TABBARMIN, C11, TAB-IMAGE-NAME, C16
-(SA-82), A50, B-LISTS2-4, B-LISTS2-8.*
+(SA-82), A50, B-LISTS2-4, B-LISTS2-8, H91-NESTED.*
 
 ## In short
 
@@ -27,6 +27,9 @@ module of their own. `TabView` with plain-view content stays declined.
 4. **2026-10-26, B75:** asked what SwiftUI does, the owner chose: draw a tab's
    custom label view inside its chip (variable heights allowed), keeping text
    labels' path and cost untouched. Built the same day (below).
+5. **2026-11-28, H91-NESTED:** the owner chose (b), probe then match: a sidebar
+   tab view nested in a tab draws the outer one's accessories again, as
+   SwiftUI's does, without giving back H-91's memos (below).
 
 ## Where it stands
 
@@ -347,3 +350,33 @@ footer, the toolbar and the bottom bar. A list has no ideal width (SwiftUI's
 has none), so the column took the widest of the others and drew the list at
 it: a tab title wider than all of them was cut to them. **Shipped:** the
 list is fixed on its own too, and answers its hugged width. Nothing to add.
+
+### H91-NESTED. A sidebar tab view nested in a tab draws the outer one's accessories
+
+*`tabViewSidebarHeader(content:)`, `tabViewSidebarFooter(content:)`,
+`tabViewSidebarBottomBar(content:)`, `contentToolbar(for:content:)` with
+`.tabViewSidebar`*
+
+H-91 (89ac54538) cleared the sidebar's header, footer, bottom bar and content
+toolbar for what the sidebar draws: each is a view, which no environment stamp
+can compare, and left in place they kept every memo in every tab's content
+from serving (31% of the frame on `app-shapes/sidebar-tabs-toolbar`). That
+also stopped a sidebar tab view nested in a tab from drawing the outer one's,
+which was believed to match SwiftUI and never measured. The owner ruled
+(2026-11-28, (b)): probe SwiftUI first, then match it.
+
+**Measured** (`Tools/SwiftUIProbes/Nested sidebar tab views (H-91)`, macOS
+15.8.3): SwiftUI's nested sidebar draws each of the outer one's accessories it
+sets none of itself, each on its own. Both tab views' window `.toolbar` items
+are in the window's toolbar at once, as TUI's are in its top bar.
+`.contentToolbar(for: .tabViewSidebar)` is iOS 18.4 and visionOS 2.4 only, so
+it is not measured; it is carried as the three are.
+
+**Shipped:** the sidebar still clears them for what it draws, and hands them
+to its tabs' content under a key no stamp compares
+(`_InheritedTabViewSidebarAccessories`, `Sources/TUITabs/Views/TabViewSidebarAccessories.swift`).
+A sidebar tab view takes each it sets none of from there, and records a read
+no memo keys on when it does, so nothing around it serves what it drew with an
+inherited view that has changed. A tab view nested in nothing keeps H-91's
+memos whole; a nested sidebar that inherits pays with the memos around it,
+which store nothing.

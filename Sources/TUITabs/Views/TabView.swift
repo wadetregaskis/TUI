@@ -109,7 +109,11 @@ public struct TabView<SelectionValue: Hashable, Content: View>: View {
             // In a compact class the layout draws a strip where its sidebar was,
             // and the tabs are then where a strip's are.
             let compact = horizontalSizeClass == .compact
-            _TabSidebarLayout(tabs: sidebarTabs, stripTabs: stripTabs, selection: erasedSelection)
+            // Nested in a tab of a sidebar tab view, it draws each of that
+            // one's accessories it sets none of (H91-NESTED).
+            _TabViewSidebarAccessoryModifier(
+                content: _TabSidebarLayout(tabs: sidebarTabs, stripTabs: stripTabs, selection: erasedSelection)
+            ) { $0.inheritEnclosingSidebarAccessories() }
                 .environment(\.tabBarPlacementValue, compact ? .topBar : .sidebar)
                 .environment(\.tabBarShowingSections, !compact)
         } else {

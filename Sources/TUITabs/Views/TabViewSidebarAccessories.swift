@@ -9,6 +9,7 @@
 //  License: MIT
 
 import TUICore
+import TUIFoundation
 import TUIView
 
 /// The views a tab view's sidebar shows above and below its tabs.
@@ -18,7 +19,9 @@ import TUIView
 /// compared, and an incomparable value would turn every memo below the tab
 /// view off. Only the sidebar reads them, and it draws them every frame, and
 /// clears them for what it draws: incomparable, they still turned off the
-/// memos of what they were left on, every tab's content (H-91).
+/// memos of what they were left on, every tab's content (H-91). It hands them
+/// on to a sidebar tab view nested in a tab under a key no stamp compares
+/// (``_InheritedTabViewSidebarAccessories``).
 ///
 /// The sidebar's toolbar, `.contentToolbar(for: .tabViewSidebar)`, is
 /// carried the same way, in TUIFoundation (`tabViewSidebarToolbar`).
@@ -49,8 +52,9 @@ extension EnvironmentValues {
     }
 }
 
-/// Sets one of the sidebar's accessory views for `content`, or, under the
-/// sidebar, clears them and its toolbar.
+/// Sets one of the sidebar's accessory views for `content`; or, under the
+/// sidebar, clears them and its toolbar; or, around it, takes those of the
+/// sidebar tab view it is nested in.
 nonisolated struct _TabViewSidebarAccessoryModifier<Content: View>: View, Renderable, Layoutable {
     let content: Content
     let apply: (inout EnvironmentValues) -> Void
@@ -78,6 +82,9 @@ extension View {
     /// Shown only by a `.sidebarAdaptable` tab view, as in SwiftUI: the
     /// sidebar list's first row, which scrolls with the tabs. The cursor steps
     /// over it, as over a section's header, and a control in it is a Tab stop.
+    /// A sidebar tab view nested in one of the tabs draws it too, unless it
+    /// has a header of its own, as SwiftUI's does; so do the footer, the
+    /// bottom bar and the content toolbar, each on its own.
     ///
     /// - Parameter content: The header.
     nonisolated public func tabViewSidebarHeader<Content: View>(@ViewBuilder content: () -> Content) -> some View {
@@ -109,5 +116,71 @@ extension View {
     nonisolated public func tabViewSidebarBottomBar<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         let bottomBar = AnyView(content())
         return _TabViewSidebarAccessoryModifier(content: self) { $0.tabViewSidebarAccessories.bottomBar = bottomBar }
+    }
+}
+
+// MARK: - What a nested sidebar draws of an outer one's
+
+/// What a sidebar tab view leaves its tabs' content of what its sidebar draws
+/// around the tabs: the header, the footer, the bottom bar and the toolbar.
+///
+/// A sidebar tab view nested in a tab draws each of these it sets none of
+/// itself, as SwiftUI's does, each on its own: with only the outer one's, both
+/// sidebars draw them; with the inner one's header alone, the inner sidebar
+/// draws that header and the outer one's footer and bottom bar
+/// (`Tools/SwiftUIProbes/Nested sidebar tab views (H-91)/nested.out`, cases 5
+/// and 8). The toolbar, `.contentToolbar(for: .tabViewSidebar)`, is
+/// unavailable on macOS and so unmeasured; it is carried as the three are.
+///
+/// Under a key no stamp compares, so the views, which nothing can compare,
+/// leave every memo in the tabs' content comparable, and served (H-91). A
+/// nested sidebar that draws one of them records a read no memo keys on
+/// (``VolatileReadTracker/recordUnkeyedRead()``), so no memo around it keeps
+/// what it drew with one, and none serves it drawn with another.
+struct _InheritedTabViewSidebarAccessories {
+    var header: AnyView?
+    var footer: AnyView?
+    var bottomBar: AnyView?
+    var toolbar: AnyView?
+}
+
+private struct InheritedTabViewSidebarAccessoriesKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+    static var defaultValue: _InheritedTabViewSidebarAccessories { _InheritedTabViewSidebarAccessories() }
+}
+
+extension EnvironmentValues {
+    /// What the sidebar tab view this is in the content of draws around its
+    /// tabs, for a sidebar tab view nested here.
+    var inheritedTabViewSidebarAccessories: _InheritedTabViewSidebarAccessories {
+        get { self[InheritedTabViewSidebarAccessoriesKey.self] }
+        set { self[InheritedTabViewSidebarAccessoriesKey.self] = newValue }
+    }
+
+    /// Takes, for a sidebar tab view here, each accessory and the toolbar it
+    /// sets none of from the sidebar tab view it is nested in, recording the
+    /// read where it takes one.
+    mutating func inheritEnclosingSidebarAccessories() {
+        let inherited = inheritedTabViewSidebarAccessories
+        var accessories = tabViewSidebarAccessories
+        var took = false
+        if accessories.header == nil, let header = inherited.header {
+            accessories.header = header
+            took = true
+        }
+        if accessories.footer == nil, let footer = inherited.footer {
+            accessories.footer = footer
+            took = true
+        }
+        if accessories.bottomBar == nil, let bottomBar = inherited.bottomBar {
+            accessories.bottomBar = bottomBar
+            took = true
+        }
+        if tabViewSidebarToolbar == nil, let toolbar = inherited.toolbar {
+            tabViewSidebarToolbar = toolbar
+            took = true
+        }
+        guard took else { return }
+        tabViewSidebarAccessories = accessories
+        volatileReadTracker?.recordUnkeyedRead()
     }
 }
