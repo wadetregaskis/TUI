@@ -110,21 +110,19 @@ struct SharedAnimationTests {
                 }
                 let decoded = AnimatedImageDecoder.decode(atPath: path, maxPixelCount: limit).map(SharedAnimation.init)
                 if index == 1 {
+                    // One lock decides whether the release has come: either it
+                    // has, and this resumes itself, or the continuation is left
+                    // for `releaseFirst()` to resume. Never both.
                     await withCheckedContinuation { continuation in
-                        let signal = state.withLock { s -> CheckedContinuation<Void, Never>? in
+                        let (waiter, released) = state.withLock { s -> (CheckedContinuation<Void, Never>?, Bool) in
                             s.firstStartedFlag = true
                             let waiter = s.firstStarted
                             s.firstStarted = nil
-                            if s.firstReleasedFlag {
-                                return waiter
-                            }
-                            s.firstRelease = continuation
-                            return waiter
+                            if !s.firstReleasedFlag { s.firstRelease = continuation }
+                            return (waiter, s.firstReleasedFlag)
                         }
-                        signal?.resume()
-                        if state.withLock({ $0.firstReleasedFlag }) {
-                            continuation.resume()
-                        }
+                        waiter?.resume()
+                        if released { continuation.resume() }
                     }
                 }
                 return decoded
