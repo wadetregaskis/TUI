@@ -35,6 +35,12 @@ from scratch.** Each is a view, which nothing can compare, and each was left in 
 view drew, so no view of the app's in any tab was ever kept from one frame to the next. The sidebar now clears them for
 what it draws. A sidebar tab view nested in a tab no longer shows the outer one's toolbar and accessories as its own.
 
+**A fitted view under a title in a column is measured as wide as it draws.** An `.aspectRatio(_:contentMode: .fit)`
+view was measured for the column's whole height, rows the title had taken: a square under a title in 24 rows measured
+48 columns and drew 46. Asked for its natural size, as a stack asks first, it answered as its bare content, so a
+column holding a fitted colour drew as wide as the screen. The column now asks it again for the height it draws it
+in, and its natural size is the one it draws in its space, as in SwiftUI.
+
 **An `.aspectRatio(_:contentMode: .fill)` larger than its space shows the middle of the fill.** The content was laid
 out at the space's size and placed top-leading, so it drew as it would with no modifier: twenty rows of text cut to
 their first five, a gradient squeezed into the space. It is now laid out at the fill's size, as SwiftUI lays it out,

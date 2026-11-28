@@ -87,9 +87,23 @@ nonisolated struct _AspectRatioView<Content: View>: View {
 }
 
 @MainActor extension _AspectRatioView: Layoutable {
+    /// An axis proposed nothing is the context's, as the render reads it: a
+    /// stack's first pass asks `.unspecified` and then draws the view in its
+    /// context, and answered as the bare content there (a colour: filling
+    /// both axes), a fitted square under a title made its column as wide as
+    /// the screen. An axis offered nothing in particular — a natural-extent
+    /// budget in the context, a scroll axis or `.fixedSize()` — stays
+    /// unconstrained, and the ratio follows from the other.
+    ///
+    /// Flexible where the content is and the view fills its offer: the axis
+    /// the offer binds. A column deals such a view a share of its height, and
+    /// a fitted view whose width binds does not fill the column's height.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        let offered = (
+            width: proposal.width ?? context.availableWidth, height: proposal.height ?? context.availableHeight
+        )
         guard let ratio = cellRatio(context: context),
-            let target = target(width: proposal.width, height: proposal.height, ratio: ratio)
+            let target = target(width: offered.width, height: offered.height, ratio: ratio)
         else { return measureChild(content, proposal: proposal, context: context) }
         let child = measureChild(content, proposal: .fixed(target.width, target.height), context: context)
         // What the content makes of the shape: a flexible content takes it (its
@@ -97,9 +111,14 @@ nonisolated struct _AspectRatioView<Content: View>: View {
         var width = child.isWidthFlexible ? max(child.width, target.width) : child.width
         var height = child.isHeightFlexible ? max(child.height, target.height) : child.height
         // A fill past what was offered is cut to it, so it takes no more.
-        if let offered = proposal.width, !isNaturalExtentBudget(offered) { width = min(width, offered) }
-        if let offered = proposal.height, !isNaturalExtentBudget(offered) { height = min(height, offered) }
-        return ViewSize.fixed(width, height)
+        let boundWidth = !isNaturalExtentBudget(offered.width)
+        let boundHeight = !isNaturalExtentBudget(offered.height)
+        if boundWidth { width = min(width, offered.width) }
+        if boundHeight { height = min(height, offered.height) }
+        return ViewSize(
+            width: width, height: height,
+            isWidthFlexible: child.isWidthFlexible && boundWidth && width >= offered.width,
+            isHeightFlexible: child.isHeightFlexible && boundHeight && height >= offered.height)
     }
 }
 

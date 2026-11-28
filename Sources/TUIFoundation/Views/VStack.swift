@@ -240,10 +240,13 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // exist and let content overlap.
         let heightLimit = proposal.height ?? context.availableHeight
         // Rows past the budget, and a child that gives way: the render draws it in
-        // its share, so that is the height its width has to be answered for.
-        if !squeezable.isEmpty, totalHeight > max(0, heightLimit) {
-            let widths = widthsInShares(
-                of: children, squeezable: squeezable, proposal: proposal, limit: heightLimit, context: context)
+        // its share, so that is the height its width has to be answered for. So
+        // is a child whose width follows its height (an aspect ratio's), offered
+        // a width or not: measured for the column's whole height under a title,
+        // a square said 48 columns and drew 46. Looked for only here, past the
+        // budget, so a column that fits pays nothing for it.
+        if totalHeight > max(0, heightLimit), let widths = widthsInShares(
+            of: children, squeezable: squeezable, proposal: proposal, limit: heightLimit, context: context) {
             maxWidth = 0
             for (index, measured) in widths.enumerated() {
                 let width = asksIdealWidth ? wholeContentWidth(of: measured, limit: widthLimit) : measured.width

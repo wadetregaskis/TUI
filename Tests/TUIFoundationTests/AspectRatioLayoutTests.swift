@@ -71,6 +71,21 @@ struct AspectRatioLayoutTests {
         #expect((measured.width, measured.height) == (wide.width, wide.height))
     }
 
+    /// The column gives the title one row and the fitted view the 23 left,
+    /// where a square is 46 wide; SwiftUI's column is 46 wide too
+    /// (`aspect.out`). Measured for the column's whole 24 rows, it said 48.
+    @Test("In a column under a title, it is measured for the height it is drawn in")
+    func measuredForItsShareOfAColumn() {
+        let column = VStack(spacing: 0) {
+            Text("Title")
+            Color.red.aspectRatio(1, contentMode: .fit)
+        }
+        let drawn = renderToBuffer(column, context: context(cellAspect: 2, width: 80, height: 24))
+        let measured = measureChild(column, proposal: .fixed(80, 24), context: context(cellAspect: 2, width: 80, height: 24))
+        #expect(drawn.width == 46 && drawn.height == 24, "\(drawn.width)×\(drawn.height)")
+        #expect(measured.width == drawn.width && measured.height == drawn.height, "measured \(measured)")
+    }
+
     @Test("The ratio is in points: a square is twice as many columns as rows in cells twice as tall")
     func ratioIsInPoints() {
         #expect(size(Color.red.aspectRatio(1, contentMode: .fit), .fixed(40, 40), cellAspect: 2) == (40, 20))

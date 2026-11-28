@@ -107,10 +107,20 @@
     /// (1.8 million at twenty levels, `ColumnShareMeasureTests`). So a column between
     /// this one and the scroll view is still measured in the whole height, and the
     /// scroll view a row short of fitting under two headers can still lose a column.
+    ///
+    /// And the `followingHeight` children, whose width follows the height they are
+    /// given (``WidthFollowsItsHeight``): each is dealt as the render deals it, from
+    /// its natural size, and always asked again in its share, which is the only
+    /// height its width is drawn for. Its content is nearly always a leaf (a colour,
+    /// a picture), so asking it again costs a leaf's measure, and only past the budget.
+    ///
+    /// `nil` where there is neither, and nothing is asked again.
     func widthsInShares(
         of children: [ChildView], squeezable: [(index: Int, size: ViewSize)], proposal: ProposedViewSize, limit: Int,
         context: RenderContext
-    ) -> [ViewSize] {
+    ) -> [ViewSize]? {
+        let followingHeight = childrenWhoseWidthFollowsHeight(children)
+        guard !squeezable.isEmpty || !followingHeight.isEmpty else { return nil }
         var sizes: [ViewSize] = []
         sizes.reserveCapacity(children.count)
         var next = squeezable.startIndex
@@ -121,6 +131,10 @@
             } else {
                 sizes.append(child.measure(proposal: proposal, context: context))
             }
+        }
+        // The size the render's first pass deals by (`naturalSizes(of:context:)`).
+        for index in followingHeight {
+            sizes[index] = children[index].measure(proposal: .unspecified, context: context)
         }
         let shares = dealtHeights(
             of: children,
@@ -133,6 +147,27 @@
             sizes[index] = children[index].measure(
                 proposal: ProposedViewSize(width: proposal.width, height: shares[index]), context: context)
         }
+        for index in followingHeight {
+            sizes[index] = children[index].measure(
+                proposal: ProposedViewSize(width: proposal.width, height: shares[index]), context: context)
+        }
         return sizes
     }
+
+    /// The indices of the `children` whose width follows the height they are
+    /// given (``WidthFollowsItsHeight``): a cast of each, so asked only of a
+    /// column past its budget.
+    private func childrenWhoseWidthFollowsHeight(_ children: [ChildView]) -> [Int] {
+        children.indices.filter { children[$0].wrappedView is any WidthFollowsItsHeight }
+    }
 }
+
+/// A view whose width follows the height it is given, so that a column must
+/// answer its width for the share of the column's height it deals it, not for
+/// the whole: `.aspectRatio(_:contentMode:)`'s, and the environment writes
+/// round it that `aspectRatio` itself adds.
+protocol WidthFollowsItsHeight {}
+
+@MainActor extension _AspectRatioView: WidthFollowsItsHeight {}
+
+@MainActor extension EnvironmentModifier: WidthFollowsItsHeight where Content: WidthFollowsItsHeight {}
