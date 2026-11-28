@@ -319,8 +319,9 @@ final class SignalManager {
     private var rearming: (barrier: SignalRegistrationBarrier, count: Int)?
 
     /// The signals whose sources a hand-off cancels: what a terminal in
-    /// canonical mode sends the whole foreground group for ⌃C and ⌃Z.
-    private static let pausedForHandOff: [Int32] = [SIGINT, SIGTSTP]
+    /// canonical mode sends the whole foreground group for ⌃C and ⌃Z, and the
+    /// `SIGCONT` of the `fg` after a ⌃Z.
+    private static let pausedForHandOff: [Int32] = [SIGINT, SIGTSTP, SIGCONT]
 
     /// Sets the signals up for the terminal being handed to another program
     /// (`AppRunner.handOffTerminal`): ⌃C, ⌃\\ and ⌃Z are signals again in the
@@ -339,12 +340,15 @@ final class SignalManager {
     ///   (libdispatch blocks a signal on the thread it lands on, and reads it
     ///   from a `signalfd`), so that it can stop the process at all.
     ///
-    /// `SIGTERM`, `SIGWINCH` and `SIGCONT` are watched as ever: a termination
-    /// ends the app once the closure returns, and a resize repaints at the new
-    /// size.
+    /// `SIGCONT`'s source is cancelled too, so the `fg` that continues the
+    /// app after a ⌃Z in the other program leaves nothing pending: the app
+    /// takes the terminal back once, as the closure returns, and not a second
+    /// time for the continue (H-59, APPRUN-8). `SIGTERM` and `SIGWINCH` are
+    /// watched as ever: a termination ends the app once the closure returns,
+    /// and a resize repaints at the new size.
     func beginHandOff() {
         guard handOffState == nil else { return }
-        handOffState = pause(Self.pausedForHandOff, saving: [SIGINT, SIGQUIT, SIGTSTP])
+        handOffState = pause(Self.pausedForHandOff, saving: [SIGINT, SIGQUIT, SIGTSTP, SIGCONT])
         signal(SIGINT, SIG_IGN)
         signal(SIGQUIT, SIG_IGN)
     }
@@ -392,9 +396,11 @@ final class SignalManager {
     ///
     /// Each signal is ignored once more before its action is put back, which
     /// discards one still pending (POSIX: setting `SIG_IGN` discards a pending
-    /// signal). On Linux a signal blocked on every thread waits pending, even
+    /// signal; `SIGCONT` continues the process as it is sent, whatever its
+    /// action). On Linux a signal blocked on every thread waits pending, even
     /// ignored, and the source made again would read it from its `signalfd`:
-    /// a ⌃C pressed in the other program would shut the app down after all.
+    /// a ⌃C pressed in the other program would shut the app down after all,
+    /// and the `fg` after a stop take the terminal back a second time.
     private func resume(_ state: PausedSignals) {
         for (number, saved) in state.actions {
             signal(number, SIG_IGN)

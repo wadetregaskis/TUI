@@ -161,6 +161,32 @@ struct SignalManagerTests {
         #expect(signals.shouldShutdown)
     }
 
+    @Test("A SIGCONT during a hand-off, the fg after a ⌃Z there, leaves no second retake pending; one after it does")
+    func continueDuringHandOff() async {
+        let signals = SignalManager()
+        defer { signals.stop() }
+        let (wakes, continuation) = AsyncStream.makeStream(of: Void.self)
+        await signals.install(wake: { continuation.yield() })
+        var iterator = wakes.makeAsyncIterator()
+
+        signals.beginHandOff()
+        // What `fg` sends the job after a ⌃Z in the other program. A process
+        // that is running just goes on.
+        kill(getpid(), SIGCONT)
+        signals.endHandOff()
+        await signals.awaitRearmed()
+
+        kill(getpid(), SIGWINCH)
+        _ = await iterator.next()
+        #expect(signals.consumeResizeFlag())
+        #expect(!signals.consumeContinueFlag(), "the hand-off takes the terminal back as the closure returns")
+
+        // And after the hand-off, SIGCONT is watched again.
+        kill(getpid(), SIGCONT)
+        _ = await iterator.next()
+        #expect(signals.consumeContinueFlag())
+    }
+
     #if !os(Linux)
         @Test("stop() puts a default disposition back, rather than leaving the signal ignored")
         func stopRestoresTheDefaultDisposition() async {

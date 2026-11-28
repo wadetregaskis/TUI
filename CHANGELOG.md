@@ -54,6 +54,11 @@ Terminal wrote Apple Terminal's width repairs into screen's own grid. Where a se
 foot or another terminal started from a GNOME Terminal tab is no longer named GNOME Terminal by the `VTE_VERSION` it
 inherited when its `TERM` or its own variable names it.
 
+**⌃Z and `fg` in a program the app hands the terminal to take the terminal back once.** The `fg` that continued the
+app and the program was noted as a continue from outside, so after the hand-off ended the app turned raw mode off and
+took the terminal back a second time: a flicker, a second repaint, and a key typed in that moment dropped. The app no
+longer watches for a continue while the terminal is handed over.
+
 **A gradient background no longer shifts a row a column left where a wide character is cut at its first run.** A row drawn over a gradient is cut into runs and each run sliced from the text; the slice starting at column 0 dropped a wide character straddling its right edge, so it was one cell short and every later run on the row was drawn a column to the left. The cut character's cells are now blanks, as they are at every other run's edges.
 
 **A lazy stack with a title beside its loop, marked `scrollTargetLayout()`, keeps the rows on screen in place too as

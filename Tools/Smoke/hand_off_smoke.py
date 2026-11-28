@@ -19,8 +19,9 @@ parent, as an app runs from a shell, and checks:
      the new size, down to its last row.
   3. ⌃Z while the command runs: the app and the command stop together, as a
      job does; continued (what `fg` sends), the command goes on, and once it
-     ends the app takes the terminal back and does not suspend itself after,
-     with no stop left pending.
+     ends the app takes the terminal back once and does not suspend itself
+     after, with no stop left pending: one burst of mode sets, not a second
+     for the continue (H-59, APPRUN-8).
   4. A command that stops itself alone (`kill -STOP $$`), as a program that
      reads ⌃Z as a key may: the app, which started it through
      `handOffTerminal(running:arguments:)` and so sees it stop, stops too, so
@@ -361,6 +362,10 @@ def stopped_with_the_command():
         app.pump(2.0)
         check(not stopped(app_pid) and app.running(), "the app does not stop itself after: no suspend pending")
         check(EXIT_ALT not in app.out[retaken:], "nor hand the terminal back again")
+        taken = app.out[mark:]
+        check(taken.count(ENTER_ALT) == 1 and taken.count(PASTE_ON) == 1,
+              "the terminal taken back once: one burst of mode sets, not a second for the continue "
+              "(alternate screen %d, bracketed paste %d)" % (taken.count(ENTER_ALT), taken.count(PASTE_ON)))
         app.quit("3")
     finally:
         app.kill()
