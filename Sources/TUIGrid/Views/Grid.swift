@@ -352,7 +352,8 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable {
         if !servesPull(rows, lattice: lattice, context: context) { return sizeThatFits(proposal: proposal, context: offered) }
         return ViewSize(
             width: min(lattice.totalWidth, max(0, proposal.width ?? context.availableWidth)),
-            height: min(height, max(0, proposal.height ?? context.availableHeight)))
+            height: min(height, max(0, proposal.height ?? context.availableHeight)),
+            isWidthFlexible: lattice.hasFillingColumn)
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {

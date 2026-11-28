@@ -11,7 +11,7 @@
 import Testing
 
 @testable import TUIFoundation
-import TUIGrid
+@testable import TUIGrid
 @testable import TUITestSupport
 
 @MainActor
@@ -51,5 +51,60 @@ struct GridProbeParityTests {
             #expect(measured.height == 6, "\(proposal)")
         }
         #expect(renderToBuffer(unsizedWideCell, context: context).lines.count == 6)
+    }
+
+    // MARK: A grid with a filling column beside a sibling (h76.out, case B)
+
+    private func filling() -> some View {
+        Grid(alignment: .leading) {
+            GridRow { Text("Name"); Text("x").frame(maxWidth: .infinity, alignment: .leading) }
+        }
+    }
+
+    /// SwiftUI at 40 points: the grid is 37 wide and "END" at 37; a rigid
+    /// grid is its 6 and "END" at 6. (TUI drew this already, the row
+    /// squeezing a grid it took to be 40 wide and rigid; kept as the picture
+    /// the flag must not change.)
+    @Test("A grid with a filling column is flexible to the row it stands in")
+    func fillingGridTakesTheRow() {
+        let row = HStack(spacing: 0) { filling(); Text("END") }
+        let drawn = lines(row, width: 40)
+        #expect(drawn.first?.count == 40, "\(drawn)")
+        #expect(drawn.first?.hasSuffix("END") == true, "\(drawn)")
+        let rigid = HStack(spacing: 0) {
+            Grid(alignment: .leading) { GridRow { Text("Name"); Text("x") } }
+            Text("END")
+        }
+        #expect(lines(rigid, width: 40) == ["Name xEND"])
+    }
+
+    /// SwiftUI: beside another filling view the two share the row, 20 each
+    /// (drawn already, as above).
+    @Test("A filling grid shares a row with another filling view")
+    func fillingGridSharesTheRow() {
+        let row = HStack(spacing: 0) { filling(); Text("y").frame(maxWidth: .infinity, alignment: .leading) }
+        let drawn = lines(row, width: 40)
+        let column = drawn.first.flatMap { Array($0).firstIndex(of: "y") }
+        #expect(column == 20, "\(drawn)")
+    }
+
+    /// SwiftUI's answers: the filling grid is 6 offered nothing or none and
+    /// whatever it is offered past that; the rigid one 6 at every offer. (TUI
+    /// answers the filling grid's unspecified question with the width there
+    /// is, as `.frame(maxWidth: .infinity)` answers it in any container; the
+    /// flag is what was missing: it said the grid was rigid at that width.)
+    @Test("A grid says it is flexible when, and only when, a column fills")
+    func flexibilityReported() {
+        let context = makeRenderContext(width: 40, height: 10)
+        let fills = measureChild(filling(), proposal: .unspecified, context: context)
+        #expect(fills.isWidthFlexible, "\(fills)")
+        let rigid = measureChild(
+            Grid(alignment: .leading) { GridRow { Text("Name"); Text("x") } }, proposal: .unspecified, context: context)
+        #expect(rigid.width == 6 && !rigid.isWidthFlexible, "\(rigid)")
+        let layout = measureChild(
+            GridLayout(alignment: .leading) {
+                GridRow { Text("Name"); Text("x").frame(maxWidth: .infinity, alignment: .leading) }
+            }, proposal: .unspecified, context: context)
+        #expect(layout.isWidthFlexible, "GridLayout as Grid")
     }
 }

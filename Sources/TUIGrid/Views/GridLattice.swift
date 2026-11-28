@@ -64,6 +64,18 @@ struct GridLattice {
     /// cell the walk meets wins.
     private(set) var columnAlignment: [Int: HorizontalAlignment] = [:]
 
+    /// Whether each column holds a cell that fills it: one that sizes the
+    /// column (a single-column cell in a row, not unsized horizontally) and is
+    /// flexible in width, such as `.frame(maxWidth: .infinity)`.
+    private(set) var fills: [Bool] = []
+
+    /// Whether a column fills, so the grid takes the width it is offered past
+    /// its columns' own — the flexibility it reports to its container, as
+    /// SwiftUI's does (measured, `Tools/SwiftUIProbes/Grid narrower than its
+    /// columns/h76.out`, case B: beside a 3-wide view in 40, such a grid is
+    /// 37; hunt 11-20, SCROLL-8).
+    var hasFillingColumn: Bool { fills.contains(true) }
+
     /// The columns between cells.
     let horizontalSpacing: Int
 
@@ -108,6 +120,7 @@ struct GridLattice {
                 // rows; Pass A is where it was missed.
                 if cell.span == 1 && !row.spansFullWidth {
                     columns[index] = max(columns[index], cell.sizingWidth)
+                    if cell.size.isWidthFlexible && !cell.unsizedAxes.contains(.horizontal) { fills[index] = true }
                     if let guide = cell.columnAlignment, columnAlignment[index] == nil {
                         columnAlignment[index] = guide
                     }
@@ -156,7 +169,10 @@ struct GridLattice {
     }
 
     private mutating func widen(to count: Int) {
-        while columns.count < count { columns.append(0) }
+        while columns.count < count {
+            columns.append(0)
+            fills.append(false)
+        }
     }
 
     /// The grid's total width.
@@ -298,16 +314,17 @@ extension GridLattice {
     ) {
         // The cells that decide each column's width: the ones Pass A counts.
         var members = [[CellIndex]](repeating: [], count: columns.count)
-        var fills = [Bool](repeating: false, count: columns.count)
         for (rowIndex, row) in rows.enumerated() where !row.spansFullWidth {
             var column = 0
             for (cellIndex, cell) in row.cells.enumerated() {
                 defer { column += cell.span }
                 guard cell.span == 1, !cell.unsizedAxes.contains(.horizontal), column < columns.count else { continue }
                 members[column].append(CellIndex(row: rowIndex, cell: cellIndex))
-                if cell.size.isWidthFlexible { fills[column] = true }
             }
         }
+        // A copy, not a second walk: the closures below read it while
+        // `columns` is assigned, and reading `self` there overlaps that write.
+        let fills = fills
         let total = totalWidth
         let shares = width < total || (grows && width > total && fills.contains(true))
         // A cell unsized horizontally sizes no column, so it can be wider than

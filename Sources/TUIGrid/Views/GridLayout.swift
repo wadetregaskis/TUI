@@ -95,7 +95,8 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
             width: min(lattice.totalWidth, max(0, proposal.width ?? lattice.totalWidth)),
             height: min(
                 lattice.totalHeight(spacing: rowGap),
-                max(0, proposal.height ?? lattice.totalHeight(spacing: rowGap))))
+                max(0, proposal.height ?? lattice.totalHeight(spacing: rowGap))),
+            isWidthFlexible: lattice.hasFillingColumn)
     }
 
     @MainActor public func placeSubviews(

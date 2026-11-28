@@ -121,6 +121,12 @@ dropped the selection and deleted at the caret instead: "hello world" with "worl
 "world". They now delete what is selected, as plain Backspace and Delete do, as a `TextField` does, and as macOS does;
 one undo puts it back. Ctrl-K, Ctrl-U and Ctrl-W still act at the caret.
 
+**A grid with a filling column says it is flexible.** A `Grid` (or `GridLayout`) with a cell under
+`.frame(maxWidth: .infinity)` grows into the width it is offered, but told the container measuring it that it was
+rigid at that width, as SwiftUI's grid never does. It now reports itself flexible. Beside `Text("END")` in an `HStack`,
+or beside another view that fills, it already took the room SwiftUI's does, so nothing drawn there changes; a container
+that reads the flag now reads the grid's.
+
 **A grid cell unsized horizontally wraps in its column, and its row grows to hold it.** A cell under
 `.gridCellUnsizedAxes(.horizontal)` sizes no column, so it can be wider than the one it is drawn in; it was drawn at
 its unwrapped height, a text cut to one line (`a…`), unless the grid happened to be squeezed. As in SwiftUI, its row
