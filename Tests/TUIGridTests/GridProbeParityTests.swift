@@ -182,6 +182,74 @@ struct GridProbeParityTests {
         #expect(lines(grid, width: 30) == ["      aaa", "bbbbbbbbb"])
     }
 
+    /// What a grid draws in a region `width` wide, the layers drawn past
+    /// its parts included, as the screen root draws them.
+    private func picture(_ view: some View, width: Int, height: Int = 6) -> [String] {
+        renderToBuffer(view, context: makeRenderContext(width: width, height: height)).withLayersDrawn()
+            .lines.map { $0.stripped.replacingOccurrences(of: "\\s+$", with: "", options: .regularExpression) }
+    }
+
+    /// A cell a leading guide of -4 pushes 4 along a column of 3, past the
+    /// grid's trailing edge.
+    private var pushedPastTheEnd: some View {
+        Grid(alignment: .leading) {
+            GridRow { Text("aaa").alignmentGuide(.leading) { _ in -4 } }
+            GridRow { Text("bbb") }
+        }
+    }
+
+    /// SwiftUI draws a cell a guide pushes past the grid's edges outside the
+    /// grid, the grid keeping its size (h76.out, case C); TUI cut it at the
+    /// edge. The owner's ruling H76-OVERHANG (a), 2026-11-28: draw it, as
+    /// TUI's stacks draw a guided child's overhang.
+    @Test("A cell a guide pushes past the grid's trailing edge is drawn past it")
+    func overhangPastTheTrailingEdge() {
+        #expect(picture(pushedPastTheEnd.padding(.trailing, 10), width: 20) == ["    aaa", "bbb"])
+        let measured = measureChild(pushedPastTheEnd, proposal: .unspecified, context: makeRenderContext(width: 20, height: 6))
+        #expect(measured.width == 3, "the grid keeps its size: \(measured)")
+    }
+
+    /// The trailing run of `centreAndTrailingRuns`, whose widest cell sits 2
+    /// before the grid's leading edge: drawn there, in the padding.
+    @Test("A cell a guide pushes before the grid's leading edge is drawn there")
+    func overhangBeforeTheLeadingEdge() {
+        let trailing = Grid(alignment: .trailing) {
+            GridRow { Text("aaa").alignmentGuide(.trailing) { _ in 1 } }
+            GridRow { Text("bbbbbbbbb") }
+            GridRow { Text("cccc").alignmentGuide(.trailing) { _ in 6 } }
+        }
+        #expect(picture(trailing.padding(.leading, 4), width: 30) == ["          aaa", "  bbbbbbbbb", "     cccc"])
+    }
+
+    /// A row's cell a top guide pushes below the grid's last row is drawn
+    /// below the grid, which stays the one line it reports: the row's canvas
+    /// grew to hold the cell, so the grid drew 3 lines where it said 1.
+    @Test("A cell a guide pushes below the grid's bottom edge is drawn there")
+    func overhangBelowTheBottomEdge() {
+        let grid = Grid(alignment: .topLeading) {
+            GridRow { Text("a"); Text("x").alignmentGuide(.top) { _ in -2 } }
+        }
+        #expect(Array(picture(grid.padding(.bottom, 3), width: 10).prefix(3)) == ["a", "", "  x"])
+        #expect(renderToBuffer(grid, context: makeRenderContext(width: 10, height: 6)).lines.count == 1)
+    }
+
+    /// `GridLayout` draws it as `Grid` does. Not a plant: a `Layout`'s
+    /// subviews were never cut at its bounds; a guard that the two agree.
+    @Test("GridLayout draws a guided cell's overhang as Grid does")
+    func gridLayoutOverhang() {
+        let layout = GridLayout(alignment: .leading) {
+            GridRow { Text("aaa").alignmentGuide(.leading) { _ in -4 } }
+            GridRow { Text("bbb") }
+        }
+        #expect(picture(layout.padding(.trailing, 10), width: 20) == ["    aaa", "bbb"])
+    }
+
+    /// `.clipped()` on the grid still cuts what a guide pushes past it.
+    @Test("A clipped grid still cuts a guided cell's overhang")
+    func clippedGridCutsTheOverhang() {
+        #expect(picture(pushedPastTheEnd.clipped().padding(.trailing, 10), width: 20) == ["", "bbb"])
+    }
+
     // MARK: Flexible and adaptive tracks (h76.out, case D)
 
     private func extents(_ items: [GridItem], _ available: Int) -> [Int] {

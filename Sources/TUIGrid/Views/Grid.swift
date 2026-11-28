@@ -438,18 +438,20 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable {
                     rowAlignment: rowAlignment, columnAlignment: columnGuide, guided: guided)
                 // In place: the row's canvas is uniform, so a cell touches only
                 // the lines it covers, not a copy of the canvas per cell (hunt
-                // 11-20, SCROLL-19).
-                canvas.composite(with: rendered, at: seat)
+                // 11-20, SCROLL-19). A cell a guide pushes past the canvas, the
+                // grid's edge or its row's, is drawn past it, as SwiftUI draws
+                // it outside the grid.
+                if guided.x != nil || guided.y != nil {
+                    canvas.compositeGuidedCell(
+                        rendered, at: seat, inWidth: width, height: canvas.height, isMeasuring: context.isMeasuring)
+                } else {
+                    canvas.composite(with: rendered, at: seat)
+                }
                 cells.append(cell)
                 pictures.append(rendered)
                 targets.append(ChildPlacement(x: seat.x, y: rowTops[rowIndex] + seat.y))
                 index += span
             }
-            // A guide can push a cell past the grid's trailing edge, where
-            // SwiftUI draws it outside the grid; this grid is the width it
-            // told its parent, so what is past it is cut, as what a guide
-            // pushes before its leading edge is.
-            if seats != nil, canvas.width > width { canvas = canvas.clamped(toWidth: width, height: canvas.height) }
             result.appendVertically(canvas, spacing: rowIndex > 0 ? verticalSpacing : 0)
         }
         // While a cell is on its way to where the lattice now puts it under an

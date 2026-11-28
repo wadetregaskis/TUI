@@ -252,7 +252,10 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   its place in the stacking order and clicked where it is drawn, and a run of
   guided views larger than a region that cannot grow keeps every guide on one
   line and draws the overhang past the region's edge, where SwiftUI's stack
-  reports the larger size instead (`PlacementOverflowTests`).
+  reports the larger size instead (`PlacementOverflowTests`); a grid's cell
+  its guide pushes past the grid's edge is drawn there too, as SwiftUI's is
+  (since 2026-11-28, the owner's ruling H76-OVERHANG (a);
+  `GridProbeParityTests`).
 - **Why:** a terminal buffer has no outside. A view that reported one size and
   drew another would leave every container above it guessing, and measuring
   would stop agreeing with drawing.

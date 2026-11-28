@@ -106,7 +106,9 @@ size it — a rule, a fill — takes ``View/gridCellUnsizedAxes(_:)``. A cell's
 own ``View/alignmentGuide(_:computeValue:)-(HorizontalAlignment,_)`` lines its
 column up on that guide, as a `VStack`'s children line up, and a row's cells
 theirs: a column of prices under a custom guide and
-``View/gridColumnAlignment(_:)`` sits on the decimal point, as in SwiftUI.
+``View/gridColumnAlignment(_:)`` sits on the decimal point, as in SwiftUI. A
+cell its guide pushes past the grid's edge is drawn there, outside the grid, as
+SwiftUI's is, unless the grid is `.clipped()`.
 
 Offered less width than its columns ask for, a grid shares it among them the
 way an `HStack` shares a row among its children, as SwiftUI's does: the least

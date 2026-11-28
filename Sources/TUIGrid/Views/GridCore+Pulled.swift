@@ -46,7 +46,9 @@ extension GridRow: ScrollPlacing {}
     func servesPull(_ rows: [Row], lattice: GridLattice, context: RenderContext) -> Bool {
         guard context.notePulledContainer(holding: { rows.flatMap(\.cells).map { $0.identity(under: context) } })
         else { return true }
-        return LayoutPull.serves(context: context) { placedCells(rows, lattice: lattice, context: context) }
+        return LayoutPull.serves(context: context) {
+            placedCells(rows, lattice: lattice, seats: guideSeats(rows, lattice: lattice, context: context), context: context)
+        }
     }
 
     /// The band a request asks of this grid, when it holds a pulled view and
@@ -56,7 +58,9 @@ extension GridRow: ScrollPlacing {}
     /// fill put it in the band, through the eager drawing's glide and z-order.
     func renderPulledGrid(_ rows: [Row], lattice: GridLattice, context: RenderContext) -> FrameBuffer? {
         guard LayoutPull.isHandedRequest(context: context) else { return nil }
-        let placed = placedCells(rows, lattice: lattice, context: context)
+        let seats = guideSeats(rows, lattice: lattice, context: context)
+        let placed = placedCells(rows, lattice: lattice, seats: seats, context: context)
+        let guided = guidedCells(seats)
         let width = lattice.totalWidth
         let gradientFrame = context.gradientContentFrame(
             width: width, height: lattice.totalHeight(spacing: verticalSpacing))
@@ -74,11 +78,16 @@ extension GridRow: ScrollPlacing {}
         var result = FrameBuffer(emptyWithWidth: width, height: band.height)
         for (index, piece) in band.pieces.enumerated() {
             guard let piece else { continue }
-            result.composite(with: piece.buffer, at: (x: placed[index].x, y: piece.y))
+            // A cell a guide pushes past the grid's edge is drawn past it, as
+            // the eager drawing draws it.
+            if guided.isEmpty || !guided[index] {
+                result.composite(with: piece.buffer, at: (x: placed[index].x, y: piece.y))
+            } else {
+                result.compositeGuidedCell(
+                    piece.buffer, at: (x: placed[index].x, y: piece.y), inWidth: width, height: band.height,
+                    isMeasuring: context.isMeasuring)
+            }
         }
-        // A guide can push a cell past the grid's trailing edge (see the
-        // eager drawing): cut there.
-        if result.width > width { result = result.clamped(toWidth: width, height: result.height) }
         let clampHeight = max(band.height, context.availableHeight)
         let targets = placed.indices.map { ChildPlacement(x: placed[$0].x, y: band.pieces[$0]?.y ?? 0) }
         let pictures = band.pieces.map { $0?.buffer }
@@ -95,12 +104,13 @@ extension GridRow: ScrollPlacing {}
     /// Each cell where the lattice places it, at the size it is drawn at: its
     /// box's width, and its measured height within its row's. Its place in
     /// its box is the one the eager drawing gives it, from the same measure.
-    private func placedCells(_ rows: [Row], lattice: GridLattice, context: RenderContext) -> [LayoutPlacedSubview] {
+    private func placedCells(
+        _ rows: [Row], lattice: GridLattice, seats: GridGuideSeats?, context: RenderContext
+    ) -> [LayoutPlacedSubview] {
         let heights = lattice.heights
         let rowTops = lattice.rowTops(spacing: verticalSpacing)
         let origins = lattice.columnOrigins
         let width = lattice.totalWidth
-        let seats = guideSeats(rows, lattice: lattice, context: context)
         var placed: [LayoutPlacedSubview] = []
         for (rowIndex, row) in rows.enumerated() {
             let rowHeight = max(1, heights[rowIndex])

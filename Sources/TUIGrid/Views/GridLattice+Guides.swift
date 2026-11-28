@@ -51,8 +51,9 @@ extension GridLattice {
     /// the box's for `.trailing` (and for a custom guide whose default is
     /// trailing), its middle on the box's for `.center` — even where the run
     /// is wider than the box. The guides do not widen the column: a cell they
-    /// push out of its box is drawn over the gap and the next column, or
-    /// before the grid's leading edge, where the grid's canvas cuts it. A
+    /// push out of its box is drawn over the gap and the next column, or past
+    /// the grid's edge, outside the grid, as SwiftUI's is
+    /// (`FrameBuffer.compositeGuidedCell(_:at:inWidth:height:isMeasuring:)`). A
     /// row's cells do the same down the row's height. Leading guides 0, 2 and
     /// -1 on cells 3, 5 and 4 wide put them at 2, 0 and 3 in a column of 5.
     /// A cell's ``View/gridCellAnchor(_:)`` beats the guides, as it beats
