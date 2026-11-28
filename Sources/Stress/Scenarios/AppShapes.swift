@@ -238,6 +238,9 @@ enum AppShapeMatrix {
         variant("settings-form", "a form of 60 live controls — toggles, sliders, steppers, pickers, fields") {
             AnyView(SettingsFormApp(groups: $0.sized(12)))
         },
+        variant("settings-form-tabbed", "the same form in a tab's body, where every field steps off the tab's surface rather than the page") {
+            AnyView(TabbedSettingsFormApp(groups: $0.sized(12)))
+        },
         variant("code-editor", "2,000 syntax-coloured lines, a gutter, and both scroll axes") {
             AnyView(CodeEditorApp(lines: $0.sized(2_000), seed: $0.seed))
         },

@@ -70,3 +70,21 @@ private struct FolderMessages: View {
         }
     }
 }
+
+/// `settings-form` in the body of a tab view, as a preferences window puts its
+/// panes. The tab's body is a surface of its own, so every field steps its well
+/// off that surface rather than off the page (`Palette.fieldBackground(on:)`):
+/// the one app shape whose fields sit off the page, where hunt H-93 priced the
+/// surface ladder. The tabs have no image, so its frames do not depend on the
+/// host's SF Symbols font.
+struct TabbedSettingsFormApp: View {
+    let groups: Int
+    @State private var selection = 0
+
+    var body: some View {
+        TabView(selection: $selection) {
+            Tab("General", value: 0) { SettingsFormApp(groups: groups) }
+            Tab("Advanced", value: 1) { SettingsFormApp(groups: groups) }
+        }
+    }
+}
