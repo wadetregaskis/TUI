@@ -20,6 +20,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 secondary grey. Both are now the accent, as the style documents. A `DisclosureGroup`'s header and an `OutlineGroup`'s
 triangle, borderless buttons with view labels, keep the secondary grey as an appearance of their own.
 
+**A graphical or compact date picker's calendar is spelled in `\.locale`.** Under `.environment(\.locale,
+Locale(identifier: "de_DE"))`, or an app run under `LANG=de_DE.UTF-8` on a Mac set to English, the calendar still
+read "October 2026" from Sunday: its month, weekday names, first weekday and weekend came from `\.calendar`'s own
+locale, the system's by default. They are `\.locale`'s now, as SwiftUI's are, whatever the calendar's locale says; a
+first weekday set on the calendar itself is still kept. An app that localed its calendar to choose the names sets
+`\.locale` instead.
+
 **A gradient background no longer shifts a row a column left where a wide character is cut at its first run.** A row drawn over a gradient is cut into runs and each run sliced from the text; the slice starting at column 0 dropped a wide character straddling its right edge, so it was one cell short and every later run on the row was drawn a column to the left. The cut character's cells are now blanks, as they are at every other run's edges.
 
 **A lazy stack with a title beside its loop, marked `scrollTargetLayout()`, keeps the rows on screen in place too as

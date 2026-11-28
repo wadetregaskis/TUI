@@ -8,7 +8,8 @@ import Foundation
 import Synchronization
 
 /// A month's name and year as the graphical date picker's header spells it —
-/// `October 2026` — in the calendar's own locale, time zone and era: the
+/// `October 2026` — in the locale it is given (`\.locale`, which the picker's
+/// calendar is given too), the calendar's time zone and its era: the
 /// `MMMMyyyy` template through a `DateFormatter`.
 ///
 /// Memoised, because configuring that formatter is the dear part, and a picker

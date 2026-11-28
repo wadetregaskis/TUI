@@ -95,6 +95,7 @@ struct GraphicalDatePickerStyleTests {
         .datePickerStyle(.graphical)
         .environment(\.calendar, calendar)
         .environment(\.timeZone, calendar.timeZone)
+        .environment(\.locale, Locale(identifier: "en_US"))
     }
 
     @Test("The month is a header, the weekday initials, and six weeks of days")
@@ -233,6 +234,7 @@ struct StepperFieldAndCompactDatePickerTests {
         .datePickerStyle(style)
         .environment(\.calendar, calendar)
         .environment(\.timeZone, calendar.timeZone)
+        .environment(\.locale, Locale(identifier: "en_US"))
         .environment(\.autoRepeatClock, clock)
     }
 

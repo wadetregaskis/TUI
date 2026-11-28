@@ -1936,3 +1936,29 @@ messages cite that path), and what cites it.
 - **Cited by:** `Sources/TUIFoundation/Styles/StyleChain.swift`, `Sources/TUIFoundation/Styles/ButtonStyle.swift`;
   `Tests/TUIFormsTests/GroupBoxTests.swift`, `Tests/TUIFoundationTests/LabelStyleTests.swift`,
   `Tests/TUIPresentationTests/ButtonTests.swift`.
+
+### Calendar and clock locales (H-74)
+
+- **Asks:** what a graphical `DatePicker` spells its month and weekdays in, and which weekday it starts on, as
+  `\.locale` and `\.calendar`'s own locale vary (`calendar.swift`, `calendar.out`): it reads the `NSDatePicker`
+  SwiftUI made (its locale, its calendar, that calendar's locale and first weekday) and OCR of what it drew, for
+  2026-10-15. And which digits and separators the clock faces use outside English (`clocks.swift`, `clocks.out`):
+  `SystemFormatStyle.Timer` and `.Stopwatch` read back through `format(_:)`, and `Text(timerInterval:pauseTime:)`
+  and `Text(_:style: .timer)` drawn and compared, pixel for pixel, with `Text(verbatim:)` of each candidate, under
+  `de_DE`, `fi_FI`, `ar_SA`, `hi_IN@numbers=deva`, `ar_EG`, `fa_IR`, `af_ZA` and `lt_LT`.
+- **Answers:** `\.locale` decides the calendar's names and first weekday, whatever the calendar's own locale says:
+  under `de_DE` the picker reads "Okt. 2026" from Monday with the default calendar, an `en_US`-localed one, one with
+  no locale, one localed as the system is, `Calendar.current` and `.autoupdatingCurrent`; `en_US` over a
+  `de_DE`-localed calendar reads "Oct 2026" from Sunday. The picker's calendar is `\.calendar` with its locale
+  replaced by `\.locale`, and a first weekday set on the calendar explicitly survives that (4 under both locales),
+  as it does through Foundation's `Calendar.locale` setter. Every clock face is `Duration.TimeFormatStyle` in
+  `\.locale`, its leading field never grouped: the locale's digits, time separator, decimal separator and padding
+  (`1.02.05` in `fi_FI`, `١:٠٢:٠٥` in `ar_SA`, `१:०२:०५` in `hi_IN@numbers=deva`, `01:02:05` in `af_ZA`; a
+  stopwatch's `00:05,25` in `de_DE`), and `1000:00:00`, not `1,000:00:00`, for a 1000-hour timer. Both `Text`
+  initialisers draw what the format styles write.
+- **Ran:** macOS 15.8.3 (system locale `en_AU@rg=uszzzz`), Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK,
+  2026-11-28. The two programs have `@main` and are built alone (`swiftc -parse-as-library`); the clock probe's
+  pixel comparisons are exact, so a run on another Mac may print "no candidate matched" where fonts differ.
+- **Was:** written here.
+- **Cited by:** `Sources/TUIPickers/Styles/GraphicalDatePickerStyle.swift`;
+  `Tests/TUIPickersTests/GraphicalDatePickerLocaleTests.swift`.

@@ -2,8 +2,8 @@
 //  DatePickerDayTones.swift
 //
 //  Which days a `.graphical` date picker's calendar draws in a tone of their
-//  own: the weekend, in the secondary text colour (the calendar's locale
-//  says which days it is), and, where an app asks, the days already past,
+//  own: the weekend, in the secondary text colour (`\.locale` says which
+//  days it is), and, where an app asks, the days already past,
 //  faint. The owner's request (2026-10-27), and TUI's own: SwiftUI's calendar
 //  draws every day alike.
 //
@@ -44,8 +44,9 @@ extension EnvironmentValues {
 extension View {
     /// Draws the weekend's days, in every `.graphical` date picker in this
     /// view, in the secondary text colour: on by default. Which days are the
-    /// weekend is the calendar's locale's answer (`Calendar.isDateInWeekend`),
-    /// so Friday and Saturday where that is the weekend.
+    /// weekend is `\.locale`'s answer (`Calendar.isDateInWeekend` of
+    /// `\.calendar` in that locale, as the calendar's names and first weekday
+    /// are), so Friday and Saturday where that is the weekend.
     ///
     /// TUI's own: SwiftUI's calendar draws every day alike.
     ///

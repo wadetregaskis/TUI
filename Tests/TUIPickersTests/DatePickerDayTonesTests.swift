@@ -2,8 +2,8 @@
 //  DatePickerDayTonesTests.swift
 //
 //  A `.graphical` date picker's calendar draws the weekend in a tone of its
-//  own, by the calendar's locale, and, where asked, the days gone by faint
-//  (the owner's request, 2026-10-27).
+//  own, by `\.locale`, and, where asked, the days gone by faint (the owner's
+//  request, 2026-10-27).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -29,8 +29,9 @@ struct DatePickerDayTonesTests {
         return calendar
     }
 
-    /// The calendar's rows for a month holding `year`-`month`-10, drawn as
-    /// the environment says.
+    /// The calendar's rows for a month holding `year`-`month`-10, drawn in
+    /// `locale` (`\.locale`, which decides the weekend, as SwiftUI's decides
+    /// its calendar's names) and as the environment says.
     private func rows(
         _ year: Int, _ month: Int, locale: String = "en_US", _ adjust: (AnyView) -> AnyView = { $0 }
     ) -> [String] {
@@ -40,6 +41,7 @@ struct DatePickerDayTonesTests {
             .datePickerStyle(.graphical)
             .environment(\.calendar, calendar)
             .environment(\.timeZone, calendar.timeZone)
+            .environment(\.locale, Locale(identifier: locale))
         return InputChainHarness(width: 30, height: 10).frame(adjust(AnyView(picker))).lines
     }
 

@@ -226,6 +226,15 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         var calendar = context.environment.calendar
         calendar.timeZone = context.environment.timeZone
+        // The names, the first weekday and the weekend are `\.locale`'s, as
+        // SwiftUI's calendar's are whatever `\.calendar`'s own locale says: its
+        // picker takes `\.calendar` with the locale replaced (measured,
+        // `Tools/SwiftUIProbes/Calendar and clock locales (H-74)/calendar.out`).
+        // The setter keeps a first weekday set on the calendar explicitly, as
+        // SwiftUI's does. Not "the calendar's locale unless it is the system's":
+        // SwiftUI never asks, and an app asking for the system's language in a
+        // subtree of another would not be told apart.
+        calendar.locale = context.environment.locale
         let isDisabled = self.isDisabled || !context.environment.isEnabled
         let persistedFocusID = FocusRegistration.persistFocusID(
             context: context, explicitFocusID: focusID, defaultPrefix: "calendar",
@@ -379,8 +388,8 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
         }
     }
 
-    /// Which of the grid's seven columns are the weekend's days, by the
-    /// calendar's locale — all `false` where the environment does not ask
+    /// Which of the grid's seven columns are the weekend's days, by
+    /// `\.locale` (the calendar is given it) — all `false` where the environment does not ask
     /// (``EnvironmentValues/datePickerDistinguishesWeekends``). Asked once a
     /// column, of any day in it: a column is one weekday.
     private func weekendColumns(_ days: [Date?], calendar: Calendar, environment: EnvironmentValues) -> [Bool] {
