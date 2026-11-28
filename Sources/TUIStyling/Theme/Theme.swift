@@ -558,10 +558,21 @@ extension Palette {
     static func isVisiblySeparate(
         _ candidate: Color, from page: Color, separation: Double
     ) -> Bool {
+        isVisiblySeparate(
+            candidate, from: page, separation: separation,
+            quantisedPage: ColorDepth.current < .truecolor ? page.downsampledToPalette256() : nil)
+    }
+
+    /// ``isVisiblySeparate(_:from:separation:)`` with the page's quantised colour
+    /// given — or `nil` at truecolour, where nothing is quantised — for a caller
+    /// asking it of many candidates against one page (``surfaceWalk``), which then
+    /// quantises the page and reads the depth once rather than once a candidate.
+    private static func isVisiblySeparate(
+        _ candidate: Color, from page: Color, separation: Double, quantisedPage: Color?
+    ) -> Bool {
         guard candidate.lightnessDifference(from: page) >= separation else { return false }
-        guard ColorDepth.current < .truecolor else { return true }
-        return candidate.downsampledToPalette256().lightnessDifference(
-            from: page.downsampledToPalette256()) >= separation / 2
+        guard let quantisedPage else { return true }
+        return candidate.downsampledToPalette256().lightnessDifference(from: quantisedPage) >= separation / 2
     }
 
     /// Walks the page's own colour up or down in brightness until the surface
@@ -581,19 +592,26 @@ extension Palette {
         orBestEffort: Bool = false
     ) -> Color? {
         SurfaceLadderMemo.walkReporter?()
+        // What does not change from step to step, quantised once a walk rather
+        // than once a step: the text the guard measures, and the base each step
+        // is measured against (with the depth that says whether to). The same
+        // colours quantised the same way, so the same answers
+        // (`SurfaceWalkDifferentialTests`).
+        let quantisedText = text?.downsampledToPalette256()
+        let quantisedBase = ColorDepth.current < .truecolor ? base.downsampledToPalette256() : nil
         var factor = 1.0
         var best: Color?
         while factor > 0, factor < Self.surfaceFactorLimit {
             factor += lighter ? surfaceStep : -surfaceStep
             let candidate = scaled(base, by: factor)
-            if let text,
-                text.downsampledToPalette256().contrastRatio(
-                    against: candidate.downsampledToPalette256()) < ViewConstants.labelContrastFloor
+            if let quantisedText,
+                quantisedText.contrastRatio(against: candidate.downsampledToPalette256())
+                    < ViewConstants.labelContrastFloor
             {
                 break  // one step further would be unreadable; stop at what we have
             }
             best = candidate
-            if isVisiblySeparate(candidate, from: base, separation: separation) {
+            if isVisiblySeparate(candidate, from: base, separation: separation, quantisedPage: quantisedBase) {
                 return candidate
             }
             // Saturation — every channel pinned at an end — is the only real
@@ -620,7 +638,10 @@ extension Palette {
     ///
     /// The result carries `base`'s alpha: a surface derived from a translucent page is
     /// translucent, one wash all the way down. §39.
-    private static func scaled(_ base: Color, by factor: Double) -> Color {
+    ///
+    /// Not private only so the walk's differential test
+    /// (`SurfaceWalkDifferentialTests`) can take the walk's own steps.
+    static func scaled(_ base: Color, by factor: Double) -> Color {
         // Every exit through one `carryingAlpha(of: base)`: a surface derived from a
         // translucent page is translucent, and the arithmetic in between works on the
         // three channels that exist. The three-tuple is why this has to be said HERE
