@@ -47,6 +47,13 @@ locale, the system's by default. They are `\.locale`'s now, as SwiftUI's are, wh
 first weekday set on the calendar itself is still kept. An app that localed its calendar to choose the names sets
 `\.locale` instead.
 
+**Inside GNU screen or zellij, an app no longer takes the pane for the terminal that started the session.** The
+pane inherits that terminal's `TERM_PROGRAM` (measured in screen 4.00.03), so an app in screen started from Apple
+Terminal wrote Apple Terminal's width repairs into screen's own grid. Where a session keeper's variable is set
+(`STY`, `ZELLIJ`, …) the terminal is now unidentified, unless `$TMUX` or `TUI_TERM_PROGRAM` names it. Likewise kitty,
+foot or another terminal started from a GNOME Terminal tab is no longer named GNOME Terminal by the `VTE_VERSION` it
+inherited when its `TERM` or its own variable names it.
+
 **A gradient background no longer shifts a row a column left where a wide character is cut at its first run.** A row drawn over a gradient is cut into runs and each run sliced from the text; the slice starting at column 0 dropped a wide character straddling its right edge, so it was one cell short and every later run on the row was drawn a column to the left. The cut character's cells are now blanks, as they are at every other run's edges.
 
 **A lazy stack with a title beside its loop, marked `scrollTargetLayout()`, keeps the rows on screen in place too as

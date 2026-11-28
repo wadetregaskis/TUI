@@ -712,7 +712,7 @@ without it the main menu draws no symbol (see tmux's "The defect this closed").
 | Signal | Names | Crosses ssh | Notes |
 |---|---|---|---|
 | `TERM_PROGRAM` | all four hosts + tmux | ✗ | authoritative when present |
-| `VTE_VERSION` / `GNOME_TERMINAL_*` | GNOME Terminal (VTE) | ✗ | authoritative for VTE |
+| `VTE_VERSION` / `GNOME_TERMINAL_*` | GNOME Terminal (VTE) | ✗ | inherited by any terminal started from a VTE shell: taken only when nothing names another terminal (below) |
 | `WT_SESSION` | Windows Terminal | ✗ | reaches a WSL shell through `WSLENV`; conhost sets nothing |
 | `LC_TERMINAL` | iTerm2 only | ✓ | set by iTerm2's shell integration; `LC_*` is forwarded |
 | `TERM` | **Ghostty only** | ✓ | the termtype travels in ssh's `pty-req` (RFC 4254 §6.2) |
@@ -767,6 +767,78 @@ termtype last because it is the weakest — most terminals set a value that
 names nothing, and a user can set it to anything. An `LC_TERMINAL` naming a
 terminal with no model here falls through to `TERM` rather than blocking it:
 it did not name *this* host, so it has nothing to outrank.
+
+### Inside a session keeper, and inherited variables — screen measured 2026-11-28
+
+**A variable is evidence only for the process its terminal started.** Each one
+is inherited by everything below that process, so a pane of a multiplexer, or
+a terminal started from another terminal's shell, carries the outer
+terminal's names as well as (or instead of) its own.
+
+**GNU screen 4.00.03, macOS 15.8.3, 2026-11-28.** screen was started
+detached (`screen -U -S h61 -dm`) from an environment holding
+`TERM_PROGRAM=Apple_Terminal`, `TERM_PROGRAM_VERSION=455.1`,
+`LC_TERMINAL=iTerm2`, `VTE_VERSION=8001` and `GNOME_TERMINAL_SCREEN`, and its
+window printed its variables and ran `identity_probe.py`:
+
+| Inside the window | Value |
+|---|---|
+| `TERM` | `screen` (rewritten) |
+| `STY`, `WINDOW` | `14423.h61`, `0` (screen's own) |
+| `TERM_PROGRAM`, `TERM_PROGRAM_VERSION` | `Apple_Terminal`, `455.1` (passed through) |
+| `LC_TERMINAL`, `VTE_VERSION`, `GNOME_TERMINAL_SCREEN` | passed through unchanged |
+| DA1 | `ESC[?1;2c` |
+| DA2 | `ESC[>83;40003;0c` (type 83 is `'S'`, version 4.00.03) |
+| DA3, XTVERSION, XTGETTCAP `TN` | silent |
+| `CSI 5n` | `ESC[0n`, and after a silent XTVERSION too |
+
+screen answered every query itself: no display was attached. So every name the
+environment holds inside screen is the outer terminal's, and with screen
+detached and reattached elsewhere, not even the terminal drawing it now.
+Before this, `TerminalHost.detectProgram` read the pane as Apple Terminal and
+wrote Apple Terminal's compensations (its ECH/CUF repairs, its decomposed ZWJ
+sequences) into screen's grid, which has its own widths. Its DA1 and silent
+XTVERSION are Apple Terminal's too; DA2's type `83` is what tells them apart,
+which is why `nameFromDeviceAttributes` pins DA2's type `1`.
+`advance_probe.py` in the same detached window read every row, ASCII included,
+as advancing 0 cells, so screen's cursor reports there are not a measurement
+of its widths: its advance model wants a run with a display attached. Unmeasured.
+
+**zellij: not installed here, unmeasured.** It is documented to set `ZELLIJ`
+and `ZELLIJ_SESSION_NAME` and, like screen and tmux, draws its panes itself;
+what it does to `TERM` and `TERM_PROGRAM` is not measured.
+
+**The rule, since 2026-11-28** (`TerminalHost.hostProgram(environment:)`):
+1. tmux first, by `$TMUX`, or `TERM_PROGRAM=tmux` (or the override naming it):
+   tmux owns the grid.
+2. `TUI_TERM_PROGRAM`, the user's answer.
+3. **Inside a session keeper, nothing else.** When `STY`, `ZELLIJ`,
+   `ZELLIJ_SESSION_NAME`, `ABDUCO_SESSION` or `SHPOOL_SESSION_NAME` is set
+   (`SessionLocality.sessionKeeperVariables`), the host is unidentified: no
+   compensations, a full redraw (owner, O-34 (b)). The Device Attributes
+   exchange that an unnamed host sets off runs, and screen's answer above
+   names nothing. A keeper with a measured model of its own would be named
+   here; none has one yet. A screen started inside a tmux pane still reads as
+   tmux (the pane inherits `$TMUX`), though screen owns that grid: unmeasured.
+4. `TERM_PROGRAM`, `LC_TERMINAL`, then the VTE variables, `WT_SESSION` and `TERM`
+   as above, except that:
+5. **The VTE variables name GNOME Terminal only when nothing names another
+   terminal.** VTE sets `TERM=xterm-256color` for its children (measured,
+   GNOME Terminal 3.56.2), so a `TERM` of `xterm-kitty`, `xterm-ghostty`,
+   `wezterm`, `foot…` or `alacritty…` was set by another terminal, and kitty,
+   Alacritty, Konsole, WezTerm and xterm set `KITTY_WINDOW_ID`,
+   `ALACRITTY_WINDOW_ID`, `KONSOLE_VERSION`, `WEZTERM_PANE` and
+   `XTERM_VERSION`. With any of those beside `VTE_VERSION` or
+   `GNOME_TERMINAL_*`, the VTE ones are not taken: the answer falls through to
+   `TERM` (`xterm-ghostty` names Ghostty) and otherwise to no name, and the
+   Device Attributes exchange asks the terminal, where GNOME Terminal answers
+   as VTE (`ESC[>61;…;1c` with XTVERSION `VTE(…)`). A variable is as
+   inheritable as VTE's, so it decides nothing alone; that is why the answer
+   there is "ask", not the other terminal. Which terminals keep an inherited
+   `VTE_VERSION` is read from their documentation, not measured: it needs a
+   Linux desktop (kitty, foot, alacritty and konsole started from a GNOME
+   Terminal tab, printing the three variables and `TERM`), which this Mac
+   cannot run.
 
 ### A button's face at each control size — advance measured 2026-10-15
 
@@ -3504,7 +3576,8 @@ iTerm2's sixteen, as reported. They are not xterm's table either:
 - **`COLORFGBG`:** only iTerm2 set it (`0;15`). It was unset in Apple Terminal,
   Ghostty and Warp, and in the screen and tmux panes.
 - **screen:** its panes inherit `TERM_PROGRAM=Apple_Terminal` from the outer
-  host, which is stale there.
+  host, which is stale there. Since 2026-11-28 no name is taken inside screen
+  or zellij ("Inside a session keeper, and inherited variables").
 - **What the framework takes from this about light and dark.**
   `TerminalColorQuery.resolve` ranks the answers the startup exchange (below)
   gets.

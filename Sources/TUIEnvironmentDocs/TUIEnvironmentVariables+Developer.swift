@@ -75,6 +75,7 @@ extension TUIEnvironmentVariables {
         terminalSets("WARP_TERMINAL_SESSION_UUID", .identity, "Which Warp session this is, where `TERM_PROGRAM` names Warp, so the program can remember its state for each."),
         terminalSets("KONSOLE_DBUS_SESSION", .identity, "Which Konsole session this is, so the program can remember its state for each."),
         terminalSets("KONSOLE_DBUS_SERVICE", .identity, "Which Konsole this is, which goes with `KONSOLE_DBUS_SESSION`."),
+        terminalSets("KONSOLE_VERSION", .identity, "This is Konsole, and its version: one of the terminals whose own variable keeps an inherited `VTE_VERSION` from naming GNOME Terminal."),
         terminalSets("ALACRITTY_WINDOW_ID", .identity, "Which Alacritty window this is, so the program can remember its state for each."),
         terminalSets("ALACRITTY_SOCKET", .identity, "Which Alacritty this is, which goes with `ALACRITTY_WINDOW_ID`."),
         terminalSets("XTERM_VERSION", .identity, "This is xterm, and its version, which says whether it can change the pointer's shape."),

@@ -164,6 +164,96 @@ struct TerminalHostIdentificationTests {
         #expect(!TerminalHost.detectTmux(environment: Self.sshSession))
     }
 
+    // MARK: - Session keepers and inherited variables
+
+    /// A GNU screen 4.00.03 window's environment, measured 2026-11-28 on macOS
+    /// 15.8.3 with screen started from an environment naming Apple Terminal,
+    /// iTerm2 and VTE: screen set `TERM`, `STY` and `WINDOW` and passed every
+    /// other one through unchanged.
+    private static let screenWindow = [
+        "TERM": "screen",
+        "STY": "14423.h61",
+        "WINDOW": "0",
+        "TERM_PROGRAM": "Apple_Terminal",
+        "TERM_PROGRAM_VERSION": "455.1",
+        "LC_TERMINAL": "iTerm2",
+        "VTE_VERSION": "8001",
+        "GNOME_TERMINAL_SCREEN": "/org/gnome/Terminal/screen/x",
+    ]
+
+    @Test("Inside screen, the terminal that started the session is not named")
+    func screenNamesNothing() {
+        #expect(
+            TerminalHost.detectProgram(environment: ["TERM_PROGRAM": "Apple_Terminal", "STY": "1234.pts-0.host"])
+                == .unidentified)
+        #expect(TerminalHost.detectProgram(environment: Self.screenWindow) == .unidentified)
+        #expect(!TerminalHost.detectAppleTerminal(environment: Self.screenWindow))
+        #expect(TerminalHost.hostProgram(environment: Self.screenWindow) == nil)
+    }
+
+    @Test(
+        "Inside zellij or another keeper, inherited names are not taken",
+        arguments: ["ZELLIJ", "ZELLIJ_SESSION_NAME", "ABDUCO_SESSION", "SHPOOL_SESSION_NAME"])
+    func keeperNamesNothing(variable: String) {
+        for inherited in [
+            ["TERM_PROGRAM": "ghostty"], ["LC_TERMINAL": "iTerm2"], ["VTE_VERSION": "8001"],
+            ["TERM": "xterm-ghostty"],
+        ] {
+            let env = inherited.merging([variable: "0"]) { $1 }
+            #expect(TerminalHost.detectProgram(environment: env) == .unidentified, "\(env)")
+        }
+        // An empty keeper variable is not a session.
+        #expect(
+            TerminalHost.detectProgram(environment: ["TERM_PROGRAM": "ghostty", variable: ""]) == .ghostty)
+    }
+
+    @Test("tmux and the override still name the host inside a keeper")
+    func tmuxAndOverrideOutrankKeepers() {
+        var env = Self.screenWindow
+        env["TUI_TERM_PROGRAM"] = "ghostty"
+        #expect(TerminalHost.detectProgram(environment: env) == .ghostty)
+        #expect(
+            TerminalHost.detectProgram(environment: Self.screenWindow.merging(["TMUX": "/tmp/tmux-501/default,1,0"]) {
+                $1
+            }) == .tmux)
+        // A tmux pane whose $TMUX was scrubbed is still tmux's.
+        #expect(TerminalHost.detectProgram(environment: ["TERM_PROGRAM": "tmux", "STY": "1.x"]) == .tmux)
+        #expect(TerminalHost.detectProgram(environment: ["TUI_TERM_PROGRAM": "tmux", "ZELLIJ": "0"]) == .tmux)
+        // The override names the host; a TERM_PROGRAM of tmux behind it does not.
+        #expect(
+            !TerminalHost.detectTmux(environment: ["TUI_TERM_PROGRAM": "ghostty", "TERM_PROGRAM": "tmux"]))
+    }
+
+    @Test("GNOME Terminal is still named by its own variables")
+    func vteVariablesNameGnomeTerminal() {
+        for env in [
+            ["VTE_VERSION": "8001", "TERM": "xterm-256color"],
+            ["GNOME_TERMINAL_SCREEN": "/org/gnome/Terminal/screen/1"],
+            ["GNOME_TERMINAL_SERVICE": ":1.80"],
+        ] {
+            #expect(TerminalHost.detectProgram(environment: env) == .gnomeTerminal, "\(env)")
+        }
+    }
+
+    @Test("An inherited VTE_VERSION does not outrank a TERM or a variable naming another terminal")
+    func inheritedVTEDoesNotOutrankAnotherTerminal() {
+        #expect(
+            TerminalHost.hostProgram(environment: [
+                "VTE_VERSION": "8001", "TERM": "xterm-kitty", "KITTY_WINDOW_ID": "1",
+            ]) == nil)
+        for other in [
+            ["TERM": "xterm-kitty"], ["TERM": "foot"], ["TERM": "foot-extra"], ["TERM": "alacritty"],
+            ["TERM": "wezterm"], ["KITTY_WINDOW_ID": "1"], ["ALACRITTY_WINDOW_ID": "94"],
+            ["KONSOLE_VERSION": "250401"], ["WEZTERM_PANE": "0"], ["XTERM_VERSION": "XTerm(390)"],
+        ] {
+            let env = other.merging(["VTE_VERSION": "8001", "GNOME_TERMINAL_SCREEN": "/x"]) { $1 }
+            #expect(TerminalHost.detectProgram(environment: env) == .unidentified, "\(env)")
+        }
+        // A TERM that names a terminal with a model names it.
+        #expect(
+            TerminalHost.detectProgram(environment: ["VTE_VERSION": "8001", "TERM": "xterm-ghostty"]) == .ghostty)
+    }
+
     @Test("Apple Terminal is recognised whatever platform the app runs on")
     func notGatedOnThePlatform() {
         // The terminal and the process need not be on the same machine: over

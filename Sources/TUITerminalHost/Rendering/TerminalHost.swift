@@ -158,7 +158,7 @@ package enum TerminalHost {
     /// keeps the skin-tone modifiers whose over-advance strands two cells at the
     /// right edge.
     ///
-    /// Three signals, in precedence order:
+    /// Four signals, in precedence order:
     ///
     /// 1. **`TUI_TERM_PROGRAM`** — an explicit answer from the user, in the
     ///    same vocabulary as `TERM_PROGRAM` (`Apple_Terminal`, `iTerm.app`,
@@ -178,11 +178,35 @@ package enum TerminalHost {
     ///    anything. Only termtypes measured to name exactly one terminal are
     ///    in the table.
     ///
+    /// **Inside a session keeper, only the first counts.** GNU screen, zellij
+    /// and the other keepers in `SessionLocality.sessionKeeperVariables` keep
+    /// the environment of whatever started the session, so `TERM_PROGRAM`,
+    /// `LC_TERMINAL` and the VTE variables there name the terminal outside,
+    /// which may not even be the one attached now. Measured under screen
+    /// 4.00.03 (2026-11-28): every one of them reaches the pane unchanged.
+    /// screen and zellij draw their panes themselves, so that terminal's
+    /// compensations would land in the keeper's grid; until each has a
+    /// measured model, this names nothing there (owner, O-34 (b): an
+    /// unidentified host is redrawn in full). The Device Attributes exchange
+    /// that a `nil` here sets off is safe: screen answers it itself, and
+    /// ``nameFromDeviceAttributes(_:)`` names nothing from what it says. tmux
+    /// is answered before this, by `$TMUX` (``detectTmux(environment:)``).
+    ///
+    /// **The VTE variables name GNOME Terminal only when nothing names
+    /// another terminal.** They are inherited like any other, so kitty, foot
+    /// or konsole started from a GNOME Terminal tab carries them too. Where a
+    /// `TERM` or a variable of another terminal's own says otherwise
+    /// (``foreignTermtypes``, ``foreignTerminalVariables``), they are not
+    /// evidence, and the answer falls through to `TERM` and then `nil`, which
+    /// asks the terminal itself: GNOME Terminal answers its Device Attributes
+    /// as VTE and is named by them.
+    ///
     /// - Returns: the host's name, or `nil` when nothing in the environment
     ///   names it — which stays a real possibility, and is why this is an
     ///   Optional rather than a defaulted string.
     static func hostProgram(environment: [String: String]) -> String? {
         if let forced = environment["TUI_TERM_PROGRAM"], !forced.isEmpty { return forced }
+        if isInsideSessionKeeper(environment: environment) { return nil }
         if let native = environment["TERM_PROGRAM"], !native.isEmpty { return native }
         if let forwarded = environment["LC_TERMINAL"], !forwarded.isEmpty,
             let name = forwardedTerminalNames[forwarded]
@@ -191,7 +215,8 @@ package enum TerminalHost {
         }
         if environment["GNOME_TERMINAL_SCREEN"] != nil
             || environment["GNOME_TERMINAL_SERVICE"] != nil
-            || environment["VTE_VERSION"] != nil
+            || environment["VTE_VERSION"] != nil,
+            !namesAnotherTerminal(environment: environment)
         {
             return "gnome-terminal"
         }
@@ -262,6 +287,43 @@ package enum TerminalHost {
     /// behind it buys nothing, and a wrong one misrenders.
     private static let termtypeTerminalNames = ["xterm-ghostty": "ghostty"]
 
+    /// Whether a session keeper's variable is set: the pane is GNU screen's,
+    /// zellij's or another keeper's, and the environment it inherited names
+    /// the terminal that started the session.
+    static func isInsideSessionKeeper(environment: [String: String]) -> Bool {
+        SessionLocality.sessionKeeperVariables.contains { environment[$0]?.isEmpty == false }
+    }
+
+    /// Whether `TERM` or a terminal's own variable names a terminal other than
+    /// a VTE one, so the VTE variables beside it were inherited.
+    ///
+    /// `TERM` is the stronger of the two: every terminal sets it for its
+    /// children, VTE to `xterm-256color` (measured in GNOME Terminal
+    /// 3.56.2), so one naming another terminal was not set by VTE. The
+    /// variables are as inheritable as VTE's are, so one beside VTE's leaves
+    /// it open which terminal is this one; naming neither is the safe answer
+    /// there, and the Device Attributes exchange decides. Read from each
+    /// terminal's documentation, not measured.
+    static func namesAnotherTerminal(environment: [String: String]) -> Bool {
+        if let termtype = environment["TERM"],
+            foreignTermtypes.contains(termtype) || termtype.hasPrefix("foot") || termtype.hasPrefix("alacritty")
+        {
+            return true
+        }
+        return foreignTerminalVariables.contains { environment[$0]?.isEmpty == false }
+    }
+
+    /// Termtypes other terminals set that VTE never does (besides `foot…` and
+    /// `alacritty…`, matched by prefix for their `-direct` and `-extra`
+    /// entries).
+    private static let foreignTermtypes: Set = ["xterm-kitty", "xterm-ghostty", "wezterm"]
+
+    /// Variables other terminals set in their children: kitty, Alacritty,
+    /// Konsole, WezTerm and xterm.
+    private static let foreignTerminalVariables = [
+        "KITTY_WINDOW_ID", "ALACRITTY_WINDOW_ID", "KONSOLE_VERSION", "WEZTERM_PANE", "XTERM_VERSION",
+    ]
+
     /// `true` for macOS Terminal.app (`Apple_Terminal`), by whichever signal
     /// ``hostProgram(environment:)`` found it.
     ///
@@ -325,15 +387,23 @@ package enum TerminalHost {
     /// `screen-256color` depending on the user's `default-terminal`, and
     /// `screen*` is also what GNU screen sets — a different compositor with a
     /// different width table that this model does not describe.
+    ///
+    /// The name is read from `TUI_TERM_PROGRAM` or `TERM_PROGRAM` directly,
+    /// not through ``hostProgram(environment:)``, which names nothing inside a
+    /// session keeper: a tmux pane whose `$TMUX` was scrubbed is tmux's
+    /// whatever keeper's variable it also inherited.
     package static func detectTmux(environment: [String: String]) -> Bool {
         if let socket = environment["TMUX"], !socket.isEmpty { return true }
-        return hostProgram(environment: environment) == "tmux"
+        if let forced = environment["TUI_TERM_PROGRAM"], !forced.isEmpty { return forced == "tmux" }
+        return environment["TERM_PROGRAM"] == "tmux"
     }
 
     /// Detects the host terminal program from the environment.
     ///
     /// Checks tmux first: tmux owns the grid, so which native terminal's
-    /// variables leaked into the pane must make no difference.
+    /// variables leaked into the pane must make no difference. Then
+    /// ``hostProgram(environment:)``, which names nothing inside GNU screen,
+    /// zellij or another session keeper unless `TUI_TERM_PROGRAM` does.
     package static func detectProgram(
         environment: [String: String] = ProcessInfo.processInfo.environment
     ) -> TerminalClient.Program {

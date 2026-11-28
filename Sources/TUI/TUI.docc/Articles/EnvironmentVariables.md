@@ -332,6 +332,7 @@ A terminal, a multiplexer or ssh sets these, and TUI reads them to work out wher
 | `WARP_TERMINAL_SESSION_UUID` | Which Warp session this is, where `TERM_PROGRAM` names Warp, so the program can remember its state for each. |
 | `KONSOLE_DBUS_SESSION` | Which Konsole session this is, so the program can remember its state for each. |
 | `KONSOLE_DBUS_SERVICE` | Which Konsole this is, which goes with `KONSOLE_DBUS_SESSION`. |
+| `KONSOLE_VERSION` | This is Konsole, and its version: one of the terminals whose own variable keeps an inherited `VTE_VERSION` from naming GNOME Terminal. |
 | `ALACRITTY_WINDOW_ID` | Which Alacritty window this is, so the program can remember its state for each. |
 | `ALACRITTY_SOCKET` | Which Alacritty this is, which goes with `ALACRITTY_WINDOW_ID`. |
 | `XTERM_VERSION` | This is xterm, and its version, which says whether it can change the pointer's shape. |

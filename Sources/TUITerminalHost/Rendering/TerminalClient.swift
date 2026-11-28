@@ -185,13 +185,20 @@ public struct TerminalClient: Sendable, Equatable {
         // environment first would report every discovered host as a user
         // override and hide the mechanism this type exists to explain.
         let named = identity.flatMap(TerminalHost.nameFromDeviceAttributes) != nil
+        // Inside GNU screen or zellij the environment's names are the outer
+        // terminal's, which the resolver does not take (`hostProgram`), so
+        // they are not shown as this host's either.
+        let forced = environment["TUI_TERM_PROGRAM"]?.isEmpty == false
+        let keeperHidesNames = !forced && TerminalHost.isInsideSessionKeeper(environment: environment)
         let signal: Signal =
             if TerminalHost.isTmux {
                 .tmuxSession
             } else if named {
                 .deviceAttributes
-            } else if environment["TUI_TERM_PROGRAM"]?.isEmpty == false {
+            } else if forced {
                 .explicitOverride
+            } else if keeperHidesNames {
+                .none
             } else if environment["TERM_PROGRAM"]?.isEmpty == false {
                 .termProgram
             } else if let forwarded = environment["LC_TERMINAL"], !forwarded.isEmpty,
@@ -210,7 +217,7 @@ public struct TerminalClient: Sendable, Equatable {
         return Self(
             program: program,
             namedBy: signal,
-            name: program.termProgramName ?? environment["TERM_PROGRAM"]
+            name: program.termProgramName ?? (keeperHidesNames ? nil : environment["TERM_PROGRAM"])
                 ?? environment["TUI_TERM_PROGRAM"],
             primaryDeviceAttributes: identity?.primaryAttributes,
             secondaryDeviceAttributes: identity?.secondaryAttributes,
