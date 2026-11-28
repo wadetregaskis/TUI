@@ -29,6 +29,11 @@ id it was placed with, and an unchanged frame sends nothing.
 first tick of a focused row's breath wrote spaces over the picture's cells on that row and erased them, and they
 stayed blank after the focus left, until a resize. The tick now steps over the picture's cells, as a frame does.
 
+**A linear gauge's and a progress bar's caption gives way to the value.** A caption and a current-value label wider
+together than the control were both drawn whole, so the row overflowed, and a stack cut its end, which is the value:
+a 20-cell gauge captioned "CPU load (average)" read "1" for "100%". The caption is now shortened with an ellipsis and
+the value keeps its width. A gauge's bound labels are left out when they would leave its bar fewer than three cells.
+
 **A stepped slider asks for a tick at its top step.** `Slider(value:in: 0...0.3, step: 0.1, …, tick:)` asked `tick`
 for 0, 0.1 and 0.2 and never 0.3, because the loop added the step to a running sum that floating point carried past
 the bound; `0...1` by 0.05 likewise lost its 21st tick. Each step's value is now the low bound plus a whole number of

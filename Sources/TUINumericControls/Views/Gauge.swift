@@ -29,8 +29,12 @@ import TUIFoundation
 /// ```
 ///
 /// - **Line 1** (when a label or current-value label is present): the label
-///   left-aligned, the current-value label right-aligned.
+///   left-aligned, the current-value label right-aligned. Where the two do not
+///   fit, the label is shortened with an ellipsis and the current value keeps
+///   its width.
 /// - **Line 2**: the minimum-value label, the bar, and the maximum-value label.
+///   The bound labels are left out where they would leave the bar fewer than
+///   three cells.
 ///
 /// Other styles are selected with ``View/gaugeStyle(_:)`` — see
 /// ``GaugeStyle`` for the linear, accessory-linear and circular variants.
@@ -417,12 +421,14 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
         let valueText = inlineText(currentValueLabel, slot: .currentValue, context: context)
         guard !(labelText.stripped.allSatisfy(\.isWhitespace) && valueText.stripped.allSatisfy(\.isWhitespace))
         else { return nil }
-        let gap = max(1, width - labelText.strippedLength - valueText.strippedLength)
-        return labelText + String(asciiSpaces(gap)) + valueText
+        return CaptionValueLine.line(caption: labelText, value: valueText, width: width)
     }
 
     /// The bar line: `min bar max`, with the bar taking whatever width the
-    /// bound labels leave.
+    /// bound labels leave. Where they would leave it fewer than
+    /// `gaugeMinimumLabelledBarWidth` cells, both are left out and the bar
+    /// takes the row: the row used to run past the gauge's width, and a stack
+    /// cut the maximum label to its first figures (hunt REST-4).
     /// - Returns: The line, and the bar's claims already shifted past the minimum
     ///   label — the offset is known only here, and re-deriving `minPart` in the
     ///   caller is exactly the divergence one function per rule exists to prevent.
@@ -431,8 +437,12 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
     ) -> (line: String, claims: [OpacityRegion]) {
         let minText = inlineText(minimumValueLabel, slot: .minimumValue, context: context)
         let maxText = inlineText(maximumValueLabel, slot: .maximumValue, context: context)
-        let minPart = minText.strippedLength > 0 ? minText + " " : ""
-        let maxPart = maxText.strippedLength > 0 ? " " + maxText : ""
+        var minPart = minText.strippedLength > 0 ? minText + " " : ""
+        var maxPart = maxText.strippedLength > 0 ? " " + maxText : ""
+        if minPart.strippedLength + maxPart.strippedLength + gaugeMinimumLabelledBarWidth > width {
+            minPart = ""
+            maxPart = ""
+        }
         let barWidth = max(1, width - minPart.strippedLength - maxPart.strippedLength)
         let fill = TrackFill(environment: context.environment, palette: palette)
         let bar = TrackRenderer.render(
@@ -649,6 +659,11 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
         return (width, labelWidth > 0 ? 4 : 3)
     }
 }
+
+/// The fewest cells a linear gauge's bar keeps beside its bound labels; with
+/// less, the labels leave the row. A free constant because `_GaugeCore` is
+/// generic (which can't hold a static stored property).
+private let gaugeMinimumLabelledBarWidth = 3
 
 /// The fixed interior width of the ring dial, sized so the widest common value
 /// ("100%") always fits and the dial never resizes as the value changes. A free

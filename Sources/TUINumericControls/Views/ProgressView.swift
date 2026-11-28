@@ -22,7 +22,9 @@ import TUIFoundation
 /// ███████████████                 (default .block: █ fill, solid-bg empty)
 /// ```
 ///
-/// - **Line 1** (optional): Label (left-aligned) + CurrentValueLabel (right-aligned)
+/// - **Line 1** (optional): Label (left-aligned) + CurrentValueLabel (right-aligned);
+///   where the two do not fit, the label is shortened with an ellipsis and the
+///   current value keeps its width
 /// - **Line 2**: Progress bar
 ///
 /// ## Styles
@@ -702,7 +704,9 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
 
     // MARK: - Label Line Rendering
 
-    /// Renders the label line with label left-aligned and currentValueLabel right-aligned.
+    /// Renders the label line with label left-aligned and currentValueLabel
+    /// right-aligned, the label giving way where the two do not fit
+    /// (``CaptionValueLine``).
     private func renderLabelLine(width: Int, palette: any Palette, context: RenderContext) -> String {
         let labelBuffer: FrameBuffer
         // `.labelsHidden()` takes the CAPTION, not the readout: the
@@ -732,14 +736,8 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
             valueBuffer = FrameBuffer()
         }
 
-        let labelText = labelBuffer.lines.first ?? ""
-        let valueText = valueBuffer.lines.first ?? ""
-
-        let labelWidth = labelText.strippedLength
-        let valueWidth = valueText.strippedLength
-        let gap = max(1, width - labelWidth - valueWidth)
-
-        return labelText + String.spaces(gap) + valueText
+        return CaptionValueLine.line(
+            caption: labelBuffer.lines.first ?? "", value: valueBuffer.lines.first ?? "", width: width)
     }
 
     /// The label line if it has visible content, else `nil` — so a blank label
