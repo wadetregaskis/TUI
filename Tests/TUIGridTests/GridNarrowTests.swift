@@ -195,6 +195,45 @@ struct GridNarrowTests {
         }
     }
 
+    // MARK: - Columns of no width (hunt 11-20, SCROLL-15)
+
+    /// The deal reserved gaps only beside columns of some width, the lattice
+    /// charges one between every pair: at 21, [10, 0, 10] kept its 22 and
+    /// lost a "b"; at 20 it was dealt [10, 0, 9] and drew 21. SwiftUI charges
+    /// every gap, beside a column of no width and a phantom one alike
+    /// (`h45.out`, case F: 9 and 9 at 21 and 20; and `grid.out`).
+    @Test("Squeezed, a grid charges the gaps beside a column of no width", arguments: [21, 20, 15])
+    func zeroWidthColumnGaps(width: Int) {
+        let grid = Grid(alignment: .leading) {
+            GridRow {
+                Text("aaaaaaaaaa")
+                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                Text("bbbbbbbbbb")
+            }
+        }
+        let drawn = renderToBuffer(grid, context: makeRenderContext(width: width, height: 30))
+        let text = lines(grid, width: width).joined()
+        #expect(drawn.width <= width, "\(lines(grid, width: width))")
+        #expect(text.count { $0 == "a" } == 10, "\(lines(grid, width: width))")
+        #expect(text.count { $0 == "b" } == 10, "\(lines(grid, width: width))")
+    }
+
+    /// Two phantom columns, made by a span of 4 over a row of 2, charge their
+    /// gaps too (SwiftUI's two columns of 10 and two phantom ones are 23;
+    /// `h45.out`, case F). A filling column was dealt the gaps they cost, so
+    /// the lattice was 2 wider than its offer and the column ran to the grid's
+    /// edge, where SwiftUI's stops 2 short of it.
+    @Test("A filling column leaves room for the gaps beside phantom columns", arguments: [20, 30])
+    func phantomColumnGaps(width: Int) {
+        let grid = Grid(alignment: .leading) {
+            GridRow { Text("a"); Text("END").frame(maxWidth: .infinity, alignment: .trailing) }
+            GridRow { Text("cc").gridCellColumns(4) }
+        }
+        let drawn = lines(grid, width: width)
+        #expect(drawn.first?.hasSuffix("END") == true, "\(drawn)")
+        #expect(drawn.first?.count == width - 2, "\(drawn)")
+    }
+
     @Test("GridLayout shares a short width as Grid does")
     func gridLayoutAgrees() {
         let layout = GridLayout(alignment: .topLeading) {

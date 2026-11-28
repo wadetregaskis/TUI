@@ -401,8 +401,16 @@ extension GridLattice {
             return max(own, span ?? 0)
         }
         if shares {
+            // Every gap is taken off the top, a column of no width or a phantom
+            // one past the last cell included, as the lattice charges them
+            // (``totalWidth``) and as SwiftUI's grid does (`h45.out`, case F;
+            // `grid.out`). The deal's own spacing reserves a gap only beside a
+            // child of some width, which a stack draws, so a grid with an
+            // empty column took a cell per such column past its offer and cut
+            // the last cell's text (hunt 11-20, SCROLL-15).
+            let gaps = max(0, columns.count - 1) * horizontalSpacing
             columns = distributeLinearSpace(
-                naturalSizes: columns, isFlexible: fills, available: max(0, width), spacing: horizontalSpacing,
+                naturalSizes: columns, isFlexible: fills, available: max(0, width - gaps), spacing: 0,
                 minimumSize: { column in larger(widest(column, minimum), spanNeed(column) { cell, _ in minimum(cell) }) ?? 0 },
                 statedMinimum: { column in widest(column) { fills[column] ? minimum($0) : 0 } ?? 0 },
                 sizeAt: { column, offer in
