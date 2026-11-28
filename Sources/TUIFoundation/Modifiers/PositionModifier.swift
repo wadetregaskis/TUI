@@ -102,7 +102,11 @@ nonisolated package struct PositionView<Content: View>: View {
         let rendered = TUIView.renderToBuffer(content, context: placedContent(context))
         let width = max(0, context.availableWidth)
         let height = max(0, context.availableHeight)
-        guard !context.isMeasuring else { return rendered }
+        // Drawn to be measured (a section drawn as one view, a label), it is
+        // the size its measure says, the whole space: the content's own buffer
+        // was a size that measure never gave. The content is still walked, as
+        // every measuring walk walks what it holds.
+        guard !context.isMeasuring else { return FrameBuffer(footprintWidth: width, height: height) }
 
         // Drawn as `.offset` draws: only the cells the content paints, at
         // this view's place in the stacking order, not a full-size blank field

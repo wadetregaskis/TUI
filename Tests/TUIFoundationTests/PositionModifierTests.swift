@@ -47,6 +47,17 @@ struct PositionModifierTests {
         #expect(size.isHeightFlexible)
     }
 
+    @Test("Drawn to be measured, it is the size its measure says: the space, not its content's")
+    func measuringDrawIsTheSpace() {
+        // A container that measures by drawing (a section drawn as one view,
+        // a label) takes the buffer's size as the view's. The content's own
+        // 2×1 there was a size the measure never gave.
+        var context = makeRenderContext(width: 20, height: 6)
+        context.isMeasuring = true
+        let buffer = renderToBuffer(Text("ab").position(x: 3, y: 3), context: context)
+        #expect(buffer.width == 20 && buffer.height == 6, "\(buffer.width)×\(buffer.height)")
+    }
+
     @Test("It paints nothing at its natural place")
     func positionDoesNotPaintInFlow() {
         // A terminal has no transparency, so an in-place blank field would
