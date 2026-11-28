@@ -122,20 +122,28 @@ extension ANSIRenderer {
         if style.isBlink { writer.add(StyleCode.blink) }
         if style.isInverted { writer.add(StyleCode.inverse) }
         if style.isStrikethrough == true { writer.add(StyleCode.strikethrough) }
-        // Each colour reads the depth as its codes always did (the default
-        // argument, per colour), so a style with no colour reads none.
+        // The depth read once a run, and only by a style with a colour. Read per
+        // colour, as each emitter's default argument reads it, a run with a
+        // foreground and a background read it twice, and `ColorDepth.current` is
+        // two task-local reads and two atomic loads (hunt H-93, STYLE-4).
+        guard style.foregroundColor != nil || style.backgroundColor != nil || style.lineColour != nil else {
+            return writer.finish()
+        }
+        let depth = ColorDepth.current
         if let foreground = style.foregroundColor {
             checkOpaque(foreground)
-            writer.add(foreground.uncheckedForegroundParameters(), extended: SGRColourParameters.extendedForeground)
+            writer.add(
+                foreground.uncheckedForegroundParameters(depth: depth), extended: SGRColourParameters.extendedForeground)
         }
         if let background = style.backgroundColor {
             checkOpaque(background)
-            writer.add(background.uncheckedBackgroundParameters(), extended: SGRColourParameters.extendedBackground)
+            writer.add(
+                background.uncheckedBackgroundParameters(depth: depth), extended: SGRColourParameters.extendedBackground)
         }
         // A line's colour needs no check: `Text.LineStyle` keeps it without
         // its alpha, as SGR states it, so it is opaque however it was written.
         if let lineColour = style.lineColour {
-            writer.addUnderlineColour(lineColour.uncheckedForegroundParameters())
+            writer.addUnderlineColour(lineColour.uncheckedForegroundParameters(depth: depth))
         }
         return writer.finish()
     }
