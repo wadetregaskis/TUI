@@ -130,19 +130,49 @@ import TUIFoundation
             value: value, in: bounds, step: step, label: label,
             minimumValueLabel: minimumValueLabel, maximumValueLabel: maximumValueLabel,
             onEditingChanged: onEditingChanged)
-        // One tick per step, as SwiftUI asks `tick` for each; a bound that is
-        // not a whole number of steps from the low end gets no step of its own.
-        var steps: [SliderTick<V>] = []
-        if step > 0 {
-            var position = bounds.lowerBound
-            while position <= bounds.upperBound, steps.count <= 10_000 {
-                if let mark = tick(position) { steps.append(mark) }
-                position = position.advanced(by: step)
-            }
-        }
         configure(
             neutralValue: neutralValue, enabledBounds: enabledBounds,
-            currentValueLabel: currentValueLabel(), ticks: steps)
+            currentValueLabel: currentValueLabel(), ticks: Self.ticks(in: bounds, step: step, tick: tick))
+    }
+
+    /// The most steps a stepped slider asks `tick:` about: more than any
+    /// terminal has cells across, so more than a track could draw apart.
+    nonisolated static var maximumTickSteps: Int { 10_000 }
+
+    /// One tick per step, as SwiftUI asks `tick` for each, from the low bound
+    /// to the last whole step within the high one; a bound that is not a whole
+    /// number of steps from the low end gets no step of its own.
+    ///
+    /// Each value is the low bound plus a whole number of steps, NOT a running
+    /// sum of steps: `0.1 + 0.1 + 0.1` is `0.30000000000000004`, past `0.3`, so
+    /// the sum dropped the top tick of `0...0.3 step 0.1` and handed `tick`
+    /// values such as `0.7999999999999999` (hunt CTRLS-5). The count allows a
+    /// billionth of a step for the same error, and the values are held to the
+    /// high bound. `3 * 0.1` is still not `0.3`: that is binary floating point,
+    /// and Swift's own `stride(from:through:by:)` gives the same.
+    ///
+    /// More steps than ``maximumTickSteps`` are asked about evenly, every n-th
+    /// and the last, rather than counted off from the low end. The sum's cap
+    /// counted MARKS, so with a `tick` that made none (the default) it never
+    /// bound: `in: 20...20_000, step: 0.001` asked twenty million times, and a
+    /// `Float` slider past 2^24, where adding 1 changes nothing, never left its
+    /// initialiser.
+    nonisolated static func ticks<V: BinaryFloatingPoint>(
+        in bounds: ClosedRange<V>, step: V.Stride, tick: (V) -> SliderTick<V>?
+    ) -> [SliderTick<V>] where V.Stride: BinaryFloatingPoint {
+        let span = Double(bounds.upperBound - bounds.lowerBound) / Double(step)
+        guard step > 0, span.isFinite else { return [] }
+        let count = Int(clamping: (span + 1e-9).rounded(.down))
+        let every = max(1, count / maximumTickSteps + (count.isMultiple(of: maximumTickSteps) ? 0 : 1))
+        var steps: [SliderTick<V>] = []
+        var index = 0
+        while true {
+            let position = min(bounds.upperBound, bounds.lowerBound + V(index) * V(step))
+            if let mark = tick(position) { steps.append(mark) }
+            guard index < count else { return steps }
+            // The last step is asked about even where `every` would pass it.
+            index = count - index > every ? index + every : count
+        }
     }
 
     /// Records the settings the newer initialisers add, in the slider's own

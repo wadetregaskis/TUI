@@ -29,6 +29,13 @@ id it was placed with, and an unchanged frame sends nothing.
 first tick of a focused row's breath wrote spaces over the picture's cells on that row and erased them, and they
 stayed blank after the focus left, until a resize. The tick now steps over the picture's cells, as a frame does.
 
+**A stepped slider asks for a tick at its top step.** `Slider(value:in: 0...0.3, step: 0.1, …, tick:)` asked `tick`
+for 0, 0.1 and 0.2 and never 0.3, because the loop added the step to a running sum that floating point carried past
+the bound; `0...1` by 0.05 likewise lost its 21st tick. Each step's value is now the low bound plus a whole number of
+steps (`0.8` rather than `0.7999999999999999`), held to the high bound, and a range of more steps than any track
+has cells (`in: 20...20_000, step: 0.001`, or a `Float` slider past 2^24, which never finished) is asked for at most
+10,001 of them, spread over the range.
+
 **A slider with no `step:` moves by a twentieth of its range from the keyboard and the wheel.** `Slider(value: $v,
 in: 0...100)` moved by 0.01 for each arrow key, wheel notch and ◀/▶ press, whatever its range: 10,000 presses from end
 to end. It now moves by 5% of its range, 5 here and 0.05 on `0...1`, which is what macOS SwiftUI's arrow keys do
