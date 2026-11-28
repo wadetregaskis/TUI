@@ -1460,6 +1460,21 @@ messages cite that path), and what cites it.
   width, the grid is as wide as they are and lays them out again at that width (`[.flexible(), .flexible(minimum:
   200)]` at 300: 175 and 200).
 - **Ran (`h76.swift`):** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-28.
+- **Also:** `h45.swift` (`h45.out`; top-level code, after `h76.swift`, in points; hunt H-45, 2026-11-28): (E) a
+  cell of 36 spanning the last two of three columns ([3, 1, 1] alone), wrapping and rigid, the same 36 as a
+  full-width child (not in a row), and a span over two columns of 8, offered their ideal and 40, 39, 30, 20 and 10;
+  (F) a column of no width between two of 10 (a `Color.clear` unsized on both axes, and a 0-wide `Color` that sizes
+  its column), and two phantom columns made by a span of 4 over a row of 2, offered their ideal and less.
+  **Answers:** (E) a span's growth is spread equally over the columns it covers, not given to the last (ideal: 3,
+  17½, 17½; a full-width child's over every column: 12⅔, 10⅔, 10⅔). Offered a width, each column is offered an equal
+  share and the span the sum of its columns' shares (26⅓ at 40, 19⅔ at 30), its answer then spread over them; the
+  width a narrow column leaves is not handed on to the span, so the grid is narrower than its offer even at its own
+  ideal width: 30 by 3 at 40, 23 by 3 at 30 (the description 19 wide, 2 lines), 17 by 4 at 20. A rigid span keeps
+  its 36 and squeezes the columns beside it (the key column 1 wide, the grid 38 at 10 to 40). A wrapping full-width
+  child is offered the whole width and the grid is as wide as it (30 by 3 at 30, 10 by 6 at 10); a rigid one keeps
+  its 36. (F) every gap is charged, beside a column of no width and beside a phantom column alike: 10, 0, 10 at 22 is
+  22 wide; at 21 and 20 the columns get 19 between them (9½ each); two columns of 10 and two phantom ones are 23.
+- **Ran (`h45.swift`):** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-28.
 - **Was:** written here.
 - **Cited by:** `Sources/TUIGrid/Views/GridLattice.swift`, `Sources/TUIGrid/Views/GridLattice+Guides.swift`,
   `Sources/TUIGrid/Views/GridItem.swift`, `Tests/TUIGridTests/GridNarrowTests.swift`,
