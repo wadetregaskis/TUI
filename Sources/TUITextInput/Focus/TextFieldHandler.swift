@@ -149,6 +149,11 @@ final class TextFieldHandler: PersistedFocusable {
     /// 2026-11-10), and a secure field is the control that already hides it.
     var isSecure: Bool = false
 
+    /// Where this field's focus-log lines go (``logFocus(_:)``): `nil`, the
+    /// focus log, written only under `TUI_DEBUG_FOCUS=1`; a path, that file,
+    /// always, so a test can read what the field logs.
+    var focusLogDestination: String?
+
     /// The clipboard this field reads and writes: the one in the environment
     /// the field was created in — the running app's ``ClipboardWriter`` — and
     /// kept from then on. Injectable so a test can see what would have been
@@ -973,10 +978,11 @@ extension TextFieldHandler {
         // we actually wrote through. Bindings don't carry identity,
         // but the wrappedValue pair is enough to spot the wrong-
         // field-receiving-input class of bug.
-        debugFocusLog("""
-            insertCharacter '\(char)' into handler \(focusID)
-              pre wrappedValue: \(current.debugDescription)
-              post wrappedValue: \(updated.debugDescription)
+        // Hidden text is logged as a fixed word (``focusLogText(_:)``).
+        logFocus("""
+            insertCharacter \(isSecure ? Self.hiddenInFocusLog : "'\(char)'") into handler \(focusID)
+              pre wrappedValue: \(focusLogText(current))
+              post wrappedValue: \(focusLogText(updated))
             """)
     }
 

@@ -101,6 +101,11 @@ a metatype is not looked into, so a dynamic property beside a metatype in a case
 
 **A picture file small in bytes but large in pixels loads in a task, not on the frame that first shows it.** A file of up to 256 KB (`.imageSynchronousDecodeLimit(_:)`) was decoded on that frame, but a picture of flat colour — a diagram, a chart, a screenshot — can be thousands of pixels each way in a few kilobytes: a 6000 × 6000 PNG of one colour is about 120 KB and took 130 to 150 ms to decode, a 3000 × 2000 one 21 to 25 ms. A picture of more than about a megapixel as it is decoded now loads in a task whatever its file's size, and draws its placeholder first; a JPEG drawn smaller than it is counts at the size it is decoded at on Apple platforms. The limit is still set in bytes.
 
+**`TUI_DEBUG_FOCUS=1` no longer writes what is typed into a `SecureField` to its log.** The focus log recorded each
+character typed into a field and the field's whole text, a `SecureField`'s and a redacted `TextField`'s too, so a log
+turned on to report a focus bug held the password. Hidden text is now logged as `<hidden>`, which gives neither the
+text nor its length.
+
 **A drag to the right end of a wrapped row in a `TextEditor` or a vertical `TextField` takes the row's last
 character.** Where a row broke inside a long word or between wide characters, a drag to its last cell stopped before
 its last character, which only a drag on to the next row could take. It now selects the whole row, and the selection's

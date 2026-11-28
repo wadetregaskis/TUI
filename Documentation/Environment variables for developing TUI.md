@@ -73,7 +73,7 @@ Read by the library modules, for debugging them.
 
 | Variable | Values | What it does |
 |---|---|---|
-| `TUI_DEBUG_FOCUS` | `1` | Logs the focus system, mouse dispatch and text fields to the file `TUI_DIAGNOSTICS_FILE` names, else to `tui-debug-<user>.log` in the temporary directory (`$TMPDIR`, else `/tmp`). Read once. |
+| `TUI_DEBUG_FOCUS` | `1` | Logs the focus system, mouse dispatch and text fields to the file `TUI_DIAGNOSTICS_FILE` names, else to `tui-debug-<user>.log` in the temporary directory (`$TMPDIR`, else `/tmp`). A `SecureField`'s text, and a redacted `TextField`'s, is logged as `<hidden>`. Read once. |
 | `TUI_HEADLESS_STREAM` | A path | Writes every byte a `HeadlessApp` sends its terminal to that file, for the output tools. |
 | `TUI_KEEP_TIMELINE_ANCESTORS` | `0` | Turns off keeping, from one frame to the next, what the app's views above a running `TimelineView` built in their bodies (`FrameBodyKeep`), so that every entry of the timeline runs them all again, as before, to compare; and memoizing a `List` or a `Button` at its own identity while a timeline is live (`_PlainMemoizedBesideTimelines`), so a control beside the timeline draws itself whole at every entry again; and keeping an `.overlay`'s or a `.background`'s composite across frames while a timeline is live (`LayerCompositeKeep`), so a layer modifier around a timeline composites its two layers at every entry again. Read once. |
 | `TUI_OBSERVATION_RETIREMENT` | A name of `ObservationLeases.Retirement` | Which rule a new render cache cancels its observation scopes by, to compare them. `leases` by default. |

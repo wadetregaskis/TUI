@@ -828,10 +828,10 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
         // reading searchQuery's @State value, or whether the value
         // is right but landing in the wrong screen position.
         if !context.isMeasuring {
-            debugFocusLog("""
+            handler.logFocus("""
                 TextField render
                   focusID: \(persistedFocusID)
-                  text.wrappedValue: \(text.wrappedValue.debugDescription)
+                  text.wrappedValue: \(handler.focusLogText(text.wrappedValue))
                   isFocused: \(isFocused)
                   isMeasuring: \(context.isMeasuring)
                 """)
