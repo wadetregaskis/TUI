@@ -626,6 +626,11 @@ FB16's glides lay out every container a change animates again on each frame
 of the change. What B52's fuller version adds is one measure of the body at
 each frame's phase, scrubbed, while it plays — about the cost of one of the
 two scrubbed renders it already makes — and a slot whose size follows it.
+(Since 2026-11-28 a view with a built-in transition at rest no longer
+declines: a value memo keeps its departure with the buffer and leaves it again
+on each hit. A transition with a body of the app's own, B52's subject, still
+declares the side effect at rest. See
+[A cheaper departure contract (H91-TRANSITION)](<A cheaper departure contract (H91-TRANSITION).md>).)
 
 **The options:**
 
