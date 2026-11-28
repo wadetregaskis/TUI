@@ -1,0 +1,9 @@
+== FMOD-5: a fill larger than its space, the content read inside the modifier (C), round it (A), the frame (F)
+fill(2) in frame(40,5) || C.x=0 C.y=-7.50 C.w=40 C.h=20 A.x=0 A.y=-7.50 A.w=40 A.h=20 F.x=0 F.y=0 F.w=40 F.h=5
+fill(2) in frame(40,5,.topLeading) || C.x=0 C.y=0 C.w=40 C.h=20 A.x=0 A.y=0 A.w=40 A.h=20 F.x=0 F.y=0 F.w=40 F.h=5
+fill(2) as root in 40x5 || C.x=0 C.y=0 C.w=40 C.h=20 A.x=0 A.y=0 A.w=40 A.h=20
+fill(2) in frame(10,20) || C.x=-15 C.y=0 C.w=40 C.h=20 A.x=-15 A.y=0 A.w=40 A.h=20 F.x=0 F.y=0 F.w=10 F.h=20
+== FMOD-6: a title (T) over a fitted view (A) in a column (V) offered 80x24
+VStack{title; fit(2)} in 80x24 || T.x=20.50 T.y=0 T.w=5 T.h=1 A.x=0 A.y=1 A.w=46 A.h=23 V.x=0 V.y=0 V.w=46 V.h=24
+HStack{VStack{title; fit(2)}; side} in 80x24 || A.x=0 A.y=1 A.w=46 A.h=23 V.x=0 V.y=0 V.w=46 V.h=24 S.x=46 S.y=11.50 S.w=4 S.h=1
+VStack{title; fit(2)}.frame(height: 24) in 80x40 || A.x=0 A.y=1 A.w=46 A.h=23 V.x=0 V.y=0 V.w=46 V.h=24

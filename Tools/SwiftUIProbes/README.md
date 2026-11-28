@@ -87,9 +87,8 @@ inclusion in CI." So no CI job runs them. Rerun them when:
    `Image paint`, `Blend modes`, `Trailing values and labels`, `Ragged text in a larger frame`, `Markdown attribute
    syntax`, `Localization keys` and `Undo and the pointer leaving (INPUT)`; since 2026-11-10, `Navigation path and
    view destinations` and `Grid narrower than its columns` too; since 2026-11-23, `ViewThatFits widths and spacers
-   across the axis (H-62, H-64)`; since 2026-11-24, `Navigation identities (H-69)`.
-
-   across the axis (H-62, H-64)`, `Traits through layers and menus (H-63)` and `A control at opacity zero (H-68b)`.
+   across the axis (H-62, H-64)`, `Traits through layers and menus (H-63)` and `A control at opacity zero (H-68b)`;
+   since 2026-11-24, `Navigation identities (H-69)`; since 2026-11-25, `Aspect ratio past its space (H-65)`.
 
 The rest only when their subject comes up.
 
@@ -1885,3 +1884,26 @@ messages cite that path), and what cites it.
 - **Was:** written here.
 - **Cited by:** `Sources/TUIFoundation/Modifiers/OpacityModifier.swift`,
   `Sources/TUI/TUI.docc/Articles/AppearanceAndColors.md`; `Tests/TUIAppTests/FadedControlClicksTests.swift`.
+
+### Aspect ratio past its space (H-65)
+
+- **Asks:** what SwiftUI lays out under `.aspectRatio(_:contentMode:)` where a fill is larger than its space, and
+  how wide a column is that holds a title over a fitted view at a stated height (`aspect.swift`, `aspect.out`;
+  top-level code, the harness of `Flexible frames/ideal-placed.swift`; one point stands in for a cell, and a ratio
+  of 2 for a square in cells twice as tall as they are wide). A `GeometryReader` under `.aspectRatio(2,
+  contentMode: .fill)` in a frame 40 by 5, in the same frame aligned `.topLeading`, as the root of a 40 by 5
+  window, and in a frame 10 by 20; and `VStack(spacing: 0) { title; fitted }` offered 80 by 24, beside a box in a
+  row, and under `.frame(height: 24)`.
+- **Answers:** a fill is laid out at the fill's size, not the space's: 40 by 20 in the 40 by 5 frame, 40 by 20 in the
+  10 by 20 one. The aspect view reports that size, and what places it decides where it sits: a frame centres it
+  (y −7.5, x −15), a `.topLeading` frame and the window's root put it at the origin. The column gives the title its
+  line and the fitted view the 23 left, where it is 46 by 23, and the column is 46 wide, in a row and under a
+  stated height alike; the box beside it starts at column 46.
+- **What TUI does with it:** a fill past its space is laid out at the fill's size and cut to the space about its
+  centre, where a frame centres it (`Sources/TUIFoundation/Modifiers/AspectRatioLayout.swift`). A column measures a
+  child whose width follows its height in the share of the height it draws it in
+  (`Sources/TUIFoundation/Views/StackFillingChild.swift`).
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-25.
+- **Was:** written here.
+- **Cited by:** `Sources/TUIFoundation/Modifiers/AspectRatioLayout.swift`,
+  `Sources/TUIFoundation/Views/StackFillingChild.swift`; `Tests/TUIFoundationTests/AspectRatioLayoutTests.swift`.
