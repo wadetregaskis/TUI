@@ -33,9 +33,9 @@ extension TextEditorHandler {
     /// The affinity the caret's row is read by: the editor's — under
     /// `.automatic`, the caret's own lean (``caretLean``) — except for a
     /// selection's head the pointer put on a wrapped row's first character
-    /// (``rowStartHead``), which is read on that row.
+    /// (``rowEdgeHead``), which is read on that row.
     var caretAffinity: TextSelectionAffinity {
-        if rowStartHead == cursor { return .downstream }
+        if rowEdgeHead == cursor { return .downstream }
         return selectionAffinity == .automatic ? caretLean : selectionAffinity
     }
 
@@ -45,13 +45,13 @@ extension TextEditorHandler {
         return rows.lines[line].column(of: cursorColumn, inRow: rowInLine)
     }
 
-    /// Ends ``rowStartHead``'s reading once a key has moved the head off
+    /// Ends ``rowEdgeHead``'s reading once a key has moved the head off
     /// the row start the pointer put it on, or left it the end of no
     /// selection: an offset the keys come back to is read by the caret rule,
     /// and so is a plain caret, by the editor's affinity like every other.
     /// (The editor has no keyboard selection, so after any key this ends it.)
-    func forgetMovedRowStartHead() {
-        if rowStartHead != cursor || selectionRange == nil { rowStartHead = nil }
+    func forgetMovedRowEdgeHead() {
+        if rowEdgeHead != cursor || selectionRange == nil { rowEdgeHead = nil }
     }
 
     /// The top row on screen, among all of them: a blank one too.
@@ -151,16 +151,16 @@ extension TextEditorHandler {
     /// ``selectionPosition(atScreenRow:column:in:)``, and reads it on the row
     /// the pointer put it on. Under `.upstream` that can be a wrapped row's
     /// first character, which the caret rule reads on the row before: the
-    /// head is kept as ``rowStartHead`` while it stays there.
+    /// head is kept as ``rowEdgeHead`` while it stays there.
     func placeSelectionHead(atScreenRow row: Int, column: Int, in rows: WrappedRows) {
         let position = selectionPosition(atScreenRow: row, column: column, in: rows)
-        rowStartHead = nil
+        rowEdgeHead = nil
         moveCursor(toLine: position.line, column: position.column)
         let onScreen = topRow(in: rows) + row
         guard rows.row(ofLine: cursorLine, column: cursorColumn, affinity: selectionAffinity) != onScreen,
             rows.row(ofLine: cursorLine, column: cursorColumn, affinity: .downstream) == onScreen
         else { return }
-        rowStartHead = cursor
+        rowEdgeHead = cursor
         syncDesiredColumn()
     }
 

@@ -61,7 +61,7 @@ extension TextFieldHandler {
         multiClickRun = (granularity, range)
         selectionAnchor = range.lowerBound
         cursorPosition = range.upperBound
-        rowStartHead = nil
+        rowEdgeHead = nil
         pressAnchor = nil
     }
 
@@ -79,7 +79,7 @@ extension TextFieldHandler {
             selectionAnchor = clicked.lowerBound
             cursorPosition = max(range.upperBound, clicked.upperBound)
         }
-        rowStartHead = nil
+        rowEdgeHead = nil
         return true
     }
 }

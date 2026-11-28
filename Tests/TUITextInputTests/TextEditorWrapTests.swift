@@ -191,7 +191,7 @@ struct TextEditorWrapTests {
     /// moves the caret to the next row, as from any head on that row, and
     /// extends the selection there, as a vertical field's Shift+Down does.
     @Test("Upstream, Shift+Down from a drag head on a row's first cell moves the caret a row and extends the selection")
-    func upstreamShiftDownFromRowStartHead() throws {
+    func upstreamShiftDownFromRowEdgeHead() throws {
         let (harness, page, handler) = try editor("aa bbbbb ccccc ddddd", width: 6, affinity: .upstream)
         let rowY = try #require(harness.frame(page).lines.firstIndex { $0.stripped.hasPrefix("ccccc") })
         harness.mouse(MouseEvent(button: .left, phase: .pressed, x: 3, y: rowY))
@@ -231,7 +231,7 @@ struct TextEditorWrapTests {
         harness.frame(page)
         #expect(handler.selectionRange == nil)
         #expect(caret(handler) == clicked)
-        #expect(handler.rowStartHead == nil)
+        #expect(handler.rowEdgeHead == nil)
     }
 
     @Test("Up from the first row goes to the start, and Down from the last to the end")

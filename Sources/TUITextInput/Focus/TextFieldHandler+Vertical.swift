@@ -107,9 +107,9 @@ extension TextFieldHandler {
     /// The affinity the caret's row is read by: the field's — under
     /// `.automatic`, the caret's own lean (``caretLean``) — except for a
     /// selection's head the pointer put on a wrapped row's first character
-    /// (``rowStartHead``), which is read on that row.
+    /// (``rowEdgeHead``), which is read on that row.
     var caretAffinity: TextSelectionAffinity {
-        if rowStartHead == cursorPosition { return .downstream }
+        if rowEdgeHead == cursorPosition { return .downstream }
         return selectionAffinity == .automatic ? caretLean : selectionAffinity
     }
 
@@ -121,28 +121,28 @@ extension TextFieldHandler {
             current: caretLean)
     }
 
-    /// Ends ``rowStartHead``'s reading once a key has moved the head off
+    /// Ends ``rowEdgeHead``'s reading once a key has moved the head off
     /// the row start the pointer put it on, or left it the end of no
     /// selection — Backspace deleting a backward selection leaves the caret
     /// on its head: an offset the keys come back to is read by the caret
     /// rule, and so is a plain caret, by the field's affinity like every
     /// other.
-    func forgetMovedRowStartHead() {
-        if rowStartHead != cursorPosition || !hasSelection { rowStartHead = nil }
+    func forgetMovedRowEdgeHead() {
+        if rowEdgeHead != cursorPosition || !hasSelection { rowEdgeHead = nil }
     }
 
     /// Moves a selection's head — a drag's, a Shift-click's end — to
     /// `offset`, which the pointer found on `row`, and reads it on that row.
     /// Under `.upstream` that can be a wrapped row's first character, which
     /// the caret rule reads on the row before: the head is kept as
-    /// ``rowStartHead`` while it stays there.
+    /// ``rowEdgeHead`` while it stays there.
     func placeSelectionHead(at offset: Int, onRow row: Int) {
         cursorPosition = offset
-        rowStartHead = nil
+        rowEdgeHead = nil
         guard let layout = softWrapLayout(), layout.row(of: offset, affinity: selectionAffinity) != row,
             layout.row(of: offset, affinity: .downstream) == row
         else { return }
-        rowStartHead = offset
+        rowEdgeHead = offset
     }
 
     /// `text` with every line break — CRLF, a lone CR or LF — as one newline.

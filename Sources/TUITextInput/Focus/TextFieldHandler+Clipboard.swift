@@ -195,7 +195,7 @@ extension TextFieldHandler: TextEditingMenuHandler {
     /// its own step to take back, and the selection is published after.
     func performMenuCommand(_ command: TextEditingMenuCommand) {
         defer { publishSelection() }
-        defer { forgetMovedRowStartHead() }
+        defer { forgetMovedRowEdgeHead() }
         normalizeStaleState()
         switch command {
         case .cut: cutSelection()

@@ -415,7 +415,7 @@ struct VerticalTextFieldTests {
         let handler = try #require(harness.focusManager.currentFocused as? TextFieldHandler)
         #expect(!handler.hasSelection)
         #expect(handler.cursorPosition == 6)
-        #expect(handler.rowStartHead == nil)
+        #expect(handler.rowEdgeHead == nil)
         // A backward drag onto it, then Backspace: the caret stays on the
         // head, read as any caret at that offset is.
         drag(from: 2, through: [0])
@@ -423,7 +423,7 @@ struct VerticalTextFieldTests {
         harness.play([KeyEvent(key: .backspace)], view)
         #expect(!handler.hasSelection)
         #expect(handler.cursorPosition == 5)
-        #expect(handler.rowStartHead == nil)
+        #expect(handler.rowEdgeHead == nil)
         #expect(handler.caretAffinity == .upstream)
     }
 

@@ -305,7 +305,7 @@ extension TextEditorHandler: TextEditingMenuHandler {
     /// caret, as Ctrl-Y does here.
     func performMenuCommand(_ command: TextEditingMenuCommand) {
         defer { publishSelection() }
-        defer { forgetMovedRowStartHead() }
+        defer { forgetMovedRowEdgeHead() }
         normalizeStaleState()
         forgetHistoryIfReplaced()
         _ = recordingUndoStep {

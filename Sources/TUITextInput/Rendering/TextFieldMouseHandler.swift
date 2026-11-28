@@ -192,7 +192,7 @@ enum TextFieldMouseHandler {
                     // selection. The drag anchors where the press landed as a
                     // selection's end, where that is not the caret's place.
                     handler.cursorPosition = caretOffset(event)
-                    handler.rowStartHead = nil
+                    handler.rowEdgeHead = nil
                     handler.clearSelection()
                     handler.pressAnchor = selectionEnd?(event).offset
                 }
@@ -209,11 +209,11 @@ enum TextFieldMouseHandler {
             case .released where event.button == .left:
                 // A drag or a Shift-click that ends on its own anchor leaves no
                 // selection, and its head is a caret: on a wrapped row's first
-                // character (`rowStartHead`), it goes where a click there puts
+                // character (`rowEdgeHead`), it goes where a click there puts
                 // it, read by the field's affinity like every caret.
-                if !handler.hasSelection, handler.rowStartHead == handler.cursorPosition {
+                if !handler.hasSelection, handler.rowEdgeHead == handler.cursorPosition {
                     handler.cursorPosition = caretOffset(event)
-                    handler.rowStartHead = nil
+                    handler.rowEdgeHead = nil
                     handler.clearSelection()
                 }
                 return true

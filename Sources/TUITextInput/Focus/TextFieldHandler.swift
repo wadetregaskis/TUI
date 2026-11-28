@@ -188,7 +188,7 @@ final class TextFieldHandler: PersistedFocusable {
     /// pointer put it on, and is read there (``caretAffinity``): read on the
     /// row before, it scrolled a `lineLimit` field up a row under the pointer,
     /// and Shift+Down from it stayed on its own row.
-    var rowStartHead: Int?
+    var rowEdgeHead: Int?
 
     /// The app's selection binding — `TextField(…selection:)`,
     /// `TextEditor(text:selection:)` — or `nil` for none. See
@@ -648,7 +648,7 @@ extension TextFieldHandler {
     @MainActor
     func handleKeyEvent(_ event: KeyEvent) -> Bool {
         defer { publishSelection() }
-        defer { forgetMovedRowStartHead() }
+        defer { forgetMovedRowEdgeHead() }
         let before = (text: text.wrappedValue, caret: cursorPosition)
         defer { noteCaretLean(after: event, from: before) }
         normalizeStaleState()

@@ -50,7 +50,7 @@ extension TextEditorHandler {
         multiClickRun = (granularity, run.start, run.end)
         selectionAnchor = run.start
         moveCursor(toLine: run.end.line, column: run.end.column)
-        rowStartHead = nil
+        rowEdgeHead = nil
         pressAnchor = nil
     }
 
@@ -70,7 +70,7 @@ extension TextEditorHandler {
             head = max(run.end, clicked.end)
         }
         moveCursor(toLine: head.line, column: head.column)
-        rowStartHead = nil
+        rowEdgeHead = nil
         return true
     }
 }

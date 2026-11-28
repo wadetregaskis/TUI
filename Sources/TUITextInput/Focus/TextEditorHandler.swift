@@ -98,7 +98,7 @@ final class TextEditorHandler: PersistedFocusable {
     /// there (``caretAffinity``): read on the row before, it scrolled the
     /// editor up a row under the pointer, and Shift+Down from it stayed on
     /// its own row.
-    var rowStartHead: TextEditorPosition?
+    var rowEdgeHead: TextEditorPosition?
 
     /// The app's selection binding — `TextField(…selection:)`,
     /// `TextEditor(text:selection:)` — or `nil` for none. See
@@ -524,7 +524,7 @@ final class TextEditorHandler: PersistedFocusable {
     @MainActor
     private func handleKeyEventWithoutRestore(_ event: KeyEvent) -> Bool {
         defer { publishSelection() }
-        defer { forgetMovedRowStartHead() }
+        defer { forgetMovedRowEdgeHead() }
         let before = (text: text.wrappedValue, caret: cursor)
         defer {
             caretLean = CaretLean.after(

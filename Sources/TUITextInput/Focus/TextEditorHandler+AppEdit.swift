@@ -98,7 +98,7 @@ extension TextEditorHandler {
             case .collapsed(let end): after.positions(ofUTF8: [end])[0]
             }
         }
-        rowStartHead = nil
+        rowEdgeHead = nil
         if caretMoved { syncDesiredColumn(EditedLines(after.lines)) }
     }
 

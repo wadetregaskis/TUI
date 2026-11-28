@@ -60,7 +60,7 @@ extension TextFieldHandler {
             case .collapsed(let end): return Self.characterOffset(ofUTF8: end, in: current)
             }
         }
-        (rowStartHead, verticalAnchor) = (nil, nil)
+        (rowEdgeHead, verticalAnchor) = (nil, nil)
         if untouched, let selectionChannel {
             // What its binding reads as now, which the field's carried
             // selection stands in for until the next key writes it back.

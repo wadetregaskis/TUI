@@ -37,7 +37,7 @@ struct EditorPointer {
     /// `.upstream`, where a caret cannot be.
     func placeCursor(at event: MouseEvent, asSelectionEnd: Bool = false) {
         let row = max(0, min(event.y, height - 1))
-        handler.rowStartHead = nil
+        handler.rowEdgeHead = nil
         // Wrapping, a click lands in a ROW: on the character whose cells
         // hold it, or past the row's text on its last caret position.
         if let rows = handler.wrappedRows() {
@@ -117,10 +117,10 @@ struct EditorPointer {
     /// without moving the caret.
     func textPosition(at event: MouseEvent) -> TextEditorPosition {
         let (line, column, anchor, rowStart, desired) =
-            (handler.cursorLine, handler.cursorColumn, handler.selectionAnchor, handler.rowStartHead,
+            (handler.cursorLine, handler.cursorColumn, handler.selectionAnchor, handler.rowEdgeHead,
              handler.desiredColumn)
         defer {
-            (handler.cursorLine, handler.cursorColumn, handler.selectionAnchor, handler.rowStartHead) =
+            (handler.cursorLine, handler.cursorColumn, handler.selectionAnchor, handler.rowEdgeHead) =
                 (line, column, anchor, rowStart)
             handler.desiredColumn = desired
         }
