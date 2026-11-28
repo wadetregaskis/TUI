@@ -96,7 +96,10 @@ struct GridTests {
     /// guarded on the span alone, so its full measured width became column 0's
     /// width and pushed every other column right by the difference. The second
     /// pass already knows better and skips full-width rows; the first did not.
-    @Test("A child that spans the grid does not widen the first column")
+    /// It widens every column, as a span does, equally, as SwiftUI's does
+    /// (`h45.out`, case E): 43 cells over [1, 1] give 23 and 22, so "b" is at
+    /// 24, where the vote put it at 47.
+    @Test("A child that spans the grid does not widen the first column alone")
     func spanningChildDoesNotWidenFirstColumn() {
         func columnOfB(_ line: String) -> Int? {
             line.firstIndex(of: "b").map { line.distance(from: line.startIndex, to: $0) }
@@ -116,9 +119,8 @@ struct GridTests {
                 }
                 Text("a spanning child much wider than either column")
             })
-        #expect(
-            columnOfB(withSpanner[0]) == columnOfB(withoutSpanner[0]),
-            "the spanning child moved the second column")
+        #expect(columnOfB(withoutSpanner[0]) == 2)
+        #expect(columnOfB(withSpanner[0]) == 24, "the spanning child's width went to the first column: \(withSpanner)")
     }
 
     @Test("Spacing is in whole cells and defaults to 1 column, 0 rows")
@@ -176,13 +178,13 @@ struct GridTests {
         #expect(rendered[2].hasPrefix("ccc ddd"))
     }
 
-    @Test("A span PRECEDED by an ordinary cell grows the right column")
+    @Test("A span PRECEDED by an ordinary cell grows the right columns")
     func spanAfterAnOrdinaryCell() {
         // The bug: Pass B filtered the loop with `where span > 1`, which skips
         // the whole body — the index bookkeeping included — so a spanning cell
         // that follows a single-column one measured itself against the wrong
         // columns and grew the wrong one. Here the span is in columns 1…2, and
-        // the widening must land on column 2, leaving column 0 alone.
+        // the widening must land on them, 2 each, leaving column 0 alone.
         let rendered = lines(
             Grid(alignment: .leading) {
                 GridRow {
@@ -196,15 +198,15 @@ struct GridTests {
                 }
             })
         // Row 0's first column stays one cell wide, so "a b" is still "a b".
-        #expect(rendered[0].trimmingCharacters(in: .whitespaces) == "a b c", "\(rendered)")
+        #expect(rendered[0].trimmingCharacters(in: .whitespaces) == "a b   c", "\(rendered)")
         #expect(rendered[1].hasPrefix("x wiiiide"), "the span moved: \(rendered)")
     }
 
-    @Test("gridCellColumns spans, and grows its last column only if it must")
+    @Test("gridCellColumns spans, and grows its columns only if it must")
     func cellSpanning() {
-        // "wide" (4) fits inside a+space+b (1+1+1 = 3)? No — so the LAST of the
-        // spanned columns grows by the shortfall, leaving the first column at
-        // the width its single-column cells asked for.
+        // "wide" (4) fits inside a+space+b (1+1+1 = 3)? No — so the spanned
+        // columns grow by the shortfall between them, as SwiftUI's do
+        // (`h45.out`, case E); the one cell it is goes to the first.
         let rendered = lines(
             Grid(alignment: .leading) {
                 GridRow {
@@ -215,9 +217,9 @@ struct GridTests {
                     Text("wide").gridCellColumns(2)
                 }
             })
-        #expect(rendered[0].hasPrefix("a b"))
+        #expect(rendered[0].hasPrefix("a  b"))
         #expect(rendered[1].hasPrefix("wide"))
-        // Column 0 stayed 1 wide: the span did not steal it.
+        // A row of single cells under the span sits in the same columns.
         let secondRowGrid = lines(
             Grid(alignment: .leading) {
                 GridRow {
@@ -232,7 +234,7 @@ struct GridTests {
                     Text("y")
                 }
             })
-        #expect(secondRowGrid[2].hasPrefix("x y"))
+        #expect(secondRowGrid[2].hasPrefix("x  y"))
     }
 
     @Test("Cells sit at the grid's alignment within their column")

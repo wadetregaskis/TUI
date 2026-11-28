@@ -1440,8 +1440,9 @@ messages cite that path), and what cites it.
   a spanning cell or a full-width child widened is asked what that cell needs past the other columns it covers, at
   their own widths (hunt H-45, `h45.out` case E), and is dealt last, as the most flexible: so TUI's grid hands the
   span what the narrower columns leave and fills its offer where SwiftUI's leaves part of it unused (the hunt's grid
-  at 30: 28 by 3, the description 24 wide, where SwiftUI's is 23 by 3 and 19), and a span's growth stays in its last
-  column where SwiftUI spreads it over every column it covers.
+  at 30: 28 by 3, the description 24 wide, where SwiftUI's is 23 by 3 and 19). A span's growth is spread equally
+  over the columns it covers, at its natural width and squeezed, as SwiftUI's is, the cell a division leaves going to
+  the first columns (the hunt's grid: 3, 18 and 17; its full-width child: 13, 11 and 10).
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-10.
 - **Also:** `h76.swift` (`h76.out`; top-level code, after `grid.swift`, in points, one point standing for a cell;
   hunt H-76, 2026-11-28): (A) a cell under `.gridCellUnsizedAxes(.horizontal)` wider than its column, as a `Layout`

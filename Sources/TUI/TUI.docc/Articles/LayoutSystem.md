@@ -98,7 +98,8 @@ Grid(alignment: .leading) {
 ```
 
 Spacings are whole cells, defaulting to one column and no rows. A cell can span
-with ``View/gridCellColumns(_:)``, and placement precedence runs
+with ``View/gridCellColumns(_:)``; one wider than the columns it covers widens
+them equally, as SwiftUI's does. Placement precedence runs
 ``View/gridCellAnchor(_:)`` → ``View/gridColumnAlignment(_:)`` → the row's
 alignment → the grid's. A cell that should fill its column or row rather than
 size it — a rule, a fill — takes ``View/gridCellUnsizedAxes(_:)``. A cell's

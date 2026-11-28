@@ -121,7 +121,7 @@ struct GridNarrowTests {
     // MARK: - Spans (hunt 11-20, SCROLL-5)
 
     /// The hunt's grid: a 36-character description spanning the last two
-    /// columns grows the last from 1 to 34, so the grid is 40 wide.
+    /// columns grows them from 1 and 1 to 18 and 17, so the grid is 40 wide.
     private var spanning: some View {
         Grid(alignment: .leading) {
             GridRow { Text("Key"); Text("A description that spans two columns").gridCellColumns(2) }
@@ -153,7 +153,7 @@ struct GridNarrowTests {
 
     @Test("At 30 the hunt's grid wraps its description once")
     func squeezedSpanText() {
-        #expect(lines(spanning, width: 30) == ["Key A description that spans", "    two columns", "a   b c"])
+        #expect(lines(spanning, width: 30) == ["Key A description that spans", "    two columns", "a   b" + String(repeating: " ", count: 12) + "c"])
     }
 
     /// Not a plant: a wrapping full-width child answers the width it wraps to
@@ -193,6 +193,40 @@ struct GridNarrowTests {
                 #expect(measured.height == drawn.lines.count, "at \(width)")
             }
         }
+    }
+
+    // MARK: - A span's growth (hunt 11-20, H-45's follow-up)
+
+    /// SwiftUI spreads what a span needs past its columns equally over the
+    /// columns it covers (`h45.out`, case E: 3, 17½ and 17½ at its ideal
+    /// width; a full-width child's over every column, 12⅔, 10⅔ and 10⅔), where
+    /// TUI's grid gave all of it to the last, [3, 1, 34]. In whole cells the
+    /// cell a division leaves goes to the first columns, as a lazy grid's
+    /// track shares do: [3, 18, 17], and [13, 11, 10].
+    @Test("A span's growth is spread equally over the columns it covers")
+    func spanGrowthSpreads() {
+        let gap = { (count: Int) in String(repeating: " ", count: count) }
+        #expect(lines(spanning, width: 60) == ["Key A description that spans two columns", "a   b" + gap(18) + "c"])
+        #expect(lines(fullWidth, width: 60) == ["A description that spans two columns", "Key" + gap(11) + "b" + gap(11) + "c"])
+    }
+
+    /// Squeezed, SwiftUI spreads the span's answer over its columns too
+    /// (`h45.out`, case E: 12 and 12 at 39). TUI's grid still hands the span
+    /// what the key column leaves (a ruling on that is open, H45-SPAN), and
+    /// spreads it the same way: the description wraps to 29 in the box of 35
+    /// it is offered, so its columns are 14 and 13, where they were 1 and 27.
+    @Test("Squeezed, a span's width is spread over the columns it covers")
+    func squeezedSpanSpreads() {
+        let drawn = lines(spanning, width: 39)
+        #expect(drawn.last == "a   b" + String(repeating: " ", count: 14) + "c", "\(drawn)")
+    }
+
+    /// A grid of nothing but a rigid full-width child has a column no
+    /// single-column cell sized; squeezed, its width is spread over it.
+    @Test("Squeezed, a grid of only a rigid full-width child draws it")
+    func squeezedLoneFullWidthChild() {
+        let grid = Grid { Color.red.frame(width: 36, height: 1) }
+        #expect(renderToBuffer(grid, context: makeRenderContext(width: 20, height: 4)).width <= 20)
     }
 
     // MARK: - Columns of no width (hunt 11-20, SCROLL-15)
