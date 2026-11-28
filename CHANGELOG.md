@@ -88,6 +88,13 @@ or a toolbar the user set to Icon Only, drew nothing at all on Linux and on any 
 the icon was an empty symbol and the title was hidden. A symbol icon that won't draw, under any modifiers that draw it
 unchanged, now counts as no icon, as `Label(_:systemImage:)`'s always has, and the title is shown.
 
+**An enum view whose case holds a metatype before another value, such as `case typed(Int.Type, String)`, no longer
+crashes on its first body.** To find the case's dynamic properties, TUI asked Swift's reflection for a copy of the
+payload, and the runtime copies such a payload at a layout other than the one it is stored in (the metatype takes no
+bytes where it is stored, eight where the runtime looks), so it read the `String` from the wrong bytes: `Mirror`
+crashes the same way. The payload's type is now read from the case's metadata without a copy, and a payload that holds
+a metatype is not looked into, so a dynamic property beside a metatype in a case is not updated.
+
 **A gradient background no longer shifts a row a column left where a wide character is cut at its first run.** A row drawn over a gradient is cut into runs and each run sliced from the text; the slice starting at column 0 dropped a wide character straddling its right edge, so it was one cell short and every later run on the row was drawn a column to the left. The cut character's cells are now blanks, as they are at every other run's edges.
 
 **A lazy stack with a title beside its loop, marked `scrollTargetLayout()`, keeps the rows on screen in place too as

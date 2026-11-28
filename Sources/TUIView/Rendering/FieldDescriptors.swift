@@ -32,6 +32,14 @@
 //    to 0x17 and a 32-bit offset, or a byte from 0x18 to 0x1F and a pointer —
 //    are addresses, not characters, and are stepped over.
 //
+//  - A struct's or an enum's generic arguments follow its kind and its
+//    descriptor in its metadata (`TargetValueMetadata`'s two words). A
+//    record's mangled type name is resolved against the descriptor and those
+//    arguments by the standard library's public
+//    `_getTypeByMangledNameInContext` (`swift_getTypeByMangledNameInContext`,
+//    the call the runtime's own reflection makes for it), where it lies: its
+//    symbolic references are relative to their own addresses.
+//
 //  Where pointers are signed (arm64e), a descriptor's address is one, and
 //  reading the ownership is not attempted.
 //
@@ -64,6 +72,23 @@ enum FieldDescriptors {
     static func records(ofValueType type: Any.Type) -> [Record]? {
         guard let description = unsafe valueTypeDescriptor(of: type) else { return nil }
         return unsafe records(described: description)
+    }
+
+    /// The declared type of `record`, one of `type`'s (a struct or an
+    /// enum), resolved from its mangled name with no value of `type` in hand:
+    /// an enum case's payload type as the case declares it, a tuple where it
+    /// holds several values. `nil` for a record with no type (an enum case
+    /// without a payload), or one whose name does not resolve.
+    static func declaredType(of record: Record, in type: Any.Type) -> Any.Type? {
+        guard let name = unsafe record.mangledTypeName, let description = unsafe valueTypeDescriptor(of: type) else {
+            return nil
+        }
+        // A metatype's address is data, which `-deduplicate` never moves; read, not compared.
+        // swiftlint:disable:next function_address_identity
+        let metadata = unsafe unsafeBitCast(type, to: UnsafeRawPointer.self)
+        return unsafe _getTypeByMangledNameInContext(
+            name.assumingMemoryBound(to: UInt8.self), UInt(mangledNameLength(name)), genericContext: description,
+            genericArguments: metadata + 2 * MemoryLayout<UnsafeRawPointer>.size)
     }
 
     /// The ownership of the stored field at `index` among those `owner`
@@ -100,16 +125,12 @@ enum FieldDescriptors {
         var previous: UInt8 = 0
         var last: UInt8 = 0
         while unsafe bytes[index] != 0 {
-            switch unsafe bytes[index] {
-            case 0x01...0x17:
-                index += 1 + MemoryLayout<Int32>.size
+            let reference = unsafe symbolicReferenceSize(after: bytes[index])
+            if reference > 0 {
+                index += 1 + reference
                 previous = 0
                 last = 0
-            case 0x18...0x1F:
-                unsafe index += 1 + MemoryLayout<UnsafeRawPointer>.size
-                previous = 0
-                last = 0
-            default:
+            } else {
                 previous = last
                 last = unsafe bytes[index]
                 index += 1
@@ -121,6 +142,30 @@ enum FieldDescriptors {
         case UInt8(ascii: "o"): return .unowned
         case UInt8(ascii: "u"): return .unownedUnsafe
         default: return .strong
+        }
+    }
+
+    /// The bytes of the mangled name at `name`, its symbolic references'
+    /// addresses included, up to its terminating zero: a reference's address
+    /// may hold a zero byte, so it is stepped over, never scanned.
+    private static func mangledNameLength(_ name: UnsafeRawPointer) -> Int {
+        let bytes = unsafe name.assumingMemoryBound(to: UInt8.self)
+        var index = 0
+        while unsafe bytes[index] != 0 {
+            index += unsafe 1 + symbolicReferenceSize(after: bytes[index])
+        }
+        return index
+    }
+
+    /// The size of the address that follows `byte` in a mangled name where it
+    /// starts a symbolic reference — a 32-bit offset after 1 to 0x17, a
+    /// pointer after 0x18 to 0x1F — and 0 where it is a character.
+    private static func symbolicReferenceSize(after byte: UInt8) -> Int {
+        switch byte {
+        case 0x01...0x17: MemoryLayout<Int32>.size
+        // A pointer's size: a word's, on every target Swift has.
+        case 0x18...0x1F: MemoryLayout<Int>.size
+        default: 0
         }
     }
 

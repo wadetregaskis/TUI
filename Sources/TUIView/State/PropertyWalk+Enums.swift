@@ -63,6 +63,11 @@ extension PropertyWalk {
         of plan: EnumPlan, at address: UnsafeMutableRawPointer, scope: UInt64, updates: UpdateMode
     ) {
         guard let witnesses = plan.cases.witnesses, let cases = plan.cases.cases else {
+            // The case read from a copy of its payload the runtime makes: not
+            // where a case's payload may be laid out apart from how it is
+            // stored, which would copy it at the wrong layout. That enum is
+            // walked not at all here (WebAssembly).
+            if plan.cases.hasPayloadStoredApart { return }
             let (label, payload) = unsafe EnumCases.current(at: address, as: plan.type)
             applyCase(label: label, scope: scope) { walk, caseScope in
                 guard let payload else { return }
@@ -78,7 +83,9 @@ extension PropertyWalk {
         // has nothing of it to drop.
         applyCase(label: current.hasPayload ? current.label : "", scope: scope) { walk, caseScope in
             guard current.hasPayload else { return }
-            let payload = unsafe plan.cases.payload(tag: tag, at: address, as: plan.type)
+            // A payload that may be stored apart from its runtime layout is
+            // `isNone`, so never copied below.
+            let payload = plan.cases.payload(tag: tag)
             if payload.isNone { return }
             if current.isIndirect {
                 let (_, copy) = unsafe EnumCases.current(at: address, as: plan.type)
