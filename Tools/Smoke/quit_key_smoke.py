@@ -94,6 +94,15 @@ import time
 
 BINARY = sys.argv[1] if len(sys.argv) > 1 else "./.build/debug/IdleProbe"
 
+# How long to wait for something that happens: an exit, a child's end, a child's
+# pid file, a stop. Each wait returns as soon as it happens, so this costs nothing
+# when the case holds; it is long because this machine has stalled every process,
+# the harness's included, for minutes at a time (the notifier tests' fix,
+# 9c121f3f9), and one such stall during a quit failed every timed check of the
+# case at once, for an app that quits when run alone (gate 91c, 2026-11-28).
+# Not a window a thing must NOT happen in: those stay short.
+EVENT_WAIT = 600.0
+
 EXIT_ALT = b"\x1b[?1049l"
 SHOW_CURSOR = b"\x1b[?25h"
 FOCUS_REPORTS_OFF = b"\x1b[?1004l"
@@ -269,7 +278,7 @@ class App:
             # output to drain, so a blocking wait here hangs on any byte it left unread.
             try:
                 os.kill(self.pid, signal.SIGKILL)
-                self.wait_for_exit(20.0)
+                self.wait_for_exit(EVENT_WAIT)
             except (OSError, ChildProcessError):
                 pass
         os.close(self.master)
@@ -314,7 +323,7 @@ def ended_by_sigquit(status):
 
 def check_quit(app, mark, name):
     """The checks every quit by SIGQUIT has to pass."""
-    status = app.wait_for_exit(20.0)
+    status = app.wait_for_exit(EVENT_WAIT)
     check(ended_by_sigquit(status), name + ": the process ends by SIGQUIT")
     tail = app.out[mark:]
     order = [tail.find(FOCUS_REPORTS_OFF), tail.find(SHOW_CURSOR), tail.rfind(EXIT_ALT)]
@@ -335,7 +344,7 @@ def spawn_child_file():
 def child_of(path, app):
     """IdleProbe's process ID and its child's, once it has written them, or
     (None, None)."""
-    deadline = time.time() + 3.0
+    deadline = time.time() + EVENT_WAIT
     while time.time() < deadline:
         try:
             with open(path) as handle:
@@ -406,7 +415,7 @@ def asks(app, mark):
 def quit_cleanly(app, name):
     """⌃Q quits at once: status 0, the termios back."""
     os.write(app.master, b"\x11")
-    status = app.wait_for_exit(20.0)
+    status = app.wait_for_exit(EVENT_WAIT)
     check(status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0,
           name + ": ⌃Q quits, with status 0")
     check(app.termios_now() == app.before, name + ": the termios is back")
@@ -466,7 +475,7 @@ check(running(app), "the dialog: ⌃C does nothing")
 mark = len(app.out)
 os.write(app.master, b"\x1c")
 check_quit(app, mark, "a second ⌃\\")
-check(child is not None and child_ends(child, 3.0), "a second ⌃\\: the app's child ends with it")
+check(child is not None and child_ends(child, EVENT_WAIT), "a second ⌃\\: the app's child ends with it")
 app.finish()
 
 # The dialog's own keys: Return and Escape stay, Tab and Return quits.
@@ -493,7 +502,7 @@ check(asks(app, mark), "the dialog comes back after Escape")
 os.write(app.master, b"\t")
 app.pump(0.3)
 os.write(app.master, b"\r")
-status = app.wait_for_exit(20.0)
+status = app.wait_for_exit(EVENT_WAIT)
 check(status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0,
       "the dialog: Tab and Return quits, an ordinary quit with status 0")
 check(app.termios_now() == app.before, "the dialog's quit: the termios is back")
@@ -588,7 +597,7 @@ app = App(env={"IDLE_PROBE_MODE": "keys"})
 app.settle()
 os.kill(app.pid, signal.SIGTSTP)
 stopped = False
-deadline = time.time() + 5.0
+deadline = time.time() + EVENT_WAIT
 while time.time() < deadline and not stopped:
     app.pump(0.1)
     done, status = os.waitpid(app.pid, os.WNOHANG | os.WUNTRACED)
@@ -646,7 +655,7 @@ check(quit_key_of(app.termios_now()) == 0x1C, "whenWarned: the driver keeps the 
 mark = len(app.out)
 os.write(app.master, b"\x1c")
 check_quit(app, mark, "whenWarned, ⌃\\")
-check(child is not None and child_ends(child, 3.0), "whenWarned, ⌃\\: the driver ends the app's child with it")
+check(child is not None and child_ends(child, EVENT_WAIT), "whenWarned, ⌃\\: the driver ends the app's child with it")
 app.finish()
 
 app = App(env={"IDLE_PROBE_MODE": "keys", **WHEN_WARNED})
@@ -723,7 +732,7 @@ os.write(app.master, b"\x1b[92;5u\x1b[98u")
 check_quit(app, mark, "kitty, a second ⌃\\ as a report")
 check(b"\x1b[<u" in app.out[mark:] and app.stack == [], "kitty, a second ⌃\\ as a report: the flags popped")
 check(b"key b" not in app.out[mark:], "kitty, a second ⌃\\ as a report: a key read with it does nothing more")
-check(child is not None and child_ends(child, 3.0),
+check(child is not None and child_ends(child, EVENT_WAIT),
       "kitty, a second ⌃\\ as a report: the app's child ends with it, as the driver's ⌃\\ ends it")
 app.finish()
 
@@ -734,7 +743,7 @@ os.write(app.master, b"\x1b[99;5u")
 app.pump(0.6)
 check(b"key ctrl-c" in app.out and running(app) and not asks(app, 0), "kitty, ⌃C as a report: goes nowhere")
 os.write(app.master, b"\x1b[113;5u")
-status = app.wait_for_exit(20.0)
+status = app.wait_for_exit(EVENT_WAIT)
 check(status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0 and app.stack == [],
       "kitty, ⌃Q as a report: quits, the flags popped")
 app.finish()
@@ -801,7 +810,7 @@ check(popped_at >= 0 and b"\x1b[>31u" in app.out[popped_at:] and app.stack == [3
 check(b"key b" in app.out and b"key c" in app.out and running(app),
       "whenWarned, kitty, a slow frame: a report from before the pop and a byte from after it both read")
 os.write(app.master, b"\x11")
-status = app.wait_for_exit(20.0)
+status = app.wait_for_exit(EVENT_WAIT)
 check(status is not None and os.WIFEXITED(status) and app.stack == [] and app.termios_now() == app.before,
       "whenWarned, kitty, a slow frame: ⌃Q quits, the flags popped once, the termios exact")
 app.finish()
