@@ -2030,3 +2030,25 @@ messages cite that path), and what cites it.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-28.
 - **Was:** written here.
 - **Cited by:** `Tests/TUIFoundationTests/SymbolVariantsTests.swift`.
+
+### Nested sidebar tab views (H-91)
+
+- **Asks:** what a `.sidebarAdaptable` `TabView` nested in a tab of another `TabView` draws of the outer one's
+  toolbar and sidebar accessories (`nested.swift`, `nested.out`; a `@main` app with one `WindowGroup`, built alone
+  with `-parse-as-library`). Each marker is a `Text` over an AppKit view that says where it is drawn: in the window's
+  toolbar, or at an x from the window's left edge, the outer sidebar's at 8 to 16 and the inner one's at 149 to 157
+  where both are drawn. Cases 1 to 3: `.toolbar { ToolbarItem { OUTER } }` on an automatic outer tab view, on its
+  tab's content (the inner tab view) and on a sidebar-adaptable outer tab view, with `INNER` in a `.toolbar` on the
+  inner tab's content. Cases 4 to 9: `tabViewSidebarHeader`, `…Footer` and `…BottomBar` on the inner tab view alone
+  (the control), on a sidebar-adaptable outer one alone, on both, on an automatic outer one, the inner one setting
+  only a header, and the outer one with a tab selected that holds no tab view.
+- **Answers:** both toolbars are in the window's at once, OUTER and INNER, in all three placements. A nested
+  sidebar tab view draws the outer one's header, footer and bottom bar as its own, each that it does not set itself:
+  with the outer one's alone, each is drawn twice, once in each sidebar; set on both, each sidebar draws its own;
+  with only the inner one's header, the inner sidebar draws that header and the outer one's footer and bottom bar.
+  An automatic outer tab view draws no sidebar, and the inner one draws the accessories written on the outer.
+  `.contentToolbar(for: .tabViewSidebar)` (iOS 18.4 and visionOS 2.4) and `tabViewBottomAccessory` (iOS 26) are
+  unavailable on macOS, so neither is measured.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-28; twice, the same.
+- **Was:** written here.
+- **Cited by:** H-91 in the maintainers' working notes.

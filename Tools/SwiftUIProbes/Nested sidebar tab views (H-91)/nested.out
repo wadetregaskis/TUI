@@ -1,0 +1,55 @@
+== 1 toolbar: outer automatic TabView .toolbar{OUTER}; inner tab content .toolbar{INNER}
+toolbar items: 6
+  IBODY x1: x=551
+  INNER x1: toolbar
+  OUTER x1: toolbar
+== 2 toolbar: outer tab content (the inner TabView) .toolbar{OUTER}; inner tab content .toolbar{INNER}
+toolbar items: 6
+  IBODY x1: x=551
+  INNER x1: toolbar
+  OUTER x1: toolbar
+== 3 toolbar: outer sidebarAdaptable TabView .toolbar{OUTER}; inner tab content .toolbar{INNER}
+toolbar items: 4
+  IBODY x1: x=622
+  INNER x1: toolbar
+  OUTER x1: toolbar
+== 4 control: inner sidebarAdaptable with INNERHEAD/INNERFOOT/INNERBAR, outer automatic with none
+toolbar items: 3
+  IBODY x1: x=551
+  INNERBAR x1: x=8
+  INNERFOOT x1: x=16
+  INNERHEAD x1: x=16
+== 5 accessories: outer sidebarAdaptable with OUTERHEAD/OUTERFOOT/OUTERBAR; inner sidebarAdaptable with none
+toolbar items: 2
+  IBODY x1: x=622
+  OUTERBAR x2: x=149, x=8
+  OUTERFOOT x2: x=157, x=16
+  OUTERHEAD x2: x=157, x=16
+== 6 accessories: outer sidebarAdaptable with OUTER*; inner sidebarAdaptable with INNER*
+toolbar items: 2
+  IBODY x1: x=622
+  INNERBAR x1: x=149
+  INNERFOOT x1: x=157
+  INNERHEAD x1: x=157
+  OUTERBAR x1: x=8
+  OUTERFOOT x1: x=16
+  OUTERHEAD x1: x=16
+== 7 accessories: outer automatic (no sidebar) with OUTER*; inner sidebarAdaptable with none
+toolbar items: 3
+  IBODY x1: x=551
+  OUTERBAR x1: x=8
+  OUTERFOOT x1: x=16
+  OUTERHEAD x1: x=16
+== 8 accessories: outer sidebarAdaptable with OUTER*; inner sidebarAdaptable with INNERHEAD alone
+toolbar items: 2
+  IBODY x1: x=622
+  INNERHEAD x1: x=157
+  OUTERBAR x2: x=149, x=8
+  OUTERFOOT x2: x=157, x=16
+  OUTERHEAD x1: x=16
+== 9 accessories: outer sidebarAdaptable with OUTER*; its second tab selected (no nested tab view)
+toolbar items: 2
+  OTWOBODY x1: x=533
+  OUTERBAR x1: x=8
+  OUTERFOOT x1: x=16
+  OUTERHEAD x1: x=16
