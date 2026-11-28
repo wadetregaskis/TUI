@@ -38,7 +38,6 @@ import atexit
 import os
 import pty
 import re
-import select
 import shutil
 import signal
 import sys
@@ -46,12 +45,15 @@ import tempfile
 import termios
 import time
 
+import pty_harness
+
 BINARY = sys.argv[1] if len(sys.argv) > 1 else "./.build/debug/Example"
 
 QUERY = b"\x1b[?u"
 POP = b"\x1b[<u"
 EXIT_ALT = b"\x1b[?1049l"
 ENTER_ALT = b"\x1b[?1049h"
+GLYPH = "\U0001F5A5".encode()   # 🖥, the Example header's emoji: frame one is up
 
 STRIPPED = (
     "TERM_PROGRAM", "TERM_PROGRAM_VERSION", "LC_TERMINAL", "LC_TERMINAL_VERSION",
@@ -99,20 +101,29 @@ class FakeTerminal:
             os._exit(127)  # exec failed: end here, never in this script's code or its cleanup
 
     def pump(self, seconds):
+        """Reads and answers for `seconds`; False once the PTY is closed."""
         until = time.time() + seconds
         while time.time() < until:
-            readable, _, _ = select.select([self.fd], [], [], 0.05)
-            if not readable:
-                continue
-            try:
-                data = os.read(self.fd, 65536)
-            except OSError:
-                return
-            if not data:
-                return
+            data = pty_harness.read_some(self.fd, min(0.05, max(0.0, until - time.time())))
+            if data is None:
+                return False
             self.out += data
             self.pending += data
             self.answer()
+        return True
+
+    # Edges, not windows (see pty_harness): each waits for what the app does,
+    # for at most pty_harness.BOUND, and a check that fails says how long.
+    def up(self):
+        """Until frame one is drawn: the app has negotiated, and reads keys."""
+        return pty_harness.wait_until(lambda: GLYPH in self.out, self.pump)
+
+    def until(self, condition):
+        return pty_harness.wait_until(condition, self.pump)
+
+    def closed(self):
+        """Until the app has closed the PTY, the last thing an exit does."""
+        return pty_harness.wait_for_close(self.pump)
 
     def answer(self):
         while True:
@@ -138,14 +149,7 @@ class FakeTerminal:
         os.write(self.fd, data)
 
     def finish(self):
-        try:
-            os.kill(self.pid, signal.SIGKILL)
-        except OSError:
-            pass
-        try:
-            os.waitpid(self.pid, 0)
-        except ChildProcessError:
-            pass
+        pty_harness.end(self.pid, self.fd)
 
 
 def quit_report():
@@ -165,11 +169,13 @@ def line_discipline_restored(term):
 
 # 1. A terminal that speaks it.
 term = FakeTerminal(speaks_protocol=True)
-term.pump(3.0)
+waited = term.up()
+check(waited, f"speaks it: frame one drawn ({waited})")
 check(b"\x1b[>31u" in term.out, "speaks it: all five enhancements pushed")
 check(term.stack == [31], "speaks it: one entry on the stack while running")
 term.send(quit_report())
-term.pump(2.0)
+waited = term.closed()
+check(waited, f"speaks it: ⌃Q, sent as a key report, ends the app ({waited})")
 tail = term.out[term.out.rfind(b"\x1b[>31u"):]
 check(POP in tail, "speaks it: ⌃Q, sent as a key report, quits and the flags are popped")
 check(POP in tail and EXIT_ALT in tail and tail.index(POP) < tail.index(EXIT_ALT),
@@ -179,13 +185,15 @@ term.finish()
 
 # 2. A terminal that does not.
 term = FakeTerminal(speaks_protocol=False)
-term.pump(3.0)
+waited = term.up()
+check(waited, f"legacy: frame one drawn ({waited})")
 check(term.out.count(QUERY) == 1, "legacy: asked once")
 check(QUERY + b"\x1b]10;?" in term.out and QUERY + b"\x1b[c" not in term.out,
       "legacy: asked on the colour exchange, with no round trip of its own")
 check(re.search(rb"\x1b\[>[0-9]+u", term.out) is None, "legacy: nothing pushed")
 term.send(b"\x11")  # ⌃Q
-term.pump(2.0)
+waited = term.closed()
+check(waited, f"legacy: ⌃Q ends the app ({waited})")
 check(POP not in term.out, "legacy: nothing popped")
 term.finish()
 
@@ -193,17 +201,19 @@ term.finish()
 os.environ["TUI_KEYBOARD_PROTOCOL"] = "0"
 term = FakeTerminal(speaks_protocol=True)
 del os.environ["TUI_KEYBOARD_PROTOCOL"]
-term.pump(3.0)
+waited = term.up()
+check(waited, f"opted out: frame one drawn ({waited})")
 check(QUERY not in term.out, "opted out: not even asked")
 term.send(b"\x11")  # ⌃Q
-term.pump(2.0)
+term.closed()
 term.finish()
 
 # 3. Suspend and resume. Ctrl-Z is the app's undo by default, so with
 # nothing to undo its report does nothing; the suspend comes from SIGTSTP,
 # which suspends by the same path as an unbound Ctrl-Z.
 term = FakeTerminal(speaks_protocol=True)
-term.pump(3.0)
+waited = term.up()
+check(waited, f"suspend: frame one drawn ({waited})")
 term.send(b"\x1b[122;5u")  # Ctrl-Z, as its report
 
 
@@ -220,25 +230,29 @@ def wait_for_stop(term, seconds):
 check(not wait_for_stop(term, 1.5) and term.stack == [31], "Ctrl-Z, sent as a key report, is undo: no stop")
 mark = len(term.out)
 os.kill(term.pid, signal.SIGTSTP)
-check(wait_for_stop(term, 3.0), "suspend: SIGTSTP stops the process")
+check(wait_for_stop(term, pty_harness.BOUND), "suspend: SIGTSTP stops the process")
 check(POP in term.out[mark:] and term.stack == [], "suspend: popped before the stop")
 mark = len(term.out)
 os.kill(term.pid, signal.SIGCONT)
-term.pump(2.0)
+term.until(lambda: b"\x1b[>31u" in term.out[mark:] and GLYPH in term.out[mark:])
 check(b"\x1b[>31u" in term.out[mark:] and term.stack == [31], "resume: pushed again")
 term.send(quit_report())
-term.pump(2.0)
-check(term.stack == [], "resume: still quits, popping on the way")
+waited = term.closed()
+check(waited and term.stack == [], f"resume: still quits, popping on the way ({waited})")
 term.finish()
 
 # 4. A crash. The Swift runtime's backtracer, which runs after TUI's
 # handler, would otherwise go interactive on a terminal — setting raw mode
 # itself and waiting half a minute for a key — and the check is of TUI.
 term = FakeTerminal(speaks_protocol=True, env={"SWIFT_BACKTRACE": "interactive=no"})
-term.pump(3.0)
+waited = term.up()
+check(waited, f"abort: frame one drawn ({waited})")
 mark = len(term.out)
 os.kill(term.pid, signal.SIGABRT)
-term.pump(2.0)
+# Not the PTY's close: the runtime's backtracer, which runs after TUI's handler,
+# keeps the terminal open for as long as it takes (past a minute, measured), so the
+# edge is the handler's own work, the pop and the termios back.
+term.until(lambda: POP in term.out[mark:] and line_discipline_restored(term))
 check(POP in term.out[mark:] and term.stack == [], "abort: popped on the way down")
 check(line_discipline_restored(term), "abort: the shell's line discipline is back")
 term.finish()
@@ -247,18 +261,20 @@ term.finish()
 for sig in (signal.SIGHUP, signal.SIGUSR1, signal.SIGTERM):
     name = signal.Signals(sig).name
     term = FakeTerminal(speaks_protocol=True)
-    term.pump(3.0)
+    waited = term.up()
+    check(waited, f"{name}: frame one drawn ({waited})")
     mark = len(term.out)
     os.kill(term.pid, sig)
-    term.pump(2.0)
+    term.closed()
     check(POP in term.out[mark:] and term.stack == [], name + ": popped on the way down")
     check(line_discipline_restored(term), name + ": the shell's line discipline is back")
     term.finish()
 
 term = FakeTerminal(speaks_protocol=False)
-term.pump(3.0)
+waited = term.up()
+check(waited, f"legacy, SIGHUP: frame one drawn ({waited})")
 os.kill(term.pid, signal.SIGHUP)
-term.pump(2.0)
+term.closed()
 check(line_discipline_restored(term), "legacy, SIGHUP: the shell's line discipline is back")
 term.finish()
 

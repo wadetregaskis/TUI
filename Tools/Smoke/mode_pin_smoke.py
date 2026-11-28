@@ -31,9 +31,9 @@ import argparse
 import os
 import pty
 import re
-import select
 import sys
-import time
+
+import pty_harness
 
 # (termtype, DECRPM reply value, expect_asked, expect_set)
 # The reply values are the ones that mean different things: 2 = supported and
@@ -55,10 +55,13 @@ STRIPPED = (
 DECRQM = b"\x1b[?2027$p"
 SET = b"\x1b[?2027h"
 RESET = b"\x1b[?2027l"
+GLYPH = "\U0001F5A5".encode()   # 🖥, the Example header's emoji: frame one is up
 
 
-def run(binary, termtype, decrpm, config_dir, seconds):
-    """Run `binary` under a PTY answering DECRQM with `decrpm`; return its output."""
+def run(binary, termtype, decrpm, config_dir, bound):
+    """Run `binary` under a PTY answering DECRQM with `decrpm` until frame one,
+    then quit it and read until it closes the PTY, each for at most `bound`
+    seconds; return its output, and the two waits."""
     pid, fd = pty.fork()
     if pid == 0:
         try:
@@ -74,64 +77,66 @@ def run(binary, termtype, decrpm, config_dir, seconds):
     out = b""
     pending = b""
 
-    def pump(until):
+    def pump(seconds):
+        """Reads and answers for up to `seconds`; False once the PTY is closed."""
         nonlocal out, pending
-        while time.time() < until:
-            readable, _, _ = select.select([fd], [], [], 0.1)
-            if not readable:
-                continue
-            try:
-                data = os.read(fd, 65536)
-            except OSError:
-                return
-            if not data:
-                return
-            out += data
-            pending += data
-            while True:
-                # The `$` alternative matters: without it DECRQM is not matched
-                # and the app waits out its timeout instead of being answered.
-                match = re.search(rb"\x1b\[[?>=]?[0-9;]*[$ ]?[a-zA-Z@]", pending)
-                if not match:
-                    break
-                sequence = match.group(0)
-                pending = pending[match.end():]
-                if sequence == DECRQM:
-                    os.write(fd, b"\x1b[?2027;%d$y" % decrpm)
-                elif sequence == b"\x1b[5n":
-                    os.write(fd, b"\x1b[0n")     # the fence every terminal answers
-                elif sequence == b"\x1b[6n":
-                    os.write(fd, b"\x1b[2;3R")   # a cursor report, off row 1 (a key's shape there): a narrow ambiguous-width answer
+        data = pty_harness.read_some(fd, seconds)
+        if data is None:
+            return False
+        out += data
+        pending += data
+        while True:
+            # The `$` alternative matters: without it DECRQM is not matched
+            # and the app waits out its timeout instead of being answered.
+            match = re.search(rb"\x1b\[[?>=]?[0-9;]*[$ ]?[a-zA-Z@]", pending)
+            if not match:
+                break
+            sequence = match.group(0)
+            pending = pending[match.end():]
+            if sequence == DECRQM:
+                os.write(fd, b"\x1b[?2027;%d$y" % decrpm)
+            elif sequence == b"\x1b[5n":
+                os.write(fd, b"\x1b[0n")     # the fence every terminal answers
+            elif sequence == b"\x1b[6n":
+                os.write(fd, b"\x1b[2;3R")   # a cursor report, off row 1 (a key's shape there): a narrow ambiguous-width answer
+        return True
 
-    pump(time.time() + seconds)
-    os.write(fd, b"\x11")  # ⌃Q
-    pump(time.time() + 2.0)        # read through the clean shutdown, for the reset
-    try:
-        os.kill(pid, 9)
-    except OSError:
-        pass
-    os.waitpid(pid, 0)
-    return out
+    # Edges, not windows (see pty_harness): frame one, which comes after the
+    # question and any set, and then, after ⌃Q, the app closing the PTY, which
+    # comes after the reset of a clean shutdown. ⌃Q before frame one could
+    # reach a terminal still in cooked mode, whose IXON takes it for XON.
+    started = pty_harness.wait_until(lambda: GLYPH in out, pump, bound)
+    closed = None
+    if started:
+        os.write(fd, b"\x11")  # ⌃Q
+        closed = pty_harness.wait_for_close(pump, bound)
+    pty_harness.end(pid, fd, grace=10.0 if closed else 0.0)
+    return out, started, closed
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
-    parser.add_argument("--seconds", type=float, default=2.0)
+    # How long frame one, and then the exit, may each take before a run is
+    # called failed.
+    parser.add_argument("--bound", type=float, default=pty_harness.BOUND)
     args = parser.parse_args()
 
     config_dir = os.path.join(os.environ.get("TMPDIR", "/tmp"), "tuikit-mode-pin-smoke")
     failures = 0
     for termtype, decrpm, expect_asked, expect_set, label in CASES:
-        out = run(args.binary, termtype, decrpm, config_dir, args.seconds)
+        out, started, closed = run(args.binary, termtype, decrpm, config_dir, args.bound)
         asked, was_set, was_reset = DECRQM in out, SET in out, RESET in out
         # Whatever it turned on it must turn back off, and nothing else.
         ok = asked == expect_asked and was_set == expect_set and was_reset == expect_set
+        ok = ok and bool(started) and bool(closed)
         failures += not ok
+        waits = (f"; frame one never drawn ({started})" if not started
+                 else "" if closed else f"; the PTY still open after ⌃Q ({closed})")
         print(
             f"{label:<40} {'ok  ' if ok else 'FAIL'} "
             f"asked={asked} set={was_set} restored={was_reset} "
-            f"(expected asked={expect_asked} set={expect_set})")
+            f"(expected asked={expect_asked} set={expect_set}){waits}")
     return 1 if failures else 0
 
 

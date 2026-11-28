@@ -18,7 +18,10 @@ absent explicit evidence a terminal is assumed to render correctly, so a
 compensation applied to an unidentified host is a bug, not a safe default.
 
 Usage:
-  identity_smoke.py <binary> [--host apple|apple-key|ghostty|silent|all] [--seconds 2.5]
+  identity_smoke.py <binary> [--host apple|apple-key|ghostty|silent|all] [--bound 60]
+
+Each run reads until frame one is up (the header glyph and the bytes after
+it), at most --bound seconds, then quits the app, reading until it is gone.
 
 Exit 0 if every host behaves as expected, 1 otherwise.
 """
@@ -26,9 +29,9 @@ import argparse
 import os
 import pty
 import re
-import select
 import sys
-import time
+
+import pty_harness
 
 # What each impersonated terminal answers, and whether TUI should then
 # compensate. Apple Terminal's replies are measured (455.1 / macOS 15.7, through
@@ -87,10 +90,12 @@ STRIPPED = (
 
 GLYPH = "\U0001F5A5"          # 🖥 — the Example header's emoji, VS-16 in the app
 CUF = "\x1b[1C"
+GLYPH_BYTES = GLYPH.encode()
 
 
-def run(binary, replies, seconds, config_dir):
-    """Run `binary` under a PTY answering `replies`; return everything it wrote."""
+def run(binary, replies, bound, config_dir):
+    """Run `binary` under a PTY answering `replies` until frame one is up, for at
+    most `bound` seconds; return everything it wrote, and the wait."""
     pid, fd = pty.fork()
     if pid == 0:
         try:
@@ -106,17 +111,13 @@ def run(binary, replies, seconds, config_dir):
 
     out = b""
     pending = b""
-    deadline = time.time() + seconds
-    while time.time() < deadline:
-        readable, _, _ = select.select([fd], [], [], 0.1)
-        if not readable:
-            continue
-        try:
-            data = os.read(fd, 65536)
-        except OSError:
-            break
-        if not data:
-            break
+
+    def pump(seconds):
+        """Reads and answers for up to `seconds`; False once the PTY is closed."""
+        nonlocal out, pending
+        data = pty_harness.read_some(fd, seconds)
+        if data is None:
+            return False
         out += data
         pending += data
         while True:
@@ -131,21 +132,27 @@ def run(binary, replies, seconds, config_dir):
                 os.write(fd, b"\x1b[0n")       # the fence every terminal answers
             elif sequence == b"\x1b[6n":
                 os.write(fd, b"\x1b[2;3R")     # a cursor report, off row 1 (a key's shape there): a narrow ambiguous-width answer
+        return True
+
+    # The edge: the header glyph, and the bytes after it that say whether it
+    # was compensated. Not a window from the launch, which a loaded machine
+    # spent before frame one (see pty_harness).
+    def drawn():
+        at = out.find(GLYPH_BYTES)
+        return at >= 0 and len(out) - at >= len(GLYPH_BYTES) + 16
+
+    waited = pty_harness.wait_until(drawn, pump, bound)
     os.write(fd, b"\x11")  # ⌃Q
-    time.sleep(0.3)
-    try:
-        os.kill(pid, 9)
-    except OSError:
-        pass
-    os.waitpid(pid, 0)
-    return out.decode("utf8", "replace")
+    pty_harness.end(pid, fd, grace=2.0)
+    return out.decode("utf8", "replace"), waited
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary")
     parser.add_argument("--host", default="all", choices=[*HOSTS, "all"])
-    parser.add_argument("--seconds", type=float, default=2.5)
+    # How long frame one may take before the run is called inconclusive.
+    parser.add_argument("--bound", type=float, default=pty_harness.BOUND)
     args = parser.parse_args()
 
     config_dir = os.path.join(os.environ.get("TMPDIR", "/tmp"), "tuikit-identity-smoke")
@@ -153,10 +160,10 @@ def main():
     failures = 0
     for host in hosts:
         replies, should_compensate = HOSTS[host]
-        text = run(args.binary, replies, args.seconds, config_dir)
+        text, waited = run(args.binary, replies, args.bound, config_dir)
         at = text.find(GLYPH)
         if at < 0:
-            print(f"{host:<9} INCONCLUSIVE — the app never drew {GLYPH}")
+            print(f"{host:<9} INCONCLUSIVE — the app never drew {GLYPH} ({waited}, {len(text)} characters read)")
             failures += 1
             continue
         compensated = CUF in text[at:at + 12]

@@ -117,11 +117,12 @@ echo "── application-mode arrows (SS3) move the menu ──"
 "$PY" "$HERE/tui_walk.py" "$BUILD_DIR/Example" 3 \
     --application-keys --min-items 3 --settle 0.5 --per-item ""
 
-# Two checks on the terminal handshake, both cheap (a couple of seconds each)
-# and both guarding ORDERING that no type can enforce: the host must be
-# identified, and mode 2027 negotiated, before RenderLoop is built, because its
-# FrameDiffWriter freezes the advance model at construction. A unit test cannot
-# see that; only a live run can. They ran nowhere until now.
+# Two checks on the terminal handshake, both cheap (a few seconds each, every
+# run waiting for frame one rather than a fixed window from the launch; see
+# pty_harness.py) and both guarding ORDERING that no type can enforce: the host
+# must be identified, and mode 2027 negotiated, before RenderLoop is built,
+# because its FrameDiffWriter freezes the advance model at construction. A unit
+# test cannot see that; only a live run can. They ran nowhere until now.
 echo "── identity: detection reaches the compensation ──"
 "$PY" "$HERE/identity_smoke.py" "$BUILD_DIR/Example"
 
@@ -133,7 +134,8 @@ echo "── mode 2027: pinned when needed, and only then ──"
 # abort, SIGHUP or SIGUSR1, which run none of the teardown (a signal handler
 # pays it, with the shell's termios). Its flags make every key an escape code,
 # Return included, so a pop missed on any of those leaves a shell that cannot
-# be typed at. Nine short runs, about forty-five seconds.
+# be typed at. Nine short runs, each waiting for its edge (frame one, the pop,
+# the app closing the PTY) rather than a window: about five seconds measured.
 echo "── kitty keyboard protocol: pushed where spoken, popped on every exit ──"
 "$PY" "$HERE/keyboard_protocol_smoke.py" "$BUILD_DIR/Example"
 
