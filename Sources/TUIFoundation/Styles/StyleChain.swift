@@ -63,6 +63,13 @@ package struct StyleChain<Style>: Equatable, PartiallyComparable {
 
     /// The chain a control drawn INSIDE ``style``'s body sees: the one outside
     /// it, or this one at the root.
+    ///
+    /// The whole body, the configuration's content included: a `GroupBox` an
+    /// app puts in a custom group box style's content draws as the style
+    /// outside the custom one would, as `GroupBox(configuration)` does, and
+    /// so does SwiftUI's (`Tools/SwiftUIProbes/Style nesting and label colours
+    /// (H-79)`, every kind it probes). Putting the chain back around the
+    /// content would draw that box in the custom style, which SwiftUI does not.
     package var inside: Self {
         outer?.chain ?? self
     }

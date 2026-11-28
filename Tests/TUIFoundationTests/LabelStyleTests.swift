@@ -111,6 +111,31 @@ struct LabelStyleTests {
         #expect(text(label().labelStyle(Reversed())) == "Inbox *")
     }
 
+    /// A label placed in a custom style's own title draws as the style OUTSIDE
+    /// the custom one would, as a `Label(configuration)` in its body does: the
+    /// default at the root, the next style out under two. SwiftUI does the
+    /// same (`Tools/SwiftUIProbes/Style nesting and label colours (H-79)`,
+    /// "Label in title": `L`; "tag over tag": `Q QL`).
+    @Test("a label in a custom style's title draws in the style outside it")
+    func nestedLabelSeesTheStyleOutside() {
+        struct Marked: LabelStyle {
+            let mark: String
+            func makeBody(configuration: Configuration) -> some View {
+                HStack(spacing: 0) {
+                    Text(verbatim: mark)
+                    configuration.title
+                }
+            }
+        }
+        let nested = Label { label() } icon: { Text(verbatim: "o") }
+        #expect(text(nested.labelStyle(Marked(mark: "A:"))) == "A:* Inbox")
+        #expect(
+            text(nested.labelStyle(Marked(mark: "Q:")).labelStyle(Marked(mark: "A:"))) == "Q:A:Inbox",
+            "the inner label draws in the style outside the outer one's")
+        let restated = Label { label().labelStyle(Marked(mark: "A:")) } icon: { Text(verbatim: "o") }
+        #expect(text(restated.labelStyle(Marked(mark: "A:"))) == "A:A:Inbox", "a style stated on it still reaches it")
+    }
+
     /// Labels are ordinary views: what wraps them still reaches inside,
     /// whichever style is in force.
     @Test("modifiers still reach a styled label")

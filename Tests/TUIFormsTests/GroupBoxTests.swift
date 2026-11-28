@@ -66,4 +66,33 @@ struct GroupBoxTests {
         let plain = lines(GroupBox("Terms") { Text("Agree?") })
         #expect(lines(GroupBox("Terms") { Text("Agree?") }.groupBoxStyle(Marked())) == [">>"] + plain)
     }
+
+    /// A group box in a custom style's own content draws as the style OUTSIDE
+    /// the custom one would, as `GroupBox(configuration)` in its body does: the
+    /// default at the root, the next style out under two. SwiftUI does the
+    /// same (`Tools/SwiftUIProbes/Style nesting and label colours (H-79)`,
+    /// "GroupBox in content": `A`; "tag over tag": `Q QA`).
+    @Test("A group box in a custom style's content draws in the style outside it")
+    func nestedBoxSeesTheStyleOutside() {
+        struct Tagged: GroupBoxStyle {
+            let tag: String
+            func makeBody(configuration: Configuration) -> some View {
+                HStack(alignment: .top, spacing: 0) {
+                    Text(verbatim: tag)
+                    configuration.label
+                    Text(verbatim: " ")
+                    configuration.content
+                }
+            }
+        }
+        let inner = GroupBox("In") { Text("x") }
+        let plainInner = lines(inner)
+        #expect(lines(GroupBox("Out") { inner }.groupBoxStyle(Tagged(tag: "A:"))).first == "A:Out " + plainInner[0])
+        #expect(
+            lines(GroupBox("Out") { inner }.groupBoxStyle(Tagged(tag: "Q:")).groupBoxStyle(Tagged(tag: "A:")))
+                == ["Q:Out A:In x"])
+        #expect(
+            lines(GroupBox("Out") { inner.groupBoxStyle(Tagged(tag: "A:")) }.groupBoxStyle(Tagged(tag: "A:")))
+                == ["A:Out A:In x"], "a style stated on it still reaches it")
+    }
 }
