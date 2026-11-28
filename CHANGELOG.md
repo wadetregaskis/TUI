@@ -20,6 +20,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 secondary grey. Both are now the accent, as the style documents. A `DisclosureGroup`'s header and an `OutlineGroup`'s
 triangle, borderless buttons with view labels, keep the secondary grey as an appearance of their own.
 
+**A date picker in the Japanese calendar keeps 29 February of an earlier era's leap year.** The field counted a
+month's days in the calendar's current era, so February of Heisei 8 (1996) had the 28 days of Reiwa 8's (2026), and
+any edit of 29 February 1996 moved it to the 28th. A month's days are now counted in its own era.
+
 **A date picker's field steps past an hour or a month the calendar skips, rather than sticking on it.** In Los
 Angeles on 8 March 2026, Down on the hour of 03:30 asked for 02:30, which the clocks skip; the calendar answered
 03:30 again, and every further Down did the same. Down from Adar in a common Hebrew year stuck the same way on the

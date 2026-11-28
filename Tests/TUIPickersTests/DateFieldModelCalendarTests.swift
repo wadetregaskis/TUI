@@ -6,7 +6,9 @@
 //  Hebrew year's thirteenth, Elul, could not be reached by keys, the wheel,
 //  End or typing. And a step onto a value the calendar lacks that day (the
 //  hour a daylight-saving change skips, the month a common Hebrew year has
-//  not) was answered with the date it started from, so the field stuck.
+//  not) was answered with the date it started from, so the field stuck. And
+//  a month's days were counted without its era, in the calendar's current
+//  one, so a Japanese Heisei 8 (1996) February had the 28 days of Reiwa 8's.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -81,6 +83,24 @@ struct DateFieldModelCalendarTests {
                 ... calendar.date(from: DateComponents(year: 2026, month: 3, day: 9, hour: 17))!)
         let five = calendar.date(from: DateComponents(year: 2026, month: 3, day: 9, hour: 17))!
         #expect(model.value(.hour, of: model.adjusted(date: five, kind: .hour, by: 1)) == 17)
+    }
+
+    @Test("29 February of Heisei 8 survives an edit: its days are counted in its own era")
+    func japaneseEraDays() {
+        let calendar = calendar(.japanese)
+        let model = model(calendar)
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        let leapDay = gregorian.date(from: DateComponents(year: 1996, month: 2, day: 29, hour: 12))!
+        #expect(model.value(.year, of: leapDay) == 8, "Heisei 8")
+        #expect(model.fieldBounds(.day, of: leapDay) == 1...29)
+        for kind in [DateFieldModel.Kind.hour, .minute] {
+            let edited = model.adjusted(date: leapDay, kind: kind, by: 1)
+            #expect(model.value(.day, of: edited) == 29, "\(kind)")
+            #expect(gregorian.component(.year, from: edited) == 1996, "\(kind)")
+        }
+        let twentyEighth = model.adjusted(date: leapDay, kind: .day, by: -1)
+        #expect(model.value(.day, of: model.adjusted(date: twentyEighth, kind: .day, by: 1)) == 29)
     }
 
     @Test("A Gregorian year's month field still holds twelve months")

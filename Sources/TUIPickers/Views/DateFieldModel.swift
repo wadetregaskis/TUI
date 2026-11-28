@@ -95,8 +95,8 @@ struct DateFieldModel {
         case .year: return 1...9999
         case .month: return monthBounds(of: date)
         case .day:
-            let parts = calendar.dateComponents([.year, .month], from: date)
-            return 1...daysInMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
+            let parts = calendar.dateComponents([.era, .year, .month], from: date)
+            return 1...daysInMonth(of: parts)
         case .hour: return 0...23
         case .minute: return 0...59
         }
@@ -190,7 +190,7 @@ struct DateFieldModel {
             asked = wrap((parts.month ?? 1) + delta, months.lowerBound, months.upperBound)
             parts.month = asked
         case .day:
-            let days = daysInMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
+            let days = daysInMonth(of: parts)
             asked = wrap((parts.day ?? 1) + delta, 1, days)
             parts.day = asked
         case .hour:
@@ -209,7 +209,7 @@ struct DateFieldModel {
         switch kind {
         case .year: 1
         case .month: monthBounds(of: date).count
-        case .day: daysInMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
+        case .day: daysInMonth(of: parts)
         case .hour: 24
         case .minute: 60
         }
@@ -225,7 +225,7 @@ struct DateFieldModel {
             let months = monthBounds(of: date)
             parts.month = min(months.upperBound, max(months.lowerBound, raw))
         case .day:
-            let days = daysInMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
+            let days = daysInMonth(of: parts)
             parts.day = min(days, max(1, raw))
         case .hour: parts.hour = min(23, max(0, raw))
         case .minute: parts.minute = min(59, max(0, raw))
@@ -262,7 +262,7 @@ struct DateFieldModel {
     /// range has moved it.
     private func rebuilt(_ parts: DateComponents) -> Date? {
         var parts = parts
-        let days = daysInMonth(year: parts.year ?? 2000, month: parts.month ?? 1)
+        let days = daysInMonth(of: parts)
         parts.day = min(parts.day ?? 1, days)
         return calendar.date(from: parts)
     }
@@ -282,11 +282,18 @@ struct DateFieldModel {
         return low + (((value - low) % span) + span) % span
     }
 
-    /// The number of days in the given month.
-    private func daysInMonth(year: Int, month: Int) -> Int {
+    /// The number of days in the month `date` names, by its era, year and
+    /// month.
+    ///
+    /// The era counts: without it the calendar takes its current one, so in
+    /// the Japanese calendar February of Heisei 8 (1996, a leap year) was
+    /// measured as February of Reiwa 8 (2026, 28 days), and an edit of
+    /// 29 February 1996 moved it to the 28th.
+    private func daysInMonth(of date: DateComponents) -> Int {
         var parts = DateComponents()
-        parts.year = year
-        parts.month = month
+        parts.era = date.era
+        parts.year = date.year ?? 2000
+        parts.month = date.month ?? 1
         parts.day = 1
         guard let date = calendar.date(from: parts),
             let range = calendar.range(of: .day, in: .month, for: date)
