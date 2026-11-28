@@ -49,6 +49,28 @@ struct AspectRatioLayoutTests {
         #expect(buffer.width == 20 && buffer.lines.count == 4, "drawn in its space: \(buffer.width)×\(buffer.lines.count)")
     }
 
+    /// SwiftUI lays a fill larger than its space out at the fill size, and a
+    /// frame of that space centres it (`Tools/SwiftUIProbes/Aspect ratio past
+    /// its space (H-65)/aspect.out`: 40×20 at y −7.5 in 40×5). Here it is cut
+    /// to the space about its centre. It was laid out at the offer, top-leading:
+    /// twenty rows of numbers showed 0 to 4.
+    @Test("A fill larger than its space is laid out at the fill size and cut about its centre")
+    func fillPastItsSpaceIsCutAboutItsCentre() {
+        let rows = VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<20, id: \.self) { Text("row \($0)") }
+        }
+        let tall = renderToBuffer(rows.aspectRatio(2, contentMode: .fill), context: context(width: 40, height: 5))
+        let shown = tall.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
+        #expect(shown == ["row 8", "row 9", "row 10", "row 11", "row 12"], "\(shown)")
+
+        let line = Text(String(repeating: "0123456789", count: 4))
+        let wide = renderToBuffer(line.aspectRatio(2, contentMode: .fill), context: context(width: 10, height: 20))
+        #expect(wide.lines.map(\.stripped) == ["5678901234"], "\(wide.lines.map(\.stripped))")
+        let measured = measureChild(
+            line.aspectRatio(2, contentMode: .fill), proposal: .fixed(10, 20), context: context(width: 10, height: 20))
+        #expect((measured.width, measured.height) == (wide.width, wide.height))
+    }
+
     @Test("The ratio is in points: a square is twice as many columns as rows in cells twice as tall")
     func ratioIsInPoints() {
         #expect(size(Color.red.aspectRatio(1, contentMode: .fit), .fixed(40, 40), cellAspect: 2) == (40, 20))

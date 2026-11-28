@@ -37,6 +37,29 @@ extension FrameBuffer {
         return part
     }
 
+    /// The cells in `columns` × `rows` of this buffer as a buffer of their
+    /// own, moved to its origin, with what rides on them cut to them as
+    /// ``lines(in:)`` cuts it. What is cut away is gone, as a clamp drops it:
+    /// for a view larger than its space cut to it (a fill past what
+    /// `.aspectRatio(_:contentMode:)` was offered), not a band of something
+    /// that scrolls. Floating layers travel whole, moved with the cut.
+    package func cells(inColumns columns: Range<Int>, rows: Range<Int>) -> FrameBuffer {
+        let keptColumns = columns.clamped(to: 0..<width)
+        let keptRows = rows.clamped(to: 0..<height)
+        guard keptColumns != 0..<width || keptRows != 0..<height else { return self }
+        var bare = self
+        bare.overlays = []
+        let whole = OverlayLayer(offsetX: 0, offsetY: 0, content: bare, clampsToScreen: false, isOpaque: false)
+        var part =
+            whole.cropped(
+                x: keptColumns.lowerBound, y: keptRows.lowerBound, width: keptColumns.count, height: keptRows.count
+            )?.content ?? FrameBuffer(emptyWithHeight: keptRows.count)
+        if !overlays.isEmpty {
+            part.overlays = shiftedOverlays(byX: -keptColumns.lowerBound, y: -keptRows.lowerBound)
+        }
+        return part
+    }
+
     /// Lines `rows` of this buffer as a buffer of their own, with only what
     /// rides on them — the hit regions, runs and claims cut to them — moved up
     /// with them: ``lines(in:)`` without the regions of the lines left out and

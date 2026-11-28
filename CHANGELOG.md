@@ -35,6 +35,11 @@ from scratch.** Each is a view, which nothing can compare, and each was left in 
 view drew, so no view of the app's in any tab was ever kept from one frame to the next. The sidebar now clears them for
 what it draws. A sidebar tab view nested in a tab no longer shows the outer one's toolbar and accessories as its own.
 
+**An `.aspectRatio(_:contentMode: .fill)` larger than its space shows the middle of the fill.** The content was laid
+out at the space's size and placed top-leading, so it drew as it would with no modifier: twenty rows of text cut to
+their first five, a gradient squeezed into the space. It is now laid out at the fill's size, as SwiftUI lays it out,
+and cut to the space about its centre. A picture is unchanged: it fills its space itself.
+
 **A padded view proposed less room than its padding is measured as it draws.** Measured narrower than its insets (as
 a row measures its children), the content was offered no width at all, while drawn it keeps a cell:
 `Text("Hello").padding(.horizontal, 2)` proposed 4 columns measured one row and drew five. The measure now keeps the

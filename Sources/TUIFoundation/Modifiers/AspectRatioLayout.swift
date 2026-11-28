@@ -26,9 +26,11 @@ import TUIView
 /// - What does not take its offer keeps its size: a `Text` is offered the
 ///   shape and wraps to it; a `.frame(width:height:)` is what it says.
 ///
-/// A fill larger than what it is offered is drawn in a frame of that size, so
-/// it is cut to it as a frame cuts any content larger than itself, rather than
-/// drawn past it: a terminal has no outside to draw into.
+/// A fill larger than what it is offered is laid out at the fill's size, as
+/// SwiftUI's is, and cut to what it was offered about its centre, where a
+/// frame of that space would centre it, rather than drawn past it: a terminal
+/// has no outside to draw into (`Tools/SwiftUIProbes/Aspect ratio past its
+/// space (H-65)/aspect.out`).
 nonisolated struct _AspectRatioView<Content: View>: View {
     let content: Content
     /// Width over height, in points, or `nil` for the content's own.
@@ -107,16 +109,52 @@ nonisolated struct _AspectRatioView<Content: View>: View {
         guard let ratio = cellRatio(context: context),
             let target = target(width: offered.width, height: offered.height, ratio: ratio)
         else { return TUIView.renderToBuffer(content, context: context) }
+        var shaped = context
+        shaped.availableWidth = target.width
+        shaped.availableHeight = target.height
         guard target.width > offered.width || target.height > offered.height else {
-            var shaped = context
-            shaped.availableWidth = target.width
-            shaped.availableHeight = target.height
             return TUIView.renderToBuffer(content, context: shaped)
         }
-        // A fill larger than its space, centred in a frame of that space.
-        return TUIView.renderToBuffer(
-            content.frame(width: target.width, height: target.height)
-                .frame(width: offered.width, height: offered.height),
-            context: context)
+        // A picture fills its space itself (`\.imageContentMode`), cut about
+        // its centre, and a view drawn at its own size keeps it: both are
+        // drawn in a frame of the space, as they always were. Laid out at the
+        // fill's size, a picture would be converted for cells nobody sees.
+        if drawsAtItsOwnSize(Content.self) {
+            return TUIView.renderToBuffer(
+                content.frame(width: target.width, height: target.height)
+                    .frame(width: offered.width, height: offered.height),
+                context: context)
+        }
+        // A fill larger than its space: laid out at the fill's size, as
+        // SwiftUI lays it out, and cut to the space about its centre, where a
+        // frame of that space centres it in SwiftUI (`Tools/SwiftUIProbes/
+        // Aspect ratio past its space (H-65)/aspect.out`). Drawn in two
+        // frames, it was laid out at the offer (a frame offers its content no
+        // more than it was offered) and placed top-leading.
+        if shaped.placesChildren, !context.isMeasuring {
+            let size = measureChild(content, proposal: .fixed(target.width, target.height), context: shaped)
+            let cut = Self.centredCut(of: (size.width, size.height), to: offered)
+            shaped = shaped.placingChild(gradient: shaped.gradientFrame, x: -cut.x, y: -cut.y)
+        }
+        let drawn = TUIView.renderToBuffer(content, context: shaped)
+        let cut = Self.centredCut(of: (drawn.width, drawn.height), to: offered)
+        return drawn.cells(
+            inColumns: cut.x..<(cut.x + min(drawn.width, max(0, offered.width))),
+            rows: cut.y..<(cut.y + min(drawn.height, max(0, offered.height))))
+    }
+
+    /// Where a `size` larger than `offered` on an axis is cut on it to be
+    /// centred: the columns and rows left out before the part kept. Rounded
+    /// as a frame places content drawn past its edge
+    /// (`offsetDrawingPast(childWidth:in:)`).
+    private static func centredCut(
+        of size: (width: Int, height: Int), to offered: (width: Int, height: Int)
+    ) -> (x: Int, y: Int) {
+        (
+            x: size.width > offered.width
+                ? -HorizontalAlignment.center.offsetDrawingPast(childWidth: size.width, in: max(0, offered.width)) : 0,
+            y: size.height > offered.height
+                ? -VerticalAlignment.center.offsetDrawingPast(childHeight: size.height, in: max(0, offered.height)) : 0
+        )
     }
 }
