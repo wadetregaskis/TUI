@@ -179,6 +179,18 @@ public final class LocalizationService: Sendable {
     /// file.
     let runningApps = Lock<[any AppRenderState]>(initialState: [])
 
+    /// How many holders keep this service's language choices in memory
+    /// (``keepChoicesInMemory()``): while any does, a choice persists to no
+    /// file in the app's own config directory. Its own atomic rather than
+    /// `state`, as ``runningApps`` is its own lock: it is read and moved from
+    /// the extension that names it, outside every other use of the lock.
+    let memoryHolds = Atomic<Int>(0)
+
+    /// How many languages each app has chosen in its work
+    /// (``languageChoices(madeIn:)``), by its render state's identity: only
+    /// apps that chose one are here.
+    let choicesByApp = Lock<[ObjectIdentifier: Int]>(initialState: [:])
+
     /// Creates and initializes the localization service.
     ///
     /// Loads the stored language preference, falling back to the language the
@@ -241,6 +253,7 @@ public final class LocalizationService: Sendable {
     /// - Parameter language: The new language to activate.
     package func setLanguageWithoutRendering(_ language: Language) {
         state.withLock { $0.move(to: language, in: region) }
+        noteChoice()
         // After the lock, deliberately — see `currentLanguage`.
         saveLanguagePreference(language)
     }
@@ -703,7 +716,7 @@ public final class LocalizationService: Sendable {
 
     /// Saves language preference to config file.
     private func saveLanguagePreference(_ language: Language) {
-        let path = configFilePath()
+        guard let path = configFilePath() else { return }
         let dirPath = (path as NSString).deletingLastPathComponent
 
         // Create directory if needed
@@ -731,13 +744,16 @@ public final class LocalizationService: Sendable {
         }
     }
 
-    /// Returns the config file path, using override if set.
+    /// Returns the config file path, using override if set, or `nil` where
+    /// there is none and the choice is kept in memory (``memoryHolds``).
     ///
     /// Its one caller, ``saveLanguagePreference(_:)``, runs OUTSIDE the lock —
     /// deliberately, see ``currentLanguage`` — so reading the override under
     /// the lock here does not take it twice.
-    private func configFilePath() -> String {
-        let dir = state.withLock { $0.configDirectoryOverride } ?? Self.defaultConfigDirectoryPath()
+    private func configFilePath() -> String? {
+        let override = state.withLock { $0.configDirectoryOverride }
+        guard override != nil || memoryHolds.load(ordering: .relaxed) == 0 else { return nil }
+        let dir = override ?? Self.defaultConfigDirectoryPath()
         return (dir as NSString).appendingPathComponent("language")
     }
 }

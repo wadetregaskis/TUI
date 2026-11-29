@@ -23,8 +23,8 @@ TestApp.focusedID | @MainActor var focusedID: String? { get }
 TestApp.hasRequestedQuit | @MainActor var hasRequestedQuit: Bool { get }
 TestApp.hover(at:) | @MainActor func hover(at point: CellPoint)
 TestApp.hover(over:) | @MainActor func hover(over text: String) throws
-TestApp.init(_:width:height:) | @MainActor init<A>(_ app: A, width: Int = 80, height: Int = 24) where A : App
-TestApp.init(width:height:content:) | @MainActor init<Content>(width: Int = 80, height: Int = 24, @ViewBuilder content: @escaping () -> Content) where Content : View
+TestApp.init(_:width:height:locale:) | @MainActor init<A>(_ app: A, width: Int = 80, height: Int = 24, locale: Locale = Locale(identifier: "en")) where A : App
+TestApp.init(width:height:locale:content:) | @MainActor init<Content>(width: Int = 80, height: Int = 24, locale: Locale = Locale(identifier: "en"), @ViewBuilder content: @escaping () -> Content) where Content : View
 TestApp.mouse(_:) | @discardableResult @MainActor func mouse(_ event: MouseEvent) -> Bool
 TestApp.press(_:modifiers:times:) | @discardableResult @MainActor func press(_ key: Key, modifiers: EventModifiers = [], times: Int = 1) -> Bool
 TestApp.press(_:times:) | @discardableResult @MainActor func press(_ event: KeyEvent, times: Int = 1) -> Bool

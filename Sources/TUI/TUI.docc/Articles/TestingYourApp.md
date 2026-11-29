@@ -345,6 +345,11 @@ The first run writes it and throws, so that you look at it. When a change is wha
   left out where the terminal draws it apart. A `TestApp` draws for a terminal TUI knows nothing of, outside tmux, with
   you at the machine, so a test reads the same in iTerm2, inside tmux, over ssh and on CI. `TUI_PLAIN_TEXT` is the one
   thing it reads from the environment: a test run under it draws ASCII, as an app run under it would.
+- **It speaks English.** A running app's words, and TUI's, are in the language its user's environment asks for, so an
+  alert's Cancel is Abbrechen on a German machine. A `TestApp` speaks English unless you name a locale,
+  `TestApp(locale: Locale(identifier: "de")) { … }`, and then reads the words in that language and writes numbers and
+  dates as it does. A language your app chooses with `LocalizationService.setLanguage(_:)` in its own work takes over,
+  as in a running app, and is kept in memory: a test leaves no language choice behind on the machine.
 
 ## Topics
 

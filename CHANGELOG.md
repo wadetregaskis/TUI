@@ -42,6 +42,12 @@ leads to, and that file is the document's, so Save replaces it and leaves the li
 `CocoaError(.fileReadCorruptFile)` before the question about unsaved changes, unless the document reads a folder (a
 type conforming to `.directory`, as a package's does), and a link that leads nowhere throws too.
 
+**A `TestApp` speaks English unless told, and a language its app chooses is written nowhere.** A test's alert read
+"Abbrechen" on a German machine, and an app's language picker clicked in a test wrote the choice to the test runner's
+configuration folder, where every later test run on the machine read it. `TestApp(…, locale:)` names the locale an app
+runs in, English by default; a language the app chooses with `setLanguage(_:)` in its own work takes over and is kept
+in memory while a `TestApp` lives.
+
 **A `TestApp` draws the same in iTerm2, inside tmux and on CI.** It drew for the terminal its test process was started
 in: a toggle was `⬛︎` in iTerm2 and `■` on CI, a skin tone was dropped from iTerm2 and tmux, every row was folded to
 ASCII under a Latin-1 locale, a copy's route followed ssh and tmux, and inside tmux each app asked tmux for its clients.

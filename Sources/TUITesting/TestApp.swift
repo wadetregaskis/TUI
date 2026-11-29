@@ -111,17 +111,23 @@ public final class TestApp {
     /// fades and its duration. A post through `NotificationService.current`
     /// goes to the process's queue, which no `TestApp` draws.
     ///
+    /// It speaks English, whatever the machine's language, unless `locale`
+    /// names another: see ``init(_:width:height:locale:)``.
+    ///
     /// - Parameters:
     ///   - width: The terminal's width, in cells.
     ///   - height: The terminal's height, in rows.
+    ///   - locale: The locale the app runs in: the language of its words, TUI's
+    ///     and its own, and how it writes numbers and dates.
     ///   - content: The view to run.
     public init<Content: View>(
-        width: Int = 80, height: Int = 24, @ViewBuilder content: @escaping () -> Content
+        width: Int = 80, height: Int = 24, locale: Locale = Locale(identifier: "en"),
+        @ViewBuilder content: @escaping () -> Content
     ) {
         undoManager = UndoManager()
         headless = HeadlessApp(
             TestViewHost(content: content), width: width, height: height, undoManager: undoManager, host: .unmeasured)
-        useInMemoryAppStorage()
+        isolate(locale: locale)
         headless.useOwnNotificationQueue()
     }
 
@@ -132,20 +138,55 @@ public final class TestApp {
     /// instance's, in memory, unless the app's scene or views set their own.
     /// Its toasts are this instance's too, on its clock, as for a view.
     ///
+    /// It speaks English, whatever the machine's language: a running app's
+    /// words are in the language its user's environment asks for (`LANG` and
+    /// its kin, or the system's preferred languages), so an alert's Cancel is
+    /// Abbrechen on a German machine, and a test that read "Cancel" would pass
+    /// on one machine and fail on the next. Name another `locale` to test it:
+    /// the words, TUI's and the app's own, are read in its language, and
+    /// numbers and dates are written as it writes them, as under a scene's
+    /// `.environment(\.locale, …)`. A scene or view that sets its own locale
+    /// still does. A language the app chooses with
+    /// `LocalizationService.setLanguage(_:)` in its own work — a button's
+    /// action, a task one of its views started — takes over, as it does in a
+    /// running app; one chosen anywhere else, another test's, does not. A
+    /// choice is kept in memory: nothing is written to the configuration
+    /// folder of the process running the tests while a `TestApp` lives.
+    ///
     /// - Parameters:
     ///   - app: The app to run. It is never launched, so no `main` runs.
     ///   - width: The terminal's width, in cells.
     ///   - height: The terminal's height, in rows.
-    public init<A: App>(_ app: A, width: Int = 80, height: Int = 24) {
+    ///   - locale: The locale the app runs in: English unless named.
+    public init<A: App>(_ app: A, width: Int = 80, height: Int = 24, locale: Locale = Locale(identifier: "en")) {
         undoManager = UndoManager()
         headless = HeadlessApp(app, width: width, height: height, undoManager: undoManager, host: .unmeasured)
-        useInMemoryAppStorage()
+        isolate(locale: locale)
         headless.useOwnNotificationQueue()
     }
 
-    private func useInMemoryAppStorage() {
+    /// Keeps the app's settings and language from the machine's: its
+    /// `@AppStorage` and TUI's settings in a store of its own, its locale
+    /// `locale` until a language is chosen, and a chosen language in memory.
+    private func isolate(locale: Locale) {
         let store = TestAppStorage()
-        headless.configureEnvironment { $0.defaultAppStorage = DefaultAppStorage(store) }
+        let localization = LocalizationService.shared
+        localization.keepChoicesInMemory()
+        // A language this app chooses in its work (its picker's action, a
+        // task it started) is its language from then on, as it is in a
+        // running app; one another test chooses, in another app or none, is
+        // not, so it never moves this app's screen mid-test.
+        let app = headless.renderState
+        let choicesBefore = localization.languageChoices(madeIn: app)
+        headless.configureEnvironment { environment in
+            environment.defaultAppStorage = DefaultAppStorage(store)
+            if localization.languageChoices(madeIn: app) == choicesBefore { environment.locale = locale }
+        }
+        // And its language as the app's root language now, before the first
+        // frame: the first frame would note it as changed from the process's
+        // and empty the render cache on the second, so every memo the first
+        // stored was built again.
+        headless.seedRootLocale(locale)
         // TUI's own settings for the program too, as a running app keeps them
         // beside its `@AppStorage`; none for all programs.
         headless.keepSettings(programStore: store, allProgramsFile: nil)
@@ -412,6 +453,7 @@ public final class TestApp {
     /// one, rather than running on into the next test.
     isolated deinit {
         headless.lifecycle.reset()
+        LocalizationService.shared.stopKeepingChoicesInMemory()
     }
 }
 

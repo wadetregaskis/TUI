@@ -362,6 +362,21 @@ extension AppState: AppRenderState {
         if changed { setNeedsRenderWithCacheClear() }
     }
 
+    /// Sets the language the scene's root `\.locale` names before the app's
+    /// first frame, for a host that knows it then (a `TestApp`'s `locale`):
+    /// what ``noteRootLanguage(_:)`` would note on that frame, without the
+    /// frame drawn again with an empty render cache it asks for a change.
+    ///
+    /// Nothing has been read in another language before the first frame, so
+    /// there is nothing to clear, and a clear asked for anyway is not free:
+    /// noted on the first frame, the second was drawn with an empty cache and
+    /// every memo the first stored was built again; asked for before the first
+    /// frame, that frame began with a clear, which a memo above kept results
+    /// counts as one, and the page's root was served a frame later.
+    package func seedRootLanguage(_ language: String?) {
+        lock.withLock { $0.rootLanguage = language }
+    }
+
     /// Marks state as changed by a write to a `@State` — what its box reports,
     /// through the render cache's link — and notes when it was made with no
     /// transaction in force.

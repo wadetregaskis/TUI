@@ -226,6 +226,28 @@ package final class HeadlessApp {
         renderer.configureEnvironment = configure
     }
 
+    /// States, before the first frame, the language a root `\.locale` of
+    /// `locale` names, as each frame notes the one its root environment states
+    /// (`RenderLoop.applySceneConfiguration`): for a caller that sets the
+    /// locale in ``configureEnvironment(_:)``.
+    ///
+    /// Not for the frames' sake, which note it anyway, but for the memos'. A
+    /// root language the first frame finds changed asks for a second frame
+    /// drawn with an empty render cache, rightly in a running app, whose body
+    /// was evaluated before the scene said its language; here the root's
+    /// language is known before any body runs, and a frame that threw away
+    /// every memo the first one stored made every test that counts bodies or
+    /// composed rows across frames count them again
+    /// (`AppState.seedRootLanguage(_:)`).
+    ///
+    /// Does nothing once a frame is drawn, which has noted the root's own.
+    package func seedRootLocale(_ locale: Locale) {
+        guard framesDrawn == 0 else { return }
+        var environment = EnvironmentValues()
+        environment.locale = locale
+        tuiContext.appState.seedRootLanguage(environment.stringLanguage)
+    }
+
     /// The queue of toasts the app's scenes draw, which its views post to
     /// through `\.notificationService`: the process's
     /// (`NotificationService.current`), as a running app's is, until
@@ -252,6 +274,11 @@ package final class HeadlessApp {
 
     /// What tracks the app's views and owns the tasks their `.task`s started.
     package var lifecycle: LifecycleManager { lifecycleManager }
+
+    /// The app's render state: what its work is told apart by
+    /// (`AmbientApp`), as a language it chose is
+    /// (`LocalizationService.languageChoices(madeIn:)`).
+    package var renderState: any AppRenderState { tuiContext.appState }
 
     /// How many entries each of the app's caches and tables holds — the render
     /// cache's, the state storage's, the lifecycle manager's — for a census of
