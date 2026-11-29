@@ -194,7 +194,13 @@ final class DocumentSession {
 
     /// Replaces the document with the one at `url`, once its unsaved changes
     /// are dealt with, or throws and keeps it.
+    ///
+    /// A symbolic link opens its target, which becomes the document's file, so
+    /// a save replaces the target and leaves the link; a folder is refused,
+    /// before the question, unless the document reads one
+    /// (`FileDocumentRead.fileToRead(at:among:)`).
     func open(_ url: URL) async throws {
+        let url = try FileDocumentRead.fileToRead(at: url, among: store.readableContentTypes)
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, any Error>) in
             pastChanges(
                 PendingWork(

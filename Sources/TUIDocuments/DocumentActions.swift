@@ -71,8 +71,13 @@ public struct OpenDocumentAction: Sendable, Equatable {
 
     /// Opens the document at `url`.
     ///
-    /// - Parameter url: The file to open.
+    /// - Parameter url: The file to open. A symbolic link opens its target,
+    ///   which is then the document's file, so a save replaces the target and
+    ///   leaves the link.
     /// - Throws: Whatever reading it threw, leaving the document open as it was;
+    ///   `CocoaError(.fileReadCorruptFile)` for a folder, unless the document
+    ///   reads one (a package type); `CocoaError(.fileReadNoSuchFile)` for a
+    ///   link that leads nowhere;
     ///   `CancellationError` where the person chose Cancel or cancelled saving
     ///   the changes; `CocoaError(.featureUnsupported)` outside a
     ///   ``DocumentGroup``.

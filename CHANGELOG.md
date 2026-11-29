@@ -20,6 +20,15 @@ and "Save Changes" in a 40-column pane, made a row wider than the alert, and the
 action among them, were not drawn, though Tab still reached them and Return ran them. Buttons that do not fit are now
 stacked one to a row, centred, in the row's order from the top, so Cancel comes first and the alert still opens on it.
 
+**`openDocument(at:)` opens a symbolic link's target, and refuses a folder.** Handed a link, as `myedit ~/.zshrc`
+does where `.zshrc` leads into a dotfiles folder, it passed the link itself to the document's `init(configuration:)`,
+and a document that reads `configuration.file.regularFileContents`, as most do, ended the process on macOS
+(Foundation raises an Objective-C exception for a link's or a folder's wrapper) and failed to open a good file on Linux
+and Windows. A folder went the same way, after every file under it was read into memory. A link now opens what it
+leads to, and that file is the document's, so Save replaces it and leaves the link; a folder throws
+`CocoaError(.fileReadCorruptFile)` before the question about unsaved changes, unless the document reads a folder (a
+type conforming to `.directory`, as a package's does), and a link that leads nowhere throws too.
+
 **A resize no longer blanks the bottom row for a frame.** A frame drawn at a new size before the app had seen the
 terminal's resize signal kept the last frame's rows: it rewrote only the rows it judged changed, and erased the rows
 the screen had lost, each erase landing on the new last row, usually the status bar. A frame that finds the size

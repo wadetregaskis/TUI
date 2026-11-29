@@ -133,6 +133,60 @@ package enum FileDocumentRead {
     package static func contentType(of url: URL, among types: [UTType]) -> UTType {
         SaveName.type(for: url.lastPathComponent, among: types) ?? .data
     }
+
+    /// The file to read a document of `types` from, for `url`, and to keep as
+    /// its file: a symbolic link's target, not the link; and never a folder,
+    /// unless one of `types` is a folder's, as a package's is.
+    ///
+    /// `FileWrapper(url:)` reads a link as a link and a folder as a folder, and
+    /// a document's `init(configuration:)` usually reads `regularFileContents`,
+    /// which Foundation's answers, for either, with an Objective-C exception
+    /// that ends the process (`NSInternalInconsistencyException`, measured on
+    /// macOS 15.8); TUI's answers `nil`, and the document throws for a good
+    /// file. A folder is read whole, every file under it, before that. And the
+    /// link's target, not the link, is what a save then replaces: a save to the
+    /// link's own path would put a file where the link was, and leave what it
+    /// led to as it was.
+    ///
+    /// A panel's choice is a link's target already (`FileEntry.chosenURL`);
+    /// this is for a URL an app hands `openDocument(at:)`, from its command
+    /// line, say.
+    ///
+    /// - Throws: `CocoaError(.fileReadNoSuchFile)` for a link that leads
+    ///   nowhere, or round a loop; `CocoaError(.fileReadCorruptFile)` for a
+    ///   folder none of `types` is a folder's.
+    package static func fileToRead(at url: URL, among types: [UTType]) throws -> URL {
+        var file = url
+        if itemType(at: file) == .typeSymbolicLink {
+            file = file.resolvingSymlinksInPath()
+            // On WASI `resolvingSymlinksInPath()` answers the link's own path
+            // (DirectoryListing.swift), so follow it a link at a time. Not
+            // instead everywhere: a relative destination is joined to the
+            // link's folder by name here, where the system goes by the folder
+            // itself, which differs below a linked folder, past a `..`. Thirty-
+            // two links, as many as macOS follows before ELOOP.
+            var links = 0
+            while itemType(at: file) == .typeSymbolicLink, links < 32,
+                let destination = try? FileManager.default.destinationOfSymbolicLink(atPath: file.path)
+            {
+                file = URL(fileURLWithPath: destination, relativeTo: file.deletingLastPathComponent()).absoluteURL
+                links += 1
+            }
+            guard itemType(at: file) != .typeSymbolicLink else {
+                throw CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: url.path])
+            }
+        }
+        if itemType(at: file) == .typeDirectory, !types.contains(where: { $0.conforms(to: .directory) }) {
+            throw CocoaError(.fileReadCorruptFile, userInfo: [NSFilePathErrorKey: url.path])
+        }
+        return file
+    }
+
+    /// What the item at `url` is, itself, not what a link leads to (it is
+    /// `lstat`): `nil` for nothing there.
+    private static func itemType(at url: URL) -> FileAttributeType? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.type] as? FileAttributeType
+    }
 }
 
 /// Writing a document where a panel chose a place for it, or over the file it
