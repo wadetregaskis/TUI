@@ -126,10 +126,12 @@ enum CountCheck {
         var report = Report()
         var produced: [RecordedLine] = []
         for perfCase in chosen {
-            let started = DispatchTime.now().uptimeNanoseconds
+            // ContinuousClock, not DispatchTime: WASI has no Dispatch (CI #116, WebAssembly lane).
+            let started = ContinuousClock.now
             guard let lines = play(perfCase, showing: options.shows, into: &report) else { continue }
             produced += lines
-            let seconds = Double(DispatchTime.now().uptimeNanoseconds - started) / 1e9
+            let elapsed = (ContinuousClock.now - started).components
+            let seconds = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
             print("  played \(perfCase.id) (\(lines.count) lines, \(seconds.formatted(.fixed(1))) s)")
         }
         if options.records {
