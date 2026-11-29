@@ -345,6 +345,12 @@ extension DragAndDropSession {
         carry.focusManager?.focus(id: carry.origin)
     }
 
+    /// Puts the carry under way back at its origin, as Escape does: what a
+    /// pointer drag begun while it lasts does first (`begin`).
+    func putCarryBack() {
+        endCarry(dropping: false)
+    }
+
     // MARK: - Geometry
 
     /// The spring-loaded control drawn at `event`'s cell, if any.

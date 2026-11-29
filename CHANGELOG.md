@@ -60,6 +60,11 @@ ASCII under a Latin-1 locale, a copy's route followed ssh and tmux, and inside t
 It now draws for a terminal TUI knows nothing of, outside tmux, with the person at the machine; only `TUI_PLAIN_TEXT` is
 read from the environment.
 
+**A pointer drag started during a keyboard carry puts the carry back first.** Dragging a view with the pointer while
+Ctrl-R carried something left the carry half-ended: each frame pulled the pointer's drag back to the stop the carry
+was at, the destination there was never told the carry had left, and the carry's keys went on answering. The carry
+is now put back, as Escape puts it back, and the pointer's drag follows the pointer.
+
 **A drag selection in a `TextEditor` scrolls past the rows on screen.** Dragged above or below the editor, the
 selection stopped at the first or last row drawn and nothing scrolled, so it could not grow past a screenful. Held
 there, the editor now scrolls a row at a time, fifteen a second, and the selection follows; so does a block selection,

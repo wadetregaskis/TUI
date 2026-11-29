@@ -106,7 +106,8 @@ taller than a row, such as a ``List``, Up and Down first move between its
 rows, and the landing slot follows. The status bar names what Return and
 Escape do.
 **Return** drops it there, or presses the spring-loaded control there and
-keeps carrying. **Escape**, or Ctrl-R again, puts it back. **Space** flips
+keeps carrying. **Escape**, or Ctrl-R again, puts it back, and so does starting
+a drag with the pointer, which then drags on its own. **Space** flips
 the operation between a copy and a move, as Option does for the pointer.
 The paging keys scroll what it is over, as they do for a pointer's drag.
 A carry does not auto-scroll the destination it rests at, as a pointer

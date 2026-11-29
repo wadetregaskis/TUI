@@ -755,6 +755,19 @@ package final class DragAndDropSession {
         allowedOperations: DropOperation.Set = [.copy]
     ) {
         guard let event = lastAbsoluteEvent else { return }
+        // A pointer drag begun while the keyboard carries one: the carry is put
+        // back first, as Escape puts it back, so it ends whole — its stop hears
+        // it leave, its picture goes home — rather than being replaced while
+        // still set, when each frame pulled the pointer's drag back to the
+        // carry's stop (H-34b). Not refused: the drag the pointer holds is the
+        // newest thing the user did, and its moves and release act on the drag
+        // in flight whoever began it. (A carry's own `begin` comes with nothing
+        // in flight.) The pointer, which putting it back moves to the stop, is
+        // the drag's again.
+        if carry != nil, active != nil {
+            putCarryBack()
+            lastAbsoluteEvent = event
+        }
         self.source = source
         // The preview rides above everything and paints every cell it has, so
         // a row padded to its list's width would erase a column of the screen
