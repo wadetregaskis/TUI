@@ -48,6 +48,12 @@ ASCII under a Latin-1 locale, a copy's route followed ssh and tmux, and inside t
 It now draws for a terminal TUI knows nothing of, outside tmux, with the person at the machine; only `TUI_PLAIN_TEXT` is
 read from the environment.
 
+**A list stops auto-scrolling once a drag is over another destination.** Dragged from one list down into the
+middle of another below it, the first list, whose bottom edge the pointer had passed, scrolled on to its end at up to
+120 lines a second while the user aimed at the second. A scrollable the pointer has left now scrolls only while the
+pointer is past its edge over nothing that takes the drag, or over a destination inside it; a reorder still scrolls
+its own list from anywhere past its edge.
+
 **A resize no longer blanks the bottom row for a frame.** A frame drawn at a new size before the app had seen the
 terminal's resize signal kept the last frame's rows: it rewrote only the rows it judged changed, and erased the rows
 the screen had lost, each erase landing on the new last row, usually the status bar. A frame that finds the size

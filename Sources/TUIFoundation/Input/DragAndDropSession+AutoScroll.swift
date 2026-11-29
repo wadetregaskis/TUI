@@ -103,6 +103,15 @@ extension DragAndDropSession {
     private func bestAutoScroll(
         cursorX: Int, cursorY: Int, dispatcher: MouseEventDispatcher
     ) -> AutoScrollStep? {
+        // Where the drag would land if it were let go now. A zone the cursor
+        // has LEFT for that destination is no longer what the user is aiming
+        // into, however far past its edge the cursor sits (hunt DND-7): the
+        // lower of two stacked lists, its middle, is a drop there, not a
+        // request to run the upper one to its end.
+        let aimedAt = active.flatMap { drag in
+            resolveTarget(atX: cursorX, y: cursorY, payload: drag.payload)
+                .flatMap { dispatcher.regionRect(for: $0.handlerID) }
+        }
         var best: (step: AutoScrollStep, area: Int)?
         for zone in autoScrollZones {
             guard let rect = dispatcher.regionRect(for: zone.handlerID),
@@ -110,6 +119,13 @@ extension DragAndDropSession {
             else { continue }
             let withinCols = cursorX >= rect.offsetX && cursorX < rect.offsetX + rect.width
             let withinRows = cursorY >= rect.offsetY && cursorY < rect.offsetY + rect.height
+            // The gesture's own scrollable keeps its past-the-edge scroll: a
+            // reorder can land nowhere else.
+            if !(withinCols && withinRows), let aimedAt, !Self.overlap(aimedAt, rect),
+                autoScrollOwner != ObjectIdentifier(zone.vertical)
+            {
+                continue
+            }
 
             // Vertical scroll needs the cursor over the zone's columns (so a
             // cursor far to the side isn't a candidate); horizontal needs it
@@ -168,11 +184,14 @@ extension DragAndDropSession {
             guard target.accepts(payload),
                 let targetRect = dispatcher.regionRect(for: target.handlerID)
             else { return false }
-            return targetRect.offsetX < rect.offsetX + rect.width
-                && rect.offsetX < targetRect.offsetX + targetRect.width
-                && targetRect.offsetY < rect.offsetY + rect.height
-                && rect.offsetY < targetRect.offsetY + targetRect.height
+            return Self.overlap(targetRect, rect)
         }
+    }
+
+    /// Whether two on-screen rects share a cell.
+    private static func overlap(_ lhs: HitTestRegion, _ rhs: HitTestRegion) -> Bool {
+        lhs.offsetX < rhs.offsetX + rhs.width && rhs.offsetX < lhs.offsetX + lhs.width
+            && lhs.offsetY < rhs.offsetY + rhs.height && rhs.offsetY < lhs.offsetY + lhs.height
     }
 
     /// The signed per-tick step for one axis: negative toward the start,

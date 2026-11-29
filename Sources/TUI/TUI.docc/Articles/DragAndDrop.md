@@ -195,7 +195,10 @@ badge shown — and the one that moved away is told it no longer is.
 
 *Near* the edge is not the same as *past* it. Auto-scroll engages from a hot
 margin just inside the control, where the pointer is still on a row; dragged
-beyond the frame the pointer is on nothing.
+beyond the frame the pointer is on nothing. Over another destination that
+takes the drag, it is aimed there instead, and the scrollable it left holds
+still: two lists stacked in a column, a row dragged from the upper into the
+middle of the lower scrolls neither.
 
 What a release out there does depends on whether the rows left with it — see
 ``RowReorderFeedback``. Under `.cursor` they did, so the slot closes and the
