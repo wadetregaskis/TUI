@@ -51,26 +51,40 @@ import TUIView
         isolated: RenderContext
     ) -> Int? {
         var probe = origin + direction
+        guard rows.contains(probe) else { return nil }
+        // One scratch manager for the walk, not one per row. The scratch
+        // manager must not FOCUS anything. It is throwaway, but the rows it
+        // registers are not: the probe shares the live `StateStorage`, so each
+        // one resolves the app's real persisted `Focusable` — and `register`
+        // auto-focuses the first focusable element on an empty manager, which
+        // called `onFocusReceived()` on a row nobody had focused, every frame,
+        // for as many rows as the probe walked. A `TextField` reached that way
+        // began editing.
+        //
+        // Shared, because a manager per row was an environment per row: each
+        // row's memo stamps the environment it renders in
+        // (`EnvironmentStamps.stamp(of:)`), and a new environment storage is a
+        // walk of all its keys against the pass's anchor, where one storage
+        // for the whole walk is answered by the last one asked. That was half
+        // of a walk over 1,000 rows of text (TitledLoopTopRowHoldTests). It
+        // answers as one per row did: the walk stops at the first row that
+        // registers something focusable, so every row before it registered
+        // none, and "anything focusable registered yet" is "did this row".
+        let scratch = FocusManager()
+        scratch.suppressesAutoFocus = true
+        var probeContext = isolated
+        probeContext.environment.focusManager = scratch
         var steps = 0
         while rows.contains(probe), steps < cap ?? Int.max {
-            let scratch = FocusManager()
-            // The scratch manager must not FOCUS anything. It is throwaway, but
-            // the rows it registers are not: the probe shares the live
-            // `StateStorage`, so each one resolves the app's real persisted
-            // `Focusable` — and `register` auto-focuses the first focusable
-            // element on an empty manager, which called `onFocusReceived()` on
-            // a row nobody had focused, every frame, for as many rows as the
-            // probe walked. A `TextField` reached that way began editing.
-            scratch.suppressesAutoFocus = true
-            var probeContext = isolated
-            probeContext.environment.focusManager = scratch
+            let registered = scratch.registrationCount
             _ = child(probe).render(
                 width: width, height: viewportHeight, context: probeContext)
             // Asked directly now, rather than inferred from the side effect of
             // an auto-focus. A disabled control still REGISTERS (with
             // `canBeFocused` false — the ring filters it at move time), so
-            // "registered anything" would be the wrong question.
-            if scratch.hasFocusableElement { return probe }
+            // "registered anything" would be the wrong question; a row that
+            // registered nothing needs no asking.
+            if scratch.registrationCount != registered, scratch.hasFocusableElement { return probe }
             probe += direction
             steps += 1
         }

@@ -60,8 +60,8 @@ extension FocusManager {
     /// Posted anywhere else, a dock is read by nothing and replaced by
     /// nothing, and it keeps this manager alive: its resolver holds the
     /// presenter's environment, and the environment holds this manager. A
-    /// windowed stack's focus-reach probe draws each row it asks under a
-    /// scratch manager of its own (`_VStackCore.focusRingContinuations`), so
+    /// windowed stack's focus-reach probe draws the rows it asks under a
+    /// scratch manager of its own, one per walk (`_VStackCore.nearestFocusableRow`), so
     /// every probed row that held a sheet left its manager, and all its
     /// environment reached, behind, every frame; a snapshot (`ViewRenderer`)
     /// of a view holding a sheet kept its whole render.

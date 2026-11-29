@@ -281,6 +281,13 @@ public final class FocusManager {
     /// the "first registrant wins an empty focus" rule is.
     var suppressesAutoFocus = false
 
+    /// How many elements have registered with this manager, ever: what a
+    /// probe's walk reads before and after a row (`_VStackCore
+    /// .nearestFocusableRow`), so a row that registered nothing is passed by
+    /// without asking ``hasFocusableElement`` of everything the walk's rows
+    /// registered before it. Never reset: only its change is read.
+    private(set) var registrationCount = 0
+
     /// Whether this manager is the throwaway one a dimmed backdrop renders
     /// under (see `RenderContext.isolatedForBackground()`), rather than the
     /// app's real focus system.
@@ -593,6 +600,7 @@ extension FocusManager {
 
         guard let section = section(id: targetID) else { return }
         section.register(element)
+        registrationCount &+= 1
 
         // Auto-activate section and auto-focus first element if needed — and
         // take the keyboard from a passive section holding none.
