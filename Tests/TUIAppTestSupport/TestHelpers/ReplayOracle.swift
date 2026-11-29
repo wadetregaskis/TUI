@@ -110,16 +110,20 @@ enum ReplayOracle {
     ///   - reportOncePerRow: Keep only the first disagreement on each row, for a
     ///     walk that would otherwise report one fault at every tick of every stop.
     ///   - colours: Where a replayed cell's colours are checked against.
+    ///   - host: The terminal every loop draws for (`RenderLoopHarness`): by
+    ///     default one TUI has measured nothing of, so a walk is the same
+    ///     wherever the suite runs.
     static func compare<A: App>(
         _ make: () -> A, focusSteps: Int = 0, stops: Int = 1, ticks: Int = 24,
         size: (width: Int, height: Int) = (80, 30), reportOncePerRow: Bool = false,
-        colours: ColourTruth = .renderedThen
+        colours: ColourTruth = .renderedThen, host: HeadlessHost = .unmeasured
     ) -> Findings {
-        let replaying = Driven(make(), focusSteps: focusSteps, size: size)
-        let rendering = Driven(make(), focusSteps: focusSteps, size: size)
+        let replaying = Driven(make(), focusSteps: focusSteps, size: size, host: host)
+        let rendering = Driven(make(), focusSteps: focusSteps, size: size, host: host)
         // A third loop for `.lastRendered`, rendering only where the replaying one
         // did, so the rendering loop's clocks never run backwards.
-        let colouring = colours == .lastRendered ? Driven(make(), focusSteps: focusSteps, size: size) : nil
+        let colouring =
+            colours == .lastRendered ? Driven(make(), focusSteps: focusSteps, size: size, host: host) : nil
         let tick = AnimationClock.nanoseconds(AnimationClock.seconds(forTicks: 1))
         let step = Int64(AnimationClock.standardFrameTicks) * tick
         var findings = Findings()
@@ -236,9 +240,9 @@ enum ReplayOracle {
         private(set) var renderedAt = start
 
         /// A loop over `app` that has rendered at ``start`` with the focus moved on
-        /// `focusSteps` times.
-        init(_ app: A, focusSteps: Int, size: (width: Int, height: Int)) {
-            let harness = RenderLoopHarness()
+        /// `focusSteps` times, drawing for `host`.
+        init(_ app: A, focusSteps: Int, size: (width: Int, height: Int), host: HeadlessHost) {
+            let harness = RenderLoopHarness(host: host)
             harness.terminal.size = (size.width, size.height)
             loop = harness.loop(app)
             timer = CursorTimer(renderNotifier: harness.appState)

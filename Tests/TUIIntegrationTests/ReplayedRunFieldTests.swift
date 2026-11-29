@@ -30,6 +30,7 @@ import Foundation
 import Testing
 
 import TUI
+@testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUIColorPicker
 @testable import TUICore
@@ -275,6 +276,25 @@ private struct WideGlyphsOnARampApp: App {
     }
 }
 
+/// A toggle on the ramp whose mark the terminal chooses (`.automatic`): `⬛︎`
+/// in iTerm2, `■` where TUI does not know the terminal.
+private struct ToggleOnARampApp: App {
+    init() {}
+    var body: some Scene {
+        WindowGroup {
+            VStack(alignment: .leading, spacing: 0) {
+                Toggle("Toggle", isOn: .constant(true))
+                Button("Elsewhere") {}
+            }
+            .padding(1)
+            .background(
+                LinearGradient(
+                    colors: [Color.rgb(200, 40, 40), Color.rgb(40, 40, 200)],
+                    startPoint: .leading, endPoint: .trailing))
+        }
+    }
+}
+
 /// The same ramp UNDER the catalogue in a `ZStack`: compositing paints every cell
 /// the catalogue leaves bare over the ramp's entry at its own column, and every
 /// run records the same, cell by cell — where it once read one entry, the one
@@ -388,6 +408,31 @@ struct ReplayedRunFieldTests {
         #expect(found.compared >= 20, "only \(found.compared) rows were replayed")
         for mismatch in found.mismatches { Issue.record("wide glyphs on a ramp: \(mismatch)") }
     }
+
+    #if !os(WASI)  // Exit tests need a child process, which WASI cannot start.
+        /// The same walk drawn for iTerm2 itself (`HeadlessHost.process`, in a
+        /// child that names it), whose toggle mark `.automatic` makes `⬛︎`: what
+        /// the suite found when it was run in iTerm2 and its loops still drew for
+        /// the process's terminal (REPLAY-ITERM, 2026-11-29).
+        @Test("Every replayed tick matches a render, a toggle on a ramp drawn for iTerm2")
+        func toggleOnARampForITerm2() async {
+            await #expect(processExitsWith: .success) {
+                await MainActor.run {
+                    ProcessWideState.setEnvironment("TMUX", to: nil)
+                    ProcessWideState.setEnvironment("TUI_TERM_PROGRAM", to: "iTerm.app")
+                    let loop = RenderLoopHarness(host: .process).loop(ToggleOnARampApp())
+                    loop.render()
+                    let lines = loop.replayable?.contentLines ?? []
+                    #expect(lines.contains { $0.contains("⬛︎") }, "drawn for iTerm2, the mark is ⬛︎: \(lines)")
+                    let found = ReplayOracle.compare(
+                        { ToggleOnARampApp() }, stops: 2, ticks: 8, size: (40, 6), reportOncePerRow: true,
+                        host: .process)
+                    #expect(found.compared >= 8, "only \(found.compared) rows were replayed")
+                    for mismatch in found.mismatches { Issue.record("for iTerm2: \(mismatch)") }
+                }
+            }
+        }
+    #endif
 
     /// Every replayed tick of every run shows what a render at that instant draws.
     private func check(_ ground: Ground) {

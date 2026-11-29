@@ -48,11 +48,22 @@ final class RenderLoopHarness {
     }
     private let colourRecord = ColourRecord()
 
-    /// - Parameter tuiContext: The context the loop renders with. A test that
-    ///   drives an `AppRunner` seam — a terminal focus report, say — passes the
-    ///   runner's own, so what the seam changes is what the loop draws.
-    init(tuiContext: TUIContext = TUIContext()) {
+    /// The terminal every loop built here draws for (``HeadlessHost``).
+    let host: HeadlessHost
+
+    /// - Parameters:
+    ///   - tuiContext: The context the loop renders with. A test that drives an
+    ///     `AppRunner` seam — a terminal focus report, say — passes the runner's
+    ///     own, so what the seam changes is what the loop draws.
+    ///   - host: The terminal the loops draw for: by default one TUI has
+    ///     measured nothing of, as a `TestApp` draws for, so a suite's frames
+    ///     are the same in iTerm2, inside tmux and on CI. Until 2026-11-29 the
+    ///     loops drew for the process's, and `NoColorAuditTests` failed in
+    ///     iTerm2 and tmux (REPLAY-ITERM). `.process` for a test of what the
+    ///     loop reads from it, in a child process that sets it.
+    init(tuiContext: TUIContext = TUIContext(), host: HeadlessHost = .unmeasured) {
         self.tuiContext = tuiContext
+        self.host = host
         self.appState = tuiContext.appState
         self.statusBar = StatusBarState(appState: tuiContext.appState)
         self.paletteManager = ThemeManager(items: PaletteRegistry.all, renderTrigger: {})
@@ -75,7 +86,7 @@ final class RenderLoopHarness {
     ///
     /// `clientCapabilities`, where given, is what the terminals in front of the
     /// user can render — the answer tmux would give about the clients attached
-    /// — in place of asking the process's own host.
+    /// — in place of asking ``host``.
     func loop<A: App>(
         _ app: A, isTmux: Bool = false, accessibility: AccessibilityPreferences = [],
         declinedAccessibility: AccessibilityPreferences = [],
@@ -96,7 +107,7 @@ final class RenderLoopHarness {
         keyNotation: KeyNotation? = nil,
         clientCapabilities: ClientCapabilities? = nil, springLoadingDelay: Duration? = nil
     ) -> RenderLoop<A> {
-        RenderLoop(
+        let loop = RenderLoop(
             app: app,
             terminal: terminal,
             statusBar: statusBar,
@@ -105,18 +116,22 @@ final class RenderLoopHarness {
             appearanceManager: appearanceManager,
             tuiContext: tuiContext,
             isTmux: isTmux,
+            program: host.program,
             publishTerminalColors: { [colourRecord] in colourRecord.published.append($0) },
-            probeClientCapabilities: Self.probe(answering: clientCapabilities),
+            probeClientCapabilities: probe(answering: clientCapabilities),
             requestedAccessibility: accessibility,
             declinedAccessibility: declinedAccessibility,
             keyNotation: keyNotation,
             springLoadingDelayRequested: springLoadingDelay)
+        // As `HeadlessApp` draws for its host.
+        loop.draw(for: host)
+        return loop
     }
 
-    /// A probe that answers `capabilities`, or the process's own host's where
-    /// a test states none.
-    private static func probe(answering capabilities: ClientCapabilities?) -> @Sendable () -> ClientCapabilities? {
-        guard let capabilities else { return ClientCapabilityRefresher.probeHost }
+    /// A probe that answers `capabilities`, or ``host``'s where a test states
+    /// none.
+    private func probe(answering capabilities: ClientCapabilities?) -> @Sendable () -> ClientCapabilities? {
+        guard let capabilities else { return host.clientCapabilities }
         return { capabilities }
     }
 }

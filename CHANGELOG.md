@@ -99,7 +99,8 @@ in memory while a `TestApp` lives.
 
 **A `TestApp` draws the same in iTerm2, inside tmux and on CI.** It drew for the terminal its test process was started
 in: a toggle was `⬛︎` in iTerm2 and `■` on CI, a skin tone was dropped from iTerm2 and tmux, every row was folded to
-ASCII under a Latin-1 locale, a copy's route followed ssh and tmux, and inside tmux each app asked tmux for its clients.
+ASCII under a Latin-1 locale, a copy's route followed ssh and tmux, inside tmux each app asked tmux for its clients,
+and at `.noColor` a focused segment or date field breathed by its weight in iTerm2 and tmux and held still on CI.
 It now draws for a terminal TUI knows nothing of, outside tmux, with the person at the machine; only `TUI_PLAIN_TEXT` is
 read from the environment.
 

@@ -115,6 +115,14 @@ internal final class RenderLoop<A: App> {
     /// test says otherwise.
     var textRespelling = PlainTerminalText.Respelling.none
 
+    /// Whether the terminal draws bold visibly, which a cursor row breathes by
+    /// where there is no colour (``TerminalClient/drawsBold``), or `nil` for the
+    /// process's answer: what a headless host states (``HeadlessHost/drawsBold``),
+    /// so a test's frames do not follow the terminal its process was started
+    /// in. A pin a test puts around the render (`TerminalClient.drawsBoldPin`)
+    /// still wins.
+    var drawsBold: Bool?
+
     /// How this frame's words are spelled: ``textRespelling`` read as the
     /// root's locale's language reads its script, as the root environment
     /// carries it (``buildEnvironment()``). For what the loop draws without a
@@ -630,8 +638,8 @@ extension RenderLoop {
         writesFrame: Bool = true
     ) -> RenderActivity {
         // On a stack large enough for a deep page, wherever this thread's is
-        // small: Windows's 1 MiB (`LargeStack`).
-        LargeStack.run {
+        // small: Windows's 1 MiB (`LargeStack`), and with ``drawsBold`` in force.
+        runFrame {
             renderOnLargeStack(
                 pulsePhase: pulsePhase, cursorTimer: cursorTimer, animationScheduler: animationScheduler,
                 frameNowNanos: frameNowNanos, frameDate: frameDate, writesFrame: writesFrame)

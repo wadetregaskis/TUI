@@ -137,7 +137,7 @@ package final class HeadlessApp {
             focusManager: focusManager, paletteManager: paletteManager,
             appearanceManager: appearanceManager, tuiContext: tuiContext, isTmux: false, program: host.program,
             probeClientCapabilities: host.clientCapabilities)
-        renderer.lineStyleSupport = host.lineStyles
+        renderer.draw(for: host)
         // The app's event clock is the caller's: the instant of the last
         // frame. One clock, set once, for everything that times an event — a
         // hover, a click, the wheel's edge grace, a link's key-repeat window,
@@ -151,11 +151,6 @@ package final class HeadlessApp {
         }
         let quitPrompt = QuitPrompt(requestFrame: { [appState = tuiContext.appState] in appState.setNeedsRender() })
         renderer.scenes.quitPrompt = quitPrompt
-        // The person's `TUI_PLAIN_TEXT`, as `AppRunner` reads it: a test run
-        // under it draws what an app run under it would. The locale's
-        // character set only where the host is the process's.
-        renderer.textRespelling = PlainTerminalText.respelling(in: host.plainTextEnvironment)
-        renderer.diffWriter.sendsPlainText = PlainTerminalText.isNeeded(in: host.plainTextEnvironment)
         let shortcutOverlay = KeyboardShortcutOverlay(
             requestFrame: { [appState = tuiContext.appState] in appState.setNeedsRender() })
         renderer.scenes.shortcutOverlay = shortcutOverlay

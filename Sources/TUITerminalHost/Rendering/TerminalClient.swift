@@ -297,7 +297,7 @@ public struct TerminalClient: Sendable, Equatable {
 
     /// A task-local answer for ``drawsBold`` — for tests, which must not write
     /// the process-wide ``simulated`` program while other suites run.
-    @TaskLocal static var drawsBoldPin: Bool?
+    @TaskLocal package static var drawsBoldPin: Bool?
 
     /// The program whose model is actually being applied: ``simulated`` when
     /// one is set, and the detected client otherwise.

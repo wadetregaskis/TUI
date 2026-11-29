@@ -58,6 +58,19 @@ package enum HeadlessHost: Sendable {
         }
     }
 
+    /// Whether the terminal draws bold visibly, which a cursor row breathes by
+    /// where there is no colour: the process's answer
+    /// (``TerminalClient/drawsBold``, `nil` here), or not, as for any terminal
+    /// TUI has not identified. Read from the process, a focused segment or
+    /// date field breathed by its weight at `.noColor` in iTerm2 and tmux and
+    /// held still on CI (REPLAY-ITERM, 2026-11-29).
+    var drawsBold: Bool? {
+        switch self {
+        case .process: nil
+        case .unmeasured: false
+        }
+    }
+
     /// How the loop asks what the terminals in front of the person render: the
     /// process's host, through tmux where it runs inside one, or a fixed answer
     /// asked of nothing.
@@ -89,5 +102,31 @@ package enum HeadlessHost: Sendable {
         case .process: nil
         case .unmeasured: .overNoTerminal(requestFrame: requestFrame)
         }
+    }
+}
+
+extension RenderLoop {
+    /// Draws for `host` what the loop's initialiser does not take: its line
+    /// styles, whether it shows bold, and whether its text goes out as plain
+    /// ASCII. Shared by `HeadlessApp` and the tests' `RenderLoopHarness`, so a
+    /// loop a test builds by hand draws for the same terminal a `TestApp` does.
+    func draw(for host: HeadlessHost) {
+        lineStyleSupport = host.lineStyles
+        drawsBold = host.drawsBold
+        // The person's `TUI_PLAIN_TEXT`, as `AppRunner` reads it: a test run
+        // under it draws what an app run under it would. The locale's
+        // character set only where the host is the process's.
+        textRespelling = PlainTerminalText.respelling(in: host.plainTextEnvironment)
+        diffWriter.sendsPlainText = PlainTerminalText.isNeeded(in: host.plainTextEnvironment)
+    }
+
+    /// `frame` — a render — on a stack large enough for a deep page
+    /// (`LargeStack`), with the loop's ``drawsBold`` in force where it states
+    /// one and a test has not pinned its own around the call
+    /// (`TerminalClient.drawsBoldPin`). Here rather than in `render` because
+    /// `RenderLoop.swift` is at its length limit.
+    func runFrame<R>(_ frame: () -> R) -> R {
+        guard let drawsBold, TerminalClient.drawsBoldPin == nil else { return LargeStack.run(frame) }
+        return TerminalClient.$drawsBoldPin.withValue(drawsBold) { LargeStack.run(frame) }
     }
 }
