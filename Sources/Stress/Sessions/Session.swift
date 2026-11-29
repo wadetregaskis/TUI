@@ -237,11 +237,13 @@ final class DrivenSession {
     /// Plays `session` against its own ``HeadlessApp`` of `width` × `height`
     /// cells, clearing its render cache before every frame when `cold`.
     init<S: StressSession>(_ session: S, width: Int, height: Int, cold: Bool) {
+        // For the terminal Stress runs in, as an app is: what it writes per
+        // host is what a session measures (`HeadlessHost.process`).
         let app =
             session.makeApp(width: width, height: height)
             ?? (session.declaresCommands
-                ? HeadlessApp(CommandsSessionHost(page: session.page), width: width, height: height)
-                : HeadlessApp(SessionHost(page: session.page), width: width, height: height))
+                ? HeadlessApp(CommandsSessionHost(page: session.page), width: width, height: height, host: .process)
+                : HeadlessApp(SessionHost(page: session.page), width: width, height: height, host: .process))
         app.clearsRenderCacheEachFrame = cold
         app.movesRowsAsOnAMeasuredHost()
         // What an app does, learned from the clock as an app's cache learns:

@@ -93,7 +93,14 @@ package final class HeadlessApp {
     ///   redo keys, and the status bar's undo and redo items. A `TestApp`
     ///   gives one, as a running app has one; `nil`, the default, gives the
     ///   app none, for a session (Stress) that measures what an app draws.
-    package init<A: App>(_ app: A, width: Int, height: Int, undoManager: UndoManager? = nil) {
+    /// - Parameter host: The terminal the app draws for. A terminal TUI has
+    ///   measured nothing of unless the caller names the process's: a test's
+    ///   frames do not depend on the terminal its process was started in
+    ///   (``HeadlessHost``). Stress names the process's, whose emission per
+    ///   host it measures on purpose.
+    package init<A: App>(
+        _ app: A, width: Int, height: Int, undoManager: UndoManager? = nil, host: HeadlessHost = .unmeasured
+    ) {
         let terminal = InMemoryTerminal(width: width, height: height)
         let quits = QuitCount()
         self.quits = quits
@@ -124,12 +131,21 @@ package final class HeadlessApp {
         let renderer = RenderLoop(
             app: app, terminal: terminal, statusBar: statusBar,
             focusManager: focusManager, paletteManager: paletteManager,
-            appearanceManager: appearanceManager, tuiContext: tuiContext, isTmux: false)
+            appearanceManager: appearanceManager, tuiContext: tuiContext, isTmux: false, program: host.program,
+            probeClientCapabilities: host.clientCapabilities)
+        renderer.lineStyleSupport = host.lineStyles
+        if let writer = host.clipboardWriter(requestFrame: { [appState = tuiContext.appState] in
+            appState.setNeedsRender()
+        }) {
+            tuiContext.clipboardWriter = writer
+        }
         let quitPrompt = QuitPrompt(requestFrame: { [appState = tuiContext.appState] in appState.setNeedsRender() })
         renderer.scenes.quitPrompt = quitPrompt
         // The person's `TUI_PLAIN_TEXT`, as `AppRunner` reads it: a test run
-        // under it draws what an app run under it would.
-        renderer.textRespelling = PlainTerminalText.respelling(in: ProcessInfo.processInfo.environment)
+        // under it draws what an app run under it would. The locale's
+        // character set only where the host is the process's.
+        renderer.textRespelling = PlainTerminalText.respelling(in: host.plainTextEnvironment)
+        renderer.diffWriter.sendsPlainText = PlainTerminalText.isNeeded(in: host.plainTextEnvironment)
         let shortcutOverlay = KeyboardShortcutOverlay(
             requestFrame: { [appState = tuiContext.appState] in appState.setNeedsRender() })
         renderer.scenes.shortcutOverlay = shortcutOverlay

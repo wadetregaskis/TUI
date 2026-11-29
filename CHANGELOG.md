@@ -42,6 +42,12 @@ leads to, and that file is the document's, so Save replaces it and leaves the li
 `CocoaError(.fileReadCorruptFile)` before the question about unsaved changes, unless the document reads a folder (a
 type conforming to `.directory`, as a package's does), and a link that leads nowhere throws too.
 
+**A `TestApp` draws the same in iTerm2, inside tmux and on CI.** It drew for the terminal its test process was started
+in: a toggle was `⬛︎` in iTerm2 and `■` on CI, a skin tone was dropped from iTerm2 and tmux, every row was folded to
+ASCII under a Latin-1 locale, a copy's route followed ssh and tmux, and inside tmux each app asked tmux for its clients.
+It now draws for a terminal TUI knows nothing of, outside tmux, with the person at the machine; only `TUI_PLAIN_TEXT` is
+read from the environment.
+
 **A resize no longer blanks the bottom row for a frame.** A frame drawn at a new size before the app had seen the
 terminal's resize signal kept the last frame's rows: it rewrote only the rows it judged changed, and erased the rows
 the screen had lost, each erase landing on the new last row, usually the status bar. A frame that finds the size

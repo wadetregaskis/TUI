@@ -61,6 +61,18 @@ import TUIFoundation
 /// An app that sets ``ColorDepth/current`` itself, from a `--color` flag say,
 /// is drawn in 24-bit colour here too, so pin the depth to test what it sets.
 /// ``ColorDepth/cap`` still applies, as it does in a running app.
+///
+/// Nor does it draw for the terminal the tests were started in. A running app
+/// makes up for its terminal's ways, which `TERM_PROGRAM` names and tmux
+/// changes: a toggle is `⬛︎` in iTerm2 and `■` where the terminal is unknown,
+/// a skin tone is left out where the terminal draws it apart, and a copy goes
+/// by the route the session allows. A `TestApp` draws for a terminal TUI knows
+/// nothing of, outside tmux, with the person at the machine: the toggle is
+/// `■`, every emoji is as written, every underline style is spelled out, and a
+/// copy reaches ``clipboard``, in iTerm2, inside tmux, over ssh and on CI
+/// alike. Only `TUI_PLAIN_TEXT`, which a person sets for a terminal that shows
+/// nothing but ASCII, is read from the environment, so a test run under it
+/// draws what an app run under it would; a locale's character set is not.
 @MainActor
 public final class TestApp {
     /// The engine: the render loop and input chain over an in-memory terminal.
@@ -108,7 +120,7 @@ public final class TestApp {
     ) {
         undoManager = UndoManager()
         headless = HeadlessApp(
-            TestViewHost(content: content), width: width, height: height, undoManager: undoManager)
+            TestViewHost(content: content), width: width, height: height, undoManager: undoManager, host: .unmeasured)
         useInMemoryAppStorage()
         headless.useOwnNotificationQueue()
     }
@@ -126,7 +138,7 @@ public final class TestApp {
     ///   - height: The terminal's height, in rows.
     public init<A: App>(_ app: A, width: Int = 80, height: Int = 24) {
         undoManager = UndoManager()
-        headless = HeadlessApp(app, width: width, height: height, undoManager: undoManager)
+        headless = HeadlessApp(app, width: width, height: height, undoManager: undoManager, host: .unmeasured)
         useInMemoryAppStorage()
         headless.useOwnNotificationQueue()
     }

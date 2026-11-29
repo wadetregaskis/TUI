@@ -484,3 +484,16 @@ package final class ClipboardWriter {
         return (LocalizationService.shared.string(for: note.line), expiry)
     }
 }
+
+extension ClipboardWriter {
+    /// A writer for an app drawn for no terminal in particular, a test's: a
+    /// terminal that takes no OSC 52, with the person at this machine, whose
+    /// clipboard is one in memory. Every copy then reaches that clipboard and
+    /// reports itself copied, the same over ssh, inside tmux and at the
+    /// machine, and nothing asks tmux or the session's variables.
+    package static func overNoTerminal(requestFrame: @escaping @Sendable () -> Void) -> ClipboardWriter {
+        ClipboardWriter(
+            terminal: { TerminalClient.ClipboardDelivery(.unsupported) }, isLocal: { true }, mimeSupport: { false },
+            system: InMemoryClipboard(), requestFrame: requestFrame)
+    }
+}

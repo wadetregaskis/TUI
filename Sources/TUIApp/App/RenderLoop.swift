@@ -322,7 +322,9 @@ internal final class RenderLoop<A: App> {
     /// Instance state on the @MainActor render loop, deliberately NOT a global:
     /// a shared mutable static would be read by every headless render and test
     /// in the process, which is precisely the shape that produced the
-    /// render-cache and colour-depth parallel-test flakes.
+    /// render-cache and colour-depth parallel-test flakes. Its probe and
+    /// whether it refreshes are the loop's host's, so a headless app's are its
+    /// `HeadlessHost`'s: a test's asks nothing of the process's terminal.
     ///
     /// Lazy because its `onChange` needs `diffWriter`, which is not available
     /// until `self` is. The capture list takes `diffWriter` itself, not `self`

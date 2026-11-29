@@ -92,8 +92,10 @@ extension PerfCase {
     /// pinned: what every play of a case draws in.
     @MainActor
     func app(page: AnyView) -> HeadlessApp {
+        // For the terminal Stress runs in, as a session is (`HeadlessHost.process`).
         let app = HeadlessApp(
-            CaseHost(page: page, followsPointer: composition.followsPointer), width: size.width, height: size.height)
+            CaseHost(page: page, followsPointer: composition.followsPointer), width: size.width, height: size.height,
+            host: .process)
         app.configureEnvironment { environment in
             environment.locale = Locale(identifier: "en_US")
             environment.colorScheme = .dark

@@ -290,7 +290,9 @@ final class FrameDiffWriter {
     let scrollCensus = ScrollCensus.fromEnvironment()
 
     /// Whether this terminal can only be sent plain ASCII. See ``PlainTerminalText``.
-    let sendsPlainText = PlainTerminalText.isNeeded(in: ProcessInfo.processInfo.environment)
+    /// The process's answer, but in a headless app, which says what its host
+    /// takes (`HeadlessHost.plainTextEnvironment`).
+    var sendsPlainText = PlainTerminalText.isNeeded(in: ProcessInfo.processInfo.environment)
 
     /// Whether the frame on screen has marks a terminal keeps apart from its
     /// cells (``RowMarks``): a placement some hosts move with a band and some
