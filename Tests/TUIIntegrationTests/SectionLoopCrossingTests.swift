@@ -340,15 +340,15 @@ struct SectionLoopCrossingTests {
         }
         Place.end.scroll(app)
         let before = app.screen.lines
-        #expect(Self.endsWithLastRow(app, "g249 r0"), "\(shape), End:\n\(app.screen)")
+        #expect(Self.endsWithLastRow(app.screen, "g249 r0"), "\(shape), End:\n\(app.screen)")
         app.type("+")
         #expect(app.screen.lines == before, "\(shape):\n\(app.screen)")
     }
 
-    /// Whether `app`'s bottom line is the row `last`: the end drawn where it
-    /// is, not only alike in two stacks that both miss it.
-    private static func endsWithLastRow(_ app: TestApp, _ last: String) -> Bool {
-        app.screen.lines.last?.trimmingCharacters(in: .whitespaces).hasPrefix(last) == true
+    /// Whether `screen`'s bottom line is the row `last`: the end drawn where
+    /// it is, not only alike in two stacks that both miss it.
+    private static func endsWithLastRow(_ screen: TestScreen, _ last: String) -> Bool {
+        screen.lines.last?.trimmingCharacters(in: .whitespaces).hasPrefix(last) == true
     }
 
     // MARK: - The end, kept across a write, a resize and an insert
@@ -437,24 +437,36 @@ struct SectionLoopCrossingTests {
         }
         Place.end.scroll(app)
         let (width, height) = step == .resize ? (36, 14) : (40, 12)
+        // A write changes nothing drawn, so the fresh stack of its result is
+        // the one `app` is before it: made and scrolled exactly as `app` was,
+        // it draws what `app` draws now. Its screen is read here rather than
+        // another app built and scrolled to its end again (an eighth of what
+        // `endStaysTheEnd` cost: 54.6 s serial, 48.0 s without).
+        let reused = step == .write ? app.screen : nil
         switch step {
         case .write: app.type("+")
         case .resize: app.resize(width: width, height: height)
         case .insert: app.type("^")
         }
-        let fresh = TestApp(width: width, height: height) {
-            AtTheEnd(
-                shape: shape, spacing: spacing, count: count, perSection: perSection, startsInserted: step == .insert)
+        let fresh: TestScreen
+        if let reused {
+            fresh = reused
+        } else {
+            let made = TestApp(width: width, height: height) {
+                AtTheEnd(
+                    shape: shape, spacing: spacing, count: count, perSection: perSection,
+                    startsInserted: step == .insert)
+            }
+            Place.end.scroll(made)
+            fresh = made.screen
         }
-        Place.end.scroll(fresh)
         let label = "\(shape) spacing \(spacing), \(count) x \(perSection), \(step)"
-        #expect(Self.endsWithLastRow(fresh, "g\(count - 1) r\(perSection - 1)"), "\(label), fresh:\n\(fresh.screen)")
+        #expect(Self.endsWithLastRow(fresh, "g\(count - 1) r\(perSection - 1)"), "\(label), fresh:\n\(fresh)")
         // Under a title, an insert at the top of the loop was not held, the
         // rows on screen moved down by the lines inserted, at 50 and 1,000
         // sections (H-71e found it; H-71f fixed it, `TitledLoopTopRowHoldTests`).
-        #expect(app.screen.lines == fresh.screen.lines, "\(label):\n\(app.screen)\n---\n\(fresh.screen)")
+        #expect(app.screen.lines == fresh.lines, "\(label):\n\(app.screen)\n---\n\(fresh)")
         app.type("+")
-        #expect(
-            app.screen.lines == fresh.screen.lines, "\(label), then a write:\n\(app.screen)\n---\n\(fresh.screen)")
+        #expect(app.screen.lines == fresh.lines, "\(label), then a write:\n\(app.screen)\n---\n\(fresh)")
     }
 }
