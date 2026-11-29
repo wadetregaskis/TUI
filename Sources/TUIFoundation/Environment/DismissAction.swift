@@ -184,3 +184,26 @@ extension EnvironmentValues {
 private struct IsPresentedKey: EnvironmentKey {
     static let defaultValue = false
 }
+
+// MARK: - A presenter's action
+
+/// The `\.dismiss` a presenter puts into what it presents, running `action`:
+/// one box for the presenter's life, kept in a manual `StateStorage` box at its
+/// identity, with what it does brought up to date on every render — the shape
+/// "Equality" above asks for, as ``presentationDismissalGate(context:propertyIndex:)``
+/// keeps the gate. Without a state storage (a standalone render), a new action.
+///
+/// A new action on every render, as the sheets, popovers and alerts made until
+/// 2026-11-29, differed from last frame's on every frame, so every memo in
+/// the presentation keyed by its environment's stamp missed: an app's
+/// composite in a still sheet was drawn afresh on every frame (FILEPANEL-MEMO).
+@MainActor
+package func presentationDismissAction(
+    context: RenderContext, propertyIndex: Int, _ action: @escaping @MainActor @Sendable () -> Void
+) -> DismissAction {
+    let key = StateStorage.StateKey(identity: context.identity, propertyIndex: propertyIndex)
+    guard let box: StateBox<DismissAction.Box> = context.stateStorage?.storage(for: key, default: DismissAction.Box())
+    else { return DismissAction(action) }
+    box.value.action = action
+    return DismissAction(box: box.value)
+}

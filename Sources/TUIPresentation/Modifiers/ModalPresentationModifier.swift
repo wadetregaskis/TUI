@@ -112,9 +112,14 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
     /// `onDismiss` fires off the binding's presented → dismissed transition
     /// (see ``View/modal(isPresented:onDismiss:content:)``), so it
     /// runs for `dismiss()` exactly as it does for ESC.
-    @MainActor func dismissAction() -> DismissAction {
+    ///
+    /// The same action every frame (`presentationDismissAction`), or every memo
+    /// in the sheet keyed by its environment missed on every frame.
+    @MainActor func dismissAction(context: RenderContext) -> DismissAction {
         let isPresented = self.isPresented
-        return DismissAction { isPresented.wrappedValue = false }
+        return presentationDismissAction(context: context, propertyIndex: ModalPresentationStateIndex.dismiss) {
+            isPresented.wrappedValue = false
+        }
     }
 }
 

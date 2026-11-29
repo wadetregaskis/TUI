@@ -34,6 +34,8 @@ enum ModalPresentationStateIndex {
     static let resizeStop = 9
     static let moveFocusID = 10
     static let moveStop = 11
+    /// The box the presented content's `\.dismiss` runs (`presentationDismissAction`).
+    static let dismiss = 12
 }
 
 @MainActor extension ModalPresentationModifier {

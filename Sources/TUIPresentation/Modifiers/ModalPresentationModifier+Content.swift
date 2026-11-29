@@ -49,7 +49,7 @@ import TUIFoundation
         modalContext.environment.presentationHostsToolbar = true
         modalContext.environment.presentationToolbar = presentationToolbar(context: context)
         modalContext.leavePresenter()
-        modalContext.environment.dismiss = dismissAction()
+        modalContext.environment.dismiss = dismissAction(context: context)
         modalContext.environment.isPresented = true
         modalContext.environment.dismissalGate = gate
         return modalContext
