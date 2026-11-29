@@ -20,12 +20,14 @@ import TUIFoundation
 /// |-----|--------|
 /// | `→` or `+` | Increment by step |
 /// | `←` or `-` | Decrement by step |
-/// | `Shift+→` / `Shift+←` | Increment / decrement by 5× the step |
+/// | `Shift+→` / `Shift+←` | Increment / decrement by ``shiftStep``, or 5× the step |
 /// | `Home` | Jump to minimum |
 /// | `End` | Jump to maximum |
 ///
-/// A slider with no `step:` hands this a step of a twentieth of its range
-/// (`_SliderCore.keyStep`), so the handler always has one.
+/// A slider with no `step:` hands this a step of one cell of its track
+/// (`_SliderCore.keyStep(drawnTrackWidth:)`), so the handler always has one,
+/// and a ``shiftStep`` of a twentieth of its range, or a cell where a cell is
+/// more.
 final class SliderHandler<V: BinaryFloatingPoint>: PersistedFocusable where V.Stride: BinaryFloatingPoint {
     /// The unique identifier for this focusable element.
     var focusID: String
@@ -66,6 +68,13 @@ final class SliderHandler<V: BinaryFloatingPoint>: PersistedFocusable where V.St
     /// `environment.shiftStepMultiplier` during render (default 5); a plain arrow
     /// (and the `+`/`-` keys) take one. See ``View/shiftStepMultiplier(_:)``.
     var shiftStepMultiplier: Int = 5
+
+    /// What a Shift-accelerated arrow press moves the value by, in place of
+    /// ``shiftStepMultiplier`` steps, or `nil` to take those. A continuous
+    /// slider sets it (`_SliderCore.shiftKeyStep(drawnTrackWidth:)`): its
+    /// step is one cell, and Shift moves a twentieth of the range. Mutable
+    /// for the same reason as ``bounds``.
+    var shiftStep: V.Stride?
 
     /// Whether this element can currently receive focus.
     var canBeFocused: Bool
@@ -117,16 +126,18 @@ extension SliderHandler {
         // Holding Shift with an arrow steps by the (env-configured) multiplier,
         // for coarse adjustment. (CSI arrow sequences carry the Shift modifier;
         // a typed symbol's Shift is its case, so `+`/`-` keep the single step.)
-        let multiplier = event.shift ? max(1, shiftStepMultiplier) : 1
+        // A continuous slider's Shift takes a step of its own (``shiftStep``).
+        let (multiplier, size) = event.shift
+            ? (shiftStep.map { (1, $0) } ?? (max(1, shiftStepMultiplier), step)) : (1, step)
         switch event.key {
         case .right, .character("+"), .character("="):
             beginEditingIfNeeded()
-            increment(multiplier: multiplier)
+            increment(multiplier: multiplier, step: size)
             return true
 
         case .left, .character("-"), .character("_"):
             beginEditingIfNeeded()
-            decrement(multiplier: multiplier)
+            decrement(multiplier: multiplier, step: size)
             return true
 
         case .home:
@@ -148,17 +159,17 @@ extension SliderHandler {
 // MARK: - Value Manipulation
 
 extension SliderHandler {
-    /// Increments the value by `multiplier` step sizes (default one), along
-    /// the grid a click snaps to.
-    func increment(multiplier: Int = 1) {
-        let newValue = Self.stepped(value.wrappedValue, by: multiplier, step: step, origin: gridOrigin)
+    /// Increments the value by `multiplier` steps of `step` (default one of
+    /// ``step``), along the grid of those steps from ``gridOrigin``.
+    func increment(multiplier: Int = 1, step: V.Stride? = nil) {
+        let newValue = Self.stepped(value.wrappedValue, by: multiplier, step: step ?? self.step, origin: gridOrigin)
         value.wrappedValue = min(bounds.upperBound, newValue)
     }
 
-    /// Decrements the value by `multiplier` step sizes (default one), along
-    /// the grid a click snaps to.
-    func decrement(multiplier: Int = 1) {
-        let newValue = Self.stepped(value.wrappedValue, by: -multiplier, step: step, origin: gridOrigin)
+    /// Decrements the value by `multiplier` steps of `step` (default one of
+    /// ``step``), along the grid of those steps from ``gridOrigin``.
+    func decrement(multiplier: Int = 1, step: V.Stride? = nil) {
+        let newValue = Self.stepped(value.wrappedValue, by: -multiplier, step: step ?? self.step, origin: gridOrigin)
         value.wrappedValue = max(bounds.lowerBound, newValue)
     }
 

@@ -2071,8 +2071,11 @@ messages cite that path), and what cites it.
   `0...100` at both widths, 0.5 to 0.55, 127.5 to 140.25, 0 to 0.1, 10,010 to 11,009; Left brings it back. SwiftUI
   backs the slider with an `NSSlider` over `0...1` (continuous, no tick marks, no `altIncrementValue`), so the step
   is AppKit's 0.05 of that. The wheel notch moved nothing.
-- **What TUI does with it:** a slider with no `step:` moves by a twentieth of its range for each arrow key, ◀/▶
-  press and wheel notch (TUI's wheel steps a slider, as it does every control with a value).
+- **What TUI does with it:** a slider with no `step:` moves by a twentieth of its range for Shift+arrow and a Shift
+  wheel notch (or a cell where a cell is more), and by one cell of its track for a plain arrow key, ◀/▶ press and
+  wheel notch: a deliberate deviation, as a twentieth jumps several cells of a terminal track (owner, 2026-11-28;
+  `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`, V10). TUI's wheel steps a slider, as it
+  does every control with a value.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-28. Built alone
   (`swiftc -parse-as-library`).
 - **Was:** written here.

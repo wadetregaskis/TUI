@@ -30,7 +30,8 @@ struct _SliderCore: View, Renderable, Layoutable {
     let bounds: ClosedRange<Double>
     /// The distance between each valid value, or `nil` for a continuous
     /// slider: the pointer sets the value under it, unsnapped, and the keys,
-    /// the wheel and the arrows move it by ``keyStep``.
+    /// the wheel and the arrows move it by one cell of its track
+    /// (``keyStep(drawnTrackWidth:)``).
     let step: Double?
     let trackStyle: TrackStyle
     let focusID: String?
@@ -55,23 +56,46 @@ struct _SliderCore: View, Renderable, Layoutable {
         return enabledBounds.clamped(to: bounds)
     }
 
-    /// The share of its range a continuous slider's arrow key, ◀/▶ press and
-    /// wheel notch move it by: a twentieth, as macOS SwiftUI's arrow keys move
-    /// a step-less `Slider` (`Tools/SwiftUIProbes/Slider keyboard and wheel
-    /// increment (H-28)`: 50 to 55 on `0...100`, 0.5 to 0.55 on `0...1`,
-    /// whatever its width). It was an absolute 0.01, which suited `0...1` only:
-    /// 10,000 presses from end to end of `0...100` (hunt CTRLS-4).
-    static let continuousStepFraction = 0.05
+    /// The share of its range a continuous slider's Shift+arrow and Shift
+    /// wheel notch move it by, unless a cell is more: a twentieth, as macOS
+    /// SwiftUI's PLAIN arrow keys move a step-less `Slider`
+    /// (`Tools/SwiftUIProbes/Slider keyboard and wheel increment (H-28)`: 50
+    /// to 55 on `0...100`, 0.5 to 0.55 on `0...1`, whatever its width).
+    static let shiftStepFraction = 0.05
+
+    /// The whole range's width, or zero where it is not finite: a range a key
+    /// cannot move along.
+    private var span: Double {
+        let span = bounds.upperBound - bounds.lowerBound
+        return span.isFinite ? span : 0
+    }
 
     /// What one arrow key, ◀/▶ press or wheel notch moves the value by: the
-    /// step, or for a continuous slider ``continuousStepFraction`` of the
-    /// whole range (not of `enabledBounds`: SwiftUI's `NSSlider` steps over
-    /// its whole range). Zero for a range with no finite width, which then
-    /// does not move.
-    var keyStep: Double {
+    /// step, or for a continuous slider one cell of its track as drawn, a
+    /// `TrackStyle.cellMoves(width:)`th of the whole range (not of
+    /// `enabledBounds`, as SwiftUI's `NSSlider` steps over its whole range).
+    /// However wide the track, never more than a cell; however narrow, never
+    /// less, which would not show. Zero for a range with no finite width.
+    ///
+    /// A deliberate deviation from SwiftUI, whose arrow keys move a
+    /// twentieth (``shiftStepFraction``), which jumps several cells of a
+    /// terminal track at once. The owner, 2026-11-28: "Sliders should not move
+    /// by more than one cell by default, unless e.g. the user shift-arrows, or
+    /// the code explicitly sets the step size" (Deliberate deviations from
+    /// SwiftUI, V10). It was an absolute 0.01 before H-28 (hunt CTRLS-4), and
+    /// a twentieth in H-28.
+    func keyStep(drawnTrackWidth: Int) -> Double {
         if let step { return step }
-        let span = bounds.upperBound - bounds.lowerBound
-        return span.isFinite ? span * Self.continuousStepFraction : 0
+        return span / Double(trackStyle.cellMoves(width: drawnTrackWidth))
+    }
+
+    /// What Shift+arrow or a Shift wheel notch moves a continuous slider by: a
+    /// twentieth of its range, or one cell where a cell is more. `nil` for a
+    /// slider given a `step:`, whose Shift takes `shiftStepMultiplier` steps,
+    /// as a stepper's does.
+    func shiftKeyStep(drawnTrackWidth: Int) -> Double? {
+        guard step == nil else { return nil }
+        return max(span * Self.shiftStepFraction, keyStep(drawnTrackWidth: drawnTrackWidth))
     }
 
     /// Minimum track width.
@@ -186,7 +210,7 @@ struct _SliderCore: View, Renderable, Layoutable {
                 focusID: persistedFocusID,
                 value: value,
                 bounds: selectableBounds,
-                step: keyStep,
+                step: keyStep(drawnTrackWidth: trackWidth),
                 canBeFocused: !isDisabled
             )
         )
@@ -202,7 +226,6 @@ struct _SliderCore: View, Renderable, Layoutable {
         handler.value = context.undoable(value, coalescing: true, propertyIndex: StateIndex.undo)
         handler.plainValue = value
         handler.bounds = selectableBounds
-        handler.step = keyStep
         handler.gridOrigin = bounds.lowerBound
         handler.canBeFocused = !isDisabled
         // Captured at render so Shift+arrow can accelerate at event time.
@@ -261,6 +284,10 @@ struct _SliderCore: View, Renderable, Layoutable {
             showsThumb: context.environment.sliderThumbVisibility != .hidden,
             spellsASCII: context.textSpelling.isASCII
         )
+        // A key moves a continuous slider by a cell of the track as DRAWN,
+        // which only now is known (a coarse track draws narrower than asked).
+        handler.step = keyStep(drawnTrackWidth: drawnTrackWidth)
+        handler.shiftStep = shiftKeyStep(drawnTrackWidth: drawnTrackWidth)
 
         // The arrows only: which part of a track is lit says the value. They breathe
         // the accent from their dimmed grey; disabled, the read-out turns from the
@@ -429,23 +456,25 @@ struct _SliderCore: View, Renderable, Layoutable {
         let bounds = self.bounds
         let selectable = self.selectableBounds
         let step = self.step
-        let keyStep = self.keyStep
+        // A cell of the track, or the step. A Shift notch takes what Shift+arrow
+        // does: a twentieth for a continuous slider, the multiplier's steps for
+        // a stepped one.
+        let keyStep = self.keyStep(drawnTrackWidth: track.width)
+        let shiftKeyStep = self.shiftKeyStep(drawnTrackWidth: track.width)
+        let shiftSteps = max(1, handler.shiftStepMultiplier)
 
         // Along the grid a click snaps to, as the keys step.
-        let decrementOnce: @MainActor () -> Void = {
+        let move: @MainActor (_ direction: Int, _ shift: Bool) -> Void = { direction, shift in
+            let (steps, size) = shift ? (shiftKeyStep.map { (1, $0) } ?? (shiftSteps, keyStep)) : (1, keyStep)
             value.wrappedValue = min(
                 selectable.upperBound,
                 max(
                     selectable.lowerBound,
-                    SliderHandler.stepped(value.wrappedValue, by: -1, step: keyStep, origin: bounds.lowerBound)))
+                    SliderHandler.stepped(
+                        value.wrappedValue, by: direction * steps, step: size, origin: bounds.lowerBound)))
         }
-        let incrementOnce: @MainActor () -> Void = {
-            value.wrappedValue = min(
-                selectable.upperBound,
-                max(
-                    selectable.lowerBound,
-                    SliderHandler.stepped(value.wrappedValue, by: 1, step: keyStep, origin: bounds.lowerBound)))
-        }
+        let decrementOnce: @MainActor () -> Void = { move(-1, false) }
+        let incrementOnce: @MainActor () -> Void = { move(1, false) }
         let stopArrowTimers: @MainActor () -> Void = {
             leftArrowTimer.stop()
             rightArrowTimer.stop()
@@ -473,12 +502,12 @@ struct _SliderCore: View, Renderable, Layoutable {
                 // drag: it begins the edit and, like a key, leaves the end to
                 // focus loss. There is no release to end it on.
                 handler.beginEditingIfNeeded()
-                decrementOnce()
+                move(-1, event.shift)
                 focusManager?.focus(id: focusID)
                 return true
             case .scrollDown:
                 handler.beginEditingIfNeeded()
-                incrementOnce()
+                move(1, event.shift)
                 focusManager?.focus(id: focusID)
                 return true
             case .left:

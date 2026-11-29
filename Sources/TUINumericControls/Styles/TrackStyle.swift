@@ -178,6 +178,25 @@ extension TrackStyle: _ValueHashing {
     }
 }
 
+extension TrackStyle {
+    /// How many one-cell moves take a track of `width` cells in this style
+    /// from its low end to its high end: what a step-less slider's key moves
+    /// it by a share of (`_SliderCore.keyStep(drawnTrackWidth:)`), so that a
+    /// key moves what is drawn by one cell, never more and never less.
+    ///
+    /// It mirrors `TrackRenderer.render`'s quantisation. The head and marker
+    /// styles put their head on one of `width` cells, `fraction * (width - 1)`
+    /// rounded, as a click on a cell maps: `width - 1` moves. Every other style
+    /// fills `fraction * width` cells, a cell at a time: `width` moves. At
+    /// least one.
+    func cellMoves(width: Int) -> Int {
+        switch self {
+        case .dot, .knob, .marker: return max(1, width - 1)
+        default: return max(1, width)
+        }
+    }
+}
+
 /// Read by a `switch`, as ``TrackStyle`` is.
 extension SegmentColoring: _ValueHashing {
     package static func _mixValueHash(

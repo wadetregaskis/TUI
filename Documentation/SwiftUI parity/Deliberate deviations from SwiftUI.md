@@ -2694,6 +2694,33 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **Decided:** O-17 (a), 2026-11-21, and confirmed against the macOS
   measurement as O17-CONFIRM (a), 2026-11-28. **Owner.**
 
+### V10. A step-less slider's keys and wheel move it one cell; Shift a twentieth
+
+- **SwiftUI:** one arrow key moves a step-less `Slider(value:in:)` by a
+  twentieth of its range, whatever its width: 50 to 55 on `0...100` at 200 and
+  400 points wide, 0.5 to 0.55 on `0...1`. A wheel notch moves it not at all
+  (measured, macOS 15.8.3, `Tools/SwiftUIProbes/Slider keyboard and wheel
+  increment (H-28)`, 2026-11-28).
+- **TUI:** each arrow key, ◀/▶ press and wheel notch moves it by one cell of
+  its track as drawn: a `track - 1`th of the range on the head and marker
+  tracks (the default `.knob`, `.dot`, `.marker`), whose head sits on one of
+  `track` cells, as a click on a cell maps; a `track`th on the fill tracks,
+  whose fill grows a cell at a time. However wide the track, never more than a
+  cell; however narrow, never less, which would not show. Shift+arrow and a
+  Shift notch move by a twentieth of the range, or a cell where a cell is more.
+  Home and End go to the ends, and the pointer sets the value under the cell,
+  as before. A slider given a `step:` moves by that step, even across several
+  cells, and Shift takes `shiftStepMultiplier` steps (five by default), as
+  before. `_SliderCore.keyStep(drawnTrackWidth:)` and
+  `TrackStyle.cellMoves(width:)` decide it;
+  `SliderContinuousStepTests` pins it.
+- **Why:** the owner, 2026-11-28: "Sliders should not move by more than one
+  cell by default, unless e.g. the user shift-arrows, or the code explicitly
+  sets the step size, etc." A terminal track is a handful of cells (31 in a
+  40-column slider), so a twentieth jumps several of them at once and leaves
+  most of the values a key could reach unreachable.
+- **Decided:** **Owner** (2026-11-28).
+
 ---
 
 ## Presentation and window chrome

@@ -118,6 +118,7 @@ struct SliderPage: View {
 
             KeyboardHelpSection(shortcuts: [
                 "page.slider.help.arrows",
+                "page.slider.help.shiftArrows",
                 "page.slider.help.plusMinus",
                 "page.slider.help.home",
                 "page.slider.help.end",

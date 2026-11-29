@@ -41,12 +41,14 @@ steps (`0.8` rather than `0.7999999999999999`), held to the high bound, and a ra
 has cells (`in: 20...20_000, step: 0.001`, or a `Float` slider past 2^24, which never finished) is asked for at most
 10,001 of them, spread over the range.
 
-**A slider with no `step:` moves by a twentieth of its range from the keyboard and the wheel.** `Slider(value: $v,
+**A slider with no `step:` moves one cell of its track from the keyboard and the wheel.** `Slider(value: $v,
 in: 0...100)` moved by 0.01 for each arrow key, wheel notch and ◀/▶ press, whatever its range: 10,000 presses from end
-to end. It now moves by 5% of its range, 5 here and 0.05 on `0...1`, which is what macOS SwiftUI's arrow keys do
-(Shift still takes five of those steps). The pointer is no longer snapped to hundredths either: a click or a drag
-sets the value under it. A slider given a `step:` moves by it as before. An app that relied on the old 0.01 can say
-so with `step: 0.01`.
+to end. It now moves by one cell of the track as drawn, 100 / 30 in a 40-column slider, however wide or narrow the
+track is: never more than a cell, and never less, which would not show. Shift+arrow, and Shift with the wheel, move by
+a twentieth of the range (or a cell where a cell is more), which is what macOS SwiftUI's arrow keys do; TUI's plain
+keys deliberately do less, as a twentieth jumps several cells of a terminal track at once (deviation V10). The pointer
+is no longer snapped to hundredths either: a click or a drag sets the value under it. A slider given a `step:` moves by
+it as before, and Shift still takes five of its steps. An app that relied on the old 0.01 can say so with `step: 0.01`.
 
 **A borderless button draws its label in the accent however the label is spelled.** `Button("Open") { … }` under
 `.buttonStyle(.borderless)` drew "Open" in the accent, and `Button { … } label: { Text("Open") }` drew it in the
