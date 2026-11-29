@@ -41,4 +41,14 @@ struct TestAppLoopParityTests {
         // handler's own property, which asks for no frame of itself.
         #expect(app.screen.lines.first?.hasPrefix("row 1") == true, "\(app.screen)")
     }
+
+    @Test("A top-level dismissal, which no window's replaces, asks the app to quit")
+    func topLevelDismissalQuits() {
+        let app = TestApp(width: 20, height: 3) {
+            Button("Leave") { DismissAction()() }
+        }
+        #expect(!app.hasRequestedQuit)
+        app.press(.space)
+        #expect(app.hasRequestedQuit)
+    }
 }

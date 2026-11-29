@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TestApp.hasRequestedQuit` counts a top-level `dismiss`.** A `DismissAction()` called where no window or
+presentation installs its own, or the app's own `requestExit()`, ends a running app, and a `TestApp` did not count
+it.
+
 **In a `TestApp`, a key posted with `\.postKeyEvent` shows on the screen.** A posted key is pressed after the frame,
 as in a running app, but a `TestApp` asked for no frame after it, so a key whose effect lives in a control's own
 state, a scroll or a caret move, was not drawn until the next event.

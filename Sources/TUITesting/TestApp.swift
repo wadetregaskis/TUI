@@ -264,8 +264,9 @@ public final class TestApp {
         return headless.terminalWindowTitle
     }
 
-    /// Whether the app has asked to quit, by its quit key, its Quit menu item
-    /// or its last window closing.
+    /// Whether the app has asked to quit, by its quit key, its Quit menu item,
+    /// its last window closing, or a `dismiss` that no window or presentation
+    /// of its own handles.
     ///
     /// A running app would end there. A test has no process to end, so the app
     /// carries on drawing.

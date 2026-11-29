@@ -328,10 +328,14 @@ package final class HeadlessApp {
     /// idles.
     package private(set) var framesAsked = 0
 
-    /// How many times the app quit — the quit key, the menu bar's Quit —
-    /// where a running app's loop would have ended. A script has no process
-    /// to end, so it carries on.
-    package var quitsRequested: Int { quits.count }
+    /// How many times the app quit — the quit key, the menu bar's Quit, the
+    /// last window closing, a top-level `dismiss` or the app's own
+    /// `requestExit()` — where a running app's loop would have ended. A script
+    /// has no process to end, so it carries on.
+    package var quitsRequested: Int {
+        noteExitRequest()
+        return quits.count
+    }
 
     /// Renders one frame at `nanos` on the monotonic clock's scale, and at
     /// `date` on the wall clock — the date a `TimelineView` resolves its
@@ -382,6 +386,16 @@ package final class HeadlessApp {
         // What the frame registered — an effect's step, a key pressed after
         // it — is a step of its own, as a running app's run loop makes it.
         endUndoEvent()
+        noteExitRequest()
+    }
+
+    /// Counts the exit the app's render state was asked for, if it was, as a
+    /// quit: what ends a running app's loop (`AppState.consumeShouldExit()`)
+    /// — a top-level `dismiss` that no window's replaces, or an app's own
+    /// `requestExit()`. Read after each event and each frame, as the loop
+    /// reads it, and by ``quitsRequested``, for a request made between them.
+    private func noteExitRequest() {
+        if tuiContext.appState.consumeShouldExit() { quits.count += 1 }
     }
 
     /// The census of observation registrations the app's render cache arms,
@@ -418,7 +432,9 @@ package final class HeadlessApp {
         // What it shows of the terminal, as the event funnel learns it; the
         // next frame a script draws shows it.
         _ = tuiContext.observeTerminalInput(event)
-        return AmbientApp.$renderState.withValue(tuiContext.appState) { inputHandler.handle(event) }
+        let taken = AmbientApp.$renderState.withValue(tuiContext.appState) { inputHandler.handle(event) }
+        noteExitRequest()
+        return taken
     }
 
     /// Delivers a mouse event to the handlers the last frame registered, as
@@ -436,9 +452,11 @@ package final class HeadlessApp {
         drawOwedPointerFrame()
         defer { endUndoEvent() }
         focusManager.noteInputSource(.pointer)
-        return AmbientApp.$renderState.withValue(tuiContext.appState) {
+        let taken = AmbientApp.$renderState.withValue(tuiContext.appState) {
             tuiContext.mouseEventDispatcher.dispatch(event, noting: focusManager)
         }
+        noteExitRequest()
+        return taken
     }
 
     /// Draws the frame the last one owes, where its hit regions changed what
