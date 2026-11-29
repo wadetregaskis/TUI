@@ -670,6 +670,27 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   to the screen.
 - **Decided:** the owner, 2026-11-28 (H76-UNSIZED, option (a)). **Owner.**
 
+### L23. A squeezed grid gives a spanning cell what its narrow columns leave
+
+- **SwiftUI (measured, macOS 15.8.3, 2026-11-28):** offered less than it wants,
+  a `Grid` deals every column an equal share, and a cell spanning several
+  columns gets only the sum of their shares, even where a narrow column needs
+  less; the width left over goes unused. The hunt's grid (a 3-wide key and a
+  wrapping description spanning two columns over a row of 1-wide cells) is 23
+  wide and 3 lines at a width of 30, its description 19 wide, and 30 wide even
+  offered its own ideal of 40 (`Tools/SwiftUIProbes/Grid narrower than its
+  columns/h45.swift`, `h45.out`, case E).
+- **TUI:** a column a spanning cell or a full-width child widened is asked what
+  that cell needs, so the spanning cell gets what the narrow columns leave and
+  the grid fills its offer: 28 wide and 3 lines at 30, the description 24
+  wide (`GridLattice.fit`, `GridNarrowTests`). Growth a span adds to its
+  columns is spread over them equally, as SwiftUI does.
+- **Why:** as put to the owner with the question: the text wraps into the
+  width the grid was offered rather than leaving part of it unused. No reason
+  beyond choosing that option was recorded; re-judge it if a SwiftUI program is
+  found that relies on the narrower layout.
+- **Decided:** the owner, 2026-11-28 (H45-SPAN, option (a)). **Owner.**
+
 ## State and data flow
 
 ### S1. A dynamic property in an optional field is live

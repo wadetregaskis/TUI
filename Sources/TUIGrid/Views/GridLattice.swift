@@ -32,6 +32,12 @@ import TUIView
 /// it as a row's children do (``fit(toWidth:grows:rows:minimum:measure:)``),
 /// and a column a spanning cell or a full-width child widened is asked what
 /// that cell needs as well as what its own cells do.
+///
+/// That is a deliberate deviation from SwiftUI, which deals a squeezed grid's
+/// columns equal shares and gives a spanning cell only the sum of its columns'
+/// shares, leaving unused what a narrow column does not need (23 wide at 30
+/// where TUI is 28; owner, 2026-11-28, H45-SPAN (a): deviation L23 in
+/// `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`).
 struct GridLattice {
     /// One cell, as the lattice needs it.
     struct Cell {
