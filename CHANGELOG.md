@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**In a `TestApp`, a key posted with `\.postKeyEvent` shows on the screen.** A posted key is pressed after the frame,
+as in a running app, but a `TestApp` asked for no frame after it, so a key whose effect lives in a control's own
+state, a scroll or a caret move, was not drawn until the next event.
+
 **A graphical date picker's today is the frame's date.** In a `TestApp` it read the machine's date whatever
 `TestApp.date` said, so a picture of a fixed month changed on the days the real date fell in it. It now reads the
 date the frames read, as a `TimelineView` does.

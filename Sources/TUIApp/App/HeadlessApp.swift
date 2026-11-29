@@ -371,8 +371,14 @@ package final class HeadlessApp {
         // `.mouseSupport` was dropped here, though the app hears it.
         tuiContext.mouseEventDispatcher.setActiveSupport(renderer.effectiveMouseSupport(), isFrameFinal: true)
         // As `AppRunner` presses them, once the frame is drawn: a menu bar's
-        // item's key, or its Quit. The next frame shows what they did.
-        for owed in tuiContext.keysAfterFrame.take() { inputHandler.perform(owed) }
+        // item's key, or its Quit. The next frame shows what they did, asked
+        // for here as the run loop asks for it: a key that moves a handler's
+        // own property — a scroll, a caret, a list's cursor — asks for none
+        // of itself, so a `TestApp` stopped drawing and showed the frame from
+        // before the key acted.
+        let owedKeys = tuiContext.keysAfterFrame.take()
+        for owed in owedKeys { inputHandler.perform(owed) }
+        if !owedKeys.isEmpty { tuiContext.appState.setNeedsRender() }
         // What the frame registered — an effect's step, a key pressed after
         // it — is a step of its own, as a running app's run loop makes it.
         endUndoEvent()
