@@ -104,6 +104,23 @@ public final class TestClock: Clock {
     /// A task that wakes runs when it gets its turn, which on the main actor is
     /// when your test next suspends, so wait for what it does with
     /// ``TestApp/wait(for:timeout:)``.
+    ///
+    /// The clock moves in one step, so a task that sleeps again and again — the
+    /// `Ticker` above, once a second — wakes once however far it moves: it
+    /// runs after this returns, and its next sleep starts from the new
+    /// reading. `advance(by: .seconds(3))` is one tick, not three. Move such a
+    /// clock a period at a time, waiting for the task to sleep again between:
+    ///
+    /// ```swift
+    /// for tick in 1...3 {
+    ///     try await app.wait(until: { clock.sleepers == 1 })
+    ///     clock.advance(by: .seconds(1))
+    ///     try await app.wait(for: "Ticks: \(tick)")
+    /// }
+    /// ```
+    ///
+    /// ``TestApp/advance(by:)`` does not have this to say: it draws every
+    /// frame the app asks for on its way, at the instant each asked for.
     public func advance(by duration: Duration) {
         let due = state.withLock { state in
             state.reading = state.reading.advanced(by: duration)
