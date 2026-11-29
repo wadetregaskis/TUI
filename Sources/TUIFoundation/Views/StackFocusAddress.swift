@@ -54,7 +54,7 @@ import TUIView
     /// it (found by the geometric arrows' lane, 2026-11-17). Its registration
     /// knows where it is.
     static func focusAddress(_ focusID: String, belowStackPath stackPath: String, context: RenderContext) -> String {
-        guard !focusID.contains(stackPath), let focusManager = context.environment.focusManager else { return focusID }
+        guard !focusID.containsPath(stackPath), let focusManager = context.environment.focusManager else { return focusID }
         return focusManager.identityPath(of: focusID)
     }
 
@@ -107,7 +107,7 @@ import TUIView
         guard let focusID else { return nil }
         let stackPath = context.identity.path
         let address = Self.focusAddress(focusID, belowStackPath: stackPath, context: context)
-        guard address.contains(stackPath) else { return nil }
+        guard address.containsPath(stackPath) else { return nil }
         return slots.firstIndex { slot in
             FocusManager.focusID(address, addressesSubtreeAt: slot.child.identity(under: context).path)
         }

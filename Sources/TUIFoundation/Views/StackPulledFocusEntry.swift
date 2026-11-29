@@ -163,7 +163,7 @@ import TUIView
     func pulledChild(holding focusID: String, frame: PulledColumnFrame, context: RenderContext) -> Int? {
         let stackPath = context.identity.path
         let address = Self.focusAddress(focusID, belowStackPath: stackPath, context: context)
-        guard address.contains(stackPath) else { return nil }
+        guard address.containsPath(stackPath) else { return nil }
         if let ordinal = targetOrdinal(for: address, children: frame.children, state: frame.state, context: context) {
             return ordinal
         }

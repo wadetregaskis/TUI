@@ -35,7 +35,15 @@ extension FocusManager {
     /// those without rendering is the identity tax the design doc records
     /// (§12): there is nothing to route by.
     static func focusID(_ id: String, addressesSubtreeAt path: String) -> Bool {
-        guard !path.isEmpty, let range = id.range(of: path) else { return false }
+        guard !path.isEmpty else { return false }
+        // Over the bytes where they say what `range(of:)` would
+        // (`String.asciiOccurrence(of:)`): this is asked of row after row.
+        switch id.asciiOccurrence(of: path) {
+        case .absent: return false
+        case .found(let next): return next == nil || next == UInt8(ascii: "/") || next == UInt8(ascii: "#")
+        case .undecided: break
+        }
+        guard let range = id.range(of: path) else { return false }
         if range.upperBound == id.endIndex { return true }
         let next = id[range.upperBound]
         return next == "/" || next == "#"
