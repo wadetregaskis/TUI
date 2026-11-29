@@ -397,7 +397,7 @@ final class Terminal: HostStateKeeping {
         private var byteSource: any TerminalByteSource = unsafe ClosureByteSource { buffer in
             guard let base = buffer.baseAddress else { return 0 }
             while true {
-                let n = read(STDIN_FILENO, base, buffer.count)
+                let n = unsafe read(STDIN_FILENO, base, buffer.count)
                 // Retry only on EINTR (a signal interrupted the read before any byte
                 // arrived); surface everything else — n >= 0, or a real error / the
                 // benign EAGAIN of a non-blocking fd with no data — unchanged, which

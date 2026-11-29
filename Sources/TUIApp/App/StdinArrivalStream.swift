@@ -441,7 +441,7 @@ final class StdinArrivalNotifier {
                 slice = min(slice, Int32(clamping: (left + 999_999) / 1_000_000))
             }
             var descriptor = pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0)
-            let ready = withUnsafeMutablePointer(to: &descriptor) { poll($0, 1, slice) } != 0
+            let ready = withUnsafeMutablePointer(to: &descriptor) { unsafe poll($0, 1, slice) } != 0
             // A `poll` is synchronous, and this is what keeps that from
             // eating the stack. On the single-threaded executor a resumption is a
             // direct call rather than a return to a scheduler — so an `async`
