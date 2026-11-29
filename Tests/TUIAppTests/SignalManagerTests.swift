@@ -112,6 +112,26 @@ struct SignalManagerTests {
         return unsafe unsafeBitCast(current, to: Int.self)
     }
 
+    /// `number`'s handler address, as hex, read without setting anything:
+    /// for a record taken between the steps of a stop, where setting one
+    /// would be a step of its own.
+    private func handlerNow(_ number: Int32) -> String {
+        var action = sigaction()
+        _ = unsafe sigaction(number, nil, &action)
+        return SignalManager.handlerAddress(action)
+    }
+
+    /// The calling thread, as hex.
+    private func thread() -> String {
+        // Glibc's `pthread_t` is an integer; Darwin's and Musl's a pointer.
+        #if canImport(Glibc)
+            let id = UInt(pthread_self())
+        #else
+            let id = unsafe UInt(bitPattern: pthread_self())
+        #endif
+        return "0x" + String(id, radix: 16)
+    }
+
     @Test("A hand-off ignores SIGINT and SIGQUIT, gives SIGTSTP its default, and puts all three back after")
     func handOffDispositions() async {
         let signals = SignalManager()
@@ -194,20 +214,28 @@ struct SignalManagerTests {
         await signals.install(wake: {})
         let before = disposition(SIGTSTP)
         var sent: [(to: String, signal: Int32, disposition: Int)] = []
+        // Where each step of the stop left SIGTSTP, on which thread: said with
+        // a failure below, to tell a save of the wrong disposition, a restore
+        // that did not take, and a change from elsewhere apart (CI run 117,
+        // Linux 6.4 arm64: SIG_DFL after, a handler before).
+        var trace = ["before \(handlerNow(SIGTSTP)) on \(thread()), watching \(signals.watchedSignalsForTesting)"]
         signals.stopSender = SignalManager.StopSender(
             group: { sent.append(("group", $0, self.disposition(SIGTSTP))) },
-            own: { sent.append(("own", $0, self.disposition(SIGTSTP))) })
+            own: { sent.append(("own", $0, self.disposition(SIGTSTP))) },
+            note: { trace.append("\($0): \(self.handlerNow(SIGTSTP)) on \(self.thread())") })
 
         signals.stopForSuspend(.key)
+        trace.append(
+            "after \(handlerNow(SIGTSTP)) on \(thread()), watching \(signals.watchedSignalsForTesting)")
 
         // `kill(0, SIGTSTP)` alone left this process's copy to whichever thread
         // took it, and on Linux that was not this one: the stop could be
         // discarded untaken, and the app ran on (CI run 116).
         #expect(sent.map(\.to) == ["group", "own"])
         #expect(sent.map(\.signal) == [SIGTSTP, SIGTSTP])
-        #expect(sent.first?.disposition == 1, "the group's copy is discarded here as it is sent")
-        #expect(sent.last?.disposition == 0, "this thread's stops it, at the default action")
-        #expect(disposition(SIGTSTP) == before, "and SIGTSTP is back as it was")
+        #expect(sent.first?.disposition == 1, "the group's copy is discarded here as it is sent: \(trace)")
+        #expect(sent.last?.disposition == 0, "this thread's stops it, at the default action: \(trace)")
+        #expect(disposition(SIGTSTP) == before, "and SIGTSTP is back as it was: \(trace)")
 
         // The fg's SIGCONT continues the app and is discarded: on Linux
         // libdispatch's handler sent it on late, to the source made again

@@ -136,6 +136,10 @@ final class SignalManager {
 
     private var registrations: [Registration] = []
 
+    /// The signals whose sources are made, in the order they were: for a
+    /// test's record of a stop (``StopSender/note``).
+    var watchedSignalsForTesting: [Int32] { registrations.map(\.number) }
+
     /// Set by SIGWINCH; consumed by the loop to invalidate the frame-diff cache
     /// and repaint at the new size.
     private var terminalResized = false
@@ -423,6 +427,9 @@ final class SignalManager {
     /// again and take the terminal back a second time.
     func stopForSuspend(_ request: SuspendRequest) {
         let state = pause(Self.pausedForStop, saving: [SIGTSTP, SIGCONT])
+        if let saved = state.actions.first(where: { $0.number == SIGTSTP }) {
+            stopSender.note("saved \(Self.handlerAddress(saved.action))")
+        }
         signal(SIGCONT, SIG_IGN)
         switch request {
         case .key: stopGroup()
@@ -454,9 +461,21 @@ final class SignalManager {
     private func stopGroup() {
         signal(SIGTSTP, SIG_IGN)
         stopSender.group(SIGTSTP)
+        stopSender.note("group sent")
         signal(SIGTSTP, SIG_IGN)
         signal(SIGTSTP, nil)
+        stopSender.note("default set")
         stopSender.own(SIGTSTP)
+        stopSender.note("raised")
+    }
+
+    /// The address of `action`'s handler: 0 for `SIG_DFL`, 1 for `SIG_IGN`.
+    /// The first word of `struct sigaction` in every C library this builds
+    /// with (Darwin's, Glibc's and Musl's put the handler's union first),
+    /// read whole rather than through each one's spelling of the union.
+    static func handlerAddress(_ action: sigaction) -> String {
+        let address = withUnsafeBytes(of: action) { unsafe $0.load(as: UInt.self) }
+        return "0x" + String(address, radix: 16)
     }
 
     /// How a suspend's stop is sent: `kill(0, _)` to the process group and
@@ -467,6 +486,9 @@ final class SignalManager {
         var group: (Int32) -> Void
         /// Sends a signal to this thread.
         var own: (Int32) -> Void
+        /// Told where a stop has got to ("saved 0x…", "group sent", "default
+        /// set", "raised", "restored"): nothing outside a test's record.
+        var note: (String) -> Void = { _ in }
     }
 
     /// How ``stopForSuspend(_:)`` sends its stop: the system's own, but in a test.
@@ -520,6 +542,7 @@ final class SignalManager {
         }
         var mask = state.mask
         _ = unsafe pthread_sigmask(SIG_SETMASK, &mask, nil)
+        stopSender.note("restored")
         // Made again without waiting for them to arm: the run loop goes on at
         // once. A signal in the moment before is lost, and only a `kill` can
         // send one then, since raw mode makes ⌃C and ⌃Z keys again first.
