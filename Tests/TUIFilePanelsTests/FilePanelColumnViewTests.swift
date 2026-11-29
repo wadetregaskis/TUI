@@ -50,6 +50,11 @@ struct FilePanelColumnViewTests {
     }
 
     /// A store that keeps the column view.
+    ///
+    /// Made once a test, before the driver, never in its view builder: a store made
+    /// there is a new one at every body, which changes the environment at the root on
+    /// every walk and drops the whole render cache (`defaultAppStorage(_:)` asks for "a
+    /// store that lives as long as the view does").
     private func columnsStore() -> MockStorageBackend {
         let store = MockStorageBackend()
         store.setValue(FilePanelViewMode.columns.rawValue, forKey: FilePanelViewMode.storageKey(for: nil))
@@ -61,7 +66,8 @@ struct FilePanelColumnViewTests {
         let fixture = try FilePanelFixture()
         defer { fixture.remove() }
         let caller = FilePanelCaller()
-        let driver = FilePanelDriver { panel(fixture, caller: caller, store: columnsStore(), start: fixture.url("Alpha")) }
+        let store = columnsStore()
+        let driver = FilePanelDriver { panel(fixture, caller: caller, store: store, start: fixture.url("Alpha")) }
         // Each column is read on its own.
         await driver.waitFor("notes.md")
         let shown = await driver.waitFor("inner.txt")
@@ -80,7 +86,8 @@ struct FilePanelColumnViewTests {
         let fixture = try FilePanelFixture()
         defer { fixture.remove() }
         let caller = FilePanelCaller()
-        let driver = FilePanelDriver { panel(fixture, caller: caller, store: columnsStore()) }
+        let store = columnsStore()
+        let driver = FilePanelDriver { panel(fixture, caller: caller, store: store) }
         await driver.waitFor("notes.md")
         // Alpha/ is the first row: Return opens it as a column, and the keys
         // follow into it — Return there chooses inner.txt.
@@ -105,7 +112,8 @@ struct FilePanelColumnViewTests {
         let fixture = try FilePanelFixture()
         defer { fixture.remove() }
         let caller = FilePanelCaller()
-        let driver = FilePanelDriver { panel(fixture, caller: caller, store: columnsStore()) }
+        let store = columnsStore()
+        let driver = FilePanelDriver { panel(fixture, caller: caller, store: store) }
         await driver.waitFor("notes.md")
         driver.press(.right)
         await driver.waitFor("~ │ Alpha")
@@ -127,7 +135,8 @@ struct FilePanelColumnViewTests {
         try FileManager.default.createDirectory(at: deep, withIntermediateDirectories: true)
         _ = FileManager.default.createFile(atPath: deep.appendingPathComponent("leaf.txt").path, contents: nil)
         let caller = FilePanelCaller()
-        let driver = FilePanelDriver { panel(fixture, caller: caller, store: columnsStore(), start: deep) }
+        let store = columnsStore()
+        let driver = FilePanelDriver { panel(fixture, caller: caller, store: store, start: deep) }
         // Each column read — ~'s too, or going up shows ~ "Loading…" until
         // it is, with no row for the folder come from to be selected in.
         await driver.waitFor("leaf.txt")
@@ -158,8 +167,9 @@ struct FilePanelColumnViewTests {
         let fixture = try FilePanelFixture()
         defer { fixture.remove() }
         let caller = FilePanelCaller()
+        let store = columnsStore()
         let driver = FilePanelDriver {
-            panel(fixture, caller: caller, store: columnsStore(), start: fixture.url("Alpha"), saves: true)
+            panel(fixture, caller: caller, store: store, start: fixture.url("Alpha"), saves: true)
         }
         await driver.waitFor("notes.md")
         await driver.waitFor("inner.txt")
@@ -192,7 +202,8 @@ struct FilePanelColumnViewTests {
         let gone = fixture.url("Gone")
         try FileManager.default.createDirectory(at: gone, withIntermediateDirectories: true)
         let caller = FilePanelCaller()
-        let driver = FilePanelDriver { panel(fixture, caller: caller, store: columnsStore()) }
+        let store = columnsStore()
+        let driver = FilePanelDriver { panel(fixture, caller: caller, store: store) }
         await driver.waitFor("Gone/")
         try FileManager.default.removeItem(at: gone)
         // Rows: Alpha/, Gone/, …: Space selects Gone, which shows its column.
@@ -291,7 +302,8 @@ struct FilePanelColumnViewTests {
         let fixture = try FilePanelFixture()
         defer { fixture.remove() }
         let caller = FilePanelCaller()
-        let driver = FilePanelDriver { panel(fixture, caller: caller, store: columnsStore()) }
+        let store = columnsStore()
+        let driver = FilePanelDriver { panel(fixture, caller: caller, store: store) }
         var shown = await previewingBeta(with: driver)
         await settle {
             shown = driver.screen()
@@ -310,8 +322,9 @@ struct FilePanelColumnViewTests {
         let fixture = try FilePanelFixture()
         defer { fixture.remove() }
         let caller = FilePanelCaller()
+        let store = columnsStore()
         let driver = FilePanelDriver {
-            panel(fixture, caller: caller, store: columnsStore())
+            panel(fixture, caller: caller, store: store)
                 .fileDialogPreview { url, _ in url.lastPathComponent == "beta.txt" ? Text("PREVIEWED") : nil }
         }
         _ = await previewingBeta(with: driver)
@@ -329,8 +342,9 @@ struct FilePanelColumnViewTests {
             defer { fixture.remove() }
             try Self.redPicture.write(to: fixture.url("picture.png"))
             let caller = FilePanelCaller()
+            let store = columnsStore()
             let driver = FilePanelDriver {
-                panel(fixture, caller: caller, store: columnsStore()).fileDialogPicturePreviews()
+                panel(fixture, caller: caller, store: store).fileDialogPicturePreviews()
             }
             // A text file keeps TUI's own preview.
             _ = await previewingBeta(with: driver)
@@ -363,7 +377,8 @@ struct FilePanelColumnViewTests {
         let fixture = try FilePanelFixture()
         defer { fixture.remove() }
         let caller = FilePanelCaller()
-        let driver = FilePanelDriver { panel(fixture, caller: caller, store: columnsStore(), start: fixture.url("Alpha")) }
+        let store = columnsStore()
+        let driver = FilePanelDriver { panel(fixture, caller: caller, store: store, start: fixture.url("Alpha")) }
         await driver.waitFor("inner.txt")
         // The column before is read on its own, after the folder shown.
         await driver.waitFor("linked/")
@@ -387,8 +402,9 @@ struct FilePanelColumnViewTests {
         _ = FileManager.default.createFile(atPath: deep.appendingPathComponent("leaf.txt").path, contents: nil)
         let caller = FilePanelCaller()
         // The panel shows ~ and zz; ~'s column has scrolled to zz/.
+        let store = columnsStore()
         let driver = FilePanelDriver(height: 20) {
-            panel(fixture, caller: caller, store: columnsStore(), start: deep)
+            panel(fixture, caller: caller, store: store, start: deep)
         }
         await driver.waitFor("leaf.txt")
         let shown = await driver.waitFor("zz/")
@@ -413,8 +429,9 @@ struct FilePanelColumnViewTests {
             _ = FileManager.default.createFile(atPath: deep.appendingPathComponent(name).path, contents: nil)
         }
         let caller = FilePanelCaller()
+        let store = columnsStore()
         let driver = FilePanelDriver {
-            panel(fixture, caller: caller, store: columnsStore(), start: deep)
+            panel(fixture, caller: caller, store: store, start: deep)
         }
         await driver.waitFor("leaf.txt")
         await driver.waitFor("zz/")

@@ -30,11 +30,20 @@ struct FilePanelAnimatedPreviewTests {
             .appendingPathComponent("Sources/Example/Resources/bouncing-ball.gif")
     }
 
-    private func panel(_ fixture: FilePanelFixture, caller: FilePanelCaller, mode: FilePanelViewMode) -> some View {
+    /// A store showing the preview, in the view `mode`: made once a test, outside the view,
+    /// as `defaultAppStorage(_:)` asks ("a store that lives as long as the view does").
+    /// Made in `panel`, it was a new store at every body, so every walk changed the
+    /// environment at the root and dropped the whole render cache: the still panel's
+    /// test ran each frame's walks over a cache emptied for each of them.
+    private func previewStore(_ mode: FilePanelViewMode) -> MockStorageBackend {
         let store = MockStorageBackend()
         store.setValue(FilePanelPreviewVisibility.shown.rawValue, forKey: FilePanelPreviewVisibility.storageKey(for: nil))
         store.setValue(mode.rawValue, forKey: FilePanelViewMode.storageKey(for: nil))
-        return FilePanelPresenter(
+        return store
+    }
+
+    private func panel(_ fixture: FilePanelFixture, caller: FilePanelCaller, store: MockStorageBackend) -> some View {
+        FilePanelPresenter(
             content: Text("Page"), isPresented: caller.binding,
             request: {
                 FilePanelRequest(
@@ -54,7 +63,8 @@ struct FilePanelAnimatedPreviewTests {
             defer { fixture.remove() }
             try FileManager.default.copyItem(at: Self.bouncingBall, to: fixture.url("ball.gif"))
             let caller = FilePanelCaller()
-            let driver = FilePanelDriver(width: 110, height: 34) { panel(fixture, caller: caller, mode: mode) }
+            let store = previewStore(mode)
+            let driver = FilePanelDriver(width: 110, height: 34) { panel(fixture, caller: caller, store: store) }
             await driver.waitFor("notes.md")
             // Folders first — Alpha/, linked/ — then ball.gif: ↓ twice, Space selects it.
             driver.press(.down, times: 2)
@@ -86,7 +96,8 @@ struct FilePanelAnimatedPreviewTests {
             defer { fixture.remove() }
             try Self.redPicture.write(to: fixture.url("ball.png"))
             let caller = FilePanelCaller()
-            let driver = FilePanelDriver(width: 110, height: 34) { panel(fixture, caller: caller, mode: mode) }
+            let store = previewStore(mode)
+            let driver = FilePanelDriver(width: 110, height: 34) { panel(fixture, caller: caller, store: store) }
             await driver.waitFor("notes.md")
             driver.press(.down, times: 2)
             driver.press(.space)

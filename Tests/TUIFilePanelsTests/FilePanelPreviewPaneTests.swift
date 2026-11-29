@@ -40,6 +40,11 @@ struct FilePanelPreviewPaneTests {
     }
 
     /// A store keeping `visibility`, and the view `mode`.
+    ///
+    /// Made once a test, before the driver, never in its view builder: a store made
+    /// there is a new one at every body, which changes the environment at the root on
+    /// every walk and drops the whole render cache (`defaultAppStorage(_:)` asks for "a
+    /// store that lives as long as the view does").
     private func store(_ visibility: FilePanelPreviewVisibility? = nil, mode: FilePanelViewMode = .list)
         -> MockStorageBackend
     {
@@ -61,13 +66,15 @@ struct FilePanelPreviewPaneTests {
         defer { fixture.remove() }
         let caller = FilePanelCaller()
         // 100 columns: a page sheet of 96, a folder of 92.
-        let wide = FilePanelDriver(width: 100) { panel(fixture, caller: caller, store: store()) }
+        let wideStore = store()
+        let wide = FilePanelDriver(width: 100) { panel(fixture, caller: caller, store: wideStore) }
         let open = await wide.waitFor("No Selection")
         // The list keeps its Size and Date Modified beside the pane.
         #expect(open.contains("Date Modified"), "\(open)")
         #expect(open.contains("Hide Preview"), "\(open)")
         // 80 columns: a folder of 76, too narrow for both.
-        let narrow = FilePanelDriver(width: 80) { panel(fixture, caller: caller, store: store()) }
+        let narrowStore = store()
+        let narrow = FilePanelDriver(width: 80) { panel(fixture, caller: caller, store: narrowStore) }
         let closed = await narrow.waitFor("notes.md")
         #expect(!closed.contains("No Selection"), "\(closed)")
         #expect(closed.contains("Show Preview"), "the button stays to open it: \(closed)")
@@ -83,7 +90,8 @@ struct FilePanelPreviewPaneTests {
         let fixture = try FilePanelFixture()
         defer { fixture.remove() }
         let caller = FilePanelCaller()
-        let driver = FilePanelDriver { panel(fixture, caller: caller, store: store()) }
+        let panelStore = store()
+        let driver = FilePanelDriver { panel(fixture, caller: caller, store: panelStore) }
         await driver.waitFor("notes.md")
         await driver.waitFor("No Selection")
         // ↓ past Alpha/ and linked/ to beta.txt, and Space selects it.
@@ -130,7 +138,8 @@ struct FilePanelPreviewPaneTests {
         let fixture = try FilePanelFixture()
         defer { fixture.remove() }
         let caller = FilePanelCaller()
-        let driver = FilePanelDriver { panel(fixture, caller: caller, store: store(.hidden, mode: .columns)) }
+        let panelStore = store(.hidden, mode: .columns)
+        let driver = FilePanelDriver { panel(fixture, caller: caller, store: panelStore) }
         await driver.waitFor("notes.md")
         driver.press(.down, times: 2)
         driver.press(.space)
