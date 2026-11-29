@@ -24,7 +24,8 @@
     "FatalSignalTerminalRestore\\.\\(exitHandler ": "Handed to atexit(3) and never compared: the C library only calls it.",
     "FatalSignalTerminalRestore\\.\\(alternateStackKey ": "The destructor handed to pthread_key_create and never compared: the C library only calls it.",
     "UserDefaultsWatcher\\.": "The Objective-C runtime's: UserDefaultsWatcher is an NSObject whose observeValue(forKeyPath:\u2026) KVO calls, whose notification method NotificationCenter calls by selector, and whose init and ivar destroyer the runtime calls. Never compared: folding one into another function cannot change which one runs.",
-    "TUITestProcess\\.AllocationCount\\.\\(hook ": "A test seam's: the closure handed to libmalloc's malloc_logger slot, which the allocator only calls. Never compared."
+    "TUITestProcess\\.AllocationCount\\.\\(hook ": "A test seam's: the closure handed to libmalloc's malloc_logger slot, which the allocator only calls. Never compared.",
+    "PlatformImageLoader\\.\\(CappedDownload ": "The Objective-C runtime's: CappedDownload is the NSObject URLSession delegate that caps a picture download's bytes (H-51), whose urlSession(_:dataTask:didReceive…) and urlSession(_:task:didCompleteWithError:) URLSession calls, and whose init and ivar destroyer the runtime calls. Never compared."
   },
   "address_identity": [
     "^@objc closure .*FatalSignalTerminalRestore\\.\\(handler "
