@@ -76,18 +76,7 @@ enum StateAccessBench {
             availableWidth: 40, availableHeight: 1, environment: environment,
             identity: ViewIdentity(rootType: StateAccessView.self))
         var pass = 0
-        // `@MainActor` stated: Swift 6.3 takes a local function here as
-        // nonisolated, so its capture of `context` (the main actor's) was a
-        // send across isolation (CI #115, Linux 6.3 release build). 6.2 and
-        // 6.4 take it as the enclosing function's isolation either way.
-        @MainActor
-        func render() {
-            pass += 1
-            storage.beginRenderPass()
-            _ = storage.inRenderPass { renderToBuffer(StateAccessView(probe: probe, pass: pass), context: context) }
-            storage.endRenderPass()
-        }
-        render()
+        render(probe, storage, context, pass: &pass)
         guard let state = probe.state else {
             print("state-access: the view handed out no state")
             return 1
@@ -107,7 +96,7 @@ enum StateAccessBench {
         var bodyRuns: [Double] = []
         probe.readsInBody = mainOperations
         for _ in 0..<runs {
-            render()
+            render(probe, storage, context, pass: &pass)
             bodyRuns.append(Double(probe.bodyNanos) / Double(mainOperations))
         }
         probe.readsInBody = 0
@@ -119,7 +108,7 @@ enum StateAccessBench {
             ("main-actor write", measure(mainOperations) {
                 for index in 0..<mainOperations { state.wrappedValue = index }
             }))
-        render()
+        render(probe, storage, context, pass: &pass)
 
         // Off the main actor. The first read is outside the timing: before
         // O-25-FIRSTREAD it waited for the main actor, once.
@@ -153,7 +142,7 @@ enum StateAccessBench {
             }
         }
         results.append(("off-main write (the writer's time)", offWrites))
-        render()
+        render(probe, storage, context, pass: &pass)
 
         for (name, samples) in results {
             let sorted = samples.sorted()
@@ -173,6 +162,24 @@ enum StateAccessBench {
         let text = value.formatted(
             .number.precision(.fractionLength(2)).grouping(.never).locale(Locale(identifier: "en_US_POSIX")))
         return String(repeating: " ", count: max(0, 7 - text.count)) + text
+    }
+
+    /// One render of the probe's view, in a render pass of its own.
+    ///
+    /// A static function handed what it uses, not a local function capturing
+    /// them: Swift 6.3 takes a local function in this `async` function as
+    /// nonisolated, so its capture of `context` (the main actor's) was a send
+    /// across isolation, and stating `@MainActor` on it was not enough there
+    /// (CI #115, then #116: Linux 6.3 release build). 6.2 and 6.4 accepted both.
+    @MainActor
+    private static func render(
+        _ probe: StateAccessProbe, _ storage: StateStorage, _ context: RenderContext, pass: inout Int
+    ) {
+        pass += 1
+        let current = pass
+        storage.beginRenderPass()
+        _ = storage.inRenderPass { renderToBuffer(StateAccessView(probe: probe, pass: current), context: context) }
+        storage.endRenderPass()
     }
 
     /// Runs `body`, which makes `operations` accesses, ``runs`` times, and
