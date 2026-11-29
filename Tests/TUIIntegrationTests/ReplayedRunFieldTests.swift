@@ -252,6 +252,29 @@ private struct OnARampApp: App {
     }
 }
 
+/// Wide glyphs on the ramp, beside a run: the toggle mark iTerm2 draws (`⬛︎`,
+/// `ToggleCharacterSet.emoji`, which `.automatic` is there) breathing with the
+/// focus, and a wide character beside a spinner. The render cut each at the
+/// ramp's boundary inside it and drew two blank cells, where a replayed tick
+/// drew the glyph (2026-11-29).
+private struct WideGlyphsOnARampApp: App {
+    init() {}
+    var body: some Scene {
+        WindowGroup {
+            VStack(alignment: .leading, spacing: 0) {
+                Toggle("Toggle", isOn: .constant(true)).toggleCharacterSet(.emoji)
+                Toggle("Off", isOn: .constant(false)).toggleCharacterSet(.emoji)
+                HStack(spacing: 0) { Text(verbatim: "漢字 "); Spinner() }
+            }
+            .padding(1)
+            .background(
+                LinearGradient(
+                    colors: [Color.rgb(200, 40, 40), Color.rgb(40, 40, 200)],
+                    startPoint: .leading, endPoint: .trailing))
+        }
+    }
+}
+
 /// The same ramp UNDER the catalogue in a `ZStack`: compositing paints every cell
 /// the catalogue leaves bare over the ramp's entry at its own column, and every
 /// run records the same, cell by cell — where it once read one entry, the one
@@ -355,6 +378,16 @@ struct ReplayedRunFieldTests {
 
     @Test("Every replayed tick matches a render, behind a sheet")
     func behindASheet() { check(.backdrop) }
+
+    /// What the ramp walk found under iTerm2, on every host: a wide glyph the
+    /// ramp's boundary falls inside, the toggle's breathing mark among them.
+    @Test("Every replayed tick matches a render, wide glyphs on a ramp")
+    func wideGlyphsOnARamp() {
+        let found = ReplayOracle.compare(
+            { WideGlyphsOnARampApp() }, stops: 3, ticks: 8, size: (40, 8), reportOncePerRow: true)
+        #expect(found.compared >= 20, "only \(found.compared) rows were replayed")
+        for mismatch in found.mismatches { Issue.record("wide glyphs on a ramp: \(mismatch)") }
+    }
 
     /// Every replayed tick of every run shows what a render at that instant draws.
     private func check(_ ground: Ground) {

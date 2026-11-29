@@ -39,6 +39,30 @@ extension String {
         width: (Int) -> Int,
         receive: (Int, String) -> Void
     ) {
+        ansiAwareSlicedRuns(runCount: runCount, width: width, keepingWideGlyphsWhole: false, receive: receive)
+    }
+
+    /// ``ansiAwareSlicedRuns(runCount:width:receive:)``, choosing what becomes
+    /// of a glyph that straddles a cut.
+    ///
+    /// - Parameter keepingWideGlyphsWhole: Whether a wide glyph a cut falls
+    ///   inside goes whole into the piece it begins in, the next piece starting
+    ///   where the glyph ends and so holding fewer cells than its run, rather
+    ///   than being blanked on both sides of the cut. Blanking is right for a
+    ///   cut that keeps one side and drops the other (a clip); it is wrong for
+    ///   a cut that only paints each side differently, which is what a ramp
+    ///   behind a row does, at every column: there, every wide glyph that was
+    ///   not at an even boundary came out as two blank cells (`漢` and the
+    ///   emoji-chrome toggle `⬛︎` on a `LinearGradient` background, found
+    ///   2026-11-29 by `ReplayedRunFieldTests` under iTerm2, whose toggles are
+    ///   `⬛︎`). Kept whole, the glyph is drawn on the first of its cells'
+    ///   fields, as a terminal draws a wide glyph on one background anyway.
+    package func ansiAwareSlicedRuns(
+        runCount: Int,
+        width: (Int) -> Int,
+        keepingWideGlyphsWhole: Bool,
+        receive: (Int, String) -> Void
+    ) {
         guard runCount > 0 else { return }
         // Two shapes are the slice function's own and are delegated rather than
         // reproduced: a single run (nothing to amortise), and a row no wider
@@ -110,17 +134,27 @@ extension String {
             enterPiece()
             scratch.append(character)
         }
-        /// A glyph over `column ..< charEnd` straddles this piece's edge: its
-        /// in-window cells are blanked, so the piece is the width it claims,
-        /// and outside the link, as the single slice's are. Cut by the left
-        /// edge it does not enter the piece, so the link is restated after the
-        /// blanks; cut by the right edge, the link is closed before them.
-        func blankStraddler(from column: Int, to charEnd: Int) {
-            if charEnd > end {
-                if entered { scratch += link.closingIfOpen }
-                closedAtCut = true
+        /// A glyph over `column ..< charEnd` straddles this piece's edge.
+        ///
+        /// Keeping wide glyphs whole, it goes whole into the piece it begins
+        /// in, and a later piece it reaches into adds nothing for those cells.
+        /// Otherwise its in-window cells are blanked, so the piece is the width
+        /// it claims, and outside the link, as the single slice's are. Cut by
+        /// the left edge it does not enter the piece, so the link is restated
+        /// after the blanks; cut by the right edge, the link is closed before
+        /// them.
+        func straddle(_ character: Character, from column: Int, to charEnd: Int) {
+            if keepingWideGlyphsWhole {
+                guard column >= start else { return }
+                enterPiece()
+                scratch.append(character)
+            } else {
+                if charEnd > end {
+                    if entered { scratch += link.closingIfOpen }
+                    closedAtCut = true
+                }
+                scratch += String(repeating: " ", count: min(charEnd, end) - max(column, start))
             }
-            scratch += String(repeating: " ", count: min(charEnd, end) - max(column, start))
         }
 
         forEachANSISegment { segment in
@@ -153,7 +187,7 @@ extension String {
                             enterPiece()
                             scratch.append(character)
                         } else {
-                            blankStraddler(from: visible, to: charEnd)
+                            straddle(character, from: visible, to: charEnd)
                         }
                     }
                     guard end <= charEnd else { break }

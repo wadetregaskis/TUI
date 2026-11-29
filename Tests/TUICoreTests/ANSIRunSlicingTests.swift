@@ -98,6 +98,38 @@ struct ANSIRunSlicingTests {
         }
     }
 
+    /// What a ramp behind a row asks for: a cut inside a wide glyph only paints
+    /// the two sides differently, so the glyph goes whole into the piece it
+    /// begins in, and the piece it reaches into starts after it. Blanked, as a
+    /// clip blanks it, `漢` on a `LinearGradient` was two blank cells.
+    @Test("a wide glyph a cut falls inside can be kept whole in the piece it begins in")
+    func wideGlyphsKeptWhole() {
+        func pieces(_ row: String, _ widths: [Int]) -> [String] {
+            var out: [String] = []
+            row.ansiAwareSlicedRuns(
+                runCount: widths.count, width: { widths[$0] }, keepingWideGlyphsWhole: true,
+                receive: { _, piece in out.append(piece) })
+            return out
+        }
+        #expect(pieces("a漢b", [1, 1, 1, 1]) == ["a", "漢", "", "b"])
+        #expect(pieces("漢字", [1, 2, 1]) == ["漢", "字", ""])
+        // Styled: the glyph keeps the style it was drawn in.
+        let styled = pieces("\u{1B}[31m⬛︎\u{1B}[0m x", [1, 1, 2])
+        #expect(styled.map(\.stripped) == ["⬛︎", "", " x"])
+        #expect(styled[0] == "\u{1B}[31m⬛︎")
+        // A glyph no cut falls inside is cut as before, and so is every row
+        // without one: the pieces still put the row back at its full width.
+        for row in rows where !row.isEmpty {
+            let width = row.strippedLength
+            for widths in partitions(of: width) where widths.reduce(0, +) == width {
+                let joined = pieces(row, widths).map(\.strippedLength).reduce(0, +)
+                #expect(joined == width, "cutting \(row.debugDescription) at \(widths) yields \(joined) cells")
+            }
+        }
+        // Off, the default, it blanks as a clip does.
+        #expect("a漢b".ansiAwareSlices(runWidths: [1, 1, 1, 1]) == ["a", " ", " ", "b"])
+    }
+
     @Test("zero-width characters at run boundaries are kept without duplication")
     func zeroWidthCharactersAtRunBoundaries() {
         #expect("a\u{200B}b".ansiAwareSlices(runWidths: [1, 1]) == ["a", "\u{200B}b"])

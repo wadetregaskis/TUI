@@ -53,6 +53,11 @@ measured on the machine's clock, which had moved only by the microseconds the fr
 sometimes ended `.idle`). Both now read the app's one event clock, as a hover, a click and the wheel's edge grace
 already did: the monotonic clock in a running app, the test's own in a `TestApp`.
 
+**Wide characters show on a horizontal gradient background.** A `LinearGradient` (or any ramp) behind a row changes
+colour at nearly every column, and a wide character a change fell inside was drawn as two blank cells: `漢字` on a
+gradient was blank, and so was a toggle's mark in iTerm2, which draws it as `⬛︎`. Such a character is now drawn on the
+colour of its first cell.
+
 **An alert whose buttons do not fit on one row stacks them.** Five buttons at 80 columns, or "Cancel", "Don't Save"
 and "Save Changes" in a 40-column pane, made a row wider than the alert, and the buttons past its edge, the default
 action among them, were not drawn, though Tab still reached them and Return ran them. Buttons that do not fit are now

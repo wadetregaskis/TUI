@@ -1835,6 +1835,15 @@ non-default setup.
 - **Emoji chrome with VS-15** (⬛︎ ⬜︎ + U+FE0E): monochrome, tintable,
   2 cells, no shear — on the `supportsEmojiChrome` allowlist, so
   `ToggleCharacterSet.automatic` = `.emoji` here too.
+  **2026-11-29:** that makes iTerm2 the host where a toggle's mark is WIDE,
+  and so the one where `ReplayedRunFieldTests` (run with
+  `TERM_PROGRAM=iTerm.app`) found a replayed tick and a render disagreeing on
+  a horizontal ramp: the render cut the mark at the ramp's colour change
+  inside it and drew two blank cells, the replay drew `⬛︎`. Not a quirk of
+  iTerm2's, nor of the writer or the replay: the ramp's painter
+  (`BackgroundModifier`, `GradientHalfRows`) blanked every wide glyph a
+  boundary fell inside, `漢` on every host included. Fixed there; the glyph is
+  drawn whole on its first cell's colour, which the replay already did.
 - **Block Elements:** gap-free full-cell coverage — `██` contiguous, no
   seams; shades ░▒▓ draw as a dotted crosshatch texture (font flavour,
   cosmetically different from Terminal.app's stipple). Half-block images

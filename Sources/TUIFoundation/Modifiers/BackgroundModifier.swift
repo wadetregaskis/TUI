@@ -248,9 +248,11 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
             // content's own escapes and multiplying those by 25 would reserve
             // tens of kilobytes for a heavily styled row.
             result.reserveCapacity(width * 25 + cells.utf8.count + 16)
+            // A wide glyph a boundary falls inside is kept whole, on its first
+            // cell's entry: cut, it was two blank cells (`ansiAwareSlicedRuns`).
             cells.ansiAwareSlicedRuns(
                 runCount: runs.count,
-                width: { runs[$0].columns.count },
+                width: { runs[$0].columns.count }, keepingWideGlyphsWhole: true,
                 receive: { index, slice in
                     let escape = escape(forEntry: runs[index].entry)
                     // `applyPersistentBackground` spelled out rather than

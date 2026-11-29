@@ -97,8 +97,12 @@ struct GradientHalfRows {
             return result
         }
         var afterContent = false
+        // A wide glyph a boundary between two entries falls inside is kept
+        // whole, as the background's own painter keeps it. Its second cell is
+        // never bare (`bareCells`), so the piece it reaches into is content,
+        // whose width comes from its slice; a run of halves draws its own count.
         padded.ansiAwareSlicedRuns(
-            runCount: pieces.count, width: { pieces[$0].columns.count },
+            runCount: pieces.count, width: { pieces[$0].columns.count }, keepingWideGlyphsWhole: true,
             receive: { index, slice in
                 switch pieces[index].what {
                 case .halves(let pair):

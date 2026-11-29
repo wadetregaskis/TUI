@@ -118,6 +118,35 @@ struct GradientBackgroundTests {
         #expect(Set(cells).count > 1, "the background did not vary")
     }
 
+    /// A horizontal ramp changes colour at nearly every column, so nearly every
+    /// wide glyph has a boundary inside it. Cut there, each was drawn as two blank
+    /// cells: `漢` disappeared, and so did the toggle mark iTerm2 draws (`⬛︎`),
+    /// which is how a replayed tick (drawing the mark) and a render (drawing
+    /// none) came to disagree under iTerm2 (`ReplayedRunFieldTests`, 2026-11-29).
+    /// Kept whole, the glyph is on its first cell's colour, and the row is the
+    /// width it was.
+    @Test(
+        "A wide glyph on a horizontal ramp is drawn, on its first cell's colour",
+        arguments: [false, true])
+    func wideGlyphsSurviveTheRamp(halfRows: Bool) {
+        var context = context(width: 12)
+        // With half rows, the bare cells beside the glyphs take two samples each
+        // (`GradientHalfRows`), which cuts the row by another painter.
+        context.environment.blockElementsFillTheLine = halfRows
+        let line = renderToBuffer(
+            Text(verbatim: "漢 x ⬛︎ 字")
+                .background(
+                    LinearGradient(colors: [red, blue], startPoint: .leading, endPoint: .trailing)),
+            context: context
+        ).lines[0]
+        // Only the content's glyphs: a bare cell is a space, or with half rows a
+        // half block.
+        #expect(line.stripped.filter { "漢x⬛︎字".contains($0) } == "漢x⬛︎字", "\(line.debugDescription)")
+        #expect(line.strippedLength == 10, "\(line.debugDescription)")
+        let cells = fills(line)
+        #expect(cells[0] != nil && cells[0] == cells[1], "\(cells)")
+    }
+
     @Test("A plain colour background is unchanged")
     func plainColourIsUnchanged() {
         let gradient = renderToBuffer(
