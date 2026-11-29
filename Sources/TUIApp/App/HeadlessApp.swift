@@ -35,10 +35,12 @@ import TUIFoundation
 /// included. A hover or a click arrives at the caller's time too — at the
 /// instant of the frame before it, which is the last time the caller named — so
 /// what counts from it counts the same in both: a tooltip's delay, and the
-/// window that makes two clicks a double click. Not every event path yet: the
-/// wheel's edge grace (`WheelEdgeHold`), a link's key-repeat window and a held
-/// arrow's repeat still read the machine's clock. Read off the machine's clock, as the
-/// hover once was, each instance stamped its own arrival, microseconds apart
+/// window that makes two clicks a double click — and everything else that times
+/// an event, on the app's one event clock (`TUIContext.eventClock`): the wheel's
+/// edge grace, a link's key-repeat window and the scroll phase's quiet. Only a
+/// held arrow's repeat (`AutoRepeatTimer`) sleeps on a `Clock` of its own, the
+/// machine's unless a test hands it one. Read off the machine's clock,
+/// as the hover once was, each instance stamped its own arrival, microseconds apart
 /// and further on a loaded machine, so a tooltip could appear a frame sooner in
 /// one than in the other; and its delay counted from wherever the machine's
 /// clock had got to, which a script stepping its own frames cannot see — a slow
@@ -70,8 +72,9 @@ package final class HeadlessApp {
     private let animationScheduler = AnimationScheduler()
     /// The quits asked for: see ``quitsRequested``.
     private let quits: QuitCount
-    /// The instant of the last frame, which the mouse dispatcher reads as the
-    /// time an event arrives. See the type's discussion.
+    /// The instant of the last frame: the app's event clock
+    /// (`TUIContext.eventClock`), which reads it as the time an event arrives.
+    /// See the type's discussion.
     private let eventClock = EventClock()
     /// The wall clock at the last frame: an update between frames reads a
     /// timeline's schedule at it, as a script's time is the script's.
@@ -134,6 +137,12 @@ package final class HeadlessApp {
             appearanceManager: appearanceManager, tuiContext: tuiContext, isTmux: false, program: host.program,
             probeClientCapabilities: host.clientCapabilities)
         renderer.lineStyleSupport = host.lineStyles
+        // The app's event clock is the caller's: the instant of the last
+        // frame. One clock, set once, for everything that times an event — a
+        // hover, a click, the wheel's edge grace, a link's key-repeat window,
+        // the scroll phase (`TUIContext.eventClock`).
+        let eventClock = self.eventClock
+        tuiContext.eventClock = { eventClock.nanos }
         if let writer = host.clipboardWriter(requestFrame: { [appState = tuiContext.appState] in
             appState.setNeedsRender()
         }) {
@@ -176,10 +185,6 @@ package final class HeadlessApp {
         // names a key goes through the same chain the key does.
         let inputHandler = self.inputHandler
         tuiContext.synthesizeKeyEvent = { _ = inputHandler.handle($0) }
-        // The dispatcher's clock is the one an arrival is read on — the hover
-        // that starts a tooltip's delay, the press that may make a double click.
-        let eventClock = self.eventClock
-        tuiContext.mouseEventDispatcher.nowNanos = { eventClock.nanos }
         renderer.postedDesktopNotification = { [weak self] in self?.desktopNotificationsPosted.append($0) }
         // Counted where `AppRunner.wireFocusRepaints` asks the loop for them.
         focusManager.onFocusChange = { [weak self] in self?.framesAsked += 1 }

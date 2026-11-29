@@ -359,6 +359,16 @@ struct LinkActivationRepeatTests {
         #expect(gate.allows(nowNanos: now + 700 * ms), "a press after the window is a new gesture")
     }
 
+    /// A `TestApp`'s event clock starts at zero, which the gate once read as
+    /// "no press yet": a repeat behind a press at the first instant went
+    /// through.
+    @Test("A press at the clock's zero still starts the window")
+    func pressAtZeroStartsTheWindow() {
+        let gate = LinkActivationGate()
+        #expect(gate.allows(nowNanos: 0))
+        #expect(!gate.allows(nowNanos: 80_000_000), "a repeat 80 ms later is swallowed")
+    }
+
     /// …and the window is the same one every other "is this one gesture or
     /// two?" decision in the framework uses. A link and a stepper arrow must
     /// not disagree about where one gesture ends.

@@ -1343,8 +1343,9 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _reportedPhases: [ScrollPhase?] = []
 
-    /// The clock the phase is timed on: the monotonic one the frame clock
-    /// reads. Replaceable so a test can step it.
+    /// The clock the phase is timed on: the app's event clock
+    /// (`TUIContext.eventClock`), which the list sets each frame, as a
+    /// scroll view's handler has it (`ScrollViewHandler.phaseNow`).
     package var phaseNow: () -> UInt64 { get { _phaseNow } set { _phaseNow = newValue } }
 
     /// ``phaseNow``'s storage: private, under the `package` accessor

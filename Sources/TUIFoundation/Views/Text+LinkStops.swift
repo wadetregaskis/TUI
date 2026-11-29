@@ -227,6 +227,9 @@ private struct _TextLinks: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.clipboardAccess) private var clipboard
     @Environment(\.linkActivation) private var activation
+    /// The app's event clock, which a held Return's repeats are timed on
+    /// (``LinkActivationGate``).
+    @Environment(\.eventClock) private var eventClock
 
     var body: some View {
         // Resolved now, in the render, and captured: a closure that ran later
@@ -234,13 +237,14 @@ private struct _TextLinks: View {
         let open = openURL
         let clipboard = self.clipboard
         let activation = self.activation
+        let clock = eventClock ?? { MonotonicClock.nowNanoseconds }
         let stops = self.stops
         let showing = $shown
         // As `Link`'s activation: opens or copies, as `.linkActivation(_:)`
         // says, and either way raises the popover, which shows where the link
         // goes on a machine that may not be the user's.
         let activate: (Int, URL) -> Void = { run, destination in
-            guard stops.gate(run).allows(nowNanos: MonotonicClock.nowNanoseconds) else { return }
+            guard stops.gate(run).allows(nowNanos: clock()) else { return }
             AmbientApp.renderState?.noteControlActivated()
             switch activation {
             case .open: open(destination)
@@ -277,6 +281,7 @@ extension _TextLinks: ResolvesOwnEnvironment {
         _openURL.resolveEnvironment(environment)
         _clipboard.resolveEnvironment(environment)
         _activation.resolveEnvironment(environment)
+        _eventClock.resolveEnvironment(environment)
     }
 }
 

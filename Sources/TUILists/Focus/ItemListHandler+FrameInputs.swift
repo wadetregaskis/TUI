@@ -102,6 +102,8 @@ extension ItemListHandler {
         // list that kept the default whatever the app asked for. Timed on the
         // clock ticks arrive on (`WheelEdgeHold.adopt(_:)`).
         wheelEdgeHold.adopt(environment)
+        // The scroll phase's quiet, on the same clock (``phaseNow``).
+        if let clock = environment.eventClock { phaseNow = clock }
         // The page keys' glide (`scrollKeyboardAnimation(_:)`), for event time:
         // one lookup, and the motion rule only for a list that sets it.
         let keyAnimation = environment.scrollKeyboardAnimation

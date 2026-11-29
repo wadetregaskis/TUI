@@ -169,8 +169,13 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
     /// place among the observers this view reports to; `nil` before the first.
     package var reportedPhases: [ScrollPhase?] = []
 
-    /// The clock the phase is timed on: the monotonic one the frame clock
-    /// reads. Replaceable so a test can step it.
+    /// The clock the phase is timed on: the app's event clock
+    /// (`TUIContext.eventClock`), which the view sets each frame — the
+    /// monotonic clock in a running app, and a `TestApp`'s own, so its
+    /// `advance(by:)` is what lets a scroll go quiet. The monotonic clock
+    /// until a frame sets it. On the machine's clock in a test, a scroll then
+    /// `advance(by: .seconds(1))` found only the microseconds its frames took
+    /// and ended interacting, unless the machine was slow.
     package var phaseNow: () -> UInt64 = { MonotonicClock.nowNanoseconds }
 
     /// One screenful of READABLE lines (``ScrollableOffsetState``

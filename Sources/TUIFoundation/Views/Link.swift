@@ -341,7 +341,10 @@ private struct TerminalHyperlinkModifier: BufferModifier {
 /// against a careful click on a one-cell arrow; the same question deserves the
 /// same answer.
 final class LinkActivationGate {
-    private var lastNanos: UInt64 = 0
+    /// The last activation's instant, or `nil` before the first. Not zero for
+    /// none: on a `TestApp`'s clock, which starts at zero, a press at its
+    /// first instant read as no press, and a repeat after it went through.
+    private var lastNanos: UInt64?
 
     /// Milliseconds within which a second activation is a key repeat rather
     /// than a second press — ``AutoRepeatTimer/defaultInitialDelayMs``,
@@ -351,10 +354,10 @@ final class LinkActivationGate {
 
     func allows(nowNanos: UInt64) -> Bool {
         let window = UInt64(Self.windowMs) * 1_000_000
-        // `lastNanos == 0` is the first activation of this link's life, which
-        // must always pass however early in the process it lands.
-        guard lastNanos != 0, nowNanos &- lastNanos < window else {
-            lastNanos = nowNanos
+        // No `lastNanos` is the first activation of this link's life, which
+        // must always pass however early on its clock it lands.
+        guard let lastNanos, nowNanos &- lastNanos < window else {
+            self.lastNanos = nowNanos
             return true
         }
         // A swallowed repeat moves the anchor too, so the window SLIDES with
@@ -362,7 +365,7 @@ final class LinkActivationGate {
         // one every 700 ms. (What that costs: a deliberate second press must
         // come 700 ms after the last REPEAT rather than the last accepted
         // press — which is what "one gesture" means everywhere else here.)
-        lastNanos = nowNanos
+        self.lastNanos = nowNanos
         return false
     }
 }
@@ -394,6 +397,11 @@ private struct _Link<Label: View>: View {
     @Environment(\.terminalHyperlinks) private var terminalHyperlinks
     @Environment(\.linkFocusIndicator) private var focusIndicator
     @Environment(\.linkDisplay) private var display
+    /// The app's event clock, which a held Return's repeats are timed on
+    /// (``LinkActivationGate``): the machine's in a running app, and a
+    /// `TestApp`'s own, so two presses a test makes with `advance(by:)`
+    /// between them are two.
+    @Environment(\.eventClock) private var eventClock
 
     var body: some View {
         // Resolve the action and destination NOW, during render, and capture the
@@ -462,10 +470,11 @@ private struct _Link<Label: View>: View {
                     keyboardRoute: .contentStops))
         }
         let activation = self.activation
+        let clock = eventClock ?? { MonotonicClock.nowNanoseconds }
         // Activating opens or copies, as `.linkActivation(_:)` says, and
         // either way raises the popover, which shows what was copied.
         let activate = {
-            guard gate.allows(nowNanos: MonotonicClock.nowNanoseconds) else { return }
+            guard gate.allows(nowNanos: clock()) else { return }
             switch activation {
             case .open: open(destination)
             case .copy: _ = clipboard.write(destination.absoluteString, announcingSuccess: true)
@@ -563,5 +572,6 @@ extension _Link: ResolvesOwnEnvironment {
         _terminalHyperlinks.resolveEnvironment(environment)
         _focusIndicator.resolveEnvironment(environment)
         _display.resolveEnvironment(environment)
+        _eventClock.resolveEnvironment(environment)
     }
 }

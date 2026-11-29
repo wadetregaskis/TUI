@@ -165,7 +165,7 @@ struct ScrollKeyboardGlideTests {
         let view = rows(animation: .linear(duration: 0.5), log: log)
         frames.render(view)
         let handler = try #require(frames.handler)
-        handler.phaseNow = { UInt64(frames.now) }
+        frames.tuiContext.eventClock = { UInt64(frames.now) }
         press(.pageDown, frames)
         frames.render(view)
         var glided = 0

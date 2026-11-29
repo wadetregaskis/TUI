@@ -352,6 +352,26 @@ package final class TUIContext {
     /// Mouse event handler registration and hit-test dispatch.
     package let mouseEventDispatcher: MouseEventDispatcher
 
+    /// The app's event clock, in nanoseconds: what everything that times an
+    /// event reads — a click's place in a double click, a hover's tooltip
+    /// delay, the wheel's edge grace (`WheelEdgeHold`), a link's key-repeat
+    /// window (`LinkActivationGate`), the scroll phase's quiet
+    /// (`onScrollPhaseChange`) and type select's pause, the last three through
+    /// ``EnvironmentValues/eventClock``.
+    ///
+    /// The monotonic clock the run loop reads, unless set: a `HeadlessApp`
+    /// sets it once, to its caller's time, so a `TestApp`'s events are timed
+    /// on the test's clock and nothing it shows depends on how old its process
+    /// is or how fast its machine.
+    ///
+    /// Kept by the mouse dispatcher (``MouseEventDispatcher/nowNanos``), where
+    /// an event's arrival is read, so there is one clock to set rather than
+    /// one for each reader: each reads it there when it times something.
+    package var eventClock: () -> UInt64 {
+        get { mouseEventDispatcher.nowNanos }
+        set { mouseEventDispatcher.nowNanos = newValue }
+    }
+
     /// The images this app has transmitted to the terminal, and the only
     /// thing that deletes one.
     ///

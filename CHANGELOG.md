@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**In a `TestApp`, the scroll phase and a link's key-repeat window are timed on the test's clock.** A scroll under
+`onScrollPhaseChange` then `advance(by: .seconds(1))` ended `.interacting`, since the quiet that makes it `.idle` was
+measured on the machine's clock, which had moved only by the microseconds the frames took (and on a loaded machine it
+sometimes ended `.idle`). Both now read the app's one event clock, as a hover, a click and the wheel's edge grace
+already did: the monotonic clock in a running app, the test's own in a `TestApp`.
+
 **An alert whose buttons do not fit on one row stacks them.** Five buttons at 80 columns, or "Cancel", "Don't Save"
 and "Save Changes" in a 40-column pane, made a row wider than the alert, and the buttons past its edge, the default
 action among them, were not drawn, though Tab still reached them and Return ran them. Buttons that do not fit are now

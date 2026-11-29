@@ -23,8 +23,12 @@ struct OnScrollPhaseChangeTests {
     private final class Frames {
         let tuiContext = TUIContext()
         let focusManager = FocusManager()
-        /// The handler's clock, stepped by hand.
+        /// The app's event clock, which the phase is timed on, stepped by hand.
         var now: UInt64 = 1_000_000_000
+
+        init() {
+            tuiContext.eventClock = { [weak self] in self?.now ?? 0 }
+        }
 
         @discardableResult
         func render<V: View>(_ view: V, width: Int = 20, height: Int = 6) -> [String] {
@@ -42,7 +46,6 @@ struct OnScrollPhaseChangeTests {
             focusManager.endRenderPass()
             tuiContext.stateStorage.endRenderPass()
             tuiContext.renderCache.removeInactive()
-            handler?.phaseNow = { [weak self] in self?.now ?? 0 }
             return buffer.lines.map(\.stripped)
         }
 

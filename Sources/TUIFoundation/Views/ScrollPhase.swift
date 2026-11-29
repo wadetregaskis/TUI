@@ -192,7 +192,8 @@ package protocol ScrollPhaseReporting: AnyObject {
     /// The phase each observer was last told, by its place among the
     /// observers the view reports to; `nil` before the first.
     var reportedPhases: [ScrollPhase?] { get set }
-    /// The clock the phase is timed on.
+    /// The clock the phase is timed on: the app's event clock
+    /// (`TUIContext.eventClock`), on which a scroll's arrival is stamped.
     var phaseNow: () -> UInt64 { get }
     /// Whether the user's scroll is still under way though no step has come:
     /// a scrollbar held, a drag's auto-scroll. Its quiet waits until it is not.

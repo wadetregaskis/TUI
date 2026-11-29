@@ -139,7 +139,7 @@ struct ListTableGlideTests {
         let view = table(box, selection, log: log)
         frames.render(view)
         let handler = try #require(listHandler(frames))
-        handler.phaseNow = { UInt64(frames.now) }
+        frames.tuiContext.eventClock = { UInt64(frames.now) }
         withAnimation(.linear(duration: 1)) { box.proxy?.scrollTo(120, anchor: .top) }
         frames.render(view)
         for _ in 0..<10 { if let wake = frames.nextWake { frames.render(view, atNanos: wake) } }
