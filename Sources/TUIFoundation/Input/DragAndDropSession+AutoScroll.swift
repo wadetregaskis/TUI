@@ -58,10 +58,17 @@ extension DragAndDropSession {
     /// rects (a re-render re-registers both before the mutated scroll shows),
     /// so the scroll appears without a visible frame of lag.
     ///
+    /// Never for a keyboard carry (hunt DND-8). Its pointer is where Tab put
+    /// it, the top row of the stop it moved to, which is no dwell at an edge:
+    /// a scrolled list ran to its top a second after a carry arrived, and
+    /// back again after each Page Down. The carry has the keys for what is
+    /// out of sight instead: the paging keys scroll what it is over, and Up
+    /// and Down move it among the rows on screen.
+    ///
     /// - Parameter nowNanos: This frame's monotonic timestamp.
     @discardableResult
     package func driveAutoScroll(nowNanos: UInt64) -> Bool {
-        guard active != nil || autoScrollArmed, let dispatcher, let cursor = lastAbsoluteEvent,
+        guard active != nil || autoScrollArmed, carry == nil, let dispatcher, let cursor = lastAbsoluteEvent,
             let step = bestAutoScroll(
                 cursorX: cursor.x, cursorY: cursor.y, dispatcher: dispatcher)
         else {

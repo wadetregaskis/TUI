@@ -48,6 +48,11 @@ ASCII under a Latin-1 locale, a copy's route followed ssh and tmux, and inside t
 It now draws for a terminal TUI knows nothing of, outside tmux, with the person at the machine; only `TUI_PLAIN_TEXT` is
 read from the environment.
 
+**A drag carried from the keyboard no longer scrolls the list it rests at.** Carried to a scrolled list that
+takes it, a carry rests on the list's top row, which is inside the edge where a held pointer scrolls a list, and a
+second later the list ran to its top at twenty rows a second; Page Up or Page Down set it running again. A carry now
+never auto-scrolls: the paging keys scroll what it is over, and Up and Down move it among the rows on screen.
+
 **A list stops auto-scrolling once a drag is over another destination.** Dragged from one list down into the
 middle of another below it, the first list, whose bottom edge the pointer had passed, scrolled on to its end at up to
 120 lines a second while the user aimed at the second. A scrollable the pointer has left now scrolls only while the

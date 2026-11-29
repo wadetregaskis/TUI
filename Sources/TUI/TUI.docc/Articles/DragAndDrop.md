@@ -109,6 +109,8 @@ Escape do.
 keeps carrying. **Escape**, or Ctrl-R again, puts it back. **Space** flips
 the operation between a copy and a move, as Option does for the pointer.
 The paging keys scroll what it is over, as they do for a pointer's drag.
+A carry does not auto-scroll the destination it rests at, as a pointer
+held at its edge does: where Tab put it is no dwell.
 
 ## Disabled Views
 
