@@ -267,6 +267,11 @@ final class DocumentSession {
 
     /// Writes the document, keeping it edited if it changed meanwhile, and goes
     /// on to `next` if that worked.
+    ///
+    /// A document that New or Open put in its place before the write answered
+    /// keeps its own file, or none: given this one's, its next Save would
+    /// write over that file with no panel and no question. And `next` is then
+    /// abandoned, as it waited to replace a document already replaced.
     private func write(to url: URL, then next: PendingWork?) {
         let writable = store.writableContentTypes
         let existing = url == fileURL ? url : nil
@@ -277,11 +282,16 @@ final class DocumentSession {
         // file, so the watch must tell of it.
         watch()
         let editsSaved = editCount
+        let saved = documentNumber
         Task {
             switch await store.save(to: url, as: type, existing: existing) {
             case .success:
-                fileURL = url
                 lastFolder = url.deletingLastPathComponent()
+                guard documentNumber == saved else {
+                    next?.abandoned()
+                    return
+                }
+                fileURL = url
                 contentType = type
                 isFileWritable = true
                 isEdited = editCount != editsSaved

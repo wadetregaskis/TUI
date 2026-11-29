@@ -20,6 +20,13 @@ and "Save Changes" in a 40-column pane, made a row wider than the alert, and the
 action among them, were not drawn, though Tab still reached them and Return ran them. Buttons that do not fit are now
 stacked one to a row, centred, in the row's order from the top, so Cancel comes first and the alert still opens on it.
 
+**A save that ends after New or Open replaced the document no longer gives the new one the old file.** In a
+`DocumentGroup`, ⌘S on a slow write, then ⌘N (or Open) and Don't Save before it ended: the write's end set the
+document's file, so the new untitled document took the saved one's name, unedited, and its next ⌘S wrote over that
+file with no panel and no question. The document shown now keeps its own file, or none. What waited on that save, an
+Open answered Save, say, is abandoned (its `openDocument(at:)` throws `CancellationError`) rather than replacing the
+new document unasked.
+
 **`openDocument(at:)` opens a symbolic link's target, and refuses a folder.** Handed a link, as `myedit ~/.zshrc`
 does where `.zshrc` leads into a dotfiles folder, it passed the link itself to the document's `init(configuration:)`,
 and a document that reads `configuration.file.regularFileContents`, as most do, ended the process on macOS
