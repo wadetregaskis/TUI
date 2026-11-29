@@ -300,9 +300,16 @@ public final class TestApp {
     ///
     /// An animation asks for frames while it plays, so an animation of a second
     /// has played out after `advance(by: .seconds(1))`, and half way through
-    /// after half that. A `TimelineView`, a long press, a tooltip's delay and a
-    /// blinking cursor move on it too. This takes no real time beyond drawing:
-    /// an hour with nothing animating is one frame.
+    /// after half that. A `TimelineView`, a spinner, a long press, a tooltip's
+    /// delay and the clipboard's line in the status bar move on it too. This
+    /// takes no real time beyond drawing: an hour with nothing animating is one
+    /// frame.
+    ///
+    /// A text field's caret and the focus indicator's breath do not: every
+    /// frame draws them at the start of their cycle, so what a focused control
+    /// shows does not depend on where in a blink the clock stands, and a
+    /// focused control asks for no frames of its own. A running app moves them
+    /// on its own timer, between the frames its views ask for.
     ///
     /// A change the test made itself since the last frame, rather than through
     /// an event — a model's property set in the test, under `withAnimation` or
