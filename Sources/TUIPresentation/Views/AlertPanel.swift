@@ -23,7 +23,8 @@ import TUIFoundation
 ///
 /// - **Header**: Title (rendered in the top border)
 /// - **Body**: Message
-/// - **Footer**: Action buttons (separated by optional separator line)
+/// - **Footer**: Action buttons (separated by optional separator line), in a
+///   row, or stacked one to a row where they do not fit on one
 ///
 /// A border part left `nil` here comes from ``View/dialogBorder(_:style:titleColor:)``
 /// around the panel, as it does for the alerts the presentation modifiers draw.
@@ -344,7 +345,9 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
 
 // MARK: - Alert Button Row
 
-/// Internal view that renders buttons horizontally for alerts.
+/// Internal view that renders buttons horizontally for alerts, or stacked one
+/// to a row, as ``AlertButtonColumn`` stacks them, where they do not fit on
+/// one.
 struct AlertButtonRow: View, Renderable {
     let actions: [AlertAction]
 
@@ -387,6 +390,19 @@ struct AlertButtonRow: View, Renderable {
 
         // Available width from context
         let availableWidth = context.availableWidth
+
+        // Too wide for the row together, the buttons are stacked. On one row
+        // the ones past the box's edge were cut off, the default action among
+        // them, as it sorts right, and each still registered its focus, so Tab
+        // reached a button not on screen and Return ran it. Stacked from the
+        // buffers just drawn, in the row's order: each button is drawn once,
+        // at the identity it registered its focus under, so the Tab order
+        // runs top to bottom and the alert opens on Cancel whichever way its
+        // buttons are laid out. This row has no `sizeThatFits`, so the alert
+        // measures it by rendering it and sizes itself for what is drawn.
+        guard totalNeededWidth <= availableWidth else {
+            return AlertButtonColumn.stacked(buttonBuffers, width: availableWidth)
+        }
 
         // Right-align: calculate left padding
         let leftPadding = max(0, availableWidth - totalNeededWidth)
@@ -472,7 +488,29 @@ struct AlertButtonColumn: View, Renderable {
             return false
         }
 
-        let width = context.availableWidth
+        // Each button renders under its OWN child identity. A `Button`'s
+        // default focus ID is derived from `context.identity.path`, so rendering
+        // them all from the SAME context gives every button in the dialog one
+        // identity: the focus system then sees a single control — they all pulse
+        // together, Tab cannot move between them, and Return runs whichever
+        // action that one id resolves to, whatever the pointer or the arrows
+        // said. (Clicking still works, because a click routes by hit region to a
+        // handler id, which is per-button.) `ButtonRow` has always done this;
+        // the alert's two containers had not.
+        //
+        // Indexed by SORTED position, which is both the drawn order and the
+        // order the focus ring walks, so Tab runs top to bottom.
+        let buffers = sortedButtons.enumerated().map { index, action in
+            TUIView.renderToBuffer(
+                action.view, context: context.withChildIdentity(type: Button.self, index: index))
+        }
+        return Self.stacked(buffers, width: context.availableWidth)
+    }
+
+    /// `buffers`, buttons each drawn at its own identity, stacked in order one
+    /// to a row and each centred in `width`. What this column draws, and what
+    /// ``AlertButtonRow`` draws where its buttons do not fit on one row.
+    static func stacked(_ buffers: [FrameBuffer], width: Int) -> FrameBuffer {
         var lines: [String] = []
         var regions: [HitTestRegion] = []
         var runs: [AnimatedCellRun] = []
@@ -487,22 +525,7 @@ struct AlertButtonColumn: View, Renderable {
         // (`coverOverflow(under:at:)`, `appendOverlays(of:shiftedByX:y:)`) do
         // the work and keep the hint that none is overflow.
         var layers = FrameBuffer()
-
-        // Each button renders under its OWN child identity. A `Button`'s
-        // default focus ID is derived from `context.identity.path`, so rendering
-        // them all from the SAME context gives every button in the dialog one
-        // identity: the focus system then sees a single control — they all pulse
-        // together, Tab cannot move between them, and Return runs whichever
-        // action that one id resolves to, whatever the pointer or the arrows
-        // said. (Clicking still works, because a click routes by hit region to a
-        // handler id, which is per-button.) `ButtonRow` has always done this;
-        // the alert's two containers had not.
-        //
-        // Indexed by SORTED position, which is both the drawn order and the
-        // order the focus ring walks, so Tab runs top to bottom.
-        for (index, action) in sortedButtons.enumerated() {
-            let childContext = context.withChildIdentity(type: Button.self, index: index)
-            let buffer = TUIView.renderToBuffer(action.view, context: childContext)
+        for buffer in buffers {
             let leftPadding = max(0, (width - buffer.width) / 2)
             let pad = String.spaces(leftPadding)
             let startY = lines.count

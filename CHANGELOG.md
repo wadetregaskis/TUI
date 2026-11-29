@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An alert whose buttons do not fit on one row stacks them.** Five buttons at 80 columns, or "Cancel", "Don't Save"
+and "Save Changes" in a 40-column pane, made a row wider than the alert, and the buttons past its edge, the default
+action among them, were not drawn, though Tab still reached them and Return ran them. Buttons that do not fit are now
+stacked one to a row, centred, in the row's order from the top, so Cancel comes first and the alert still opens on it.
+
 **A resize no longer blanks the bottom row for a frame.** A frame drawn at a new size before the app had seen the
 terminal's resize signal kept the last frame's rows: it rewrote only the rows it judged changed, and erased the rows
 the screen had lost, each erase landing on the new last row, usually the status bar. A frame that finds the size
