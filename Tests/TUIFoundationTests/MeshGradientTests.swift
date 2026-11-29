@@ -106,13 +106,22 @@ struct MeshGradientValueTests {
     /// SwiftUI's `locations` and `colors` are payload enums, which the per-pass
     /// memos' value hash cannot read: a view holding one is measured every time
     /// and kept nowhere. A mesh stores them as arrays and flags instead, so a
-    /// mesh view — or a background holding one — is read whole.
+    /// mesh view — or a background holding one — is read: in steps since arrays
+    /// are hashed by their elements (2026-11-29), and two equal meshes built
+    /// apart hash alike, where reading the arrays' buffer addresses made them
+    /// differ.
     @MainActor
-    @Test("The value hash reads a mesh whole, as a view and as a background")
+    @Test("The value hash reads a mesh, as a view and as a background, equal meshes alike")
     func memoReadsAMesh() {
         let plans = ValueHashPlans()
-        #expect(plans.plan(for: MeshGradient.self).shape == .dense)
-        #expect(plans.plan(for: BackgroundModifier<MeshGradient>.self).shape == .dense)
+        #expect(plans.plan(for: MeshGradient.self).shape == .steps)
+        #expect(plans.plan(for: BackgroundModifier<MeshGradient>.self).shape == .steps)
+        let first = MeshGradient(width: 1, height: 1, points: [[0.5, 0.5]], colors: [.blue])
+        let second = MeshGradient(width: 1, height: 1, points: [[0.5, 0.5]], colors: [.blue])
+        let firstHash: Int? = withUnsafePointer(to: first) { unsafe plans.valueHash(at: $0) }
+        let secondHash: Int? = withUnsafePointer(to: second) { unsafe plans.valueHash(at: $0) }
+        #expect(firstHash != nil)
+        #expect(firstHash == secondHash)
     }
 
     @Test("Resolved colours paint as the colours they resolve to")

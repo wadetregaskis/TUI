@@ -93,6 +93,14 @@ enum CountCheck {
     /// `List`'s body. Lanes checked their release A/B binaries, saw those
     /// nine "improved", and re-recorded them, and the gate then failed on
     /// them (batch 88c). So a release build checks nothing and records nothing.
+    ///
+    /// The grid's was a string hashed by its buffer's address (DEBUG-BODIES,
+    /// b927d714c), and half of `mail-idle`'s an array so (ARRAY-HASH); both
+    /// are hashed by their contents now. The other half stays: the mailbox
+    /// `ForEach`'s content closure captures the unread count, so its context
+    /// is a new allocation in every body, and a closure is hashed by its
+    /// address, which a release build is handed back sooner. That one line is
+    /// still 8155 in a debug build and 8154 in a release one.
     static var isRecordedConfiguration: Bool {
         #if DEBUG
             true

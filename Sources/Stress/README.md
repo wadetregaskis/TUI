@@ -676,7 +676,13 @@ its step and `#2`, `#3`, … (`key:right#2`).
   `grid-edit open` 2747 against 2738, `mail-idle open` 8155 against 8154, and
   their `wheel:+3`, `edit:mid` and `@2n` lines. (The grid's are its second
   column's widest cells, whose bodies run 20 times in `grid-edit open` in a
-  debug build and 11 in a release one, as every other cell's do.) Lanes that
+  debug build and 11 in a release one, as every other cell's do.) The grid's
+  eight were a string hashed by its buffer's address, and hashing strings by
+  their code units made debug and release agree on them (DEBUG-BODIES).
+  `mail-idle open` is the one left: hashing arrays by their elements was half
+  of it (ARRAY-HASH), and the other half is the mailbox `ForEach`'s content
+  closure, which captures a count and so is a new allocation in every body,
+  hashed by its address. Lanes that
   checked their release A/B binaries reported those nine as improved and
   re-recorded them, and the gate then failed. So a release build refuses
   `--check-counts`, and exits 1: check an A/B's counts with a debug build of

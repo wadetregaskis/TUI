@@ -109,7 +109,8 @@ struct OptionalWholeBytesTests {
     func scalarOptionals() {
         expectWhole(Bool.self)
         expectWhole(Bool?.self)
-        expectWhole([Int].self)
+        // Not `[Int]`: an array is hashed by its elements, a typed step, so its
+        // optional is one too, whatever `nil` writes.
         expectWhole(Referent.self)
         // Not `Int.Type`: the runtime's `Int.Type?` — a pointer, whose `nil`
         // this would measure — is not how a struct stores one (a tag byte),

@@ -376,6 +376,56 @@ extension ValueHashPlans {
         }
     }
 
+    /// For an array's ``_ValueHashing`` conformance: mixes `elements`' count,
+    /// then each element by its type's plan, and says `true`; or leaves `hash`
+    /// as it was and says `nil`, the array to be hashed by its bytes instead,
+    /// when the element's type bypasses or an element cannot be hashed (an
+    /// existential whose payload bypasses). `false`, the whole value unhashed,
+    /// only when the stack runs short, as for an opened existential
+    /// (``mixOpened(_:into:plans:)``): a type holding an array of itself, a
+    /// tree's children, nests as deep as the value was built, not as its type
+    /// is written.
+    ///
+    /// Elements of plain data with no padding after one are one run of bytes:
+    /// the dense loop, over the whole buffer.
+    package func mixElements<Element>(_ elements: UnsafeBufferPointer<Element>, into hash: inout UInt64) -> Bool? {
+        let entry = entry(for: Element.self)
+        guard entry.shape != .bypass else { return nil }
+        var mixed = mixHashWord(hash, UInt64(elements.count))
+        let stride = MemoryLayout<Element>.stride
+        guard let first = elements.baseAddress, entry.size > 0 else {
+            hash = mixed
+            return true
+        }
+        let base = unsafe UnsafeRawPointer(first)
+        if entry.shape == .dense, Int(entry.size) == stride {
+            unsafe mixDefinedRun(base, from: 0, count: elements.count * stride, into: &mixed)
+            hash = mixed
+            return true
+        }
+        guard hasStackHeadroom else {
+            noteStackRanShort()
+            return false
+        }
+        // Whether an element gave up for the stack rather than for its value:
+        // only that leaves the whole value unhashed.
+        let ranShortBefore = unsafe running.stackRanShort
+        unsafe running.stackRanShort = false
+        var mixedAll = true
+        for index in 0..<elements.count {
+            guard unsafe mix(at: base + index * stride, entry: entry, into: &mixed) else {
+                mixedAll = false
+                break
+            }
+        }
+        let ranShort = unsafe running.stackRanShort
+        unsafe running.stackRanShort = ranShortBefore || ranShort
+        if ranShort { return false }
+        guard mixedAll else { return nil }
+        hash = mixed
+        return true
+    }
+
     /// Runs the plan `entry` over the value at `base`.
     ///
     /// Each step is read from ``steps`` afresh, by its place: the step before

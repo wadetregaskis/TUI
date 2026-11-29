@@ -29,6 +29,13 @@ extension Environment: _BoundFromTheWalk {}
 package protocol _ComparedOpaquely {}
 extension Binding: _ComparedOpaquely {}
 
+/// A type the hash reads through typed Swift (``_ValueHashing``) that a
+/// comparison reads by the rules it would go by without that: an array, which
+/// the hash reads by its elements, compares by its own `==` where its element
+/// is `Equatable`, and otherwise by its fields, its buffer's identity. Any other
+/// `_ValueHashing` type has no comparison unless it is ``_ValueComparing``.
+package protocol _ComparedByItsFields {}
+
 /// A type a comparison reads through typed Swift: an optional's case, a
 /// conditional's branch. Nothing else tells them apart without reading bytes a
 /// value may leave undefined (see ``_ValueHashing``, its twin for a hash).

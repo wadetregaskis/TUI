@@ -308,7 +308,8 @@ struct ValueHashPlanTests {
             #expect(plan(type).shape == .dense, "\(type)")
         }
         // One scalar whose spare values spell nil, written whole.
-        for type in [Bool?.self, [Int]?.self, Referent?.self, Bool??.self] as [Any.Type] {
+        // Not `[Int]?`: its array is a typed step (by its elements), so it is too.
+        for type in [Bool?.self, Referent?.self, Bool??.self] as [Any.Type] {
             #expect(plan(type).shape == .dense, "\(type)")
         }
     }
@@ -318,7 +319,8 @@ struct ValueHashPlanTests {
         // nil is in the payload's spare values, and the rest of the payload is
         // left as it was: the string's first word, a closure's context, the
         // word after a padded row's flag, an existential's buffer.
-        for type in [String?.self, (() -> Void)?.self, PaddedRow?.self, AnyView?.self] as [Any.Type] {
+        // And an optional whose payload is a typed step: an array's.
+        for type in [String?.self, [Int]?.self, (() -> Void)?.self, PaddedRow?.self, AnyView?.self] as [Any.Type] {
             let found = plan(type)
             #expect(found.shape == .steps, "\(type)")
             #expect(found.stepDescriptions == ["0: \(type)"], "\(type)")

@@ -205,6 +205,102 @@ private func mixCodeUnits(_ units: UnsafeRawBufferPointer, into hash: UInt64) ->
     return mixHashWord(hash, word)
 }
 
+// MARK: - Arrays
+
+/// Its count and its elements, each by its element type's plan, not its bytes.
+/// An array's bytes are its buffer's address, so two equal arrays made apart,
+/// as a body makes `Array(items.enumerated())` for a `ForEach` each time it
+/// runs, hashed apart, unless the allocator happened to hand the second the
+/// first one's freed buffer: whether a view holding one was served from a memo
+/// was the allocator's choice, as it was for a string (above). Half of why
+/// `Stress --check-counts` ran the mail client's mailbox `List` one more time
+/// in a debug build than in a release one, which frees sooner (`mail-idle
+/// open`, 8155 bodies against 8154; ARRAY-HASH): the other half is the
+/// `ForEach`'s content closure, which captures a count, so its context is a
+/// new allocation each time too, and a closure can only be its address. With
+/// the closure capturing nothing, a debug build ran 8154 with this and 8155
+/// without it.
+///
+/// Elements of plain data, every byte defined and none after one as padding,
+/// are one run of bytes; any other element type's plan runs element by
+/// element. Nothing calls an element's `==` or `hash(into:)`: what is mixed is
+/// what the plan reads, so a class instance in one is still its address.
+///
+/// Not every array, as not every string: one of more than
+/// ``arrayElementsHashed`` elements, one of a type that bypasses, or one with
+/// an element that cannot be hashed (an existential whose payload bypasses), is
+/// hashed by its bytes, as every array was, after a word no count can be. Its
+/// address costs a word where its elements would cost every lookup their
+/// number, and an array that long is seldom one a body makes afresh: it is the
+/// app's, read each time. (A lazily bridged `NSArray`, which only an array of
+/// Objective-C objects can be, is copied out to be read.)
+///
+/// A comparison (``ValueComparison``) reads it as it did: by its `==` where
+/// its element is `Equatable`, else by its buffer's identity
+/// (``_ComparedByItsFields``).
+extension Array: _ValueHashing, _ComparedByItsFields {
+    package static func _mixValueHash(
+        at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans
+    ) -> Bool {
+        unsafe mixElements(at: pointer, as: Self.self, into: &hash, plans: plans)
+    }
+}
+
+/// As an array is.
+extension ContiguousArray: _ValueHashing, _ComparedByItsFields {
+    package static func _mixValueHash(
+        at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans
+    ) -> Bool {
+        unsafe mixElements(at: pointer, as: Self.self, into: &hash, plans: plans)
+    }
+}
+
+/// As an array is, after its start index: two slices of equal elements at
+/// different indices are `==`, but a body that reads `slice.indices` draws
+/// them differently.
+extension ArraySlice: _ValueHashing, _ComparedByItsFields {
+    package static func _mixValueHash(
+        at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans
+    ) -> Bool {
+        let startIndex = unsafe pointer.assumingMemoryBound(to: Self.self).pointee.startIndex
+        hash = mixHashWord(hash, UInt64(bitPattern: Int64(startIndex)))
+        return unsafe mixElements(at: pointer, as: Self.self, into: &hash, plans: plans)
+    }
+}
+
+/// The most elements an array is hashed by (``Swift/Array/_mixValueHash(at:into:plans:)``):
+/// a screenful of rows several times over.
+let arrayElementsHashed = 256
+
+/// The array, contiguous array or slice of type `Elements` at `pointer`: its
+/// elements (``ValueHashPlans/mixElements(_:into:)``) where it has no more than
+/// ``arrayElementsHashed`` and they can be, else its bytes, after `.max`, which
+/// no count of elements is, so no array hashed by its elements mixes the words
+/// one hashed by its bytes does. Every byte of the three is defined: a buffer's
+/// reference, and a slice's base address and bounds beside it.
+private func mixElements<Elements: RandomAccessCollection>(
+    at pointer: UnsafeRawPointer, as _: Elements.Type, into hash: inout UInt64, plans: ValueHashPlans
+) -> Bool {
+    let elements = unsafe pointer.assumingMemoryBound(to: Elements.self).pointee
+    if elements.count <= arrayElementsHashed {
+        var mixed = hash
+        // `nil` outside: no contiguous storage; inside: elements it cannot read.
+        let read: Bool?? = elements.withContiguousStorageIfAvailable { unsafe plans.mixElements($0, into: &mixed) }
+        switch read {
+        case .some(.some(true)):
+            hash = mixed
+            return true
+        case .some(.some(false)):
+            return false
+        default:
+            break
+        }
+    }
+    hash = mixHashWord(hash, .max)
+    unsafe mixDefinedRun(pointer, from: 0, count: MemoryLayout<Elements>.size, into: &hash)
+    return true
+}
+
 /// Whether `value` is `nil`, borrowed: no copy of the payload, and no retain
 /// of one.
 @inline(__always)

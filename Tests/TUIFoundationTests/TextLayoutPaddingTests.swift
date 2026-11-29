@@ -32,18 +32,21 @@ struct TextLayoutPaddingTests {
     /// bytes unwritten. Its line limit, colours and font are stored as enums of
     /// its module's own (`TextStyleStatements.swift`), so its style's value-hash
     /// plan is the word loop over its bytes, with no typed step to take — at the
-    /// same size it had as optionals. The text itself takes one step, its
+    /// same size it had as optionals. The text itself takes two steps, its
     /// string, which is hashed by its code units rather than by the address of
-    /// its buffer (DEBUG-BODIES), and every other byte is one run.
+    /// its buffer (DEBUG-BODIES), and its runs, an optional array, by their
+    /// elements (ARRAY-HASH); every other byte is one run.
     @MainActor
     @Test("The value hash reads a Text whole, at the size it had")
     func readWhole() {
         let plans = ValueHashPlans()
         let text = plans.plan(for: Text.self)
+        let runsEnd = MemoryLayout<String>.size + MemoryLayout<[Text.Run]?>.size
         #expect(text.shape == .steps)
-        #expect(text.stepDescriptions == ["0: String"], "\(text.stepDescriptions)")
         #expect(
-            text.definedRanges == [MemoryLayout<String>.size..<MemoryLayout<Text>.size], "\(text.definedRanges)")
+            text.stepDescriptions == ["0: String", "\(MemoryLayout<String>.size): Optional<Array<Run>>"],
+            "\(text.stepDescriptions)")
+        #expect(text.definedRanges == [runsEnd..<MemoryLayout<Text>.size], "\(text.definedRanges)")
         #expect(plans.plan(for: TextStyle.self).shape == .dense)
         #expect(plans.plan(for: FlexibleFrameView<Text>.self).shape == .steps)
         // 40 and 64 since the lines' patterns and colours (W11b, 2026-10-18):

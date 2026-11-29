@@ -149,15 +149,18 @@ package struct ValueHashPlan {
 ///   dense (`Int?`, `Date?`); or a payload that is ONE builtin, reference,
 ///   existential metatype of one word (`Any.Type`: no witness tables) or
 ///   one-byte enum, whose spare values `nil` writes whole (`Bool?`, a class
-///   reference's, `[Int]?`). Not a fixed-size array of two or more such
-///   scalars, read as one run: it lends its optional the spare values of its
+///   reference's; not `[Int]?`, whose array is a typed step). Not a
+///   fixed-size array of two or more such scalars, read as one run: it lends
+///   its optional the spare values of its
 ///   first element only, so `nil` writes that one and leaves the rest
 ///   (`InlineArray<2, Bool>?`). `OptionalWholeBytesTests` measures both in the
 ///   suite. Otherwise a typed step: `== nil`, then the payload's own plan
-///   (`String?`, a closure's, `Color?`).
+///   (`String?`, `[Int]?`, a closure's, `Color?`).
 /// - **``_ValueHashing``** (`ConditionalView`, `Optional`, TUI's payload
-///   enums; `String`, by its code units rather than its buffer's address, and
-///   `UUID`): a typed step.
+///   enums; `String`, by its code units rather than its buffer's address,
+///   `Array`, `ContiguousArray` and `ArraySlice`, by their elements, and
+///   `UUID`): a typed step. A comparison reads an array by its kind's rules
+///   (`_ComparedByItsFields`).
 /// - **An opaque existential** (`any P`, `Any`): a typed step that loads it as
 ///   its static type and opens it — see ``ExistentialField``. Never its
 ///   container's words: the unused ones are undefined, and a boxed payload's
@@ -312,9 +315,15 @@ package struct ValueHashPlan {
         }
         #endif
         if let typed = type as? any _ValueHashing.Type {
-            if unsafe comparing { throw Bypass(reason: "\(path): \(type) has no comparison") }
-            unsafe items.append(.step(.init(offset: base, action: .typed(typed))))
-            return
+            if unsafe !comparing {
+                unsafe items.append(.step(.init(offset: base, action: .typed(typed))))
+                return
+            }
+            // An array compares by its fields, as it did before it was hashed
+            // by its elements.
+            guard type is any _ComparedByItsFields.Type else {
+                throw Bypass(reason: "\(path): \(type) has no comparison")
+            }
         }
         if type is any _AllBytesDefined.Type {
             guard kind == .enum, unsafe Self.isTrivial(type), unsafe !Self.isGeneric(type) else {
