@@ -47,6 +47,28 @@ private struct ValueCopier: View {
     }
 }
 
+/// A plain class, which asks for no frame when it changes.
+@MainActor
+private final class Count {
+    var value = 0
+}
+
+/// Counts the releases of `x` round its focused button, and takes none.
+private struct ReleaseCounter: View {
+    let count: Count
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Releases: \(count.value)")
+            Button("Go") {}
+        }
+        .onKeyPress("x", phases: .up) { _ in
+            count.value += 1
+            return .ignored
+        }
+    }
+}
+
 @MainActor
 @Suite("TestApp: what a running app's loop does around an event and a frame")
 struct TestAppLoopParityTests {
@@ -58,6 +80,18 @@ struct TestAppLoopParityTests {
         // The Down arrow scrolled the view after the frame `j` drew, through a
         // handler's own property, which asks for no frame of itself.
         #expect(app.screen.lines.first?.hasPrefix("row 1") == true, "\(app.screen)")
+    }
+
+    @Test("A key nothing takes, which asks for no frame, draws none, as in a running app")
+    func untakenKeyDrawsNothing() {
+        let count = Count()
+        let app = TestApp(width: 20, height: 3) { ReleaseCounter(count: count) }
+        #expect(app.screen.contains("Releases: 0"))
+        // A release rings no bell, and the handler declined it and wrote only
+        // a plain property: a running app draws nothing for it.
+        #expect(!app.press(KeyEvent(key: .character("x"), phase: .release)))
+        #expect(count.value == 1, "the handler heard it")
+        #expect(app.screen.contains("Releases: 0"), "drawn as no running app draws it: \(app.screen)")
     }
 
     @Test("A key sends the pointer's tooltip away, as in a running app")

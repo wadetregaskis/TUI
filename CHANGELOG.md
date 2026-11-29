@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `TestApp` draws a key's frames where a running app's loop draws them.** `press` drew a frame after every key, so
+a key release or repeat that a handler declined, after changing a plain property, showed its change in a test though
+a running app draws nothing for it. A key now draws when something takes it or it asks for a frame; a press nothing
+takes still draws, since it rings the bell, which asks.
+
 **`TestApp.wait(for:timeout:)` throws `CancellationError` when its task is cancelled.** Cancelled, by a test's
 `.timeLimit` say, it spun until its own timeout and then threw that.
 

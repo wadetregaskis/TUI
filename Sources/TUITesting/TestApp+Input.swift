@@ -16,6 +16,14 @@ extension TestApp {
     /// Presses a key, `times` times, as a terminal reports it, and draws the
     /// frames each press causes.
     ///
+    /// A frame is drawn when a running app's loop would draw one: when
+    /// something takes the key, or the key asked for one — it wrote `@State`
+    /// or an `@Observable` property a view read, moved the focus, or sent the
+    /// pointer's tooltip away. A press nothing takes rings the bell, which
+    /// asks for one too. A release or a repeat nothing takes, that changes
+    /// only a plain variable, draws nothing, as in a running app, so a test
+    /// does not see on the screen what a person would not.
+    ///
     /// It goes where a keypress goes: to the control with the focus, then what
     /// holds that control, then the app's shortcuts. A shortcut declared with
     /// `.command`, as a `Button`'s `.keyboardShortcut("s")` is, fires on the key
@@ -61,14 +69,21 @@ extension TestApp {
     /// Delivers a key event, `times` times, and draws the frames each causes,
     /// for what ``press(_:modifiers:times:)`` cannot say, such as a key's release.
     ///
+    /// A frame is drawn when a running app's loop would draw one, as for
+    /// ``press(_:modifiers:times:)``.
+    ///
     /// - Returns: Whether something took the last one.
     @discardableResult
     public func press(_ event: KeyEvent, times: Int = 1) -> Bool {
         start()
         var taken = false
         for _ in 0..<max(0, times) {
+            let asked = headless.framesAsked
             taken = headless.send(event)
-            drawFrames()
+            // As the run loop draws: for a key taken, or one that asked. Drawn
+            // after every key, a handler that changed a plain property and
+            // declined the key showed its change here and nowhere in the app.
+            if taken || headless.takeFrameRequest() || headless.framesAsked != asked { drawFrames() }
         }
         return taken
     }
