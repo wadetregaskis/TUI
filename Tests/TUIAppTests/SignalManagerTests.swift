@@ -209,6 +209,17 @@ struct SignalManagerTests {
         #expect(sent.last?.disposition == 0, "this thread's stops it, at the default action")
         #expect(disposition(SIGTSTP) == before, "and SIGTSTP is back as it was")
 
+        // The fg's SIGCONT continues the app and is discarded: on Linux
+        // libdispatch's handler sent it on late, to the source made again
+        // after the stop, a second retake. (Darwin ignores it all along.)
+        let continues = disposition(SIGCONT)
+        var continueDuringStop: Int?
+        signals.stopSender.own = { _ in continueDuringStop = self.disposition(SIGCONT) }
+        signals.stopForSuspend(.key)
+        #expect(continueDuringStop == 1, "SIGCONT is ignored while the app is stopped")
+        #expect(disposition(SIGCONT) == continues, "and is back as it was")
+
+        signals.stopSender.own = { sent.append(("own", $0, self.disposition(SIGTSTP))) }
         sent.removeAll()
         signals.stopForSuspend(.signal)
         #expect(sent.map(\.to) == ["own"], "a SIGTSTP sent to the app stops it alone")

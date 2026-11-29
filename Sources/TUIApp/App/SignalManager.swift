@@ -413,8 +413,17 @@ final class SignalManager {
     /// (``pause(_:saving:)``): on Darwin a kqueue source fires for a signal at
     /// its default action too, and the `SIGCONT` of the `fg` needs nothing
     /// more: the caller takes the terminal back.
+    ///
+    /// `SIGCONT` is ignored across the stop, as on Darwin it is all along: the
+    /// `fg` continues the process all the same (POSIX: as it is sent, whatever
+    /// its action), and nothing is left to deliver. On Linux libdispatch's
+    /// handler, which stays installed with the source cancelled, would take it
+    /// on the process's main thread and send it on to libdispatch's own thread
+    /// at that thread's pace, so it could reach the source ``resume(_:)`` makes
+    /// again and take the terminal back a second time.
     func stopForSuspend(_ request: SuspendRequest) {
         let state = pause(Self.pausedForStop, saving: [SIGTSTP, SIGCONT])
+        signal(SIGCONT, SIG_IGN)
         switch request {
         case .key: stopGroup()
         case .signal: stopSender.own(SIGSTOP)
