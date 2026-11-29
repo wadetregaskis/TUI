@@ -97,7 +97,7 @@ extension View {
     /// - Returns: A view with the foreground style set.
     nonisolated public func foregroundStyle<S: ShapeStyle>(_ style: S) -> some View {
         _StyleEnvironmentView(
-            content: self, style: style, slot: \.foregroundStyle, fades: true, clearsLevels: true)
+            content: self, style: style, slot: .foreground, fades: true, clearsLevels: true)
     }
 
     /// The colour spelling, so `.foregroundStyle(.red)` and
@@ -112,7 +112,7 @@ extension View {
     @_disfavoredOverload
     nonisolated public func foregroundStyle(_ style: Color) -> some View {
         _StyleEnvironmentView(
-            content: self, style: style, slot: \.foregroundStyle, fades: true, clearsLevels: true)
+            content: self, style: style, slot: .foreground, fades: true, clearsLevels: true)
     }
 
     /// `color` as the foreground style where the app states none: a control's
@@ -124,7 +124,7 @@ extension View {
     /// text, a button's label — keeps its own colour, as it would with none.
     nonisolated package func defaultForegroundStyle(_ color: Color) -> some View {
         _StyleEnvironmentView(
-            content: self, style: color, slot: \.foregroundStyle, fades: true, clearsLevels: true,
+            content: self, style: color, slot: .foreground, fades: true, clearsLevels: true,
             keepsStated: true)
     }
 }
@@ -173,7 +173,7 @@ extension View {
     /// - Returns: A view that publishes the style to its descendants.
     nonisolated public func backgroundStyle<S: ShapeStyle>(_ style: S) -> some View {
         _StyleEnvironmentView(
-            content: self, style: style, slot: \.backgroundStyle, fades: false, implicitIsBackground: true)
+            content: self, style: style, slot: .background, fades: false, implicitIsBackground: true)
     }
 
     /// The colour spelling, so `.backgroundStyle(.red)` keeps inferring — the
@@ -182,7 +182,7 @@ extension View {
     @_disfavoredOverload
     nonisolated public func backgroundStyle(_ style: Color) -> some View {
         _StyleEnvironmentView(
-            content: self, style: style, slot: \.backgroundStyle, fades: false, implicitIsBackground: true)
+            content: self, style: style, slot: .background, fades: false, implicitIsBackground: true)
     }
 }
 
@@ -200,7 +200,7 @@ nonisolated struct _StyleEnvironmentView<Content: View, S: ShapeStyle>: View {
     let style: S
 
     /// Which slot to publish into.
-    let slot: WritableKeyPath<EnvironmentValues, Paint?>
+    let slot: StyleSlot
 
     /// Whether a colour change here should FADE under ``withAnimation(_:_:)``.
     ///
@@ -235,7 +235,7 @@ nonisolated struct _StyleEnvironmentView<Content: View, S: ShapeStyle>: View {
     @MainActor private func childContext(_ context: RenderContext) -> RenderContext {
         // A stated style stays as it is, and its own wrapper above already
         // tells the memos below when it changes.
-        if keepsStated, context.environment[keyPath: slot] != nil, !context.environment.foregroundStyleIsDefault {
+        if keepsStated, context.environment[keyPath: slot.keyPath] != nil, !context.environment.foregroundStyleIsDefault {
             return context
         }
         // The same bookkeeping `EnvironmentModifier` does, and it is not
@@ -294,7 +294,7 @@ nonisolated struct _StyleEnvironmentView<Content: View, S: ShapeStyle>: View {
         let published: Paint? = publishesNone && paint == settled ? nil : paint
         if let cache = context.renderCache,
             case .changed = cache.noteAppliedEnvironment(
-                published.map { $0 as Any } ?? NoForegroundStyle(), identity: context.identity, keyPath: slot,
+                published.map { $0 as Any } ?? NoForegroundStyle(), identity: context.identity, keyPath: slot.keyPath,
                 depth: context.environmentApplicationDepth)
         {
             // A paint moves no cell, so the memoized sizes below stay: only
@@ -303,7 +303,7 @@ nonisolated struct _StyleEnvironmentView<Content: View, S: ShapeStyle>: View {
             cache.clearAffected(by: context.identity, keepingSizes: true)
         }
         var childContext = context
-        childContext.environment[keyPath: slot] = published
+        childContext.environment[keyPath: slot.keyPath] = published
         if clearsLevels {
             // A content level is marked with what it is a level of, so that a
             // view's level below it replaces it rather than fading it again,
@@ -352,6 +352,26 @@ nonisolated struct _StyleEnvironmentView<Content: View, S: ShapeStyle>: View {
             return ForegroundLevelMark(paint: paint, base: nil, isBare: true)
         }
         return nil
+    }
+}
+
+/// The environment slot a ``_StyleEnvironmentView`` publishes into.
+///
+/// A case rather than the slot's key path, so that which slot a wrapper writes
+/// can be told by a comparison that cannot be wrong: two key paths compare by
+/// their getters' addresses, and `-deduplicate` folds getters that compile
+/// alike (`key_path_identity`).
+enum StyleSlot: UInt8 {
+    case foreground, background, secondaryForeground, tertiaryForeground
+
+    /// The slot's key path.
+    var keyPath: WritableKeyPath<EnvironmentValues, Paint?> {
+        switch self {
+        case .foreground: \.foregroundStyle
+        case .background: \.backgroundStyle
+        case .secondaryForeground: \.secondaryForegroundStyle
+        case .tertiaryForeground: \.tertiaryForegroundStyle
+        }
     }
 }
 

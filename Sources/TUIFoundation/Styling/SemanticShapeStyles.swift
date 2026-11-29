@@ -303,8 +303,8 @@ extension View {
     nonisolated public func foregroundStyle<S1: ShapeStyle, S2: ShapeStyle>(_ primary: S1, _ secondary: S2) -> some View {
         _StyleEnvironmentView(
             content: _StyleEnvironmentView(
-                content: self, style: secondary, slot: \.secondaryForegroundStyle, fades: true),
-            style: primary, slot: \.foregroundStyle, fades: true, clearsLevels: true)
+                content: self, style: secondary, slot: .secondaryForeground, fades: true),
+            style: primary, slot: .foreground, fades: true, clearsLevels: true)
     }
 
     /// Sets the primary, secondary, and tertiary levels of the foreground style
@@ -321,9 +321,9 @@ extension View {
         _StyleEnvironmentView(
             content: _StyleEnvironmentView(
                 content: _StyleEnvironmentView(
-                    content: self, style: tertiary, slot: \.tertiaryForegroundStyle, fades: true),
-                style: secondary, slot: \.secondaryForegroundStyle, fades: true),
-            style: primary, slot: \.foregroundStyle, fades: true, clearsLevels: true)
+                    content: self, style: tertiary, slot: .tertiaryForeground, fades: true),
+                style: secondary, slot: .secondaryForeground, fades: true),
+            style: primary, slot: .foreground, fades: true, clearsLevels: true)
     }
 }
 
