@@ -95,9 +95,32 @@ else
     SWIFT="swift"
 fi
 
+# The build runs in a FIXED environment, not the caller's, so that a second
+# run on unchanged sources builds nothing. A different environment makes
+# SwiftPM plan the build afresh ("Planning build"), and a fresh plan writes
+# the default traits' defines (`-DDeadStripUnusedAPI -DUnexportTUISymbols`)
+# in a Set's order, which differs from process to process: half the time the
+# pair swaps, every Swift module's command line changes, and the whole of
+# release Stress rebuilt (3-5 min) though no source had changed. The caller's
+# environment did differ run to run: TUI_STRESS_SCENARIO names the page.
+# (Measured 2026-11-29: an env change re-planned 5 times of 5, and 4 of them
+# rebuilt everything; the only difference in the manifest was that pair's
+# order.) The driven app still gets the caller's environment; only the build
+# is scrubbed, and its flags, so the binary, are the same. Kept: what decides
+# the toolchain, SDK and package graph (DEVELOPER_DIR, TOOLCHAINS, SDKROOT,
+# swiftly's own variables, and TUI_BENCHMARKS, which Package.swift reads;
+# a new `Context.environment` read there belongs on this list too), and the
+# few a process expects. PATH is the swift's own directory and the system's.
+SWIFT_PATH="$(command -v "$SWIFT")" || { echo "no $SWIFT on PATH" >&2; exit 1; }
+BUILD_ENV=(env -i "HOME=$HOME" "PATH=$(dirname "$SWIFT_PATH"):/usr/bin:/bin:/usr/sbin:/sbin")
+for name in TMPDIR USER LOGNAME DEVELOPER_DIR TOOLCHAINS SDKROOT TUI_BENCHMARKS \
+    SWIFTLY_HOME_DIR SWIFTLY_BIN_DIR SWIFTLY_TOOLCHAINS_DIR; do
+    if [ -n "${!name:-}" ]; then BUILD_ENV+=("$name=${!name}"); fi
+done
+
 echo "==> Building $PRODUCT (release, with debug symbols) with ${SWIFT}…"
-"$SWIFT" build -c release --product "$PRODUCT" -Xswiftc -g
-BIN="$("$SWIFT" build -c release --product "$PRODUCT" --show-bin-path)/$PRODUCT"
+"${BUILD_ENV[@]}" "$SWIFT_PATH" build -c release --product "$PRODUCT" -Xswiftc -g
+BIN="$("${BUILD_ENV[@]}" "$SWIFT_PATH" build -c release --product "$PRODUCT" --show-bin-path)/$PRODUCT"
 [ -x "$BIN" ] || { echo "build did not produce $BIN" >&2; exit 1; }
 
 OUTDIR="$REPO_ROOT/profiling-traces"

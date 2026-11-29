@@ -435,6 +435,23 @@ Instruments, and builds with its `xcrun --find swift`. `PROFILE_SWIFT` names
 another `swift` to build with:
 `PROFILE_SWIFT=$HOME/.swiftly/bin/swift Tools/Profiling/record.sh still 5`.
 
+The build runs in a fixed environment (`env -i` with `HOME`, a `PATH` of the
+swift's own directory and the system's, and only the variables that pick the
+toolchain, SDK and package graph: `DEVELOPER_DIR`, `TOOLCHAINS`, `SDKROOT`,
+swiftly's, `TUI_BENCHMARKS`), so a second run on unchanged sources builds
+nothing: about a second instead of 3–5 min. With the caller's environment it
+rebuilt the whole of release Stress most runs, because that environment
+changes between runs (`TUI_STRESS_SCENARIO` names the page), a changed
+environment makes SwiftPM plan the build afresh, and a fresh plan writes the
+default traits' defines (`-DDeadStripUnusedAPI -DUnexportTUISymbols`) in a
+Set's order, which differs per process: when the pair swaps, every Swift
+module's command line differs and all of them recompile (measured
+2026-11-29). The flags, so the binary, are unchanged, and the driven app
+still gets the caller's environment. Another release build in the same
+`.build` with a different environment (a plain `swift build -c release`
+from your shell) re-plans it, so the next `record.sh` re-plans once more,
+with even odds of a full rebuild.
+
 With `PROFILE_PRODUCT=Stress`, `record.sh` turns Stress's autopilot on
 (`TUI_STRESS_AUTOPILOT=1`) unless the caller set it. Without it, a `still`
 recording of a Stress scenario was all but empty: Stress's interactive shell
