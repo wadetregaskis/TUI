@@ -43,16 +43,68 @@ private enum BodyLog {
         runs[tag, default: []].append(classifying ? cause() : "?")
     }
 
+    /// What one frame's symbol names, of the three functions `cause()` looks for.
+    private struct Names {
+        let measure: Bool
+        let evaluate: Bool
+        let drawMeasure: Bool
+
+        init(_ symbol: String) {
+            measure = symbol.contains("measureCompositeBody")
+            evaluate = symbol.contains("evaluateCompositeBody")
+            drawMeasure = symbol.contains("measureFixedByRendering")
+        }
+    }
+
+    /// What each return address seen names. Symbolicating the whole stack at
+    /// every body run (`Thread.callStackSymbols`) was most of what this suite
+    /// cost (89 s of a serial run), while the stack's addresses are cheap to
+    /// read and the same few hundred functions ask for every body: so each
+    /// address is symbolicated once, and a stack is read from its addresses.
+    private static var names: [UInt: Names] = [:]
+
     /// Who asked: the first framework function that says, reading the stack
     /// from the body outwards.
     private static func cause() -> String {
-        let stack = Thread.callStackSymbols
-        let underDrawMeasure = stack.contains { $0.contains("measureFixedByRendering") }
+        let addresses = Thread.callStackReturnAddresses.map(\.uintValue)
+        let unnamed = addresses.filter { names[$0] == nil }
+        if !unnamed.isEmpty {
+            #if canImport(Darwin)
+                // Only the addresses not seen yet, each named by the lookup
+                // `backtrace_symbols` (and so `callStackSymbols`) makes for a
+                // frame, `dladdr`: a new view's body costs a lookup or two,
+                // not the whole stack's.
+                for address in unnamed { names[address] = Names(Self.symbol(at: address)) }
+            #else
+                let symbols = Thread.callStackSymbols
+                // The same stack but for its innermost frames, this function's
+                // and Foundation's, which name none of the three: frame by
+                // frame, when the two are as deep. Should they ever not be,
+                // this stack is read from its symbols alone, as it always was.
+                guard symbols.count == addresses.count else { return cause(of: symbols.map(Names.init)) }
+                for (address, symbol) in zip(addresses, symbols) { names[address] = Names(symbol) }
+            #endif
+        }
+        return cause(of: addresses.compactMap { names[$0] })
+    }
+
+    #if canImport(Darwin)
+        /// The symbol `address` falls in, as `dladdr` finds it for
+        /// `backtrace_symbols`; `""` where there is none to name.
+        private static func symbol(at address: UInt) -> String {
+            var info = unsafe Dl_info()
+            guard unsafe dladdr(UnsafeRawPointer(bitPattern: address), &info) != 0,
+                let name = unsafe info.dli_sname
+            else { return "" }
+            return unsafe String(cString: name)
+        }
+    #endif
+
+    private static func cause(of stack: [Names]) -> String {
+        let underDrawMeasure = stack.contains(where: \.drawMeasure)
         for frame in stack {
-            if frame.contains("measureCompositeBody") { return "measure" }
-            if frame.contains("evaluateCompositeBody") {
-                return underDrawMeasure ? "render-to-measure" : "render"
-            }
+            if frame.measure { return "measure" }
+            if frame.evaluate { return underDrawMeasure ? "render-to-measure" : "render" }
         }
         return "other"
     }
