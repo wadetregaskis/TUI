@@ -1214,13 +1214,15 @@ let package = Package(
 // `-internalize-at-link` and no link flag undoes `-unexported_symbol`, so the traits are the only way out.
 // `DeadStripUnusedAPI` is named for what it lets the app's linker do, not for its compiler flag.
 //
-// On every module a library product ships (the same closure Tools/check-span-compatibility.sh reads),
-// in macOS release builds only: debug builds, and so `swift test` and DocC's symbol graphs, compile and link as
-// before. Not on Linux or Windows: unmeasured there. SwiftPM 6.2 and later accept `unsafeFlags` from a
-// dependency resolved by version (swift-package-manager #8896, in 6.2 as #8914), and this package needs
-// 6.2; Tools/validate-package-manifest.sh keeps them behind a trait, and link flags to these patterns, which
-// match only what Swift names under a TUI module: TUI's own symbols, and those of the developer's extensions
-// of TUI's types above.
+// On every module a library product ships (the same closure Tools/check-span-compatibility.sh reads), and the
+// unexport patterns also on every other TUI module one of this package's executables links: TUIJSONStyler, which
+// is no product's but Stress's and Example's, exported its 24 symbols from both until it had one (CI run 117,
+// Tools/DedupCheck/ci-check.sh). In macOS release builds only: debug builds, and so `swift test` and DocC's
+// symbol graphs, compile and link as before. Not on Linux or Windows: unmeasured there. SwiftPM 6.2 and later
+// accept `unsafeFlags` from a dependency resolved by version (swift-package-manager #8896, in 6.2 as #8914), and
+// this package needs 6.2; Tools/validate-package-manifest.sh keeps them behind a trait, and link flags to these
+// patterns, which match only what Swift names under a TUI module: TUI's own symbols, and those of the developer's
+// extensions of TUI's types above.
 package.traits.formUnion([
     .default(enabledTraits: ["DeadStripUnusedAPI", "UnexportTUISymbols"]),
     .trait(
@@ -1233,9 +1235,11 @@ package.traits.formUnion([
             + "every program and library linking it (macOS release builds)."
     ),
 ])
-let libraryModules: Set<String> = {
+/// The modules a product of these targets links: the targets and everything they depend on in this package.
+@MainActor
+func modulesLinked(from roots: [String]) -> Set<String> {
     let targets = Dictionary(uniqueKeysWithValues: package.targets.map { ($0.name, $0) })
-    var pending = package.products.compactMap { $0 as? Product.Library }.flatMap(\.targets)
+    var pending = roots
     var found = Set<String>()
     while let name = pending.popLast() {
         guard let target = targets[name], found.insert(name).inserted else { continue }
@@ -1245,14 +1249,20 @@ let libraryModules: Set<String> = {
         }
     }
     return found
-}()
-for target in package.targets where target.type == .regular && libraryModules.contains(target.name) {
-    target.swiftSettings = (target.swiftSettings ?? []) + [
-        .unsafeFlags(
-            ["-Xfrontend", "-internalize-at-link"],
-            .when(platforms: [.macOS], configuration: .release, traits: ["DeadStripUnusedAPI"])
-        )
-    ]
+}
+let libraryRoots = package.products.compactMap { $0 as? Product.Library }.flatMap(\.targets)
+let libraryModules = modulesLinked(from: libraryRoots)
+let executableRoots = package.products.compactMap { $0 as? Product.Executable }.flatMap(\.targets)
+let linkedModules = modulesLinked(from: libraryRoots + executableRoots)
+for target in package.targets where target.type == .regular && linkedModules.contains(target.name) {
+    if libraryModules.contains(target.name) {
+        target.swiftSettings = (target.swiftSettings ?? []) + [
+            .unsafeFlags(
+                ["-Xfrontend", "-internalize-at-link"],
+                .when(platforms: [.macOS], configuration: .release, traits: ["DeadStripUnusedAPI"])
+            )
+        ]
+    }
     // The Swift modules only: CSTBImage is C, whose symbols carry no module prefix.
     guard target.name.hasPrefix("TUI") else { continue }
     // `_$s`, the name's length, the name: how Swift begins the symbol of every declaration in module `name`.
