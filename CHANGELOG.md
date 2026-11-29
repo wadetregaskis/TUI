@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**In a `TestApp`, a key sends the pointer's tooltip away, as in a running app.** `hover(over:)`, then a key, left
+the help in the status bar.
+
 **`TestApp.hasRequestedQuit` counts a top-level `dismiss`.** A `DismissAction()` called where no window or
 presentation installs its own, or the app's own `requestExit()`, ends a running app, and a `TestApp` did not count
 it.

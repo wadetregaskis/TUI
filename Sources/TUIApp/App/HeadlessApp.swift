@@ -432,6 +432,11 @@ package final class HeadlessApp {
         // What it shows of the terminal, as the event funnel learns it; the
         // next frame a script draws shows it.
         _ = tuiContext.observeTerminalInput(event)
+        // A key sends the pointer's tooltip away, as the event funnel sends
+        // it (`InputHandler.silencePointerTooltip(for:)`): without it, a test
+        // that hovered then typed still read the help. The frame a script
+        // draws next shows it gone.
+        _ = inputHandler.silencePointerTooltip(for: event)
         let taken = AmbientApp.$renderState.withValue(tuiContext.appState) { inputHandler.handle(event) }
         noteExitRequest()
         return taken

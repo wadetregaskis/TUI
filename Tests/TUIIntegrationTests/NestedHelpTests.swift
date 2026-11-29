@@ -10,6 +10,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Observation
 import Testing
 
 import TUI
@@ -19,15 +20,28 @@ import TUI
 import TUITesting
 @testable import TUITestSupport
 
-/// A row with help inside a column with help, at the top-left corner; a key
-/// adds a row to the column, which changes its rectangle under a resting
+/// Whether the column's extra row is in: a model, so that a test can add it as
+/// the app's own work would, rather than by a key, which sends the pointer's
+/// help away (`InputHandler.silencePointerTooltip(for:)`).
+@MainActor
+@Observable
+final class NestedHelpRow {
+    var extra = false
+}
+
+/// A row with help inside a column with help, at the top-left corner; the
+/// test adds a row to the column, which changes its rectangle under a resting
 /// pointer.
 struct NestedHelpApp: App {
-    init() {}
+    let row: NestedHelpRow
+
+    init() { row = NestedHelpRow() }
+
+    init(row: NestedHelpRow) { self.row = row }
 
     var body: some Scene {
         WindowGroup {
-            NestedHelpPage()
+            NestedHelpPage(row: row)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .tooltipDelay(0.1)
         }
@@ -36,19 +50,15 @@ struct NestedHelpApp: App {
 }
 
 struct NestedHelpPage: View {
-    @State private var extra = false
+    let row: NestedHelpRow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("inner row").help("INNER-HELP")
             Text("outer row")
-            if extra { Text("added row, wider than the rest") }
+            if row.extra { Text("added row, wider than the rest") }
         }
         .help("OUTER-HELP")
-        .onKeyEvent(keys: [.character("n")]) { _ in
-            extra.toggle()
-            return true
-        }
     }
 }
 
@@ -57,7 +67,8 @@ struct NestedHelpPage: View {
 struct NestedHelpTests {
     @MainActor
     final class Driver {
-        let app = TestApp(NestedHelpApp(), width: 50, height: 14)
+        let row = NestedHelpRow()
+        lazy var app = TestApp(NestedHelpApp(row: row), width: 50, height: 14)
         private(set) var now: Int64 = 0
 
         init() { step() }
@@ -114,7 +125,7 @@ struct NestedHelpTests {
         driver.move(to: (inner.x + 1, inner.y))
         driver.run(forSeconds: 0.5)
         #expect(driver.shows("INNER-HELP"), "precondition")
-        #expect(driver.app.send(KeyEvent(character: "n")))
+        driver.row.extra = true
         driver.run(forSeconds: 0.5)
         #expect(driver.shows("added row"), "precondition: the column grew")
         #expect(driver.shows("INNER-HELP"), "the inner view's help: \(driver.app.screen.lines)")

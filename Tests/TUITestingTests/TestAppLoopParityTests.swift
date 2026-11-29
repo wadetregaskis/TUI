@@ -42,6 +42,18 @@ struct TestAppLoopParityTests {
         #expect(app.screen.lines.first?.hasPrefix("row 1") == true, "\(app.screen)")
     }
 
+    @Test("A key sends the pointer's tooltip away, as in a running app")
+    func keySendsThePointerTooltipAway() throws {
+        let app = TestApp(width: 40, height: 6) {
+            Text("Hover me").help("Some help")
+        }
+        try app.hover(over: "Hover me")
+        app.advance(by: .seconds(3))
+        #expect(app.screen.contains("Some help"), "\(app.screen)")
+        app.press(.character("x"))
+        #expect(!app.screen.contains("Some help"), "\(app.screen)")
+    }
+
     @Test("A top-level dismissal, which no window's replaces, asks the app to quit")
     func topLevelDismissalQuits() {
         let app = TestApp(width: 20, height: 3) {

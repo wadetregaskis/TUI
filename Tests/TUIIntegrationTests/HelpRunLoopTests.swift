@@ -11,6 +11,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Observation
 import Testing
 
 import TUI
@@ -170,18 +171,31 @@ private struct PlayButton: View {
 /// first slides under a pointer resting on the second, and the second under
 /// one resting on the blank row below it: a hover that the frame's reshape
 /// starts once the walk is over, rather than a mouse event between frames.
+/// Whether the sliding page's new row is in: a model, so that a test can put
+/// it in as the app's own work would, a load finishing, rather than by a key.
+/// A key sends the pointer's help away, in a running app and in a `TestApp`
+/// alike (`InputHandler.silencePointerTooltip(for:)`), so a key's reshape
+/// slides nothing under a pointer whose help could show.
+@MainActor
+@Observable
+private final class SlideSwitch {
+    var inserted = false
+}
+
 private struct SlidingHelpApp: App {
     var style: TooltipStyle = .statusBar
+    let slide: SlideSwitch
 
-    init() {}
+    init() { slide = SlideSwitch() }
 
-    init(style: TooltipStyle) {
+    init(style: TooltipStyle, slide: SlideSwitch = SlideSwitch()) {
         self.style = style
+        self.slide = slide
     }
 
     var body: some Scene {
         WindowGroup {
-            SlidingHelpPage()
+            SlidingHelpPage(slide: slide)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .tooltipStyle(style)
         }
@@ -190,12 +204,12 @@ private struct SlidingHelpApp: App {
 }
 
 private struct SlidingHelpPage: View {
-    @State private var inserted = false
+    let slide: SlideSwitch
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button("insert") { inserted = true }
-            if inserted { Text("new row") }
+            Button("insert") { slide.inserted = true }
+            if slide.inserted { Text("new row") }
             Text("slides").help("HELP-SLIDES")
             Text("rested on").help("HELP-RESTED-ON")
         }
@@ -542,7 +556,8 @@ struct HelpRunLoopTests {
     @Test("A view a reshape slides under the resting pointer shows its help after the delay",
           arguments: TooltipStyle.allCases)
     func reshapeSlidesAViewUnderThePointer(style: TooltipStyle) throws {
-        let driver = HelpDriver(SlidingHelpApp(style: style))
+        let slide = SlideSwitch()
+        let driver = HelpDriver(SlidingHelpApp(style: style, slide: slide))
         let restedOn = try #require(driver.position(of: "rested on"))
         // On the second `Text`, until its help shows: nothing is pending then,
         // so no wake of its own can stand in for the one under test.
@@ -550,7 +565,8 @@ struct HelpRunLoopTests {
         driver.step()
         driver.run(until: 0.7)
         #expect(driver.shows("HELP-RESTED-ON"), "precondition: \(style) shows the rested-on view's help")
-        #expect(driver.app.send(KeyEvent(key: .enter)), "the button took the press")
+        // The app's own work, not a key, which would send the help away.
+        slide.inserted = true
         driver.step()
         #expect(driver.position(of: "slides")?.y == restedOn.y, "precondition: the first Text slid under the pointer")
         let pressed = driver.now
@@ -565,15 +581,17 @@ struct HelpRunLoopTests {
     /// candidate's delay ran out, so the old panel stayed up that long.
     @Test("Under the popover style a panel goes the frame after a reshape slides another view under the pointer")
     func popoverGoesWhenAReshapeReplacesItsView() throws {
-        let driver = HelpDriver(SlidingHelpApp(style: .popover))
+        let slide = SlideSwitch()
+        let driver = HelpDriver(SlidingHelpApp(style: .popover, slide: slide))
         let restedOn = try #require(driver.position(of: "rested on"))
         driver.app.send(MouseEvent(button: .none, phase: .moved, x: restedOn.x + 1, y: restedOn.y))
         driver.step()
         driver.run(until: 0.7)
         #expect(driver.shows("HELP-RESTED-ON"), "precondition: shown: \(driver.lines)")
-        #expect(driver.app.send(KeyEvent(key: .enter)), "the button took the press")
+        // The app's own work, not a key, which would send the panel away.
+        slide.inserted = true
         driver.step()
-        #expect(driver.shows("HELP-RESTED-ON"), "precondition: the frame of the press drew the old panel")
+        #expect(driver.shows("HELP-RESTED-ON"), "precondition: the frame of the change drew the old panel")
         let pressed = driver.now
         #expect(driver.stepIfAsked(), "nothing asked for a frame")
         #expect(driver.now - pressed < 100_000_000, "the next frame came \(driver.now - pressed) ns later")
