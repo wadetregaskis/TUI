@@ -279,6 +279,51 @@ struct SheetKeyboardResizeTests {
         #expect(!moving.contains(grip) && !moving.contains([width - 1, height - 1]), "but not its grips")
     }
 
+    /// A sheet of plain content, which draws no box.
+    private struct PlainSheetPage: View {
+        var body: some View {
+            Text("PAGE").sheet(isPresented: .constant(true)) {
+                VStack {
+                    Text("Rename the file")
+                    Button("Done") {}.focusID("done")
+                }
+            }
+        }
+    }
+
+    @Test("A sheet that draws no box shows which of its stops has the focus on its edge cells, every glyph kept")
+    func borderlessStopsShowFocus() throws {
+        let harness = harness()
+        func layer() throws -> OverlayLayer {
+            try #require(harness.frame(PlainSheetPage()).overlays.first { $0.level == .modal })
+        }
+        _ = try layer()
+        let rest = try layer()
+        #expect(harness.focusManager.currentFocusedID == "done")
+        let (width, height) = (rest.content.width, rest.content.height)
+        harness.press(KeyEvent(key: .tab))
+        let resizing = try layer()
+        #expect(focused(harness) == "resize")
+        #expect(!breathing(resizing).isEmpty, "Resize focused, nothing on the sheet breathes")
+        harness.press(KeyEvent(key: .tab))
+        let moving = try layer()
+        #expect(focused(harness) == "move")
+        #expect(!breathing(moving).isEmpty, "Move focused, nothing on the sheet breathes")
+        #expect(breathing(resizing) != breathing(moving), "the two stops look alike")
+        // Where a box's grips would sit, and where the pointer grabs for each.
+        #expect(breathing(resizing).contains([width - 1, height - 1]) && breathing(resizing).contains([0, height - 1]))
+        #expect(!breathing(resizing).contains([0, 0]))
+        #expect(breathing(moving).contains([0, 0]) && !breathing(moving).contains([0, height - 1]))
+        #expect(!breathing(moving).contains([width - 1, height - 1]))
+        // Nothing hidden, nothing moved.
+        for drawn in [resizing, moving] {
+            #expect(drawn.content.lines.map(\.stripped) == rest.content.lines.map(\.stripped))
+        }
+        // A button's caps are not a border, so Move does not breathe them.
+        #expect(!DialogDrag.isBorderCell("▐") && !DialogDrag.isBorderCell("▌"))
+        #expect(DialogDrag.isBorderCell("█") && DialogDrag.isBorderCell("─"), "a block border's, a line border's")
+    }
+
     @Test("The status bar names the focused stop's keys")
     func statusBarHint() {
         let harness = harness()

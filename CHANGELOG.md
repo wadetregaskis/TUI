@@ -65,6 +65,13 @@ middle of another below it, the first list, whose bottom edge the pointer had pa
 pointer is past its edge over nothing that takes the drag, or over a destination inside it; a reorder still scrolls
 its own list from anywhere past its edge.
 
+**A sheet of plain content shows which of its Resize and Move stops has the focus.** A sheet whose content draws no
+box (`.sheet { VStack { … } }` rather than a `Dialog`) showed its two stops only in grips and a border it did not
+have, so for two Tab presses nothing on the sheet said where the keys went, and on Move the bottom row's button caps
+breathed, read as a border. Now the background of the content's edge cells breathes in the focus wash, every glyph
+kept: the bottom row and right column for Resize, the top row and left column for Move. A cell with a background of
+its own, such as a button's face, keeps it.
+
 **A resize no longer blanks the bottom row for a frame.** A frame drawn at a new size before the app had seen the
 terminal's resize signal kept the last frame's rows: it rewrote only the rows it judged changed, and erased the rows
 the screen had lost, each erase landing on the new last row, usually the status bar. A frame that finds the size

@@ -160,6 +160,13 @@ From the keyboard, Tab reaches two stops after everything in the sheet:
 - **Move**: the sheet's border breathes, apart from its grips. The arrows move
   the sheet, five cells at a time with Shift, and <kbd>Home</kbd> centres it again.
 
+Content that draws no box of its own (a `VStack` rather than a ``Dialog``, a
+``Panel`` or a `.border()`) has no grips or border to breathe, so there the
+background of its edge cells breathes instead, in the focus colour a list's
+cursor row breathes in, with every glyph left as drawn: the bottom row and the
+right column for Resize, the top row and the left column for Move, the edges
+the pointer drags for each.
+
 The status bar names the keys while either stop has the focus. A sheet only one
 row tall has nothing to resize, so it gets only the Move stop. A sheet with detents
 rests on the bottom edge and has its grabber instead (<doc:Presentation#The-grabber>), and

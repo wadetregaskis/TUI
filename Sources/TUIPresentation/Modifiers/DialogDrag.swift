@@ -79,10 +79,16 @@ enum DialogDrag {
         let focused = keyStops.flatMap {
             registerKeyStops($0, handler: handler, resizes: resizes, context: context)
         }
-        // Moving, the border breathes; the grips, drawn over it, keep their
-        // own ink.
-        if focused == .move { breatheBorder(of: &buffer, environment: context.environment) }
-        if resizes, buffer.width > 0 {
+        let boxed = isBoxed(buffer)
+        if let focused, !boxed {
+            // Plain content, with neither a border nor grips to show it in.
+            breatheEdges(of: &buffer, for: focused, resizes: resizes, context: context)
+        } else if focused == .move {
+            // Moving, the border breathes; the grips, drawn over it, keep
+            // their own ink.
+            breatheBorder(of: &buffer, environment: context.environment)
+        }
+        if resizes, boxed, buffer.width > 0 {
             drawGrips(
                 into: &buffer, isFocused: focused == .resize, isHovered: handler.isHovered, context: context)
         }
@@ -114,20 +120,14 @@ enum DialogDrag {
     /// Draws a resizable dialog's grips — the ones `.userResizable` draws
     /// (``BorderGrip/drawResizeGrips(into:axes:isFocused:isHovered:environment:)``):
     /// the corner, and a handle in the middle of the bottom and right edges —
-    /// where the corner is a border cell, so plain content without a box
-    /// keeps its text.
+    /// on a dialog that draws a box (``isBoxed(_:)``), so plain content keeps
+    /// its text.
     private static func drawGrips(
         into buffer: inout FrameBuffer, isFocused: Bool, isHovered: Bool, context: RenderContext
     ) {
-        guard let corner = buffer.lines.last?.stripped.last, isBorderCell(corner) else { return }
         BorderGrip.drawResizeGrips(
             into: &buffer, axes: .all, isFocused: isFocused, isHovered: isHovered,
             environment: context.environment)
-    }
-
-    /// Whether `cell` is a box's: a Box Drawing glyph, or a block border's.
-    static func isBorderCell(_ cell: Character) -> Bool {
-        ("\u{2500}"..."\u{257F}").contains(cell) || ("\u{2580}"..."\u{259F}").contains(cell)
     }
 
     /// Registers the grab handle — the title row plus the left/right/bottom
