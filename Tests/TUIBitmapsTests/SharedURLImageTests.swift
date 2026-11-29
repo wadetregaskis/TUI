@@ -159,6 +159,11 @@ struct SharedURLImageTests {
                     AsyncImage(url: URL(string: address)) { $0.resizable().frame(width: width, height: 1) } placeholder: {
                         Text("waiting")
                     }
+                    // Not the default 30 s, which a stalled process outlasts (CI run 117:
+                    // the settle's first turn came back after ~340 s). A download that gives
+                    // up leaves its AsyncImage on the placeholder for good. The other tests
+                    // here take `timeout` for the same reason.
+                    .imageURLTimeout(Self.timeout)
                 }
             }
         }
