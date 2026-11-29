@@ -163,18 +163,31 @@ enum ReplayOracle {
                 // on were compared until 2026-09-26, so such a row was never looked at,
                 // and then only rows whose GLYPHS moved, so a fade that froze over a
                 // row's fill, moving no glyph, was not either.
+                //
+                // Two rows spelt alike paint alike (`paintedCells` reads nothing
+                // but the string), so a row is read back as cells only where the
+                // spellings differ: most rows of most frames do not, and reading
+                // every row of both frames at every tick was a sixth of what a
+                // walk cost (ReplayedRunFieldTests, 109 s serial, 92 s without).
                 let moved = rendered.contentLines.indices.filter { row in
                     replayed.contentLines.indices.contains(row)
+                        && rendered.contentLines[row] != replayed.contentLines[row]
                         && firstDifference(
                             paintedCells(rendered.contentLines[row]), paintedCells(replayed.contentLines[row])) != nil
                 }
                 let rows = Set(replayed.runs.map(\.offsetY) + moved).sorted()
                 for row in rows where replayed.contentLines.indices.contains(row) {
                     findings.compared += 1
-                    let shown = paintedCells(replayed.lastPatched[row]?.line ?? replayed.contentLines[row])
-                    if shown.map(\.glyph) != paintedCells(replayed.contentLines[row]).map(\.glyph) {
+                    let shownLine = replayed.lastPatched[row]?.line ?? replayed.contentLines[row]
+                    // As above: a row spelt as the line it patched, or as the
+                    // render, paints as it does, read back or not.
+                    if shownLine != replayed.contentLines[row],
+                        paintedCells(shownLine).map(\.glyph) != paintedCells(replayed.contentLines[row]).map(\.glyph)
+                    {
                         findings.movedGlyphs += 1
                     }
+                    if coloured == nil, shownLine == rendered.contentLines[row] { continue }
+                    let shown = paintedCells(shownLine)
                     var expected = paintedCells(rendered.contentLines[row])
                     if let coloured, coloured.contentLines.indices.contains(row) {
                         let colours = paintedCells(coloured.contentLines[row])
