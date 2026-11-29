@@ -257,8 +257,16 @@ internal final class RenderLoop<A: App> {
         rootIdentity.child(type: type(of: scene))
     }
 
+    /// The terminal the loop draws for: the one its process was started in,
+    /// for an app, or the one a headless app says (`HeadlessHost`). What
+    /// ``diffWriter`` compensates for, ``hairlines`` stack against,
+    /// ``lineStyleSupport`` starts as, and whether ``clientCapabilities`` can
+    /// change while the loop runs are this one's, read once, when the loop is
+    /// made.
+    let program: TerminalClient.Program
+
     /// The diff writer that tracks previous frames and writes only changed lines.
-    let diffWriter = FrameDiffWriter()
+    let diffWriter: FrameDiffWriter
 
     /// What changes every frame's root environment once it is built: `nil` in an
     /// app, and in a test what it wants of the app (`HeadlessApp.configureEnvironment`).
@@ -280,7 +288,7 @@ internal final class RenderLoop<A: App> {
     /// The lines `.hairline` list separators draw, as the terminal holds them
     /// (`RenderLoop+Hairlines.swift`). Idle, and never asked, on a host that
     /// draws none.
-    let hairlines = HairlineLayer(z: HairlineLayer.z(for: TerminalClient.current.program))
+    let hairlines: HairlineLayer
 
     /// The underline and strikethrough styles the terminal draws, written at the
     /// root of every frame as ``EnvironmentValues/lineStyleSupport``: read once,
@@ -289,8 +297,9 @@ internal final class RenderLoop<A: App> {
     /// every frame it was 5.9% of a frame of `session/case:timeline-tiles`
     /// (B-TLCTRL-6). Nothing it reads changes under a running loop: TUI seeds
     /// `TUI_TERM_PROGRAM` before the loop is made (`identifyHost`), and the
-    /// variables are read once (*Environment variables*). A test states it.
-    var lineStyleSupport = TerminalHost.lineStyles
+    /// variables are read once (*Environment variables*). ``program``'s, unless
+    /// a headless app or a test states it.
+    var lineStyleSupport: LineStyleSupport
 
     /// The pictures laid under glyphs that stand on a frosted picture
     /// (`RenderLoop+PicturesUnderText.swift`). Idle, and never asked, on a
@@ -320,7 +329,7 @@ internal final class RenderLoop<A: App> {
     /// — a generic `self` in the closure would drag the non-Sendable `A.Type`
     /// into the refresher's detached task.
     private lazy var clientCapabilities = ClientCapabilityRefresher(
-        isRefreshable: ClientCapabilityRefresher.isRefreshable(tmux: TerminalHost.isTmux, program: TerminalHost.program),
+        isRefreshable: ClientCapabilityRefresher.isRefreshable(tmux: program == .tmux, program: program),
         probe: probeClientCapabilities,
         onChange: { [diffWriter, appState = tuiContext.appState] in
             // Every glyph on screen could differ (■ vs ⬛ change cell widths):
@@ -516,17 +525,19 @@ internal final class RenderLoop<A: App> {
         paletteManager: ThemeManager,
         appearanceManager: ThemeManager,
         tuiContext: TUIContext,
-        isTmux: Bool = TerminalHost.isTmux,
+        isTmux: Bool = TerminalHost.isTmux, program: TerminalClient.Program = TerminalHost.program,
         publishTerminalColors: @escaping (TerminalColors) -> Void =
             TerminalColorRefresher.publishProcessWide,
         probeClientCapabilities: @escaping @Sendable () -> ClientCapabilities? = ClientCapabilityRefresher.probeHost,
         requestedAccessibility: AccessibilityPreferences = [],
         declinedAccessibility: AccessibilityPreferences = [],
-        keyNotation: KeyNotation? = nil,
-        focusBreathes: Bool? = nil,
+        keyNotation: KeyNotation? = nil, focusBreathes: Bool? = nil,
         springLoadingDelayRequested: Duration? = nil
     ) {
-        self.isTmux = isTmux
+        (self.isTmux, self.program) = (isTmux, program)
+        self.diffWriter = FrameDiffWriter(program: program)
+        self.hairlines = HairlineLayer(z: HairlineLayer.z(for: program))
+        self.lineStyleSupport = TerminalHost.lineStyles(for: program)
         // Under tmux the bar is not sent again to keep it up: tmux keeps it,
         // and passes no repeat on.
         terminal.hostState.keepsProgressAlive = !isTmux

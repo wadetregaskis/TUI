@@ -65,25 +65,7 @@ internal final class ClientCapabilityRefresher {
     /// tmux, and tmux's own answer about the clients attached under it
     /// (``TerminalHost/probeTmuxClients()``).
     nonisolated static let probeHost: @Sendable () -> ClientCapabilities? = {
-        guard TerminalHost.isTmux else {
-            // Native: the chrome is the static allowlist, and skin tones
-            // are the writer's per-host business (each native path strips
-            // or keeps them itself) — `true` here means "don't ALSO strip".
-            // Likewise the progress bar: nothing between the app and the
-            // terminal holds it back, and whether the terminal draws one is
-            // the table's question (`RenderLoop.sendsProgressReports`).
-            // The font is the console's own answer in the classic Windows
-            // console, which can change while the app runs.
-            return ClientCapabilities(
-                emojiChrome: TerminalHost.supportsEmojiChrome,
-                skinTonesSafe: true,
-                blockElementsFillTheLine: TerminalHost.blockElementsFillTheLine,
-                cornerTrianglesFillTheCell: TerminalHost.cornerTrianglesFillTheCell,
-                fontHasQuadrants: TerminalClient.fontHasQuadrants(TerminalHost.program),
-                glyphStandIns: TerminalClient.glyphStandIns(TerminalHost.program),
-                drawsProgressBars: true,
-                mayImproveShortly: false)
-        }
+        guard TerminalHost.isTmux else { return nativeCapabilities(of: TerminalHost.program) }
         // nil propagates ("could not ask; keep the previous answer") —
         // deliberately NOT collapsed to false. Fail-closed is right when
         // there is nothing better (the launch seed), but wrong for a
@@ -92,6 +74,28 @@ internal final class ClientCapabilityRefresher {
         return TerminalHost.probeTmuxClients().map {
             TerminalHost.clientCapabilities(tmuxClients: $0)
         }
+    }
+
+    /// What `program` renders where nothing stands between it and the app,
+    /// outside tmux: the static allowlists.
+    nonisolated static func nativeCapabilities(of program: TerminalClient.Program) -> ClientCapabilities {
+        // The chrome is the static allowlist, and skin tones are the writer's
+        // per-host business (each native path strips or keeps them itself) —
+        // `true` here means "don't ALSO strip". Likewise the progress bar:
+        // nothing between the app and the terminal holds it back, and whether
+        // the terminal draws one is the table's question
+        // (`RenderLoop.sendsProgressReports`). The font is the console's own
+        // answer in the classic Windows console, which can change while the
+        // app runs.
+        ClientCapabilities(
+            emojiChrome: TerminalHost.supportsEmojiChrome(for: program),
+            skinTonesSafe: true,
+            blockElementsFillTheLine: TerminalHost.blockElementsFillTheLine(for: program),
+            cornerTrianglesFillTheCell: TerminalHost.cornerTrianglesFillTheCell(for: program),
+            fontHasQuadrants: TerminalClient.fontHasQuadrants(program),
+            glyphStandIns: TerminalClient.glyphStandIns(program),
+            drawsProgressBars: true,
+            mayImproveShortly: false)
     }
 
     init(
