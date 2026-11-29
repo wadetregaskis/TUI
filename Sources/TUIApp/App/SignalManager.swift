@@ -408,20 +408,60 @@ final class SignalManager {
     ///
     /// `SIGTSTP` is unblocked on this thread for the stop, as for a hand-off:
     /// on Linux libdispatch blocks the signals it watches on its threads, and
-    /// the thread that signals its own group must take the stop before `kill`
-    /// returns. Both sources are paused across the stop (``pause(_:saving:)``):
-    /// on Darwin a kqueue source fires for a signal at its default action too,
-    /// and the `SIGCONT` of the `fg` needs nothing more: the caller takes the
-    /// terminal back.
+    /// the stop is raised at this thread, which must take it before `raise`
+    /// returns (``stopGroup()``). Both sources are paused across the stop
+    /// (``pause(_:saving:)``): on Darwin a kqueue source fires for a signal at
+    /// its default action too, and the `SIGCONT` of the `fg` needs nothing
+    /// more: the caller takes the terminal back.
     func stopForSuspend(_ request: SuspendRequest) {
         let state = pause(Self.pausedForStop, saving: [SIGTSTP, SIGCONT])
         switch request {
-        case .key: kill(0, SIGTSTP)
-        case .signal: raise(SIGSTOP)
+        case .key: stopGroup()
+        case .signal: stopSender.own(SIGSTOP)
         }
         // ── stopped; `fg` resumes here, or the kernel discarded the stop ──
         resume(state)
     }
+
+    /// The suspend key's stop: the rest of the foreground group by
+    /// `kill(0, SIGTSTP)`, with this process ignoring its own copy, and then
+    /// this process by `raise(SIGTSTP)`, aimed at this thread.
+    ///
+    /// Not `kill(0, SIGTSTP)` alone. That sends this process a copy any of its
+    /// threads may take, and on Linux the kernel offers it to the main thread
+    /// first, which libdispatch keeps in `sigsuspend` with nothing blocked
+    /// (`dispatch_main`), while the main actor runs on a thread of the pool.
+    /// So `kill` could return before the stop, and ``resume(_:)``, ignoring
+    /// `SIGTSTP` again, discard it untaken: the app ran on, in the background
+    /// of a job the shell had seen stop, and `fg` brought back no frame (CI
+    /// run 116, Linux 6.4 x86_64, job_control_smoke; never on Darwin, where
+    /// the stop is made as it is sent). A signal raised at this thread is
+    /// taken by this thread before `raise` returns. Ignoring `SIGTSTP` again
+    /// after the `kill` discards a copy queued all the same, for a thread
+    /// that blocked it (Linux queues a signal blocked where it is aimed, even
+    /// ignored), which a thread might otherwise take after the `fg`, stopping
+    /// the app a second time. Where the group is orphaned the kernel discards
+    /// the raised stop as it discards the group's.
+    private func stopGroup() {
+        signal(SIGTSTP, SIG_IGN)
+        stopSender.group(SIGTSTP)
+        signal(SIGTSTP, SIG_IGN)
+        signal(SIGTSTP, nil)
+        stopSender.own(SIGTSTP)
+    }
+
+    /// How a suspend's stop is sent: `kill(0, _)` to the process group and
+    /// `raise(_)` at this thread. A test swaps them for a record, as the real
+    /// ones would stop the test runner.
+    struct StopSender {
+        /// Sends a signal to every process in this process's group.
+        var group: (Int32) -> Void
+        /// Sends a signal to this thread.
+        var own: (Int32) -> Void
+    }
+
+    /// How ``stopForSuspend(_:)`` sends its stop: the system's own, but in a test.
+    var stopSender = StopSender(group: { _ = kill(0, $0) }, own: { _ = raise($0) })
 
     /// Cancels the sources of `numbers`, saves the actions of `saving` and the
     /// thread's mask, and puts `SIGTSTP` at its default action, unblocked on

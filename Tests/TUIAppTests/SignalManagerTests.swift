@@ -187,6 +187,34 @@ struct SignalManagerTests {
         #expect(signals.consumeContinueFlag())
     }
 
+    @Test("The suspend key's stop sends the group a copy this process ignores, then stops this thread at the default")
+    func suspendKeyStopsThisThread() async {
+        let signals = SignalManager()
+        defer { signals.stop() }
+        await signals.install(wake: {})
+        let before = disposition(SIGTSTP)
+        var sent: [(to: String, signal: Int32, disposition: Int)] = []
+        signals.stopSender = SignalManager.StopSender(
+            group: { sent.append(("group", $0, self.disposition(SIGTSTP))) },
+            own: { sent.append(("own", $0, self.disposition(SIGTSTP))) })
+
+        signals.stopForSuspend(.key)
+
+        // `kill(0, SIGTSTP)` alone left this process's copy to whichever thread
+        // took it, and on Linux that was not this one: the stop could be
+        // discarded untaken, and the app ran on (CI run 116).
+        #expect(sent.map(\.to) == ["group", "own"])
+        #expect(sent.map(\.signal) == [SIGTSTP, SIGTSTP])
+        #expect(sent.first?.disposition == 1, "the group's copy is discarded here as it is sent")
+        #expect(sent.last?.disposition == 0, "this thread's stops it, at the default action")
+        #expect(disposition(SIGTSTP) == before, "and SIGTSTP is back as it was")
+
+        sent.removeAll()
+        signals.stopForSuspend(.signal)
+        #expect(sent.map(\.to) == ["own"], "a SIGTSTP sent to the app stops it alone")
+        #expect(sent.map(\.signal) == [SIGSTOP])
+    }
+
     #if !os(Linux)
         @Test("stop() puts a default disposition back, rather than leaving the signal ignored")
         func stopRestoresTheDefaultDisposition() async {
