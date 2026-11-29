@@ -15,6 +15,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A package trait, `CrossModuleOptimization`, trades program size for speed, and is off by default.** With it on
+(`traits: [.defaults, "CrossModuleOptimization"]` where your package depends on TUI), a release build with Swift 6.4
+or later compiles every TUI module with `-cross-module-optimization`, so your code can inline and specialise TUI's
+public generics. Measured on `Stress`: 1–3% less CPU a frame in seven of nine scenarios and none slower, for a program
+about 40% larger and a slower clean build. With Swift 6.2 or 6.3 it does nothing. "Trading Size for Speed" in
+Building and Shipping an App has the numbers.
+
 **A `TestApp` draws a key's frames where a running app's loop draws them.** `press` drew a frame after every key, so
 a key release or repeat that a handler declined, after changing a plain property, showed its change in a test though
 a running app draws nothing for it. A key now draws when something takes it or it asks for a frame; a press nothing

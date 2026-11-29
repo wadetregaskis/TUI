@@ -29,7 +29,8 @@ promised: TUI is a source package built with the app, without library evolution,
    2026-11-08, underscored ones included). A declaration in a module that is not a product (`TUIStrings`,
    `TUITerminalHost`, `TUIWidthCorpus`) is covered when a product re-exports it, which is how clients reach it.
 2. The names of the library products, and of the modules they make importable.
-3. The package traits (`DeadStripUnusedAPI`, `UnexportTUISymbols`): their names, and that both are on by default.
+3. The package traits (`DeadStripUnusedAPI`, `UnexportTUISymbols`, `CrossModuleOptimization`): their names, and
+   which are on by default (the first two).
 4. Documented behaviour: what the DocC catalog says a view, modifier or key does, the default key bindings, and
    the end-user environment variables that are not marked experimental (the end-user table in
    `Sources/TUIEnvironmentDocs`).

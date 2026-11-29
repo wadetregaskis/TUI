@@ -16,6 +16,7 @@ beside it, and you are done. Most apps need nothing else, and the rest of this p
 - <doc:ShippingAnApp#Shipping-a-Program> says what goes beside the executable.
 - <doc:ShippingAnApp#Documenting-Environment-Variables> puts the variables TUI reads in your man page.
 - <doc:ShippingAnApp#Shipping-Size> lists ways to make the program smaller, and what each one costs.
+- <doc:ShippingAnApp#Trading-Size-for-Speed> makes the program a little faster and much larger, if you'd rather.
 - <doc:ShippingAnApp#Build-Time> says why a release build takes minutes, and what helps.
 - <doc:RunningInABrowser> builds your app for WebAssembly, to run on a web page.
 - <doc:RunningOnWindows> says what a Windows program needs beside it, and what else differs there.
@@ -294,6 +295,31 @@ OTHER_LDFLAGS = $(inherited) -Xlinker -no_deduplicate_allow_swift_addr_ref
 TUI's own code is checked under this flag on each change, with Swift 6.4.0 and Xcode's 6.2.4; other compilers are
 unchecked. For your own code, `Tools/DedupCheck/dedup_check.py --report` lists what the flag did to your program. Run it
 before `strip`; [its README](https://github.com/wadetregaskis/TUI/blob/main/Tools/DedupCheck/README.md) says how.
+
+## Trading Size for Speed
+
+TUI has a third package trait, `CrossModuleOptimization`, and it is off unless you turn it on. It compiles every TUI
+module with `-cross-module-optimization`, which makes the bodies of TUI's public functions visible to the modules that
+call them, so your code, and TUI's own higher modules, can inline and specialise TUI's generic views and modifiers
+where they use them. Without it, only the small ones cross.
+
+Measured on TUI's `Stress` app, a release build with Swift 6.4.3 on macOS:
+
+| | With the trait |
+|---|---|
+| CPU time a frame | 1–3% less in seven of nine scenarios, the other two unchanged |
+| Program size, stripped | About 40% larger |
+| Memory | Up to 2 MB more |
+| A clean release build | Slower: about 13% in a quiet measurement |
+
+It acts in release builds only, and only with Swift 6.4 or later. With Swift 6.2 or 6.3 the trait is accepted and
+does nothing: Xcode's Swift 6.2.4 crashes compiling TUI with the flag, and 6.3 has not been tried.
+
+Keep the default traits and add it where your package depends on TUI:
+
+```swift
+.package(url: "https://github.com/wadetregaskis/TUI.git", branch: "main", traits: [.defaults, "CrossModuleOptimization"])
+```
 
 ## Build Time
 

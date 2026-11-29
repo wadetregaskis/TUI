@@ -32,8 +32,9 @@
 #   - Any flag only behind a trait. A compile flag reaches every client's
 #     build of TUI, and no compiler flag undoes another; a link flag has
 #     no counter-flag either. So the trait is the client's only way to turn
-#     one off (`traits: []`). Package.swift's `DeadStripUnusedAPI` and
-#     `UnexportTUISymbols` are the ones there are.
+#     one off (`traits: []`), or, for one off by default, to leave it off.
+#     Package.swift's `DeadStripUnusedAPI`, `UnexportTUISymbols` and
+#     `CrossModuleOptimization` are the ones there are.
 #
 # A flag reached for to chase a profiling question, and left in, is the
 # realistic way an ungated one arrives.

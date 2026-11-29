@@ -112,6 +112,30 @@ C − B is 314,880 bytes over ~35 modules.
   `@inlinable` by hand, as the module split's recovery did. That costs bytes in proportion to the
   functions chosen, not to the whole public API. Not measured here.
 
+## OPT-CMO-2 (b). Cross-module optimisation is an opt-in trait, off by default
+
+The owner's ruling, 2026-11-29: C, as the trait the recommendation describes. `Package.swift`'s
+`CrossModuleOptimization` adds `-cross-module-optimization` to every TUI library module (the
+`TUI…` modules of its `libraryModules`, as C did), in release builds only, and only when the
+manifest is compiled by Swift 6.4 or later (`#if compiler(>=6.4)`). On 6.2 and 6.3 the trait is
+declared, so a dependency naming it resolves, and adds nothing. It is not among the default traits:
+an app opts in with `traits: [.defaults, "CrossModuleOptimization"]`. Unlike the two size traits it
+is not limited to macOS, since it is a compile flag with no link-time effect; it has been measured
+on macOS only. The user's account is `ShippingAnApp.md`'s "Trading Size for Speed".
+
+Checked when it landed (a80c846bb + the trait):
+
+- **As a dependency:** a package depending on TUI by path with the trait on builds in release on
+  swift.org 6.4.3, and `-v` shows the flag on TUIView's compile (and every other TUI module's), not
+  on the app's own. SwiftPM accepts it there as it does the size traits' flags.
+- **Release `Stress`, 6.4.3, one scratch build directory:** with the trait off, 19,792,144 bytes
+  stripped, and byte-identical unstripped to a build with main's manifest, which re-planned to the
+  same commands and compiled nothing. With `--traits default,CrossModuleOptimization`, 27,726,704
+  bytes (+40.1%, as C's +40.1%): 96 swift compiles of 32 modules carried the flag, TUIView's among
+  them, and `Stress`'s own did not.
+- **Xcode's 6.2.4 with the trait on:** release `Stress` builds, and no command carries the flag:
+  the `#if compiler(>=6.4)` gate keeps it from the compiler that crashes on it.
+
 ## Record
 
 - Main at d9cd39575; every configuration built with swift.org 6.4.3 (swiftly).

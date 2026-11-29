@@ -1275,6 +1275,41 @@ for target in package.targets where target.type == .regular && linkedModules.con
     ]
 }
 
+// ── Run time: the trait `CrossModuleOptimization` (off by default) ───────────────────────────────────
+// `-cross-module-optimization` on every TUI library module (the `TUI…` modules of `libraryModules` above), in
+// release builds only. It serialises the body of every public function, not just the small ones SwiftPM's
+// release default (`-enable-default-cmo`) does, so the app and TUI's own higher modules can inline and
+// specialise TUI's public generics (the modifiers, the stacks, the environment) where they call them. It reaches
+// nothing `package`. Measured 2026-11-29 on release `Stress` with swift.org 6.4.3 (Documentation/Historical/
+// Performance/Cross-module optimisation, hot modules (2026-11).md): 1–3% less CPU a frame on seven of nine
+// scenarios and none slower, for +40% stripped bytes (19.8 MB -> 27.7 MB), up to 2 MB more resident memory and a
+// slower clean release build (+13% paired; up to twice under load). CMO on the hot modules alone (TUIView,
+// TUIFoundation, TUICore) costs 96% of those bytes and is no faster, so it is every module or none. The owner's
+// ruling OPT-CMO-2 (b), 2026-11-29: an opt-in trait, off by default, for an app that wants the run time:
+// `.package(url: …, from: …, traits: [.defaults, "CrossModuleOptimization"])`.
+//
+// Swift 6.4 and later only: on 6.2 and 6.3 the trait exists, so a manifest naming it resolves, but adds nothing.
+// Xcode's 6.2.4 crashes compiling TUIView with the flag (in the `CrossModuleOptimization` pass, on a parameter
+// pack); 6.3 is unmeasured. The gate is the manifest's own compiler, which is the one that builds the package.
+package.traits.insert(
+    .trait(
+        name: "CrossModuleOptimization",
+        description: "Lets an app inline and specialise TUI's public generics across modules, for 1-3% less CPU "
+            + "a frame and about 40% more bytes (release builds, Swift 6.4 and later; off by default)."
+    )
+)
+#if compiler(>=6.4)
+    for target in package.targets
+    where target.type == .regular && libraryModules.contains(target.name) && target.name.hasPrefix("TUI") {
+        target.swiftSettings = (target.swiftSettings ?? []) + [
+            .unsafeFlags(
+                ["-cross-module-optimization"],
+                .when(configuration: .release, traits: ["CrossModuleOptimization"])
+            )
+        ]
+    }
+#endif
+
 // ── Benchmarks (opt-in) ───────────────────────────────────────────────────────────────────────────
 // ordo-one/package-benchmark and the `TUIBenchmarks` target are gated behind
 // an environment flag so the default `swift build` / `swift test` graph never
