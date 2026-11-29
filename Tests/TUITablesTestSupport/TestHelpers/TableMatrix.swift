@@ -134,7 +134,11 @@ enum TableCellCost: Sendable, CaseIterable {
         case .styled:
             return "\u{1B}[3\(hash % 6 + 1)m\(Self.words(hash, count: 2))\u{1B}[0m"
         case .wide:
-            return "\(Self.wideGlyphs[Int(hash % UInt64(Self.wideGlyphs.count))]) \(id)"
+            // Typed a step at a time: as one subscript in the interpolation it
+            // ran past the type-check guard's solver budget (2026-11-29).
+            let glyphCount = UInt64(Self.wideGlyphs.count)
+            let glyph = Int(hash % glyphCount)
+            return "\(Self.wideGlyphs[glyph]) \(id)"
         case .overlong:
             return Self.words(hash, count: 14)
         }
