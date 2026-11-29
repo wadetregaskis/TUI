@@ -57,13 +57,27 @@ failures = []
 SCRATCH = tempfile.mkdtemp(prefix="tuikit-job-control-smoke-")
 atexit.register(shutil.rmtree, SCRATCH, ignore_errors=True)
 
-faulthandler.dump_traceback_later(120, exit=True)
+# How long to wait for something that happens: a prompt, a frame, the terminal
+# handed back or taken back, an exit. Each wait returns the moment it happens, so
+# a passing run is no slower; it is long because a stall of every process on the
+# machine outlasts any short window, as in quit_key_smoke.py (EVENT_WAIT,
+# 1e54125fb) and no_terminal_smoke.py (EXIT_WAIT, 29bf521c4). A case ends at its
+# first failed wait, since every later check of it waits on that one, so a broken
+# case costs one EVENT_WAIT, not one a check. The only window in which something
+# must NOT happen ("and is not stopped") stays short.
+EVENT_WAIT = 600.0
+
+# Past both cases' worst: one failed wait each, and the rest passing.
+faulthandler.dump_traceback_later(2 * EVENT_WAIT + 300, exit=True)
 
 
 def check(condition, label):
+    """Prints and records the check; returns whether it held, so that a case
+    can end at a failed wait."""
     print(("ok   " if condition else "FAIL ") + label, flush=True)
     if not condition:
         failures.append(label)
+    return condition
 
 
 def stopped(pid):
@@ -189,29 +203,36 @@ def under_a_wrapper():
     shell = Session([bash, "--norc", "--noprofile", "-i"],
                     {"PS1": PROMPT.decode(), "HISTFILE": "/dev/null"})
     try:
-        check(shell.wait_for(PROMPT, 15.0), "the shell prints its prompt")
+        if not check(shell.wait_for(PROMPT, EVENT_WAIT), "the shell prints its prompt"):
+            return
         mark = len(shell.out)
         os.write(shell.master, b"sh -c '%s; true'\r" % BINARY.encode())
-        check(shell.wait_for(b"idle probe", 30.0, mark), "the app draws its first frame")
+        if not check(shell.wait_for(b"idle probe", EVENT_WAIT, mark), "the app draws its first frame"):
+            return
         shell.pump(0.5)
 
         mark = len(shell.out)
         os.write(shell.master, SUSPEND_KEY)
-        check(shell.wait_for(EXIT_ALT, 5.0, mark), "the key hands the terminal back")
+        if not check(shell.wait_for(EXIT_ALT, EVENT_WAIT, mark), "the key hands the terminal back"):
+            return
         handed = shell.out.find(EXIT_ALT, mark)
-        check(shell.wait_for(PROMPT, 5.0, handed),
-              "the shell sees its job stop and prints its prompt, after the one key")
+        if not check(shell.wait_for(PROMPT, EVENT_WAIT, handed),
+                     "the shell sees its job stop and prints its prompt, after the one key"):
+            return
 
         mark = len(shell.out)
         os.write(shell.master, b"fg\r")
-        check(shell.wait_for(ENTER_ALT, 10.0, mark), "fg: the app takes the terminal back")
+        if not check(shell.wait_for(ENTER_ALT, EVENT_WAIT, mark), "fg: the app takes the terminal back"):
+            return
         back = shell.out.find(ENTER_ALT, mark)
-        check(shell.wait_for(b"idle probe", 10.0, back), "and draws again")
+        if not check(shell.wait_for(b"idle probe", EVENT_WAIT, back), "and draws again"):
+            return
         shell.pump(0.5)
 
         mark = len(shell.out)
         os.write(shell.master, b"\x11")
-        check(shell.wait_for(PROMPT, 15.0, mark), "⌃Q quits, the wrapper ends, and the shell prompts again")
+        if not check(shell.wait_for(PROMPT, EVENT_WAIT, mark), "⌃Q quits, the wrapper ends, and the shell prompts again"):
+            return
         os.write(shell.master, b"exit\r")
         deadline = time.time() + 5.0
         while time.time() < deadline and shell.running():
@@ -224,18 +245,21 @@ def as_session_leader():
     print("── 2. the app as the terminal's session leader ──", flush=True)
     app = Session([BINARY], {})
     try:
-        check(app.wait_for(b"idle probe", 30.0), "the app draws its first frame")
+        if not check(app.wait_for(b"idle probe", EVENT_WAIT), "the app draws its first frame"):
+            return
         app.pump(0.5)
         mark = len(app.out)
         os.write(app.master, SUSPEND_KEY)
-        check(app.wait_for(EXIT_ALT, 5.0, mark), "the key hands the terminal back")
+        if not check(app.wait_for(EXIT_ALT, EVENT_WAIT, mark), "the key hands the terminal back"):
+            return
         handed = app.out.find(EXIT_ALT, mark)
-        check(app.wait_for(ENTER_ALT, 5.0, handed),
-              "nothing could continue a stop: the app takes the terminal back at once")
+        if not check(app.wait_for(ENTER_ALT, EVENT_WAIT, handed),
+                     "nothing could continue a stop: the app takes the terminal back at once"):
+            return
         app.pump(0.5)
         check(not stopped(app.pid), "and is not stopped")
         os.write(app.master, b"\x11")
-        deadline = time.time() + 15.0
+        deadline = time.time() + EVENT_WAIT
         while time.time() < deadline and app.running():
             app.pump(0.05)
         check(app.status is not None and os.WIFEXITED(app.status) and os.WEXITSTATUS(app.status) == 0,
