@@ -167,6 +167,24 @@ def line_discipline_restored(term):
     return bool(attrs[3] & termios.ECHO) and bool(attrs[3] & termios.ICANON)
 
 
+def line_discipline_state(term):
+    """The local modes raw mode turns off, which are on, and whether the app
+    is still alive: what a failed check of the line discipline prints."""
+    try:
+        lflag = termios.tcgetattr(term.fd)[3]
+        modes = " ".join(
+            name + ("+" if lflag & getattr(termios, name) else "-")
+            for name in ("ECHO", "ICANON", "ISIG", "IEXTEN"))
+    except termios.error as error:
+        modes = f"tcgetattr failed: {error}"
+    try:
+        done, status = os.waitpid(term.pid, os.WNOHANG)
+        alive = "still running" if done == 0 else f"ended, wait status {status:#x}"
+    except ChildProcessError:
+        alive = "reaped already"
+    return f"local modes: {modes}; the app: {alive}"
+
+
 # 1. A terminal that speaks it.
 term = FakeTerminal(speaks_protocol=True)
 waited = term.up()
@@ -252,9 +270,12 @@ os.kill(term.pid, signal.SIGABRT)
 # Not the PTY's close: the runtime's backtracer, which runs after TUI's handler,
 # keeps the terminal open for as long as it takes (past a minute, measured), so the
 # edge is the handler's own work, the pop and the termios back.
-term.until(lambda: POP in term.out[mark:] and line_discipline_restored(term))
+waited = term.until(lambda: POP in term.out[mark:] and line_discipline_restored(term))
 check(POP in term.out[mark:] and term.stack == [], "abort: popped on the way down")
-check(line_discipline_restored(term), "abort: the shell's line discipline is back")
+check(line_discipline_restored(term), f"abort: the shell's line discipline is back ({waited})")
+if not line_discipline_restored(term):
+    # What was left, so a failure says why (CI run 118 left only the verdict).
+    print("     " + line_discipline_state(term))
 term.finish()
 
 # 5. The terminations: two nothing in TUI handles, and the orderly one.

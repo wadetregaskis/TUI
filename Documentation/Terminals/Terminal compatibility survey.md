@@ -7294,7 +7294,11 @@ The specification is <https://sw.kovidgoyal.net/kitty/keyboard-protocol/>.
   runtime's crash reporter (until then a `kill -QUIT` printed a backtrace on
   the alternate screen and waited half a minute for a key).
   Until 2026-10-04's review only the crash signals were taken, and a
-  `kill -HUP` left the flags pushed and the line discipline raw. The specification keeps a separate
+  `kill -HUP` left the flags pushed and the line discipline raw. Until
+  2026-11-29 a signal that landed as the app armed the debt again (after a
+  frame that changed what it owes) could find the termios, or the debt, not
+  owed for that moment, and leave the shell raw: each is now armed into a
+  second slot and owed in one store. The specification keeps a separate
   flag stack per screen and TUI pushes on the alternate one, so the shell's
   own screen is never changed.
 - **Quits on ⌃\\'s report**: under the protocol the user's quit key is a

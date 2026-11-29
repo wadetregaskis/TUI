@@ -13,6 +13,7 @@
 #if !canImport(WASILibc) && !os(Windows)
 
 import Foundation
+import Synchronization
 import Testing
 
 @testable import TUIApp
@@ -163,6 +164,44 @@ struct FatalSignalTerminalRestoreTests {
             "pushed back: the pop is owed again")
     }
 
+    /// The app arms its debt again whenever what it owes changes — just after
+    /// a frame that set a title has gone out, say — and an arm used to clear
+    /// the termios and the debt before writing them again: a signal in that
+    /// moment found the shell's termios not owed, and left it raw. CI run 118
+    /// (Linux, Swift 6.2, arm64): an abort sent as frame one appeared popped
+    /// the kitty flags and left the line discipline off. A thread looks at
+    /// what is owed while the main actor arms again and again, long debts
+    /// making each arm's moment as long as it can be; in a child process,
+    /// which the handlers and the `atexit` registration belong to.
+    @Test("Arming again never passes through a moment that owes nothing")
+    func rearmingAlwaysOwes() async {
+        await #expect(processExitsWith: .success) {
+            let watch = ArmingWatch()
+            await MainActor.run {
+                // Standard input's own termios, so that nothing paid by
+                // mistake could change it; zeros, where it has none, which
+                // a `tcsetattr` on it then refuses.
+                var shell = termios()
+                _ = unsafe tcgetattr(STDIN_FILENO, &shell)
+                watch.shell = shell
+                FatalSignalTerminalRestore.arm(owing: "<crash>", onQuit: "<quit>", restoring: shell)
+            }
+            Thread { watch.look() }.start()
+            watch.waitUntilLooking()
+            await MainActor.run {
+                let shell = watch.shell
+                for round in 0..<20_000 {
+                    let crash = String(repeating: "c", count: 200 + round % 50)
+                    let quit = String(repeating: "q", count: 4000 + round % 50)
+                    FatalSignalTerminalRestore.arm(owing: crash, onQuit: quit, restoring: shell)
+                }
+            }
+            watch.stopLooking()
+            await MainActor.run { FatalSignalTerminalRestore.disarm() }
+            exit(watch.sawNothingOwed.load(ordering: .acquiring) ? 1 : 0)
+        }
+    }
+
     /// A descriptor nothing reads: the handler must still return, so the
     /// signal can end the process.
     @Test("A descriptor that never drains is given up on, not waited on for ever")
@@ -181,6 +220,37 @@ struct FatalSignalTerminalRestoreTests {
             unsafe FatalSignalTerminalRestore.writeOwed(buffer.baseAddress!, count: buffer.count, to: ends[1])
         }
         #expect(Date().timeIntervalSince(started) < 5)
+    }
+}
+
+/// What the looking thread saw of the debt while the main actor armed it
+/// again and again.
+private final class ArmingWatch: @unchecked Sendable {
+    /// The termios armed: written on the main actor before the thread starts.
+    var shell = termios()
+    private let started = DispatchSemaphore(value: 0)
+    private let finished = DispatchSemaphore(value: 0)
+    private let stop = Atomic(false)
+    let sawNothingOwed = Atomic(false)
+
+    /// Until the thread has begun to look.
+    func waitUntilLooking() { started.wait() }
+
+    /// Tells the thread to stop, and waits until it has.
+    func stopLooking() {
+        stop.store(true, ordering: .releasing)
+        finished.wait()
+    }
+
+    func look() {
+        started.signal()
+        while !stop.load(ordering: .acquiring) {
+            let owed = FatalSignalTerminalRestore.owedNow
+            if !owed.crash || !owed.quit || !owed.termios {
+                sawNothingOwed.store(true, ordering: .releasing)
+            }
+        }
+        finished.signal()
     }
 }
 

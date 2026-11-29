@@ -158,17 +158,30 @@ enum FatalSignalTerminalRestore {
     /// deletes a quit writes first (`Terminal.quitFarewell`).
     static let quitCapacity = capacity + Terminal.quitFarewellCapacity
 
-    /// One debt, in atomics, since a handler can take no lock: written only on
-    /// the main actor, read by the handler, which may run on any thread at any
-    /// moment. ``count`` publishes what is written before it: the handler sees
-    /// no count without the bytes and the pop that go with it.
+    /// One debt, in an atomic and plain memory, since a handler can take no
+    /// lock: written only on the main actor, read by the handler, which may
+    /// run on any thread at any moment. ``owed`` publishes what is written
+    /// before it: the handler sees no count without the bytes and the pop
+    /// that go with it.
+    ///
+    /// Two slots, so arming again never passes through owing nothing: each
+    /// arm writes the slot that is not owed and then owes it, in one store,
+    /// and a signal at any moment finds the old debt or the new one, whole.
+    /// Clearing first, as this did until 2026-11-29, left the moment between
+    /// owing nothing — and the app re-arms just as a frame that changes what
+    /// it owes has gone out (`Terminal.endFrame()`), the moment a crash on
+    /// the first frame lands in. (A second arm while a handler is still
+    /// writing the first would write the slot the handler reads; arms come a
+    /// frame apart, and a handler is done in microseconds unless the terminal
+    /// stops reading, so that is left.)
     ///
     /// A static of this type is initialized lazily on its first read, so
     /// ``installIfNeeded()`` reads each one before any handler is installed:
     /// from then on a read is a load.
     @unsafe private struct Debt: ~Copyable, Sendable {
-        /// The owed bytes. The pointer never changes, and no lock can guard
-        /// what it points at: the release of ``count`` orders them.
+        /// The owed bytes, two slots of ``capacity`` each. The pointer never
+        /// changes, and no lock can guard what it points at: the release of
+        /// ``owed`` orders them.
         ///
         /// `nonisolated(unsafe)`, as ``savedTermios`` and ``previous`` are: a
         /// signal handler can take no lock and is handed no context, so it reads
@@ -178,54 +191,86 @@ enum FatalSignalTerminalRestore {
         /// type taken away.
         nonisolated(unsafe) private let bytes: UnsafeMutablePointer<UInt8>  // swiftlint:disable:this concurrency_escape
 
-        /// How many of ``bytes`` are owed: zero when nothing is.
-        private let count = Atomic<Int>(0)
+        /// Where each slot's pop of the kitty keyboard flags lies
+        /// (`KeyboardProtocolQuery.pop`), one atomic a slot: its start times
+        /// `capacity + 1`, plus its end, the end 0 where the slot owes none.
+        /// What the handler leaves out once the stall watchdog has popped the
+        /// flags itself (``notePoppedByWatchdog(_:)``). Stored relaxed: the
+        /// release of ``owed`` orders them, as it does ``bytes``. Atomics, not
+        /// plain memory as ``bytes`` is, so they need no exception of their own.
+        private let popInSlot0 = Atomic<Int>(0)
+        private let popInSlot1 = Atomic<Int>(0)
 
-        /// Where the debt's pop of the kitty keyboard flags lies
-        /// (`KeyboardProtocolQuery.pop`), with `popEnd` 0 where it owes none:
-        /// what the handler leaves out once the stall watchdog has popped the
-        /// flags itself (``notePoppedByWatchdog(_:)``).
-        private let popStart = Atomic<Int>(0)
-        private let popEnd = Atomic<Int>(0)
+        /// What is owed: zero when nothing is, else twice the count of bytes
+        /// owed, plus the slot they are in.
+        private let owed = Atomic<Int>(0)
+
+        /// The slot the last arm wrote, which the next one does not. Written
+        /// only on the main actor; atomic only so that a `let` can change.
+        private let lastSlot = Atomic<Int>(1)
+
+        /// The most bytes a slot holds.
+        private let capacity: Int
 
         init(capacity: Int) {
-            unsafe bytes = .allocate(capacity: capacity)
+            unsafe self.capacity = capacity
+            unsafe bytes = .allocate(capacity: 2 * capacity)
         }
 
         /// Owes nothing.
         func clear() {
-            unsafe count.store(0, ordering: .releasing)
+            unsafe owed.store(0, ordering: .releasing)
+        }
+
+        /// Whether anything is owed: for a test.
+        var isOwed: Bool {
+            unsafe owed.load(ordering: .acquiring) != 0
         }
 
         /// Reads the debt, to no effect but this: a static's first read runs its
         /// initializer, which a handler must not be the one to do.
         func touch() {
-            _ = unsafe count.load(ordering: .relaxed)
+            _ = unsafe owed.load(ordering: .relaxed)
         }
 
-        /// Owes `debt`, its pop at `pop`. Clears it first, so a signal arriving
-        /// in between finds nothing rather than half of it.
+        /// Owes `debt`, its pop at `pop`, in place of what was owed: written to
+        /// the slot not owed, then owed in one store, so a signal arriving in
+        /// between finds the old debt whole, never nothing or half of this one.
         func arm(_ debt: [UInt8], pop: Range<Int>?) {
-            unsafe clear()
-            for (index, byte) in debt.enumerated() { unsafe bytes[index] = byte }
-            unsafe popStart.store(pop?.lowerBound ?? 0, ordering: .relaxed)
-            unsafe popEnd.store(pop?.upperBound ?? 0, ordering: .relaxed)
-            unsafe count.store(debt.count, ordering: .releasing)
+            let count = unsafe min(debt.count, capacity)
+            let slot = unsafe 1 - lastSlot.load(ordering: .relaxed)
+            unsafe lastSlot.store(slot, ordering: .relaxed)
+            let base = unsafe bytes + slot * capacity
+            for index in 0..<count { unsafe base[index] = debt[index] }
+            // A pop past what fits is not left out (`pay` checks the end against the
+            // count), so it is stored as none, and its end never outgrows the packing.
+            let fits = pop.map { $0.upperBound <= count } ?? false
+            let packedPop = unsafe fits ? pop!.lowerBound * (capacity + 1) + pop!.upperBound : 0
+            if slot == 0 {
+                unsafe popInSlot0.store(packedPop, ordering: .relaxed)
+            } else {
+                unsafe popInSlot1.store(packedPop, ordering: .relaxed)
+            }
+            unsafe owed.store(count > 0 ? count << 1 | slot : 0, ordering: .releasing)
         }
 
         /// Takes what is owed and writes it, without the pop where `leavingOutPop`.
         /// Async-signal-safe.
         func pay(leavingOutPop: Bool) {
-            let owed = unsafe count.exchange(0, ordering: .acquiringAndReleasing)
-            guard owed > 0 else { return }
-            let base = unsafe UnsafePointer(bytes)
-            let start = unsafe popStart.load(ordering: .relaxed)
-            let end = unsafe popEnd.load(ordering: .relaxed)
-            if leavingOutPop, end > 0, end <= owed {
+            let state = unsafe owed.exchange(0, ordering: .acquiringAndReleasing)
+            guard state != 0 else { return }
+            let count = state >> 1
+            let slot = state & 1
+            let base = unsafe UnsafePointer(bytes + slot * capacity)
+            let packedPop = unsafe slot == 0
+                ? popInSlot0.load(ordering: .relaxed) : popInSlot1.load(ordering: .relaxed)
+            let start = unsafe packedPop / (capacity + 1)
+            let end = unsafe packedPop % (capacity + 1)
+            if leavingOutPop, end > 0, end <= count {
                 unsafe writeOwed(base, count: start)
-                unsafe writeOwed(base + end, count: owed - end)
+                unsafe writeOwed(base + end, count: count - end)
             } else {
-                unsafe writeOwed(base, count: owed)
+                unsafe writeOwed(base, count: count)
             }
         }
     }
@@ -253,10 +298,20 @@ enum FatalSignalTerminalRestore {
         poppedByWatchdog.store(popped, ordering: .relaxed)
     }
 
-    /// The termios the shell had, put back by the handler while
-    /// ``owesTermios`` is set.
-    nonisolated(unsafe) private static let savedTermios = UnsafeMutablePointer<termios>.allocate(capacity: 1)  // swiftlint:disable:this concurrency_escape
-    private static let owesTermios = Atomic(false)
+    /// The termios the shell had, put back by the handler: two slots, as a
+    /// ``Debt`` has, and ``owedTermios`` says which is owed.
+    nonisolated(unsafe) private static let savedTermios = UnsafeMutablePointer<termios>.allocate(capacity: 2)  // swiftlint:disable:this concurrency_escape
+
+    /// Which slot of ``savedTermios`` is owed, plus one: zero when none is.
+    /// Each arm writes the other slot and then owes it, in one store, so
+    /// arming again never passes through owing no termios. Until 2026-11-29
+    /// an arm cleared it, wrote, and owed it again, and an abort that landed
+    /// in between — as the app re-armed after its first frame — popped the
+    /// kitty flags but left the shell raw (CI run 118, Linux, Swift 6.2).
+    private static let owedTermios = Atomic<Int>(0)
+
+    /// The slot of ``savedTermios`` the last arm wrote.
+    @MainActor private static var lastTermiosSlot = 1
 
     /// The handlers that were installed before this one, one per entry of
     /// ``signals``, restored by the handler before it re-raises.
@@ -273,12 +328,23 @@ enum FatalSignalTerminalRestore {
     static func arm(owing sequence: String, onQuit quitSequence: String, restoring termios: termios?) {
         let bytes = Array(sequence.utf8.prefix(capacity))
         let quitBytes = Array(quitSequence.utf8.prefix(quitCapacity))
-        owesTermios.store(false, ordering: .releasing)
         unsafe crashDebt.arm(bytes, pop: popRange(in: bytes))
         unsafe quitDebt.arm(quitBytes, pop: popRange(in: quitBytes))
-        if let termios { unsafe savedTermios.pointee = termios }
-        owesTermios.store(termios != nil, ordering: .releasing)
+        if let termios {
+            let slot = 1 - lastTermiosSlot
+            lastTermiosSlot = slot
+            unsafe savedTermios[slot] = termios
+            owedTermios.store(slot + 1, ordering: .releasing)
+        } else {
+            owedTermios.store(0, ordering: .releasing)
+        }
         installIfNeeded()
+    }
+
+    /// Whether a crash's debt, a quit's and the termios are owed now: for a
+    /// test that arms again and again and looks in between.
+    static var owedNow: (crash: Bool, quit: Bool, termios: Bool) {
+        unsafe (crashDebt.isOwed, quitDebt.isOwed, owedTermios.load(ordering: .acquiring) != 0)
     }
 
     /// Where the kitty flags' pop lies in `debt`, if it owes one. Found by
@@ -298,7 +364,7 @@ enum FatalSignalTerminalRestore {
     static func disarm() {
         unsafe crashDebt.clear()
         unsafe quitDebt.clear()
-        owesTermios.store(false, ordering: .releasing)
+        owedTermios.store(0, ordering: .releasing)
     }
 
     @MainActor
@@ -308,7 +374,7 @@ enum FatalSignalTerminalRestore {
         // Read once here, so the handler never runs a lazy initializer.
         _ = poppedByWatchdog.load(ordering: .relaxed)
         _ = unsafe savedTermios
-        _ = owesTermios.load(ordering: .relaxed)
+        _ = owedTermios.load(ordering: .relaxed)
         _ = taken.load(ordering: .relaxed)
         unsafe crashDebt.touch()
         unsafe quitDebt.touch()
@@ -511,8 +577,9 @@ enum FatalSignalTerminalRestore {
             unsafe crashDebt.pay(leavingOutPop: leavingOutPop)
             unsafe quitDebt.clear()
         }
-        if owesTermios.exchange(false, ordering: .acquiringAndReleasing) {
-            _ = unsafe tcsetattr(STDIN_FILENO, TCSANOW, savedTermios)
+        let slot = owedTermios.exchange(0, ordering: .acquiringAndReleasing)
+        if slot > 0 {
+            _ = unsafe tcsetattr(STDIN_FILENO, TCSANOW, savedTermios + (slot - 1))
         }
     }
 
