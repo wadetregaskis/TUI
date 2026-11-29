@@ -106,7 +106,14 @@ def drain(master, seconds):
     return out
 
 
-def run(env, stdin, stdout, stderr=subprocess.PIPE, timeout=8.0, preexec=None):
+# How long to wait for the app to END. It returns the moment the app does, so a passing run is no slower; it is long
+# because a stall of every process on the machine outlasts any short window (gate 96, 2026-11-28: every case here
+# "got None, after 9.0 s" while a 2.3 GB toolchain package was unpacked; alone, each exits in 0.0 s). No case waits
+# for the app NOT to end. As quit_key_smoke.py's EVENT_WAIT (1e54125fb).
+EXIT_WAIT = 600.0
+
+
+def run(env, stdin, stdout, stderr=subprocess.PIPE, timeout=EXIT_WAIT, preexec=None):
     """Runs the app to its end. Returns (status, stdout bytes, stderr text, seconds),
     the status None where it had to be killed."""
     started = time.time()
