@@ -99,7 +99,7 @@ extension ScrollbarRenderer {
     /// arrow on a page with nothing else to draw stepped every 100 ms. Four ticks
     /// because 60 ms is the pace meant: 3 ticks is 17% shorter than it, 4 ticks
     /// 11% longer.
-    static let autoRepeatIntervalTicks = 4
+    package static let autoRepeatIntervalTicks = 4
 
     /// Drives a held scrollbar's auto-repeat. Call it each frame from the bar's
     /// owner (with a bar shown): while `state.scrollbarRepeat` is set it keeps the

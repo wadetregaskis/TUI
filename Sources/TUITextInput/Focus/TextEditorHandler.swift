@@ -73,6 +73,10 @@ final class TextEditorHandler: PersistedFocusable {
     /// and the caret shows where it will land.
     var textDrag: TextDrag?
 
+    /// A left drag held above or below the editor, which scrolls it a row a
+    /// tick, or nil (`TextEditor+EdgeDrag.swift`).
+    var edgeDrag: EditorEdgeDrag?
+
     /// A rectangular selection, an Option-drag's, in place of the selection
     /// between ``selectionAnchor`` and the caret (`TextEditorHandler+Block.swift`).
     var block: TextEditorBlock?

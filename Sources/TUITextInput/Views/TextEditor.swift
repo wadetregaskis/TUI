@@ -540,6 +540,8 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             context: context, handler: handler, focusID: persistedFocusID)
         let isFocused = FocusRegistration.isFocused(context: context, focusID: persistedFocusID)
 
+        // A drag held above or below steps before the window follows.
+        driveEdgeDrag(handler, context: context)
         // The lines as drawn, and the layout that keeps their cells.
         let drawnLayout = handler.displayLayout()
         let displayLines = drawnLayout.lines
@@ -895,12 +897,12 @@ struct _TextEditorCore: View, Renderable, Layoutable {
 
         let pointer = EditorPointer(
             handler: handler, contentWidth: contentWidth, height: height, tabWidth: context.environment.tabWidth)
-        func gridPoint(_ event: MouseEvent) -> CellPoint { pointer.gridPoint(event) }
         func placeCursor(at event: MouseEvent, asSelectionEnd: Bool = false) {
             pointer.placeCursor(at: event, asSelectionEnd: asSelectionEnd)
         }
 
-        let handlerID = mouseDispatcher.register(in: context) { event in
+        // Weakly: a capture whose release was lost keeps this closure.
+        let handlerID = mouseDispatcher.register(in: context) { [weak mouseDispatcher] event in
             defer { handler.publishSelection() }
             switch event.phase {
             // Ctrl-click is a secondary click, the editor's context menu's.
@@ -913,6 +915,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
                 handler.caretLean = .downstream
                 // Every press starts afresh: a block goes with the rest.
                 handler.block = nil
+                handler.edgeDrag = nil
                 pointer.press(event)
                 return true
             // Only the left button's: a press of another is never the
@@ -920,24 +923,13 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             // routes it from (a right-drag from the screen selection's
             // highlight moved the selection, decisions-D4X).
             case .dragged where event.button == .left:
-                if handler.textDrag != nil {
-                    handler.dragText(to: pointer.textPosition(at: event))
-                    return true
-                }
-                if handler.block != nil {
-                    placeCursor(at: event)
-                    handler.extendBlock(to: gridPoint(event), shift: event.shift)
-                    return true
-                }
-                if handler.multiClickRun != nil {
-                    placeCursor(at: event)
-                    _ = handler.extendRun(to: handler.cursor)
-                    return true
-                }
-                handler.startOrExtendSelection(from: handler.pressAnchor)
-                placeCursor(at: event, asSelectionEnd: true)
+                pointer.drag(event)
+                // Held above or below, it scrolls on a clock: not in a pulled
+                // editor, whose scroll view scrolls it.
+                if pulledTop == nil { pointer.noteEdgeDrag(event, press: mouseDispatcher?.leftPressHeld) }
                 return true
             case .released where event.button == .left:
+                handler.edgeDrag = nil
                 if handler.endTextDrag(clickedAt: pointer.textPosition(at: event)) { return true }
                 handler.finishBlock()
                 // A drag or a Shift-click that ends on its own anchor leaves no

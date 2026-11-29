@@ -111,6 +111,9 @@ package final class MouseEventDispatcher {
     /// `.released`.
     var pressedHandlers: [MouseButton: PressCapture] = [:]
 
+    /// How many left presses have come, for ``leftPressHeld``.
+    var leftPressCount: UInt64 = 0
+
     /// The support in force at the END of the previous frame — what the
     /// terminal's reporting mode was actually set to. The mid-gesture
     /// downgrade in `setActiveSupport` compares frame-final against
@@ -1014,6 +1017,7 @@ extension MouseEventDispatcher {
     private func trackHeldGesture(_ event: MouseEvent) {
         switch event.phase {
         case .pressed:
+            if event.button == .left { leftPressCount &+= 1 }
             pressOrigin = (event.x, event.y)
             lastDragReport = event
             pointerMovedSincePress = false

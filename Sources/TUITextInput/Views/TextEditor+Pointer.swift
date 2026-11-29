@@ -113,6 +113,25 @@ struct EditorPointer {
         }
     }
 
+    /// What a left drag's report at `event` does: carries the selected text's
+    /// drop point there, a block's moving corner, a word or line run, or the
+    /// selection's head. A report above or below the editor reads as its edge
+    /// row; ``noteEdgeDrag(_:press:)`` scrolls it on.
+    func drag(_ event: MouseEvent) {
+        if handler.textDrag != nil {
+            handler.dragText(to: textPosition(at: event))
+        } else if handler.block != nil {
+            placeCursor(at: event)
+            handler.extendBlock(to: gridPoint(event), shift: event.shift)
+        } else if handler.multiClickRun != nil {
+            placeCursor(at: event)
+            _ = handler.extendRun(to: handler.cursor)
+        } else {
+            handler.startOrExtendSelection(from: handler.pressAnchor)
+            placeCursor(at: event, asSelectionEnd: true)
+        }
+    }
+
     /// Where a press at `event` lands in the text, as a click puts the caret,
     /// without moving the caret.
     func textPosition(at event: MouseEvent) -> TextEditorPosition {

@@ -79,7 +79,7 @@ SecureField("Password", text: $password)
 
 ## Several lines of text
 
-A ``TextEditor`` is for longer text. It takes up the space you give it, wraps long lines, and scrolls by itself; in a vertical ``ScrollView``, which gives it no height, it is as tall as its text and the scroll view scrolls it, keeping the caret in sight. Return starts a new line, and Tab moves to the next control.
+A ``TextEditor`` is for longer text. It takes up the space you give it, wraps long lines, and scrolls by itself; in a vertical ``ScrollView``, which gives it no height, it is as tall as its text and the scroll view scrolls it, keeping the caret in sight. Return starts a new line, and Tab moves to the next control. A selection dragged above or below it scrolls it a row at a time while the pointer is held there.
 
 ```swift
 TextEditor(text: $notes)

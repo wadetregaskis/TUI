@@ -48,6 +48,12 @@ ASCII under a Latin-1 locale, a copy's route followed ssh and tmux, and inside t
 It now draws for a terminal TUI knows nothing of, outside tmux, with the person at the machine; only `TUI_PLAIN_TEXT` is
 read from the environment.
 
+**A drag selection in a `TextEditor` scrolls past the rows on screen.** Dragged above or below the editor, the
+selection stopped at the first or last row drawn and nothing scrolled, so it could not grow past a screenful. Held
+there, the editor now scrolls a row at a time, fifteen a second, and the selection follows; so does a block selection,
+and selected text being dragged to a new place. It stops at the release, or at the next press when the terminal never
+reported the release.
+
 **A drag carried from the keyboard no longer scrolls the list it rests at.** Carried to a scrolled list that
 takes it, a carry rests on the list's top row, which is inside the edge where a held pointer scrolls a list, and a
 second later the list ran to its top at twenty rows a second; Page Up or Page Down set it running again. A carry now
