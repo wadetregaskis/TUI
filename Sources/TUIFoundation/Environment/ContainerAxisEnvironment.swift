@@ -31,6 +31,21 @@ struct ContainerRelationship: Equatable {
     /// Whether the view laying these out offered them no width — see
     /// ``EnvironmentValues/offeredNoWidth``.
     var offersNoWidth = false
+
+    /// This relationship as a few bits, which name it exactly: what a stack's
+    /// derivation of its children's environment is found by
+    /// (``DerivedEnvironments``). `nil` for one with a pinned scope, which a
+    /// stack never publishes: it carries a depth, which the bits do not.
+    var derivationTag: UInt? {
+        guard pinnedSections == nil else { return nil }
+        let axisBits: UInt
+        switch axis {
+        case nil: axisBits = 0
+        case .horizontal: axisBits = 1
+        case .vertical: axisBits = 2
+        }
+        return axisBits | (offersNoWidth ? 4 : 0)
+    }
 }
 
 private struct ContainerAxisKey: EnvironmentKey {
@@ -121,11 +136,26 @@ extension RenderContext {
     /// `deep` spent 1.0% of its frame copying environments here, its every
     /// level a bordered column. The one read it costs is the read a row made
     /// anyway, for the width it may pass on.
+    ///
+    /// And where it is written, siblings share it: each of a column's rows
+    /// publishes the same relationship from the same environment, and each
+    /// copied the column's whole table to — `churn`'s 300 rows, in the
+    /// measure and again in the draw, 3.9% of its frame (Time Profiler,
+    /// 2026-11-28). Within a pass the first row's copy is handed to the rest
+    /// (``DerivedEnvironments``): the same values, in one storage.
     package func publishingContainerAxis(_ axis: Axis, passesNoWidthOn: Bool = false) -> Self {
         var copy = self
         let inForce = environment.containerRelationship
         let published = ContainerRelationship(axis: axis, offersNoWidth: passesNoWidthOn && inForce.offersNoWidth)
-        if published != inForce { copy.environment.containerRelationship = published }
+        if published != inForce {
+            if let derivations = renderCache?.revalidation.derivedEnvironments, let tag = published.derivationTag {
+                copy.environment = derivations.deriving(
+                    from: environment, key: ObjectIdentifier(ContainerAxisKey.self), tag: tag
+                ) { $0.containerRelationship = published }
+            } else {
+                copy.environment.containerRelationship = published
+            }
+        }
         copy.sectionWholeness = .apart
         return copy
     }

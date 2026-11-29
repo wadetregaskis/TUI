@@ -28,6 +28,13 @@ package final class RevalidationState {
     /// would get now. See ``EnvironmentStamp``.
     package let stamps = EnvironmentStamps()
 
+    /// The environments this pass's stacks made from another by one write,
+    /// so siblings making the same write share one copy — see
+    /// ``DerivedEnvironments``. Here because they are kept and let go exactly
+    /// as the stamps' environments are, for the pass and no longer: an
+    /// environment holds the cache, and kept past a pass, a cycle with it.
+    package let derivedEnvironments = DerivedEnvironments()
+
     /// Whether every value-memo store stamps the environment it was drawn
     /// under, so the stamps' counts say which keys would keep rows from being
     /// re-checked (`Stress --census`). Off, nothing is stamped: no store does
@@ -127,14 +134,17 @@ package final class RevalidationState {
         beginWalk()
         forgetVerifiedRoots()
         stamps.beginPass()
+        derivedEnvironments.beginPass()
         if pass.isMultiple(of: 64), !cooldowns.isEmpty { cooldowns = cooldowns.filter { $0.value.until >= pass - 64 } }
     }
 
     /// Ends a pass: this pass's stamps, and the environments they were
-    /// memoized by, are let go (``EnvironmentStamps/endPass()``).
+    /// memoized by, are let go (``EnvironmentStamps/endPass()``), and the
+    /// environments its stacks derived (``DerivedEnvironments/endPass()``).
     package func endPass() {
         forgetVerifiedRoots()
         stamps.endPass()
+        derivedEnvironments.endPass()
     }
 
     /// Whether the row at `identityHash` is cooling down: its stores record
