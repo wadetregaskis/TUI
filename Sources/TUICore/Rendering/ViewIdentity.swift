@@ -569,17 +569,39 @@ final class IdentityNode: Sendable {
     /// fast-rejects (equal structure ⇒ equal hash, so unequal hashes ⇒ unequal
     /// without walking); a hash collision falls through to the full walk, so
     /// equality is exact — no `@State` aliasing.
+    ///
+    /// Both cursors are unretained: `lhs` and `rhs` are held for the call and
+    /// each node holds its parent, so every node the walk passes outlives it,
+    /// and strong cursors retained and released each one. Inside
+    /// `_withUnsafeGuaranteedRef` a node is borrowed, so the load of its
+    /// `let parent` is a borrow too. (`unowned(unsafe)` cursors, tried
+    /// 2026-10-17, still retained on every load of `parent`, and measured
+    /// slower.)
     static func structurallyEqual(_ lhs: IdentityNode, _ rhs: IdentityNode) -> Bool {
-        var x: IdentityNode? = lhs
-        var y: IdentityNode? = rhs
-        while let xn = x, let yn = y {
-            if xn === yn { return true }
-            if xn.cachedHash != yn.cachedHash || xn.depth != yn.depth { return false }
-            guard stepsEqual(xn.step, yn.step) else { return false }
-            x = xn.parent
-            y = yn.parent
+        var x = unsafe Unmanaged.passUnretained(lhs)
+        var y = unsafe Unmanaged.passUnretained(rhs)
+        while true {
+            // A verdict, or `nil` to compare the parents. Equal depths make the
+            // two parents both present or both absent.
+            let verdict: Bool? = unsafe x._withUnsafeGuaranteedRef { xn in
+                unsafe y._withUnsafeGuaranteedRef { yn in
+                    if xn === yn { return true }
+                    if xn.cachedHash != yn.cachedHash || xn.depth != yn.depth { return false }
+                    guard stepsEqual(xn.step, yn.step) else { return false }
+                    return xn.parent == nil ? yn.parent == nil : nil
+                }
+            }
+            if let verdict { return verdict }
+            guard let xParent = unsafe x._withUnsafeGuaranteedRef({ node in
+                    unsafe node.parent.map { unsafe Unmanaged.passUnretained($0) }
+                }),
+                let yParent = unsafe y._withUnsafeGuaranteedRef({ node in
+                    unsafe node.parent.map { unsafe Unmanaged.passUnretained($0) }
+                })
+            else { return false }
+            unsafe x = xParent
+            unsafe y = yParent
         }
-        return x == nil && y == nil
     }
 }
 
