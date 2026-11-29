@@ -549,6 +549,36 @@ class TestSwiftCommand(unittest.TestCase):
         self.assertEqual(pt.swift_command({}, windows=True), ["swift"])
 
 
+class TestBuildEnvironment(unittest.TestCase):
+    CALLER = {"HOME": "/home/u", "PATH": "/opt/s/bin:/usr/bin", "DEVELOPER_DIR": "/X",
+              "TUI_BENCHMARKS": "1", "TUI_REDUCE_MOTION": "1", "CLAUDE_CODE_SESSION_ID": "a", "_": "/bin/zsh"}
+
+    def which(self, name, path):
+        return {"swift": "/opt/s/bin/swift", "xcrun": "/usr/bin/xcrun"}.get(name)
+
+    def test_keeps_what_picks_the_toolchain_and_graph_and_nothing_else(self):
+        self.assertEqual(pt.build_environment(["swift"], self.CALLER, windows=False, which=self.which),
+                         {"HOME": "/home/u", "DEVELOPER_DIR": "/X", "TUI_BENCHMARKS": "1",
+                          "PATH": "/opt/s/bin:" + pt.SYSTEM_PATH})
+
+    def test_two_callers_that_differ_only_in_other_variables_build_alike(self):
+        # The point: a changed variable no longer re-plans the build.
+        other = dict(self.CALLER, TUI_REDUCE_MOTION="0", CLAUDE_CODE_SESSION_ID="b", _="/usr/bin/python3",
+                     PATH="/opt/s/bin:/elsewhere")
+        self.assertEqual(pt.build_environment(["swift"], self.CALLER, windows=False, which=self.which),
+                         pt.build_environment(["swift"], other, windows=False, which=self.which))
+
+    def test_the_path_is_the_named_programs_directory(self):
+        env = pt.build_environment(["xcrun", "--toolchain", "t", "swift"], self.CALLER, windows=False,
+                                   which=self.which)
+        self.assertEqual(env["PATH"], "/usr/bin:" + pt.SYSTEM_PATH)
+        self.assertEqual(pt.build_environment(["nope"], {}, windows=False, which=self.which),
+                         {"PATH": pt.SYSTEM_PATH})
+
+    def test_windows_keeps_the_callers(self):
+        self.assertEqual(pt.build_environment(["swift"], self.CALLER, windows=True, which=self.which), self.CALLER)
+
+
 class TestDarwinTestEnv(unittest.TestCase):
     """The layouts are real ones, transcribed from this machine: swiftly's
     swift.org toolchains, Xcode 26.3, and the Command Line Tools."""

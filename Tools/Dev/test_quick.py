@@ -159,6 +159,27 @@ class TestSaysWhatItSkipped(unittest.TestCase):
             ok, lines = self.quietly(quick.build)
         self.assertEqual((ok, lines), (True, ["build ok"]))
 
+    def test_the_build_gets_the_fixed_environment_and_the_tests_the_callers(self):
+        # A build in the caller's environment re-planned whenever that changed, and half of those re-plans
+        # recompiled every module (REPLAN, 2026-11-29).
+        caller = {"HOME": "/h", "PATH": os.environ.get("PATH", ""), "TUI_REDUCE_MOTION": "1", "TUI_CONFIG_DIR": "/c"}
+        passed = (0, "parallel-test: 3 tests in 1 suite passed in 0.10s across 1 process\n")
+        with mock.patch.object(quick, "env", return_value=caller), \
+                mock.patch.dict(os.environ, {"TUI_RUN_WRAPPER": ""}), \
+                mock.patch.object(quick, "run", side_effect=[(0, "Build complete!\n"), passed]) as run:
+            ok, _ = self.quietly(lambda: quick.test(["SuiteA"]))
+        self.assertTrue(ok)
+        (build_command, build_environment), _ = run.call_args_list[0]
+        self.assertEqual(build_command[:2], ["swift", "build"])
+        self.assertEqual(build_environment, quick.parallel_test().build_environment(["swift"], caller))
+        self.assertNotIn("TUI_REDUCE_MOTION", build_environment)
+        self.assertEqual(run.call_args_list[1][0][1:], ())  # the test step: env() as it was, the caller's
+
+    def test_a_wrapper_gets_the_callers_environment_for_its_own_settings(self):
+        caller = {"HOME": "/h", "PATH": "/usr/bin", "TUIKIT_SLOT_PRIORITY": "1"}
+        self.assertEqual(quick.build_env(caller, wrapper="slot.py"), caller)
+        self.assertNotIn("TUIKIT_SLOT_PRIORITY", quick.build_env(caller, wrapper=""))
+
     def test_all_reads_a_commit_as_base_with_or_without_the_separator(self):
         is_commit = {"origin/main", "HEAD~2"}.__contains__
         self.assertEqual(quick.parse_all(["origin/main"], is_commit), ("origin/main", []))

@@ -530,6 +530,43 @@ def swift_command(environ=None, windows=None):
             for w in shlex.split(text, posix=False)]
 
 
+# What a build keeps of the caller's environment (`build_environment`): what
+# picks the toolchain, the SDK and the package graph (TUI_BENCHMARKS, which
+# Package.swift reads: a new `Context.environment` read there belongs here
+# too), and the few a process expects. The same list as
+# Tools/Profiling/record.sh's, so one tool's build after another's finds the
+# same environment.
+BUILD_ENVIRONMENT = ("HOME", "TMPDIR", "USER", "LOGNAME", "DEVELOPER_DIR", "TOOLCHAINS",
+                     "SDKROOT", "TUI_BENCHMARKS", "SWIFTLY_HOME_DIR", "SWIFTLY_BIN_DIR",
+                     "SWIFTLY_TOOLCHAINS_DIR")
+SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
+
+
+def build_environment(swift, environ=None, windows=None, which=shutil.which):
+    """The environment `swift build` runs in: a fixed one, not the caller's.
+
+    SwiftPM plans a build afresh ("Planning build") whenever its environment
+    differs from the last plan's, and with Swift 6.2 and 6.3 a fresh plan
+    writes the default traits' defines (`-DDeadStripUnusedAPI
+    -DUnexportTUISymbols`) in a Set's order, which differs from process to
+    process. When the pair swaps, every Swift module's command line changes
+    and all 35 recompile, to byte-identical outputs: about half of all
+    re-plans (measured 2026-11-29; 6.4.3 keeps one order). The caller's
+    environment does change between builds (a test's TUI_* variables, the
+    shell's), so the build gets only BUILD_ENVIRONMENT and a PATH of the
+    swift's own directory and the system's. The tests still run in the
+    caller's environment. Windows keeps the caller's: its toolchains need more
+    of it (SDKROOT, Path's DLL directories), and it is not measured there.
+    """
+    environ = os.environ if environ is None else environ
+    if WINDOWS if windows is None else windows:
+        return dict(environ)
+    env = {name: environ[name] for name in BUILD_ENVIRONMENT if environ.get(name)}
+    found = which(swift[0], path=environ.get("PATH", os.defpath))
+    env["PATH"] = os.path.dirname(found) + ":" + SYSTEM_PATH if found else SYSTEM_PATH
+    return env
+
+
 class Toolchain(object):
     """How to launch a test binary: through `helper` (macOS), or directly
     (`helper` None: Linux and Windows), with `env` merged over the parent's
@@ -1409,8 +1446,11 @@ def main():
 
     if not args.no_build:
         # The ONLY place the SwiftPM build database is touched. Everything
-        # after this is the helper, which never opens it.
-        rc = subprocess.run(swift + build_command(configuration, args.build_jobs), cwd=REPO).returncode
+        # after this is the helper, which never opens it. In a fixed
+        # environment, so that an unchanged tree builds nothing
+        # (`build_environment`).
+        rc = subprocess.run(swift + build_command(configuration, args.build_jobs), cwd=REPO,
+                            env=build_environment(swift)).returncode
         if rc != 0:
             return 2
     binaries = test_binaries(bin_dir, tc.darwin)

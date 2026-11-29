@@ -111,6 +111,8 @@ fi
 # swiftly's own variables, and TUI_BENCHMARKS, which Package.swift reads;
 # a new `Context.environment` read there belongs on this list too), and the
 # few a process expects. PATH is the swift's own directory and the system's.
+# The same list as Tools/ParallelTest/parallel_test.py's BUILD_ENVIRONMENT,
+# which quick.py's and parallel_test.py's builds use: keep them in step.
 SWIFT_PATH="$(command -v "$SWIFT")" || { echo "no $SWIFT on PATH" >&2; exit 1; }
 BUILD_ENV=(env -i "HOME=$HOME" "PATH=$(dirname "$SWIFT_PATH"):/usr/bin:/bin:/usr/sbin:/sbin")
 for name in TMPDIR USER LOGNAME DEVELOPER_DIR TOOLCHAINS SDKROOT TUI_BENCHMARKS \

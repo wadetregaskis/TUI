@@ -25,10 +25,15 @@ has a trap that cost a whole build-and-run to find:
   run by absolute path from a worktree used to test main and pass.
 - SwiftLint crashes ("Loading sourcekitdInProc.framework … failed") when DEVELOPER_DIR names the Command Line Tools.
   This points it at Xcode's when that is installed and nothing else was set.
+- A build in the caller's environment re-planned whenever that differed from the last build's (another TUI_* value
+  for the tests), and half of those re-plans recompiled every module. The build runs in a fixed environment
+  (parallel_test.py's `build_environment`); the tests still get the caller's.
 
-Set TUI_RUN_WRAPPER to a command to prefix the heavy steps with, e.g. a machine-wide build-slot script.
+Set TUI_RUN_WRAPPER to a command to prefix the heavy steps with, e.g. a machine-wide build-slot script. The wrapper
+gets the caller's environment, for its own settings, so one that runs the build should give it the fixed one.
 """
 
+import importlib.util
 import os
 import re
 import shlex
@@ -56,9 +61,31 @@ def wrapped(command):
     return shlex.split(wrapper) + command if wrapper else command
 
 
-def run(command):
-    process = subprocess.run(wrapped(command), cwd=REPO, env=env(), capture_output=True, encoding="utf-8",
-                             errors="replace")
+def parallel_test():
+    """Tools/ParallelTest/parallel_test.py, as a module: its `build_environment` is the build's."""
+    path = os.path.join(REPO, "Tools", "ParallelTest", "parallel_test.py")
+    spec = importlib.util.spec_from_file_location("parallel_test", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def build_env(environment=None, wrapper=None):
+    """The environment the build runs in: parallel_test.py's fixed one, not the caller's.
+
+    With the caller's, a build after a run with other TUI_* variables (or from another shell) re-planned, and half of
+    all re-plans recompiled every module (parallel_test.py's `build_environment` says why; measured 2026-11-29). The
+    tests still run in the caller's. A TUI_RUN_WRAPPER gets the caller's, as its own settings are there; it is then
+    the wrapper's to build in the fixed one, as the machine's slot script does.
+    """
+    environment = env() if environment is None else environment
+    wrapper = os.environ.get("TUI_RUN_WRAPPER") if wrapper is None else wrapper
+    return environment if wrapper else parallel_test().build_environment(["swift"], environment)
+
+
+def run(command, environment=None):
+    process = subprocess.run(wrapped(command), cwd=REPO, env=env() if environment is None else environment,
+                             capture_output=True, encoding="utf-8", errors="replace")
     return process.returncode, process.stdout + process.stderr
 
 
@@ -116,7 +143,7 @@ def where():
 
 
 def build():
-    code, out = run(["swift", "build", "--build-tests", "-j", str(max(1, (os.cpu_count() or 4) // 3))])
+    code, out = run(["swift", "build", "--build-tests", "-j", str(max(1, (os.cpu_count() or 4) // 3))], build_env())
     problems = sorted({relative(l.strip()) for l in out.splitlines()
                        if re.search(r"(error|warning): ", l) and "ld: warning" not in l})
     for line in problems[:40]:

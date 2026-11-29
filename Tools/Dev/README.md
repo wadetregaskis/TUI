@@ -28,6 +28,13 @@ tests, so nothing is excused.) And it gives SwiftLint Xcode's toolchain, without
 SourceKit. `TUI_RUN_WRAPPER` prefixes the heavy steps with a
 command of yours, such as a machine-wide build slot.
 
+The build runs in a fixed environment, parallel_test.py's `build_environment` (the variables that pick the toolchain,
+SDK and package graph, and a `PATH` of the swift's directory and the system's), and the tests in yours. In yours, a
+build after a run with another `TUI_*` value re-planned, and on Swift 6.2 and 6.3 a fresh plan writes the default
+traits' defines in an order that differs per process, so about half of those builds recompiled every module to
+identical outputs (measured 2026-11-29). With a `TUI_RUN_WRAPPER` the wrapper gets your environment, for its own
+settings, and should give a build it runs the fixed one, as the machine's slot script does.
+
 It builds and tests the checkout it lives in, not the current directory's, so it refuses to run from another checkout
 and names both: main's copy run by absolute path from a worktree used to build and test main, and pass, while the
 worktree's change sat untested. Run each tree's own copy. Every verdict line ends with the tree and its `HEAD`:

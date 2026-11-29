@@ -128,6 +128,20 @@ It still differs from `swift test` in three ways worth knowing:
 | `SWIFT` | the `swift` to build, list and run with, e.g. `xcrun --toolchain org.swift.640202609131a swift`; default `swift` from `PATH` |
 | `TUI_PARALLEL_TEST_LOCK` | the run lock's path (see below) |
 
+The build runs in a fixed environment, not yours (`build_environment`):
+`HOME`, `TMPDIR`, `USER`, `LOGNAME`, what picks the toolchain, SDK and package
+graph (`DEVELOPER_DIR`, `TOOLCHAINS`, `SDKROOT`, swiftly's variables,
+`TUI_BENCHMARKS`), and a `PATH` of the swift's own directory and the system's;
+the same list as `Tools/Profiling/record.sh`'s. SwiftPM plans a build afresh
+whenever its environment differs from the last plan's, and on Swift 6.2 and
+6.3 a fresh plan writes the default traits' defines in an order that differs
+per process: when they swap, every module recompiles, to identical outputs
+(about half of all re-plans, measured 2026-11-29; 6.4.3 keeps one order). The
+tests, `--show-bin-path` and `-print-target-info` get your environment; the
+last two do not plan. On Windows the build keeps yours too. Don't follow a
+build with `swift test --skip-build` in another environment: it plans as well,
+so the next build re-plans.
+
 `--calibrate` writes `.build/parallel-test/weights.json`. It is worth re-running
 when the suite has grown a lot, but it is not required for correctness: the
 groups are always derived at runtime from `--list-tests`, and a test the cache
