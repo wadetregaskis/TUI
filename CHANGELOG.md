@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**The status bar's line about a copy lasts three seconds from the frame that first shows it.** It was stamped on the
+machine's clock and aged on the frames', so in a `TestApp`, whose clock starts at zero, the line outlived
+`advance(by: .seconds(4))` by the age of the test's process, and once the test's clock had passed the machine's it
+had gone before its first frame. A running app draws that frame at once, so the line lasts as long as it did.
+
 **In a `TestApp`, the scroll phase and a link's key-repeat window are timed on the test's clock.** A scroll under
 `onScrollPhaseChange` then `advance(by: .seconds(1))` ended `.interacting`, since the quiet that makes it `.idle` was
 measured on the machine's clock, which had moved only by the microseconds the frames took (and on a loaded machine it

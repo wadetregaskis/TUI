@@ -42,13 +42,13 @@ extension ClipboardWriter {
     static func stated(
         terminal: TerminalClient.ClipboardWriteSupport, passthrough: TerminalClient.ClipboardPassthrough = .none,
         isLocal: Bool, hasHelper: Bool = true, helperWorks: Bool = true, log: SystemClipboardLog = SystemClipboardLog(),
-        mime: Bool = false, now: @escaping @Sendable () -> UInt64 = { 0 }
+        mime: Bool = false
     ) -> ClipboardWriter {
         ClipboardWriter(
             terminal: { TerminalClient.ClipboardDelivery(terminal, passthrough: passthrough) }, isLocal: { isLocal },
             mimeSupport: { mime },
             system: StatedClipboard(isAvailable: hasHelper, helperWorks: helperWorks, log: log),
-            nowNanos: now, requestFrame: {})
+            requestFrame: {})
     }
 }
 
@@ -385,9 +385,12 @@ struct ClipboardWriterTests {
         #expect(writer.statusNote(atNanos: 0)?.text == ClipboardWriteResult.copied.statusLine)
     }
 
-    @Test("The status line goes after three seconds")
+    /// Counted on the frames' clock from the first frame that asks, not from
+    /// a clock of the writer's: the frame's instant is the one clock a running
+    /// app and a `TestApp` both read (hunt LOOP2-6).
+    @Test("The status line goes three seconds after the first frame that shows it")
     func noteExpires() throws {
-        let writer = ClipboardWriter.stated(terminal: .unsupported, isLocal: false, now: { 1_000 })
+        let writer = ClipboardWriter.stated(terminal: .unsupported, isLocal: false)
         writer.write("x", announcingSuccess: false)
         let note = try #require(writer.statusNote(atNanos: 1_000))
         #expect(note.expiresAtNanos == 1_000 + ClipboardWriter.noteDuration)
@@ -460,7 +463,7 @@ struct ClipboardWriterTests {
         let writer = ClipboardWriter(
             terminal: { TerminalClient.ClipboardDelivery(.honoured) }, isLocal: { false },
             system: StatedClipboard(isAvailable: false, helperWorks: false, log: SystemClipboardLog()),
-            nowNanos: { 0 }, requestFrame: { frames.writes.append("frame") })
+            requestFrame: { frames.writes.append("frame") })
         writer.write("x", announcingSuccess: false)
         #expect(frames.writes == ["frame"])
     }
@@ -601,7 +604,7 @@ struct ClipboardWriterAppTests {
     @Test("The run loop writes a queued copy, and the status bar says what became of it")
     func runLoopSendsAndSays() {
         let tui = TUIContext()
-        tui.clipboardWriter = ClipboardWriter.stated(terminal: .unconfirmed, isLocal: false, now: { 0 })
+        tui.clipboardWriter = ClipboardWriter.stated(terminal: .unconfirmed, isLocal: false)
         let harness = RenderLoopHarness(tuiContext: tui)
         let loop = harness.loop(Page())
         loop.render(frameNowNanos: 0)
@@ -619,7 +622,7 @@ struct ClipboardWriterAppTests {
     @Test("The frame drawn at .background before a suspend writes a queued copy")
     func backgroundFrameSendsTheQueue() {
         let tui = TUIContext()
-        tui.clipboardWriter = ClipboardWriter.stated(terminal: .honoured, isLocal: false, now: { 0 })
+        tui.clipboardWriter = ClipboardWriter.stated(terminal: .honoured, isLocal: false)
         let harness = RenderLoopHarness(tuiContext: tui)
         let loop = harness.loop(Page())
         loop.render(frameNowNanos: 0)
@@ -654,7 +657,7 @@ struct ClipboardWriterAppTests {
     @Test("The line about a copy takes the items' place, so the bar keeps its height")
     func noteKeepsTheBarsHeight() {
         let tui = TUIContext()
-        tui.clipboardWriter = ClipboardWriter.stated(terminal: .unsupported, isLocal: false, now: { 0 })
+        tui.clipboardWriter = ClipboardWriter.stated(terminal: .unsupported, isLocal: false)
         let harness = RenderLoopHarness(tuiContext: tui)
         let loop = harness.loop(HintedPage())
         loop.render(frameNowNanos: 0)
@@ -679,7 +682,7 @@ struct ClipboardWriterAppTests {
     @Test("With no line of key hints the line about a copy takes a row of its own")
     func noteWithoutTheLine() {
         let tui = TUIContext()
-        tui.clipboardWriter = ClipboardWriter.stated(terminal: .unsupported, isLocal: false, now: { 0 })
+        tui.clipboardWriter = ClipboardWriter.stated(terminal: .unsupported, isLocal: false)
         let harness = RenderLoopHarness(tuiContext: tui)
         let loop = harness.loop(Page())
         loop.render(frameNowNanos: 0)
@@ -695,7 +698,7 @@ struct ClipboardWriterAppTests {
     @Test("On a narrow terminal the line about a copy is cut to one row", arguments: [20, 30, 40])
     func narrowNoteKeepsTheBarsHeight(width: Int) {
         let tui = TUIContext()
-        tui.clipboardWriter = ClipboardWriter.stated(terminal: .unsupported, isLocal: false, now: { 0 })
+        tui.clipboardWriter = ClipboardWriter.stated(terminal: .unsupported, isLocal: false)
         let harness = RenderLoopHarness(tuiContext: tui)
         harness.terminal.size = (width, 24)
         let loop = harness.loop(HintedPage())

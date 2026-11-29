@@ -320,16 +320,25 @@ package final class ClipboardWriter {
     /// ``ClipboardBackend/isAvailable``, asked once.
     private let hasSystemHelper: Bool
 
-    /// The run loop's clock, which notes are stamped and aged on.
-    private let nowNanos: @Sendable () -> UInt64
-
     /// Asks the run loop for a frame, so a queued write and its note reach
     /// the screen without waiting for some other event to draw one.
     private let requestFrame: @Sendable () -> Void
 
     // Written by copies, which run in event handlers, and read by the run loop.
     private var pending: [String] = []
-    private var note: (line: LocalizationKey.StatusBar, postedAtNanos: UInt64)?
+    /// The status bar's line about the latest copy, and the instant of the
+    /// first frame that showed it, from which its few seconds are counted:
+    /// `nil` until a frame asks (``statusNote(atNanos:)``).
+    ///
+    /// Counted on the frames' clock, not stamped as it is posted: a frame's
+    /// instant is the only clock both a running app and a `TestApp` read for
+    /// it. Stamped on the machine's clock, a note in a test, whose clock
+    /// starts at zero and moves only with `advance(by:)`, outlived its three
+    /// seconds by the age of the test's process, or had gone before its first
+    /// frame once the test's clock had passed the machine's (hunt LOOP2-6).
+    /// In a running app the first frame is drawn at once (the writer asks for
+    /// it), so the line lasts as long as it did.
+    private var note: (line: LocalizationKey.StatusBar, shownAtNanos: UInt64?)?
 
     /// The text of the latest copy this app made, whatever became of it: what
     /// a paste chord finds where this machine's clipboard is not the user's
@@ -348,7 +357,6 @@ package final class ClipboardWriter {
         isLocal: @escaping @MainActor () -> Bool = { SessionLocality.isLocal() },
         mimeSupport: @escaping @MainActor () -> Bool = { TerminalClient.mimeClipboard },
         system: any ClipboardBackend,
-        nowNanos: @escaping @Sendable () -> UInt64 = { MonotonicClock.nowNanoseconds },
         requestFrame: @escaping @Sendable () -> Void = {}
     ) {
         self.terminal = terminal
@@ -356,7 +364,6 @@ package final class ClipboardWriter {
         self.mimeSupport = mimeSupport
         self.system = system
         self.hasSystemHelper = system.isAvailable
-        self.nowNanos = nowNanos
         self.requestFrame = requestFrame
     }
 
@@ -425,7 +432,7 @@ package final class ClipboardWriter {
         }
         if result != .nothingToCopy, !text.isEmpty { lastCopy = text }
         if let key = result.statusKey, result != .copied || announcingSuccess {
-            note = (key, nowNanos())
+            note = (key, nil)
         }
         if !pending.isEmpty || note != nil { requestFrame() }
         return result
@@ -452,11 +459,11 @@ package final class ClipboardWriter {
     @MainActor func read() -> String? {
         if hasSystemHelper, isLocal() { return system.read() }
         if let lastCopy {
-            note = (.pastedAppCopy, nowNanos())
+            note = (.pastedAppCopy, nil)
             requestFrame()
             return lastCopy
         }
-        note = (.pasteWithTerminal, nowNanos())
+        note = (.pasteWithTerminal, nil)
         requestFrame()
         return nil
     }
@@ -473,10 +480,15 @@ package final class ClipboardWriter {
     }
 
     /// The status bar's line about the latest copy, while it is fresh: its
-    /// text, and the instant it goes.
+    /// text, and the instant it goes, ``noteDuration`` after the first frame
+    /// that asked, at `now`, the frame's instant (see `note`).
     package func statusNote(atNanos now: UInt64) -> (text: String, expiresAtNanos: UInt64)? {
-        guard let note else { return nil }
-        let expiry = note.postedAtNanos &+ Self.noteDuration
+        guard var note else { return nil }
+        if note.shownAtNanos == nil {
+            note.shownAtNanos = now
+            self.note = note
+        }
+        let expiry = (note.shownAtNanos ?? now) &+ Self.noteDuration
         guard now < expiry else {
             self.note = nil
             return nil

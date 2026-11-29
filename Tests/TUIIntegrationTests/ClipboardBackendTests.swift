@@ -35,7 +35,7 @@ struct ClipboardBackendTests {
         let clipboard = InMemoryClipboard()
         let writer = ClipboardWriter(
             terminal: { TerminalClient.ClipboardDelivery(.unsupported) }, isLocal: { true }, system: clipboard,
-            nowNanos: { 0 }, requestFrame: {})
+            requestFrame: {})
         #expect(writer.write("copied", announcingSuccess: false) == .copied)
         #expect(clipboard.read() == "copied")
         #expect(writer.read() == "copied")
@@ -48,7 +48,7 @@ struct ClipboardBackendTests {
         let clipboard = InMemoryClipboard()
         let writer = ClipboardWriter(
             terminal: { TerminalClient.ClipboardDelivery(.honoured) }, isLocal: { true }, system: clipboard,
-            nowNanos: { 0 }, requestFrame: {})
+            requestFrame: {})
         #expect(writer.write("hi", announcingSuccess: false) == .copied)
         #expect(clipboard.read() == nil)
         #expect(writer.takePendingSequences() == ClipboardSequence.write("hi"))

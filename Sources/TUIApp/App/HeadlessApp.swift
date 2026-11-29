@@ -37,9 +37,10 @@ import TUIFoundation
 /// what counts from it counts the same in both: a tooltip's delay, and the
 /// window that makes two clicks a double click — and everything else that times
 /// an event, on the app's one event clock (`TUIContext.eventClock`): the wheel's
-/// edge grace, a link's key-repeat window and the scroll phase's quiet. Only a
-/// held arrow's repeat (`AutoRepeatTimer`) sleeps on a `Clock` of its own, the
-/// machine's unless a test hands it one. Read off the machine's clock,
+/// edge grace, a link's key-repeat window and the scroll phase's quiet. The
+/// clipboard's line in the status bar is counted on the frames' own clock, and
+/// only a held arrow's repeat (`AutoRepeatTimer`) sleeps on a `Clock` of its
+/// own, the machine's unless a test hands it one. Read off the machine's clock,
 /// as the hover once was, each instance stamped its own arrival, microseconds apart
 /// and further on a loaded machine, so a tooltip could appear a frame sooner in
 /// one than in the other; and its delay counted from wherever the machine's

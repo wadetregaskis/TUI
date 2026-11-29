@@ -26,7 +26,7 @@ extension ClipboardWriter {
             terminal: { TerminalClient.ClipboardDelivery(terminal, largestWrite: largestWrite) },
             isLocal: { isLocal }, mimeSupport: { mime },
             system: StatedClipboard(isAvailable: hasHelper, helperWorks: true, log: log),
-            nowNanos: { 0 }, requestFrame: {})
+            requestFrame: {})
     }
 }
 
