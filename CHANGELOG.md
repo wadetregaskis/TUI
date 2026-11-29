@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A graphical date picker's today is the frame's date.** In a `TestApp` it read the machine's date whatever
+`TestApp.date` said, so a picture of a fixed month changed on the days the real date fell in it. It now reads the
+date the frames read, as a `TimelineView` does.
+
 **The status bar's line about a copy lasts three seconds from the frame that first shows it.** It was stamped on the
 machine's clock and aged on the frames', so in a `TestApp`, whose clock starts at zero, the line outlived
 `advance(by: .seconds(4))` by the age of the test's process, and once the test's clock had passed the machine's it

@@ -261,7 +261,7 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
         var grid = [weekdayRow(calendar: calendar, palette: palette, spelling: context.textSpelling)]
         let days = monthGrid(month: month, calendar: calendar)
         var marks = DayMarks(
-            selection: selection.wrappedValue, range: range, calendar: calendar,
+            selection: selection.wrappedValue, range: range, today: context.liveFrameDate, calendar: calendar,
             pastDays: context.environment.datePickerDistinguishesPastDays)
         let selectedFill = isDisabled ? palette.foregroundTertiary : palette.accent
         marks.reversesSelection =
@@ -424,9 +424,14 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
         /// chosen, nor where the arrows had moved it.
         var reversesSelection = false
 
-        init(selection: Date, range: ClosedRange<Date>?, calendar: Calendar, pastDays: Bool) {
+        /// - Parameter now: The frame's date (`RenderContext.liveFrameDate`),
+        ///   as a `TimelineView` reads it: the wall clock in a running app,
+        ///   and a `TestApp`'s `date` in a test. Read off the machine's clock,
+        ///   a test's picture of a fixed month changed on the days the real
+        ///   date fell in it.
+        init(selection: Date, range: ClosedRange<Date>?, today now: Date, calendar: Calendar, pastDays: Bool) {
             selected = calendar.startOfDay(for: selection)
-            today = calendar.startOfDay(for: Date())
+            today = calendar.startOfDay(for: now)
             self.range = range.map { (calendar.startOfDay(for: $0.lowerBound), $0.upperBound) }
             self.pastDays = pastDays
         }

@@ -15,6 +15,7 @@ import TUIApp
 @testable import TUICore
 @testable import TUIFoundation
 import TUIPickers
+import TUITesting
 @testable import TUITestSupport
 
 @MainActor
@@ -108,5 +109,23 @@ struct DatePickerDayTonesTests {
         // A day neither today nor selected is not.
         let plain = lead + [1, 2, 3].first { $0 != day && $0 != other }! - 1
         #expect(!state(lines, week: plain / 7, column: plain % 7).isBold)
+    }
+
+    @Test("Today is the frame's day: a TestApp's date, not the machine's")
+    func todayIsTheFramesDay() {
+        let calendar = calendar()
+        // March 2099: the 1st is a Sunday, so with weeks from Monday the 17th,
+        // a Tuesday, is the fourth week's second day.
+        let selection = calendar.date(from: DateComponents(year: 2099, month: 3, day: 10, hour: 9))!
+        let app = TestApp(width: 30, height: 12) {
+            DatePicker("", selection: .constant(selection), displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .environment(\.calendar, calendar)
+                .environment(\.timeZone, calendar.timeZone)
+        }
+        app.date = calendar.date(from: DateComponents(year: 2099, month: 3, day: 17, hour: 12))!
+        let lines = app.screen.styledLines
+        #expect(state(lines, week: 3, column: 1).isBold, "the 17th is today: \(app.screen)")
+        #expect(!state(lines, week: 3, column: 2).isBold, "the 18th is not")
     }
 }
