@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TestApp.hasRequestedQuit` and `TestApp.clipboard` draw what the app asked for first, as `screen` does.** An app
+that quit as it appeared read as not having quit until something drew a frame, and a copy made in an `.onChange(of:)`
+of a model the test changed was not on `clipboard` yet.
+
 **In a `TestApp`, a key sends the pointer's tooltip away, as in a running app.** `hover(over:)`, then a key, left
 the help in the status bar.
 

@@ -8,6 +8,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Observation
 import Testing
 import TUITesting
 
@@ -26,6 +27,23 @@ private struct PostingScroller: View {
             postKeyEvent(KeyEvent(key: .down))
             return .handled
         }
+    }
+}
+
+@MainActor
+@Observable
+private final class Model {
+    var value = 0
+}
+
+/// Copies the model's value whenever it changes.
+private struct ValueCopier: View {
+    let model: Model
+    @Environment(\.copyToClipboard) private var copyToClipboard
+
+    var body: some View {
+        Text("Value: \(model.value)")
+            .onChange(of: model.value) { _, new in copyToClipboard("\(new)") }
     }
 }
 
@@ -62,5 +80,22 @@ struct TestAppLoopParityTests {
         #expect(!app.hasRequestedQuit)
         app.press(.space)
         #expect(app.hasRequestedQuit)
+    }
+
+    @Test("Whether the app asked to quit is read after its first frame, as every other read is")
+    func quitReadDrawsFirst() {
+        let app = TestApp(width: 20, height: 3) {
+            Text("Bye").onAppear { DismissAction()() }
+        }
+        #expect(app.hasRequestedQuit)
+    }
+
+    @Test("The clipboard is read after the frames the app asked for, as the screen is")
+    func clipboardReadDrawsAskedFrames() {
+        let model = Model()
+        let app = TestApp(width: 20, height: 3) { ValueCopier(model: model) }
+        #expect(app.clipboard == nil)
+        model.value = 1
+        #expect(app.clipboard == "1")
     }
 }

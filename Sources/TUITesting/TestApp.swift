@@ -229,8 +229,13 @@ public final class TestApp {
     /// Every copy the app makes lands here: a text field's ⌃C, a `.copyable`
     /// view's, a menu item that calls `\.copyToClipboard`. Nothing reaches the
     /// clipboard of the machine the test runs on, nor a terminal.
+    ///
+    /// The frames the app has asked for are drawn first, as for ``screen``: a
+    /// copy that a view makes as it draws — in an `.onChange(of:)` of a model
+    /// the test changed — has been made by the time you read this.
     public var clipboard: String? {
         start()
+        drawAskedFrames()
         return headless.lastCopiedText
     }
 
@@ -268,9 +273,17 @@ public final class TestApp {
     /// its last window closing, or a `dismiss` that no window or presentation
     /// of its own handles.
     ///
+    /// The first frame, and the frames the app has asked for, are drawn first,
+    /// as for ``screen``: an app that quits as it appears has asked by the
+    /// time you read this.
+    ///
     /// A running app would end there. A test has no process to end, so the app
     /// carries on drawing.
-    public var hasRequestedQuit: Bool { headless.quitsRequested > 0 }
+    public var hasRequestedQuit: Bool {
+        start()
+        drawAskedFrames()
+        return headless.quitsRequested > 0
+    }
 
     /// Changes the terminal's size, as resizing its window does, and draws the
     /// frames that causes.
