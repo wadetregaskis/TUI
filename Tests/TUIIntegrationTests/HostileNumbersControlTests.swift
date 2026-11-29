@@ -213,7 +213,11 @@ private enum ControlTraps {
 
     static func decodedColumnWidths() {
         let rows = [Row(id: 0, name: "zero", size: "1"), Row(id: 1, name: "one", size: "2")]
-        for width in [Int.max, 1_000_000_000_000, 65_537] {
+        var widths = [Int.max, 65_537]
+        #if _pointerBitWidth(_64)  // past a 32-bit Int (wasm32's)
+            widths.append(1_000_000_000_000)
+        #endif
+        for width in widths {
             let json = Data(#"{"width": {"name": \#(width), "size": \#(width)}}"#.utf8)
             guard let decoded = try? JSONDecoder().decode(TableColumnCustomization<Row>.self, from: json) else {
                 preconditionFailure("the customization decodes")
