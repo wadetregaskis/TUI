@@ -199,23 +199,27 @@ final class DocumentSession {
     /// a save replaces the target and leaves the link; a folder is refused,
     /// before the question, unless the document reads one
     /// (`FileDocumentRead.fileToRead(at:among:)`).
+    ///
+    /// The editor takes keys while the file is read, so edits made meanwhile
+    /// are asked about again, by the same question, before the document read
+    /// replaces them.
     func open(_ url: URL) async throws {
         let url = try FileDocumentRead.fileToRead(at: url, among: store.readableContentTypes)
-        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, any Error>) in
+        let type = FileDocumentRead.contentType(of: url, among: store.readableContentTypes)
+        let edits = try await pastChanges()
+        let replace = try await store.read(from: url, as: type)
+        if editCount != edits { _ = try await pastChanges() }
+        replace()
+        show(fileURL: url, contentType: type)
+    }
+
+    /// Returns once the unsaved changes are dealt with, with the edit count
+    /// then; throws `CancellationError` where they are kept instead.
+    private func pastChanges() async throws -> Int {
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Int, any Error>) in
             pastChanges(
                 PendingWork(
-                    run: { [self] in
-                        Task {
-                            do {
-                                let type = FileDocumentRead.contentType(of: url, among: store.readableContentTypes)
-                                try await store.load(from: url, as: type)
-                                show(fileURL: url, contentType: type)
-                                done.resume()
-                            } catch {
-                                done.resume(throwing: error)
-                            }
-                        }
-                    },
+                    run: { [self] in done.resume(returning: editCount) },
                     abandoned: { done.resume(throwing: CancellationError()) }))
         }
     }

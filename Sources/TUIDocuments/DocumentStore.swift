@@ -38,8 +38,10 @@ protocol DocumentStore: AnyObject {
     /// Replaces the document with a new one.
     func makeNew()
 
-    /// Replaces the document with the one at `url`, or throws and keeps it.
-    func load(from url: URL, as type: UTType) async throws
+    /// Reads the document at `url`, and answers what puts it in place of the
+    /// one held; or throws. Nothing is replaced until that is called, so that
+    /// edits made during the read can be asked about first.
+    func read(from url: URL, as type: UTType) async throws -> @MainActor () -> Void
 
     /// Writes the document to `url`, where the file at `existing` is its
     /// current one, if it has one.
@@ -87,8 +89,9 @@ final class FileDocumentStore<Document: FileDocument>: DocumentStore {
         self.document = document
     }
 
-    func load(from url: URL, as type: UTType) async throws {
-        document = try await FileDocumentRead.read(Document.self, from: url, as: type)
+    func read(from url: URL, as type: UTType) async throws -> @MainActor () -> Void {
+        let read = try await FileDocumentRead.read(Document.self, from: url, as: type)
+        return { self.document = read }
     }
 
     func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> {
@@ -153,8 +156,9 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
         self.document = document
     }
 
-    func load(from url: URL, as type: UTType) async throws {
-        document = try await FileDocumentRead.read(Document.self, from: url, as: type)
+    func read(from url: URL, as type: UTType) async throws -> @MainActor () -> Void {
+        let read = try await FileDocumentRead.read(Document.self, from: url, as: type)
+        return { self.document = read }
     }
 
     func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> {

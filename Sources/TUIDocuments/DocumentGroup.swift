@@ -38,7 +38,9 @@ import TUIFoundation
 /// was, and Save saves first, through the save panel if the document has no
 /// file yet; cancelling that panel, or a save that fails, keeps it too. An open
 /// that fails keeps the document as well. So does the panel: the question comes
-/// once a file has been chosen, not before.
+/// once a file has been chosen, not before. The document stays editable while
+/// the file is read, and edits made meanwhile bring the question again before
+/// the file replaces them.
 ///
 /// An app declares one document type this way. With a second `DocumentGroup`,
 /// only the first window scene opens at launch, and nothing reaches the second.

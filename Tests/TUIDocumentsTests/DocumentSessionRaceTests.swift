@@ -21,16 +21,39 @@ import Testing
 @Suite("Document session: work in flight when the document changes")
 struct DocumentSessionRaceTests {
 
-    /// A document whose saves wait until a test lets them answer.
+    /// A document whose saves, and reads where a test says, wait until the
+    /// test lets them answer.
     private final class Store: DocumentStore {
         var readableContentTypes: [UTType] { [.plainText] }
         var writableContentTypes: [UTType] { [.plainText] }
         var hasDocument: Bool { true }
         var canMakeNew: Bool { true }
         func makeNew() {}
-        func load(from url: URL, as type: UTType) async throws {}
         func watchForEdits(contentType: UTType, _ edited: @escaping @MainActor @Sendable () -> Void) {}
         func configuration(in session: DocumentSession) -> Any? { nil }
+
+        /// Whether a read waits for ``finishReading()``.
+        var readsWait = false
+        /// The read waiting to answer.
+        var reading: CheckedContinuation<Void, Never>?
+        /// How many reads have answered, and how many have replaced the document.
+        var read = 0
+        var replaced = 0
+
+        func read(from url: URL, as type: UTType) async throws -> @MainActor () -> Void {
+            if readsWait { await withCheckedContinuation { reading = $0 } }
+            // As with `saved`: back into the session's task with no suspension.
+            read += 1
+            return { self.replaced += 1 }
+        }
+
+        /// Lets the read answer, and waits until it has.
+        func finishReading() async {
+            let count = read
+            reading?.resume()
+            reading = nil
+            await settle(until: { self.read > count })
+        }
 
         /// The save waiting to answer.
         var saving: CheckedContinuation<Void, Never>?
@@ -122,5 +145,56 @@ struct DocumentSessionRaceTests {
         // replaced already: run now, it would replace the new one unasked.
         await #expect(throws: CancellationError.self) { try await opening.value }
         #expect(session.fileURL == nil)
+    }
+
+    @Test("Edits made while an Open reads its file are asked about before it replaces them", arguments: [false, true])
+    func editsDuringTheRead(keep: Bool) async throws {
+        let folder = try DocumentFolder()
+        let file = try folder.write("read", "read.txt")
+        let store = Store()
+        store.readsWait = true
+        let session = DocumentSession(store: store, isViewer: false)
+
+        // Unedited, so the Open asks nothing before it reads.
+        let opening = Task { try await session.open(file) }
+        await settle(until: { store.reading != nil })
+        session.noteEdit()
+        await store.finishReading()
+
+        #expect(session.isAskingToSave)
+        #expect(store.replaced == 0)
+        if keep {
+            session.answerCancel()
+            await #expect(throws: CancellationError.self) { try await opening.value }
+            #expect(store.replaced == 0)
+            #expect(session.fileURL == nil)
+            #expect(session.isEdited)
+        } else {
+            session.answerDontSave()
+            try await opening.value
+            #expect(store.replaced == 1)
+            #expect(session.fileURL == file)
+            #expect(!session.isEdited)
+        }
+    }
+
+    @Test("An Open whose read saw no edits replaces the document without asking again")
+    func noEditsDuringTheRead() async throws {
+        let folder = try DocumentFolder()
+        let file = try folder.write("read", "read.txt")
+        let store = Store()
+        let session = DocumentSession(store: store, isViewer: false)
+        session.noteEdit()
+
+        let opening = Task { try await session.open(file) }
+        await settle(until: { session.isAskingToSave })
+        // As the question's alert does as it goes.
+        session.isAskingToSave = false
+        session.answerDontSave()
+        try await opening.value
+
+        #expect(store.replaced == 1)
+        #expect(!session.isAskingToSave)
+        #expect(session.fileURL == file)
     }
 }

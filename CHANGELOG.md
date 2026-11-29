@@ -20,6 +20,12 @@ and "Save Changes" in a 40-column pane, made a row wider than the alert, and the
 action among them, were not drawn, though Tab still reached them and Return ran them. Buttons that do not fit are now
 stacked one to a row, centred, in the row's order from the top, so Cancel comes first and the alert still opens on it.
 
+**Edits made while an Open reads its file are asked about.** The document stays editable while a `DocumentGroup`
+reads the file chosen in the open panel, or handed to `openDocument(at:)`, and what was typed meanwhile was replaced
+by the file without a word: the question about unsaved changes came only before the read. If the document was edited
+during the read, the same question now comes again before the file replaces it, and Cancel keeps the edits (the
+`openDocument(at:)` throws `CancellationError`).
+
 **A save that ends after New or Open replaced the document no longer gives the new one the old file.** In a
 `DocumentGroup`, ⌘S on a slow write, then ⌘N (or Open) and Don't Save before it ended: the write's end set the
 document's file, so the new untitled document took the saved one's name, unedited, and its next ⌘S wrote over that

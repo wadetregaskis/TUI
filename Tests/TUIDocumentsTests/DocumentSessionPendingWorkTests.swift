@@ -27,7 +27,7 @@ struct DocumentSessionPendingWorkTests {
         var hasDocument: Bool { true }
         var canMakeNew: Bool { true }
         func makeNew() {}
-        func load(from url: URL, as type: UTType) async throws {}
+        func read(from url: URL, as type: UTType) async throws -> @MainActor () -> Void { {} }
         func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> { .success(url) }
         func watchForEdits(contentType: UTType, _ edited: @escaping @MainActor @Sendable () -> Void) {}
         func configuration(in session: DocumentSession) -> Any? { nil }
