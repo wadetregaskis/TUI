@@ -106,3 +106,11 @@ struct FilePanelPreviewToggle: View {
             .toggleStyle(.button)
     }
 }
+
+/// Memoized as an app's own view is (``_PlainMemoizedFrameworkView``): it is written as an app would write it, from
+/// public views, and draws from what the memo watches: its entry, compared, and the environment it is drawn under,
+/// by stamp; the preview's excerpt is its own `@State`, whose write drops the pane's entry, and an app's preview is
+/// the app's view, drawn under the pane's environment. It sits beside the focused folder view, whose ancestors draw
+/// on every frame the focus breathes; served, a still panel's frame draws that path and little else (FILEPANEL-MEMO,
+/// 2026-11-29).
+extension FilePanelPreviewPane: _PlainMemoizedFrameworkView {}

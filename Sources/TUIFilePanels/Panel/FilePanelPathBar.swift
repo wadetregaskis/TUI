@@ -252,3 +252,13 @@ struct FilePanelPathSegment: Equatable {
         return tail
     }
 }
+
+/// Memoized as an app's own view is (``_PlainMemoizedFrameworkView``): it is written as an app would write it, from
+/// public views, and draws from what the memo watches: its fields (the browser, by identity, and the home folder;
+/// its bindings passed over where nothing above it wrote), the control size and spelling it reads by stamp, and what
+/// it reads of the browser (the folder, whether it is the root), observed at its identity. Its controls keep their
+/// own hover and focus, as they do in an app's view. Drawn afresh on every frame, its `ViewThatFits` measured three
+/// candidate rows, and a still panel spent most of a frame there. It sits beside the focused folder view, whose
+/// ancestors draw on every frame the focus breathes; served, a still panel's frame draws that path and little else
+/// (FILEPANEL-MEMO, 2026-11-29).
+extension FilePanelPathBar: _PlainMemoizedFrameworkView {}
