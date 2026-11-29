@@ -272,10 +272,15 @@ private enum DraggableStateIndex {
             },
             pickUp: { origin, focusManager in
                 let value = payload()
-                guard !isNilOptional(value) else { return false }
-                return session.beginCarry(
-                    payload: value, preview: capturedPreview, source: identity, allowedOperations: allowed,
-                    origin: origin, handle: handle, focusManager: focusManager)
+                guard !isNilOptional(value),
+                    session.beginCarry(
+                        payload: value, preview: capturedPreview, source: identity, allowedOperations: allowed,
+                        origin: origin, handle: handle, focusManager: focusManager)
+                else { return false }
+                // Its list gathers the selection on the next frame, which the
+                // keys behind the pick-up wait for.
+                session.awaitSelectionGathering()
+                return true
             })
         RowDragReporter.reportToListRow(drag, context: context)
         return buffer

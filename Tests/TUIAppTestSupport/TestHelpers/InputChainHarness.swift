@@ -277,6 +277,33 @@ final class InputChainHarness {
         }
         return consumed
     }
+
+    /// Hands `inputs` to the chain as one read of the terminal, as the run
+    /// loop's drain hands them (`drainTerminalEvents`): in order, with no frame
+    /// between them, but for the frame an input that stops the reading asks
+    /// for (`ActivationHold`), drawn of the view `build` makes before the next
+    /// input is read. Under the harness's own app state, as the run loop reads
+    /// its input under the app's.
+    ///
+    /// - Returns: For each input, whether some layer took it.
+    @discardableResult
+    func batch(_ inputs: [TerminalInput], _ build: () -> some View) -> [Bool] {
+        AmbientApp.$renderState.withValue(tui.appState) {
+            _ = tui.appState.consumeControlActivated()
+            var consumed: [Bool] = []
+            for input in inputs {
+                // Before each read, as the drain asks: the frame the input
+                // before it stopped the reading for comes first.
+                if tui.appState.consumeControlActivated() { frame(build()) }
+                switch input {
+                case .key(let event): consumed.append(press(event))
+                case .mouse(let event): consumed.append(mouse(event))
+                case .focusChanged, .modifierKeys: consumed.append(false)
+                }
+            }
+            return consumed
+        }
+    }
 }
 
 #endif

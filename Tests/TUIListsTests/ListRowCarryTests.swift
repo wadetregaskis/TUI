@@ -68,6 +68,25 @@ struct ListRowCarryTests {
         #expect(harness.tui.dragAndDropSession.active == nil)
     }
 
+    /// Hunt H-34b: the list gathers the selection on the frame after the pick-up,
+    /// and the keys behind Ctrl-R in the same read came before that frame, so
+    /// Return dropped the cursor row alone and the rest of the selection stayed.
+    @Test("Ctrl-R, Tab and Return read in one batch still carry the whole selection")
+    func oneBatchCarriesTheSelection() {
+        let board = Board(selection: ["a", "c"])
+        let harness = InputChainHarness()
+        harness.frame(lists(board))
+        harness.frame(lists(board))
+        let consumed = harness.batch([.key(pickUp), .key(KeyEvent(key: .tab)), .key(KeyEvent(key: .enter))]) {
+            lists(board)
+        }
+        harness.frame(lists(board))
+        #expect(consumed == [true, true, true])
+        #expect(board.moved == ["a", "c"], "the selection, in the list's order")
+        #expect(board.reordered.isEmpty)
+        #expect(harness.tui.dragAndDropSession.active == nil)
+    }
+
     @Test("A row that is not selected carries itself alone")
     func unselectedRowCarriesItself() {
         let board = Board(selection: ["c", "d"])

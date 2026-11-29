@@ -26,8 +26,9 @@ package protocol AppRenderState: AnyObject, Sendable {
     /// Asks the app's run loop to exit.
     func requestExit()
 
-    /// A control has just run its action, in answer to a press: the run loop
-    /// draws what it did before it reads any more input (`ActivationHold`).
+    /// A control has just run its action, in answer to a press, or a drag
+    /// needs a frame before the input behind it: the run loop draws what it
+    /// did before it reads any more input (`ActivationHold`).
     func noteControlActivated()
 
     /// A ``withTransaction(_:_:isolation:)`` scope is about to run in the app's work,

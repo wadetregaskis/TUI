@@ -60,6 +60,11 @@ ASCII under a Latin-1 locale, a copy's route followed ssh and tmux, and inside t
 It now draws for a terminal TUI knows nothing of, outside tmux, with the person at the machine; only `TUI_PLAIN_TEXT` is
 read from the environment.
 
+**A carry of a `List`'s selection carries it all, however fast the keys come.** Ctrl-R on one of several selected
+rows, then Tab and Return read together — typed ahead of a slow frame, or over a link that delivers the keys in one
+burst — dropped the cursor row alone, because the list learns its selected rows' values on the frame after the
+pick-up. The keys behind the pick-up now wait for that frame.
+
 **A pointer drag started during a keyboard carry puts the carry back first.** Dragging a view with the pointer while
 Ctrl-R carried something left the carry half-ended: each frame pulled the pointer's drag back to the stop the carry
 was at, the destination there was never told the carry had left, and the carry's keys went on answering. The carry

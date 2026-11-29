@@ -39,15 +39,24 @@ extension DragAndDropSession {
     /// reports together, dropped the grabbed row alone and left the rest of
     /// the selection, against the owner's ruling DRAG-SELECTION (hunt DND-6).
     /// A `Table` gathers as the drag begins and needs no wait.
+    ///
+    /// A carry picked up from a list row waits as a whole: the run loop stops
+    /// reading for that frame (`ActivationHold`), so the keys read behind the
+    /// pick-up come after it. Every key of a carry acts on what it carries —
+    /// Tab goes among the stops that take it, Return drops it — and read
+    /// before the frame, Ctrl-R, Tab and Return in one read dropped the cursor
+    /// row alone (H-34b). A pointer drag's moves do not; its release is held.
     package func awaitSelectionGathering() {
         guard active != nil else { return }
         heldDrop = .awaitingFrame
+        if carry != nil { AmbientApp.renderState?.noteControlActivated() }
     }
 
     /// Holds the release of `drag`, at ``lastAbsoluteEvent``, if its drop waits
     /// for the frame that gathers its selection: one marked
     /// (``awaitSelectionGathering()``) that has gathered nothing yet, and a
-    /// pointer's — a carry's drop is the keyboard's, read a key at a time.
+    /// pointer's — a carry's keys, its drop's included, are read after that
+    /// frame.
     ///
     /// - Returns: Whether the release is held.
     func holdsRelease(of drag: ActiveDrag) -> Bool {
