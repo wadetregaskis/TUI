@@ -44,8 +44,15 @@ final class ScrollTargetFrames {
         environment.horizontalScrollIndicatorVisibility = .hidden
         environment.applyRuntimeServices(from: tui)
         if memoisesMeasures { environment.installVolatileReadTracker(VolatileReadTracker()) }
+        // Rooted as the run loop roots a frame (`RenderLoop.rootIdentity`), at a
+        // type, not at `RenderContext`'s default of the empty raw path: under a
+        // raw root every ancestry check (`ViewIdentity.isAncestor(of:)`, which
+        // the frame's state and cache sweeps ask of every entry) renders both
+        // paths as strings to compare them, which no app's frame does. That
+        // was 30% of `ColumnOfSeveralTargetLandingTests`.
         let context = RenderContext(
-            availableWidth: width, availableHeight: height, environment: environment, tuiContext: tui)
+            availableWidth: width, availableHeight: height, environment: environment, tuiContext: tui,
+            identity: ViewIdentity(rootType: ScrollTargetFrames.self))
         tui.stateStorage.beginRenderPass()
         tui.renderCache.beginRenderPass()
         focusManager.beginRenderPass()

@@ -50,9 +50,16 @@ struct ScrollViewReaderTests {
         environment.scrollIndicatorStyle = .text
         environment.focusManager = focusManager
         environment.applyRuntimeServices(from: tuiContext)
+        // Rooted as the run loop roots a frame (`RenderLoop.rootIdentity`), at a
+        // type, not at `RenderContext`'s default of the empty raw path: under a
+        // raw root every ancestry check (`ViewIdentity.isAncestor(of:)`, which
+        // `StateStorage.endRenderPass()` asks of every state against every
+        // retained subtree) renders both paths as strings to compare them,
+        // which no app's frame does. That was 81% of the storm below.
         let context = RenderContext(
             availableWidth: 30, availableHeight: Self.viewport,
-            environment: environment, tuiContext: tuiContext)
+            environment: environment, tuiContext: tuiContext,
+            identity: ViewIdentity(rootType: Self.self))
 
         tuiContext.preferences.beginRenderPass()
         tuiContext.stateStorage.beginRenderPass()
