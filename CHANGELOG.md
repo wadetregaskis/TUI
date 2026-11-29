@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TestApp.wait(for:timeout:)` throws `CancellationError` when its task is cancelled.** Cancelled, by a test's
+`.timeLimit` say, it spun until its own timeout and then threw that.
+
 **`TestApp.hasRequestedQuit` and `TestApp.clipboard` draw what the app asked for first, as `screen` does.** An app
 that quit as it appeared read as not having quit until something drew a frame, and a copy made in an `.onChange(of:)`
 of a model the test changed was not on `clipboard` yet.

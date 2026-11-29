@@ -98,4 +98,13 @@ struct TestAppLoopParityTests {
         model.value = 1
         #expect(app.clipboard == "1")
     }
+
+    @Test("A wait whose task is cancelled throws at once, rather than spinning until its timeout")
+    func waitThrowsWhenCancelled() async {
+        let app = TestApp(width: 20, height: 3) { Text("Here") }
+        let wait = Task { try await app.wait(for: "never", timeout: .seconds(5)) }
+        wait.cancel()
+        let result = await wait.result
+        #expect(throws: CancellationError.self) { try result.get() }
+    }
 }

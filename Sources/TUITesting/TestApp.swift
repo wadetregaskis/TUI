@@ -373,7 +373,9 @@ public final class TestApp {
     ///   - timeout: How long to wait before giving up. It is only there to end
     ///     a test that would otherwise hang, so it is long, and a passing test
     ///     takes as long as the work does.
-    /// - Throws: ``TestAppError`` if `timeout` passes first, with the screen.
+    /// - Throws: ``TestAppError`` if `timeout` passes first, with the screen;
+    ///   `CancellationError` if the test's task is cancelled first, as by a
+    ///   `.timeLimit`.
     public func wait(for text: String, timeout: Duration = .seconds(60)) async throws {
         try await wait(until: { self.screen.contains(text) }, timeout: timeout, waitingFor: "“\(text)” on the screen")
     }
@@ -390,7 +392,8 @@ public final class TestApp {
     ///   - timeout: How long to wait before giving up. It is only there to end
     ///     a test that would otherwise hang, so it is long, and a passing test
     ///     takes as long as the work does.
-    /// - Throws: ``TestAppError`` if `timeout` passes first, with the screen.
+    /// - Throws: ``TestAppError`` if `timeout` passes first, with the screen;
+    ///   `CancellationError` if the test's task is cancelled first.
     public func wait(until condition: @MainActor () -> Bool, timeout: Duration = .seconds(60)) async throws {
         try await wait(until: condition, timeout: timeout, waitingFor: "the condition")
     }
@@ -401,6 +404,9 @@ public final class TestApp {
         start()
         var wait = HangBreaker(timeout: timeout)
         while !condition() {
+            // A cancelled task's naps return at once, so without this the loop
+            // spun on yields until its own timeout, and then threw that.
+            try Task.checkCancellation()
             guard !wait.hasTripped else {
                 throw TestAppError("Gave up waiting for \(what) after \(wait.report()). The screen:\n\(screen)")
             }
