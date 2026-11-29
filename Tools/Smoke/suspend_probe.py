@@ -22,42 +22,78 @@ Usage:  python3 Tools/Smoke/suspend_probe.py [path-to-binary]
 
 Exits 0 on success; prints FAIL lines and exits 1 otherwise. Uses an isolated
 TUI_CONFIG_DIR so the probe never touches real preferences.
+
+Every positive check waits for its edge (pty_harness, rule 2), never a window
+counted from the launch: this PTY answers none of the app's startup queries,
+so the app waits each round of them out, and its first frame comes about two
+seconds after the launch on an idle machine. The probe read for exactly two
+seconds and called that "the UI never painted" (2026-11-29), while every later
+check, which happened to read longer, passed.
 """
 
 import atexit
+import faulthandler
 import fcntl
 import os
 import pty
-import select
 import shutil
 import signal
 import struct
 import sys
 import tempfile
 import termios
-import time
+
+import pty_harness
 
 COLS, ROWS = 90, 30
 BINARY = sys.argv[1] if len(sys.argv) > 1 else "./.build/debug/Example"
 
-ENTER_ALT = "\x1b[?1049h"
-EXIT_ALT = "\x1b[?1049l"
-SHOW_CURSOR = "\x1b[?25h"
-FOCUS_REPORTS_ON = "\x1b[?1004h"
-FOCUS_REPORTS_OFF = "\x1b[?1004l"
+# How long to wait for something that happens: the first frame, a stop, a
+# repaint, an exit. Each wait returns the moment it happens, so a passing run
+# is no slower; it is long because a stall of every process on the machine
+# outlasts any short window, as in quit_key_smoke.py and job_control_smoke.py.
+# The probe ends at its first failed wait, since every later check waits on
+# that one. The one window in which something must NOT happen (Ctrl-Z does not
+# stop the app) stays short, and is counted from the first frame.
+EVENT_WAIT = 600.0
+NO_STOP_WINDOW = 1.5
+
+# Past the worst run: one failed wait, and the rest passing.
+faulthandler.dump_traceback_later(EVENT_WAIT + 300, exit=True)
+
+ENTER_ALT = b"\x1b[?1049h"
+EXIT_ALT = b"\x1b[?1049l"
+SHOW_CURSOR = b"\x1b[?25h"
+FOCUS_REPORTS_ON = b"\x1b[?1004h"
+FOCUS_REPORTS_OFF = b"\x1b[?1004l"
 # DEC mode 2031: the terminal reports its own palette changes (`CSI ?997;Ps n`).
 # Turned on and off with focus reporting, and for the same reason — a mode set
 # for this app must not be left set for whatever runs after it.
-PALETTE_REPORTS_ON = "\x1b[?2031h"
-PALETTE_REPORTS_OFF = "\x1b[?2031l"
+PALETTE_REPORTS_ON = b"\x1b[?2031h"
+PALETTE_REPORTS_OFF = b"\x1b[?2031l"
+# On every frame of the Example: its menu bar and header name it.
+PAINTED = b"TUI"
 
 failures: list[str] = []
 
 
-def check(condition: bool, label: str) -> None:
-    print(("ok   " if condition else "FAIL ") + label)
+def check(condition: bool, label: str) -> bool:
+    """Prints and records the check; returns whether it held."""
+    print(("ok   " if condition else "FAIL ") + label, flush=True)
     if not condition:
         failures.append(label)
+    return condition
+
+
+def finish() -> None:
+    """Ends the app if it is still there (reading the PTY, then closing it),
+    and exits with the verdict."""
+    pty_harness.end(pid, fd, sink=sink)
+    if failures:
+        print(f"\n{len(failures)} failure(s)")
+        sys.exit(1)
+    print("\nall checks passed")
+    sys.exit(0)
 
 
 env = dict(os.environ)
@@ -78,49 +114,58 @@ if pid == 0:
 
 fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
 
-captured = ""
+captured = b""
 
 
-def pump(seconds: float) -> None:
+def sink(data: bytes) -> None:
     global captured
-    end = time.time() + seconds
-    while time.time() < end:
-        ready, _, _ = select.select([fd], [], [], 0.05)
-        if ready:
-            try:
-                data = os.read(fd, 65536)
-            except OSError:
-                return
-            if not data:
-                return
-            captured += data.decode("utf-8", "replace")
+    captured += data
+
+
+pump = pty_harness.pump_into(fd, sink)
+
+
+def wait_for(marker: int, *needles: bytes) -> pty_harness.Waited:
+    """Reads until every one of `needles` is in the output since `marker`."""
+    return pty_harness.wait_until(lambda: all(needle in captured[marker:] for needle in needles), pump, EVENT_WAIT)
+
+
+def drain() -> None:
+    """Reads what a stopped (or ended) app left in the PTY: it writes nothing
+    more, so this ends as soon as a read finds nothing waiting."""
+    while True:
+        data = pty_harness.read_some(fd, 0.2)
+        if not data:
+            return
+        sink(data)
 
 
 # 1. The app starts up onto the alternate screen.
-pump(2.0)
+waited = wait_for(0, ENTER_ALT, PAINTED, FOCUS_REPORTS_ON, PALETTE_REPORTS_ON)
 check(ENTER_ALT in captured, "startup enters the alternate screen")
-check("TUI" in captured, "the UI painted")
+check(PAINTED in captured, f"the UI painted ({waited})")
 check(FOCUS_REPORTS_ON in captured, "startup turns focus reporting on")
 check(PALETTE_REPORTS_ON in captured, "startup turns palette-change reporting on")
+if not waited:
+    finish()
 
-def wait_for_stop(seconds: float) -> bool:
-    deadline = time.time() + seconds
-    while time.time() < deadline:
-        pump(0.1)
-        done, status = os.waitpid(pid, os.WNOHANG | os.WUNTRACED)
-        if done == pid and os.WIFSTOPPED(status):
-            return True
-    return False
-
-
-# 2. Ctrl-Z is undo, with nothing to undo: no stop.
+# 2. Ctrl-Z is undo, with nothing to undo: no stop (and no exit) in a short
+# window from the first frame, when the app's raw mode is surely on.
 os.write(fd, b"\x1a")
-check(not wait_for_stop(1.5), "Ctrl-Z, the app's undo by default, does not stop it")
+status = pty_harness.reap(pid, fd, NO_STOP_WINDOW, options=os.WUNTRACED, sink=sink)
+check(status is None, "Ctrl-Z, the app's undo by default, does not stop it")
+if status is not None:
+    if os.WIFSTOPPED(status):
+        os.kill(pid, signal.SIGCONT)
+    finish()
 
 # 3. SIGTSTP: the app must restore the terminal, then stop.
 marker = len(captured)
 os.kill(pid, signal.SIGTSTP)
-check(wait_for_stop(5.0), "SIGTSTP genuinely stops the process (WUNTRACED)")
+status = pty_harness.reap(pid, fd, EVENT_WAIT, options=os.WUNTRACED, sink=sink)
+if not check(status is not None and os.WIFSTOPPED(status), "SIGTSTP genuinely stops the process (WUNTRACED)"):
+    finish()
+drain()
 suspended_output = captured[marker:]
 check(EXIT_ALT in suspended_output, "the alternate screen was exited BEFORE stopping")
 check(SHOW_CURSOR in suspended_output, "the cursor was shown before stopping")
@@ -132,35 +177,26 @@ check(
 # 4. SIGCONT (fg): re-init + repaint.
 marker = len(captured)
 os.kill(pid, signal.SIGCONT)
-pump(2.0)
+waited = wait_for(marker, ENTER_ALT, PAINTED, FOCUS_REPORTS_ON, PALETTE_REPORTS_ON)
 resumed_output = captured[marker:]
 check(ENTER_ALT in resumed_output, "resume re-enters the alternate screen")
-check("TUI" in resumed_output, "resume repaints the UI")
+check(PAINTED in resumed_output, f"resume repaints the UI ({waited})")
 check(FOCUS_REPORTS_ON in resumed_output, "resume turns focus reporting back on")
 check(PALETTE_REPORTS_ON in resumed_output, "resume turns palette-change reporting back on")
+if not waited:
+    finish()
 
 # 5. Still alive and quits cleanly.
+marker = len(captured)
 os.write(fd, b"\x11")  # ⌃Q
-deadline = time.time() + 5.0
-exited = False
-while time.time() < deadline:
-    pump(0.1)
-    done, status = os.waitpid(pid, os.WNOHANG)
-    if done == pid and os.WIFEXITED(status):
-        exited = True
-        break
-check(exited, "the app quits cleanly after the round trip")
-final_output = captured[len(captured) - 4096 :]
+status = pty_harness.reap(pid, fd, EVENT_WAIT, sink=sink)
+check(
+    status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0,
+    "the app quits cleanly after the round trip")
+drain()
+final_output = captured[marker:]
 check(EXIT_ALT in final_output, "quitting leaves the alternate screen")
 check(FOCUS_REPORTS_OFF in final_output, "quitting turns focus reporting off")
 check(PALETTE_REPORTS_OFF in final_output, "quitting turns palette-change reporting off")
 
-try:
-    os.close(fd)
-except OSError:
-    pass
-
-if failures:
-    print(f"\n{len(failures)} failure(s)")
-    sys.exit(1)
-print("\nall checks passed")
+finish()
