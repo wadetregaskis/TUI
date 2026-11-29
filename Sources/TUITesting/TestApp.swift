@@ -129,6 +129,7 @@ public final class TestApp {
             TestViewHost(content: content), width: width, height: height, undoManager: undoManager, host: .unmeasured)
         isolate(locale: locale)
         headless.useOwnNotificationQueue()
+        headless.drawnColorDepth = Self.drawnColorDepth
     }
 
     /// Runs a whole app, its scenes and its window's bars included, laid out as
@@ -163,6 +164,7 @@ public final class TestApp {
         headless = HeadlessApp(app, width: width, height: height, undoManager: undoManager, host: .unmeasured)
         isolate(locale: locale)
         headless.useOwnNotificationQueue()
+        headless.drawnColorDepth = Self.drawnColorDepth
     }
 
     /// Keeps the app's settings and language from the machine's: its
@@ -433,16 +435,16 @@ public final class TestApp {
         }
     }
 
-    /// Draws a frame at the depth the test pinned with `ColorDepth.withCurrent`,
-    /// else at `drawnColorDepth`: never at what the environment says, which
-    /// differs from one run of a test to the next (see the type's discussion).
+    /// Draws a frame at `nanos`, on the clock that started at ``startDate``.
     private func drawFrame(atNanos nanos: Int64) {
-        ColorDepth.withCurrent(ColorDepth.taskPin ?? Self.drawnColorDepth) {
-            headless.frame(atNanos: nanos, date: startDate.addingTimeInterval(TimeInterval(nanos) / 1e9))
-        }
+        headless.frame(atNanos: nanos, date: startDate.addingTimeInterval(TimeInterval(nanos) / 1e9))
     }
 
-    /// The colours a frame is drawn with when the test pinned none: millions.
+    /// The colours the app is drawn with when the test pinned none
+    /// (`ColorDepth.withCurrent`): millions. Never what the environment says,
+    /// which differs from one run of a test to the next (see the type's
+    /// discussion). Every pass is drawn at it, the frames and the updates and
+    /// events between them (`HeadlessApp.drawnColorDepth`).
     static let drawnColorDepth = ColorDepth.truecolor
 
     private static let framesPerChange = 8

@@ -42,6 +42,12 @@ leads to, and that file is the document's, so Save replaces it and leaves the li
 `CocoaError(.fileReadCorruptFile)` before the question about unsaved changes, unless the document reads a folder (a
 type conforming to `.directory`, as a package's does), and a link that leads nowhere throws too.
 
+**A `TestApp`'s update walks run in 24-bit colour, as its frames do.** A key or click whose action changed an
+`@Observable` model under `withAnimation` walked an update before its frame, at the process's colour depth: none under
+the `NO_COLOR` a piped `swift test` sets. Each such event then emptied the render cache twice, so a test counting
+bodies counted more down a pipe than in a terminal. Every pass, the frames, the updates and the events between them,
+is now drawn at the test's depth.
+
 **A `TestApp` speaks English unless told, and a language its app chooses is written nowhere.** A test's alert read
 "Abbrechen" on a German machine, and an app's language picker clicked in a test wrote the choice to the test runner's
 configuration folder, where every later test run on the machine read it. `TestApp(…, locale:)` names the locale an app

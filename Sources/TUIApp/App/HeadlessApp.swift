@@ -188,14 +188,38 @@ package final class HeadlessApp {
         // the caller's time as an event is: the last frame's instant.
         renderer.drawsUpdates { [weak self] in
             guard let self else { return }
-            if clearsRenderCacheEachFrame { tuiContext.renderCache.clearAll() }
-            animationScheduler.beginFrame()
-            self.renderer.render(
-                pulsePhase: 0, cursorTimer: nil, animationScheduler: animationScheduler,
-                frameNowNanos: Int64(bitPattern: eventClock.nanos), frameDate: lastFrameDate,
-                writesFrame: false)
-            animationScheduler.endFrame()
+            atDrawnColorDepth {
+                if clearsRenderCacheEachFrame { tuiContext.renderCache.clearAll() }
+                animationScheduler.beginFrame()
+                self.renderer.render(
+                    pulsePhase: 0, cursorTimer: nil, animationScheduler: animationScheduler,
+                    frameNowNanos: Int64(bitPattern: eventClock.nanos), frameDate: lastFrameDate,
+                    writesFrame: false)
+                animationScheduler.endFrame()
+            }
         }
+    }
+
+    /// The colour depth every pass of this app is walked at — each frame, each
+    /// update between frames, and each event, whose handler may store a row
+    /// in the render cache — unless the caller's task pins another
+    /// (`ColorDepth.withCurrent`), or `nil` for the process's: a `TestApp`'s
+    /// 24-bit colour.
+    ///
+    /// All of them, not the frames alone. An update walked inside an event,
+    /// at the process's depth (none, under the `NO_COLOR` a piped `swift test`
+    /// sets), found the render cache spelled at 24 bits and emptied it, and
+    /// the frame after it emptied it again: every memo and kept row rebuilt
+    /// twice for a press, so a test counting bodies counted differently down a
+    /// pipe than in a terminal (hunt TOOLS-3). `nil` for Stress, whose session
+    /// pins its own depth around everything it does.
+    package var drawnColorDepth: ColorDepth?
+
+    /// `body`, at ``drawnColorDepth`` where one is set and the caller's task
+    /// pins none.
+    private func atDrawnColorDepth<T>(_ body: () -> T) -> T {
+        guard let depth = drawnColorDepth, ColorDepth.taskPin == nil else { return body() }
+        return ColorDepth.withCurrent(depth, operation: body)
     }
 
     /// How many frames have been drawn.
@@ -315,7 +339,9 @@ package final class HeadlessApp {
         lastFrameNanos = nanos
         // This app's work, as `AppRunner.run()` binds its whole run: a change
         // made with no view in hand asks this app for its frame.
-        AmbientApp.$renderState.withValue(tuiContext.appState) { drawFrame(atNanos: nanos, date: date) }
+        AmbientApp.$renderState.withValue(tuiContext.appState) {
+            atDrawnColorDepth { drawFrame(atNanos: nanos, date: date) }
+        }
     }
 
     private func drawFrame(atNanos nanos: Int64, date: Date) {
@@ -369,6 +395,10 @@ package final class HeadlessApp {
     /// - Returns: Whether some layer consumed it.
     @discardableResult
     package func send(_ event: KeyEvent) -> Bool {
+        atDrawnColorDepth { deliver(event) }
+    }
+
+    private func deliver(_ event: KeyEvent) -> Bool {
         drawOwedPointerFrame()
         defer { endUndoEvent() }
         focusManager.noteInputSource(.keyboard)
@@ -387,6 +417,10 @@ package final class HeadlessApp {
     /// - Returns: Whether a handler consumed it.
     @discardableResult
     package func send(_ event: MouseEvent) -> Bool {
+        atDrawnColorDepth { deliver(event) }
+    }
+
+    private func deliver(_ event: MouseEvent) -> Bool {
         drawOwedPointerFrame()
         defer { endUndoEvent() }
         focusManager.noteInputSource(.pointer)

@@ -340,6 +340,7 @@ The first run writes it and throws, so that you look at it. When a change is wha
 - **It draws in 24-bit colour, whatever the environment says.** `swift test` sets `NO_COLOR` whenever its output isn't a
   terminal, and `TERM` and `COLORTERM` differ from one machine to the next, so a running app's colours would differ from
   one run of a test to the next. To test fewer colours, wrap the test in `ColorDepth.withCurrent(.basic16) { … }`.
+  Everything it does is drawn at that depth: the frames, and what a key or a click works out before the frame after it.
 - **It draws for no terminal in particular.** A running app makes up for the terminal it is in, which `TERM_PROGRAM`
   names and tmux changes: a toggle is `⬛︎` in iTerm2 and `■` where TUI doesn't know the terminal, and a skin tone is
   left out where the terminal draws it apart. A `TestApp` draws for a terminal TUI knows nothing of, outside tmux, with
