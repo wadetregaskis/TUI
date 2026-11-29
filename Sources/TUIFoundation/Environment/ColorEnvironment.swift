@@ -302,36 +302,80 @@ nonisolated struct _StyleEnvironmentView<Content: View, S: ShapeStyle>: View {
             // rotates every frame used to re-measure every row on every walk.
             cache.clearAffected(by: context.identity, keepingSizes: true)
         }
+        // A content level is marked with what it is a level of, so that a
+        // view's level below it replaces it rather than fading it again, and a
+        // text's own level below a level of no style is the palette's tier
+        // (``EnvironmentValues/foregroundLevel``). A function of this wrapper's
+        // type and of what is above it, whose own wrappers tell the memos below
+        // of any change, so it needs no bookkeeping of its own here.
+        let mark = clearsLevels
+            ? published.flatMap { Self.levelMark(of: style, published: $0, in: context.environment) } : nil
         var childContext = context
-        childContext.environment[keyPath: slot.keyPath] = published
-        if clearsLevels {
-            // A content level is marked with what it is a level of, so that a
-            // view's level below it replaces it rather than fading it again,
-            // and a text's own level below a level of no style is the
-            // palette's tier (``EnvironmentValues/foregroundLevel``). A
-            // function of this wrapper's type and of what is above it, whose
-            // own wrappers tell the memos below of any change, so it needs no
-            // bookkeeping of its own here.
-            let mark = published.flatMap { Self.levelMark(of: style, published: $0, in: context.environment) }
-            if mark != nil || context.environment.foregroundLevel != nil {
-                childContext.environment.foregroundLevel = mark
-            }
-            // Nil below whatever was set above — a constant for the subtree, so
-            // there is no change for a memo below to be told of. A content
-            // level keeps them: a level of `foregroundStyle(_:_:)`'s style is
-            // still within it, and a `.secondary` below is still the one it
-            // named (measured, `variants.out`).
-            if !(style is HierarchicalShapeStyle) {
-                childContext.environment.secondaryForegroundStyle = nil
-                childContext.environment.tertiaryForegroundStyle = nil
-            }
-            // A primary foreground — the only style that clears the levels — is
-            // the app's, or a container's default the controls below keep their
-            // own colours under (``EnvironmentValues/statedForegroundStyle``).
-            childContext.environment.foregroundStyleIsDefault = keepsStated
+        // Siblings that publish the same paint from the same environment — the
+        // label of each of a list's links, in each measure and in the draw —
+        // share the one table the first of them wrote (``DerivedEnvironments``):
+        // each copied its parent's whole table to change these few entries.
+        if let derivations = context.renderCache?.revalidation.derivedEnvironments,
+            let tag = derivationTag(published: published, mark: mark)
+        {
+            childContext.environment = derivations.deriving(
+                from: context.environment, key: ObjectIdentifier(StyleDerivation.self), tag: tag
+            ) { publish(published, mark: mark, into: &$0) }
+        } else {
+            publish(published, mark: mark, into: &childContext.environment)
         }
         childContext.environmentApplicationDepth += 1
         return childContext
+    }
+
+    /// Writes what this wrapper publishes into `environment`, its parent's:
+    /// `published` in the slot, and for a primary foreground the levels it
+    /// clears and `mark`.
+    private func publish(_ published: Paint?, mark: ForegroundLevelMark?, into environment: inout EnvironmentValues) {
+        let markedAbove = clearsLevels && environment.foregroundLevel != nil
+        environment[keyPath: slot.keyPath] = published
+        guard clearsLevels else { return }
+        if mark != nil || markedAbove {
+            environment.foregroundLevel = mark
+        }
+        // Nil below whatever was set above — a constant for the subtree, so
+        // there is no change for a memo below to be told of. A content level
+        // keeps them: a level of `foregroundStyle(_:_:)`'s style is still within
+        // it, and a `.secondary` below is still the one it named (measured,
+        // `variants.out`).
+        if !(style is HierarchicalShapeStyle) {
+            environment.secondaryForegroundStyle = nil
+            environment.tertiaryForegroundStyle = nil
+        }
+        // A primary foreground — the only style that clears the levels — is the
+        // app's, or a container's default the controls below keep their own
+        // colours under (``EnvironmentValues/statedForegroundStyle``).
+        environment.foregroundStyleIsDefault = keepsStated
+    }
+
+    /// What ``publish(_:mark:into:)`` writes, spelled exactly in 64 bits, for
+    /// ``DerivedEnvironments``: the slot, the flags the writes read, and the
+    /// paint — none, or one colour by its five bytes (``Color/derivationBits``).
+    /// `nil`, and so written as before, for anything else: a ramp, a shadow, an
+    /// image, or a level's mark, none of which fits.
+    ///
+    /// Exact, never a hash: two wrappers with the same tag over the same parent
+    /// make the same writes, so the second is handed the first's table. The
+    /// tag names everything ``publish(_:mark:into:)`` reads but its parent — and
+    /// the parent is what the memo finds the entry by.
+    private func derivationTag(published: Paint?, mark: ForegroundLevelMark?) -> UInt64? {
+        guard mark == nil else { return nil }
+        let paintBits: UInt64
+        switch published {
+        case nil: paintBits = 0
+        case .color(let colour): paintBits = 1 | colour.derivationBits << 1
+        case .some: return nil
+        }
+        // The slot in bits 0 and 1: four cases.
+        let flags =
+            UInt64(slot.rawValue) | (clearsLevels ? 4 : 0) | (keepsStated ? 8 : 0)
+            | (style is HierarchicalShapeStyle ? 16 : 0)
+        return flags | paintBits << 5
     }
 
     /// The mark `style`, published as `paint` where `environment` is, leaves
@@ -378,6 +422,29 @@ enum StyleSlot: UInt8 {
 /// What a view's `.foregroundStyle(.foreground)` publishes, as the render
 /// cache tracks it: no style, which a slot must tell apart from any paint.
 private struct NoForegroundStyle: Equatable {}
+
+/// The key a style wrapper's derived environment is kept under in
+/// ``DerivedEnvironments``, apart from every other derivation's.
+private enum StyleDerivation {}
+
+extension Color {
+    /// This colour's five bytes as one number, which names it exactly: equal
+    /// bits, the same colour, and no two colours alike — a light/dark pair by
+    /// its place in ``LightDarkColorTable``, which never changes once given.
+    ///
+    /// Read from the bytes, not built case by case, because every byte of a
+    /// colour is written: its value is `_AllBytesDefined` (`AllBytesDefinedTests`)
+    /// and its alpha the one byte after it, with no padding
+    /// (`ColourAlphaStorageTests` pins the five bytes and the stride). Not a
+    /// hash: 40 bits, and a key that may not collide.
+    var derivationBits: UInt64 {
+        withUnsafeBytes(of: self) { bytes in
+            var bits: UInt64 = 0
+            for unsafe byte in unsafe bytes.prefix(5) { bits = bits << 8 | UInt64(byte) }
+            return bits
+        }
+    }
+}
 
 @MainActor extension _StyleEnvironmentView: Renderable {
     func renderToBuffer(context: RenderContext) -> FrameBuffer {

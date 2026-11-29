@@ -20,12 +20,16 @@ import TUICore
 /// parent: the 300 rows of `churn`'s column each copied the column's table to
 /// say they are rows, in the measure and again in the draw — 3.9% of its
 /// frame. Asked first, this hands the second sibling on the copy the first
-/// made: the same values, in storage they share.
+/// made: the same values, in storage they share. A style wrapper's writes
+/// (`_StyleEnvironmentView`) are the other user: each of session/notes' link
+/// labels copied its button's table to say it is painted in the label's ink.
 ///
 /// What the write is, the caller says by a key and a tag that must name its
 /// result exactly: two writes under the same key and tag from the same parent
-/// must make the same environment. So it is for writes whose value is a few
-/// bits the caller can spell as the tag, not for an app's values.
+/// must make the same environment. So it is for writes whose value the caller
+/// can spell exactly in 64 bits — a few flags, or a colour's five bytes — and
+/// never by a hash or an `==` of the app's: a collision would hand a row
+/// another's environment. A write it cannot spell so is made as before.
 ///
 /// The parent is kept with its derivation, so its storage — what the entry is
 /// found by (``EnvironmentValues/storageWord``) — cannot be freed and its
@@ -41,7 +45,7 @@ package final class DerivedEnvironments {
     private struct Entry {
         var parentWord: UInt
         var key: ObjectIdentifier
-        var tag: UInt
+        var tag: UInt64
         var parent: EnvironmentValues
         var derived: EnvironmentValues
     }
@@ -72,7 +76,7 @@ package final class DerivedEnvironments {
     /// (`key` and `tag`) from the same storage earlier in the pass, or a new
     /// one, kept for the pass.
     package func deriving(
-        from parent: EnvironmentValues, key: ObjectIdentifier, tag: UInt,
+        from parent: EnvironmentValues, key: ObjectIdentifier, tag: UInt64,
         write: (inout EnvironmentValues) -> Void
     ) -> EnvironmentValues {
         guard isOpen else {
@@ -81,7 +85,11 @@ package final class DerivedEnvironments {
             return derived
         }
         let word = parent.storageWord
-        let mixed = (word >> 4) ^ (word >> 11) ^ UInt(bitPattern: key) ^ (tag &* 0x9E37_79B9)
+        // The tag spread over 64 bits and its top half taken, so every bit of
+        // it moves the slot: a style's colour sits in bits 6 to 45, and on a
+        // 32-bit platform a word could not hold it at all.
+        let spread = (tag ^ (tag >> 29)) &* 0x9E37_79B9_7F4A_7C15
+        let mixed = (word >> 4) ^ (word >> 11) ^ UInt(bitPattern: key) ^ UInt(truncatingIfNeeded: spread >> 32)
         let slot = Int(truncatingIfNeeded: mixed) & (Self.slotCount - 1)
         if let entry = slots[slot], entry.parentWord == word, entry.key == key, entry.tag == tag {
             counts.hits &+= 1

@@ -36,9 +36,9 @@ struct ContainerRelationship: Equatable {
     /// derivation of its children's environment is found by
     /// (``DerivedEnvironments``). `nil` for one with a pinned scope, which a
     /// stack never publishes: it carries a depth, which the bits do not.
-    var derivationTag: UInt? {
+    var derivationTag: UInt64? {
         guard pinnedSections == nil else { return nil }
-        let axisBits: UInt
+        let axisBits: UInt64
         switch axis {
         case nil: axisBits = 0
         case .horizontal: axisBits = 1
