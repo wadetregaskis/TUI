@@ -22,7 +22,7 @@
 /// `Task` the action started its first slice, draws, and carries on from the next
 /// event. Nothing is dropped, and nothing but an action, a drag whose next keys
 /// wait on a frame (a carry picked up from a list row, which gathers its
-/// selection then), or a frame whose own hit regions changed what it shows
+/// selection then, or a drop held for that frame), or a frame whose own hit regions changed what it shows
 /// (``frameOwesAnother(atNanos:)``), stops the reading: typing, arrow keys,
 /// scrolling, a drag's moves and a paste stay one batch and one frame
 /// (``AppState/noteControlActivated()`` says what notes one).

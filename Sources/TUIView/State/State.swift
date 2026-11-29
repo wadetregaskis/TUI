@@ -325,7 +325,8 @@ extension AppState: AppRenderState {
     /// right behind it then finds a `.disabled` the action wrote in force, as
     /// it does in SwiftUI (`ActivationHold`). What notes it is where a control
     /// runs its action, whichever way it was pressed, and a drag whose next
-    /// keys need a frame first (`DragAndDropSession.awaitSelectionGathering()`);
+    /// input needs a frame first (`DragAndDropSession.awaitSelectionGathering()`,
+    /// `holdsRelease(of:)`);
     /// typing, moving the focus and scrolling do not.
     package func noteControlActivated() {
         lock.withLock { $0.controlActivated = true }

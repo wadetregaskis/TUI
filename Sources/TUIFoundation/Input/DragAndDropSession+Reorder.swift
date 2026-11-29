@@ -281,9 +281,10 @@ extension DragAndDropSession {
     /// gesture held over inert chrome leaves the keys to mean what they usually
     /// mean; a scrollable that registered no zone (`.scrollDisabled`) is not a
     /// candidate either, and a reorder inside it still falls through to
-    /// ``ItemListHandler/handleDragScrollKey(_:)``.
+    /// ``ItemListHandler/handleDragScrollKey(_:)``. Declines too once the drag
+    /// has been let go, its drop held for a frame (``hasLetGo``).
     package func handleDragNavigator(_ event: KeyEvent) -> Bool {
-        guard active != nil || autoScrollArmed, let zone = zoneUnderCursor() else { return false }
+        guard active != nil || autoScrollArmed, !hasLetGo, let zone = zoneUnderCursor() else { return false }
         let target = zone.vertical
         let step = event.shift ? max(1, zone.shiftStep) : 1
         // One screenful of the view under the pointer, in its own stepping

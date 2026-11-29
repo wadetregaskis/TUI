@@ -60,6 +60,11 @@ ASCII under a Latin-1 locale, a copy's route followed ssh and tmux, and inside t
 It now draws for a terminal TUI knows nothing of, outside tmux, with the person at the machine; only `TUI_PLAIN_TEXT` is
 read from the environment.
 
+**A key pressed right after dropping a `List`'s selection goes to the focused control.** A drop of the selection that
+waits for the list's next frame left the drag in flight until then, so an arrow or paging key read in the same burst
+as the release scrolled the list the drag had been let go over instead of reaching the focused control. Such a key now
+comes after the drop.
+
 **A carry of a `List`'s selection carries it all, however fast the keys come.** Ctrl-R on one of several selected
 rows, then Tab and Return read together — typed ahead of a slow frame, or over a link that delivers the keys in one
 burst — dropped the cursor row alone, because the list learns its selected rows' values on the frame after the

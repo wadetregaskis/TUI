@@ -58,14 +58,28 @@ extension DragAndDropSession {
     /// pointer's — a carry's keys, its drop's included, are read after that
     /// frame.
     ///
+    /// The run loop stops reading for that frame (`ActivationHold`), so the
+    /// input behind the release comes after the drop, as it would have had
+    /// the frame come between: read first, it found the drag still in flight,
+    /// and the mid-drag navigators scrolled the view the pointer had let go
+    /// over (H-34b). Past the loop's backlog limit, where it reads on, the
+    /// navigators decline all the same (``hasLetGo``).
+    ///
     /// - Returns: Whether the release is held.
     func holdsRelease(of drag: ActiveDrag) -> Bool {
         guard heldDrop != nil, !drag.carriesSelection, carry == nil, !isDroppingCarry,
             let release = lastAbsoluteEvent
         else { return false }
         heldDrop = .release(release)
+        AmbientApp.renderState?.noteControlActivated()
         return true
     }
+
+    /// Whether the drag in flight has been let go, its release held for the
+    /// frame that gathers its selection: still in flight, but no longer in
+    /// hand, so the mid-drag navigators, which are the hand's, leave the keys
+    /// to the focused control.
+    var hasLetGo: Bool { heldDrop?.release != nil }
 
     /// Drops a release held for the frame that gathers its drag's selection,
     /// now that a frame has been drawn: at the end of every frame, as its
