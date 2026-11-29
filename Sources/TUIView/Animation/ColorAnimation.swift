@@ -57,9 +57,13 @@ package enum ColorAnimation {
     /// channels and snapping is a one-line change if that trade is ever the wrong
     /// way round.
     ///
-    /// The real waste it sits on is older and larger: `resolving` consults the
-    /// animation store for every colour every frame whether or not anything is
-    /// animating. Fixing that would repay this several times over.
+    /// The real waste it sat on was older and larger: `resolving` consulted the
+    /// animation store for every colour on every walk whether or not anything
+    /// was animating. Since PAINT-ANIM (2026-11-29) a measure where nothing
+    /// moves and no animation is in force asks nothing, and a render asks with
+    /// one lookup, reading what is in force only for a colour not settled. The
+    /// render's lookup stays: its first sight is the record a later change
+    /// animates from, and its asking is what keeps that record alive.
     package typealias Data = AnimatablePair<
         Double, AnimatablePair<Double, AnimatablePair<Double, Double>>
     >
@@ -81,23 +85,23 @@ package enum ColorAnimation {
     package static func resolving(
         _ target: Color, owner: Any.Type, slot: Int = 0, context: RenderContext
     ) -> Color {
+        guard let storage = context.stateStorage else { return target }
+        // A measure where every lookup answers the target asks nothing, not
+        // even the palette (WL-Q3, ``measureAnswersEveryTarget(_:context:)``).
+        if measureAnswersEveryTarget(storage.animations, context: context) { return target }
         let palette = context.environment.palette
         let resolved = target.resolve(with: palette)
-        guard let storage = context.stateStorage,
-            let components = resolved.rgbComponents
-        else { return target }
+        guard let components = resolved.rgbComponents else { return target }
 
         let key = AnimationStore.Key(
             identity: context.identity, owner: ObjectIdentifier(owner), slot: slot)
         let wanted = data(components, alpha: resolved.alpha)
-        // One read for both halves — see `AnimatableResolution`.
-        let frame = context.environment.animationFrame
-        let drawn = storage.animations.value(
-            for: key,
-            target: wanted,
-            animation: frame.canAnimate ? context.environment.transaction.effectiveAnimation : nil,
-            nowNanos: frame.nowNanos,
-            isMeasuring: context.isMeasuring)
+        let drawn = storage.animations.value(for: key, target: wanted, isMeasuring: context.isMeasuring) {
+            // One read for both halves — see `AnimatableResolution` — and only
+            // for a colour that is not settled at `wanted`.
+            let frame = context.environment.animationFrame
+            return (frame.canAnimate ? context.environment.transaction.effectiveAnimation : nil, frame.nowNanos)
+        }
         guard drawn != wanted else { return target }
 
         // The picture is now a function of time, so a value memo must not cache

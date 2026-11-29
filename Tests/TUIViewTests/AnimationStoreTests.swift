@@ -124,6 +124,41 @@ struct AnimationStoreTests {
         #expect(store.presentsEveryTarget)
     }
 
+    @Test("A settled value is answered without asking what is in force; anything else asks once, and draws as before")
+    func settledValueDoesNotAskWhatIsInForce() {
+        let store = AnimationStore()
+        let key = makeKey()
+        let animation = Animation.linear(duration: 1)
+        var asks = 0
+        func value(_ target: Double, at nanos: Int64, measuring: Bool = false) -> Double {
+            store.value(for: key, target: target, isMeasuring: measuring) {
+                asks += 1
+                return (animation, nanos)
+            }
+        }
+        store.beginRenderPass()
+        #expect(value(0, at: 0) == 0 && asks == 1, "a first sight asks for its instant")
+        #expect(value(0, at: 0) == 0 && asks == 1, "settled")
+        #expect(value(0, at: 0, measuring: true) == 0 && asks == 1, "settled, measured")
+
+        // A change asks, and animates exactly as the other form does.
+        #expect(value(1, at: 0) == 0 && asks == 2)
+        #expect(value(1, at: second / 2) == 0.5 && asks == 3, "in flight")
+        #expect(value(1, at: second) == 1 && asks == 4, "arrives, and retires")
+        #expect(value(1, at: second) == 1 && asks == 4, "settled at its new target")
+
+        // The record lives through the pass that asked about it in this form.
+        store.endRenderPass()
+        #expect(store.hasRecord(at: key))
+        store.beginRenderPass()
+        _ = value(1, at: second)
+        store.endRenderPass()
+        #expect(store.hasRecord(at: key), "stamped on a settled ask")
+        store.beginRenderPass()
+        store.endRenderPass()
+        #expect(!store.hasRecord(at: key), "let go by a pass that did not ask")
+    }
+
     @Test("A scrub answers every lookup, so the store does not present every target while one draws")
     func scrubIsNotSettled() {
         let store = AnimationStore()

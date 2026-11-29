@@ -172,6 +172,17 @@ package func animatedValue<A: Animatable>(
     return copy
 }
 
+/// Whether `context` is a measure that every lookup of `animations` answers
+/// with its target, so that none need be made: nothing is moving, and no
+/// animation is in force (WL-Q3, as ``animatedValue(of:owner:context:isMeasuring:)``
+/// decides for a view). For the colour lookups (``ColorAnimation``,
+/// `PaintAnimation`), which made every one of theirs on each measure of a
+/// styled subtree.
+@MainActor
+package func measureAnswersEveryTarget(_ animations: AnimationStore, context: RenderContext) -> Bool {
+    context.isMeasuring && animations.presentsEveryTarget && !changesAnimate(in: context)
+}
+
 /// Whether a change made in `context` now would animate: the transaction in
 /// force carries an animation and animation is possible this frame — the
 /// expression ``animatedValue(of:owner:context:isMeasuring:)`` decides by,

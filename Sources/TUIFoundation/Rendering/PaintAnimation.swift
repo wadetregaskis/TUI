@@ -57,6 +57,12 @@ enum PaintAnimation {
     ///   paint partway between where it was and where it is going.
     @MainActor
     static func resolving(_ target: Paint, owner: Any.Type, context: RenderContext) -> Paint {
+        // A measure where every lookup answers the target asks none: a ramp's
+        // stops and numbers are not walked, nor its arrays built again (WL-Q3,
+        // `measureAnswersEveryTarget(_:context:)`).
+        if let storage = context.stateStorage, measureAnswersEveryTarget(storage.animations, context: context) {
+            return target
+        }
         switch target {
         case .color(let colour):
             return .color(ColorAnimation.resolving(colour, owner: owner, context: context))
@@ -200,14 +206,13 @@ enum PaintAnimation {
         _ target: Double, owner: Any.Type, slot: Int, context: RenderContext
     ) -> Double {
         guard let storage = context.stateStorage else { return target }
-        let drawn = storage.animations.value(
-            for: AnimationStore.Key(
-                identity: context.identity, owner: ObjectIdentifier(owner), slot: slot),
-            target: target,
-            animation: context.environment.canAnimate
-                ? context.environment.transaction.effectiveAnimation : nil,
-            nowNanos: context.environment.frameNowNanos,
-            isMeasuring: context.isMeasuring)
+        let key = AnimationStore.Key(identity: context.identity, owner: ObjectIdentifier(owner), slot: slot)
+        let drawn = storage.animations.value(for: key, target: target, isMeasuring: context.isMeasuring) {
+            // One read of the frame for both halves, and only for a number
+            // that is not settled at `target` — see `ColorAnimation.resolving`.
+            let frame = context.environment.animationFrame
+            return (frame.canAnimate ? context.environment.transaction.effectiveAnimation : nil, frame.nowNanos)
+        }
         guard drawn != target else { return target }
         // The picture is now a function of time, so a value memo must not cache
         // this subtree — it would freeze the movement on its first frame.

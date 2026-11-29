@@ -350,35 +350,67 @@ extension AnimationStore {
     public func value<D: VectorArithmetic>(
         for key: Key, target: D, animation: Animation?, nowNanos: Int64, isMeasuring: Bool
     ) -> D {
+        value(for: key, target: target, isMeasuring: isMeasuring) { (animation, nowNanos) }
+    }
+
+    /// ``value(for:target:animation:nowNanos:isMeasuring:)``, asking `inForce`
+    /// for the animation and the frame's instant only where the answer
+    /// depends on them: not for a value settled at `target`, which draws
+    /// `target` whatever is in force.
+    ///
+    /// For a lookup made for every colour on every frame (``ColorAnimation``,
+    /// `PaintAnimation`), where almost every one is settled: the two
+    /// environment reads `inForce` makes (the transaction and the frame) were
+    /// paid by each of them before the store was asked. And ONE lookup of the
+    /// record answers the settled case, the guard and the fetch the
+    /// `isSettled(_:at:isMeasuring:)` notes ask for, where this used to make
+    /// two: the fetch, and a write-back of the whole record to stamp the pass,
+    /// each comparing the key's identity node by node up to the root (records
+    /// keep the nodes of the frame that first saw them).
+    ///
+    /// - Parameters:
+    ///   - key: The animating value's place in the tree.
+    ///   - target: What the view tree says the value is now.
+    ///   - isMeasuring: Whether this is a measure pass, which must not mutate.
+    ///   - inForce: The animation in force for this change, or `nil` to snap,
+    ///     and the frame's timestamp (see the other form's `nowNanos`). Called
+    ///     at most once.
+    /// - Returns: The value to draw.
+    package func value<D: VectorArithmetic>(
+        for key: Key, target: D, isMeasuring: Bool,
+        inForce: () -> (animation: Animation?, nowNanos: Int64)
+    ) -> D {
         // A transition body drawn part-way answers from its own two renders,
         // and must neither read nor write the records — see `TransitionScrub`.
         if let scrub { return scrub.value(for: key, target: target) }
-        // The settled case is answered by ``isSettled(_:at:isMeasuring:)``
-        // before this is reached; what follows is the first sight, the
-        // change, and the animation in flight.
-        guard var record = records[key],
-            let from = record.from as? D,
-            let recorded = record.target as? D
+        guard let index = records.index(forKey: key),
+            let from = records.values[index].from as? D,
+            let recorded = records.values[index].target as? D
         else {
             // First sight of this value. An appearance is not a change, so it
             // does not animate — a view that faded in from nothing every time it
             // scrolled into view would be a distraction, not an animation, and
             // SwiftUI does not do it either.
-            store(appearance(of: target, at: nowNanos), for: key, isMeasuring: isMeasuring)
+            store(appearance(of: target, at: inForce().nowNanos), for: key, isMeasuring: isMeasuring)
             return target
         }
         // The re-declaration, on an entry already in hand. Logged on every
         // ask, not only the pass's first: a memo drawing its subtree a second
         // time in one pass (a geometry owner's correction, a walk made again)
         // otherwise stored a log without the record, and the passes that
-        // served it then let the record go (VIEWS-4).
+        // served it then let the record go (VIEWS-4). Stamped in place, as
+        // `isSettled(_:at:isMeasuring:)` does: no copy out and write back.
         if !isMeasuring {
             logDeclaration(key)
-            if record.lastPass != pass {
-                record.lastPass = pass
-                records[key] = record
-            }
+            if records.values[index].lastPass != pass { records.values[index].lastPass = pass }
         }
+        // Settled at `target`: nothing running, unchanged, presenting `from`,
+        // which is the target. What the rest would answer (the unchanged
+        // branch below, with no animation to retire), without reading what
+        // is in force.
+        if records.values[index].animation == nil, recorded == target, from == target { return target }
+        let record = records.values[index]
+        let (animation, nowNanos) = inForce()
 
         let presented = presented(record, from: from, target: recorded, nowNanos: nowNanos)
 
@@ -711,7 +743,8 @@ extension AnimationStore {
     /// records DO exist: an `Animatable` view that reached the store once has a
     /// record from then on, and the guard answers from it. Anything that
     /// revisits this needs the settled test and the value fetch to share ONE
-    /// lookup, not two.
+    /// lookup, not two — which ``value(for:target:isMeasuring:inForce:)`` is
+    /// (PAINT-ANIM, 2026-11-29), and what the colour and ramp lookups use.
     public func isSettled<D: VectorArithmetic>(_ key: Key, at target: D, isMeasuring: Bool) -> Bool {
         // Never settled while a scrub is drawing: the value must reach
         // `value(for:…)`, where the scrub answers it.
