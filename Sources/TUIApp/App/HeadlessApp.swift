@@ -510,7 +510,11 @@ package final class HeadlessApp {
     /// - Returns: Whether the screen needs a frame to show the change.
     @discardableResult
     package func send(_ modifiers: ModifierKeyState) -> Bool {
-        tuiContext.modifierKeys.record(modifiers)
+        // An input, as the event funnel notes it before the record: the
+        // hovers a reshape left since the last one are forgotten
+        // (`MouseEventDispatcher.noteInput()`).
+        tuiContext.mouseEventDispatcher.noteInput()
+        return tuiContext.modifierKeys.record(modifiers)
     }
 
     /// Reports the terminal's window gaining or losing the focus, as a focus
