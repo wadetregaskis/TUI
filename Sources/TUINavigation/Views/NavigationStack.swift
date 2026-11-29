@@ -457,8 +457,17 @@ private struct _NavigationStackCore<Root: View>: View, Renderable, Layoutable {
         var screenContext = context.withAvailableSize(width: width, height: contentHeight)
         // Escape and `\.dismiss` both mean "go back" from inside a pushed
         // screen, which is what SwiftUI's dismiss does in a stack.
+        // One box for the stack's life, kept at its identity, not in the
+        // coordinator, which its action holds: a new action each render
+        // differed from the last on every frame, and every memo in a pushed
+        // screen keyed by its environment missed on every frame
+        // (`presentationDismissAction`).
         let coordinator = coordinator
-        screenContext.environment.dismiss = DismissAction { coordinator.pop() }
+        screenContext.environment.dismiss = presentationDismissAction(
+            context: context, propertyIndex: StateStorage.StateKey.navigationStackDismissIndex
+        ) {
+            coordinator.pop()
+        }
         screenContext.environment.navigationScreenDepth = depth
 
         // Where the stack's Escape handler goes: BEHIND everything the screen is

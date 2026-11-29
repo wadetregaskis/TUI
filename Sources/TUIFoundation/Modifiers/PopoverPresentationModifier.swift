@@ -210,7 +210,11 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
         // same act as its Escape handler above. Left unset it would mean the
         // top-level dismissal, which is to quit the application.
         popoverContext.environment.isPresented = true
-        popoverContext.environment.dismiss = DismissAction {
+        // The same action every frame, or every memo in the popover keyed by
+        // its environment missed on every frame (`presentationDismissAction`).
+        popoverContext.environment.dismiss = presentationDismissAction(
+            context: context, propertyIndex: StateIndex.dismiss
+        ) {
             isPresented.wrappedValue = false
         }
         popoverContext.environment.dismissalGate = gate
@@ -425,6 +429,8 @@ private enum StateIndex {
     static let dismissalGate = 0
     /// What the popover keeps for its presentation (`PopoverTeardown`).
     static let teardown = 1
+    /// The box its content's `\.dismiss` runs (`presentationDismissAction`).
+    static let dismiss = 2
 }
 
 /// What a popover keeps for its presentation, to tear down on the frame it

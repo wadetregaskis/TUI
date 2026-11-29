@@ -83,6 +83,7 @@ import TUICore
     /// | -250… | `_TimelineViewCore`: the animation entry it shows until its next wake (a tracked value) |
     /// | -260… | `_ButtonCore` (a `ButtonStyle`'s body is drawn at the button's own identity) |
     /// | -270… | `AnyView`: the type of the content it draws and the state that content made (`erasedContentIndex`), one per depth in `scope` |
+    /// | -280… | `_NavigationStackCore`: the box its pushed screens' `\.dismiss` runs (`navigationStackDismissIndex`) |
     ///
     /// Taking a new range: claim the next free ten here, in this table.
     /// (Leaf `Renderable` views whose slots can never share an identity with
@@ -158,6 +159,13 @@ import TUICore
         /// above: kept at the `AnyView`'s identity, beside its content's own
         /// state, and pruned with it.
         static let erasedContentIndex = -270
+
+        /// Where a `NavigationStack` keeps the box its pushed screens'
+        /// `\.dismiss` runs (`presentationDismissAction`, in TUIFoundation), so
+        /// the action is the same value every frame. From the table above: the
+        /// stack's core shares its identity with the stack, whose `@State` has
+        /// the indices from `0`.
+        package static let navigationStackDismissIndex = -280
 
         /// The fields folded into one word before `Hasher` sees any — see
         /// ``mixHashWord(_:_:)``, and ``RenderCache/MeasureKey`` for why a

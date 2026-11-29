@@ -109,6 +109,21 @@ private struct SheetApp: App {
     }
 }
 
+/// ``PlainCounted`` as a popover's whole content, the popover up from the start.
+private struct PopoverApp: App {
+    let count: BodyCount
+
+    init() { self.init(count: BodyCount()) }
+
+    init(count: BodyCount) { self.count = count }
+
+    var body: some Scene {
+        WindowGroup {
+            Text("anchor").popover(isPresented: .constant(true)) { PlainCounted(count: count) }
+        }
+    }
+}
+
 @MainActor
 @Suite("DismissAction and the memos")
 struct DismissActionMemoTests {
@@ -164,13 +179,26 @@ struct DismissActionMemoTests {
     @Test("A composite in a still sheet is served: the sheet's dismiss action is the same every frame")
     func aSheetsContentIsServed() {
         let count = BodyCount()
-        let headless = TestApp(SheetApp(count: count), width: 30, height: 8)
+        #expect(stillBodies(of: SheetApp(count: count), count: count) == 0)
+    }
+
+    /// A popover's `\.dismiss`, as a sheet's.
+    @Test("A composite in a still popover is served: the popover's dismiss action is the same every frame")
+    func aPopoversContentIsServed() {
+        let count = BodyCount()
+        #expect(stillBodies(of: PopoverApp(count: count), count: count) == 0)
+    }
+
+    /// How many more times a presentation's content ran its body over three
+    /// still frames, after two that present it and draw it.
+    private func stillBodies(of app: some App, count: BodyCount) -> Int {
+        let headless = TestApp(app, width: 30, height: 8)
         headless.frame(atNanos: 0)
         headless.frame(atNanos: Self.frame)
-        #expect(headless.screen.contains("presented"))
+        #expect(headless.screen.contains("presented"), "\(headless.screen)")
         let settled = count.bodies
         for index in 2...4 { headless.frame(atNanos: Int64(index) * Self.frame) }
-        #expect(count.bodies == settled, "the sheet's content ran its body \(count.bodies - settled) more times")
+        return count.bodies - settled
     }
 
     /// The modifier is made on every frame, and a `@State`'s initial value
