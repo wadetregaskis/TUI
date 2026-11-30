@@ -772,6 +772,17 @@ public struct ChildView {
         renderContext(under: context).identity
     }
 
+    /// ``identity(under:)`` when this child takes no step of its own among
+    /// siblings: its resolved identity, or `context`'s when it descends
+    /// transparently; `nil` when it takes an index or a key, a step that is
+    /// never a single-child descent (`ViewIdentity.isDirectDescent(from:)`).
+    /// Made without appending a step, for a container asking of each of its
+    /// rows whether single-child steps can lead to it from an origin.
+    package func identityWithoutSiblingStep(under context: RenderContext) -> ViewIdentity? {
+        if let resolvedIdentity { return resolvedIdentity }
+        return identityType == nil ? context.identity : nil
+    }
+
     /// The context this child measures and renders under: `context` with this
     /// child's identity step applied, and nothing else changed.
     ///

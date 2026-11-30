@@ -148,4 +148,31 @@ extension RenderContext {
             scrollContentOriginDepth |= Self.belowScrollContentOriginFlag
         }
     }
+
+    /// This context for `rows` a container measures and draws whole in it,
+    /// with the scroll window withheld when none of them is at the origin it
+    /// names (``ScrollContentWindow/isAtOrigin(_:)``), as none among several
+    /// is: what an eager column hands its rows.
+    ///
+    /// Every view that reads the window asks first whether it stands at that
+    /// origin, and none below a row that does not can: single-child steps
+    /// lead to it from the origin or nothing does. So such a row reads nothing
+    /// of the window, yet its environment held it, and the window moves with
+    /// each line scrolled and each line a bottom-anchored view's content
+    /// gains. A row found equal after a write above it was then refused by its
+    /// environment (Option C): about 1,350 rows a frame of
+    /// `app-shapes/chat-eager`, whose offset moves a line a frame (WINDOW-KEY).
+    ///
+    /// The window only: the origin's mark stays, which a measure reads by
+    /// the identity, so a lazy stack in a row answers as it did. A window that
+    /// names no origin is trusted everywhere (tests, direct injection), and
+    /// is kept.
+    @MainActor func withholdingScrollWindow(from rows: some Sequence<ChildView>) -> RenderContext {
+        guard let window = environment.scrollContentWindow, window.contentIdentity != nil,
+            !rows.contains(where: { row in row.identityWithoutSiblingStep(under: self).map(window.isAtOrigin) == true })
+        else { return self }
+        var withheld = self
+        withheld.environment.scrollContentWindow = nil
+        return withheld
+    }
 }

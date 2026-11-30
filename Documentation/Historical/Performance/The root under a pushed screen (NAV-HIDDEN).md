@@ -198,6 +198,22 @@ about 1,000 rows a frame are re-checked equal and then refused by their environm
 refusal was `ScrollContentWindowKey`, the scroll view's window, which differed from what the row was drawn under
 (why it moves frame to frame was not studied). That key is the next thing to look at.
 
+**The window key (WINDOW-KEY, 2026-11-30).** What moved was the window's offset itself: `chat-eager` is anchored
+at its end and its content's height changes every tick, so the offset follows it a line or so a frame (a debug
+print of the published windows: 6744, 6744, 6745, 6746, every other field the same). The eager column handed
+every row its own context, window and all, though no row among several reads it: each reader asks first whether
+it stands at the window's origin (single-child steps from the scroll content), and a row, a keyed or indexed step
+below the column, never does, nor anything below it. The column now hands its rows a context without the window
+when none of them can be at that origin (`RenderContext.withholdingScrollWindow(from:)`); a lone row, which is,
+keeps it, and the key is not made neutral, since a view at the origin reads it and must redraw when it moves. The
+bench census (`Stress --bench --census`, which now prints the re-checks too), debug, per frame: 1,351 composed /
+300 served → 302 / 1,349, and 1,349 environment refusals → 0. The perf cases `chat-eager-follow` (rows built
+9,725 → 35) and `grid-scroll` (bodies 6,345 → 25) were re-recorded for it. Release A/B (`ab_bench`, 20 reps):
+`chat-eager` 88,012 → 46,637 µs a frame, -47.1% [-47.8, -46.1] (rows 824 / 705 → 60 / 1,470 composed / served);
+`chat`, `session/notes`, `mail-client`, `churn`, `kitchensink`, `megalist`, `gradients` and `deep` indistinguishable.
+What is left of `chat-eager` is the re-check of every row (43.8% of its main thread), now that each passes; 7.6% of
+it is equal environment stamps compared entry by entry, a stamp on an anchor not being interned: a follow-up.
+
 ## For a future reader
 
 - (b) holds only while a link to a value draws nothing but its label and pushes nothing but its value. A field

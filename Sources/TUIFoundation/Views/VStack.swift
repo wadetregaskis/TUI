@@ -531,9 +531,13 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             return context.glidingStackBuffer(
                 [], buffers: [], at: [], departing: split.departing, width: 0, height: 0) ?? FrameBuffer()
         }
+        // What the rows are measured and drawn in: no scroll window where none
+        // of them is at its origin, as no row among several is. The window
+        // this stack consumes is in hand (`window`).
+        let rowsContext = context.withholdingScrollWindow(from: [children, split.departing].joined())
 
         // === PASS 1: Measure every child's natural size ===
-        let childSizes = naturalSizes(of: children, context: context)
+        let childSizes = naturalSizes(of: children, context: rowsContext)
 
         var naturalHeight = [Int](repeating: 0, count: children.count)
         var isFlexible = [Bool](repeating: false, count: children.count)
@@ -569,7 +573,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // than its natural height.
         let finalHeights = dealtHeights(
             of: children, naturalHeight: naturalHeight, isFlexible: isFlexible, available: context.availableHeight,
-            context: context)
+            context: rowsContext)
         reportEagerTargetLayout(heights: finalHeights, children: children, window: window, context: context)
         reportEagerSample(heights: finalHeights, children: children, window: window, context: context)
 
@@ -611,9 +615,9 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             if child.isSpacer {
                 buffers.append(nil)
             } else {
-                var childContext = context
+                var childContext = rowsContext
                 if let placement = gradientPlacement {
-                    childContext = context.placingChild(
+                    childContext = rowsContext.placingChild(
                         gradient: gradientFrame, x: placement[index].x, y: placement[index].y)
                 }
                 let buffer = child.render(
@@ -645,12 +649,12 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
                 sizes: buffers.map { (width: $0?.width ?? 0, height: $0?.height ?? 0) },
                 alignment: alignment,
                 fixedExtent: fillsWidth ? context.availableWidth : nil,
-                minimumExtent: maxChildWidth, holdsChildrenInside: false, context: context)
+                minimumExtent: maxChildWidth, holdsChildrenInside: false, context: rowsContext)
         }
 
         return assembleColumn(
             children, departing: split.departing, buffers: buffers, heights: finalHeights,
-            alignmentWidth: alignmentWidth, guideRun: guideRun, context: context)
+            alignmentWidth: alignmentWidth, guideRun: guideRun, context: rowsContext)
     }
 
     /// `.window` render (lazy `LazyVStack`): append whole children top-down while
