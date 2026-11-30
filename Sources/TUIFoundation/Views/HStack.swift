@@ -1054,6 +1054,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
 
 // MARK: - Equatable
 
+/// `Stacks+RecheckedByParts.swift` compares its parts as this does: a field added here joins them there.
 extension HStack: Equatable where Content: Equatable {
     public static func == (lhs: HStack<Content>, rhs: HStack<Content>) -> Bool {
         lhs.alignment == rhs.alignment && lhs.spacing == rhs.spacing && lhs.content == rhs.content

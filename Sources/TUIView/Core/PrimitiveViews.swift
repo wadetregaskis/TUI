@@ -171,6 +171,16 @@ nonisolated public struct AnyView: View {
         }
         return same(lhs.view)
     }
+
+    /// Whether two erased views compare equal as parts of a re-checked row:
+    /// the same type erased, and the two equal by ``RowPartComparison``.
+    package nonisolated static func partsEqual(_ lhs: Self, _ rhs: Self, by parts: RowPartComparison) -> Bool {
+        func same<T: View>(_ left: T) -> Bool {
+            guard let right = rhs.view as? T else { return false }
+            return parts(left, right)
+        }
+        return same(lhs.view)
+    }
 }
 
 // MARK: - ConditionalView's Value

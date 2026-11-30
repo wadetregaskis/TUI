@@ -1062,6 +1062,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
 
 // MARK: - Equatable
 
+/// `Stacks+RecheckedByParts.swift` compares its parts as this does: a field added here joins them there.
 extension VStack: Equatable where Content: Equatable {
     public static func == (lhs: VStack<Content>, rhs: VStack<Content>) -> Bool {
         lhs.alignment == rhs.alignment && lhs.spacing == rhs.spacing && lhs.content == rhs.content

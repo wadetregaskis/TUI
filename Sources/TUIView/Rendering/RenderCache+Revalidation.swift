@@ -186,17 +186,21 @@ package final class RevalidationState {
     /// §5.2): its view must be `Equatable` — the re-check is its `==` — and
     /// hold nothing the type walk refuses: a `Binding`, whose value its own
     /// bytes do not say; an existential, which a hand-written `==` over it
-    /// cannot see all of; or a type the runtime cannot describe. Decided once
-    /// per type.
+    /// cannot see all of; or a type the runtime cannot describe. Or it must be
+    /// a wrapper compared by its parts (``_RecheckedByParts``), every one of
+    /// which can be re-checked so: the first that cannot answers for the row.
+    /// Decided once per type.
     package func eligibility(ofRowsOf type: Any.Type) -> RowEligibility {
         if let known = eligibilities[ObjectIdentifier(type)] { return known }
         let decided: RowEligibility
-        if !(type is any Equatable.Type || type is any _RecheckedByFields.Type) {
-            decided = .notEquatable
-        } else if let refusal = typeWalk.verdict(for: type).refusal {
-            decided = .refused(refusal)
+        if type is any Equatable.Type || type is any _RecheckedByFields.Type {
+            decided = typeWalk.verdict(for: type).refusal.map(RowEligibility.refused) ?? .eligible
+        } else if let wrapper = type as? any _RecheckedByParts.Type {
+            // A part's type is a generic parameter of the wrapper's, so the
+            // question never comes back round to a type it is answering.
+            decided = wrapper.recheckedPartTypes.lazy.map(eligibility(ofRowsOf:)).first { $0 != .eligible } ?? .eligible
         } else {
-            decided = .eligible
+            decided = .notEquatable
         }
         eligibilities[ObjectIdentifier(type)] = decided
         return decided
@@ -219,14 +223,28 @@ package final class RevalidationState {
         lastEquality = nil
         guard eligibility(ofRowsOf: type) == .eligible else { return nil }
         guard let equatable = type as? any Equatable.Type else {
-            guard let fields = type as? any _RecheckedByFields.Type else { return nil }
-            func make<R: _RecheckedByFields>(_: R.Type) -> (Any, Any) -> Bool {
-                { lhs, rhs in
-                    guard let left = lhs as? R, let right = rhs as? R else { return false }
-                    return R.rowsEqual(left, right)
+            let equal: (Any, Any) -> Bool
+            if let fields = type as? any _RecheckedByFields.Type {
+                func make<R: _RecheckedByFields>(_: R.Type) -> (Any, Any) -> Bool {
+                    { lhs, rhs in
+                        guard let left = lhs as? R, let right = rhs as? R else { return false }
+                        return R.rowsEqual(left, right)
+                    }
                 }
+                equal = make(fields)
+            } else if let wrapper = type as? any _RecheckedByParts.Type {
+                // Weakly: this state keeps the closure. A row compared once
+                // the state has gone (a record outliving its cache) is unequal.
+                func make<P: _RecheckedByParts>(_: P.Type) -> (Any, Any) -> Bool {
+                    { [weak self] lhs, rhs in
+                        guard let self, let left = lhs as? P, let right = rhs as? P else { return false }
+                        return P.partsEqual(left, right, by: RowPartComparison(state: self))
+                    }
+                }
+                equal = make(wrapper)
+            } else {
+                return nil
             }
-            let equal = make(fields)
             equalities[id] = equal
             lastEquality = equal
             return equal
@@ -245,6 +263,37 @@ package final class RevalidationState {
         equalities[id] = equal
         lastEquality = equal
         return equal
+    }
+
+    /// How a part of each type is compared (``RowPartComparison``), by type.
+    private var partKinds: [ObjectIdentifier: RowPartKind] = [:]
+
+    /// Whether the parts of type `type` at `lhs` and `rhs` compare equal, by
+    /// the rules a row of that type is re-checked by: `false` for a type a row
+    /// of which cannot be (``eligibility(ofRowsOf:)``).
+    func partsEqual(
+        _ type: Any.Type, _ lhs: UnsafeRawPointer, _ rhs: UnsafeRawPointer, by parts: RowPartComparison
+    ) -> Bool {
+        unsafe partKind(of: type).equal(lhs, rhs, by: parts)
+    }
+
+    private func partKind(of type: Any.Type) -> RowPartKind {
+        let id = ObjectIdentifier(type)
+        if let known = partKinds[id] { return known }
+        let kind: RowPartKind =
+            if eligibility(ofRowsOf: type) != .eligible {
+                .none
+            } else if let equatable = type as? any Equatable.Type {
+                .equatable(equatable, comparesBytes: unsafe ValueHashPlanBuilder().readsWhole(type))
+            } else if let fields = type as? any _RecheckedByFields.Type {
+                .fields(fields)
+            } else if let wrapper = type as? any _RecheckedByParts.Type {
+                .parts(wrapper)
+            } else {
+                .none
+            }
+        partKinds[id] = kind
+        return kind
     }
 }
 
@@ -294,7 +343,8 @@ package enum RecheckVerdict {
 package enum RowEligibility: Equatable, Sendable {
     /// They can.
     case eligible
-    /// The row's view is not `Equatable`: there is no `==` to re-check it by.
+    /// The row's view is not `Equatable`, nor compared by its fields or its
+    /// parts: there is no `==` to re-check it by.
     case notEquatable
     /// The type walk refused it, and why.
     case refused(TypeWalk.Refusal)

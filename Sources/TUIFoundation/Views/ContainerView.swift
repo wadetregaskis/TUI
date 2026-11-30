@@ -466,6 +466,17 @@ extension ContainerView: Equatable where Content: Equatable, Footer: Equatable {
     }
 }
 
+/// A border's container, re-checked as part of a row (Option C): by what `==`
+/// compares, its content and footer by their parts.
+extension ContainerView: _RecheckedByParts {
+    package static var recheckedPartTypes: [Any.Type] { [Content.self, Footer?.self] }
+
+    package static func partsEqual(_ lhs: Self, _ rhs: Self, by parts: RowPartComparison) -> Bool {
+        lhs.title == rhs.title && lhs.titleColor == rhs.titleColor && lhs.style == rhs.style
+            && lhs.padding == rhs.padding && parts(lhs.content, rhs.content) && parts(lhs.footer, rhs.footer)
+    }
+}
+
 // MARK: - Convenience Initializer (no footer)
 
 extension ContainerView where Footer == EmptyView {

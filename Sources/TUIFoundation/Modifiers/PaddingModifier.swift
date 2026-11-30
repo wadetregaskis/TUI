@@ -534,3 +534,7 @@ nonisolated package struct PaddingModifier: BufferModifier {
 /// Motion: an animated padding moves its content, so under reduce motion it
 /// jumps to its end (owner decision A-D3M-1).
 @MainActor extension PaddingModifier: SpatialAnimatable {}
+
+/// By its insets: what lets a padded row be re-checked by its parts (Option C,
+/// ``_RecheckedByParts``). A package type, so the conformance is not public.
+extension PaddingModifier: Equatable {}

@@ -505,3 +505,8 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
         ANSIRenderer.applyPersistentBackground(string, color: color) + ANSIRenderer.reset
     }
 }
+
+/// By its style, where that is `Equatable`: what lets a row with a background
+/// be re-checked by its parts (Option C, ``_RecheckedByParts``). A package
+/// type, so the conformance is not public.
+extension BackgroundModifier: Equatable where S: Equatable {}

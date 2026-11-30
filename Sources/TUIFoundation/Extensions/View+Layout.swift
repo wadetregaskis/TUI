@@ -234,6 +234,17 @@ nonisolated struct _BorderRings<Bordered: View>: View, Renderable, Layoutable {
     }
 }
 
+/// A border in a re-checked row (Option C): by the rings it erases, of the same
+/// type and equal by their parts. The rings hold the bordered view, so a
+/// bordered view that cannot be re-checked keeps the row from it, as a type.
+extension _BorderRings: _RecheckedByParts {
+    static var recheckedPartTypes: [Any.Type] { [Bordered.self] }
+
+    static func partsEqual(_ lhs: Self, _ rhs: Self, by parts: RowPartComparison) -> Bool {
+        parts.erased(lhs.rings, rhs.rings)
+    }
+}
+
 // MARK: - Dimmed
 
 extension View {

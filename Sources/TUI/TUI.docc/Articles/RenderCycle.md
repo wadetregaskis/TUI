@@ -641,7 +641,12 @@ is not `Equatable`: it is compared by its value (of the same type: `1` and
 all it draws from, so a stack's root of links, drawn under a pushed screen,
 draws no link again when the root's body runs. A tagged row (`Text(name).tag(id)`, a
 picker's option or a selectable list's row) is `Equatable` where its content is, its tag
-compared as the same value of the same type. Such a row's entry remembers the value
+compared as the same value of the same type. A row composed of such views through the
+framework's wrappers — an `if` (taking the same arm), a `.padding()` or a `.background()`
+(the same value), a `.border()`, and the stacks and the `@ViewBuilder` tuple holding them —
+is compared part by part, so a chat bubble's `HStack { if mine { Spacer() }; Text(text).padding().border() }`
+is re-checked, though none of those wrappers is `Equatable`; a part that holds a closure (a
+modifier with an action), or an `AnyView`, keeps the row from it. Such a row's entry remembers the value
 it was drawn from and the environment it was drawn under (an *environment
 stamp*: every key compared — by value, a class by identity — except the keys
 that cannot change what a row draws, such as the key and mouse channels, and a

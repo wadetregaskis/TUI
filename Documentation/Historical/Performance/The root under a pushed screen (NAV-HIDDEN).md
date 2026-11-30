@@ -133,16 +133,70 @@ moved nothing. Each commit's message has its numbers.
 
 - **Composition.** `_RecheckedByFields` is seen only on a row's own type: `HStack`, `TupleView` and the other
   containers are `Equatable` where their parts are, so a row that holds a link, a `Label` or any other
-  `_RecheckedByFields` part inside a stack is still dropped. Making it compose needs either a part comparison that
-  dispatches on each part's type (`Equatable` or `_RecheckedByFields`) in every container's re-check, or public
-  `Equatable` on the TUI-only wrappers (`ModifiedView`, `ConditionalView`), which SwiftUI has under other names, so
-  no SwiftUI program could have extended them, but which is public. `chat-eager` (1,576 rows composed a frame, none
-  served) is what it would buy. An owner's question.
+  `_RecheckedByFields` part inside a stack is still dropped. Built since, without a public conformance: see
+  "Composed rows (COMPOSED-ROWS)" below.
 - **Closures.** `Button`, gestures, `.alert` / `.sheet` / `.contextMenu` rows: serving them needs the served row's
   registrations to take the rebuilt row's closures rather than the ones it was drawn with. A change to the effect
   journal, and a behaviour question in itself. Priced for a `Button` that is a whole row by FRESH-CLOSURES
   ([Served rows run their rebuilt actions (FRESH-CLOSURES)](<Served rows run their rebuilt actions (FRESH-CLOSURES).md>)):
   built with no change of behaviour, and not landed for its small gain.
+
+## Composed rows (COMPOSED-ROWS)
+
+*2026-11-30.* `chat-eager`'s rows, an `HStack { if mine { Spacer() }; VStack { … }.padding(.horizontal, 1).border(); if !mine { Spacer() } }`,
+are `Equatable` views (`Text`, `Spacer`) in the framework's wrappers: `ModifiedView` (the padding), `ConditionalView`
+(the border's `if`), `_BorderRings` (the border, an `AnyView` of a `ContainerView`), `Optional` (an `if` without an
+`else`), `TupleView` and the stacks. None of those is `Equatable` where its content is not, and `ModifiedView` and
+`ConditionalView` not at all, so all 1,576 rows composed a frame were drawn again.
+
+**Go/no-go, measured first.** A throwaway hack compared every row that is not `Equatable` by the plain memo's
+strict field comparison (`ValueHashPlans.comparison(for:)`, a closure or a `Binding` counting as changed) and the
+border's rings by the view they erase: an upper bound on any per-part design. Debug counts, then a release A/B
+(`ab_bench`, 10 reps):
+
+| Scenario | rows composed / served a frame, before → with the hack | CPU per frame |
+|---|---|---|
+| `app-shapes/chat-eager` | 1,530 / 0 → 811 / 720 | -38.9% [-40.4, -38.2] |
+| `app-shapes/chat` (the lazy twin) | 10 / 0 → 1 / 9 | -63.4% [-64.9, -62.4] |
+| `translucent/faded` | 120 / 0 → 120 / 0 (debug: 3.7 served) | indistinguishable |
+| `session/notes`, `mail-client`, `churn`, `kitchensink`, `megalist`, `gradients`, `deep` | unchanged | indistinguishable |
+
+`stateful/*` and `animating` serve nothing either way (their rows change every tick). So: go.
+
+**Built.** `_RecheckedByParts` (package): a wrapper names the types of its parts and compares two values by what it
+holds of its own (an alignment, a spacing, a title) with `==` and each part through `RowPartComparison`, which
+compares a part by the rules a row of that type is re-checked by: its `==` (bytes first where every byte is
+defined, O-26), `_RecheckedByFields`, or, a wrapper itself, its parts. A row of such a type can be re-checked when
+every part type can, decided once per type in `RevalidationState.eligibility(ofRowsOf:)` (a part's type is a
+generic parameter of its wrapper's, so the question never comes back round); how each part type compares is kept
+per type beside it. Conformances: `ModifiedView` (its modifier and content), `ConditionalView` (the same arm, that
+arm's content), `Optional`, `TupleView` (element-wise), `HStack`, `VStack`, `ZStack`, `ContainerView`, and
+`_BorderRings` (its erased rings, of the same type and equal by their parts; its static parts are the bordered
+view, so a border round something that cannot be compared refuses as a type). `PaddingModifier` and
+`BackgroundModifier` (where its style is) became `Equatable`: package types, so not public.
+
+What it holds to: no public conformance (an app's `extension ModifiedView: Equatable` compiles as against
+SwiftUI); no closure compared (a modifier holding one is not `Equatable`, and refuses the row: tested); a `Binding`
+or an existential still refused by the type walk of the leaf that holds it. A NavigationLink or a tagged row inside a
+stack now composes too, by its own `rowsEqual`.
+
+**Measured.** `ab_bench`, 20 reps, release: `chat-eager` 124,371 → 78,809 µs a frame, -36.4% [-36.8, -35.2]
+(rows 1,530 / 0 → 811 / 720 composed / served); `chat` -59.3% [-59.7, -58.8] (10 / 0 → 1 / 9); `session/notes`,
+`mail-client`, `churn`, `kitchensink`, `megalist`, `gradients`, `deep` and `translucent/faded` indistinguishable.
+Time Profiler (main thread, 10 s): the rows' measures and draws, `measureValueMemoized`'s and `renderValueMemoized`'s
+miss closures, 45.3% and 42.9% of `chat-eager`'s frame before, are under 0.4% and 3.4% after; the re-check, `recheckRow`, is
+22.9%, of which the comparison is 11.4% and the row's rebuild 4.8%. The comparison's cost is spread (tuple
+metadata, copies of each part out of its row, retains), with no one hot spot: comparing in place is a follow-up.
+Peak RSS rose (`chat-eager` 90 → 154 MB at 100 frames) while the footprint fell (44.7 → 39.8 MB): pages the
+allocator keeps, not memory held. Both memo verifiers, the recorded counts (unchanged, no re-record)
+and frame parity at 120x40 and 60x20 held.
+
+What it does not reach: a bare `AnyView` part (left out: the type cannot say what it erases, so every row of one
+would record, compare and redraw, the cost FRESH-CLOSURES measured), and so a border round a background
+(`paddingBeneathBackground` erases its content) or a border wider than one ring; and `chat-eager`'s other half:
+about 1,000 rows a frame are re-checked equal and then refused by their environment: in the census every such
+refusal was `ScrollContentWindowKey`, the scroll view's window, which differed from what the row was drawn under
+(why it moves frame to frame was not studied). That key is the next thing to look at.
 
 ## For a future reader
 
