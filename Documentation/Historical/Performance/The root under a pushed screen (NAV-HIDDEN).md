@@ -133,7 +133,9 @@ moved nothing. Each commit's message has its numbers.
   served) is what it would buy. An owner's question.
 - **Closures.** `Button`, gestures, `.alert` / `.sheet` / `.contextMenu` rows: serving them needs the served row's
   registrations to take the rebuilt row's closures rather than the ones it was drawn with. A change to the effect
-  journal, and a behaviour question in itself.
+  journal, and a behaviour question in itself. Priced for a `Button` that is a whole row by FRESH-CLOSURES
+  ([Served rows run their rebuilt actions (FRESH-CLOSURES)](<Served rows run their rebuilt actions (FRESH-CLOSURES).md>)):
+  built with no change of behaviour, and not landed for its small gain.
 
 ## For a future reader
 
