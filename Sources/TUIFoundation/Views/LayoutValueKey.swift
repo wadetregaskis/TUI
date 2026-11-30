@@ -232,10 +232,72 @@ func fitsAtNaturalHeights(_ heights: [Int], isFlexible: [Bool], spacing: Int, av
 /// offered nothing it answers nothing. SwiftUI's frame keeps its width and
 /// overflows, so a stack deals it out first, as a child that cannot shrink;
 /// without this, a label column `frame(width:)` fixes was squeezed like text.
+///
+/// Gated by ``viewTypeStatesMinimumLength(_:)``, as `throughWrappers` asks of
+/// every caller: the walk is a run of conformance casts, and a stack asks it of
+/// each child it deals space to, where almost no child has a frame inside its
+/// wrappers. Ungated it was 2.2% of `session/notes`' main thread, the rows of
+/// its lists being `HStack`s of a `Text`, a `Spacer` and a styled `Text`
+/// (NAV-HIDDEN, 2026-11-29).
 @MainActor
 package func statedMinimumLength(of child: ChildView, horizontally: Bool) -> Int {
-    throughWrappers(child.wrappedView, as: (any StatesMinimumLength).self)?.statedMinimumLength(horizontally: horizontally)
-        ?? 0
+    guard mayStateMinimumLength(child.wrappedView) else { return 0 }
+    return throughWrappers(child.wrappedView, as: (any StatesMinimumLength).self)?
+        .statedMinimumLength(horizontally: horizontally) ?? 0
+}
+
+/// ``viewTypeStatesMinimumLength(_:)`` of `view`'s dynamic type, the
+/// existential opened to reach it.
+@MainActor
+private func mayStateMinimumLength<V: View>(_ view: V) -> Bool {
+    viewTypeStatesMinimumLength(V.self)
+}
+
+/// Whether ``statedMinimumLength(of:horizontally:)``'s walk could find a
+/// minimum in a view of `type`: the type states one itself
+/// (``StatesMinimumLength``), or wraps, under any number of single-content
+/// wrappers and optionals, a type that does.
+///
+/// The walk's own question, asked of the type rather than the value: each step
+/// of it casts the value it holds, and a wrapper's content is of its
+/// `WrappedContent` type, so the casts it makes are this one's. Asked once per
+/// type and kept (``BodyWitnessMemo/minimumLength``), and read after from the
+/// memo's direct-mapped table, a shift, a mask and a comparison, as
+/// `viewTypeCarriesBadge(_:)` reads a row's badge.
+@MainActor
+package func viewTypeStatesMinimumLength<V: View>(_ type: V.Type) -> Bool {
+    unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.minimumLength, for: type) {
+        if type is any StatesMinimumLength.Type { return true }
+        // A cast looks through an optional to what it holds, so the walk finds
+        // a frame inside one, `if` content a wrapper was written round.
+        if let optional = type as? any OptionalOfAView.Type { return statesMinimumLength(optional.wrappedViewType) }
+        guard let wrapper = type as? any SingleContentWrapper.Type else { return false }
+        return wrappedTypeStatesMinimumLength(wrapper)
+    }
+}
+
+/// ``viewTypeStatesMinimumLength(_:)`` of `type`, the existential metatype
+/// opened to reach it.
+@MainActor
+private func statesMinimumLength<V: View>(_ type: V.Type) -> Bool {
+    viewTypeStatesMinimumLength(type)
+}
+
+/// An optional view, as ``viewTypeStatesMinimumLength(_:)`` sees through one.
+private protocol OptionalOfAView {
+    /// The type of the view it may hold.
+    static var wrappedViewType: any View.Type { get }
+}
+
+extension Optional: OptionalOfAView where Wrapped: View {
+    fileprivate static var wrappedViewType: any View.Type { Wrapped.self }
+}
+
+/// ``viewTypeStatesMinimumLength(_:)`` of what wrappers of type `W` wrap, the
+/// existential opened to reach it.
+@MainActor
+private func wrappedTypeStatesMinimumLength<W: SingleContentWrapper>(_: W.Type) -> Bool {
+    viewTypeStatesMinimumLength(W.WrappedContent.self)
 }
 
 /// A view that, offered no height, answers none, whatever its content: the

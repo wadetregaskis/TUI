@@ -114,6 +114,12 @@
     /// its content's type, kept here for the direct-mapped read.
     package static let listRowBadge = unsafe permanentMemo()
 
+    /// The memo for whether a view type states a minimum length under any
+    /// number of single-content wrappers (TUIFoundation's
+    /// `viewTypeStatesMinimumLength(_:)`): a wrapper's answer, through its
+    /// content's type, as ``listRowBadge`` is.
+    package static let minimumLength = unsafe permanentMemo()
+
     private static func permanentMemo() -> UnsafeMutablePointer<Self> {
         let pointer = UnsafeMutablePointer<Self>.allocate(capacity: 1)
         unsafe pointer.initialize(to: Self())
