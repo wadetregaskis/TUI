@@ -255,4 +255,92 @@ struct AnimationStoreTests {
         store.beginRenderPass()
         #expect(!store.triggerChanged(false, for: key, isMeasuring: false))
     }
+
+    // MARK: - The pass's end, without a walk (STILL-PASS)
+
+    private func key(_ name: String) -> AnimationStore.Key {
+        AnimationStore.Key(identity: ViewIdentity(path: "Root/\(name)"), owner: ObjectIdentifier(Owner.self))
+    }
+
+    private func ask(_ store: AnimationStore, _ key: AnimationStore.Key) {
+        _ = store.value(for: key, target: 0.0, animation: nil, nowNanos: 0, isMeasuring: false)
+    }
+
+    @Test("A pass that asked about every record ends without walking them; one that missed one walks, and drops it")
+    func askedRecordsEndWithoutAWalk() {
+        let store = AnimationStore()
+        let (first, second) = (key("a"), key("b"))
+        for _ in 0..<5 {
+            store.beginRenderPass()
+            ask(store, first)
+            ask(store, second)
+            store.endRenderPass()
+        }
+        #expect(store.recordWalks == 0)
+        #expect(store.hasRecord(at: first) && store.hasRecord(at: second))
+        // Measured only: a measure stamps nothing, so it keeps nothing.
+        store.beginRenderPass()
+        ask(store, first)
+        _ = store.value(for: second, target: 0.0, animation: nil, nowNanos: 0, isMeasuring: true)
+        store.endRenderPass()
+        #expect(store.recordWalks == 1)
+        #expect(store.hasRecord(at: first) && !store.hasRecord(at: second), "dropped on the pass it was before")
+        store.beginRenderPass()
+        ask(store, first)
+        store.endRenderPass()
+        #expect(store.recordWalks == 1, "what the walk kept was asked about again")
+        store.beginRenderPass()
+        store.endRenderPass()
+        #expect(!store.hasRecord(at: first))
+        // A record stored over, and one asked about a second time, count once.
+        store.beginRenderPass()
+        ask(store, first)
+        ask(store, first)
+        _ = store.value(for: first, target: 1.0, animation: nil, nowNanos: 0, isMeasuring: false)
+        store.endRenderPass()
+        store.beginRenderPass()
+        store.endRenderPass()
+        #expect(!store.hasRecord(at: first), "a record stored over went when it was not asked about")
+    }
+
+    @Test("Records a memo serves are walked only once their keep can have run out, and go on the pass they did")
+    func servedRecordsEndWithoutAWalk() throws {
+        let store = AnimationStore()
+        let (served, drawn) = (key("served"), key("drawn"))
+        var pass: UInt64 = 1
+        store.beginRenderPass()
+        let log = store.beginLogging()
+        ask(store, served)
+        let declared = try #require(store.endLogging(from: log))
+        ask(store, drawn)
+        store.endRenderPass()
+        // Served, beside a record drawn on every pass: a walk only as a keep
+        // can run out, about once in half of `keepPasses`.
+        let passes = 4 * AnimationStore.keepPasses
+        for _ in 0..<passes {
+            pass += 1
+            store.beginRenderPass()
+            store.declareAgain(declared)
+            ask(store, drawn)
+            store.endRenderPass()
+            #expect(store.hasRecord(at: served) && store.hasRecord(at: drawn))
+        }
+        #expect(store.recordWalks <= Int(passes / (AnimationStore.keepPasses / 2)) + 1, "\(store.recordWalks)")
+        // No longer served: kept through the last keep, and gone the pass after,
+        // while the drawn record stays.
+        let keptUntil = declared.keptUntil
+        while store.hasRecord(at: served) {
+            #expect(pass <= keptUntil)
+            pass += 1
+            store.beginRenderPass()
+            ask(store, drawn)
+            store.endRenderPass()
+        }
+        #expect(pass == keptUntil + 1)
+        #expect(store.hasRecord(at: drawn))
+        // Nor drawn: gone at once.
+        store.beginRenderPass()
+        store.endRenderPass()
+        #expect(!store.hasRecord(at: drawn))
+    }
 }

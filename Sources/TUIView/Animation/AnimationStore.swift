@@ -298,6 +298,41 @@ package final class AnimationStore {
     /// sweep can be skipped entirely when nothing did.
     private var servedAnyByRuns = false
 
+    /// What lets ``endRenderPass()`` know, without walking every record, that
+    /// none has gone (STILL-PASS, 2026-11-29). A record goes at the end of a
+    /// pass it was neither asked about in (`lastPass`) nor kept through by a
+    /// memo (`keptUntil`); the walk that found which was most of a still
+    /// frame's end on a page of many animatable modifiers served from one memo
+    /// (12% of the main thread of `deep`).
+    ///
+    /// The last walk split what it kept in two. Those kept past its pass by a
+    /// memo stay through ``keptThrough``, the earliest of their `keptUntil`s:
+    /// a `keptUntil` only grows (``declareAgain(_:)`` sets the pass's, plus
+    /// ``keepPasses``). The rest stayed only for being asked about, and must
+    /// be asked about on every pass to stay: ``mustBeAsked`` counts them, and
+    /// every record stored since, each a new one asked about as it is stored.
+    /// ``askedOfThem`` counts the records asked about this pass, the first
+    /// time each is, while not kept through it: none of the first kind is
+    /// among them while the pass is at most ``keptThrough``, so when they
+    /// number ``mustBeAsked``, every one of the rest was asked about, and
+    /// nothing goes. A record dropped or stored over since counts in both,
+    /// which only ever sends the pass to the walk.
+    private var keptThrough = UInt64.max
+    private var mustBeAsked = 0
+    private var askedOfThem = 0
+
+    /// How many passes walked the records to find what had gone, rather than
+    /// knowing nothing had (``keptThrough``): for the tests.
+    package private(set) var recordWalks = 0
+
+    /// Notes the record at `index` asked about this pass (``keptThrough``).
+    @inline(__always)
+    private func noteAsked(at index: [Key: Record].Index) {
+        guard records.values[index].lastPass != pass else { return }
+        records.values[index].lastPass = pass
+        if records.values[index].keptUntil < pass { askedOfThem &+= 1 }
+    }
+
     /// A transition body being drawn part-way between two of its phases, which
     /// answers every lookup while it is installed — see ``TransitionScrub``.
     ///
@@ -402,7 +437,7 @@ extension AnimationStore {
         // `isSettled(_:at:isMeasuring:)` does: no copy out and write back.
         if !isMeasuring {
             logDeclaration(key)
-            if records.values[index].lastPass != pass { records.values[index].lastPass = pass }
+            noteAsked(at: index)
         }
         // Settled at `target`: nothing running, unchanged, presenting `from`,
         // which is the target. What the rest would answer (the unchanged
@@ -497,7 +532,7 @@ extension AnimationStore {
             } else if !isMeasuring {
                 // Logged on every ask, as `value(for:…)` logs (VIEWS-4).
                 if keptByMemos { logDeclaration(key) }
-                if record.lastPass != pass { records[key]?.lastPass = pass }
+                if record.lastPass != pass, let index = records.index(forKey: key) { noteAsked(at: index) }
             }
             return phase
         }
@@ -521,7 +556,7 @@ extension AnimationStore {
     /// the record goes on the first pass that neither draws nor serves it.
     package func declareArrivalAgain(_ key: Key) {
         guard let index = records.index(forKey: key) else { return }
-        if records.values[index].lastPass != pass { records.values[index].lastPass = pass }
+        noteAsked(at: index)
     }
 
     /// The arrival running at `key` (``arrivalPhase(for:animation:nowNanos:isMeasuring:)``):
@@ -690,6 +725,7 @@ extension AnimationStore {
     /// Called from ``StateStorage/beginRenderPass()``.
     public func beginRenderPass() {
         pass &+= 1
+        askedOfThem = 0
         // Gated on a flag rather than swept: with `.padding` and `.frame`
         // animatable, `records` holds an entry per layout node, and a page with
         // a thousand of them would walk all thousand every frame to clear a
@@ -754,7 +790,7 @@ extension AnimationStore {
             let from = records.values[index].from as? D, from == target
         else { return false }
         if !isMeasuring {
-            if records.values[index].lastPass != pass { records.values[index].lastPass = pass }
+            noteAsked(at: index)
             logDeclaration(key)
         }
         return true
@@ -893,6 +929,9 @@ extension AnimationStore {
         var replaced: Record? = stamped
         swap(&records[key], &replaced)
         unsettledCount += unsettles - (replaced?.isUnsettled == true ? 1 : 0)
+        // A new record, asked about as it is stored (``keptThrough``).
+        mustBeAsked &+= 1
+        if stamped.keptUntil < pass { askedOfThem &+= 1 }
     }
 
     /// Removes the record at `key`, keeping ``unsettledCount``.
@@ -912,15 +951,8 @@ extension AnimationStore {
     /// marks nothing active, so that set can never answer this question.
     public func endRenderPass() {
         guard !records.isEmpty || !triggers.isEmpty else { return }
-        // Collect-then-remove rather than `filter`, which builds a WHOLE NEW
-        // dictionary every pass. On a deeply nested tree that is thousands of
-        // entries reallocated per frame to drop, almost always, none of them —
-        // it measured as most of a +7.6% on `deep`.
-        // A record in a subtree a memo served was declared again by it
-        // (``declareAgain(_:)``).
-        var stale: [Key] = []
-        for (key, record) in records where record.lastPass != pass && record.keptUntil < pass { stale.append(key) }
-        for key in stale { removeRecord(at: key) }
+        // Not at all when none can have gone (``keptThrough``).
+        if pass > keptThrough || askedOfThem < mustBeAsked { removeUnaskedRecords() }
 
         guard !triggers.isEmpty else { return }
         var staleTriggers: [Key] = []
@@ -929,6 +961,34 @@ extension AnimationStore {
             triggers.removeValue(forKey: key)
             triggerPasses.removeValue(forKey: key)
         }
+    }
+
+    /// Drops each record neither asked about this pass nor kept through it,
+    /// and notes what the next passes need to know that none has gone
+    /// (``keptThrough``) from what is kept.
+    private func removeUnaskedRecords() {
+        recordWalks &+= 1
+        // Collect-then-remove rather than `filter`, which builds a WHOLE NEW
+        // dictionary every pass. On a deeply nested tree that is thousands of
+        // entries reallocated per frame to drop, almost always, none of them —
+        // it measured as most of a +7.6% on `deep`.
+        // A record in a subtree a memo served was declared again by it
+        // (``declareAgain(_:)``).
+        var stale: [Key] = []
+        var keptThrough = UInt64.max
+        var mustBeAsked = 0
+        for (key, record) in records {
+            if record.keptUntil > pass {
+                keptThrough = min(keptThrough, record.keptUntil)
+            } else if record.lastPass == pass || record.keptUntil == pass {
+                mustBeAsked += 1
+            } else {
+                stale.append(key)
+            }
+        }
+        for key in stale { removeRecord(at: key) }
+        self.keptThrough = keptThrough
+        self.mustBeAsked = mustBeAsked
     }
 
     /// Drops the animations of everything below `ancestor`, and at it where
@@ -961,6 +1021,9 @@ extension AnimationStore {
     /// Drops everything.
     public func removeAll() {
         records.removeAll()
+        keptThrough = .max
+        mustBeAsked = 0
+        askedOfThem = 0
         unsettledCount = 0
         triggers.removeAll()
         triggerPasses.removeAll()
