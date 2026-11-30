@@ -75,6 +75,54 @@ nonisolated public struct HStack<Content: View>: View {
     }
 }
 
+// MARK: - A row's resolved layout
+
+/// What `_HStackCore.resolvedLayout` decided for a row: the widths to render
+/// at, the row's own size and flexibility, and — per child — the height each
+/// was measured at and whether it fills its height. Both passes read the same
+/// answer, which is what keeps them from disagreeing.
+///
+/// At file scope, not nested in `_HStackCore`, whose `Content` it never reads:
+/// nested, it was a generic type of its own, one per row type, and so would be
+/// anything that holds one, its metadata looked up wherever the row is not
+/// specialised.
+struct ResolvedRowLayout {
+    let widths: [Int]
+    let totalWidth: Int
+    let height: Int
+    let fills: Bool
+    let fillsHeight: Bool
+    let childHeights: [Int]
+    /// Bit `i` set when child `i` fills its height. A mask rather than a
+    /// `[Bool]`: this routine runs once per row per walk, and one more
+    /// array per call measured +1.9% on the `churn` stress page, where no
+    /// row has a ramp and the answer is never read. A row of more than 64
+    /// children reports every further child as filling, which only costs
+    /// it a measure. See `fillsHeight(ofChildAt:)`.
+    let childFillsHeightMask: UInt64
+    let guideRun: AlignmentGuideRun?
+    /// Whether every measured child reported a ``ViewSize/isNaturalSize``,
+    /// so this row's size may claim one too — see `clipSizeThatFits`.
+    let childrenAreNatural: Bool
+    /// The tallest child answer this layout was built FROM, which is not
+    /// always ``height``: a child squeezed narrower than its ideal is
+    /// re-measured and can come back shorter, and the row's height is the
+    /// max of the *final* heights. See `clipSizeThatFits` for why the
+    /// difference matters.
+    let tallestConsumedChild: Int
+
+    /// The fewest rows the row is drawn in: one, unless it has none at all.
+    /// ``height`` is 0 only for a row of spacers alone
+    /// (`_HStackCore.drawsNoRows(spacersAlone:_:)`), whose floor
+    /// `resolvedLayout` starts at 0; every other row's starts at 1, and a guide
+    /// run is never shorter than its floor.
+    var minimumRows: Int { height == 0 ? 0 : 1 }
+
+    func fillsHeight(ofChildAt index: Int) -> Bool {
+        index >= UInt64.bitWidth || childFillsHeightMask & (1 << UInt64(index)) != 0
+    }
+}
+
 // MARK: - Internal HStack Core
 
 /// Internal view that handles the actual rendering of both ``HStack`` and
@@ -120,47 +168,6 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
 
     @MainActor package var body: Never {
         fatalError("_HStackCore renders via Renderable")
-    }
-
-    /// What `resolvedLayout` decided for a row: the widths to render at, the
-    /// row's own size and flexibility, and — per child — the height each was
-    /// measured at and whether it fills its height. Both passes read the same
-    /// answer, which is what keeps them from disagreeing.
-    struct ResolvedRowLayout {
-        let widths: [Int]
-        let totalWidth: Int
-        let height: Int
-        let fills: Bool
-        let fillsHeight: Bool
-        let childHeights: [Int]
-        /// Bit `i` set when child `i` fills its height. A mask rather than a
-        /// `[Bool]`: this routine runs once per row per walk, and one more
-        /// array per call measured +1.9% on the `churn` stress page, where no
-        /// row has a ramp and the answer is never read. A row of more than 64
-        /// children reports every further child as filling, which only costs
-        /// it a measure. See `fillsHeight(ofChildAt:)`.
-        let childFillsHeightMask: UInt64
-        let guideRun: AlignmentGuideRun?
-        /// Whether every measured child reported a ``ViewSize/isNaturalSize``,
-        /// so this row's size may claim one too — see `clipSizeThatFits`.
-        let childrenAreNatural: Bool
-        /// The tallest child answer this layout was built FROM, which is not
-        /// always ``height``: a child squeezed narrower than its ideal is
-        /// re-measured and can come back shorter, and the row's height is the
-        /// max of the *final* heights. See `clipSizeThatFits` for why the
-        /// difference matters.
-        let tallestConsumedChild: Int
-
-        /// The fewest rows the row is drawn in: one, unless it has none at all.
-        /// ``height`` is 0 only for a row of spacers alone
-        /// (``drawsNoRows(spacersAlone:_:)``), whose floor `resolvedLayout`
-        /// starts at 0; every other row's starts at 1, and a guide run is never
-        /// shorter than its floor.
-        var minimumRows: Int { height == 0 ? 0 : 1 }
-
-        func fillsHeight(ofChildAt index: Int) -> Bool {
-            index >= UInt64.bitWidth || childFillsHeightMask & (1 << UInt64(index)) != 0
-        }
     }
 
     /// The gaps between `children`, this row's resolved for this walk: every
