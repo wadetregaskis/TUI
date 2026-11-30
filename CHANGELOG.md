@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Return on a `List` row's `NavigationLink` pushes again after you come back.** In a `NavigationStack` whose root is a
+`List` with a selection, the row a screen was pushed from stays selected over the push and the pop, as in SwiftUI, and
+Return on it, or a click, toggled that selection off and pushed nothing. Both now follow the link again and leave the
+row selected; Space on the selected row still clears it.
+
 **A `NavigationStack`'s root draws no rows of its lazy containers while a screen is pushed over it.** The root's body
 still runs, so its `@State` and its `navigationDestination` closures stay current, but a `List`, a `Table`, a lazy
 stack or a lazy grid in it builds, measures and draws none of its rows until the pop. The rows keep their `@State`,

@@ -2543,7 +2543,9 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **SwiftUI:** on macOS a plain click selects and never deselects;
   command-click clears (the `NSTableView` convention; Apple's prose does not
   state it, semantic audit item 1).
-- **TUI:** with a `Binding<ID?>`, a click on the selected row clears it.
+- **TUI:** with a `Binding<ID?>`, a click on the selected row clears it,
+  unless the row holds a `NavigationLink` the list follows in a stack: a click
+  there follows the link again, and only Space clears it (2026-11-30).
   With a `Binding<Set<ID>>` the macOS rule holds in full, with Ctrl-click and
   Option-click toggling a row in place of command-click (Ctrl-click opens the
   row's menu where it has one).

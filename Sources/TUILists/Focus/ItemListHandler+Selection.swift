@@ -30,18 +30,50 @@ extension ItemListHandler {
             primaryAction(id)
             return
         }
-        chooseFocusedRow()
+        if key == .space { toggleFocusedRow() } else { chooseFocusedRow() }
     }
 
-    /// What Space does to the focused row, and Return where the list has no
-    /// action for it: toggles its selection, anchors a later Shift-extend on
-    /// it, and follows its `NavigationLink`. A tree's Return, which discloses a
-    /// branch, calls it for a leaf, which has nothing to disclose.
+    /// What Return does to the focused row where the list has no action for
+    /// it, and a tree's Return on a leaf, which has no branch to disclose:
+    /// what Space does (``toggleFocusedRow()``), except on a selected row
+    /// whose `NavigationLink` the list follows. There it follows the link
+    /// again and leaves the row selected, where toggling would clear the
+    /// selection and follow nothing.
+    ///
+    /// SwiftUI keeps a stack's list row selected over the push and the pop
+    /// (`Tools/SwiftUIProbes/NavigationLink as a list row/links.out`, case B),
+    /// and Return on it pushes again. Toggling here, the row the user came
+    /// back to was the one row in the list Return could not follow: the
+    /// second Return cleared it (LIST-RETURN-AFTER-POP, 2026-11-30). Space
+    /// still clears it, the list's way back to nothing selected
+    /// (`SwiftUI compatibility guide.md` §2.11).
     @MainActor
     package func chooseFocusedRow() {
+        guard followsLinkAgain(at: focusedIndex) else {
+            toggleFocusedRow()
+            return
+        }
+        anchorOnSelection(at: focusedIndex)
+        followRowLink(at: focusedIndex)
+    }
+
+    /// What Space does to the focused row: toggles its selection, anchors a
+    /// later Shift-extend on it, and follows its `NavigationLink` when that
+    /// selected it.
+    @MainActor
+    func toggleFocusedRow() {
         toggleSelectionAtFocusedIndex()
         anchorOnSelection(at: focusedIndex)
         followRowLink(at: focusedIndex)
+    }
+
+    /// Whether choosing the row at `index` by Return or a click follows its
+    /// link again rather than toggling its selection: a selected row holding a
+    /// link the list follows (``followRowLink(at:)``). A row reports a link
+    /// only where a stack is around the list, so a sidebar's re-click still
+    /// clears its selection (`SwiftUI compatibility guide.md` §2.11).
+    private func followsLinkAgain(at index: Int) -> Bool {
+        rowLinks[index] != nil && compactColumnAdvance == nil && isSelected(at: index)
     }
 
     /// `.selectionFollowsCursor()`: after a key moved the cursor off
@@ -84,8 +116,9 @@ extension ItemListHandler {
     /// Follows the `NavigationLink` in the row at `index`, if it holds one,
     /// when choosing the row was a choice of it: always in a list with no
     /// selection, and in one with a selection only when the row is now selected
-    /// — Space or a click on the selected row clears it, here, and that goes
-    /// nowhere.
+    /// — Space on the selected row clears it, here, and that goes nowhere.
+    /// Return or a click on it follows the link again
+    /// (``chooseFocusedRow()``, ``followsLinkAgain(at:)``).
     ///
     /// SwiftUI's selection and a row's link are one gesture: a row chosen in a
     /// `List` in a `NavigationStack` is selected and its link followed, whether
@@ -265,7 +298,9 @@ extension ItemListHandler {
         isExtendingSelection = false
         // In a collapsed split a click chooses the row, whatever the mode.
         guard selectionMode == .multi, compactColumnAdvance == nil else {
-            toggleSelectionAtFocusedIndex()
+            // A click on a selected link row follows it again, as Return
+            // does (``chooseFocusedRow()``), rather than clearing it.
+            if !followsLinkAgain(at: index) { toggleSelectionAtFocusedIndex() }
             followRowLink(at: index)
             return
         }

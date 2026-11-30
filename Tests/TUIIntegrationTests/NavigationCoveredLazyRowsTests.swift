@@ -303,10 +303,8 @@ struct NavigationCoveredLazyRowsTests {
         driver.press(.escape)
         #expect(driver.shelf.path.isEmpty, "\(driver.screen)")
         #expect(driver.app.focusedID == focused, "the focus came back to \(String(describing: driver.app.focusedID))")
-        // A `List`'s Return after a pop pushes nothing, covered rows drawn or
-        // not (found here, 2026-11-30, and left for its own lane): only the
-        // lazy stack's link is asked to push again.
-        guard kind == .lazyStack else { return }
+        // A `List`'s Return after the pop pushed nothing until
+        // LIST-RETURN-AFTER-POP (2026-11-30): its selected row toggled off.
         driver.press(.enter)
         #expect(driver.shelf.path == pushed, "Return after the pop pushed \(driver.shelf.path):\n\(driver.screen)")
     }
