@@ -235,6 +235,12 @@ enum AppShapeMatrix {
         variant("mail-client", "three columns: mailboxes, multi-line message rows with badges, a wrapped reading pane") {
             AnyView(MailClientApp(count: $0.sized(2_000), seed: $0.seed))
         },
+        variant("nav-hidden", "a NavigationStack of 200 note links with one note pushed and typed into every tick: the list drawn off-screen under it") {
+            AnyView(NavigationHiddenApp(count: $0.sized(200), seed: $0.seed))
+        },
+        variant("nav-hidden-root", "the same stack with nothing pushed: the same writes reach the list on screen") {
+            AnyView(NavigationHiddenApp(count: $0.sized(200), seed: $0.seed, pushed: false))
+        },
         variant("settings-form", "a form of 60 live controls — toggles, sliders, steppers, pickers, fields") {
             AnyView(SettingsFormApp(groups: $0.sized(12)))
         },
