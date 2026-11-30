@@ -2269,43 +2269,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // every frame (a `.viewport`-relative allowance moves with the
         // terminal) and pulling any existing excursion back inside it.
         handler.resolveOverscroll(context: context, contentHeight: contentHeight)
-        // Wire up id resolution + the selectable-index set. For an all-content
-        // windowed list (the hot path) both are O(1): ids resolve lazily per
-        // visible row through `idAt`, and an empty `selectableIndices` already
-        // means "every row is selectable" (see ItemListHandler) — so we never
-        // materialise a 50k-entry id array or a 50k-index Set per frame. The id
-        // reads that remain are O(visible). A source whose every row's type
-        // is known and not every row is content — a `Section` of one `ForEach`
-        // (its header and footer name nothing), a `ForEach` whose ids the
-        // selection cannot all hold — builds the explicit maps eagerly as
-        // before; but a section of an outline's windowed rows, thousands of
-        // them, hands them over unsettled, as below.
-        //
-        // A source that does not yet know whether its rows are all content —
-        // one with a flattened row, a `Section`'s included: hand-written rows,
-        // alone or beside a loop, whose types are still to be asked
-        // (`EagerListRow`) — hands both answers over UNSETTLED: the ids, and
-        // where a key may land, are asked a row at a time through `idAt`, as
-        // the windowed path's are, and the whole set only when select-all or
-        // a direct read of either map wants it. Deciding here would ask every
-        // looped row its loop's rule, a build per tagged row, on every frame,
-        // for the handful the frame draws.
-        let idAt: (Int) -> SelectionValue? = { index in
-            if case .content(let id) = source.type(at: index) { return id }
-            return nil
-        }
-        switch source.allContentIfKnown {
-        case true?:
-            handler.idAt = idAt
-            handler.answerRows(([], []))
-        case false? where !source.answersRowsWhenAsked:
-            handler.idAt = nil
-            handler.answerRows(Self.rowAnswers(of: source))
-        case false?, nil:
-            handler.answerRowsWhenAsked(idAt: idAt) {
-                source.allContent ? ([], []) : Self.rowAnswers(of: source)
-            }
-        }
+        Self.handOverRowAnswers(of: source, to: handler)
         // `ScrollViewProxy.scrollTo` reaches a list as it does a scroll view:
         // registered each render with the reader around it, and the request it
         // parks placed against this frame's rows before the offset settles.
@@ -2387,6 +2351,50 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             source.allContent
         else { return nil }
         return actions.dropInsertionAction
+    }
+
+    /// Hands `handler` this frame's row ids and the rows its cursor can land
+    /// on, as `source` can answer them.
+    private static func handOverRowAnswers(
+        of source: RowSource<SelectionValue>, to handler: ItemListHandler<SelectionValue>
+    ) {
+        // Wire up id resolution + the selectable-index set. For an all-content
+        // windowed list (the hot path) both are O(1): ids resolve lazily per
+        // visible row through `idAt`, and an empty `selectableIndices` already
+        // means "every row is selectable" (see ItemListHandler) — so we never
+        // materialise a 50k-entry id array or a 50k-index Set per frame. The id
+        // reads that remain are O(visible). A source whose every row's type
+        // is known and not every row is content — a `Section` of one `ForEach`
+        // (its header and footer name nothing), a `ForEach` whose ids the
+        // selection cannot all hold — builds the explicit maps eagerly as
+        // before; but a section of an outline's windowed rows, thousands of
+        // them, hands them over unsettled, as below.
+        //
+        // A source that does not yet know whether its rows are all content —
+        // one with a flattened row, a `Section`'s included: hand-written rows,
+        // alone or beside a loop, whose types are still to be asked
+        // (`EagerListRow`) — hands both answers over UNSETTLED: the ids, and
+        // where a key may land, are asked a row at a time through `idAt`, as
+        // the windowed path's are, and the whole set only when select-all or
+        // a direct read of either map wants it. Deciding here would ask every
+        // looped row its loop's rule, a build per tagged row, on every frame,
+        // for the handful the frame draws.
+        let idAt: (Int) -> SelectionValue? = { index in
+            if case .content(let id) = source.type(at: index) { return id }
+            return nil
+        }
+        switch source.allContentIfKnown {
+        case true?:
+            handler.idAt = idAt
+            handler.answerRows(([], []))
+        case false? where !source.answersRowsWhenAsked:
+            handler.idAt = nil
+            handler.answerRows(Self.rowAnswers(of: source))
+        case false?, nil:
+            handler.answerRowsWhenAsked(idAt: idAt) {
+                source.allContent ? ([], []) : Self.rowAnswers(of: source)
+            }
+        }
     }
 
     /// Every row's id (`nil` for a row the selection cannot name) and the rows
