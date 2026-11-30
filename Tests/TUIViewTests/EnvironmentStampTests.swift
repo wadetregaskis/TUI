@@ -243,17 +243,24 @@ struct EnvironmentStampTests {
     @Test("Interned, an environment rebuilt in a later pass with a new volatile-read tracker is the same stamp")
     func internedAcrossPasses() throws {
         let stamps = EnvironmentStamps()
-        func pass() -> EnvironmentStamp? {
+        func pass(_ number: Int) -> EnvironmentStamp? {
             stamps.beginPass()
             return stamps.stamp(of: environment {
-                $0[NumberKey.self] = 7
+                $0[NumberKey.self] = number
                 $0.volatileReadTracker = VolatileReadTracker()
             })
         }
-        let first = try #require(pass())
-        let second = try #require(pass())
+        let first = try #require(pass(7))
+        let second = try #require(pass(7))
         #expect(first === second)
+        #expect(stamps.counts.carried == 1, "the next pass's first stamp is the last pass's anchor, unbuilt")
+        // A pass between under another, so what the third finds is the interned
+        // stamp, not the carried anchor.
+        _ = try #require(pass(8))
+        let third = try #require(pass(7))
+        #expect(third === first)
         #expect(stamps.counts.internHits == 1)
+        #expect(stamps.counts.built == 3)
     }
 
     @Test("Within a pass an environment is stamped once, by its storage")

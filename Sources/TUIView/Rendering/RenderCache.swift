@@ -1543,6 +1543,7 @@ extension RenderCache {
         hostedMembers.removeAll()
         hostsByAncestor.removeAll()
         revalidation.endPass()
+        revalidation.stamps.forgetCarriedAnchor()
         stats = Stats()
         statsAtFrameStart = Stats()
     }

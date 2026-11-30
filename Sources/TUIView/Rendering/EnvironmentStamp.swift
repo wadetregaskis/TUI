@@ -189,6 +189,9 @@ package final class EnvironmentStamps {
         package var memoHits = 0
         /// Stamps made from what differs from the anchor, rather than built.
         package var derived = 0
+        /// Passes whose first stamp was the last pass's anchor, found unchanged
+        /// rather than built (``adoptCarriedAnchor(_:)``).
+        package var carried = 0
         /// Stamps that turned out equal to one already made.
         package var internHits = 0
         /// Comparisons made while interning.
@@ -246,6 +249,10 @@ package final class EnvironmentStamps {
     /// an anchor by the hash of its changes: `EnvironmentStamp+Derived.swift`.
     var anchor: EnvironmentStamp?
     var anchorSlots: [ObjectIdentifier: AnchorSlot] = [:]
+    /// The last pass's anchor, kept with its slots (``anchorSlots``, holding
+    /// only what may outlive a pass) for the next pass's first stamp to be
+    /// checked against before one is built: `nil` once a pass has an anchor.
+    var carriedAnchor: EnvironmentStamp?
     var anchorComparedKeys = 0
     var derivedBuckets: [Int: [WeakStamp]] = [:]
     var shortcuts: [ObjectIdentifier: AnchorSlot.Compare] = [:]
@@ -279,13 +286,25 @@ package final class EnvironmentStamps {
     /// holds this, so the environments kept here were a cycle with the cache
     /// until a next pass came — and a one-off render has none. Every snapshot
     /// stayed alive, whole, for the life of the process.
+    ///
+    /// The anchor is kept, with only what its slots may hold past a pass, for
+    /// the next pass's first stamp (``carryAnchor()``): neither it nor they hold
+    /// the cache. Called again with no pass between (``beginPass()``), it keeps
+    /// what the last pass carried.
     package func endPass() {
         passStamps.removeAll(keepingCapacity: true)
         passEnvironments.removeAll(keepingCapacity: true)
         nextPassEnvironment = 0
         lastWord = nil
         lastStamp = nil
+        if anchor != nil { carryAnchor() }
         anchor = nil
+        if carriedAnchor == nil { anchorSlots.removeAll(keepingCapacity: true) }
+    }
+
+    /// Lets go of the anchor ``endPass()`` carried: when the cache is emptied.
+    package func forgetCarriedAnchor() {
+        carriedAnchor = nil
         anchorSlots.removeAll(keepingCapacity: true)
     }
 
@@ -315,8 +334,12 @@ package final class EnvironmentStamps {
             counts.uncomparable &+= 1
             made = nil
         case .flat:
-            made = build(environment).map(intern)
-            if let made, anchor == nil { setAnchor(environment, made) }
+            if let carried = adoptCarriedAnchor(environment) {
+                made = carried
+            } else {
+                made = build(environment).map(intern)
+                if let made, anchor == nil { setAnchor(environment, made) }
+            }
         }
         keepForThePass(environment, word: word, stamp: made)
         lastWord = word

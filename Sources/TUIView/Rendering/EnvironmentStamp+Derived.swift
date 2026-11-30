@@ -12,6 +12,10 @@
 //  (anchor, what differs), which reads each key once to find what differs, and
 //  allocates only for what does.
 //
+//  The anchor outlives its pass, holding only what may (`carryAnchor()`): the
+//  next pass's first environment is checked against it key by key before one is
+//  built, and a frame's root, last frame's in a new storage, is that anchor again.
+//
 //  Canonical: the differences are sorted and made against the anchor, not against
 //  whichever environment came before, so an environment reached any way round is
 //  the same stamp, and the anchor itself is interned, so a frame's is the last
@@ -87,12 +91,23 @@ struct AnchorSlot {
         case token
     }
 
-    let raw: Any
+    /// The value, for ``Compare/bytes(count:settles:)`` and ``Compare/box``
+    /// to read: valid only while ``holdsRaw``.
+    var raw: Any
     let type: ObjectIdentifier
     let compare: Compare
     /// The anchor's token, for a key it does not skip.
     let token: EnvironmentStamp.Token?
     let isProjected: Bool
+    /// Whether ``raw`` may be kept past the pass: it holds nothing the token
+    /// does not hold already. Not a neutral key's value (the render cache, the
+    /// state storage), which would make the carried anchor a cycle with the
+    /// cache, nor an object a token holds weakly, nor a value a projection
+    /// stands for.
+    let carries: Bool
+    /// Whether ``raw`` is the value, rather than let go when the pass ended
+    /// (``EnvironmentStamps/carriedAnchor``).
+    var holdsRaw = true
 }
 
 extension EnvironmentStamps {
@@ -112,6 +127,8 @@ extension EnvironmentStamps {
     /// Makes `stamp` (a flat one, of `environment`) the pass's anchor.
     func setAnchor(_ environment: EnvironmentValues, _ stamp: EnvironmentStamp) {
         anchor = stamp
+        // The slots are this anchor's from here on, so no other is carried.
+        carriedAnchor = nil
         anchorSlots.removeAll(keepingCapacity: true)
         anchorComparedKeys = 0
         var tokens: [ObjectIdentifier: EnvironmentStamp.Token] = [:]
@@ -122,14 +139,26 @@ extension EnvironmentStamps {
             let type = ObjectIdentifier(Swift.type(of: raw))
             switch rule {
             case .neutral:
-                anchorSlots[key] = AnchorSlot(raw: raw, type: type, compare: .neutral, token: nil, isProjected: false)
+                anchorSlots[key] = AnchorSlot(
+                    raw: raw, type: type, compare: .neutral, token: nil, isProjected: false, carries: false)
             case .projecting:
                 anchorComparedKeys += 1
-                anchorSlots[key] = AnchorSlot(raw: raw, type: type, compare: .token, token: tokens[key], isProjected: true)
+                anchorSlots[key] = AnchorSlot(
+                    raw: raw, type: type, compare: .token, token: tokens[key], isProjected: true, carries: false)
             case .plain:
                 anchorComparedKeys += 1
+                let token = tokens[key]
+                // A value token holds `raw` itself, or for an `Optional` what it
+                // wraps; an Objective-C object is held strongly already; an
+                // explicit nil holds nothing.
+                let carries: Bool
+                switch token {
+                case .value, .retained, .explicitNil: carries = true
+                case .object, nil: carries = false
+                }
                 anchorSlots[key] = AnchorSlot(
-                    raw: raw, type: type, compare: shortcut(for: raw), token: tokens[key], isProjected: false)
+                    raw: raw, type: type, compare: shortcut(for: raw), token: token, isProjected: false,
+                    carries: carries)
             }
         }
     }
@@ -159,6 +188,8 @@ extension EnvironmentStamps {
     /// bytes can say; `nil` when only its token can.
     private func sameByBytes(_ raw: Any, _ slot: AnchorSlot) -> Bool? {
         guard ObjectIdentifier(Swift.type(of: raw)) == slot.type else { return false }
+        // A carried slot whose value was let go: only its token can say.
+        guard slot.holdsRaw else { return nil }
         switch slot.compare {
         case .neutral:
             return true
@@ -250,6 +281,91 @@ extension EnvironmentStamps {
         return .stamp(made)
     }
     // swiftlint:enable cyclomatic_complexity
+
+    /// Keeps the pass's anchor and its slots for the next pass to look at
+    /// first (``adoptCarriedAnchor(_:)``), with every value a slot may not keep
+    /// past the pass let go (``AnchorSlot/carries``). Called as the pass ends.
+    func carryAnchor() {
+        guard let anchor, !tracksVariety else {
+            carriedAnchor = nil
+            return
+        }
+        carriedAnchor = anchor
+        for index in anchorSlots.values.indices where !anchorSlots.values[index].carries {
+            anchorSlots.values[index].raw = ()
+            anchorSlots.values[index].holdsRaw = false
+        }
+    }
+
+    /// Last pass's anchor, made this pass's, when `environment` holds what it
+    /// held key for key; `nil`, and nothing carried, at the first difference,
+    /// for the caller to build flat as before.
+    ///
+    /// A frame's root environment is last frame's in a new storage — a new
+    /// volatile-read tracker, which no render reads — so the first stamp of
+    /// each pass was built flat, interned to last frame's anchor and indexed
+    /// again key by key, to come to the stamp it already had: 19% of the main
+    /// thread of `kitchensink`, whose still frames are served whole from the
+    /// root's memo. This reads each key once, as ``derive(_:)`` does, by the
+    /// same tests in the same order, and puts this environment's values in the
+    /// slots, so the rest of the pass derives against them as against a new
+    /// anchor's.
+    func adoptCarriedAnchor(_ environment: EnvironmentValues) -> EnvironmentStamp? {
+        guard let carried = carriedAnchor, anchor == nil, !tracksVariety else { return nil }
+        carriedAnchor = nil
+        var seenCompared = 0
+        for (key, raw) in environment.storedValues {
+            guard let index = anchorSlots.index(forKey: key) else {
+                if case .neutral = keyRule(key) { continue }
+                anchorSlots.removeAll(keepingCapacity: true)
+                return nil
+            }
+            let slot = anchorSlots.values[index]
+            if case .neutral = slot.compare { continue }
+            seenCompared += 1
+            guard holds(raw, under: key, as: slot) else {
+                anchorSlots.removeAll(keepingCapacity: true)
+                return nil
+            }
+            anchorSlots.values[index].raw = raw
+            anchorSlots.values[index].holdsRaw = true
+        }
+        // A key set on the anchor and not here reads its default here.
+        guard seenCompared == anchorComparedKeys else {
+            anchorSlots.removeAll(keepingCapacity: true)
+            return nil
+        }
+        anchor = carried
+        counts.carried &+= 1
+        return carried
+    }
+
+    /// Whether `raw` under `key` is no change from `slot`: ``derive(_:)``'s
+    /// tests, bytes, then `==`, then a token.
+    private func holds(_ raw: Any, under key: ObjectIdentifier, as slot: AnchorSlot) -> Bool {
+        if sameByBytes(raw, slot) == true { return true }
+        if let same = sameObject(raw, slot) { return same }
+        if !slot.isProjected, case .value(let held, let equal)? = slot.token, equal(raw, held) { return true }
+        var hash = 0
+        return token(ofKey: key, raw: raw, hash: &hash, comparingWith: slot.token) == nil && !tokenWasUncomparable
+    }
+
+    /// Whether `raw` is the object a carried slot's token names, as a token of
+    /// it would say, without making one: the same identity, both alive. `nil`
+    /// where the slot is not one word naming an object whose value was let go.
+    ///
+    /// A one-word value whose token is an object is the object's reference, or
+    /// an `Optional`'s holding one (its `nil` is no object, and no token of an
+    /// object): the word is the identity. `raw` is alive, held by the
+    /// environment, so only the token's object can have died.
+    private func sameObject(_ raw: Any, _ slot: AnchorSlot) -> Bool? {
+        guard !slot.holdsRaw, case .object(let held, let id)? = slot.token,
+            case .bytes(let count, _) = slot.compare, count == MemoryLayout<UInt>.size,
+            ObjectIdentifier(Swift.type(of: raw)) == slot.type
+        else { return nil }
+        let word = withUnsafeBytes(of: raw) { unsafe $0.load(as: UInt.self) }
+        return word == UInt(bitPattern: id) && held.object != nil
+    }
 
     /// The token of `raw` under `key`, folded into `hash` (commutatively, so the
     /// order a dictionary lists its keys in does not matter), or `nil`: either it

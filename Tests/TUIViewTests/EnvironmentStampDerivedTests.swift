@@ -38,6 +38,10 @@ private struct ClosureKey: EnvironmentKey {
     static var defaultValue: (() -> Void)? { nil }
 }
 
+private struct NeutralServiceKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+    static var defaultValue: Service? { nil }
+}
+
 private func environment(_ fill: (inout EnvironmentValues) -> Void) -> EnvironmentValues {
     var values = EnvironmentValues()
     fill(&values)
@@ -192,6 +196,111 @@ struct EnvironmentStampDerivedTests {
         #expect(stamps.counts.overflows == 40 - EnvironmentStamps.bucketCapacity)
         #expect(Set(held.compactMap { $0.map(ObjectIdentifier.init) }).count == 40)
         stamps.endPass()
+    }
+
+    @Test("A pass whose first environment holds what the last pass's anchor held starts on that anchor, unbuilt")
+    func carried() throws {
+        let stamps = EnvironmentStamps()
+        let child = environment {
+            $0[NumberKey.self] = 5
+            $0[TextKey.self] = "root"
+        }
+        let first = pass(stamps, [root, child])
+        // The same values in new storage, a neutral key's set anew, as a frame's
+        // root under a new volatile-read tracker is.
+        let again = environment {
+            $0[TextKey.self] = String("ro") + "ot"
+            $0[NumberKey.self] = 1
+            $0[NeutralKey.self] = 3
+        }
+        let second = pass(stamps, [again, child])
+        #expect(second[0] === first[0])
+        #expect(second[1] === first[1], "what is derived on it is what was derived on it")
+        #expect(stamps.counts.carried == 1)
+        #expect(stamps.counts.built == 1)
+    }
+
+    @Test("A carried anchor is not adopted by an environment that differs, has a key more, or lacks one")
+    func carriedOnlyWhenUnchanged() throws {
+        let differs = environment {
+            $0[NumberKey.self] = 2
+            $0[TextKey.self] = "root"
+        }
+        let more = environment {
+            $0[NumberKey.self] = 1
+            $0[TextKey.self] = "root"
+            $0[OtherKey.self] = 0
+        }
+        let fewer = environment { $0[NumberKey.self] = 1 }
+        for next in [differs, more, fewer] {
+            let stamps = EnvironmentStamps()
+            let anchor = try #require(pass(stamps, [root])[0])
+            let made = try #require(pass(stamps, [next])[0])
+            let flat = try #require(stamps.build(next))
+            #expect(made !== anchor)
+            #expect(made.isEquivalent(to: flat))
+            #expect(!made.isEquivalent(to: anchor))
+            #expect(stamps.counts.carried == 0)
+            // And the pass that did not adopt it anchors on its own first stamp.
+            #expect(pass(stamps, [next])[0] === made)
+            #expect(stamps.counts.carried == 1)
+        }
+    }
+
+    @Test("A carried anchor keeps no object alive and nothing a neutral key held")
+    func carriedHoldsNothing() throws {
+        let stamps = EnvironmentStamps()
+        weak var watchedService: Service?
+        weak var watchedNeutral: Service?
+        do {
+            let service = Service()
+            let neutral = Service()
+            watchedService = service
+            watchedNeutral = neutral
+            let holding = environment {
+                $0[NumberKey.self] = 1
+                $0[ServiceKey.self] = service
+                $0[NeutralServiceKey.self] = neutral
+            }
+            _ = pass(stamps, [holding])
+        }
+        #expect(watchedService == nil, "the carried anchor kept the object alive")
+        #expect(watchedNeutral == nil, "the carried anchor kept a neutral key's value alive")
+        // Its object has died, so nothing holding a new one is that anchor.
+        let replaced = environment {
+            $0[NumberKey.self] = 1
+            $0[ServiceKey.self] = Service()
+        }
+        _ = pass(stamps, [replaced])
+        #expect(stamps.counts.carried == 0)
+    }
+
+    @Test("An object held under a key is the same anchor while it lives")
+    func carriedObject() throws {
+        let stamps = EnvironmentStamps()
+        let service = Service()
+        let holding = environment {
+            $0[NumberKey.self] = 1
+            $0[ServiceKey.self] = service
+        }
+        let first = pass(stamps, [holding])
+        let second = pass(stamps, [environment {
+            $0[ServiceKey.self] = service
+            $0[NumberKey.self] = 1
+        }])
+        #expect(second[0] === first[0])
+        #expect(stamps.counts.carried == 1)
+    }
+
+    @Test("An emptied cache carries no anchor")
+    func resetForgetsCarried() throws {
+        let cache = RenderCache()
+        let stamps = cache.revalidation.stamps
+        let first = pass(stamps, [root])
+        cache.reset()
+        let second = pass(stamps, [root])
+        #expect(second[0] === first[0], "interned all the same")
+        #expect(stamps.counts.carried == 0)
     }
 
     private struct Unhashed: Equatable, Sendable {
