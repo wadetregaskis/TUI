@@ -784,8 +784,10 @@ func observationCountsLine(
 
 /// What `Stress --bench --census` counts over the timed loop: the
 /// observation registrations the frames armed, fired and cancelled, and what
-/// the observation leases did to decide when each may go — counts, not
-/// times, so two builds compare on any machine.
+/// the observation leases did to decide when each may go; and the rows'
+/// re-checks (Option C), with the first environment key that refused each
+/// one found unequal there, as `--session --census` prints them — counts,
+/// not times, so two builds compare on any machine.
 ///
 /// `nil` unless asked for, and for a `--cold` run, whose cache is replaced
 /// every frame.
@@ -794,19 +796,37 @@ private struct BenchObservationCounter {
     private let cache: RenderCache
     private let census = ObservationCensus()
     private let leasesBefore: ObservationLeases.Counts
+    private let rechecksBefore: RevalidationState.Counts
+    private let reasonsBefore: [String: Int]
 
     init?(requested: Bool, cold: Bool, cache: RenderCache?) {
         guard requested, !cold, let cache else { return nil }
         self.cache = cache
         leasesBefore = cache.leases.counts
         cache.observationCensus = census
+        // The reasons are noted only while stamps are counted.
+        cache.revalidation.countsStamps = true
+        rechecksBefore = cache.revalidation.counts
+        reasonsBefore = cache.revalidation.unequalEnvironmentReasons
     }
 
-    /// Prints the line, per frame of `frames`.
+    /// Prints the lines, per frame of `frames`.
     func report(frames: Int) {
         print(
             "  " + observationCountsLine(
                 census.snapshot, leases: cache.leases.counts, since: leasesBefore,
                 readingTypes: cache.readingTypes.count, per: frames, unit: "frame"))
+        let each = Double(max(1, frames))
+        let per = { (count: Int) in (Double(count) / each).formatted(.fixed(1)) }
+        let counts = cache.revalidation.counts
+        print(
+            "  re-checks per frame: \(per(counts.rechecked - rechecksBefore.rechecked)) served, "
+                + "\(per(counts.unequalValues - rechecksBefore.unequalValues)) unequal values, "
+                + "\(per(counts.unequalEnvironments - rechecksBefore.unequalEnvironments)) unequal environments")
+        let reasons = cache.revalidation.unequalEnvironmentReasons
+            .map { (reason: $0.key, refused: $0.value - (reasonsBefore[$0.key] ?? 0)) }.filter { $0.refused > 0 }
+        for (reason, refused) in reasons.sorted(by: { $0.refused > $1.refused }).prefix(8) {
+            print("    unequal environment: \(reason) \(per(refused))")
+        }
     }
 }
