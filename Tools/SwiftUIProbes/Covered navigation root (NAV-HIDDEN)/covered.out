@@ -1,0 +1,20 @@
+=== A/B a screen pushed over the root; then what the root reads written
+ start: bodies=["root count=0 local=0", "root count=0 local=0", "row 0", "row 1", "row 2", "row 3", "row 4"] screen=""
+ path = [2]: bodies=["root count=0 local=0", "screen"] screen="screen 2 captured count=0 local=0 taps=0"
+ count = 1 (the model the root observes): bodies=["root count=1 local=0", "screen"] screen="screen 2 captured count=1 local=0 taps=0"
+ count = 1 again (the same value): bodies=["root count=1 local=0"] screen="screen 2 captured count=1 local=0 taps=0"
+ root @State local = 5: bodies=["root count=1 local=5", "screen"] screen="screen 2 captured count=1 local=5 taps=0"
+ the pushed screen's own @State written: bodies=["screen"] screen="screen 2 captured count=1 local=5 taps=1"
+ count = 2: bodies=["root count=2 local=5", "screen"] screen="screen 2 captured count=2 local=5 taps=1"
+ path = [] (popped): bodies=["root count=2 local=5", "row 0", "row 1", "row 2", "row 3", "row 4"] screen="screen 2 captured count=2 local=5 taps=1"
+ path = [3] (pushed again): bodies=["root count=2 local=5", "screen"] screen="screen 3 captured count=2 local=5 taps=0"
+=== D the same, the rows in an eager VStack rather than a List
+ start: bodies=["root count=0 local=0", "row 0", "row 1", "row 2", "row 3", "row 4"] screen=""
+ path = [2]: bodies=["root count=0 local=0", "screen"] screen="screen 2 captured count=0 local=0 taps=0"
+ count = 1 (the model the root observes): bodies=["root count=1 local=0", "row 0", "row 1", "row 2", "row 3", "row 4", "screen"] screen="screen 2 captured count=1 local=0 taps=0"
+ root @State local = 5: bodies=["root count=1 local=5", "screen"] screen="screen 2 captured count=1 local=5 taps=0"
+ path = [] (popped): bodies=["root count=1 local=5"] screen="screen 2 captured count=1 local=5 taps=0"
+=== C control: nothing pushed, the root on screen
+ start: bodies=["root count=0 local=0", "row 0", "row 1", "row 2", "row 3", "row 4"] screen=""
+ count = 1: bodies=["root count=1 local=0", "row 0", "row 1", "row 2", "row 3", "row 4"] screen=""
+ root @State local = 5: bodies=["root count=1 local=5"] screen=""

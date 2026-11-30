@@ -2081,3 +2081,24 @@ messages cite that path), and what cites it.
 - **Was:** written here.
 - **Cited by:** `Sources/TUINumericControls/Views/_SliderCore.swift`;
   `Tests/TUINumericControlsTests/SliderContinuousStepTests.swift`.
+
+### Covered navigation root (NAV-HIDDEN)
+
+- **Asks:** what a `NavigationStack` does with its root while a screen is pushed over it, when something the root
+  reads changes (`covered.swift`, `covered.out`; a `@main` program built alone with `-parse-as-library`). The
+  root's body reads an observed model's `count` and a `@State` of its own, lists five `NavigationLink(value:)` rows
+  whose labels log their bodies, and builds its `navigationDestination(for:)` screen from the two values it read.
+  With a screen pushed, `count` is written (the second time to the value it has), the root's `@State` is written
+  through a closure its body left, and the pushed screen's own `@State` is written; then the screen is popped and
+  another pushed. Case D is the same with the rows in an eager `VStack` rather than a `List`; case C writes the
+  same with nothing pushed.
+- **Answers:** a covered root's body runs when what it read changes, as an uncovered one's does, and the pushed
+  screen is built again from the destination that run declared: it shows the new `count` and the new `@State` at
+  once. A write of the same value runs the root's body and not the screen's. The covered root's rows are not
+  evaluated while it is covered when they are a `List`'s (they run when the root is uncovered, with what changed),
+  and are when they are an eager `VStack`'s: there each changed row's body runs, covered or not. A write to the
+  pushed screen's own state runs only the screen's body.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-29.
+- **Was:** written here.
+- **Cited by:** `Tests/TUIIntegrationTests/NavigationHiddenRootTests.swift`,
+  `Documentation/Historical/Performance/The root under a pushed screen (NAV-HIDDEN).md`.
