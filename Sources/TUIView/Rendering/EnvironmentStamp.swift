@@ -269,19 +269,49 @@ package final class EnvironmentStamps {
     /// from the cache's `beginRenderPass()`.
     package func beginPass() {
         endPass()
-        for (hash, bucket) in buckets {
-            let alive = bucket.filter { $0.stamp != nil }
-            if alive.isEmpty {
-                buckets[hash] = nil
-            } else if alive.count != bucket.count {
-                buckets[hash] = alive
-            }
+        Self.sweepDead(&buckets)
+        Self.sweepDead(&derivedBuckets)
+    }
+
+    /// Drops the dead stamps of `table`'s buckets, and the buckets left empty
+    /// (a bucket is never stored empty, so these are all it drops).
+    ///
+    /// A bucket is rebuilt only where a stamp in it has died, and the table is
+    /// written only after the walk over it (STILL-PASS, 2026-11-29). Filtering
+    /// every bucket made a new array of each, every pass, to keep all of it on
+    /// a frame where nothing died; and a write inside `for … in table` copied
+    /// the whole table on its first. On `kitchensink`, whose still frames are
+    /// served whole from the root's memo, the sweep was 3.2% of the main thread.
+    private static func sweepDead(_ table: inout [Int: [WeakStamp]]) {
+        var holdingDead: [Int] = []
+        // By index, each bucket reached in place (see `holdsDead(_:)`): the
+        // table is written only after.
+        var index = table.startIndex
+        while index != table.endIndex {
+            if holdsDead(&table.values[index]) { holdingDead.append(table.keys[index]) }
+            table.formIndex(after: &index)
         }
-        for (hash, bucket) in derivedBuckets where bucket.contains(where: { $0.stamp == nil }) {
-            let alive = bucket.filter { $0.stamp != nil }
-            derivedBuckets[hash] = alive.isEmpty ? nil : alive
+        for hash in holdingDead {
+            let alive = (table[hash] ?? []).filter { $0.stamp != nil }
+            table[hash] = alive.isEmpty ? nil : alive
         }
     }
+
+    /// Whether a stamp in `bucket` has died: each element reached in place, so
+    /// each costs a weak load and no more. `inout` though nothing is written:
+    /// read by value — `bucket.contains { $0.stamp == nil }`, or a subscript of
+    /// the bucket or of its buffer — a `WeakStamp` is copied before its field
+    /// is read (a weak reference makes it address-only), and a copy of a weak
+    /// reference is a runtime call of its own (`swift_weakCopyInit`), as much
+    /// again as the load, every pass, for every stamp alive. Measured in the
+    /// generated code (swiftc -O, 6.2): only the in-place access drops it.
+    private static func holdsDead(_ bucket: inout [WeakStamp]) -> Bool {
+        for index in bucket.indices where isDead(&bucket[index]) { return true }
+        return false
+    }
+
+    /// Whether `stamp`'s stamp has died, read where it lies (``holdsDead(_:)``).
+    private static func isDead(_ stamp: inout WeakStamp) -> Bool { stamp.stamp == nil }
 
     /// Forgets this pass's memo and lets go of the environments it kept.
     /// Called when the pass ends (the cache's `removeInactive()`) and when the
