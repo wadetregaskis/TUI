@@ -151,12 +151,14 @@ private protocol ElementwiseResolving {
     /// (``drawnRow(context:)``) and any measure after it, where the
     /// measure asks as a draw does — at the width the context holds, with no
     /// ideal-width ask, whose mark no draw carries — and no child states a
-    /// gap or a guide. Any other ask is laid out here and kept nowhere.
+    /// gap or a guide. Any other ask is laid out here and kept nowhere, as is
+    /// any under a walk that sizes rows it will not draw
+    /// (``RenderCache/sizingRowsItWillNotDraw(_:)``).
     func measuredLayout(
         of children: [ChildView], widthLimit: Int, asksIdealWidth: Bool, context: RenderContext
     ) -> (gaps: StackGaps, layout: ResolvedRowLayout) {
         guard !asksIdealWidth, widthLimit == context.availableWidth, let cache = context.renderCache,
-            !gapsAskChildren(children), !anyAlignmentGuide(in: children)
+            cache.keepsRowLayouts, !gapsAskChildren(children), !anyAlignmentGuide(in: children)
         else {
             let gaps = gaps(between: children, context: context)
             return (

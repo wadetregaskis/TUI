@@ -323,6 +323,10 @@ import TUIStyling
     package internal(set) var compositionCounts = (kept: 0, served: 0)
     /// The same of eager rows' layouts (``PassCompositionTally/rowLayouts``).
     package internal(set) var rowLayoutCounts = (kept: 0, served: 0)
+    /// Whether an eager row's measure keeps its layout for the pass: `false`
+    /// while a walk sizes rows it will not draw
+    /// (``sizingRowsItWillNotDraw(_:)``).
+    package internal(set) var keepsRowLayouts = true
 
     /// Memoized `measureChild` results — see ``lookupMeasure`` / ``storeMeasure``.
     ///

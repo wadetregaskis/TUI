@@ -817,7 +817,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                     return ViewSize.fixed(
                         walkForWidestRow(
                             extractRows(from: content, context: rowContext), environment: rowContext.environment,
-                            spelling: rowContext.textSpelling),
+                            spelling: rowContext.textSpelling, cache: rowContext.renderCache),
                         0)
                 }.width
             }
@@ -836,7 +836,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // however the rows are drawn meanwhile (see `ObservationLeases`).
         let leaseMark = context.renderCache?.leases.beginComputation()
         let widest = observingKeptResult(of: Self.self, kind: .keptMeasure, context: context) {
-            walkForWidestRow(source, environment: context.environment, spelling: context.textSpelling)
+            walkForWidestRow(
+                source, environment: context.environment, spelling: context.textSpelling,
+                cache: context.renderCache)
         }
         let lease = context.renderCache?.leases.endComputation(leaseMark)
         // Kept until the clock next moves a row's timeline, when that is all
@@ -877,8 +879,23 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     ///
     /// A badge's capsule is the same in every row it is drawn in, but for a
     /// `.decreased` badge's, which has none (``ListBadgeCapsule``): asked once.
+    ///
+    /// The rows are measured only to be sized: an eager row among them keeps
+    /// no layout for a draw (`RenderCache.sizingRowsItWillNotDraw(_:)`), as
+    /// all but the window's few are never drawn.
     private func walkForWidestRow(
-        _ source: RowSource<SelectionValue>, environment: EnvironmentValues, spelling: TextSpelling
+        _ source: RowSource<SelectionValue>, environment: EnvironmentValues, spelling: TextSpelling,
+        cache: RenderCache?
+    ) -> Int {
+        guard let cache else { return widestRow(of: source, environment: environment, spelling: spelling) }
+        return cache.sizingRowsItWillNotDraw {
+            widestRow(of: source, environment: environment, spelling: spelling)
+        }
+    }
+
+    /// ``walkForWidestRow(_:environment:spelling:cache:)``'s walk.
+    private func widestRow(
+        of source: RowSource<SelectionValue>, environment: EnvironmentValues, spelling: TextSpelling
     ) -> Int {
         let capsuleCells = ListBadgeCapsule.cells(prominence: .standard, environment: environment)
         return (0..<source.count).map { index in

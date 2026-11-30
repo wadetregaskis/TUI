@@ -179,6 +179,31 @@ extension RenderCache {
         return composed
     }
 
+    /// `body`'s result, with no eager row measured in it keeping its layout
+    /// for the pass (``keepsRowLayouts``). The measure memo stores its sizes
+    /// as ever.
+    ///
+    /// For a walk that measures rows only to size something by them, and
+    /// draws few of them or none: a `List` that hugs its rows measures every
+    /// one to find the widest and draws the window's ~40. Each row measured
+    /// kept its children, their views' boxes and its layout's arrays
+    /// (~1.3 KB) until the pass ended, for a draw that never came:
+    /// kitchensink's 2,000-row sidebar held 2.7 MB of them at its peak. Not
+    /// a probe (`measureChildRememberingOnlyItself`), which stores no size
+    /// beneath it either: the walk's sizes are what the window's rows, and
+    /// any later measure of a row in the pass, are served.
+    ///
+    /// A row the walk measured that the frame then draws lays itself out
+    /// again in its draw, from the sizes the memo serves it, unless a measure
+    /// of its own outside the walk kept a layout first.
+    @MainActor
+    package func sizingRowsItWillNotDraw<T>(_ body: () -> T) -> T {
+        let kept = keepsRowLayouts
+        keepsRowLayouts = false
+        defer { keepsRowLayouts = kept }
+        return body()
+    }
+
     private func count(served: Bool, in tally: PassCompositionTally) {
         switch (tally, served) {
         case (.compositions, false): compositionCounts.kept &+= 1

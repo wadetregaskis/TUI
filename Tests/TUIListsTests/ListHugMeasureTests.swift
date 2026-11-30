@@ -79,6 +79,38 @@ struct ListHugMeasureTests {
         unsafe #expect(Counters.measures >= 200 - 10, "the off-screen rows measured: \(Counters.measures)")
     }
 
+    /// An eager row's measure keeps its layout for the pass, for its draw
+    /// (`HStackRowComposition.swift`); the hug measures every row and the
+    /// frame draws the window's few, so a row the walk only sized kept one
+    /// until the pass ended: kitchensink's 2,000-row sidebar held 2.7 MB.
+    @Test("Hugging 200 eager rows keeps no layout for a row it only sized, and draws what it drew")
+    func hugKeepsNoLayoutForRowsItOnlySized() {
+        let items = (0..<200).map { Item(id: $0, width: 5 + $0 % 17) }
+        func list() -> some View {
+            List(items) { item in
+                HStack {
+                    Text("#\(item.id)")
+                    Text(String(repeating: "x", count: item.width))
+                }
+            }
+            .fixedSize(horizontal: true)
+        }
+        let tui = TUIContext()
+        var context = RenderContext(availableWidth: 60, availableHeight: 8, tuiContext: tui)
+        context.environment.installVolatileReadTracker(VolatileReadTracker())
+        tui.stateStorage.beginRenderPass()
+        tui.renderCache.beginRenderPass()
+        let buffer = renderToBuffer(list(), context: context)
+        tui.stateStorage.endRenderPass()
+        // The window's eight rows and the walk's none.
+        #expect(
+            tui.renderCache.rowLayoutCounts.kept <= 8 + 2,
+            "row layouts kept: \(tui.renderCache.rowLayoutCounts.kept)")
+        #expect(tui.renderCache.keepsRowLayouts, "the walk's scope ended with it")
+        let fresh = renderToBuffer(list(), context: Self.context())
+        #expect(buffer.lines.map(\.stripped) == fresh.lines.map(\.stripped))
+    }
+
     @Test("The second frame's hug is answered by the size memo, not by measuring again")
     func secondFrameIsServedFromTheSizeMemo() {
         let items = (0..<120).map { Item(id: $0, width: 4 + $0 % 9) }
