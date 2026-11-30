@@ -699,18 +699,18 @@ package struct RetainedSubtreeIndex {
     private let roots: [ViewIdentity]
     /// The roots' structural hashes (``PrehashedVerdicts``: asked once per
     /// node climbed through).
-    private let hashes: PrehashedVerdicts
+    private var hashes = PrehashedVerdicts()
     /// The roots by structural hash, where there are more than
     /// ``scannedRoots``: what a hash hit is confirmed against. A scan of every
     /// root on every hit made the prune O(entries × roots), and an open menu
     /// of 500 rows serves 500 roots a frame — 27% of its frame was this scan
     /// (H-92b).
-    private let rootsByHash: [Int: [ViewIdentity]]
+    private var rootsByHash: [Int: [ViewIdentity]] = [:]
 
     /// How many roots a hash hit is confirmed against by a scan of them all.
     private static let scannedRoots = 8
-    private let shallowest: Int
-    private let anyRootIsRaw: Bool
+    private var shallowest = Int.max
+    private var anyRootIsRaw = false
     /// The verdict for every ancestor node already climbed through, by its
     /// structural hash: the entries of one pass share most of their chains
     /// (a page of a dozen cards has a few hundred distinct ancestors under
@@ -721,26 +721,45 @@ package struct RetainedSubtreeIndex {
     /// A table rather than a stamp on the node: two more stored
     /// properties on `IdentityNode` cost every deep-chain page that never
     /// climbs at all (+9.5% on `modifiers`, allocation size), measured.
-    private var verdicts: PrehashedVerdicts
+    private var verdicts = PrehashedVerdicts()
     /// The hashes one ``retains(_:)`` climbed through, to write its verdict
     /// back on — kept between calls so the prune's hundreds of climbs share
     /// one buffer instead of allocating one each.
     private var climbed: [Int] = []
+    /// What ``verdicts`` is sized for when it is made.
+    private let expectedChecks: Int
+    /// Whether the tables above are made: at the first ``retains(_:)``, not
+    /// here (STILL-PASS, 2026-11-29). A pass asks before it knows whether it
+    /// will ask at all — a still frame's prune skips its walk
+    /// (`PruneWitness`) and asks of nothing — and making them, the
+    /// verdicts sized for the walk the last prune made, was 9.1% of the main
+    /// thread of `kitchensink`, whose still frames are served whole from the
+    /// root's memo: two tables of thousands of slots allocated and zeroed,
+    /// and let go, every frame. The answers are the same either way: the
+    /// tables are a function of the roots, made from them alone.
+    private(set) var isBuilt = false
 
     /// - Parameters:
     ///   - roots: The pass's retained subtree roots, in any order.
     ///   - expectedChecks: About how many identities will be asked of — room
     ///     for their verdicts is made up front, where growing to it one rehash
-    ///     at a time was a percent of a frame (`kitchensink`).
+    ///     at a time was a percent of a frame (`kitchensink`). Made at the
+    ///     first ask, so an index never asked makes none.
     public init(roots: [ViewIdentity], expectedChecks: Int = 0) {
         self.roots = roots
+        self.expectedChecks = expectedChecks
+    }
+
+    /// Makes the tables ``retains(_:)`` climbs against, once.
+    private mutating func build() {
+        isBuilt = true
         var hashes = PrehashedVerdicts(minimumCount: roots.count)
         for root in roots { hashes.set(true, for: root.structuralHash) }
         self.hashes = hashes
         rootsByHash = roots.count > Self.scannedRoots ? Dictionary(grouping: roots, by: \.structuralHash) : [:]
-        self.shallowest = roots.map(\.depth).min() ?? .max
-        self.anyRootIsRaw = roots.contains(where: \.isRawRooted)
-        verdicts = PrehashedVerdicts(minimumCount: roots.isEmpty ? 0 : expectedChecks)
+        shallowest = roots.map(\.depth).min() ?? .max
+        anyRootIsRaw = roots.contains(where: \.isRawRooted)
+        verdicts = PrehashedVerdicts(minimumCount: expectedChecks)
     }
 
     /// Whether nothing is retained at all — the caller can skip the ask.
@@ -752,6 +771,7 @@ package struct RetainedSubtreeIndex {
     /// the answer for a given identity never changes within a pass.
     public mutating func retains(_ identity: ViewIdentity) -> Bool {
         guard !roots.isEmpty else { return false }
+        if !isBuilt { build() }
         // A raw-rooted identity has no chain: ancestry is a path-string prefix
         // that only `isAncestor(of:)` can see, so it takes the walk.
         if anyRootIsRaw || identity.isRawRooted {

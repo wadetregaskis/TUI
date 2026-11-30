@@ -131,25 +131,29 @@ extension RenderCache {
         pruneWitness.changes += 1
     }
 
+    /// Whether this pass's prune walks the entries: false when the pass changed
+    /// nothing a verdict reads (``PruneWitness``), so none would go. Noted as
+    /// the pass's prune, so asked once, before ``staleEntryKeys(isLive:)``.
+    func pruneWalks(active: Set<ViewIdentity>, roots: [ViewIdentity]) -> Bool {
+        let unchanged = pruneWitness.isUnchanged(
+            active: active, roots: roots, entryCount: entries.count + sizeEntries.count)
+        pruneWitness.notePrune(walked: !unchanged)
+        return !unchanged
+    }
+
     /// The keys of the pictures and sizes the prune drops: each suspect not
     /// below an entry a re-check found unchanged (``VerifiedSubtrees``), and
-    /// each whose identity `isLive` says is neither marked nor retained. None,
-    /// and nothing walked, when the pass changed nothing a verdict reads
-    /// (``PruneWitness``). A suspect kept is unmarked: an ordinary entry from
-    /// here, which later drains treat as any other.
+    /// each whose identity `isLive` says is neither marked nor retained. Asked
+    /// only of a prune that walks (``pruneWalks(active:roots:)``). A suspect kept is
+    /// unmarked: an ordinary entry from here, which later drains treat as any
+    /// other.
     ///
     /// Collected, then removed by the caller — the spelling
     /// `AnimationStore.endRenderPass()` uses and for its reason: removing
     /// inside `for … in sizeEntries` COW-copies the whole table on the first
     /// removal, and this table is hundreds of entries on a live page and
     /// thousands on `fanout`.
-    func staleEntryKeys(
-        active: Set<ViewIdentity>, roots: [ViewIdentity], isLive: (ViewIdentity) -> Bool
-    ) -> (render: [Int], sizes: [SizeKey]) {
-        let unchanged = pruneWitness.isUnchanged(
-            active: active, roots: roots, entryCount: entries.count + sizeEntries.count)
-        pruneWitness.notePrune(walked: !unchanged)
-        guard !unchanged else { return ([], []) }
+    func staleEntryKeys(isLive: (ViewIdentity) -> Bool) -> (render: [Int], sizes: [SizeKey]) {
         let verifiedRoots = revalidation.verifiedRootList
         var verified =
             verifiedRoots.isEmpty ? nil : VerifiedSubtrees(roots: verifiedRoots, hostedMembers: hostedMembers)

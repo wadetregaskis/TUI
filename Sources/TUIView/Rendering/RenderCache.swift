@@ -1313,15 +1313,6 @@ extension RenderCache {
         retainedSubtreeRoots.append(root)
     }
 
-    /// The pass's retained roots, indexed for the prune — built once per
-    /// ``removeInactive()``, which asks of every unmarked entry.
-    ///
-    /// Sized by the last prune's asks: a page asks much the same of every
-    /// frame, and a big cache whose entries were all marked asks nothing.
-    private func retainedIndex() -> RetainedSubtreeIndex {
-        RetainedSubtreeIndex(roots: retainedSubtreeRoots, expectedChecks: pruneWitness.expectedChecks)
-    }
-
     /// Begins a new render pass by draining any deferred `@State` invalidations,
     /// clearing the active identity set, and snapshotting the current stats for
     /// per-frame delta calculation.
@@ -1408,7 +1399,18 @@ extension RenderCache {
     public func removeInactive() {
         bodyKeep.reset()
         var retainedChecks = 0
-        var retained = retainedIndex()
+        // The pass's retained roots, indexed for the prune: it asks of every
+        // unmarked entry where it walks them (``PruneWitness``), and so does a
+        // pass the environment slots are swept on. Sized by the last walk's
+        // asks for those: a page asks much the same of every frame, and a big
+        // cache whose entries were all marked asks nothing. A prune that skips
+        // the walk asks only of what else it prunes — the interned ids no walk
+        // asked for, a handful — and sizing for the walk there was most of a
+        // still frame's end (STILL-PASS: see `RetainedSubtreeIndex.isBuilt`).
+        let walks = pruneWalks(active: activeIdentities, roots: retainedSubtreeRoots)
+        var retained = RetainedSubtreeIndex(
+            roots: retainedSubtreeRoots,
+            expectedChecks: walks || frameCounter.isMultiple(of: Self.slotSweepInterval) ? pruneWitness.expectedChecks : 0)
         // Read once: a read of a class's stored property is checked for
         // exclusivity at run time, and this one was read once per entry.
         let active = activeIdentities
@@ -1437,7 +1439,7 @@ extension RenderCache {
         // entry is live again (`PruneWitness`). A page served whole from a
         // memo marks next to nothing, and every entry kept below it was
         // asked about, and kept, on every frame.
-        let (staleKeys, staleSizeKeys) = staleEntryKeys(active: active, roots: retainedSubtreeRoots, isLive: isLive)
+        let (staleKeys, staleSizeKeys) = walks ? staleEntryKeys(isLive: isLive) : ([], [])
         for key in staleKeys { entries.removeValue(forKey: key) }
         for key in staleSizeKeys { sizeEntries.removeValue(forKey: key) }
         // Ids interned per identity go the same way, and by the same rule: a

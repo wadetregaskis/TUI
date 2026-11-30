@@ -82,6 +82,33 @@ struct RetainedSubtreeIndexTests {
         }
     }
 
+    /// A still frame's prune skips its walk and asks of nothing, so the index
+    /// makes its tables at the first ask, not when it is made — sized then for
+    /// the checks it was told to expect — and answers as one made at once.
+    @Test("The index makes its tables at the first ask, and answers the same")
+    func tablesAreMadeAtTheFirstAsk() {
+        let forest = Self.forest()
+        let roots = [forest[1], forest[14]]
+        let unasked = RetainedSubtreeIndex(roots: roots, expectedChecks: 4_096)
+        #expect(!unasked.isBuilt)
+        #expect(!unasked.isEmpty)
+        var asked = RetainedSubtreeIndex(roots: roots, expectedChecks: 4_096)
+        var sized = RetainedSubtreeIndex(roots: roots)
+        for identity in forest {
+            let expected = roots.contains { $0.isAncestor(of: identity) }
+            let answer = asked.retains(identity)
+            let sizedAnswer = sized.retains(identity)
+            #expect(answer == expected, "\(identity.path)")
+            #expect(sizedAnswer == expected, "\(identity.path)")
+        }
+        #expect(asked.isBuilt)
+        // No roots: nothing to climb against, and nothing made to ask it.
+        var empty = RetainedSubtreeIndex(roots: [], expectedChecks: 4_096)
+        let emptyAnswer = empty.retains(forest[5])
+        #expect(!emptyAnswer)
+        #expect(!empty.isBuilt)
+    }
+
     /// A tiny deterministic generator, so the forests are the same each run.
     private struct SplitMix {
         var state: UInt64
