@@ -183,6 +183,14 @@ class TestEverySampleCounts(Scratch):
         r = self.analyze(SAMPLES, blame="swift_release", callers_of="swift_release")
         self.assertEqual((r["blame_matched_ms"], dict(r["blame_ms"])), (5, {"Hot.inner()": 5}))
         self.assertEqual((r["callers_matched_ms"], dict(r["callers_ms"])), (5, {"Hot.inner()": 5}))
+        # Stack A: what Hot.inner() calls is swift_release; main calls
+        # Hot.inner(), Cold.leaf() and Idle.wait(); a leaf match is <self>.
+        r = self.analyze(SAMPLES, callees_of="Hot.inner")
+        self.assertEqual((r["callees_matched_ms"], dict(r["callees_ms"])), (5, {"swift_release": 5}))
+        r = self.analyze(SAMPLES, callees_of="main")
+        self.assertEqual(dict(r["callees_ms"]), {"Hot.inner()": 5, "Cold.leaf()": 2, "Idle.wait()": 1})
+        r = self.analyze(SAMPLES, callees_of="Cold.leaf")
+        self.assertEqual(dict(r["callees_ms"]), {analyze_timeprofile.SELF_CALLEE: 2})
         r = self.analyze(SAMPLES, within="Cold|Idle")
         self.assertEqual((r["total_ms"], r["all_ms"]), (3, 9))
         self.assertEqual((r["within_samples"], r["samples"]), (2, 8))
@@ -193,8 +201,9 @@ class TestEverySampleCounts(Scratch):
         for pattern in ("back", "no backtrace"):
             r = self.analyze(SAMPLES, within=pattern)
             self.assertEqual((r["total_ms"], r["all_ms"]), (0, 9), pattern)
-            r = self.analyze(SAMPLES, blame=pattern, callers_of=pattern)
-            self.assertEqual((r["blame_matched_ms"], r["callers_matched_ms"]), (0, 0), pattern)
+            r = self.analyze(SAMPLES, blame=pattern, callers_of=pattern, callees_of=pattern)
+            self.assertEqual((r["blame_matched_ms"], r["callers_matched_ms"], r["callees_matched_ms"]),
+                             (0, 0, 0), pattern)
             self.assertEqual(r["self_ms"][analyze_timeprofile.NO_BACKTRACE], 1, pattern)
 
     def test_the_header_says_how_many_rows_were_counted(self):

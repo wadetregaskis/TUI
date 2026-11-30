@@ -579,6 +579,16 @@ every closure the hash passes to `withUnsafeBytes`, and no leaf ranking puts
 together. Those milliseconds were taken before 2026-10-08, so they count each
 distinct stack once; see "Shares quoted before 2026-10-08" below.
 
+**`--callers PATTERN`** and **`--callees PATTERN`** look one level either side
+of a function: who called it, and what it was calling (the outermost match's
+callee, its own time as `<self>`, so the shares add up to its inclusive time).
+`--within` ranks every level at once; `--callees` keeps the split by callee, as
+in what each kind of replayed registration costs a memo's serve:
+
+```sh
+python3 Tools/Profiling/analyze_timeprofile.py t.trace --thread main --callees replayEffects
+```
+
 **Profiling the live app, emission included.** Instruments cannot `--launch`
 a PTY app and `--attach` is denied here, but `xcrun xctrace record
 --all-processes --time-limit 8s` records everything on the machine while
@@ -627,7 +637,7 @@ export's refs for a sample's core, a binary's path and a process nested in a
 thread feed no number, so it does not read them. A sample xctrace recorded
 with no stack (`<sentinel/>`; 2 rows of about 300,000 in twelve traces) is
 counted as `<no backtrace>`, which stands for both its function and its
-module. It is a placeholder, so no `--within`, `--blame` or `--callers`
+module. It is a placeholder, so no `--within`, `--blame`, `--callers` or `--callees`
 pattern matches it.
 
 > **Shares quoted before 2026-10-08 count each distinct stack once.** Until

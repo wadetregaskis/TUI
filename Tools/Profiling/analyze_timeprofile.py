@@ -42,6 +42,7 @@ Usage:
     analyze_timeprofile.py TRACE [--run N] [--top N] [--thread main|all]
                                  [--state running|all] [--within PATTERN]
                                  [--blame [PATTERN]] [--callers PATTERN]
+                                 [--callees PATTERN]
 
 All weights are nanoseconds in the trace; reported as milliseconds.
 """
@@ -61,9 +62,11 @@ UNSYMBOLICATED = "<unsymbolicated>"
 # is a `ref` to nothing written earlier. Counted under this name, as its
 # function and its module, rather than dropped, so the totals stay every
 # sample the filters keep. It is a placeholder, not a frame: no `--within`,
-# `--blame` or `--callers` pattern matches it.
+# `--blame`, `--callers` or `--callees` pattern matches it.
 NO_BACKTRACE = "<no backtrace>"
 NO_STACK = [(NO_BACKTRACE, NO_BACKTRACE, "")]
+# What `--callees` credits a sample whose leaf is the matched frame itself.
+SELF_CALLEE = "<self>"
 
 
 def export_table(trace: str, run: int, schema: str) -> str:
@@ -103,7 +106,7 @@ def is_app(path: str) -> bool:
 
 
 def analyze(trace: str, run: int, top: int, thread_filter: str, state_filter: str,
-            callers_of=None, process_filter=None, blame=None, within=None):
+            callers_of=None, process_filter=None, blame=None, within=None, callees_of=None):
     xml = export_table(trace, run, "time-profile")
 
     # Global id -> value maps. Instruments shares ONE id namespace across
@@ -135,6 +138,8 @@ def analyze(trace: str, run: int, top: int, thread_filter: str, state_filter: st
     thread_ms = defaultdict(float)
     callers_ms = defaultdict(float)
     callers_matched_ms = 0.0
+    callees_ms = defaultdict(float)
+    callees_matched_ms = 0.0
 
     total_ms = 0.0
     # With `within`, every sample the other filters keep, so a percentage
@@ -319,6 +324,18 @@ def analyze(trace: str, run: int, top: int, thread_filter: str, state_filter: st
                 for caller in matched_callers:
                     callers_ms[caller] += ms
 
+        if callees_of is not None:
+            # The other direction: this sample's weight to what the OUTERMOST
+            # frame matching the pattern was calling (frames are leaf -> root,
+            # so the callee is the previous entry), or to SELF_CALLEE when the
+            # match is the leaf. The outermost, so a recursive match counts
+            # once and the shares add up to the pattern's inclusive time.
+            for i in range(len(frames) - 1, -1, -1):
+                if callees_of in frames[i][0]:
+                    callees_matched_ms += ms
+                    callees_ms[frames[i - 1][0] if i > 0 else SELF_CALLEE] += ms
+                    break
+
         seen, seen_app = set(), set()
         for name, _bn, bp in stack:
             if name in seen:
@@ -334,6 +351,7 @@ def analyze(trace: str, run: int, top: int, thread_filter: str, state_filter: st
         "self_ms": self_ms, "self_n": self_n, "incl_ms": incl_ms,
         "mod_ms": mod_ms, "app_self_ms": app_self_ms, "app_incl_ms": app_incl_ms,
         "callers_ms": callers_ms, "callers_matched_ms": callers_matched_ms,
+        "callees_ms": callees_ms, "callees_matched_ms": callees_matched_ms,
         "blame_ms": blame_ms, "blame_n": blame_n,
         "blame_matched_ms": blame_matched[0], "blame_unattributed_ms": blame_unattributed[0],
         "top": top, "samples": samples, "within_samples": within_samples,
@@ -387,13 +405,19 @@ def main():
                     help="also aggregate the immediate CALLERS of every frame whose "
                          "name contains PATTERN — answers 'who is invoking this hot "
                          "function?' without opening Instruments")
+    ap.add_argument("--callees", metavar="PATTERN", default=None,
+                    help="also aggregate what the outermost frame whose name contains "
+                         "PATTERN was CALLING (its own time as <self>), so the shares add "
+                         "up to its inclusive time — 'what is replayEffects made of, one "
+                         "level down?', where --within ranks every level at once")
     args = ap.parse_args()
 
     if not os.path.exists(args.trace):
         sys.exit(f"no such trace: {args.trace}")
 
     r = analyze(args.trace, args.run, args.top, args.thread, args.state, blame=args.blame,
-                callers_of=args.callers, process_filter=args.process, within=args.within)
+                callers_of=args.callers, process_filter=args.process, within=args.within,
+                callees_of=args.callees)
 
     print("=" * 78)
     print(f"Time Profiler analysis: {args.trace}")
@@ -447,6 +471,12 @@ def main():
             f"(matched {r['callers_matched_ms']:.0f} ms = "
             f"{(r['callers_matched_ms'] / t * 100) if t else 0:.1f}%)",
             r["callers_ms"], t, r["top"])
+    if args.callees is not None:
+        print_table(
+            f"Callees of '{args.callees}' "
+            f"(matched {r['callees_matched_ms']:.0f} ms = "
+            f"{(r['callees_matched_ms'] / t * 100) if t else 0:.1f}%)",
+            r["callees_ms"], t, r["top"])
 
 
 if __name__ == "__main__":
