@@ -265,6 +265,13 @@ private struct _LazyGridLayout: Layout, Sendable, Equatable {
 ///   describes the API shape, not deferred construction. A grid whose rows must
 ///   be built lazily belongs inside a ``ScrollView``, which windows what it
 ///   renders — section by section, when it has sections.
+///
+/// - Note: Under a screen pushed over a `NavigationStack`'s root, a grid in the
+///   root draws none of its cells, and keeps their state for the pop, whose
+///   frame draws them. SwiftUI's evaluates a covered lazy grid's changed cells
+///   (measured, `Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-lazy.out`):
+///   a deliberate deviation, the owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30
+///   (deviation F5).
 nonisolated public struct LazyVGrid<Content: View>: View {
     /// The column tracks.
     public let columns: [GridItem]
@@ -419,11 +426,16 @@ private struct _LazyGridSections<Content: View>: View, Renderable, Layoutable {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        // In a navigation stack's covered root, no cells (A-NAVHIDDEN-1 (b)).
+        if context.drawsNoLazyRows() { return .zero }
         guard hasSections(context) else { return measureChild(flat, proposal: proposal, context: context) }
         return measureChild(sectioned, proposal: proposal, context: sectionedContext(context))
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        // In a navigation stack's covered root, no cells, their state kept for
+        // the pop (A-NAVHIDDEN-1 (b)).
+        if context.drawsNoLazyRows() { return FrameBuffer() }
         guard hasSections(context) else { return TUIView.renderToBuffer(flat, context: context) }
         return TUIView.renderToBuffer(sectioned, context: sectionedContext(context))
     }
@@ -472,6 +484,13 @@ private struct _LazyGridSections<Content: View>: View, Renderable, Layoutable {
 ///
 /// A sectioned grid fills the height it is offered, so a section's header
 /// can sit down it.
+///
+/// - Note: Under a screen pushed over a `NavigationStack`'s root, a grid in the
+///   root draws none of its cells, and keeps their state for the pop, whose
+///   frame draws them. SwiftUI's evaluates a covered lazy grid's changed cells
+///   (measured, `Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-lazy.out`):
+///   a deliberate deviation, the owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30
+///   (deviation F5).
 nonisolated public struct LazyHGrid<Content: View>: View {
     /// The row tracks.
     public let rows: [GridItem]

@@ -94,10 +94,16 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
     /// (``estimatesRows(count:context:)``): a section's loop in a lazy stack
     /// whose sections' rows together pass it (`ForEach.windowedColumn`).
     let estimatesWhateverItsCount: Bool
+    /// Whether this is an app's ``LazyVStack``, not a column the framework
+    /// windows (an eager loop's in scroll content, a form's, a flow's): what a
+    /// navigation stack's covered root draws no rows of
+    /// (``RenderContext/drawsNoLazyRows()``).
+    let isLazyContainer: Bool
 
     package init(
         alignment: HorizontalAlignment, spacing: Int, overflow: StackOverflow,
-        pinnedViews: PinnedScrollableViews = [], estimatesWhateverItsCount: Bool = false, content: Content
+        pinnedViews: PinnedScrollableViews = [], estimatesWhateverItsCount: Bool = false,
+        isLazyContainer: Bool = false, content: Content
     ) {
         self.alignment = alignment
         self.spacing = spacing
@@ -106,6 +112,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         self.pinsSectionHeaders = pinnedViews.contains(.sectionHeaders)
         self.pinsSectionFooters = pinnedViews.contains(.sectionFooters)
         self.estimatesWhateverItsCount = estimatesWhateverItsCount
+        self.isLazyContainer = isLazyContainer
     }
 
     @MainActor package var body: Never {
@@ -114,6 +121,8 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
 
     /// Measures the VStack without rendering.
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        // In a navigation stack's covered root, no rows (A-NAVHIDDEN-1 (b)).
+        if isLazyContainer, context.drawsNoLazyRows() { return .zero }
         // A lazy stack of a header and a long loop, drawn as a column of
         // several (`ImplicitColumnWindowing.swift`).
         if let several = lazyColumnOfSeveral(context: context) {
@@ -476,6 +485,9 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
     }
 
     @MainActor package func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        // In a navigation stack's covered root, no rows, their state kept for
+        // the pop (A-NAVHIDDEN-1 (b)).
+        if isLazyContainer, context.drawsNoLazyRows() { return FrameBuffer() }
         if let several = lazyColumnOfSeveral(context: context) {
             return TUIView.renderToBuffer(several.column, context: several.context)
         }

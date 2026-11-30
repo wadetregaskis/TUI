@@ -618,6 +618,10 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
         // Rendezvous with the ScrollViewReaders around it and in it.
         registerWithReaders(handler: handler, context: context)
 
+        // In a navigation stack's covered root, where it stood, held.
+        let viewportSize = CellSize(width: viewportWidth, height: viewportHeight)
+        if let covered = coveredDrawing(handler: handler, viewport: viewportSize, context: context) { return covered }
+
         // Scrollbar reservation. Each bar steals one cell across the viewport — the
         // vertical bar a trailing column, the horizontal bar a bottom row. The
         // decisions use the prior frame's measured extents (persisted on the

@@ -149,13 +149,18 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
     /// Whether `spacing` came from `nil`, so a gap beside a child that states
     /// a spacing preference is the pair's (``StackGaps``).
     let resolvesSpacingPerPair: Bool
+    /// Whether this is an app's ``LazyHStack``, not a row the framework
+    /// windows: what a navigation stack's covered root draws no columns of
+    /// (``RenderContext/drawsNoLazyRows()``).
+    let isLazyContainer: Bool
 
     /// - Parameter resolvesSpacingPerPair: Whether `spacing` is the default a
     ///   stack was given `nil` for, so a gap beside a child that states a
     ///   spacing preference is what the pair asks for (decisions B20).
     package init(
         alignment: VerticalAlignment, spacing: Int, resolvesSpacingPerPair: Bool = false,
-        overflow: StackOverflow, pinnedViews: PinnedScrollableViews = [], content: Content
+        overflow: StackOverflow, pinnedViews: PinnedScrollableViews = [], isLazyContainer: Bool = false,
+        content: Content
     ) {
         self.alignment = alignment
         self.spacing = spacing
@@ -164,6 +169,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         self.pinsSectionHeaders = pinnedViews.contains(.sectionHeaders)
         self.pinsSectionFooters = pinnedViews.contains(.sectionFooters)
         self.resolvesSpacingPerPair = resolvesSpacingPerPair
+        self.isLazyContainer = isLazyContainer
     }
 
     @MainActor package var body: Never {
@@ -437,6 +443,8 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
 
     /// Measures the HStack without rendering.
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        // In a navigation stack's covered root, no columns (A-NAVHIDDEN-1 (b)).
+        if isLazyContainer, context.drawsNoLazyRows() { return .zero }
         let context = context.publishingContainerAxis(.horizontal, passesNoWidthOn: true)
         switch overflow {
         case .clip: return clipSizeThatFits(proposal: proposal, context: context)
@@ -587,6 +595,9 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
     }
 
     @MainActor package func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        // In a navigation stack's covered root, no columns, their state kept
+        // for the pop (A-NAVHIDDEN-1 (b)).
+        if isLazyContainer, context.drawsNoLazyRows() { return FrameBuffer() }
         let context = context.publishingContainerAxis(.horizontal, passesNoWidthOn: true)
         // A row holding a pulled view draws the band a request asks for
         // (`HStackPulledRow.swift`).

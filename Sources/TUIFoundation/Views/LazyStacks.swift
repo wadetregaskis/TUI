@@ -90,6 +90,15 @@
 ///   sampled, never below the band it is currently drawing. See §2.8 of
 ///   `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
 ///
+/// - Note: Under a screen pushed over a `NavigationStack`'s root, a lazy
+///   stack in the root draws none of its rows, and keeps their state, its
+///   scroll position and the focus for the pop, whose frame draws them; a
+///   covered row's `onChange`, `onAppear` and `.task` wait for the pop.
+///   SwiftUI's evaluates a covered lazy stack's changed rows (measured,
+///   `Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-lazy.out`):
+///   a deliberate deviation, the owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30
+///   (deviation F5).
+///
 /// # Example
 ///
 /// ```swift
@@ -146,7 +155,7 @@ nonisolated public struct LazyVStack<Content: View>: View {
     @MainActor public var body: some View {
         _VStackCore(
             alignment: alignment, spacing: spacing, overflow: .window, pinnedViews: pinnedViews,
-            content: content)
+            isLazyContainer: true, content: content)
     }
 }
 
@@ -206,7 +215,9 @@ nonisolated public struct LazyVStack<Content: View>: View {
 ///
 /// - Note: `LazyHStack` is the horizontal twin of ``LazyVStack`` — see its
 ///   discussion for the render-window semantics, the `ScrollView` caveat, and
-///   the documented deviations from SwiftUI.
+///   the documented deviations from SwiftUI, among them that a lazy stack in a
+///   navigation stack's covered root draws none of its views until the pop
+///   (A-NAVHIDDEN-1 (b), 2026-11-30).
 ///
 /// - Note: `LazyHStack` shares its rendering core (`_HStackCore`) with
 ///   ``HStack``; the only difference is the `.window` overflow policy, which
@@ -260,7 +271,7 @@ nonisolated public struct LazyHStack<Content: View>: View {
     @MainActor public var body: some View {
         _HStackCore(
             alignment: alignment, spacing: spacing, resolvesSpacingPerPair: resolvesSpacingPerPair,
-            overflow: .window, pinnedViews: pinnedViews, content: content)
+            overflow: .window, pinnedViews: pinnedViews, isLazyContainer: true, content: content)
     }
 }
 

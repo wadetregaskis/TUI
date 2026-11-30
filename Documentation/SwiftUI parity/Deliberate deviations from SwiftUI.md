@@ -3117,6 +3117,29 @@ still runs.
   [SCROLL-FIT design §1c](<../Historical/Scrolling/SCROLL-FIT design.md#1c-containers-with-no-lazy-counterpart-a-scrollfit-1>).
   **Owner** (2026-11-11).
 
+### F5. A navigation stack's covered root draws no rows of its lazy stacks and grids
+
+- **SwiftUI:** while a screen is pushed over a `NavigationStack`'s root, the root's body runs when what it read
+  changes, and a `LazyVStack` or a `LazyVGrid` in a `ScrollView` in it evaluates the rows whose inputs changed, as
+  with nothing pushed; a covered `List`'s and `Table`'s rows are not evaluated until the pop, and then are (measured
+  on macOS 15.8.3, 2026-11-29 and 2026-11-30: `Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered.out`,
+  cases A and D, and `covered-lazy.out`, cases E to H).
+- **TUI:** the covered root's body runs, as SwiftUI's does, and none of its lazy containers (`LazyVStack`,
+  `LazyHStack`, `LazyVGrid`, `LazyHGrid`, `List`, `Table`) builds, measures or draws a row. The rows keep their
+  `@State` and `onChange` baselines, and the containers and the scroll views around them their scroll positions,
+  selection and focus memory; on the pop the rows draw at once, and an `onChange` of what changed meanwhile runs then.
+  A covered row's `onAppear`, `.task` and registrations wait for the pop too, and a `.navigationDestination` written
+  inside a lazy row is not found while its row is covered (Apple's documentation says to put one outside a lazy
+  container); a screen pushed by a row's `NavigationLink(destination:)` shows the view the row last drew it with,
+  its own body still running, until the pop. An eager `VStack`'s rows still run, as SwiftUI's do. A covered `ScrollView` keeps its position and
+  reports no change of its geometry until the pop (`EnvironmentValues.isCoveredByPushedScreen`,
+  `NavigationCoveredLazyRowsTests`).
+- **Why:** the owner's ruling A-NAVHIDDEN-1 (b): the covered root's rows were about a fifth of
+  `app-shapes/nav-hidden`'s frame and a sixth of `session/notes`'. For `List` and `Table` it is SwiftUI's own
+  behaviour; for the lazy stacks and grids, the deviation.
+- **Decided:** [A-NAVHIDDEN-1](<../Historical/Performance/The root under a pushed screen (NAV-HIDDEN).md#a-navhidden-1-draw-no-rows-of-a-covered-roots-lazy-containers>).
+  **Owner** (2026-11-30).
+
 ## Slated to change
 
 Known differences that are not meant to stay, and open ones nobody has ruled
