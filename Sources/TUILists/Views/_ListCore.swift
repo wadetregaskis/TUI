@@ -2395,6 +2395,10 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 source.allContent ? ([], []) : Self.rowAnswers(of: source)
             }
         }
+        // What the cursor follows a row with no id by (`followCursorRow`).
+        handler.rowIdentityAt = { index in
+            (0..<source.count).contains(index) ? source.content(at: index).rowIdentity : nil
+        }
     }
 
     /// Every row's id (`nil` for a row the selection cannot name) and the rows

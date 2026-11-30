@@ -42,14 +42,45 @@ extension ItemListHandler {
     /// - Returns: The index and id this read, for ``rememberCursorRow(checked:)``.
     func followCursorRow(from cursorBefore: Int, ownMovePending: Bool) -> (index: Int, id: SelectionValue?) {
         let current = id(at: focusedIndex)
-        guard let remembered = cursorRowID, cursorBefore == cursorRowOrdinal, !ownMovePending,
-            current != remembered, let found = index(of: remembered, near: focusedIndex)
+        guard cursorBefore == cursorRowOrdinal, !ownMovePending else { return (focusedIndex, current) }
+        // A list with no selection follows the row by its view identity
+        // (``cursorRowIdentity``): its ids are not the rows' own.
+        if let remembered = cursorRowIdentity, let identityAt = rowIdentityAt {
+            guard identityAt(focusedIndex) != remembered,
+                let found = index(ofIdentity: remembered, near: focusedIndex, identityAt: identityAt)
+            else { return (focusedIndex, current) }
+            carryCursorRow(to: found)
+            return (found, id(at: found))
+        }
+        guard let remembered = cursorRowID, current != remembered,
+            let found = index(of: remembered, near: focusedIndex)
         else { return (focusedIndex, current) }
+        carryCursorRow(to: found)
+        return (found, remembered)
+    }
+
+    /// Moves the cursor to `found`, where its row went.
+    private func carryCursorRow(to found: Int) {
         // The Bottom follow tells its own cursor from one the user moved by its
         // index: it moves with the row it named.
         if bottomFollowCursor == focusedIndex { bottomFollowCursor = found }
         carryCursor(to: found)
-        return (found, remembered)
+    }
+
+    /// The index of the row whose view identity is `identity`, looked for
+    /// outward from `origin` first and then everywhere, as
+    /// ``index(of:near:)`` looks for an id; `nil` when no row has it.
+    private func index(
+        ofIdentity identity: ViewIdentity, near origin: Int, identityAt: (Int) -> ViewIdentity?
+    ) -> Int? {
+        let rows = 0..<itemCount
+        for distance in 0...64 {
+            for candidate in distance == 0 ? [origin] : [origin - distance, origin + distance]
+            where rows.contains(candidate) && identityAt(candidate) == identity {
+                return candidate
+            }
+        }
+        return rows.first { identityAt($0) == identity }
     }
 
     /// Brings a cursor left past the last row back onto the rows: the rows
@@ -92,9 +123,14 @@ extension ItemListHandler {
             // The rows the list moved have not reached the data: the cursor
             // stands where its row will be, on another row until then.
             cursorRowID = nil
+            cursorRowIdentity = nil
             return
         }
         cursorRowID = focusedIndex == checked.index ? checked.id : id(at: focusedIndex)
+        // Only where there is no selection, so a list with one builds no box
+        // to ask.
+        let hasSelection = singleSelection != nil || multiSelection != nil
+        cursorRowIdentity = !hasSelection && focusedIndex < itemCount ? rowIdentityAt?(focusedIndex) : nil
     }
 
     /// Puts the range anchor (``selectionAnchor``) back on the row it stood on

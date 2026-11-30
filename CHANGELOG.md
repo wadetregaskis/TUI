@@ -20,6 +20,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 Return on it, or a click, toggled that selection off and pushed nothing. Both now follow the link again and leave the
 row selected; Space on the selected row still clears it.
 
+**A `List` with no selection keeps its focused row focused when the rows change.** In a list of a `ForEach` over
+anything but `Int`s, such as strings, a row inserted or removed above the focused row, or a sort, left the focus on
+whichever row took its place, so Return followed that row's link: back from a screen a row pushed, over a row added
+above it meanwhile, Return pushed the row above the one you came from. The focus now follows its row there too, as it
+did in a list with a selection.
+
 **A `NavigationStack`'s root draws no rows of its lazy containers while a screen is pushed over it.** The root's body
 still runs, so its `@State` and its `navigationDestination` closures stay current, but a `List`, a `Table`, a lazy
 stack or a lazy grid in it builds, measures and draws none of its rows until the pop. The rows keep their `@State`,

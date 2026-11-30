@@ -827,6 +827,10 @@ hold. Then it is checked against its own row's id, remembered from the last
 frame (`ItemListHandler.followCursorRow`), and put back on that row wherever
 the change took it — a change between the top row and the cursor, a sort, or
 any change at all while the list is at its top, where nothing is held. A
+`List` with no selection checks it against the row's view identity instead
+(`cursorRowIdentity`): its selection type is `Int`, so the rows of a
+`ForEach` over strings are named by their places, an id that stays put when
+a row arrives above. A
 cursor row that left the data leaves the cursor where it was, on the row
 that took its place.
 

@@ -1702,6 +1702,30 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     var cursorRowID: SelectionValue?
     var cursorRowOrdinal = 0
 
+    /// The view identity of the row the focus cursor stood on when the last
+    /// frame was drawn, in a list with no selection: what
+    /// ``followCursorRow(from:ownMovePending:)`` finds the cursor's row by
+    /// there in place of ``cursorRowID``. Such a list's selection type is
+    /// `Int`, so the rows of a `ForEach` over strings, which it cannot hold,
+    /// are named by their places (`ListRowExtractor`'s index fallback): the
+    /// same "id" after a row was inserted above, and the cursor stayed on the
+    /// row that came to its place. `nil` in a list with a selection, or one
+    /// that hands over no identities (``rowIdentityAt``).
+    var cursorRowIdentity: ViewIdentity?
+
+    /// Each row's view identity, which names it from frame to frame whatever
+    /// its id — a `ForEach` row's carries its element's id — or `nil` for a
+    /// row with none. Set by a `List` each frame; asked only in a list with no
+    /// selection (``cursorRowIdentity``).
+    package var rowIdentityAt: ((Int) -> ViewIdentity?)? {
+        get { _rowIdentityAt }
+        set { _rowIdentityAt = newValue }
+    }
+
+    /// ``rowIdentityAt``'s storage: private, under the `package` accessor
+    /// (CONTRIBUTING.md, "Crossing a module boundary").
+    private var _rowIdentityAt: ((Int) -> ViewIdentity?)?
+
     /// Whether the cursor has been given its starting row: set on the first
     /// frame with rows (``placeStartingCursor()``).
     var hasPlacedStartingCursor = false
