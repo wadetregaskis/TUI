@@ -88,19 +88,26 @@ package final class EffectJournal {
         /// is given.
         package let apply: @MainActor (RenderContext) -> Void
 
+        /// What the registration declares, for a memo recording around it to
+        /// read rather than declare again itself: the animation records a
+        /// memo's entry holds (`AnimationStore.DeclaredRecords`), and `nil` for
+        /// every other kind.
+        package let payload: AnyObject?
+
         /// Creates an entry.
         package init(
-            kind: Kind, channelToken: ObjectIdentifier?,
+            kind: Kind, channelToken: ObjectIdentifier?, payload: AnyObject? = nil,
             apply: @escaping @MainActor (RenderContext) -> Void
         ) {
             self.kind = kind
             self.channelToken = channelToken
+            self.payload = payload
             self.apply = apply
         }
 
         /// The same registration, tagged as made into `token`'s channels.
         package func retagged(_ token: ObjectIdentifier?) -> Self {
-            Self(kind: kind, channelToken: token, apply: apply)
+            Self(kind: kind, channelToken: token, payload: payload, apply: apply)
         }
     }
 

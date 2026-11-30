@@ -629,6 +629,10 @@ package final class HeadlessApp {
     /// walked its values rather than skipping (``PruneCounts``).
     package var statePruneCounts: PruneCounts { tuiContext.stateStorage.pruneCounts }
 
+    /// The app's animation records, for what the frames keep of them: which
+    /// a served subtree declared again, and which went.
+    package var animations: AnimationStore { tuiContext.stateStorage.animations }
+
     /// The text of the latest copy the app made — a control's, a
     /// `.copyable`'s, a `\.copyToClipboard` call's — whatever became of it.
     package var lastCopiedText: String? { tuiContext.clipboardWriter.lastCopiedText }

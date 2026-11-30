@@ -31,7 +31,7 @@ AnimationStore.beginWalk() | func beginWalk()
 AnimationStore.count | var count: Int { get }
 AnimationStore.cycle(for:nowNanos:step:) | func cycle<D>(for key: AnimationStore.Key, nowNanos: Int64, step: Int) -> AnimationCycle<D>? where D : Sendable, D : VectorArithmetic
 AnimationStore.declareAgain(_:) | func declareAgain(_ declared: AnimationStore.DeclaredRecords)
-AnimationStore.endLogging(from:) | func endLogging(from start: AnimationStore.LogStart) -> AnimationStore.DeclaredRecords?
+AnimationStore.endLogging(from:carriedBy:) | func endLogging(from start: AnimationStore.LogStart, carriedBy carried: () -> [AnimationStore.DeclaredRecords] = { [] }) -> AnimationStore.DeclaredRecords?
 AnimationStore.endRenderPass() | func endRenderPass()
 AnimationStore.hasLiveAnimations(at:) | func hasLiveAnimations(at nowNanos: Int64) -> Bool
 AnimationStore.init() | init()

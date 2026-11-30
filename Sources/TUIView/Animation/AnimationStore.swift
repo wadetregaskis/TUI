@@ -139,6 +139,11 @@ package final class AnimationStore {
     /// How many memos are rendering on a miss, outermost to innermost.
     private var loggingDepth = 0
 
+    /// Which logging the logs hold, bumped as the outermost memo begins one:
+    /// a place in them noted during an earlier one (``DeclaredRecords/logged``)
+    /// names nothing in these.
+    private var logSerial: UInt64 = 0
+
     /// Notes `key` as declared this pass for the memos rendering around it.
     @inline(__always)
     private func logDeclaration(_ key: Key) {
@@ -159,34 +164,95 @@ package final class AnimationStore {
     }
 
     /// Begins a memo's log of the keys its render declares, returning where
-    /// its slices start (``endLogging(from:)``).
+    /// its slices start (``endLogging(from:carriedBy:)``).
     public func beginLogging() -> LogStart {
+        if loggingDepth == 0 { logSerial &+= 1 }
         loggingDepth += 1
         return LogStart(records: declaredLog.count, triggers: declaredTriggerLog.count)
     }
 
     /// Ends the innermost memo's log and returns the keys its render
-    /// declared; the log empties when the outermost ends. An inner memo's
-    /// keys stay in the log for the memo around it.
-    public func endLogging(from start: LogStart) -> DeclaredRecords? {
+    /// declared that `carried` does not; the log empties when the outermost
+    /// ends. An inner memo's keys stay in the log for the memo around it.
+    ///
+    /// - Parameter carried: The declared records of the registrations the memo
+    ///   keeps from inside it (its journal's), each of which declares its keys
+    ///   again wherever the memo serves: asked only when the memo's slice of a
+    ///   log holds something.
+    ///
+    /// What `carried` holds is left out (REPLAY-EFFECTS, 2026-11-29). An inner
+    /// memo's keys stay in the log, so the memo around it logged them too, and
+    /// kept the inner memo's entry, which declares them, beside its own: a
+    /// chain of nested memos `d` deep held `d(d+1)/2` keys for `d` views, all
+    /// declared again by a serve of the outermost. `deep` (41 memos, 80
+    /// records) stamped 1,720 every half keep, and the lookups, each hashing
+    /// an identity and comparing its chain, were 21% of its still frames' main
+    /// thread. What a serve declares is the union of its entries' keys, which
+    /// this keeps: a key is left out only for an entry the memo keeps.
+    public func endLogging(from start: LogStart, carriedBy carried: () -> [DeclaredRecords] = { [] }) -> DeclaredRecords? {
         loggingDepth -= 1
-        // A copy, and of exactly this slice. `Array(_:)` of a slice that is the whole
-        // log shares the log's buffer: an entry kept all the capacity an enclosing
-        // memo's page had grown it to, and the `removeAll` below, no longer unique,
-        // allocated as much again, 8 KB a row on `session/log`.
-        let hasRecords = start.records < declaredLog.count
-        let hasTriggers = start.triggers < declaredTriggerLog.count
-        let declared =
-            hasRecords || hasTriggers
-            ? DeclaredRecords(
-                hasRecords ? declaredLog[start.records...].map(\.self) : [],
-                triggers: hasTriggers ? declaredTriggerLog[start.triggers...].map(\.self) : [])
-            : nil
+        let records = start.records..<declaredLog.count
+        let triggers = start.triggers..<declaredTriggerLog.count
+        var declared: DeclaredRecords?
+        if !records.isEmpty || !triggers.isEmpty {
+            let places = carriedPlaces(carried(), records: records, triggers: triggers)
+            let keys = Self.uncarried(declaredLog, records, places.records)
+            let triggerKeys = Self.uncarried(declaredTriggerLog, triggers, places.triggers)
+            if !keys.isEmpty || !triggerKeys.isEmpty {
+                let made = DeclaredRecords(keys, triggers: triggerKeys)
+                made.logged = DeclaredRecords.Place(
+                    store: ObjectIdentifier(self), serial: logSerial, records: records, triggers: triggers)
+                declared = made
+            }
+        }
         if loggingDepth == 0 {
             declaredLog.removeAll(keepingCapacity: true)
             declaredTriggerLog.removeAll(keepingCapacity: true)
         }
         return declared
+    }
+
+    /// Where in this logging of these logs `carried` lie, within a memo's
+    /// `records` and `triggers`: a place noted in another store, in an earlier
+    /// logging, or outside the slices, is passed by, and so its keys are kept.
+    private func carriedPlaces(
+        _ carried: [DeclaredRecords], records: Range<Int>, triggers: Range<Int>
+    ) -> (records: [Range<Int>], triggers: [Range<Int>]) {
+        var places: (records: [Range<Int>], triggers: [Range<Int>]) = ([], [])
+        for declared in carried {
+            guard let place = declared.logged, place.store == ObjectIdentifier(self), place.serial == logSerial
+            else { continue }
+            if !place.records.isEmpty, records.contains(place.records.lowerBound),
+                place.records.upperBound <= records.upperBound
+            {
+                places.records.append(place.records)
+            }
+            if !place.triggers.isEmpty, triggers.contains(place.triggers.lowerBound),
+                place.triggers.upperBound <= triggers.upperBound
+            {
+                places.triggers.append(place.triggers)
+            }
+        }
+        return places
+    }
+
+    /// The keys of `log` in `range` and in none of `carried`.
+    ///
+    /// A copy, and of exactly the slice. `Array(_:)` of a slice that is the whole
+    /// log shares the log's buffer: an entry kept all the capacity an enclosing
+    /// memo's page had grown it to, and the `removeAll` in ``endLogging(from:carriedBy:)``,
+    /// no longer unique, allocated as much again, 8 KB a row on `session/log`.
+    private static func uncarried(_ log: [Key], _ range: Range<Int>, _ carried: [Range<Int>]) -> [Key] {
+        guard !range.isEmpty else { return [] }
+        guard !carried.isEmpty else { return log[range].map(\.self) }
+        var kept: [Key] = []
+        var next = range.lowerBound
+        for place in carried.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            if place.lowerBound > next { kept.append(contentsOf: log[next..<place.lowerBound]) }
+            next = max(next, place.upperBound)
+        }
+        if next < range.upperBound { kept.append(contentsOf: log[next..<range.upperBound]) }
+        return kept
     }
 
     /// Declares `keys` again, as the views that declared them would had they
@@ -210,13 +276,22 @@ package final class AnimationStore {
     /// first sight when it comes back; a memo holding no trigger pays one
     /// emptiness check for it.
     public func declareAgain(_ declared: DeclaredRecords) {
+        // Where its keys go in the logs, for the memo rendering around this
+        // serve, which keeps the serve's entry and so need not log them again
+        // (``endLogging(from:carriedBy:)``).
+        let logged = loggingDepth > 0 ? (records: declaredLog.count, triggers: declaredTriggerLog.count) : nil
         if !declared.triggers.isEmpty { declareTriggersAgain(declared.triggers) }
         // A memo serving a list's rows serves hundreds a frame, and a lookup
         // of every record of every one, hashing its identity, was 5.5% of a
         // `menus` frame (A/B +6.5%). So a served subtree keeps its records
         // for ``keepPasses`` passes, and is asked again only once half of
         // them have gone: one comparison on every other hit.
-        if loggingDepth > 0 { for key in declared.keys { logDeclaration(key) } }
+        if let logged {
+            for key in declared.keys { logDeclaration(key) }
+            declared.logged = DeclaredRecords.Place(
+                store: ObjectIdentifier(self), serial: logSerial,
+                records: logged.records..<declaredLog.count, triggers: logged.triggers..<declaredTriggerLog.count)
+        }
         guard declared.keptUntil < pass + Self.keepPasses / 2 else { return }
         let until = pass + Self.keepPasses
         for key in declared.keys {
@@ -251,6 +326,20 @@ package final class AnimationStore {
         let triggers: [Key]
         /// The last pass the records are kept through, as this last set it.
         var keptUntil: UInt64 = 0
+
+        /// Where its keys and triggers lie in a store's logs, and in which of
+        /// its loggings: where they were logged when it was made, its own and
+        /// what it carries (``AnimationStore/endLogging(from:carriedBy:)``),
+        /// or where a serve last logged them (``AnimationStore/declareAgain(_:)``).
+        var logged: Place?
+
+        /// A place in a store's logs (``logged``).
+        struct Place {
+            let store: ObjectIdentifier
+            let serial: UInt64
+            let records: Range<Int>
+            let triggers: Range<Int>
+        }
 
         init(_ keys: [Key], triggers: [Key] = []) {
             self.keys = keys

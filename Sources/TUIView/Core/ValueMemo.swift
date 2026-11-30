@@ -223,7 +223,10 @@ func renderValueMemoized<Key: Equatable, Row>(
     }
     let lease = cache.leases.endComputation(leaseMark)
     if let animations, let animationLogStart {
-        journalAnimationRecords(animations.endLogging(from: animationLogStart), in: journal, context: context)
+        journalAnimationRecords(
+            animations.endLogging(from: animationLogStart) {
+                carriedAnimationRecords(journal, since: journalStart, context: context)
+            }, in: journal, context: context)
     }
     if let departures, let departureLogStart {
         journalDepartures(departures.endLogging(from: departureLogStart), in: journal, context: context)
@@ -264,8 +267,25 @@ private func journalAnimationRecords(
     guard let declared else { return }
     journal.append(
         EffectJournal.Entry(
-            kind: animationRecordsKind, channelToken: context.environment.keyChannelToken
+            kind: animationRecordsKind, channelToken: context.environment.keyChannelToken, payload: declared
         ) { served in served.stateStorage?.animations.declareAgain(declared) })
+}
+
+/// The animation records of the entries since `start` that a memo at `context`
+/// keeps (``ownChannelEffects(_:since:context:)``'s): each declares its keys
+/// again wherever the memo serves, so the memo's own entry need not
+/// (`AnimationStore.endLogging(from:carriedBy:)`).
+@MainActor
+private func carriedAnimationRecords(
+    _ journal: EffectJournal, since start: Int, context: RenderContext
+) -> [AnimationStore.DeclaredRecords] {
+    guard journal.count > start else { return [] }
+    let token = context.environment.keyChannelToken
+    var carried: [AnimationStore.DeclaredRecords] = []
+    for entry in journal.entries(since: start) where entry.channelToken == token {
+        if let declared = entry.payload as? AnimationStore.DeclaredRecords { carried.append(declared) }
+    }
+    return carried
 }
 
 /// The parting pictures of the views at rest a memo's render left, as one
@@ -370,7 +390,10 @@ private func verifyServe(
     let departureLogStart = departures?.beginLogging()
     let fresh = render(context)
     if let animations, let animationLogStart {
-        journalAnimationRecords(animations.endLogging(from: animationLogStart), in: journal, context: context)
+        journalAnimationRecords(
+            animations.endLogging(from: animationLogStart) {
+                carriedAnimationRecords(journal, since: start, context: context)
+            }, in: journal, context: context)
     }
     if let departures, let departureLogStart {
         journalDepartures(departures.endLogging(from: departureLogStart), in: journal, context: context)
