@@ -191,7 +191,7 @@ package final class RevalidationState {
     package func eligibility(ofRowsOf type: Any.Type) -> RowEligibility {
         if let known = eligibilities[ObjectIdentifier(type)] { return known }
         let decided: RowEligibility
-        if !(type is any Equatable.Type) {
+        if !(type is any Equatable.Type || type is any _RecheckedByFields.Type) {
             decided = .notEquatable
         } else if let refusal = typeWalk.verdict(for: type).refusal {
             decided = .refused(refusal)
@@ -217,7 +217,20 @@ package final class RevalidationState {
             return known
         }
         lastEquality = nil
-        guard eligibility(ofRowsOf: type) == .eligible, let equatable = type as? any Equatable.Type else { return nil }
+        guard eligibility(ofRowsOf: type) == .eligible else { return nil }
+        guard let equatable = type as? any Equatable.Type else {
+            guard let fields = type as? any _RecheckedByFields.Type else { return nil }
+            func make<R: _RecheckedByFields>(_: R.Type) -> (Any, Any) -> Bool {
+                { lhs, rhs in
+                    guard let left = lhs as? R, let right = rhs as? R else { return false }
+                    return R.rowsEqual(left, right)
+                }
+            }
+            let equal = make(fields)
+            equalities[id] = equal
+            lastEquality = equal
+            return equal
+        }
         // A row of plain data every byte of which is defined is also equal when
         // its bytes are, as an `.equatable()` view's lookup is (O-26): the same
         // bytes build the same row, whatever its `==` says of a NaN.
@@ -233,6 +246,20 @@ package final class RevalidationState {
         lastEquality = equal
         return equal
     }
+}
+
+/// A view of TUI's own that is not `Equatable`, as SwiftUI's type is not, but
+/// whose rows a re-check may compare all the same (Option C): ``rowsEqual(_:_:)``
+/// answers `true` only where the two draw the same under the same
+/// environment, as a row's `==` must (``RevalidationState/eligibility(ofRowsOf:)``).
+///
+/// Not `Equatable` itself: a conformance of a public type is public, and an
+/// app's own `extension NavigationLink: Equatable`, which compiles against
+/// SwiftUI, would no longer compile here. The type walk still vets the type,
+/// as it vets an `Equatable` row's.
+package protocol _RecheckedByFields {
+    /// Whether `lhs` and `rhs` draw the same under the same environment.
+    static func rowsEqual(_ lhs: Self, _ rhs: Self) -> Bool
 }
 
 /// What a re-check found.

@@ -98,6 +98,29 @@ nonisolated public struct NavigationLink<Label: View, Destination: View>: View {
     }
 }
 
+// MARK: - Re-checked as a row
+
+/// A link to a value is re-checked as a row (Option C) by what it draws: its
+/// label, by the label's `==`, and the value it pushes. Without it a list of
+/// links was drawn and measured whole again on every write above it, a link not
+/// being `Equatable`: every row of a stack's root, drawn under a pushed screen,
+/// on every keystroke in that screen (NAV-HIDDEN).
+///
+/// Equal links draw the same: the label is drawn as it stands, in a button
+/// or as its row's content, and what following it does is push the value onto
+/// the coordinator the environment names, which the re-check compares as it
+/// compares the rest of the environment. What a served link registers, its
+/// row's report among them, it makes again from its effect journal, as an app's
+/// `Equatable` row wrapping the link already did. A link to a VIEW is not
+/// re-checked: the view it registers is the one it was built with, which a
+/// comparison of its own could only take on trust.
+extension NavigationLink: _RecheckedByFields where Label: Equatable, Destination == Never {
+    package static func rowsEqual(_ lhs: Self, _ rhs: Self) -> Bool {
+        guard case .value(let left) = lhs.target, case .value(let right) = rhs.target else { return false }
+        return left == right && lhs.label == rhs.label
+    }
+}
+
 // MARK: - Value destinations
 
 extension NavigationLink where Destination == Never {

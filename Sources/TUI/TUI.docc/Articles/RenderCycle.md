@@ -634,7 +634,11 @@ the same for rows it can compare.
 **What can be re-checked.** A `ForEach` row whose view is `Equatable`, or a
 view in ``View/equatable()``, holding nothing the framework cannot see the
 value of: no `Binding` (whose value its bytes do not say), no existential (which
-a hand-written `==` cannot see all of). Such a row's entry remembers the value
+a hand-written `==` cannot see all of). A ``NavigationLink`` to a value whose
+label is `Equatable` counts as such a row, though SwiftUI's type, and so TUI's,
+is not `Equatable`: it is compared by its value and its label's `==`, which is
+all it draws from, so a stack's root of links, drawn under a pushed screen,
+draws no link again when the root's body runs. Such a row's entry remembers the value
 it was drawn from and the environment it was drawn under (an *environment
 stamp*: every key compared — by value, a class by identity — except the keys
 that cannot change what a row draws, such as the key and mouse channels, and a
