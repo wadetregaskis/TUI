@@ -40,6 +40,27 @@ nonisolated struct _TaggedView<Content: View>: View {
     @MainActor static var _providesContainerValues: Bool { true }
 }
 
+// MARK: - Re-checked as a row
+
+/// Equal when its content is, and its tag is the same value of the same type
+/// (`AnyHashable/isSameValue(as:)`) with the same `includeOptional`: all a
+/// tag draws from, and all a list or a picker reads of it. So a tagged row,
+/// `Text(name).tag(id)` in a `List(selection:)` or a picker's options, is
+/// `Equatable` when its content is, and re-checked after a write above it
+/// rather than drawn again (Option C; RECHECK-FIELDS).
+///
+/// Not the synthesized `==`: an `AnyHashable`'s calls `1`, `Int8(1)` and `1.0`
+/// equal, which a selection of one of those types matches differently
+/// (``resolveTag(_:includeOptional:as:)`` casts the tag). Every stored field is
+/// compared; one added must be added here. Not a public conformance: the type
+/// is internal, so no app's own extension can meet it.
+extension _TaggedView: Equatable where Content: Equatable {
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.includeOptional == rhs.includeOptional && lhs.tagValue.isSameValue(as: rhs.tagValue)
+            && lhs.content == rhs.content
+    }
+}
+
 /// A tag is one of the view's container values, as in SwiftUI: what
 /// ``ContainerValues/tag(for:)`` and ``ContainerValues/hasTag(_:)`` answer.
 @MainActor extension _TaggedView: ContainerValueWriting {

@@ -639,7 +639,9 @@ label is `Equatable` counts as such a row, though SwiftUI's type, and so TUI's,
 is not `Equatable`: it is compared by its value (of the same type: `1` and
 `1.0` are equal values that go to different destinations) and its label's `==`, which is
 all it draws from, so a stack's root of links, drawn under a pushed screen,
-draws no link again when the root's body runs. Such a row's entry remembers the value
+draws no link again when the root's body runs. A tagged row (`Text(name).tag(id)`, a
+picker's option or a selectable list's row) is `Equatable` where its content is, its tag
+compared as the same value of the same type. Such a row's entry remembers the value
 it was drawn from and the environment it was drawn under (an *environment
 stamp*: every key compared — by value, a class by identity — except the keys
 that cannot change what a row draws, such as the key and mouse channels, and a

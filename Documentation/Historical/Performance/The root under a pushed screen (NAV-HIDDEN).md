@@ -94,6 +94,47 @@ per frame, release, 20 reps, on a busy box): the re-check made `session/notes` 2
 Both memo verifiers, the recorded counts (unchanged) and frame parity at 120x40 and 60x20 (367 of 367 alike) held.
 Open: A-NAVHIDDEN-1, below.
 
+## Option (d), surveyed (RECHECK-FIELDS)
+
+*2026-11-30.* Which other framework views make a row unable to be re-checked, and which can be compared by their
+fields without changing what anything does. Surveyed with a temporary counter in `RenderCache.revalidationRecord`
+(every store of a row that cannot be re-checked, by type, and, by `Mirror`, the innermost parts of it that are neither
+`Equatable` nor `_RecheckedByFields`), over every scenario, variant and session of `Stress --bench` (367, 20 frames,
+120x40, debug).
+
+What keeps rows from a re-check, by stores a frame summed over the corpus, and where:
+
+| Part | Stores a frame | Mostly in | Can it be compared? |
+|---|---|---|---|
+| `Button` (its action, its label's `AnyView`, a menu trigger) | ~26,000 | `focus-buttons-200-live`, `focus-tab-200`, `menu-walk-500` | No: a served row replays the registration it was drawn with, and that holds the action closure it captured; a re-check cannot see that the closure is the same, and serving it stale is a change of behaviour |
+| `TextField`, `.focused(_:equals:)` (bindings, closures) | ~2,500 | `focus-fields`, `controls/fields` | No: the type walk refuses a `Binding` |
+| `ConditionalView` (an `if` in a row), `ModifiedView` with `PaddingModifier`, `BackgroundModifier`, `_BorderRings` | ~6,400 in `chat-eager` alone | `app-shapes/chat-eager`, `chat`, `animating`, `translucent/*`, `stateful/*` | Yes by their fields; but both wrappers are public types, so `Equatable` would be a public conformance, and a row of them is in an `HStack` / `TupleView`, which compose only through `Equatable` (see below) |
+| `AnyView` | ~2,800 | `session/settings`, `grouped-form`, the form cases | No: an existential |
+| app composites (`MetricCard`, `ButtonLine`, `JobRow` …) | | | Not framework views |
+| `_TaggedView` (`.tag(_:)`) | 501 | `case:picker-walk`, `session/menus` | Yes: built |
+| `_LayoutValueView`, `Label`, `_StyleEnvironmentView` on a non-`Text` | under 800 each | `grids/fixed`, `controls/labels`, `modifiers/chains` | Yes, but their rows change every tick in those scenarios: nothing to gain there |
+
+Built: a tagged row (`_TaggedView`, internal, so `Equatable` is not public) is compared by its content, its
+`includeOptional` and its tag, the same value of the same type. And NAV-HIDDEN's link compared its value by
+`AnyHashable`'s `==`, which calls `1`, `Int8(1)` and `1.0` equal: a link whose value became `1.0` was served and
+replayed the push of `1`, to `navigationDestination(for: Int.self)`. Both now compare by
+`AnyHashable.isSameValue(as:)`. A/B (`ab_bench.py`, 20 reps): the tagged row made `case:picker-walk` 0.9%
+faster, whose options are a small part of its frame, and moved nothing else beyond noise; the link's comparison
+moved nothing. Each commit's message has its numbers.
+
+### What is left, and why
+
+- **Composition.** `_RecheckedByFields` is seen only on a row's own type: `HStack`, `TupleView` and the other
+  containers are `Equatable` where their parts are, so a row that holds a link, a `Label` or any other
+  `_RecheckedByFields` part inside a stack is still dropped. Making it compose needs either a part comparison that
+  dispatches on each part's type (`Equatable` or `_RecheckedByFields`) in every container's re-check, or public
+  `Equatable` on the TUI-only wrappers (`ModifiedView`, `ConditionalView`), which SwiftUI has under other names, so
+  no SwiftUI program could have extended them, but which is public. `chat-eager` (1,576 rows composed a frame, none
+  served) is what it would buy. An owner's question.
+- **Closures.** `Button`, gestures, `.alert` / `.sheet` / `.contextMenu` rows: serving them needs the served row's
+  registrations to take the rebuilt row's closures rather than the ones it was drawn with. A change to the effect
+  journal, and a behaviour question in itself.
+
 ## For a future reader
 
 - (b) holds only while a link to a value draws nothing but its label and pushes nothing but its value. A field
