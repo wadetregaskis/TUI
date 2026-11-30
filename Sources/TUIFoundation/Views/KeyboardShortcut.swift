@@ -72,7 +72,18 @@ public struct KeyEquivalent: Hashable, Sendable, ExpressibleByExtendedGraphemeCl
     /// This key in lower case, and whether that took a Shift away: what a
     /// shortcut matches on, since a terminal says Shift only by the case of the
     /// character it sends.
+    ///
+    /// An ASCII key is folded by its code (REPLAY-EFFECTS, 2026-11-29): its
+    /// case is A to Z, as `Character.isUppercase` says of it, without asking the
+    /// Unicode tables, which also asked the OS version (availability checks) on
+    /// every call. That was most of each shortcut's registration, made again on
+    /// every frame a memo serves it: 0.8% of the main thread of `kitchensink`,
+    /// whose split view registers its two sidebar chords every frame.
     var foldingCase: (key: Self, shifted: Bool) {
+        if let ascii = character.asciiValue {
+            guard ascii >= 0x41, ascii <= 0x5A else { return (self, false) }
+            return (Self(Character(Unicode.Scalar(ascii | 0x20))), true)
+        }
         guard character.isUppercase else { return (self, false) }
         return (Self(Character(character.lowercased())), true)
     }
