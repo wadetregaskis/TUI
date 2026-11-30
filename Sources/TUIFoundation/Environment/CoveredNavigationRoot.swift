@@ -71,4 +71,15 @@ extension RenderContext {
         }
         return true
     }
+
+    /// What a covered `List` or `Table` measures (``drawsNoLazyRows()``): the
+    /// space it is offered, flexibly, as either measures by default without
+    /// building a row, so the views around it in the covered root are laid out
+    /// where they were. A hugging or a pulled one, which asks its rows for its
+    /// size, asks none of them here.
+    package func coveredCollectionSize(proposal: ProposedViewSize) -> ViewSize {
+        ViewSize(
+            width: fillingWidth(proposal: proposal), height: proposal.height ?? availableHeight,
+            isWidthFlexible: true, isHeightFlexible: true)
+    }
 }

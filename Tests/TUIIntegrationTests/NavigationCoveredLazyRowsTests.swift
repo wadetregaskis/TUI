@@ -73,7 +73,7 @@ private struct Item: Identifiable {
 
 /// The lazy container the root lists its rows in.
 enum CoveredLazyContainer: String, CaseIterable, Sendable, CustomTestStringConvertible {
-    case lazyStack, lazyGrid, lazyRow
+    case list, lazyStack, lazyGrid, lazyRow
     var testDescription: String { rawValue }
 }
 
@@ -102,6 +102,12 @@ private struct Root: View {
 
     @ViewBuilder private func rows(count: Int) -> some View {
         switch kind {
+        case .list:
+            List(selection: selection) {
+                ForEach(0..<40, id: \.self) { number in
+                    NavigationLink(value: number) { Cell(number: number, count: count, shelf: shelf, hooks: hooks) }
+                }
+            }
         case .lazyStack:
             ScrollViewReader { proxy in
                 ScrollView {
@@ -249,6 +255,23 @@ struct NavigationCoveredLazyRowsTests {
         #expect(!driver.shows("row 0 count 3"), "the scroll position was lost:\n\(driver.screen)")
     }
 
+    @Test("A scrolled List or Table comes back where it was scrolled to, its selection kept", arguments: [CoveredLazyContainer.list])
+    func listScrollAndSelectionSurvive(kind: CoveredLazyContainer) {
+        let driver = Driver(kind)
+        driver.shelf.selection = 39
+        driver.press(.tab)
+        driver.press(.end)
+        #expect(driver.shows("row 39 count 0"), "\(driver.screen)")
+        #expect(!driver.shows("row 0 count 0"), "\(driver.screen)")
+
+        driver.pushAndWrite()
+        driver.shelf.path = []
+        driver.frames()
+        #expect(driver.shelf.selection == 39)
+        #expect(driver.shows("row 39 count 3"), "the scroll position was lost:\n\(driver.screen)")
+        #expect(!driver.shows("row 0 count 3"), "the scroll position was lost:\n\(driver.screen)")
+    }
+
     @Test("The covered root's own navigationDestination, outside its rows, is still found", arguments: CoveredLazyContainer.allCases)
     func rootDestinationIsFound(kind: CoveredLazyContainer) {
         let driver = Driver(kind)
@@ -258,7 +281,7 @@ struct NavigationCoveredLazyRowsTests {
         #expect(driver.shows("screen 8 count 3"), "\(driver.screen)")
     }
 
-    @Test("A link focused when it pushed has the focus again after the pop", arguments: [CoveredLazyContainer.lazyStack])
+    @Test("A link focused when it pushed has the focus again after the pop", arguments: [CoveredLazyContainer.list, .lazyStack])
     func focusReturnsOnThePop(kind: CoveredLazyContainer) {
         let driver = Driver(kind)
         driver.press(.tab)

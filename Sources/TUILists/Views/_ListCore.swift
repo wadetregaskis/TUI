@@ -682,6 +682,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// splits the column evenly. Hugging content is opt-in via
     /// `.fixedSize(horizontal:)`, which proposes an unbounded width.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        // In a navigation stack's covered root, no rows: what it takes building
+        // none (A-NAVHIDDEN-1 (b)).
+        if context.drawsNoLazyRows() { return context.coveredCollectionSize(proposal: proposal) }
         // A `scrollTo` searching the rows of a column above (SCROLL-FIT)
         // asks only whether a row here carries its key.
         if let search = ScrollKeyLocate.search(in: context),
@@ -1028,6 +1031,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// B-D5G-9): a reader in a row asking `.scrollView` is answered in the
     /// list's content window, not by a scroll view around the list.
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        // In a navigation stack's covered root, no rows, their state, the
+        // scroll position and the selection kept for the pop (A-NAVHIDDEN-1 (b)).
+        if context.drawsNoLazyRows() { return FrameBuffer() }
         // Taken before any row is drawn: whether something inside the list does
         // what a kept buffer cannot, as its rows' live timelines do (see the
         // breath in `renderRow`). A pulled list's rows build their breath whole.
