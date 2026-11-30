@@ -69,7 +69,23 @@ package final class MouseEventDispatcher {
     /// `RenderLoop.beginRenderPass()` clears the table at the start of
     /// every frame; modifiers register their handlers again as their
     /// content renders.
-    var handlers: [HitTestRegion.HandlerID: (MouseEvent) -> Bool] = [:]
+    var handlers: [HitTestRegion.HandlerID: MouseHandler] = [:]
+
+    /// A handler as the table holds it: the closure in a struct, not the bare
+    /// closure (REPLAY-EFFECTS, 2026-11-29).
+    ///
+    /// A dictionary holds its values at the most general abstraction, so a
+    /// closure stored in one as itself was wrapped in a thunk going in, an
+    /// allocation for every handler on every frame, and in another coming out.
+    /// A struct holding the closure is stored as it is. On `kitchensink`'s
+    /// still frames, served whole from the root's memo and so registering only
+    /// by replay, the allocations were 1.7% of the main thread.
+    struct MouseHandler {
+        let handle: (MouseEvent) -> Bool
+
+        /// Hands `event` to the handler, as calling the closure would.
+        func callAsFunction(_ event: MouseEvent) -> Bool { handle(event) }
+    }
 
     /// Tracks the in-progress press for each button: the handler that
     /// claimed the press, plus the offset of the region it claimed it
@@ -783,7 +799,7 @@ extension MouseEventDispatcher {
     func register(
         id: HitTestRegion.HandlerID, _ handler: @escaping (MouseEvent) -> Bool
     ) -> HitTestRegion.HandlerID {
-        handlers[id] = handler
+        handlers[id] = MouseHandler(handle: handler)
         return id
     }
 
@@ -852,7 +868,7 @@ extension MouseEventDispatcher {
     /// same reasoning as `PressCapture`) so a click or hover on the draggable
     /// surface can reach the interactive children beneath it.
     func handler(for id: HitTestRegion.HandlerID) -> ((MouseEvent) -> Bool)? {
-        handlers[id]
+        handlers[id]?.handle
     }
 
     /// The view the handler `id` names was registered for, which an event it
@@ -1286,7 +1302,7 @@ extension MouseEventDispatcher {
             return .handedOff
         }
         pressedHandlers[event.button] = PressCapture(
-            handler: handler,
+            handler: handler.handle,
             regionOffsetX: region.localOriginX,
             regionOffsetY: region.localOriginY,
             handlerID: region.handlerID,

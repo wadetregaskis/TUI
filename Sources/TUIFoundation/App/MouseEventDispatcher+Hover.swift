@@ -150,7 +150,7 @@ extension MouseEventDispatcher {
         let target: PendingHoverExit? =
             slot.pendingExit
             ?? slot.handlerID.flatMap { id in
-                slot.region.flatMap { region in handlers[id].map { PendingHoverExit(region: region, handler: $0) } }
+                slot.region.flatMap { region in handlers[id].map { PendingHoverExit(region: region, handler: $0.handle) } }
             }
         guard let target else { return false }
         _ = target.handler(
@@ -347,7 +347,7 @@ extension MouseEventDispatcher {
     func retainedExit(for slot: HoverSlot) -> PendingHoverExit? {
         guard let id = slot.handlerID, let handler = handlers[id], let region = slot.region
         else { return nil }
-        return PendingHoverExit(region: region, handler: handler)
+        return PendingHoverExit(region: region, handler: handler.handle)
     }
 
     /// Whether two regions are the same CONTROL across a reshape: their
