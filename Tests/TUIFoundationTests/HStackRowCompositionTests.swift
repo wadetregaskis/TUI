@@ -138,6 +138,32 @@ struct HStackRowCompositionTests {
         #expect(cache.rowLayoutCounts.kept == 0)
     }
 
+    @Test("Content of views that are each one child is its elements; an if, a loop or an erased view is not")
+    func contentIsItsElementsByType() {
+        #expect(contentIsItsElements(Text.self))
+        #expect(contentIsItsElements(TupleView<Text, Spacer, Text>.self))
+        #expect(contentIsItsElements(OneText.self), "a view of the app's own whose body is one view")
+        #expect(!contentIsItsElements(TupleView<Text, Text?>.self))
+        #expect(!contentIsItsElements(TupleView<Text, AnyView>.self))
+        #expect(!contentIsItsElements(TupleView<Text, EmptyView>.self))
+        #expect(!contentIsItsElements(TupleView<Text, TwoTexts>.self), "a body of several views is taken apart")
+        #expect(!contentIsItsElements(ForEach<Range<Int>, Int, Text>.self))
+    }
+
+    @Test("A row holding an if resolves its own children in the draw, and takes the layout made for them")
+    func aRowWithAnIfResolvesInTheDraw() throws {
+        let context = memoisedContext()
+        let cache = try #require(context.renderCache)
+        let view = ConditionalRow(shows: true)
+        _ = measureChild(view, proposal: .unspecified, context: context)
+        let lookups = cache.measureMemoTotals.hits + cache.measureMemoTotals.misses
+        let drawn = renderToBuffer(view, context: context)
+
+        #expect(cache.rowLayoutCounts.served == 1)
+        #expect(cache.measureMemoTotals.hits + cache.measureMemoTotals.misses == lookups)
+        #expect(drawn.lines.map(\.stripped) == freshPicture(view, width: 40, height: 30))
+    }
+
     @Test("A new pass lays the row out again")
     func aNewPassLaysOutAgain() throws {
         let context = memoisedContext()
@@ -147,5 +173,31 @@ struct HStackRowCompositionTests {
         cache.beginRenderPass()
         _ = renderToBuffer(view, context: context)
         #expect(cache.rowLayoutCounts.served == 0)
+    }
+}
+
+/// A view of the app's own whose body is one view: one child, itself.
+private struct OneText: View {
+    var body: some View { Text("one") }
+}
+
+/// A view of the app's own whose body is two views, which a container takes
+/// apart.
+private struct TwoTexts: View {
+    var body: some View {
+        Text("a")
+        Text("b")
+    }
+}
+
+/// A row whose content holds an `if`/`else`, which records the arm it draws.
+private struct ConditionalRow: View {
+    let shows: Bool
+
+    var body: some View {
+        HStack {
+            Text("lead")
+            if shows { Text("shown") } else { Text("hidden").bold() }
+        }
     }
 }

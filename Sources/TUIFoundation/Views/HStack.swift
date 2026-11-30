@@ -605,10 +605,13 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
     /// row height, are vertically aligned, and the row is clamped.
     @MainActor private func renderClip(context: RenderContext) -> FrameBuffer {
         // A view that has left takes no room, and is drawn where it was while
-        // its removal plays (`StackGlide`).
-        let split = stackChildren(of: content, context: context)
+        // its removal plays (`StackGlide`). Resolved and laid out by this
+        // row's measure, where this draw would resolve and lay out the same
+        // (`HStackRowComposition.swift`).
+        let drawn = drawnRow(context: context)
+        let split = drawn.split
         let children = split.laidOut
-        guard !children.isEmpty else {
+        guard let layout = drawn.layout else {
             // Nothing laid out, and still what has left may be playing: the
             // slot an `if` keeps, or a column the change took out with a
             // transition of its own. Asked, too, so the record lasts for a
@@ -617,9 +620,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
                 [], buffers: [], at: [], departing: split.departing, width: 0, height: 0) ?? FrameBuffer()
         }
 
-        // Laid out by this row's measure, where this draw would lay out the
-        // same (`HStackRowComposition.swift`).
-        let (gaps, layout) = drawnLayout(of: children, context: context)
+        let gaps = drawn.gaps
         let finalWidths = layout.widths
 
         // The row is as tall as the tallest child, bounded by the space the

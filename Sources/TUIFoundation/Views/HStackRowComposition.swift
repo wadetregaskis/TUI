@@ -10,10 +10,14 @@
 //  second layout was 5.8% of the main thread. The draw now takes the layout
 //  its measure made wherever the memo would have served it the same sizes.
 //
-//  The draw still resolves its own children. A resolution is not only a
-//  function of the row's value: it records the arm of an `if` it draws, and
-//  asks what is still leaving, and does both only when it draws. What the
-//  draw resolved is checked against what the layout was made for.
+//  And the children it was made for, where the row's content is views that
+//  are each one child (`contentIsItsElements(_:)`): resolving those gives the
+//  same views at any time in the pass, and the draw resolving them again was
+//  4.5% of `churn`. Any other content the draw resolves itself: a resolution
+//  of it is not only a function of the row's value — it records the arm of an
+//  `if` it draws, and asks what is still leaving, and does both only when it
+//  draws — and what the draw resolved is checked against what the layout was
+//  made for.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -36,6 +40,10 @@ import TUIView
 /// of the children in the context, not measured.
 final class HStackRowComposition {
     let children: [ChildView]
+    /// Whether ``children`` are what resolving the row's content gives at any
+    /// time in the pass (`contentIsItsElements(_:)`), so a draw may take them
+    /// rather than resolve its own.
+    let childrenAreTheContent: Bool
     let gaps: StackGaps
     let layout: ResolvedRowLayout
     /// The measure's `context.availableHeight`, which its children were
@@ -50,10 +58,11 @@ final class HStackRowComposition {
     let holdsAtAnyTallerHeight: Bool
 
     init(
-        children: [ChildView], gaps: StackGaps, layout: ResolvedRowLayout, probedBelowIdeal: Bool,
-        context: RenderContext
+        children: [ChildView], childrenAreTheContent: Bool, gaps: StackGaps, layout: ResolvedRowLayout,
+        probedBelowIdeal: Bool, context: RenderContext
     ) {
         self.children = children
+        self.childrenAreTheContent = childrenAreTheContent
         self.gaps = gaps
         self.layout = layout
         self.availableHeight = context.availableHeight
@@ -62,27 +71,78 @@ final class HStackRowComposition {
         self.holdsAtAnyTallerHeight = !probedBelowIdeal && layout.childrenAreNatural
     }
 
-    /// Whether an ask in `context` of `children` would lay them out as this
-    /// did: they are the children it was made for, and the per-pass measure
-    /// memo would serve each of their measures the answer this layout was
-    /// built from. Under the measure's own height it would serve every one;
-    /// under another, a natural answer serves any budget at least as tall as
-    /// it is (``ViewSize/isNaturalSize``), and nothing else does.
-    @MainActor func serves(_ children: [ChildView], in context: RenderContext) -> Bool {
-        guard context.hasExplicitWidth == hasExplicitWidth, context.hasExplicitHeight == hasExplicitHeight,
-            context.availableHeight == availableHeight
-                || (holdsAtAnyTallerHeight && layout.tallestConsumedChild <= context.availableHeight),
-            children.count == self.children.count
+    /// Whether an ask in `context` would measure this layout's children as it
+    /// did: whether the per-pass measure memo would serve each of their
+    /// measures the answer this layout was built from. Under the measure's own
+    /// height it would serve every one; under another, a natural answer serves
+    /// any budget at least as tall as it is (``ViewSize/isNaturalSize``), and
+    /// nothing else does.
+    func serves(in context: RenderContext) -> Bool {
+        guard context.hasExplicitWidth == hasExplicitWidth, context.hasExplicitHeight == hasExplicitHeight
         else { return false }
+        return context.availableHeight == availableHeight
+            || (holdsAtAnyTallerHeight && layout.tallestConsumedChild <= context.availableHeight)
+    }
+
+    /// Whether `children`, as a container resolved them again, are the
+    /// children this layout was made for.
+    @MainActor func lays(out children: [ChildView]) -> Bool {
+        guard children.count == self.children.count else { return false }
         for index in children.indices where !children[index].isChild(as: self.children[index]) { return false }
         return true
+    }
+}
+
+/// Whether a container resolving content of type `type` gets its views
+/// themselves, each one child: a tuple of views none of which is a provider of
+/// children or a view of the app's own whose body may be several, or one such
+/// view. Resolving that is the tuple splice's plain path for every element
+/// (`TupleView.appendChildViews`), which reads nothing but the value, records
+/// nothing and asks no store; any other content may (an `if` records the arm
+/// it draws, an `if` without `else` asks what is leaving, a body reads the
+/// environment).
+///
+/// Asked once per type and kept (`BodyWitnessMemo.contentIsItsElements`): a
+/// conformance cast per element, worked out on every row's measure, was 1.0%
+/// of `churn`. A pure function of the type, so the memo is the exemption the
+/// rules give one; it holds no answer a type could change.
+@MainActor
+func contentIsItsElements<V: View>(_ type: V.Type) -> Bool {
+    unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.contentIsItsElements, for: type) {
+        if let tuple = type as? any ElementwiseResolving.Type { return tuple.elementsAreEachOneChild }
+        return isOneChild(type)
+    }
+}
+
+/// Whether a view of type `type` is one child, itself, to the container
+/// resolving it, whatever its value.
+@MainActor
+private func isOneChild<V: View>(_ type: V.Type) -> Bool {
+    !(type is any ChildViewProvider.Type) && !V._handsOverChildren
+}
+
+/// A tuple of views, asked whether each of its elements is one child
+/// (``contentIsItsElements(_:)``).
+@MainActor
+private protocol ElementwiseResolving {
+    static var elementsAreEachOneChild: Bool { get }
+}
+
+@MainActor extension TupleView: ElementwiseResolving {
+    fileprivate static var elementsAreEachOneChild: Bool {
+        var all = true
+        func check<T: View>(_: T.Type) {
+            if all, !isOneChild(T.self) { all = false }
+        }
+        repeat check((each V).self)
+        return all
     }
 }
 
 @MainActor extension _HStackCore {
     /// The gaps between an eager row's `children` and their layout, for its
     /// measure: kept for the pass, for the draw that follows
-    /// (``drawnLayout(of:context:)``) and any measure after it, where the
+    /// (``drawnRow(context:)``) and any measure after it, where the
     /// measure asks as a draw does — at the width the context holds, with no
     /// ideal-width ask, whose mark no draw carries — and no child states a
     /// gap or a guide. Any other ask is laid out here and kept nowhere.
@@ -101,7 +161,7 @@ final class HStackRowComposition {
         }
         let composition = cache.composedOncePerPass(
             for: self, context: context, environment: .trusted, tally: .rowLayouts,
-            where: { $0.serves(children, in: context) },
+            where: { $0.serves(in: context) && $0.lays(out: children) },
             {
                 let gaps = gaps(between: children, context: context)
                 var probedBelowIdeal = false
@@ -109,8 +169,8 @@ final class HStackRowComposition {
                     children, gaps: gaps, availableWidth: widthLimit, context: context,
                     probedBelowIdeal: &probedBelowIdeal)
                 return HStackRowComposition(
-                    children: children, gaps: gaps, layout: layout, probedBelowIdeal: probedBelowIdeal,
-                    context: context)
+                    children: children, childrenAreTheContent: contentIsItsElements(Content.self), gaps: gaps,
+                    layout: layout, probedBelowIdeal: probedBelowIdeal, context: context)
             })
         return (composition.gaps, composition.layout)
     }
@@ -123,18 +183,35 @@ final class HStackRowComposition {
             && StackGaps.askChildren(children, along: .horizontal)
     }
 
-    /// The gaps between an eager row's `children` and their layout, for its
-    /// draw: what this row's measure laid out at `context`'s place and width
-    /// this pass, where the draw would lay them out the same, and otherwise
-    /// laid out here.
-    func drawnLayout(of children: [ChildView], context: RenderContext) -> (gaps: StackGaps, layout: ResolvedRowLayout) {
-        if let kept = context.renderCache?.keptTrustedComposition(
+    /// An eager row's children, the gaps between them and their layout, for
+    /// its draw (`nil` for no children laid out): what this row's measure
+    /// laid out at `context`'s place and width this pass, where the draw would
+    /// lay them out the same, and otherwise resolved and laid out here. The
+    /// measure's children too, where they are the row's content
+    /// (``HStackRowComposition/childrenAreTheContent``); any other content is
+    /// resolved here and checked against them.
+    ///
+    /// A composition the context serves counts as served
+    /// (``RenderCache/rowLayoutCounts``) though the children resolved here
+    /// turn out not to be the ones it was made for.
+    func drawnRow(context: RenderContext) -> (split: StackChildren, gaps: StackGaps, layout: ResolvedRowLayout?) {
+        let kept = context.renderCache?.keptTrustedComposition(
             for: self, context: context, tally: .rowLayouts,
-            where: { (kept: HStackRowComposition) in kept.serves(children, in: context) })
-        {
-            return (kept.gaps, kept.layout)
+            where: { (kept: HStackRowComposition) in kept.serves(in: context) })
+        // Content that is its elements has none leaving (only an `if` keeps
+        // the slot of a view that has left), so all of it is laid out.
+        if let kept, kept.childrenAreTheContent {
+            return (StackChildren(laidOut: kept.children, departing: []), kept.gaps, kept.layout)
         }
+        // A view that has left takes no room, and is drawn where it was while
+        // its removal plays (`StackGlide`).
+        let split = stackChildren(of: content, context: context)
+        let children = split.laidOut
+        guard !children.isEmpty else { return (split, StackGaps(uniform: spacing), nil) }
+        if let kept, kept.lays(out: children) { return (split, kept.gaps, kept.layout) }
         let gaps = gaps(between: children, context: context)
-        return (gaps, resolvedLayout(children, gaps: gaps, availableWidth: context.availableWidth, context: context))
+        return (
+            split, gaps, resolvedLayout(children, gaps: gaps, availableWidth: context.availableWidth, context: context)
+        )
     }
 }

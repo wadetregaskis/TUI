@@ -120,6 +120,13 @@
     /// content's type, as ``listRowBadge`` is.
     package static let minimumLength = unsafe permanentMemo()
 
+    /// The memo for whether a container resolving content of a type gets its
+    /// views themselves, each one child (TUIFoundation's
+    /// `contentIsItsElements(_:)`). Not a body's answer either: a tuple's,
+    /// through its elements' types, kept for the direct-mapped read, which an
+    /// eager row asks on every measure.
+    package static let contentIsItsElements = unsafe permanentMemo()
+
     private static func permanentMemo() -> UnsafeMutablePointer<Self> {
         let pointer = UnsafeMutablePointer<Self>.allocate(capacity: 1)
         unsafe pointer.initialize(to: Self())
