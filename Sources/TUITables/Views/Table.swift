@@ -1040,6 +1040,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// render exactly (`isMeasuring`, cleared `hasExplicitWidth`, proposed size),
     /// so the reported size is identical to what the fallback produced.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        // In a navigation stack's covered root, no rows: what it takes building
+        // none (A-NAVHIDDEN-1 (b)).
+        if context.drawsNoLazyRows() { return context.coveredCollectionSize(proposal: proposal) }
         // A `scrollTo` searching the rows of a column above (SCROLL-FIT)
         // asks only whether a row here carries its key.
         if let search = ScrollKeyLocate.search(in: context),
@@ -1524,6 +1527,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        // In a navigation stack's covered root, no rows, their state, the
+        // scroll position and the selection kept for the pop (A-NAVHIDDEN-1 (b)).
+        if context.drawsNoLazyRows() { return FrameBuffer() }
         // Pulled, a band of its lines (`renderPulled(context:)`), once prepared.
         let buffer = isPrepared
             ? renderPulled(context: context) ?? drawn(context: context)

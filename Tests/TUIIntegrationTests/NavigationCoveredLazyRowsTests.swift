@@ -73,7 +73,7 @@ private struct Item: Identifiable {
 
 /// The lazy container the root lists its rows in.
 enum CoveredLazyContainer: String, CaseIterable, Sendable, CustomTestStringConvertible {
-    case list, lazyStack, lazyGrid, lazyRow
+    case list, lazyStack, table, lazyGrid, lazyRow
     var testDescription: String { rawValue }
 }
 
@@ -121,6 +121,10 @@ private struct Root: View {
                     }
                 }
                 .onAppear { hooks.scrollTo = { proxy.scrollTo($0, anchor: .bottom) } }
+            }
+        case .table:
+            Table((0..<40).map(Item.init(id:)), selection: selection) {
+                TableColumn("n") { (item: Item) in Cell(number: item.id, count: count, shelf: shelf, hooks: hooks) }
             }
         case .lazyGrid:
             ScrollViewReader { proxy in
@@ -255,7 +259,7 @@ struct NavigationCoveredLazyRowsTests {
         #expect(!driver.shows("row 0 count 3"), "the scroll position was lost:\n\(driver.screen)")
     }
 
-    @Test("A scrolled List or Table comes back where it was scrolled to, its selection kept", arguments: [CoveredLazyContainer.list])
+    @Test("A scrolled List or Table comes back where it was scrolled to, its selection kept", arguments: [CoveredLazyContainer.list, .table])
     func listScrollAndSelectionSurvive(kind: CoveredLazyContainer) {
         let driver = Driver(kind)
         driver.shelf.selection = 39
