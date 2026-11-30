@@ -321,6 +321,8 @@ import TUIStyling
     /// How many compositions ``composedOncePerPass(for:context:_:)`` has kept
     /// and served, over every pass: what a test reads.
     package internal(set) var compositionCounts = (kept: 0, served: 0)
+    /// The same of eager rows' layouts (``PassCompositionTally/rowLayouts``).
+    package internal(set) var rowLayoutCounts = (kept: 0, served: 0)
 
     /// Memoized `measureChild` results — see ``lookupMeasure`` / ``storeMeasure``.
     ///

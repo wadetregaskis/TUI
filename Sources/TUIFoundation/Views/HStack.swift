@@ -230,6 +230,22 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         _ children: [ChildView], gaps: StackGaps, availableWidth: Int, asksIdealWidth: Bool = false,
         context: RenderContext
     ) -> ResolvedRowLayout {
+        var probedBelowIdeal = false
+        return resolvedLayout(
+            children, gaps: gaps, availableWidth: availableWidth, asksIdealWidth: asksIdealWidth, context: context,
+            probedBelowIdeal: &probedBelowIdeal)
+    }
+
+    /// ``resolvedLayout(_:gaps:availableWidth:asksIdealWidth:context:)``,
+    /// setting `probedBelowIdeal` when it measured a child at anything but its
+    /// ideal: its minimum, or the width a squeeze offered it. Those answers are
+    /// not seen by ``ResolvedRowLayout/childrenAreNatural`` (a minimum's never
+    /// is), so a layout kept for the pass is served under another height only
+    /// without them (`HStackRowComposition.swift`).
+    @MainActor func resolvedLayout(
+        _ children: [ChildView], gaps: StackGaps, availableWidth: Int, asksIdealWidth: Bool = false,
+        context: RenderContext, probedBelowIdeal: inout Bool
+    ) -> ResolvedRowLayout {
         let count = children.count
 
         var ideal = [Int](repeating: 0, count: count)
@@ -316,9 +332,13 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         let widths = distributeLinearSpace(
             naturalSizes: ideal, isFlexible: fills, available: distributable, gaps: gaps,
             isSpacer: { children[$0].isSpacer }, priorities: priorities,
-            minimumSize: { minimumLength(of: children[$0], horizontally: true, across: nil, context: context) },
+            minimumSize: {
+                probedBelowIdeal = true
+                return minimumLength(of: children[$0], horizontally: true, across: nil, context: context)
+            },
             statedMinimum: { statedMinimumLength(of: children[$0], horizontally: true) },
             sizeAt: { index, offer in
+                probedBelowIdeal = true
                 let size = children[index].measure(proposal: ProposedViewSize(width: offer, height: nil), context: context)
                 squeezed[index] = size
                 return size.width
@@ -342,6 +362,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
             if widths[index] >= ideal[index] {
                 finalHeight[index] = idealHeight[index]
             } else {
+                probedBelowIdeal = true
                 let size =
                     squeezed[index].flatMap { $0.width == widths[index] ? $0 : nil }
                     ?? child.measure(proposal: ProposedViewSize(width: widths[index], height: nil), context: context)
@@ -437,9 +458,11 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         guard !children.isEmpty else { return ViewSize.fixed(0, 0) }
         let widthLimit = proposal.width ?? context.availableWidth
         let asksIdealWidth = proposal.width == nil && context.asksIdealWidth
-        let layout = resolvedLayout(
-            children, gaps: gaps(between: children, context: context), availableWidth: widthLimit,
-            asksIdealWidth: asksIdealWidth, context: context)
+        // Kept for the pass where the draw lays out as this does
+        // (`HStackRowComposition.swift`).
+        let layout = measuredLayout(
+            of: children, widthLimit: widthLimit, asksIdealWidth: asksIdealWidth, context: context
+        ).layout
         // A pulled view among the children makes this row one a column hands
         // a request to (`HStackPulledRow.swift`).
         context.notePulledContainer(holding: { children.map { $0.identity(under: context) } })
@@ -594,8 +617,9 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
                 [], buffers: [], at: [], departing: split.departing, width: 0, height: 0) ?? FrameBuffer()
         }
 
-        let gaps = gaps(between: children, context: context)
-        let layout = resolvedLayout(children, gaps: gaps, availableWidth: context.availableWidth, context: context)
+        // Laid out by this row's measure, where this draw would lay out the
+        // same (`HStackRowComposition.swift`).
+        let (gaps, layout) = drawnLayout(of: children, context: context)
         let finalWidths = layout.widths
 
         // The row is as tall as the tallest child, bounded by the space the

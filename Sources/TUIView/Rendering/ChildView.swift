@@ -734,6 +734,18 @@ public struct ChildView {
             && identityKey == step.key && resolvedIdentity?.structuralHash == step.resolved?.structuralHash
     }
 
+    /// Whether this child is `other` as a container resolved it again: the
+    /// same identity step (``hasIdentityStep(_:)``'s comparison) and the same
+    /// type of view drawn. A layout made for `other` lays this child out where
+    /// the content value both came from is the same.
+    package func isChild(as other: Self) -> Bool {
+        childIndex == other.childIndex && providerSlot == other.providerSlot
+            && identityType.map(ObjectIdentifier.init) == other.identityType.map(ObjectIdentifier.init)
+            && ObjectIdentifier(viewType) == ObjectIdentifier(other.viewType)
+            && identityKey == other.identityKey
+            && resolvedIdentity?.structuralHash == other.resolvedIdentity?.structuralHash
+    }
+
     /// The identity a child of `type` at `index` — or keyed by `key`,
     /// namespaced by `slot` — has under `parent`: the step ``childContext(_:)``
     /// takes, for a child whose identity is worked out without a context.

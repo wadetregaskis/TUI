@@ -29,7 +29,8 @@ struct PassCompositionKey: Hashable {
     static let anyWidth = Int.min
 }
 
-/// What ``RenderCache/composedOncePerPass(for:context:_:)`` keeps at a place.
+/// What ``RenderCache/composedOncePerPass(for:context:readsLayout:environment:tally:where:_:)``
+/// keeps at a place.
 struct PassComposition {
     /// The type and the value hash of the view the composition was made from.
     let viewType: ObjectIdentifier
@@ -39,11 +40,30 @@ struct PassComposition {
     /// values it stores sizes for (`measuredValues`).
     let view: Any
     /// The environment it was made under; `nil` for a composition that reads
-    /// none, served under any.
+    /// none, or trusts it, served under any.
     let environment: EnvironmentStamp?
     /// What the making observed, which a computation it is served to holds.
     let lease: ObservationLease?
     let composed: AnyObject
+}
+
+/// How a composition is served under another environment than its own.
+package enum PassCompositionEnvironment {
+    /// Compared: served only under one a render could not tell from it.
+    case compared
+    /// Trusted, as the per-pass measure memo trusts it for a size: a
+    /// composition that is sizes, and what the content's value alone resolves
+    /// to, which is what a measure at the same place, width and value is
+    /// served whatever environment asks (`HStackRowComposition.swift`).
+    case trusted
+}
+
+/// Which of a render cache's tallies a composition is counted in: a layout's
+/// reading of its content (a `Form`'s rows, a `Table`'s), or an eager row's
+/// layout (`HStackRowComposition.swift`), of which a page holds one per row.
+package enum PassCompositionTally {
+    case compositions
+    case rowLayouts
 }
 
 extension RenderCache {
@@ -68,14 +88,24 @@ extension RenderCache {
     /// composition serves every measure and the draw, at any width, under any
     /// environment, and whatever marks a measure's generation carries (an
     /// ideal-width or overflow ask).
+    ///
+    /// With `environment` ``PassCompositionEnvironment/trusted``, a
+    /// composition that reads the layout is served under any environment, as
+    /// the measure memo serves a size. `serves` is asked of a kept composition
+    /// before it is served, for what `make()` reads that the key does not
+    /// hold: one it turns down is made afresh and kept in its place. An eager
+    /// row's layout reads its height. Counted in ``compositionCounts``, or with
+    /// `tally` ``PassCompositionTally/rowLayouts`` in ``rowLayoutCounts``.
     @MainActor
     package func composedOncePerPass<V: View, Composed: AnyObject>(
-        for view: V, context: RenderContext, readsLayout: Bool = true, _ make: () -> Composed
+        for view: V, context: RenderContext, readsLayout: Bool = true,
+        environment comparing: PassCompositionEnvironment = .compared, tally: PassCompositionTally = .compositions,
+        where serves: (Composed) -> Bool = { _ in true }, _ make: () -> Composed
     ) -> Composed {
         guard let tracker = volatileReadTracker, let valueHash = viewValueHash(view, plans: valueHashPlans)
         else { return make() }
         var environment: EnvironmentStamp?
-        if readsLayout {
+        if readsLayout, comparing == .compared {
             guard let stamp = revalidation.stamps.stamp(of: context.environment) else { return make() }
             environment = stamp
         }
@@ -87,9 +117,9 @@ extension RenderCache {
             availableWidth: readsLayout ? context.availableWidth : PassCompositionKey.anyWidth)
         if let kept = passCompositions[key], kept.viewType == ObjectIdentifier(V.self), kept.valueHash == valueHash,
             Self.stamp(kept.environment, serves: environment),
-            let composed = kept.composed as? Composed
+            let composed = kept.composed as? Composed, serves(composed)
         {
-            compositionCounts.served &+= 1
+            count(served: true, in: tally)
             leases.use(kept.lease)
             return composed
         }
@@ -98,12 +128,50 @@ extension RenderCache {
         let composed = make()
         let lease = leases.endComputation(mark)
         if tracker.cacheUnsafeCount == unsafeBefore {
-            compositionCounts.kept &+= 1
+            count(served: false, in: tally)
             passCompositions[key] = PassComposition(
                 viewType: ObjectIdentifier(V.self), valueHash: valueHash, view: view, environment: environment,
                 lease: lease, composed: composed)
         }
         return composed
+    }
+
+    /// The composition ``composedOncePerPass(for:context:readsLayout:environment:tally:where:_:)``
+    /// kept this pass for `view` at `context`'s place and width with `environment`
+    /// ``PassCompositionEnvironment/trusted``, where `serves` takes it, or `nil`:
+    /// looked up as that does, and nothing made or kept on a miss. Counted as
+    /// that counts.
+    ///
+    /// For a layout whose measure composes and whose draw would rather lay out
+    /// afresh than keep what nothing after it will ask for: an eager row
+    /// (`HStackRowComposition.swift`).
+    @MainActor
+    package func keptTrustedComposition<V: View, Composed: AnyObject>(
+        for view: V, context: RenderContext, tally: PassCompositionTally = .compositions,
+        where serves: (Composed) -> Bool
+    ) -> Composed? {
+        guard volatileReadTracker != nil, !passCompositions.isEmpty else { return nil }
+        let key = PassCompositionKey(
+            identityHash: measureIdentityHash(context.identity, generation: context.measureGeneration),
+            availableWidth: context.availableWidth)
+        // The value is hashed last, where something kept at the place would
+        // serve: it is the dear part.
+        guard let kept = passCompositions[key], kept.viewType == ObjectIdentifier(V.self), kept.environment == nil,
+            let composed = kept.composed as? Composed, serves(composed),
+            let valueHash = viewValueHash(view, plans: valueHashPlans), kept.valueHash == valueHash
+        else { return nil }
+        count(served: true, in: tally)
+        leases.use(kept.lease)
+        return composed
+    }
+
+    private func count(served: Bool, in tally: PassCompositionTally) {
+        switch (tally, served) {
+        case (.compositions, false): compositionCounts.kept &+= 1
+        case (.compositions, true): compositionCounts.served &+= 1
+        case (.rowLayouts, false): rowLayoutCounts.kept &+= 1
+        case (.rowLayouts, true): rowLayoutCounts.served &+= 1
+        }
     }
 
     /// Whether a composition made under `kept` serves a context under
