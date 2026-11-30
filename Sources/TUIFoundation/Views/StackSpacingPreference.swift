@@ -271,16 +271,7 @@ extension StackGaps {
         // conformance cast of any child and nothing allocated. A child that
         // may state one only on edges this row does not read — a column of
         // a view and a spacer — is not one that can (`mayStateSpacing(_:along:)`).
-        var spacers: UInt64 = 0
-        var othersMayState = false
-        for (index, child) in children.enumerated() {
-            if child.isSpacer, index < UInt64.bitWidth {
-                spacers |= 1 << UInt64(index)
-            } else if child.isSpacer || mayStateSpacing(child, along: axis) {
-                othersMayState = true
-            }
-        }
-        guard othersMayState else {
+        if let spacers = Self.spacerMask(of: children, along: axis) {
             self = StackGaps(uniform: uniform, besideSpacers: spacers)
             return
         }
@@ -292,5 +283,29 @@ extension StackGaps {
             return stated
         }
         self = anyStated ? StackGaps(uniform: uniform, preferences: preferences, along: axis) : StackGaps(uniform: uniform)
+    }
+
+    /// Whether gaps by pair over `children` ask any of them what it states,
+    /// in the stack's context (``init(uniform:stating:along:context:)``):
+    /// unless the spacers among the first 64 are the only children that can.
+    @MainActor
+    static func askChildren(_ children: [ChildView], along axis: Axis) -> Bool {
+        spacerMask(of: children, along: axis) == nil
+    }
+
+    /// A bit set for each spacer, where the spacers among the first 64
+    /// children are the only ones that can state a spacing along `axis`;
+    /// `nil` where any other can.
+    @MainActor
+    private static func spacerMask(of children: [ChildView], along axis: Axis) -> UInt64? {
+        var spacers: UInt64 = 0
+        for (index, child) in children.enumerated() {
+            if child.isSpacer, index < UInt64.bitWidth {
+                spacers |= 1 << UInt64(index)
+            } else if child.isSpacer || mayStateSpacing(child, along: axis) {
+                return nil
+            }
+        }
+        return spacers
     }
 }
