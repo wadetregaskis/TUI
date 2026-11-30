@@ -1,0 +1,118 @@
+# The root under a pushed screen (NAV-HIDDEN)
+
+*Why a `NavigationStack`'s root, drawn off-screen under a pushed screen, cost more than the screen on top, what
+was measured and considered, and what was built. Found by PROFILE-CHANGE on 2026-11-29; studied and built the
+same day. Id: NAV-HIDDEN.*
+
+## In short
+
+In `session/notes`, 42.6% of the main thread was the stack's root, a list of notes, drawn under the open note.
+The root is drawn on purpose: it keeps its `@State` through the prune and captures its `.navigationDestination`
+closures afresh, and SwiftUI also runs a covered root's body and rebuilds the screen from what it read
+(measured). What it should not have cost was the rows: each is a `NavigationLink`, which is not `Equatable`, so
+Option C could not re-check it after the root's body ran, and every row in the window was measured and drawn
+again on every keystroke, on screen or off. A link to a value is now re-checked by its value and its label's
+`==`: `app-shapes/nav-hidden` 86% cheaper a frame, `session/notes` 27%, with no change of behaviour. A second
+change gates the search for a child's stated minimum length by the child's type. Skipping the covered root, or
+its rows, would change behaviour, and is put to the owner below (A-NAVHIDDEN-1).
+
+## The problem
+
+`_NavigationStackCore` draws the root while a screen is pushed, isolated like a modal's backdrop, its buffer
+dropped (`NavigationStack.swift`). Mutation-testing the off-screen render out failed 5 of 12 navigation tests
+(working notes, 2026-08-09): `endRenderPass` prunes the `@State` of whatever did not draw, and the
+`.navigationDestination(for:)` closures a pushed screen is built from are captured from the root's last body. The
+builders themselves survive a frame the root is not drawn (`NavigationCoordinator.builders`); their captures do
+not refresh.
+
+When the open note is typed into, the text the list reads changes, so the list's body runs: a parent's write.
+Every memoized row below it is marked and re-checked by its view's `==` when it is looked up
+([RenderCycle.md](<../../../Sources/TUI/TUI.docc/Articles/RenderCycle.md>), "Re-checking Rows After a Parent Writes"). The rows are `NavigationLink<NoteRow, Never>`. The
+label is `Equatable`; the link was not, so the row was `RowEligibility.notEquatable`, stored no record, and was
+dropped: measured and drawn whole again.
+
+## What was measured
+
+Release, headless `Stress --bench`, 120x40, 300 frames, CPU per frame; Time Profiler attached, ranked with
+`analyze_timeprofile.py --thread main`. `app-shapes/nav-hidden` (new: 200 links in a lazy stack, one note pushed
+and typed into every tick) and `nav-hidden-root` (the same, nothing pushed):
+
+| | nav-hidden | nav-hidden-root | session/notes |
+|---|---|---|---|
+| CPU per frame, before | 5232.5 µs | 4760.5 µs | 3291.6 µs |
+| the root off-screen (closure #2 in `_NavigationStackCore.renderToBuffer`) | 90.1% | (on screen) | 43.2% |
+| `_NavigationLinkCore.sizeThatFits` / `renderToBuffer` | 52.8% / 29.7% | 58.4% / 31.0% | 30.2% / 32.3% |
+| rows a frame, composed / served | 40.2 / 0 | 40.2 / 0 | |
+| CPU per frame, links re-checked | 705.8 µs | 381.8 µs | 2407.9 µs |
+
+The root on screen cost what it cost off-screen: the cost was the rows' memo misses, not that the root was
+hidden. In `session/notes` a keystroke (`type`) went from 2175.9 to 1334.9 µs mean, a sync from 5782.4 to 3420.7;
+the steps that change the page (open, back, a modal) did not move.
+
+## What SwiftUI does
+
+Apple's documentation says the root "is always present" and that a destination belongs where the stack can
+"always see" it, outside a lazy container (`NavigationStack`, `navigationDestination(for:destination:)`); it
+says nothing of re-evaluating a covered root. So it was measured
+(`Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered.out`, macOS 15.8.3):
+
+- A covered root's body runs when what it read changes, and the pushed screen is rebuilt from the destination
+  that run declared, showing the new values at once (cases A, B).
+- Its rows are not evaluated while it is covered when they are a `List`'s; they run when it is uncovered. In an
+  eager `VStack`, the changed rows run, covered or not (case D).
+
+## The options
+
+Each against TUI before this work and against SwiftUI. Gains are of `app-shapes/nav-hidden` unless named.
+
+| Option | Gain | Code, risk | Behaviour vs TUI before | vs SwiftUI |
+|---|---|---|---|---|
+| **(b) re-check a link to a value as a row** (built) | prototyped and A/B'd: -86% a frame; `session/notes` -27% | ~40 lines; low: the mechanism an app's `Equatable` row wrapping a link already had | none: equal links draw the same, served links replay their registrations; frame checksums unchanged | closer: SwiftUI does not run an unchanged row either (cases C, D) |
+| (b′) also a link to a view, by its destination's `==` | only for a destination that is `Equatable`, rare | small; the replayed registration is the view the link was built with, trusted to an app's `==` | none where the `==` is honest; a stale destination where it is not | as (b) |
+| (a1) do not draw the covered root; keep its state (`retainSubtree`) and its builders | the rest of the root: 54.5% of what is left of nav-hidden, 25.8% of `session/notes` | small; high | destinations keep what the root read when it was covered: a note renamed in a sync shows its old title in the open screen | differs: SwiftUI runs the covered body and rebuilds the screen (cases A, B) |
+| (a2) run the covered root's body, but draw no rows of its lazy containers, their subtrees retained | most of what is left of the root: the re-checks (6.0%) and the links' measures and draws (16.6%) | medium: a covered flag the lazy stacks, `List` and `Table` read, scroll positions kept with no window; medium | rows in the window no longer run while covered: their `onChange`, `task`, `onAppear` and anything registered in a row (a `.navigationDestination` inside a lazy row, which Apple's documentation warns against) wait for the pop | as SwiftUI's `List` (case A); differs from an eager `VStack`'s changed rows (case D), unless eager stacks keep drawing |
+| (c) draw the covered root at a lower cadence (every Nth frame, or when idle) | up to (N−1)/N of the root | medium (the prune, the title, the registration sweep must hold on a skipped frame); high | a destination and the root's `onChange` lag by up to N frames | differs: SwiftUI rebuilds the screen at once |
+| (d) re-check any row of a framework view by its fields (the plain memo's comparison) | every framework-view row: `Button`, `Label`, `Toggle` rows | medium; medium; a study of its own | none where the fields say all; rows holding closures or bindings count as changed, as composites do | closer |
+
+Built: (b), and, separately, the minimum-length gate below. (a1) and (c) change what a pushed screen shows and
+are not recommended. (a2) is the only one with more to give, and it is a change of behaviour: A-NAVHIDDEN-1.
+
+## The minimum-length gate
+
+`statedMinimumLength(of:horizontally:)` walked every child's wrappers for a frame with a cast per step, against
+the rule `throughWrappers` states (never walk without a gate). It was 2.2% of `session/notes` (224 ms in
+10 s; `throughWrappers` 218 ms under it), 1.7% once links were re-checked, and is 0.04% gated. It is now gated by `viewTypeStatesMinimumLength(_:)`, the walk's
+question asked of the type once and kept in `BodyWitnessMemo`, looking through single-content wrappers and
+optionals as the casts do, so it lets through everything the walk would find a frame in.
+
+## Where it stands
+
+Both built on 2026-11-29, each its own commit with its profile and A/B in its message. A/B (`ab_bench.py`, CPU
+per frame, release, 20 reps, on a busy box): the re-check made `session/notes` 28.4% faster and
+`app-shapes/nav-hidden` 85.4% faster, and moved nothing else beyond noise (`mail-client`, `churn`, `kitchensink`,
+`megalist`, `gradients`, `deep`); the gate made `session/notes` 1.0% and `nav-hidden` 1.3% faster, nothing slower.
+Both memo verifiers, the recorded counts (unchanged) and frame parity at 120x40 and 60x20 (367 of 367 alike) held.
+Open: A-NAVHIDDEN-1, below.
+
+## For a future reader
+
+- (b) holds only while a link to a value draws nothing but its label and pushes nothing but its value. A field
+  added to `NavigationLink` that changes what it draws must join `rowsEqual(_:_:)`.
+- A row whose label holds a class that holds a `Binding` is not re-checked: the type walk refuses a source
+  reader in a class. That is Option C's rule, not this one's.
+- What is left of the covered root in nav-hidden after (b): its body and `ForEach`'s rebuild of 200 rows, the
+  re-checks of the window's rows, and their measure memo's re-checks.
+
+## The record
+
+### A-NAVHIDDEN-1. Draw no rows of a covered root's lazy containers?
+
+Asked 2026-11-29. SwiftUI runs a covered root's body, and does not evaluate a covered `List`'s rows; TUI draws
+the rows in the window of every lazy container in the covered root, which after (b) costs the re-checks and the
+measures of those rows (about a fifth of nav-hidden's frame, a little under a sixth of `session/notes'`).
+
+| Option | What changes | Cost |
+|---|---|---|
+| (a) keep drawing them (today) | nothing | that fifth |
+| (b) draw none, retaining their state, while the stack covers the root | a covered row's `onChange`, `.task`, `onAppear` and registrations wait for the pop, as in SwiftUI's `List`; a `.navigationDestination` written inside a lazy row (Apple's documentation says not to) is not found while its row is covered | a covered flag read by the lazy stacks, `List` and `Table`; their scroll positions held with no window; a lane and its tests |
+| (c) as (b), for `List` and `Table` only, as SwiftUI's | the same, for those two | less code; less gain where a root is a `ScrollView` of a `LazyVStack`, as `session/notes`' is |
