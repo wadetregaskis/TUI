@@ -46,6 +46,10 @@ final class HStackRowComposition {
     let childrenAreTheContent: Bool
     let gaps: StackGaps
     let layout: ResolvedRowLayout
+    /// The measure's `context.availableWidth`, which it was laid out at: a
+    /// row's compositions are kept one to a place, whatever the width
+    /// (``PassCompositionEnvironment/trusted``).
+    let availableWidth: Int
     /// The measure's `context.availableHeight`, which its children were
     /// measured under.
     let availableHeight: Int
@@ -65,6 +69,7 @@ final class HStackRowComposition {
         self.childrenAreTheContent = childrenAreTheContent
         self.gaps = gaps
         self.layout = layout
+        self.availableWidth = context.availableWidth
         self.availableHeight = context.availableHeight
         self.hasExplicitWidth = context.hasExplicitWidth
         self.hasExplicitHeight = context.hasExplicitHeight
@@ -78,7 +83,8 @@ final class HStackRowComposition {
     /// any budget at least as tall as it is (``ViewSize/isNaturalSize``), and
     /// nothing else does.
     func serves(in context: RenderContext) -> Bool {
-        guard context.hasExplicitWidth == hasExplicitWidth, context.hasExplicitHeight == hasExplicitHeight
+        guard context.availableWidth == availableWidth, context.hasExplicitWidth == hasExplicitWidth,
+            context.hasExplicitHeight == hasExplicitHeight
         else { return false }
         return context.availableHeight == availableHeight
             || (holdsAtAnyTallerHeight && layout.tallestConsumedChild <= context.availableHeight)
@@ -161,7 +167,7 @@ private protocol ElementwiseResolving {
         }
         let composition = cache.composedOncePerPass(
             for: self, context: context, environment: .trusted, tally: .rowLayouts,
-            where: { $0.serves(in: context) && $0.lays(out: children) },
+            keepsView: !contentIsItsElements(Content.self), where: { $0.serves(in: context) && $0.lays(out: children) },
             {
                 let gaps = gaps(between: children, context: context)
                 var probedBelowIdeal = false

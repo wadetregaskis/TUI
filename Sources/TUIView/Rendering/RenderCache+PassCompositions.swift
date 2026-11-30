@@ -19,13 +19,15 @@ import TUICore
 /// A place a layout composed something this pass: its identity, hashed as the
 /// measure memo hashes it (the measure generation folded in, so a composition
 /// made under one generation is never served under another), and the width
-/// it was laid out at — ``anyWidth`` for one that reads no layout.
+/// it was laid out at — ``anyWidth`` for one that reads no layout, or that is
+/// kept one to a place (``PassCompositionEnvironment/trusted``).
 struct PassCompositionKey: Hashable {
     let identityHash: Int
     let availableWidth: Int
 
     /// The width of a composition made without reading the layout
-    /// (`readsLayout: false`), which serves every width: none a context has.
+    /// (`readsLayout: false`), which serves every width, or of one kept one to
+    /// a place, which says itself which width it serves: none a context has.
     static let anyWidth = Int.min
 }
 
@@ -37,8 +39,9 @@ struct PassComposition {
     let valueHash: Int
     /// The view itself, kept so that no address its hash read can be handed
     /// to another value while the entry stands, as the measure memo keeps the
-    /// values it stores sizes for (`measuredValues`).
-    let view: Any
+    /// values it stores sizes for (`measuredValues`); `nil` where the
+    /// composition holds its every part already (`keepsView`).
+    let view: Any?
     /// The environment it was made under; `nil` for a composition that reads
     /// none, or trusts it, served under any.
     let environment: EnvironmentStamp?
@@ -55,6 +58,13 @@ package enum PassCompositionEnvironment {
     /// composition that is sizes, and what the content's value alone resolves
     /// to, which is what a measure at the same place, width and value is
     /// served whatever environment asks (`HStackRowComposition.swift`).
+    ///
+    /// Kept one to a place, not one to a place and width: a later one at the
+    /// place replaces it, and its `serves` says whether the width asked is
+    /// its own. A row measured at several widths — a probe, a scroll view's
+    /// two walks — would otherwise keep its children and layout once for
+    /// each until the pass ends, every row's at once, and the page's peak
+    /// resident size grew by them (kitchensink 32 -> 35 MB).
     case trusted
 }
 
@@ -96,11 +106,15 @@ extension RenderCache {
     /// hold: one it turns down is made afresh and kept in its place. An eager
     /// row's layout reads its height. Counted in ``compositionCounts``, or with
     /// `tally` ``PassCompositionTally/rowLayouts`` in ``rowLayoutCounts``.
+    ///
+    /// With `keepsView` false the view is not kept beside the composition,
+    /// for one that holds every part of the view its hash reads (a row's
+    /// children, where they are its content's elements).
     @MainActor
     package func composedOncePerPass<V: View, Composed: AnyObject>(
         for view: V, context: RenderContext, readsLayout: Bool = true,
         environment comparing: PassCompositionEnvironment = .compared, tally: PassCompositionTally = .compositions,
-        where serves: (Composed) -> Bool = { _ in true }, _ make: () -> Composed
+        keepsView: Bool = true, where serves: (Composed) -> Bool = { _ in true }, _ make: () -> Composed
     ) -> Composed {
         guard let tracker = volatileReadTracker, let valueHash = viewValueHash(view, plans: valueHashPlans)
         else { return make() }
@@ -114,7 +128,7 @@ extension RenderCache {
         let generation = readsLayout ? context.measureGeneration : context.measureGeneration & 0x3F
         let key = PassCompositionKey(
             identityHash: measureIdentityHash(context.identity, generation: generation),
-            availableWidth: readsLayout ? context.availableWidth : PassCompositionKey.anyWidth)
+            availableWidth: readsLayout && comparing == .compared ? context.availableWidth : PassCompositionKey.anyWidth)
         if let kept = passCompositions[key], kept.viewType == ObjectIdentifier(V.self), kept.valueHash == valueHash,
             Self.stamp(kept.environment, serves: environment),
             let composed = kept.composed as? Composed, serves(composed)
@@ -130,14 +144,14 @@ extension RenderCache {
         if tracker.cacheUnsafeCount == unsafeBefore {
             count(served: false, in: tally)
             passCompositions[key] = PassComposition(
-                viewType: ObjectIdentifier(V.self), valueHash: valueHash, view: view, environment: environment,
+                viewType: ObjectIdentifier(V.self), valueHash: valueHash, view: keepsView ? view : nil, environment: environment,
                 lease: lease, composed: composed)
         }
         return composed
     }
 
     /// The composition ``composedOncePerPass(for:context:readsLayout:environment:tally:where:_:)``
-    /// kept this pass for `view` at `context`'s place and width with `environment`
+    /// kept this pass for `view` at `context`'s place with `environment`
     /// ``PassCompositionEnvironment/trusted``, where `serves` takes it, or `nil`:
     /// looked up as that does, and nothing made or kept on a miss. Counted as
     /// that counts.
@@ -153,7 +167,7 @@ extension RenderCache {
         guard volatileReadTracker != nil, !passCompositions.isEmpty else { return nil }
         let key = PassCompositionKey(
             identityHash: measureIdentityHash(context.identity, generation: context.measureGeneration),
-            availableWidth: context.availableWidth)
+            availableWidth: PassCompositionKey.anyWidth)
         // The value is hashed last, where something kept at the place would
         // serve: it is the dear part.
         guard let kept = passCompositions[key], kept.viewType == ObjectIdentifier(V.self), kept.environment == nil,
