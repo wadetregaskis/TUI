@@ -68,6 +68,18 @@ private struct Card<Content: View>: View, @preconcurrency Equatable {
 @MainActor
 @Suite("Memos across a change of colour depth, link or picture support")
 struct RenderGlobalsCacheTests {
+    @Test("A cache made at one depth and first drawn at another does not clear at its first pass")
+    func firstPassAdoptsItsDepth() {
+        // As a `TestApp`'s: made at the process's depth, drawn at 24-bit.
+        let loop = ColorDepth.withCurrent(.noColor) { GlobalsLoop() }
+        let card = Card(title: "t", content: Text("hue").foregroundStyle(Color.rgb(10, 200, 30))).equatable()
+        ColorDepth.withCurrent(.truecolor) {
+            _ = loop.frame(card)
+            #expect(loop.tui.renderCache.stats.clears == 0)
+            #expect(loop.served(card) >= 1)
+        }
+    }
+
     @Test("A colour spelled at one depth is not served at another")
     func colourDepth() {
         let loop = GlobalsLoop()

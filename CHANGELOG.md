@@ -96,7 +96,9 @@ type conforming to `.directory`, as a package's does), and a link that leads now
 `@Observable` model under `withAnimation` walked an update before its frame, at the process's colour depth: none under
 the `NO_COLOR` a piped `swift test` sets. Each such event then emptied the render cache twice, so a test counting
 bodies counted more down a pipe than in a terminal. Every pass, the frames, the updates and the events between them,
-is now drawn at the test's depth.
+is now drawn at the test's depth. So is the first: the render cache, made at the process's depth, found its first
+pass at 24-bit a change of depth and emptied itself, which a terminal's never did. A cache now takes the answers its
+first pass is drawn under.
 
 **A `TestApp` speaks English unless told, and a language its app chooses is written nowhere.** A test's alert read
 "Abbrechen" on a German machine, and an app's language picker clicked in a test wrote the choice to the test runner's

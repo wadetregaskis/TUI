@@ -511,9 +511,15 @@ import TUIStyling
     /// generation instead would clear every cache in the test process.
     var renderedUnderTerminalColorsGeneration = TerminalColors.generation
 
-    /// The process-wide answers this cache's buffers were drawn under. See
-    /// ``RenderedUnder``.
-    private var renderedUnder = RenderedUnder.now
+    /// The process-wide answers this cache's buffers were drawn under, `nil`
+    /// until its first pass. See ``RenderedUnder``.
+    ///
+    /// Not the answers when the cache was made: nothing is drawn under them.
+    /// A `TestApp` makes its cache at the process's depth (none, under the
+    /// `NO_COLOR` a piped `swift test` sets) and draws every pass at 24-bit,
+    /// so its first pass found the depth moved and cleared, as a terminal's
+    /// did not, and a test counting bodies counted differently down a pipe.
+    private var renderedUnder: RenderedUnder?
 
     /// Identities seen during the current render pass (for garbage collection).
     private var activeIdentities: Set<ViewIdentity> = []
@@ -1331,6 +1337,8 @@ extension RenderCache {
         let widthMoved = measuredUnderWidthGeneration != TerminalWidthTraits.generation
         let coloursMoved = renderedUnderTerminalColorsGeneration != TerminalColors.generation
         let now = RenderedUnder.now
+        // An empty cache draws its first pass under whatever answers it finds.
+        if renderedUnder == nil { renderedUnder = now }
         if widthMoved || coloursMoved || now != renderedUnder || clearsAtNextPass {
             measuredUnderWidthGeneration = TerminalWidthTraits.generation
             renderedUnderTerminalColorsGeneration = TerminalColors.generation
