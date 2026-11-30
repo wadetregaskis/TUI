@@ -262,6 +262,21 @@ package protocol _RecheckedByFields {
     static func rowsEqual(_ lhs: Self, _ rhs: Self) -> Bool
 }
 
+extension AnyHashable {
+    /// Whether `other` is this value as a re-checked row must see it: equal,
+    /// and of the same dynamic type.
+    ///
+    /// Not `==` alone, which calls `1`, `Int8(1)` and `1.0` equal: what a row
+    /// does with an erased value, a link pushing it or a tag matching a
+    /// selection, goes by its type (a destination is looked up by the type it
+    /// was pushed as, and a tag is cast to the selection's type), so two values
+    /// `==` calls equal can route or match differently, and a row served on
+    /// that `==` would replay a push of the value it was drawn with.
+    package func isSameValue(as other: AnyHashable) -> Bool {
+        self == other && type(of: base) == type(of: other.base)
+    }
+}
+
 /// What a re-check found.
 package enum RecheckVerdict {
     /// The row and its environment are what it was drawn from and under.

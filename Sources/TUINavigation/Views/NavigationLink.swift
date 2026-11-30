@@ -107,7 +107,9 @@ nonisolated public struct NavigationLink<Label: View, Destination: View>: View {
 /// on every keystroke in that screen (NAV-HIDDEN).
 ///
 /// Equal links draw the same: the label is drawn as it stands, in a button
-/// or as its row's content, and what following it does is push the value onto
+/// or as its row's content, and what following it does is push the value, of
+/// the same type (`AnyHashable/isSameValue(as:)`: `1` and `1.0` are `==` but
+/// are routed to different destinations), onto
 /// the coordinator the environment names, which the re-check compares as it
 /// compares the rest of the environment. What a served link registers, its
 /// row's report among them, it makes again from its effect journal, as an app's
@@ -117,7 +119,12 @@ nonisolated public struct NavigationLink<Label: View, Destination: View>: View {
 extension NavigationLink: _RecheckedByFields where Label: Equatable, Destination == Never {
     package static func rowsEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         guard case .value(let left) = lhs.target, case .value(let right) = rhs.target else { return false }
-        return left == right && lhs.label == rhs.label
+        let sameValue = switch (left, right) {
+        case (nil, nil): true
+        case (let left?, let right?): left.isSameValue(as: right)
+        default: false
+        }
+        return sameValue && lhs.label == rhs.label
     }
 }
 

@@ -94,6 +94,31 @@ private struct Page: View {
     }
 }
 
+/// Which type the one link's value is: `1` or `1.0`, which `AnyHashable`'s
+/// `==` calls equal and the stack routes to different destinations.
+@Observable
+private final class Routes {
+    var asDouble = false
+}
+
+/// A root of one link whose value's type follows `routes`, its label the same
+/// either way.
+private struct TypedRoot: View {
+    let routes: Routes
+
+    var body: some View {
+        let value: AnyHashable = routes.asDouble ? AnyHashable(1.0) : AnyHashable(1)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("typed root")
+            ForEach(0..<1, id: \.self) { _ in
+                NavigationLink(value: value) { Text("open") }
+            }
+        }
+        .navigationDestination(for: Int.self) { Text(verbatim: "int screen \($0)") }
+        .navigationDestination(for: Double.self) { Text(verbatim: "double screen \($0)") }
+    }
+}
+
 @MainActor
 @Suite("NavigationStack: the root under a pushed screen")
 struct NavigationHiddenRootTests {
@@ -205,5 +230,31 @@ struct NavigationHiddenRootTests {
         driver.frames()
         #expect(book.path.count == 1, "Return on the focused link pushed nothing:\n\(driver.screen)")
         #expect(driver.shows("screen \(book.path.first ?? -1) count 1"), "\(driver.screen)")
+    }
+
+    @Test("A link whose value becomes an equal value of another type is drawn again, and pushes the new one")
+    func linkValueOfAnotherTypeIsNotServed() throws {
+        let routes = Routes()
+        let app = TestApp(width: 40, height: 6) { NavigationStack { TypedRoot(routes: routes) } }
+        var now: Int64 = 0
+        func frames() {
+            for _ in 0..<2 {
+                now += 16_666_667
+                app.frame(atNanos: now)
+            }
+        }
+        frames()
+        // `1.0` is `==` to `1` as an `AnyHashable`: compared by that alone,
+        // the row was served and replayed the push of `1` it was drawn with.
+        // Clicked, not focused and pressed: a focused row is drawn afresh
+        // every frame, so only an unfocused one is served, with the mouse
+        // handler it registered when it was drawn.
+        routes.asDouble = true
+        frames()
+        #expect(app.renderCache.revalidation.counts.unequalValues > 0, "the link was not re-checked")
+        try app.click("open")
+        frames()
+        let screen = app.screen.styledLines.map(\.stripped).joined(separator: "\n")
+        #expect(screen.contains("double screen 1.0"), "the link pushed the value it was drawn with:\n\(screen)")
     }
 }
