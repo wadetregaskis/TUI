@@ -1,0 +1,27 @@
+=== E a ScrollView { LazyVStack } under a pushed screen
+ start: bodies=["root count=0", "row 0", "row 1", "row 2", "row 3", "row 4"]
+ path = [2]: bodies=["root count=0"]
+ count = 1 (the model the root observes): bodies=["root count=1", "row 0", "row 1", "row 2", "row 3", "row 4"]
+ count = 2: bodies=["root count=2", "row 0", "row 1", "row 2", "row 3", "row 4"]
+ path = [] (popped): bodies=["root count=2"]
+=== F a Table under a pushed screen
+ start: bodies=["root count=0", "row 0", "row 1", "row 2", "row 3", "row 4"]
+ path = [2]: bodies=["root count=0"]
+ count = 1 (the model the root observes): bodies=["root count=1"]
+ count = 2: bodies=["root count=2"]
+ path = [] (popped): bodies=["root count=2", "row 0", "row 1", "row 2", "row 3", "row 4"]
+=== G a ScrollView { LazyVGrid } under a pushed screen
+ start: bodies=["root count=0", "row 0", "row 1", "row 2", "row 3", "row 4"]
+ path = [2]: bodies=["root count=0"]
+ count = 1 (the model the root observes): bodies=["root count=1", "row 0", "row 1", "row 2", "row 3", "row 4"]
+ count = 2: bodies=["root count=2", "row 0", "row 1", "row 2", "row 3", "row 4"]
+ path = [] (popped): bodies=["root count=2"]
+=== H control: LazyVStack, nothing pushed
+ start: bodies=["root count=0", "row 0", "row 1", "row 2", "row 3", "row 4"]
+ count = 1: bodies=["root count=1", "row 0", "row 1", "row 2", "row 3", "row 4"]
+=== H control: Table, nothing pushed
+ start: bodies=["root count=0", "row 0", "row 1", "row 2", "row 3", "row 4"]
+ count = 1: bodies=["root count=1", "row 0", "row 1", "row 2", "row 3", "row 4"]
+=== H control: LazyVGrid, nothing pushed
+ start: bodies=["root count=0", "row 0", "row 1", "row 2", "row 3", "row 4"]
+ count = 1: bodies=["root count=1", "row 0", "row 1", "row 2", "row 3", "row 4"]

@@ -2098,7 +2098,16 @@ messages cite that path), and what cites it.
   evaluated while it is covered when they are a `List`'s (they run when the root is uncovered, with what changed),
   and are when they are an eager `VStack`'s: there each changed row's body runs, covered or not. A write to the
   pushed screen's own state runs only the screen's body.
-- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-29.
+- **Asks, too** (`covered-lazy.swift`, `covered-lazy.out`, 2026-11-30, for A-NAVHIDDEN-1): the same with the rows
+  in a `ScrollView { LazyVStack }` (case E), a one-column `Table`'s cells (F) and a `ScrollView { LazyVGrid }` (G):
+  a screen pushed, `count` written twice, the screen popped; case H writes `count` with nothing pushed.
+- **Answers, too:** a covered `Table` is as a covered `List`: its cells are not evaluated while covered, and run
+  on the pop. A covered `LazyVStack` and `LazyVGrid` are not: their changed rows run while covered, as with
+  nothing pushed, and not again on the pop. TUI draws no rows of any covered lazy container (A-NAVHIDDEN-1 (b));
+  for the lazy stacks and grids that is a deliberate deviation.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-29 (`covered-lazy`
+  2026-11-30).
 - **Was:** written here.
 - **Cited by:** `Tests/TUIIntegrationTests/NavigationHiddenRootTests.swift`,
-  `Documentation/Historical/Performance/The root under a pushed screen (NAV-HIDDEN).md`.
+  `Documentation/Historical/Performance/The root under a pushed screen (NAV-HIDDEN).md`,
+  `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`.
