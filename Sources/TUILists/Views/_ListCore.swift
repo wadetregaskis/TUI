@@ -896,12 +896,14 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             // a `NavigationSplitView` asks its sidebar to hug on EVERY frame,
             // and rendering two thousand rows to answer was 93% of a frame,
             // in a measure pass the row memo cannot serve. The size memo can.
+            // The badge is read off the row's view, as the width is measured:
+            // asked through `badge`, a row that could carry one was drawn whole.
             let badgeCells: Int =
-                if content.carriesBadge, let badge = content.badge, !badge.isHidden,
+                if content.carriesBadge, let rowBadge = content.badgeWithoutRendering, !rowBadge.value.isHidden,
                     case .content = source.type(at: index)
                 {
-                    badge.spelled(as: spelling, keepingEscapes: false).displayText.strippedLength + 1
-                        + ((content.badgeProminence ?? environment.badgeProminence) == .decreased ? 0 : capsuleCells)
+                    rowBadge.value.spelled(as: spelling, keepingEscapes: false).displayText.strippedLength + 1
+                        + ((rowBadge.prominence ?? environment.badgeProminence) == .decreased ? 0 : capsuleCells)
                 } else {
                     0
                 }

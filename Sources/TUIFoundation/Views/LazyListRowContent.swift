@@ -215,6 +215,13 @@ package final class LazyListRowContent {
     /// of a split-view frame, and a measure through the size memo is a lookup.
     private var measureSize: (() -> (size: ViewSize, availableWidth: Int))?
 
+    /// This row's badge without rendering it, read off the row's view: what a
+    /// list asked to hug its rows asks of every row that can carry one
+    /// (``badgeWithoutRendering``). `nil` where only the render can say, or
+    /// where the row cannot carry a badge, so a box for a row of any other
+    /// type holds no closure.
+    private var probeBadge: (() -> ListRowBadge?)?
+
     /// Whether the row's static type can carry a `.badge(_:)` at all — the
     /// answer ``badge`` would give without building and rendering the row to
     /// give it. `false` means `badge` is `nil` and need not be asked.
@@ -308,11 +315,13 @@ package final class LazyListRowContent {
         identity: ViewIdentity? = nil,
         carriesBadge: Bool = true,
         measure: (() -> (size: ViewSize, availableWidth: Int))? = nil,
+        badge: (() -> ListRowBadge?)? = nil,
         render: @escaping (GradientFrame?, BackgroundProminence) -> (buffer: FrameBuffer, badge: ListRowBadge?)
     ) {
         self.rowIdentity = identity
         self.carriesBadge = carriesBadge
         self.measureSize = measure
+        self.probeBadge = badge
         self.thunk = render
     }
 
@@ -342,7 +351,9 @@ package final class LazyListRowContent {
     package func mapped(_ transform: @escaping (FrameBuffer) -> FrameBuffer) -> LazyListRowContent {
         let mapped: LazyListRowContent
         if let thunk {
-            mapped = LazyListRowContent(identity: rowIdentity, carriesBadge: carriesBadge) { placement, prominence in
+            mapped = LazyListRowContent(
+                identity: rowIdentity, carriesBadge: carriesBadge, badge: probeBadge
+            ) { placement, prominence in
                 let rendered = thunk(placement, prominence)
                 return (transform(rendered.buffer), rendered.badge)
             }
@@ -435,6 +446,24 @@ package final class LazyListRowContent {
     package var badgeProminence: BadgeProminence? {
         resolveIfNeeded()
         return cached!.badge?.prominence
+    }
+
+    /// The row's badge and the prominence written around it, rendering the row
+    /// only if there is no other way to ask — as ``widthWithoutRendering``
+    /// answers the width. The render's own badge is read off the same view
+    /// (`extractListRowBadge`, `extractRowBadge`), so the answer is the one
+    /// ``badge`` and ``badgeProminence`` would give.
+    ///
+    /// For a list hugging its rows, which asks every row it holds on every
+    /// frame its width is not kept: through ``badge`` a row that could carry
+    /// one was drawn whole to be asked, where every other row is measured.
+    /// That was 2.8% of `app-shapes/mail-client`'s frame (Stress, 2026-11-29),
+    /// its sidebar's five badged mailboxes drawn to be asked.
+    package var badgeWithoutRendering: ListRowBadge? {
+        if let cached { return cached.badge }
+        if let probeBadge { return probeBadge() }
+        resolveIfNeeded()
+        return cached!.badge
     }
 
     /// The row's buffer without the line its separator is drawn on: the row

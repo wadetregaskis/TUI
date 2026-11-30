@@ -27,14 +27,18 @@ package func deferredListRow(
     of child: ChildView, listRow: Int, context: RenderContext, placedByRamp: Bool = true
 ) -> LazyListRowContent {
     context.renderCache?.rowWork.listed &+= 1  // see `RowWork.listed`
+    let carriesBadge = rowCarriesBadge(child.wrappedView)
     let box = LazyListRowContent(
         identity: child.identity(under: context),
-        carriesBadge: rowCarriesBadge(child.wrappedView),
+        carriesBadge: carriesBadge,
         measure: {
             let size = child.measure(
                 proposal: ProposedViewSize(width: context.availableWidth, height: nil), context: context)
             return (size, context.availableWidth)
         },
+        // The badge off the child's view, as the render reads it below, for a
+        // hugging list's walk, which need not draw the row to ask.
+        badge: carriesBadge ? { extractRowBadge(from: child.wrappedView) } : nil,
         render: { placement, prominence in
             var rowContext = context
             if placedByRamp { rowContext.gradientFrame = placement ?? rowContext.gradientFrame }
@@ -97,6 +101,7 @@ package func loneListRow<V: View>(of content: V, context: RenderContext) -> Lazy
     return LazyListRowContent(
         identity: context.identity, carriesBadge: badge != nil,
         measure: { (measured, context.availableWidth) },
+        badge: { badge },
         render: { _, prominence in
             var drawn = rowContext
             if prominence != .standard { drawn.environment.backgroundProminence = prominence }

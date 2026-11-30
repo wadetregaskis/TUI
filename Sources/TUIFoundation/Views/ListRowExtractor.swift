@@ -417,9 +417,10 @@ extension ListRowsPassThrough {
             key: identityKey(elementID(of: element)))
         // Defer view construction, badge extraction, and rendering until the row
         // enters the visible window (see ``LazyListRowContent``).
+        let carriesBadge = viewTypeCarriesBadge(Content.self)
         let box = LazyListRowContent(
             identity: rowContext.identity,
-            carriesBadge: viewTypeCarriesBadge(Content.self),
+            carriesBadge: carriesBadge,
             // The row's size without rendering it — what a `List` placing a
             // ramp asks its first row, and what a hugging `List` asks EVERY
             // row, every frame. Through `_MemoizedRow` for an Equatable
@@ -443,6 +444,11 @@ extension ListRowsPassThrough {
                 }
                 return (size, rowContext.availableWidth)
             },
+            // The badge off the built row, as the render reads it below: what a
+            // hugging `List` asks of every row, which need not draw the row.
+            // Made only for a row type that can carry one, so no other box
+            // holds a closure for it.
+            badge: carriesBadge ? { [content] in extractListRowBadge(from: content(element)) } : nil,
             render: { [content] placement, prominence in
                 // Where this row sits in a ramp spanning the whole list (`nil`
                 // unless one is in force). Applied HERE because the render is
@@ -485,9 +491,7 @@ extension ListRowsPassThrough {
                     // view every frame, so rows whose static type cannot carry one
                     // — all but a row with a `.badge(_:)` somewhere inside its
                     // single-content wrappers — skip that build too.
-                    let badge: ListRowBadge? =
-                        viewTypeCarriesBadge(Content.self)
-                        ? extractListRowBadge(from: content(element)) : nil
+                    let badge: ListRowBadge? = carriesBadge ? extractListRowBadge(from: content(element)) : nil
                     let buffer = Self.renderMemoizedRow(
                         keyedBy: equatableElement, element: element, build: content, context: rowContext)
                     Self.reportSeparatorGuides(
