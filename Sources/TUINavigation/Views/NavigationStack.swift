@@ -377,8 +377,15 @@ private struct _NavigationStackCore<Root: View>: View, Renderable, Layoutable {
         // screen covering it — the isolation above covers every channel by
         // which the invisible root could reach the USER, and left it the two
         // by which it reached the CLOCK.
+        //
+        // Its lazy containers draw none of their rows meanwhile, keeping their
+        // state for the pop (`isCoveredByPushedScreen`): the owner's ruling
+        // A-NAVHIDDEN-1 (b), 2026-11-30. The body still runs, as SwiftUI's
+        // covered root's does; what the rows read waits for the pop, as a
+        // covered `List`'s and `Table`'s rows do in SwiftUI.
         if !context.isMeasuring {
-            let backdrop = base.isolatedForBackground()
+            var backdrop = base.isolatedForBackground()
+            backdrop.environment.isCoveredByPushedScreen = true
             // Collect the root's title while it renders, because this is the
             // only place it is ever published — the bar draws for pushed
             // screens, so nothing else sees depth 0's name, and the crumb trail
