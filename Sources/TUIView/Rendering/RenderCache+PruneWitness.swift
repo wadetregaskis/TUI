@@ -120,6 +120,11 @@ package struct PruneCounts: Equatable, Sendable {
     }
 }
 
+extension RenderCache {
+    /// How many prunes ran and how many walked the entries (``PruneCounts``).
+    package var pruneCounts: PruneCounts { pruneWitness.counts }
+}
+
 // MARK: - The prune's walk
 
 extension RenderCache {
