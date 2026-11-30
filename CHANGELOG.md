@@ -15,6 +15,16 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `NavigationStack`'s root draws no rows of its lazy containers while a screen is pushed over it.** The root's body
+still runs, so its `@State` and its `navigationDestination` closures stay current, but a `List`, a `Table`, a lazy
+stack or a lazy grid in it builds, measures and draws none of its rows until the pop. The rows keep their `@State`,
+and the containers and scroll views around them their scroll positions, selection and focus; the pop's first frame
+draws the rows with what changed meanwhile, and a row's `onChange`, `onAppear` and `.task` run then rather than while
+it was covered. A `.navigationDestination` written inside a lazy row is not found while the root is covered: declare
+destinations outside lazy containers, as Apple's documentation says to. SwiftUI's covered `List` and `Table` behave
+the same; its lazy stacks and grids evaluate their changed rows while covered, which TUI's do not (deliberate
+deviation F5). A keystroke in a note open over a list of notes costs less: `session/notes` 27% less CPU a frame, and a 200-link list under a note typed into 62% less (`app-shapes/nav-hidden`).
+
 **A package trait, `CrossModuleOptimization`, trades program size for speed, and is off by default.** With it on
 (`traits: [.defaults, "CrossModuleOptimization"]` where your package depends on TUI), a release build with Swift 6.4
 or later compiles every TUI module with `-cross-module-optimization`, so your code can inline and specialise TUI's

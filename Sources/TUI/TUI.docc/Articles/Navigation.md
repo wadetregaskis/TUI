@@ -115,7 +115,14 @@ are pushed, takes them off the path first, and Back returns to the root.
   isolated from focus and key events exactly as a modal's backdrop is. That is
   what keeps the root's `@State` — a scroll position, a selection, a half-filled
   form — alive to come back to, and what keeps its `navigationDestination`
-  closures current rather than frozen at the frame that pushed.
+  closures current rather than frozen at the frame that pushed. Its lazy
+  containers — `List`, `Table`, the lazy stacks and grids — draw none of their
+  rows meanwhile, and keep the rows' state, their scroll positions, selection
+  and focus for the pop, whose first frame draws the rows with what changed
+  while they were covered; a row's `onChange`, `onAppear` and `.task` wait for
+  it. SwiftUI's covered `List` and `Table` wait too; its lazy stacks and grids
+  do not, and evaluate their changed rows while covered. An eager `VStack`'s
+  rows still run, as SwiftUI's do.
 - **A screen covered by another keeps its state.** Not drawn while it is
   covered, but held, so popping back to it finds its `@State` as it was left, as
   SwiftUI's does. Each depth is a place of its own: a screen pushed over another
@@ -127,7 +134,9 @@ are pushed, takes them off the path first, and Back returns to the root.
 - **A destination modifier has to have rendered** for its type to be known. In
   practice this is automatic, because the root renders every frame; declaring
   destinations on the root (as above, and as SwiftUI's own documentation
-  recommends) keeps every type reachable. A value with no destination shows a
+  recommends) keeps every type reachable. One written inside a lazy
+  container's row, which Apple's documentation warns against, is not found
+  while the root is covered, since the row is not drawn. A value with no destination shows a
   blank screen that still has its back button, rather than being silently
   dropped.
 - **A value finds the destination for the type it was pushed as**, as in

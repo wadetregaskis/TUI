@@ -14,7 +14,8 @@ Option C could not re-check it after the root's body ran, and every row in the w
 again on every keystroke, on screen or off. A link to a value is now re-checked by its value and its label's
 `==`: `app-shapes/nav-hidden` 86% cheaper a frame, `session/notes` 27%, with no change of behaviour. A second
 change gates the search for a child's stated minimum length by the child's type. Skipping the covered root, or
-its rows, would change behaviour, and is put to the owner below (A-NAVHIDDEN-1).
+its rows, would change behaviour, and was put to the owner (A-NAVHIDDEN-1): on 2026-11-30 the owner chose (b), the
+rows of the covered root's lazy containers not drawn, which took `session/notes` 27% and `nav-hidden` 62% further.
 
 ## The problem
 
@@ -92,7 +93,13 @@ per frame, release, 20 reps, on a busy box): the re-check made `session/notes` 2
 `app-shapes/nav-hidden` 85.4% faster, and moved nothing else beyond noise (`mail-client`, `churn`, `kitchensink`,
 `megalist`, `gradients`, `deep`); the gate made `session/notes` 1.0% and `nav-hidden` 1.3% faster, nothing slower.
 Both memo verifiers, the recorded counts (unchanged) and frame parity at 120x40 and 60x20 (367 of 367 alike) held.
-Open: A-NAVHIDDEN-1, below.
+A-NAVHIDDEN-1, below, was answered (b) on 2026-11-30 and built the same day (NAV-COVERED): `ab_bench.py`, CPU per
+frame, release, 20 reps, against the commit before it: `session/notes` 3241.0 to 2340.4 µs (-27.0%),
+`app-shapes/nav-hidden` 779.0 to 290.6 µs (-61.5%, 7 MB less resident), and nothing else beyond noise
+(`mail-client` +1.7%, CI -0.8% to +5.5%; `churn` -0.4%; `kitchensink`, `megalist`, `deep` 0.0%). Time Profiler,
+`nav-hidden` driven live, main thread: the covered root (closure #2 in `_NavigationStackCore.renderToBuffer`) 31.9% to
+6.7%, the links' measures and draws (5.4% and 5.4%) gone, the pushed screen 16.0% to 28.1% of a busier loop. Both memo
+verifiers over `--selfcheck` and the recorded counts held, and frame parity drew 367 of 367 cases alike at 120x40 and 60x20 (the covered rows are off-screen).
 
 ## Option (d), surveyed (RECHECK-FIELDS)
 
@@ -159,3 +166,21 @@ measures of those rows (about a fifth of nav-hidden's frame, a little under a si
 | (a) keep drawing them (today) | nothing | that fifth |
 | (b) draw none, retaining their state, while the stack covers the root | a covered row's `onChange`, `.task`, `onAppear` and registrations wait for the pop, as in SwiftUI's `List`; a `.navigationDestination` written inside a lazy row (Apple's documentation says not to) is not found while its row is covered | a covered flag read by the lazy stacks, `List` and `Table`; their scroll positions held with no window; a lane and its tests |
 | (c) as (b), for `List` and `Table` only, as SwiftUI's | the same, for those two | less code; less gain where a root is a `ScrollView` of a `LazyVStack`, as `session/notes`' is |
+
+**Answered 2026-11-30: (b).** While a screen is pushed, every lazy container in the covered root (the lazy stacks
+and grids, `List`, `Table`) draws no rows and retains their state; the root's body still runs. The consequences the
+owner accepted are the option's: a covered row's `onChange`, `.task`, `onAppear` and registrations wait for the pop,
+and a `.navigationDestination` inside a lazy row is not found while its row is covered. Measured first
+(`Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-lazy.out`, cases E to H): a covered `Table` is as
+a covered `List`, its cells waiting for the pop; a covered `LazyVStack` and `LazyVGrid` evaluate their changed rows,
+so for them the ruling is a deliberate deviation (deviation F5).
+
+Built as `EnvironmentValues.isCoveredByPushedScreen`, set by `_NavigationStackCore` on the context it draws the
+covered root in, and `RenderContext.drawsNoLazyRows()`, which each container asks first: told yes, it measures
+`.zero` (a `List` or `Table` the space it is offered), draws nothing, marks its identity, retains its subtree's state
+and memo entries, and declares the read unkeyed, so no memo above it keeps a picture without its rows. A lazy stack is
+told apart from the columns the framework windows (an eager loop's, a form's, a flow's) by a flag only `LazyVStack`
+and `LazyHStack` set. A covered `ScrollView` draws its content at its last offset and width and writes nothing to its
+handler, so its position survives the content coming back short (before this, a scrolled `ScrollView` in a covered
+root came back at its top: its handler, read but not drawn by the full path's focus registration, was pruned). The
+numbers are in "Where it stands".

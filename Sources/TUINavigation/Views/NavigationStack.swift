@@ -64,7 +64,15 @@ import TUIView
 ///   isolated from focus and key events the way a modal's backdrop is. That is
 ///   what keeps the root's `@State` (a scroll position, a selection) alive to
 ///   come back to, and what keeps its `.navigationDestination(for:)`
-///   registrations current.
+///   registrations current. Its lazy containers (`List`, `Table`, the lazy
+///   stacks and grids) draw no rows meanwhile, keeping the rows' state, their
+///   scroll positions, selection and focus for the pop, whose frame draws them;
+///   a covered row's `onChange`, `onAppear` and `.task` wait for it, and a
+///   destination declared inside a lazy row is not found while it is covered.
+///   SwiftUI's covered `List` and `Table` wait as well; its lazy stacks and
+///   grids evaluate their changed rows, which TUI's do not: a deliberate
+///   deviation, the owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30 (measured,
+///   `Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-lazy.out`).
 /// - A screen comes and goes at once, unless it zooms
 ///   (`.navigationTransition(.zoom(sourceID:in:))` on the screen, with
 ///   ``View/matchedTransitionSource(id:in:)`` on the view it zooms from): it is
