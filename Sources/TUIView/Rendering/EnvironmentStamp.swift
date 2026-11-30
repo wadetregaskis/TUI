@@ -249,6 +249,10 @@ package final class EnvironmentStamps {
     /// an anchor by the hash of its changes: `EnvironmentStamp+Derived.swift`.
     var anchor: EnvironmentStamp?
     var anchorSlots: [ObjectIdentifier: AnchorSlot] = [:]
+    /// The keys of ``anchorSlots`` whose value may not outlive the pass
+    /// (``AnchorSlot/carries``), noted as the anchor is set: what
+    /// ``carryAnchor()`` lets go, without reading every slot to find them.
+    var uncarriedAnchorKeys: [ObjectIdentifier] = []
     /// The last pass's anchor, kept with its slots (``anchorSlots``, holding
     /// only what may outlive a pass) for the next pass's first stamp to be
     /// checked against before one is built: `nil` once a pass has an anchor.

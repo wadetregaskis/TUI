@@ -130,6 +130,7 @@ extension EnvironmentStamps {
         // The slots are this anchor's from here on, so no other is carried.
         carriedAnchor = nil
         anchorSlots.removeAll(keepingCapacity: true)
+        uncarriedAnchorKeys.removeAll(keepingCapacity: true)
         anchorComparedKeys = 0
         var tokens: [ObjectIdentifier: EnvironmentStamp.Token] = [:]
         tokens.reserveCapacity(stamp.entries.count)
@@ -141,10 +142,12 @@ extension EnvironmentStamps {
             case .neutral:
                 anchorSlots[key] = AnchorSlot(
                     raw: raw, type: type, compare: .neutral, token: nil, isProjected: false, carries: false)
+                uncarriedAnchorKeys.append(key)
             case .projecting:
                 anchorComparedKeys += 1
                 anchorSlots[key] = AnchorSlot(
                     raw: raw, type: type, compare: .token, token: tokens[key], isProjected: true, carries: false)
+                uncarriedAnchorKeys.append(key)
             case .plain:
                 anchorComparedKeys += 1
                 let token = tokens[key]
@@ -159,6 +162,7 @@ extension EnvironmentStamps {
                 anchorSlots[key] = AnchorSlot(
                     raw: raw, type: type, compare: shortcut(for: raw), token: token, isProjected: false,
                     carries: carries)
+                if !carries { uncarriedAnchorKeys.append(key) }
             }
         }
     }
@@ -291,7 +295,15 @@ extension EnvironmentStamps {
             return
         }
         carriedAnchor = anchor
-        for index in anchorSlots.values.indices where !anchorSlots.values[index].carries {
+        // By the keys noted as the anchor was set, not by a walk of every slot
+        // (STILL-PASS, 2026-11-29). `for index in anchorSlots.values.indices`
+        // held the table through its indices, so the first write below copied
+        // all of it, every pass, and reading each slot's `carries` copied the
+        // slot, its value and token with it: 2.2% of the main thread of
+        // `kitchensink`, whose still frames are served whole from the root's
+        // memo. A key no longer in the table (one emptied since) is passed by.
+        for key in uncarriedAnchorKeys {
+            guard let index = anchorSlots.index(forKey: key) else { continue }
             anchorSlots.values[index].raw = ()
             anchorSlots.values[index].holdsRaw = false
         }

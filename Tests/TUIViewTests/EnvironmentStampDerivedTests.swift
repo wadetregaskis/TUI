@@ -275,6 +275,49 @@ struct EnvironmentStampDerivedTests {
         #expect(stamps.counts.carried == 0)
     }
 
+    /// The values a carried anchor lets go are noted when the anchor is set,
+    /// not found by reading every slot as each pass ends: an anchor adopted
+    /// pass after pass, which takes each pass's values into its slots, lets
+    /// them go again at each end, and a new anchor lets go of its own.
+    @Test("An anchor carried pass after pass lets go of the same values at each end, and a new one of its own")
+    func carriedAgainHoldsNothing() throws {
+        let stamps = EnvironmentStamps()
+        weak var watchedService: Service?
+        weak var watchedNeutral: Service?
+        weak var watchedOther: Service?
+        do {
+            let service = Service()
+            let neutral = Service()
+            watchedService = service
+            watchedNeutral = neutral
+            let holding = environment {
+                $0[NumberKey.self] = 1
+                $0[ServiceKey.self] = service
+                $0[NeutralServiceKey.self] = neutral
+            }
+            let first = pass(stamps, [holding])
+            for _ in 0..<3 {
+                #expect(pass(stamps, [holding])[0] === first[0])
+            }
+            #expect(stamps.counts.carried == 3)
+        }
+        #expect(watchedService == nil, "the anchor carried again kept the object alive")
+        #expect(watchedNeutral == nil, "the anchor carried again kept a neutral key's value alive")
+        // A new anchor, whose neutral key is another: what it lets go is its own.
+        do {
+            let other = Service()
+            watchedOther = other
+            let holding = environment {
+                $0[TextKey.self] = "other"
+                $0[NeutralServiceKey.self] = other
+            }
+            _ = pass(stamps, [holding])
+            _ = pass(stamps, [holding])
+            #expect(stamps.counts.carried == 4)
+        }
+        #expect(watchedOther == nil, "the new anchor kept its neutral key's value alive")
+    }
+
     @Test("An object held under a key is the same anchor while it lives")
     func carriedObject() throws {
         let stamps = EnvironmentStamps()
