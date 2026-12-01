@@ -334,6 +334,7 @@ package final class VolatileReadTracker {
     package struct Mark {
         fileprivate let unsafe: Int
         fileprivate let clocked: Int
+        fileprivate let replayable: Int
         fileprivate let enclosing: Date?
     }
 
@@ -344,7 +345,8 @@ package final class VolatileReadTracker {
     /// them could keep an answer past the instant it lapses at.
     package func beginScope() -> Mark {
         defer { unsafe counts.clockMovesAt = nil }
-        return Mark(unsafe: cacheUnsafeCount, clocked: clockedReads, enclosing: clockMovesAt)
+        return Mark(
+            unsafe: cacheUnsafeCount, clocked: clockedReads, replayable: replayableEffects, enclosing: clockMovesAt)
     }
 
     /// Ends the scope `mark` began. What it collected joins what the scopes
@@ -358,9 +360,17 @@ package final class VolatileReadTracker {
     /// `nil` when it must not be kept at all, because the scope read something
     /// or did something that ``cacheUnsafeCount`` counts, and it was not only
     /// the clock.
-    package func sizeHold(since mark: Mark) -> SizeHold? {
+    ///
+    /// `excused` replayable effects recorded since `mark` are the caller's
+    /// own, and keep nothing from being kept: notes a measure made to the
+    /// memo's own collector, which a measure memo below must not keep and the
+    /// memo asking need not, since it makes them again whenever it measures
+    /// (a fitting `List`'s links, `_ListCore.widestRowWidth(source:context:)`).
+    /// At most the replayable effects recorded since `mark` are excused.
+    package func sizeHold(since mark: Mark, excusing excused: Int = 0) -> SizeHold? {
         let clocked = clockedReads &- mark.clocked
-        guard cacheUnsafeCount &- mark.unsafe == clocked else { return nil }
+        let excusedHere = min(excused, replayableEffects &- mark.replayable)
+        guard cacheUnsafeCount &- mark.unsafe &- excusedHere == clocked else { return nil }
         guard clocked > 0, let clockMovesAt else { return .indefinitely }
         return .until(clockMovesAt)
     }

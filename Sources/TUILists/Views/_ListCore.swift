@@ -854,6 +854,10 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         }
         let mark = tracker.beginScope()
         defer { tracker.endScope(mark) }
+        // What the rows' links note to the walk (`widestRow`), which no memo
+        // below keeps and this one excuses: they are noted again whenever it
+        // walks.
+        let notesBefore = context.environment.listRowEditRestrictions?.measuredLinkNotes ?? 0
         // The walk's observation scopes — every row's, measured under the
         // hug's own context — live as long as the width they found is kept,
         // however the rows are drawn meanwhile (see `ObservationLeases`).
@@ -867,7 +871,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // Kept until the clock next moves a row's timeline, when that is all
         // that stood in the way: refused, a list of "5 min ago" rows would walk
         // every row on every frame it hugged (`VolatileReadTracker.clockedReads`).
-        if let memo, let memoKey, let hold = tracker.sizeHold(since: mark),
+        let notes = (context.environment.listRowEditRestrictions?.measuredLinkNotes ?? 0) &- notesBefore
+        if let memo, let memoKey, let hold = tracker.sizeHold(since: mark, excusing: notes),
             !walkContext.environment.hasUncomparableEnvironmentValue
         {
             memo.cache.storeSize(
@@ -921,6 +926,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         of source: RowSource<SelectionValue>, environment: EnvironmentValues, spelling: TextSpelling
     ) -> Int {
         let capsuleCells = ListBadgeCapsule.cells(prominence: .standard, environment: environment)
+        let restrictions = environment.listRowEditRestrictions
         return (0..<source.count).map { index in
             // The content alone: a width needs no selection value, and the
             // row's type is asked below only of a row showing a badge.
@@ -947,8 +953,30 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 } else {
                     0
                 }
-            return (content.widthWithoutRendering ?? content.buffer.width) + badgeCells
+            return rowWidth(of: content, row: index, restrictions: restrictions) + badgeCells
         }.max() ?? 0
+    }
+
+    /// A row's width as the list draws it, for ``widestRow(of:environment:spelling:)``.
+    ///
+    /// Measured as row `row` of the walk's collector (``RowEditRestrictions/measuringRow``),
+    /// where its links note themselves, and measured again if it holds two or more: such a
+    /// row draws them as buttons, each its own Tab stop (`drawingRowLinksAsButtons`), where a
+    /// row of one link draws it as its label. Measured once, as labels, a list sized to fit
+    /// was narrower than the buttons it drew, and cut them (HUNT-FITWIDTH, 2026-12-01). The
+    /// first measure is kept by no memo, its links having noted themselves
+    /// (`_NavigationLinkCore.noteToMeasuredRow`), so the second measures them afresh.
+    private func rowWidth(of content: LazyListRowContent, row: Int, restrictions: RowEditRestrictions?) -> Int {
+        guard let restrictions else { return content.widthWithoutRendering ?? content.buffer.width }
+        restrictions.measuringRow = row
+        defer { restrictions.measuringRow = nil }
+        let measured = content.widthWithoutRendering
+        guard let measured else {
+            restrictions.measuringRow = nil
+            return content.buffer.width
+        }
+        guard restrictions.rowsOfSeveralLinks.contains(row) else { return measured }
+        return content.widthWithoutRendering ?? measured
     }
 
     /// Captures the populated-state values that the mouse-

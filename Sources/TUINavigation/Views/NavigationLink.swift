@@ -255,6 +255,7 @@ private struct _NavigationLinkCore<Label: View, Destination: View>: View, Render
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        noteToMeasuredRow(context: context)
         if drawsAsRowContent(context: context, measuring: true) {
             let content = labelContent(context: context)
             return measureChild(content, proposal: proposal, context: context.withChildIdentity(type: type(of: content)))
@@ -332,6 +333,24 @@ private struct _NavigationLinkCore<Label: View, Destination: View>: View, Render
                 Text(verbatim: "›")
             }
         }
+    }
+
+    /// Notes this link to the list row a list sized to fit its rows is
+    /// measuring (``RowEditRestrictions/measuringRow``), the links a drawing
+    /// reports (``reportToListRow(_:context:)``): enabled, with something to
+    /// follow. A row of two such draws them as buttons, and is measured again
+    /// so.
+    ///
+    /// Noted as a replayable effect, so no measure memo above keeps the size:
+    /// one served would note nothing, and the walk would take a row of two
+    /// links for a row of none. The walk's own memo, of its widest row, keeps
+    /// its answer all the same (`_ListCore.widestRowWidth(source:context:)`).
+    private func noteToMeasuredRow(context: RenderContext) {
+        guard context.environment.isEnabled, canFollow(context: context),
+            let restrictions = context.environment.listRowEditRestrictions,
+            restrictions.noteMeasuredRowLink(context.identity.structuralHash)
+        else { return }
+        context.environment.volatileReadTracker?.recordReplayableEffect()
     }
 
     /// What the effect journal calls a link's report to its list row.

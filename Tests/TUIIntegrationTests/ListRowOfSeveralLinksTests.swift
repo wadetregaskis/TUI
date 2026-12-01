@@ -20,6 +20,7 @@ import TUITesting
 private final class Model: @unchecked Sendable {
     var path: [String] = []
     var selection: String?
+    var names = ["a", "b", "c"]
 }
 
 /// Rows "a" and "b" of two links each, and row "c" of one, at a stack's root.
@@ -39,6 +40,59 @@ private struct Rows: View {
                 }
             }
             .navigationDestination(for: String.self) { Text("screen \($0)") }
+        }
+    }
+
+    @ViewBuilder private func row(_ name: String) -> some View {
+        if name == "c" {
+            NavigationLink("only-c", value: "only-c")
+        } else {
+            HStack {
+                NavigationLink("first-\(name)", value: "first-\(name)")
+                NavigationLink("second-\(name)", value: "second-\(name)")
+            }
+        }
+    }
+}
+
+/// A list of rows "a" and "b" of two links each, and row "c" of one, sized to
+/// fit its rows beside a column of text: from data (`ForEach` rows) or as
+/// static rows.
+private struct HuggingRows: View {
+    let selecting: Bool
+    let fromData: Bool
+    var model = Model()
+    @State private var selection: String?
+
+    var body: some View {
+        NavigationStack {
+            HStack(spacing: 0) {
+                list.fixedSize(horizontal: true, vertical: false)
+                Text("|next")
+            }
+            .navigationDestination(for: String.self) { Text("screen \($0)") }
+        }
+    }
+
+    @ViewBuilder private var list: some View {
+        if fromData {
+            if selecting {
+                List(model.names, id: \.self, selection: $selection) { row($0) }
+            } else {
+                List(model.names, id: \.self) { row($0) }
+            }
+        } else if selecting {
+            List(selection: $selection) {
+                row("a").tag("a")
+                row("b").tag("b")
+                row("c").tag("c")
+            }
+        } else {
+            List {
+                row("a")
+                row("b")
+                row("c")
+            }
         }
     }
 
@@ -106,6 +160,39 @@ struct ListRowOfSeveralLinksTests {
         app.press(.down)
         app.press(.enter)
         #expect(model.path == ["first-b"], "\(app.screen)")
+    }
+
+    /// HUNT-FITWIDTH: the list's width walk measured a row of several links
+    /// as labels, where the row draws buttons, so a list sized to fit its rows
+    /// cut the second button off.
+    @Test(
+        "A list sized to fit its rows holds a row of several links whole",
+        arguments: [(false, false), (false, true), (true, false), (true, true)])
+    func hugHoldsButtons(selecting: Bool, fromData: Bool) {
+        let app = TestApp(width: 60, height: 12) { HuggingRows(selecting: selecting, fromData: fromData) }
+        for name in ["a", "b"] {
+            // Both buttons on one line, whole: neither wrapped, nor cut short
+            // of the second's closing edge.
+            let drawn = line(app, "second-\(name)")
+            let second = drawn.range(of: "second-\(name)")
+            #expect(drawn.contains("▐ first-\(name) ▌"), "\(app.screen)")
+            #expect(second.map { drawn[$0.upperBound...].contains("▌") } == true, "\(app.screen)")
+        }
+    }
+
+    /// The rows' sizes are kept by no memo while their links note
+    /// themselves: kept, a row served when the rows changed noted nothing, and
+    /// was measured as labels again.
+    @Test("It still holds them whole when its rows change", arguments: [false, true])
+    func hugHoldsButtonsOverAChange(selecting: Bool) {
+        let model = Model()
+        let app = TestApp(width: 60, height: 12) {
+            HuggingRows(selecting: selecting, fromData: true, model: model)
+        }
+        #expect(line(app, "second-a").contains("▐ second-a ▌"), "\(app.screen)")
+        model.names.append("d")
+        #expect(line(app, "second-d").contains("▐ second-d ▌"), "\(app.screen)")
+        #expect(line(app, "second-a").contains("▐ second-a ▌"), "\(app.screen)")
     }
 
     @Test("A row of one link is still followed from the row")

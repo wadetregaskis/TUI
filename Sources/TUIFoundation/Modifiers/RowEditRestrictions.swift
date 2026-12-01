@@ -139,6 +139,48 @@ package final class RowEditRestrictions {
     package var rowsOfSeveralLinks: Set<Int> { _rowsOfSeveralLinks }
     private var _rowsOfSeveralLinks: Set<Int> = []
 
+    /// The list row a list sized to fit its rows is measuring, in its walk
+    /// over every row (`_ListCore.widestRow(of:environment:spelling:)`), on
+    /// that walk's own collector: `nil` everywhere else. A measure draws
+    /// nothing, so its links cannot report as a drawing's do
+    /// (``reportRowLink(row:link:follow:)``); they note themselves here
+    /// instead (``noteMeasuredRowLink(_:)``), and a row that notes two is
+    /// measured again with them as the buttons it draws
+    /// (``drawsLinkAsRowContent(measuring:followable:)``). Measured as labels,
+    /// a list sized to fit was narrower than such a row's buttons, and cut them
+    /// (HUNT-FITWIDTH, 2026-12-01).
+    ///
+    /// Not ``currentRowIndex``, which the modifiers that report a drawn row's
+    /// refusals, menus and drags read: the walk asks the rows their widths and
+    /// nothing else.
+    package var measuringRow: Int? {
+        get { _measuringRow }
+        set { _measuringRow = newValue }
+    }
+    private var _measuringRow: Int?
+
+    /// Notes that the row ``measuringRow`` names holds the link at `link` (its
+    /// identity's structural hash), as ``reportRowLink(row:link:follow:)``
+    /// reports a drawn one: a second link, not the first measured again, makes
+    /// the row one of ``rowsOfSeveralLinks``. Answers whether it noted it:
+    /// `false` outside such a walk.
+    package func noteMeasuredRowLink(_ link: Int) -> Bool {
+        guard let row = _measuringRow else { return false }
+        _measuredLinkNotes &+= 1
+        if let first = _rowLinkIdentity[row] {
+            if first != link { _rowsOfSeveralLinks.insert(row) }
+        } else {
+            _rowLinkIdentity[row] = link
+        }
+        return true
+    }
+
+    /// How many links ``noteMeasuredRowLink(_:)`` has noted: each is a
+    /// replayable effect its link records, which the walk's own memo excuses
+    /// (`VolatileReadTracker.sizeHold(since:excusing:)`).
+    package var measuredLinkNotes: Int { _measuredLinkNotes }
+    private var _measuredLinkNotes = 0
+
     /// The focusable controls each list row holds, by list row, as they
     /// registered with the focus ring while their rows rendered (or a memo
     /// replayed the registration): what tells the list whether its cursor
@@ -188,8 +230,11 @@ package final class RowEditRestrictions {
     /// followed (`followable`: one with nothing to follow is disabled, which
     /// only a button draws; owner ruling PL-LINKFACE (a), 2026-11-30). With no
     /// row being drawn, in a measure of a list, it assumes it is in such a row,
-    /// which is what the hug that asks needs to know.
+    /// which is what the hug that asks needs to know, but for a row the hug's
+    /// walk has found two links in (``measuringRow``), which draws them as
+    /// buttons.
     package func drawsLinkAsRowContent(measuring: Bool, followable: Bool) -> Bool {
+        if measuring, let row = _measuringRow, _rowsOfSeveralLinks.contains(row) { return false }
         if let rowIsSelectable {
             guard let row = _currentRowIndex else { return measuring }
             return rowIsSelectable(row) && !_selectionDisabled.contains(row)

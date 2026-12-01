@@ -39,7 +39,8 @@ every row, where the same row of a list with a selection drew its label alone. R
 follows the link, as before; Tab leaves the list rather than stopping on each row. A link with nothing to follow, with a
 `nil` value or no stack around it, keeps its disabled button, and a link outside a list keeps its button. A row of two
 links or more keeps them as buttons, each a Tab stop with its own click, with a selection or without one: drawn as
-labels, a click on the second followed the first, and no key reached it.
+labels, a click on the second followed the first, and no key reached it. A list sized to fit its rows (in an `HStack`, a
+sidebar, under `.fixedSize()`) is as wide as those buttons.
 
 **Return on a `List` row's `NavigationLink` pushes again after you come back.** In a `NavigationStack` whose root is a
 `List` with a selection, the row a screen was pushed from stays selected over the push and the pop, as in SwiftUI, and
