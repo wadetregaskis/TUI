@@ -81,9 +81,13 @@ private struct ScrolledRows: View {
     }
 }
 
-/// The containers under test, each holding a loop's rows.
+/// The containers under test, each holding a loop's rows. `stringList` is a
+/// list with no selection over `String` ids, whose rows are keyed by those ids
+/// rather than by their places (PLAIN-LIST-IDS, 2026-11-30): a selectionless
+/// list's `SelectionValue` is `Int`, and over `Int` ids a row's place and its
+/// id read alike.
 enum WindowedShape: String, CaseIterable, Sendable {
-    case lazyStack, scrolledLazyStack, grid, lazyGrid, list, table
+    case lazyStack, scrolledLazyStack, grid, lazyGrid, list, stringList, table
 }
 
 /// `ids` as rows of `shape`.
@@ -113,6 +117,8 @@ private struct Rows: View {
             }
         case .list:
             List(ids, id: \.self) { id in Text(Item(id: id).name) }
+        case .stringList:
+            List(ids.map { "\($0)" }, id: \.self) { id in Text(Item(id: Int(id) ?? 0).name) }
         case .table:
             Table(ids.map(Item.init)) { TableColumn("N", value: \Item.name) }
         }
@@ -269,6 +275,24 @@ struct WindowedRowFadeTests {
         }
         #expect(drawn.contains { $0.contains("1505") }, "glided to row 1505: \(drawn)")
         #expect(reads.value < 1_000, "\(reads.value) id reads over the glide, with 1,500 rows above it")
+    }
+
+    /// A selectionless list keys its rows by their own ids (PLAIN-LIST-IDS,
+    /// 2026-11-30): over `String` ids, keyed by place, a row inserted at the
+    /// top or in the middle gave the LAST place a key no frame had seen, and
+    /// the fade fell on the last row rather than the new one.
+    @Test(
+        "A row inserted into a selectionless list fades where it lands, over Int or String ids",
+        arguments: [WindowedShape.list, .stringList], [[2, 3], [1, 3]])
+    func insertedListRowFadesWhereItLands(shape: WindowedShape, before: [Int]) {
+        let frames = Frames()
+        _ = frames.draw(Rows(ids: before, shape: shape), atMillis: 0)
+        _ = frames.draw(Rows(ids: [1, 2, 3], shape: shape), atMillis: 1000, changed: true)
+        let late = frames.buffer(Rows(ids: [1, 2, 3], shape: shape), atMillis: 1600)
+        let lines = late.withLayersDrawn().lines.map(\.stripped)
+        let new = before.contains(1) ? "2222" : "1111"
+        let faded = late.opacityRegions.map { lines[$0.offsetY] }
+        #expect(faded.count == 1 && faded.allSatisfy { $0.contains(new) }, "faded rows: \(faded), drawn: \(lines)")
     }
 
     @Test("A lazy stack's row with a transition of its own plays it as it leaves", arguments: [false, true])
