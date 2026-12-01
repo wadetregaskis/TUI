@@ -690,10 +690,12 @@ extension RenderLoop {
     ) -> RenderActivity {
         // Terminal size: single getSize() call avoids 2 ioctl syscalls per frame.
         let terminalSize = terminal.getSize()
-        let terminalWidth = terminalSize.width
-        let terminalHeight = terminalSize.height
+        let (terminalWidth, terminalHeight) = (terminalSize.width, terminalSize.height)
         // The instant of a resize, for `onInteractiveResizeChange`: see
         // `RenderCache.terminalResizedAtNanos`.
+        // A focus this pass drops for want of room is handed back when the
+        // room is (`FocusManager.focusResizedAway`).
+        focusManager.notePassSize(width: terminalWidth, height: terminalHeight)
         if let last = lastFrameSize, last != terminalSize {
             tuiContext.renderCache.terminalResizedAtNanos = frameNowNanos
             // The size is read here, not told: a resize can reach the frame

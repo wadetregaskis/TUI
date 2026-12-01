@@ -3,7 +3,8 @@
 //
 //  A split view narrowed into its stack takes its dividers away. The one that
 //  held the focus hands it on, and widening the split again must not leave
-//  the focus on nothing.
+//  the focus on nothing: the divider takes it back, a resize being reversible
+//  (`Scroll anchoring.md` §6), unless the person moved it meanwhile.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -52,7 +53,7 @@ struct NavigationSplitViewCollapseFocusTests {
     }
 
     @Test(
-        "Collapsed, the focus moves from a divider to the column on top, and stays there widened",
+        "Collapsed, the focus moves from a divider to the column on top, and goes back to the divider widened",
         arguments: ["sidebar", "content"])
     func dividerFocusToTheColumnOnTop(column: String) throws {
         let app = TestApp(width: 80, height: 6) { ThreeButtons() }
@@ -64,8 +65,7 @@ struct NavigationSplitViewCollapseFocusTests {
         #expect(app.focusedID == "side", "collapsed: \(app.focusedID ?? "nothing") has the focus, not SIDE")
         app.resize(width: 80, height: 6)
         #expect(app.screen.contains("CONT"), "expanded: \(app.screen)")
-        #expect(app.focusedID == "side", "expanded: \(app.focusedID ?? "nothing") has the focus, not SIDE")
-        #expect(app.focusedID != divider)
+        #expect(app.focusedID == divider, "expanded: \(app.focusedID ?? "nothing") has the focus")
     }
 
     /// Collapsed, columns of text have nothing to focus, so nothing is

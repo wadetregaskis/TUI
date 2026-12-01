@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A control a smaller terminal had no room for gets the focus back when the room is back.** A sheet's Resize stop or
+a split view's divider, focused when the terminal shrank too far to show it, gave the focus to a neighbour, which kept it
+after the terminal grew again. It is handed back as soon as the control is there again, unless a Tab, a click or the app
+moved the focus meanwhile.
+
 **A focused `List` or `Table` keeps its cursor row in view as the terminal shrinks, and shows the rows it showed once it
 grows again.** Made shorter, a list scrolled to its cursor row left the row below the screen, where Return and Space still
 acted on it; now the rows scroll as little as they must to keep it in view, as a menu's highlight already did (a deliberate

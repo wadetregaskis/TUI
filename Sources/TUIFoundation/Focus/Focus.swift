@@ -113,8 +113,14 @@ public final class FocusManager {
             if focusedID != nil { resignedSectionID = nil }
             // The focus moved off the button a click put it on.
             if let origin = clickFocusOrigin, origin.clickedID != focusedID { clickFocusOrigin = nil }
+            if !resizeFocus.isSettling { resizeFocus.choiceGeneration &+= 1 }
         }
     }
+
+    /// The focus across a resize: what a pass's end drops and hands back, and
+    /// how the person's moves of it are told from the manager's
+    /// (`FocusManager+ResizedAway.swift`, `Scroll anchoring.md` §6).
+    var resizeFocus = ResizeFocusState()
 
     /// Where the focus was before a click on a `Button` moved it to the
     /// button (``focusForClick(id:)``), while it is still there and no key has
@@ -1383,6 +1389,7 @@ extension FocusManager {
         if activeSectionID == id {
             return
         }
+        noteResizeDrop(leavingFor: id)
 
         // Remember the section we're leaving so returning to it restores focus,
         // and record it as the revert target for `deactivateSection(id:)`.
@@ -1602,12 +1609,22 @@ extension FocusManager {
     /// showing no focus indicator at all until the user presses a key, and that
     /// keypress then moves focus off the element the user never saw it on.
     package func endRenderPass() {
+        resizeFocus.isSettling = true
+        defer { resizeFocus.isSettling = false }
         let focusOnEntry = focusedID
         let sectionOnEntry = activeSectionID
+        // First, a control a resize took the focus from takes it back, if it is
+        // here again and the focus has not moved since (`Scroll anchoring.md`
+        // §6): before the section the focus is in now is validated, which a
+        // split view's expanding hands on as its collapsed stack goes.
+        returnFocusResizedAway()
         // Validate active section. If the active section vanished (e.g. a modal
         // overlay that activated its own section was dismissed), remember its
         // focus, fall back to the first section, and restore THAT section's
         // remembered focus — so the page returns to where it was, not its top.
+        // A focus a frame laid out at a new size drops — with its section, or
+        // alone below — is noted, to be handed back (`Scroll anchoring.md` §6).
+        var droppedByResize = vanishedSectionDrop(of: focusOnEntry)
         if let activeID = activeSectionID, !sections.contains(where: { $0.id == activeID }) {
             closeUndrawnPresentation(id: activeID)
             rememberFocusForActiveSection()
@@ -1659,6 +1676,9 @@ extension FocusManager {
                 // New content in a window's place chooses as a window's first
                 // content does, below (``chooseFocusAfresh()``).
                 recovery = choosesFocusAfresh ? nil : recoveryTarget(after: focusID)
+                // The section's own drop above, if any, was the person's focus;
+                // this is the one its section's memory handed on.
+                droppedByResize = droppedByResize ?? (choosesFocusAfresh ? nil : resizeDrop(of: focusID, in: section.id))
                 notifyFocusLost()
                 self.focusedID = nil
             }
@@ -1761,6 +1781,7 @@ extension FocusManager {
         // the keyboard on here, and when nothing was focused on either side of
         // the hand-over the focus test above saw no change, so the frame on
         // screen went on showing the dead section's hints.
+        noteFocusResizedAway(droppedByResize)
         if focusedID != focusOnEntry || activeSectionID != sectionOnEntry { onFocusChange?() }
         noteFocusAtPassEnd(focusOnEntry)
 

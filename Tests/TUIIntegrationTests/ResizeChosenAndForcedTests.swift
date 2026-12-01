@@ -103,4 +103,44 @@ struct ResizeChosenAndForcedTests {
         #expect(app.screen.contains("Row 51"))
     }
 
+    @Test("A sheet's Resize stop given no room hands the focus on, and takes it back when there is room")
+    func focusComesBackToTheResizeStop() {
+        let app = TestApp {
+            Text("PAGE")
+                .sheet(isPresented: .constant(true)) {
+                    Dialog(title: "Sheet") {
+                        Button("First") {}
+                        Button("Second") {}
+                    }
+                }
+        }
+        for _ in 0..<6 where !(app.focusedID ?? "").hasPrefix("sheet-resize") { app.press(.tab) }
+        let resize = app.focusedID
+        #expect(resize?.hasPrefix("sheet-resize") == true)
+        app.resize(width: 1, height: 1)
+        #expect(app.focusedID != resize, "the stop has no room at 1x1")
+        app.resize(width: 80, height: 24)
+        #expect(app.focusedID == resize)
+    }
+
+    @Test("A Tab at the small size chooses again: the focus stays where the Tab put it")
+    func tabAtTheSmallSizeChoosesTheFocus() {
+        let app = TestApp {
+            Text("PAGE")
+                .sheet(isPresented: .constant(true)) {
+                    Dialog(title: "Sheet") {
+                        Button("First") {}
+                        Button("Second") {}
+                    }
+                }
+        }
+        for _ in 0..<6 where !(app.focusedID ?? "").hasPrefix("sheet-resize") { app.press(.tab) }
+        let resize = app.focusedID
+        app.resize(width: 1, height: 1)
+        #expect(app.focusedID != resize, "the stop has no room at 1x1")
+        app.press(.tab)
+        let chosen = app.focusedID
+        app.resize(width: 80, height: 24)
+        #expect(app.focusedID == chosen)
+    }
 }
