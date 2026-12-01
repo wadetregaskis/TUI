@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A moved sheet goes back where it was put once a shrunk terminal grows again.** A sheet, alert or dialog moved with
+the keyboard or the mouse was centred for good by one frame at a terminal too small for it to stand off centre, so
+widening the window again left it in the middle. It is held on screen while the terminal is small, as before, and
+returns to its place when there is room; a step or a grab at the small size moves it from where it is shown.
+
 **A `List` sized to fit its rows makes room for a link in a row it cannot select.** In a list with a selection, a
 `NavigationLink` row with no tag the selection can hold is drawn as a button, but a list sized to fit its rows measured
 it as its words, and cut the button's end off.

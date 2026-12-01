@@ -66,12 +66,15 @@ enum DialogDrag {
                 to: &buffer, handler: handler, resizable: resizable, context: context)
         }
 
-        // Trim any overshoot from dragging hard past an edge so the next grab
-        // starts from the on-screen range rather than through a dead zone. The
-        // display was already clamped by OverlayLayer.placed(); this keeps the
-        // *stored* offset in step. Uses the terminal size — a safe bound (the
-        // real composite box is a little shorter, and placed() clamps precisely).
-        handler.clampOffset(
+        // Where the dialog can stand on this screen: OverlayLayer.placed()
+        // clamps precisely, and the terminal size is a safe bound for it. The
+        // stored offset keeps where the person put the dialog, so a terminal
+        // shrunk and grown again puts it back; trimming it here every frame
+        // centred a moved sheet for good after one small frame (resize hunt,
+        // 2026-12-01). A grab or a key steps from what is shown instead, and a
+        // drag's end trims its overshoot (`clampToShown()`), so no dead zone
+        // is left past an edge.
+        let shown = handler.clampedOffset(
             dialogWidth: buffer.width, dialogHeight: buffer.height,
             screenWidth: context.environment.terminalWidth,
             screenHeight: context.environment.terminalHeight)
@@ -93,7 +96,7 @@ enum DialogDrag {
                 into: &buffer, isFocused: focused == .resize, isHovered: handler.isHovered, context: context)
         }
 
-        return (handler.offsetX, handler.offsetY)
+        return shown
     }
 
     /// Resets a dialog's drag offset, if it has one. Called on the dismissed
@@ -288,6 +291,7 @@ package final class _DialogDragHandler {
 
     /// Records the press point (region-local) and the offset at that moment.
     package func beginDrag(mode: DragMode, atX x: Int, y: Int) {
+        clampToShown()
         isDragging = true
         didResize = false
         pressLocalX = x
@@ -405,6 +409,7 @@ package final class _DialogDragHandler {
                 break
             }
         }
+        clampToShown()
         dragMode = .move
     }
 
@@ -418,6 +423,7 @@ package final class _DialogDragHandler {
     /// Steps from the size drawn, as a drag does, and moves that on, so a
     /// second key before the next frame steps from the first.
     package func resize(width: Int, height: Int) {
+        clampToShown()
         if width != 0 {
             (userWidth, offsetX) = updatedDimension(
                 pressDelta: width, pressDimension: currentWidth > 0 ? currentWidth : (userWidth ?? 0),
@@ -436,11 +442,10 @@ package final class _DialogDragHandler {
 
     /// Moves the dialog by a key's step, kept on screen.
     package func move(x: Int, y: Int) {
+        clampToShown()
         offsetX += x
         offsetY += y
-        clampOffset(
-            dialogWidth: currentWidth, dialogHeight: currentHeight, screenWidth: screenWidth,
-            screenHeight: screenHeight)
+        clampToShown()
     }
 
     /// Puts the dialog back at its own size: no size the user set, and none a
@@ -464,8 +469,24 @@ package final class _DialogDragHandler {
     /// the next grab. Idempotent, and never runs mid-computation of a drag (the
     /// drag recomputes from the press anchor each event).
     func clampOffset(dialogWidth: Int, dialogHeight: Int, screenWidth: Int, screenHeight: Int) {
-        offsetX = clampAxis(offsetX, dialog: dialogWidth, screen: screenWidth)
-        offsetY = clampAxis(offsetY, dialog: dialogHeight, screen: screenHeight)
+        (offsetX, offsetY) = clampedOffset(
+            dialogWidth: dialogWidth, dialogHeight: dialogHeight, screenWidth: screenWidth, screenHeight: screenHeight)
+    }
+
+    /// The offset trimmed to keep the whole dialog on a screen of this size,
+    /// the stored one left as it is.
+    func clampedOffset(dialogWidth: Int, dialogHeight: Int, screenWidth: Int, screenHeight: Int) -> (x: Int, y: Int) {
+        (clampAxis(offsetX, dialog: dialogWidth, screen: screenWidth),
+         clampAxis(offsetY, dialog: dialogHeight, screen: screenHeight))
+    }
+
+    /// Trims the offset to where the dialog was last drawn, as of its last
+    /// frame: what a grab or a key steps from, so a step at a smaller terminal
+    /// moves what is shown, and the end of a drag past an edge.
+    private func clampToShown() {
+        clampOffset(
+            dialogWidth: currentWidth, dialogHeight: currentHeight, screenWidth: screenWidth,
+            screenHeight: screenHeight)
     }
 
     /// Clamps a single axis so `centre + offset ∈ [0, screen − dialog]`, where
