@@ -457,7 +457,13 @@ before anything reads them; the colour depth is pinned per frame, at 24 bits, as
   frames the tab was hidden in. **Fixed (2026-11-16)** with PERFCASE-F1: the record is in the table's `@State`, which
   a tab view keeps for its hidden tabs, and the second switch reads 362 cell values (15,180 before), at n and 10n.
   The read at open stays — the tab view measures every tab once for its panel's size, and a `.fit` width is a walk of
-  every row — and so does the first switch's, for PERFCASE-F5.
+  every row — and so does the first switch's, for PERFCASE-F5. **Since TABMEMO (2026-12-01) the second switch reads
+  them again** (15,180, at 10n 150,180), and the first reads them once, not twice: the tab view's size memo was a
+  `@State` write that asked for an extra frame after the first switch, and that frame, after the whole-cache clear
+  the switch queues by learning the table's reading types, read the columns again and left a record current for the
+  second switch. Without the extra frame the clear lands at the switch away, and the record the first switch kept is
+  stale when the table is shown again. The total over the script is the same; a record that survived such a clear
+  (PERFCASE-F5) would save both.
 - **PERFCASE-F5.** A whole-cache clear (`RenderCache.clearGeneration`) makes a `.fit` column's kept walk stale, as it
   makes a lazy stack's content width stale, and every row is read again: twice as `table-fit-tail` opens (30,740 at
   n), at the first switch to `tabs-switch`'s table (30,360), and at each of `split-resize`'s resizes, since a new

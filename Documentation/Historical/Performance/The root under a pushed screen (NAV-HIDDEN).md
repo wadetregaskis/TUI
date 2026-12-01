@@ -297,6 +297,22 @@ re-check in a walk, which must compare, and about 375 more a second remembered v
 2% of the frame, so not taken). Release A/B (`ab_bench`, 20 reps): `chat-eager` -14.9% [-17.7, -11.8] (again -15.1%
 [-19.4, -12.5]), `chat` -7.9% [-10.2, -2.5], `mail-client` -0.9% [-1.9, -0.3], the rest indistinguishable.
 
+**A tab view's size memo no longer redraws its tab (TABMEMO, 2026-12-01).** The note list's links were not drawn
+every frame: in steady frames every one was served. They were drawn whole on the frames after a change of the
+tab's natural size, a walk of the focus down the list scrolling other rows into its window, a deletion, an alert:
+a `TabView` remembers each tab's natural size per extent, and wrote that memo into a `StateBox` when the selected
+tab's size moved. A `@State` write drops every entry at, above and below the writer at the next pass, so the frame
+after the change drew the whole tab again, 35 links, and asked for one more frame. The memo is read by nothing but the
+tab view, which re-measures the selected tab before it reads it, so what it draws never rests on a size the memo
+held before; it is now held in a class in the box and written without writing the box (`TabSizeMemo`), as a scroll
+view keeps what it saw last. Over 400 steps of `session/notes` (debug census): bodies 153.6 → 118.1 a step, rows
+composed 2,342 → 2,074, value-memo misses 4,422 → 3,947. What is left of the links' drawing is the frames that do
+change them: a tab switched back to, the veil of a sheet or an alert going up or down, a covered root uncovered.
+Release A/B (`ab_bench`, 20 reps): `session/notes` -4.5% [-5.7, -1.5], the rest indistinguishable. The perf cases
+with a tab view draw one frame where they drew two after a switch or a resize (`tabs-switch`, `tabs-kinds`,
+`resize-storm`); `tabs-switch`'s hidden table now reads its `.fit` columns at the second switch to it rather than in
+the first switch's extra frame (PERFCASE-F5, in `A declarative perf-case table.md`).
+
 ## For a future reader
 
 - (b) holds only while a link to a value draws nothing but its label and pushes nothing but its value. A field

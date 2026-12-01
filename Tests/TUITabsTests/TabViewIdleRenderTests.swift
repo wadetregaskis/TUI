@@ -2,9 +2,11 @@
 //  TabViewIdleRenderTests.swift
 //
 //  A settled TabView must not ask for another frame. Its per-width size memo
-//  is written during the MEASURE pass, and writing a StateBox invalidates the
-//  render cache and requests a render — so a memo that compares unequal to
-//  itself is a render loop, not a slow path.
+//  is written during the MEASURE pass; it was a StateBox, and writing one
+//  invalidates the render cache and requests a render — so a memo that
+//  compared unequal to itself was a render loop, not a slow path. The memo is
+//  now a class in the box, written without writing the box (TABMEMO), and
+//  this pins that it stays quiet.
 //
 //  Created by Wade Tregaskis
 //  License: MIT

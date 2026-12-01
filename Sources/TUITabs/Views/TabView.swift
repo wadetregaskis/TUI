@@ -204,12 +204,8 @@ enum TabViewStateIndex {
 /// only the latest would flush and re-seed every tab on each probe. Holding a
 /// handful covers a probe sweep and a resize, and evicting the least recently
 /// used keeps it bounded across a long resize drag.
-/// `Equatable` so the caller can decline to write back a cache that did not
-/// change. Writing a `StateBox` invalidates the render cache and requests
-/// another render — and this one is written from the MEASURE pass, so an
-/// unconditional store made every frame schedule the next one, forever. See
-/// ``_TabViewCore/tabContentSizes(insets:available:context:)``.
-private struct TabSizeCache: Equatable {
+/// Held in a ``TabSizeMemo``, not in a `StateBox` itself: see there.
+private struct TabSizeCache {
     private static let capacity = 8
 
     /// The space the tabs were measured in.
@@ -230,19 +226,27 @@ private struct TabSizeCache: Equatable {
         sizes[extent] = entry
         while order.count > Self.capacity { sizes.removeValue(forKey: order.removeFirst()) }
     }
+}
 
-    /// Whether these hold the same measurements — ignoring which width was
-    /// touched most recently.
-    ///
-    /// The LRU order is bookkeeping, not content, and it moves on every `set`.
-    /// A `TabView` measures at more than one width per frame (the panel sizes
-    /// to its widest tab, then renders at the panel's width), so the order
-    /// flipped every frame and the memo compared unequal to itself: the guarded
-    /// write fired, the write invalidated the render cache and asked for
-    /// another frame, and that frame did it again. A page with a `TabView` on
-    /// it re-rendered forever, drawing an identical picture — measured at 14%
-    /// of a core on the Example's Tab Views page, with nothing animating.
-    func hasSameSizes(as other: Self) -> Bool { sizes == other.sizes }
+/// What a `TabView` keeps its ``TabSizeCache`` in: a class, so the cache is
+/// written without writing the `StateBox` that holds it, as a scroll view
+/// keeps what it saw last (`LastViewportBox`).
+///
+/// A memo, not state: nothing but the tab view reads it, and every read
+/// re-measures the selected tab first, so what the tab view draws never rests
+/// on a size the memo held before. Writing the box made it a `@State` write,
+/// which drops every cached buffer and size at, above AND below the tab view
+/// at the next pass and asks for another frame. Each time the selected tab's
+/// natural size moved — a lazy list's rows scrolling into its window as focus
+/// walked down it, a note deleted — every row in the tab was drawn again a
+/// frame later for nothing: 35 links on `session/notes`, on its walks and its
+/// alerts (TABMEMO, 2026-12-01). And, guarded only by "the sizes changed",
+/// a measure at more than one width a frame whose sizes flipped redrew forever
+/// (the LRU order once did: 14% of a core on the Example's Tab Views page).
+/// What a change of the tab's content does to what was drawn is its own
+/// writer's to drop, above it, the tab view's entries among them.
+private final class TabSizeMemo {
+    var cache = TabSizeCache()
 }
 
 /// Renders the tab strip plus the selected tab's content.
@@ -405,28 +409,20 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
             return [AnyHashable(tabs[selectedIndex].value): measureTab(selectedIndex)]
         }
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.sizeCache)
-        let box: StateBox<TabSizeCache> = stateStorage.storage(for: key, default: TabSizeCache())
-        var cache = box.value
+        let memo = stateStorage.storage(for: key, default: TabSizeMemo()).value
         // The space `measureTab` measures in.
         let extent = TabSizeCache.Extent(
             width: available, height: contentMeasureHeight(available: available, context: context))
-        var entry = cache[extent] ?? [:]
+        var entry = memo.cache[extent] ?? [:]
         entry[AnyHashable(tabs[selectedIndex].value)] = measureTab(selectedIndex)
         for (i, tab) in tabs.enumerated() where entry[AnyHashable(tab.value)] == nil {
             entry[AnyHashable(tab.value)] = measureTab(i)  // one-time seed per tab, per extent
         }
         let present = Set(tabs.map { AnyHashable($0.value) })
         entry = entry.filter { present.contains($0.key) }  // drop removed tabs
-        cache.set(entry, for: extent)
-        // Only when the MEASUREMENTS actually changed. This runs during the
-        // measure pass, and writing a `StateBox` invalidates the render cache
-        // and asks for another render — which measures again, which wrote
-        // again. An idle page with a tab view rendered itself forever at
-        // whatever rate the loop would run, producing byte-identical frames,
-        // with nothing on screen changing. The cache is a memo, not state;
-        // re-storing the same memo must not dirty anything — and "the same"
-        // means the same sizes, not the same LRU order (see `hasSameSizes`).
-        if !cache.hasSameSizes(as: box.value) { box.value = cache }
+        // Into the memo, not the box: a memo's write invalidates nothing
+        // (``TabSizeMemo``).
+        memo.cache.set(entry, for: extent)
         return entry
     }
 

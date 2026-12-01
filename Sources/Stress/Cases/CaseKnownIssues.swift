@@ -26,9 +26,11 @@ enum CaseKnownIssues {
                 + "again for each whole-cache clear of the open's frames (PERFCASE-F5)"
         ),
         "tabs-switch": (
-            ["open cells", "key:right cells"],
+            ["open cells", "key:right cells", "key:right#2 cells"],
             "the hidden tab's table reads its .fit columns at open (5n cell values), measured for the panel's size, "
-                + "and again at the first switch to it, whose frame clears the whole cache (PERFCASE-F5)"
+                + "at the first switch to it, and at the second: the first switch learns the table's reading types, "
+                + "which clears the whole cache at the next pass, the switch away, and that stales the .fit record "
+                + "the first switch kept (PERFCASE-F5; TABMEMO took away the extra frame that read it again in time)"
         ),
         "split-resize": (
             ["open cells", "resize:80x24 cells", "resize:200x60 cells", "misses"],
