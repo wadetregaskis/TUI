@@ -38,6 +38,13 @@ still opens and closes the branch. A list sized to fit its rows is as wide as wh
 short (`link…`), as the button of an outline's row was. An outline's rows also report to the list as other rows do: a
 row's context menu opens from the list's Shift+F10 (no Tab stop of its own), and `.selectionDisabled()` holds.
 
+**Type select finds a `Table` row by any of its cells.** Typing a row's first letters found it by its first column
+alone; any column's cell now answers, as on macOS, the rows taken in turn from the cursor and each row's cells in
+column order, so from a table's last row `b` finds the first row's "Bonn" before the second row's "bravo". A cell
+whose view states an empty `.typeSelectEquivalent("")` is out of type select, and its row is still found by its other
+cells. A file panel finds an item by its name alone, as before: its Size, Date Modified and Kind are not read. A
+prefix no cell starts with reads every cell of every row, where it read one a row.
+
 **Type select sets accents aside.** Typing `o` finds "Ölberg" and `é` finds "echo", as a macOS list's type select
 does, in lists, tables, `Picker` drop-downs and pop-up menus alike; before, only case was set aside.
 

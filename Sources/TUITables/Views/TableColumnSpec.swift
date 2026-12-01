@@ -124,6 +124,11 @@ struct _TableColumnSpec<Value> {
     /// What the column draws in each row's cell.
     var cell: _TableCellSource<Value>
 
+    /// Whether type select reads this column's cells: true but where
+    /// ``TableColumnContent/typeSelectSkipsCells()`` says otherwise, as a file
+    /// panel's columns beside the name do, so that only names are found.
+    var answersTypeSelect = true
+
     /// Whether ``cell`` NAMES a property rather than computing one.
     /// See ``TableColumn/namesAProperty`` — this is the same flag, carried
     /// through, and the row memo's whole soundness argument rests on it.

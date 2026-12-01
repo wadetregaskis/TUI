@@ -6078,27 +6078,42 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // table's scan (``typeSelectText(of:probe:width:)``).
         var probe: RenderContext?
         let width = max(1, context.availableWidth)
-        handler.resolvePendingTypeSelect(measuring: context.isMeasuring) { index in
+        // Every column the table shows, in its order, whichever are on screen:
+        // a row answers to any of its cells (owner ruling TABLE-ANYCOL (b),
+        // 2026-12-01).
+        let columns = allColumns
+        handler.resolvePendingTypeSelect(measuring: context.isMeasuring, columns: columns.count) { index, column in
+            guard columns[column].answersTypeSelect else { return nil }
             if probe == nil {
                 var made = Self.probing(context)
                 made.environment.isTypeSelectProbe = true
                 probe = made
             }
-            return probe.flatMap { typeSelectText(of: data[index], probe: $0, width: width) }
+            return probe.flatMap {
+                typeSelectText(of: data[index], in: columns[column], probe: $0, width: width)
+            }
         }
     }
 
-    /// The text a typed prefix matches a row by: its first column's — the
-    /// value of a key-path column, the text a view cell states with
-    /// `typeSelectEquivalent(_:)`, or else the view cell's first line drawn as
-    /// a measure, which registers nothing (the row may be far out of sight).
+    /// The text a typed prefix matches a row's cell in `column` by: the value
+    /// of a key-path column, the text a view cell states with
+    /// `typeSelectEquivalent(_:)` (an empty one takes that cell alone out),
+    /// or else the view cell's first line drawn as a measure, which registers
+    /// nothing (the row may be far out of sight).
+    ///
+    /// A row answers to any of its cells, read in column order, row by row,
+    /// as a macOS table's does (owner ruling TABLE-ANYCOL (b), 2026-12-01;
+    /// measured, `Tools/SwiftUIProbes/Type select by a row's text
+    /// (HUNT-TYPESELECT)/typeselect.swift`). Until then only the first
+    /// column's cell was read.
     ///
     /// - Parameters:
     ///   - probe: The table's context as a measure, asking view cells for the
     ///     text they state (`isTypeSelectProbe`).
     ///   - width: The width a view cell is drawn at.
-    private func typeSelectText(of item: Value, probe: RenderContext, width: Int) -> String? {
-        guard let column = allColumns.first else { return nil }
+    private func typeSelectText(
+        of item: Value, in column: _TableColumnSpec<Value>, probe: RenderContext, width: Int
+    ) -> String? {
         let value = cellValue(column, for: item, width: width, context: probe)
         return value.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first.map {
             var line = String($0).stripped

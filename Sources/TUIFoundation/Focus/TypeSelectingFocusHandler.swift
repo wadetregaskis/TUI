@@ -151,13 +151,34 @@ package struct TypeSelectBuffer {
     package static func match(
         _ prefix: String, count: Int, current: Int?, text: (Int) -> String?
     ) -> Int? {
-        guard count > 0, !prefix.isEmpty else { return nil }
+        match(prefix, count: count, current: current, columns: 1) { row, _ in text(row) }
+    }
+
+    /// The row `prefix` names among `count` rows of `columns` texts each, a
+    /// table's: as ``match(_:count:current:text:)`` takes the rows, a row
+    /// answering where any of its texts does, read in column order (`text`'s
+    /// second argument). So the rows are taken in turn, each with all its
+    /// columns, and a later row's first column never comes before an earlier
+    /// row's second: as a macOS table's type select matches any column, row
+    /// by row (measured, `Tools/SwiftUIProbes/Type select by a row's text
+    /// (HUNT-TYPESELECT)/typeselect.swift`: from the last row of alpha/Bonn,
+    /// bravo/Rome, charlie/Oslo, `b` finds Bonn's row before bravo's). A text
+    /// that is `nil` or empty takes only its own cell out.
+    ///
+    /// A prefix no text answers to reads every column of every row; a row
+    /// stops at its first column that answers.
+    package static func match(
+        _ prefix: String, count: Int, current: Int?, columns: Int, text: (_ row: Int, _ column: Int) -> String?
+    ) -> Int? {
+        guard count > 0, columns > 0, !prefix.isEmpty else { return nil }
         let wanted = folded(prefix[...])
         let start = current.map { prefix.count > 1 ? $0 : $0 + 1 } ?? 0
         for step in 0..<count {
             let index = (start + step) % count
-            guard let rowText = text(index), !rowText.isEmpty else { continue }
-            if answers(rowText, to: wanted) { return index }
+            for column in 0..<columns {
+                guard let cellText = text(index, column), !cellText.isEmpty else { continue }
+                if answers(cellText, to: wanted) { return index }
+            }
         }
         return nil
     }

@@ -271,6 +271,24 @@ struct FileImporterPanelTests {
         #expect(caller.chosenPaths == [fixture.url("gamma.pdf").path])
     }
 
+    /// A table finds a row by any of its cells (owner ruling TABLE-ANYCOL (b),
+    /// 2026-12-01); a panel's Size, Date Modified and Kind columns are out of
+    /// type select, so that an item is found by its name.
+    @Test("Typing finds no item by its kind")
+    func typeSelectSkipsKinds() async throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        let caller = FilePanelCaller()
+        let driver = FilePanelDriver { panel(fixture, caller: caller) }
+        await driver.waitFor("PDF")
+        // "p" starts gamma.pdf's kind, "PDF document", and no name: the cursor
+        // stays off it, so Return does not choose it.
+        driver.press(.character("p"))
+        driver.press(.enter)
+        #expect(!caller.chosenPaths.contains(fixture.url("gamma.pdf").path), "\(driver.screen())")
+        #expect(!caller.chosenPaths.contains(fixture.url("beta.txt").path), "\(driver.screen())")
+    }
+
     @Test("The hidden-files switch lists the hidden items, takes them away again, and is remembered across panels")
     func hiddenSwitch() async throws {
         let fixture = try FilePanelFixture()

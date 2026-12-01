@@ -150,8 +150,12 @@ A list row is found by its text, with case and accents set aside, so `o` finds
 "Ölberg": a plain `Text`'s words, else the row's first line as it draws. A row
 that draws something ahead of its words — a `Label`'s icon, a `Toggle`'s box, a
 `Button`'s face, an `Image` at the start of a stack — answers to its words as
-well. A table row is found by its first column. Either states its own text with
-`.typeSelectEquivalent(_:)`, and an empty one takes the row out.
+well. A table row is found by any of its cells, as on macOS: the rows are
+taken in turn from the cursor, each row's cells in column order, so from the
+last row of alpha/Bonn, bravo/Rome, `b` finds the first row by "Bonn". A list
+row, or a table's view cell, states its own text with
+`.typeSelectEquivalent(_:)`, and an empty one takes the row, or that cell
+alone, out.
 
 To put a command on a bare letter beside a list or table — `k` to kill, as
 `htop` has it — give the list or table an `onKeyPress` for it. It hears its key

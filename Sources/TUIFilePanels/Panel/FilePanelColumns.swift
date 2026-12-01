@@ -81,6 +81,7 @@ enum FilePanelColumns {
             }
             .width(besideName[0])
             .alignment(.trailing)
+            .typeSelectSkipsCells()
         }
         if shown >= 2 {
             TableColumn(
@@ -90,6 +91,7 @@ enum FilePanelColumns {
                 cell(entry.modifiedText, entry)
             }
             .width(besideName[1])
+            .typeSelectSkipsCells()
         }
         if shown >= 3 {
             TableColumn(
@@ -99,6 +101,7 @@ enum FilePanelColumns {
                 cell(entry.kind, entry)
             }
             .width(min: 6, ideal: besideName[2], max: 18)
+            .typeSelectSkipsCells()
         }
     }
 
@@ -116,7 +119,9 @@ enum FilePanelColumns {
     /// Typing finds a row by its name, stated outside the cell's two forms,
     /// where the table's probe looks for it (`statedTypeSelectEquivalent`): it
     /// does not see into a conditional, and found the drawn text instead,
-    /// which begins with the icon. A placeholder is out of type select.
+    /// which begins with the icon. A placeholder is out of type select. The
+    /// columns beside it are out of it too (``fitting(_:browser:)``): a table
+    /// finds a row by any of its cells, and an item is found by its name.
     static func nameCell(_ entry: FileEntry, browser: FileBrowser) -> some View {
         nameCellContent(entry, browser: browser)
             .typeSelectEquivalent(entry.isPlaceholder ? "" : entry.name)

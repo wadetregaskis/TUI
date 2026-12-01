@@ -46,8 +46,17 @@ extension ItemListHandler {
     /// - Parameter text: A row's type-select text, or `nil` for a row type
     ///   select passes over.
     func typeSelectMatch(_ prefix: String, text: (Int) -> String?) -> Int? {
-        TypeSelectBuffer.match(prefix, count: itemCount, current: cursorBeforeKey) { index in
-            isLandable(index) ? text(index) : nil
+        typeSelectMatch(prefix, columns: 1) { row, _ in text(row) }
+    }
+
+    /// ``typeSelectMatch(_:text:)`` over rows of `columns` texts each, a
+    /// table's cells: a row answers where any of its cells does, the cells of
+    /// a row read in column order before the next row's
+    /// (`TypeSelectBuffer.match(_:count:current:columns:text:)`).
+    func typeSelectMatch(_ prefix: String, columns: Int, text: (_ row: Int, _ column: Int) -> String?) -> Int? {
+        let rows = itemCount
+        return TypeSelectBuffer.match(prefix, count: rows, current: cursorBeforeKey, columns: columns) { index, column in
+            isLandable(index) ? text(index, column) : nil
         }
     }
 
@@ -55,9 +64,18 @@ extension ItemListHandler {
     /// it names and brings that row into view. Called by the render, with the
     /// rows' text; a measure pass leaves the prefix for the render.
     package func resolvePendingTypeSelect(measuring: Bool, text: (Int) -> String?) {
+        resolvePendingTypeSelect(measuring: measuring, columns: 1) { row, _ in text(row) }
+    }
+
+    /// ``resolvePendingTypeSelect(measuring:text:)`` for rows of `columns`
+    /// texts each, a table's cells, any of which a row answers by
+    /// (``typeSelectMatch(_:columns:text:)``).
+    package func resolvePendingTypeSelect(
+        measuring: Bool, columns: Int, text: (_ row: Int, _ column: Int) -> String?
+    ) {
         guard !measuring, let prefix = pendingTypeSelect else { return }
         pendingTypeSelect = nil
-        guard let match = typeSelectMatch(prefix, text: text) else { return }
+        guard let match = typeSelectMatch(prefix, columns: columns, text: text) else { return }
         let cursor = cursorBeforeKey
         focusedIndex = match
         ensureFocusedItemVisible()
