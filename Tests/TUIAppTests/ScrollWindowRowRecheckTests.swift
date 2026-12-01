@@ -172,6 +172,32 @@ private struct GrowingPage: View {
     }
 }
 
+/// Three bubbles of wrapped words beside a block of lines, in an eager row
+/// too narrow for their words on one line, the scroll content's only view,
+/// anchored at its end, as `chat-hstack` lays its bubbles out (WINDOW-KEY-2).
+/// The row squeezes the bubbles below their natural widths, so a layout of
+/// them made at one height does not hold at another, and its draw lays the
+/// row out again (`drawnRow(context:)`), measuring the bubbles itself. A line
+/// more of padding above the row at each step moves the content's height,
+/// and with it the offset the anchor keeps, while the row is the same value
+/// at the same size.
+private struct SqueezedRowPage: View {
+    let feed: Feed
+
+    var body: some View {
+        ScrollView {
+            HStack(alignment: .bottom, spacing: 0) {
+                ForEach(0..<3, id: \.self) { index in
+                    bubble("row\(index)" + String(repeating: " word", count: 6), mine: false)
+                }
+                Text((0..<20).map { "line \($0)" }.joined(separator: "\n"))
+            }
+            .padding(.top, feed.start)
+        }
+        .defaultScrollAnchor(.bottom)
+    }
+}
+
 /// The probe the only child of `container`, so at the scroll content's
 /// origin, below header lines that take the viewport's.
 private struct ContainedReaderPage: View {
@@ -281,6 +307,24 @@ struct ScrollWindowRowRecheckTests {
         let after = driver.counts
         #expect(after.rechecked >= before.rechecked + 3, "the bubbles were drawn again: \(after)")
         #expect(after.unequalEnvironments == before.unequalEnvironments, "\(after)")
+    }
+
+    @Test("The bubbles of an eager row whose draw lays it out again are served when only the window moved")
+    func childrenOfARowLaidOutAgainAreServed() {
+        let feed = Feed()
+        let driver = Driver { SqueezedRowPage(feed: feed) }
+        #expect(driver.screen.contains("line 19"), "\(driver.screen)")
+        // Each step moves the window a line. The bubbles' measures under the
+        // draw's layout were refused on the window, 6 a frame, with the draw
+        // laying the row out in the row's own context.
+        for start in 1...4 {
+            let before = driver.counts
+            feed.start = start
+            driver.frame()
+            let after = driver.counts
+            #expect(after.rechecked >= before.rechecked + 3, "the bubbles were drawn again: \(after)")
+            #expect(after.unequalEnvironments == before.unequalEnvironments, "\(after)")
+        }
     }
 
     @Test(
