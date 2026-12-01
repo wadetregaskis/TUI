@@ -6115,18 +6115,25 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         of item: Value, in column: _TableColumnSpec<Value>, probe: RenderContext, width: Int
     ) -> String? {
         let value = cellValue(column, for: item, width: width, context: probe)
-        return value.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first.map {
-            var line = String($0).stripped
-            // A tree's first column begins with the row's indent and triangle
-            // (`_TableOutline.prefix(for:)`), which are not its words: "▶ Postcards"
-            // answered to no prefix but "▶", so typing could reach a leaf
-            // and never a row with children — a file in a file panel, never a
-            // folder (found filming the Document clip, 2026-10-28).
-            if let prefix = outline?.prefix(for: item.id), line.hasPrefix(prefix) {
-                line.removeFirst(prefix.count)
-            }
-            return line.trimmingCharacters(in: .whitespaces)
+        // The cell's first line, found by its byte, not by splitting the cell
+        // into an array of lines; its escapes stripped only where it has one;
+        // and its spaces trimmed by hand, not by Foundation's
+        // `trimmingCharacters(in:)`. Done for every cell of every row a search
+        // with no match reads, the three were about a third of its time
+        // (TABLE-ANYCOL).
+        var line = value[..<(value.utf8.firstIndex(of: UInt8(ascii: "\n")) ?? value.endIndex)]
+        if line.utf8.contains(0x1B) { line = Substring(String(line).stripped) }
+        // A tree's first column begins with the row's indent and triangle
+        // (`_TableOutline.prefix(for:)`), which are not its words: "▶ Postcards"
+        // answered to no prefix but "▶", so typing could reach a leaf
+        // and never a row with children — a file in a file panel, never a
+        // folder (found filming the Document clip, 2026-10-28).
+        if let prefix = outline?.prefix(for: item.id), line.hasPrefix(prefix) {
+            line.removeFirst(prefix.count)
         }
+        line = line.drop { $0.isWhitespace }
+        while let last = line.last, last.isWhitespace { line.removeLast() }
+        return String(line)
     }
 
     /// `context` over a raised background: what the focused, selected row's

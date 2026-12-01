@@ -172,12 +172,16 @@ package struct TypeSelectBuffer {
     ) -> Int? {
         guard count > 0, columns > 0, !prefix.isEmpty else { return nil }
         let wanted = folded(prefix[...])
+        // Counted once for the search rather than once a text: a `String`'s
+        // count walks its characters, which was a tenth of a table's search
+        // that reads every cell (TABLE-ANYCOL).
+        let wantedCount = wanted.count
         let start = current.map { prefix.count > 1 ? $0 : $0 + 1 } ?? 0
         for step in 0..<count {
             let index = (start + step) % count
             for column in 0..<columns {
                 guard let cellText = text(index, column), !cellText.isEmpty else { continue }
-                if answers(cellText, to: wanted) { return index }
+                if answers(cellText, to: wanted, count: wantedCount) { return index }
             }
         }
         return nil
@@ -197,17 +201,24 @@ package struct TypeSelectBuffer {
     /// The line itself still answers, so a name that begins with a mark is
     /// found by the mark too (`#general` by `#`).
     static func answers(_ rowText: String, to wanted: String) -> Bool {
-        if starts(rowText[...], with: wanted) { return true }
-        guard let first = rowText.first, !first.isLetter, !first.isNumber, let words = words(of: rowText)
-        else { return false }
-        return starts(words, with: wanted)
+        answers(rowText, to: wanted, count: wanted.count)
     }
 
-    /// Whether `text` starts with `wanted`, a prefix ``folded(_:)``: only as
-    /// many of its characters are folded as `wanted` has, which no folding
-    /// makes fewer, so a long row costs no more than a short one.
-    private static func starts(_ text: Substring, with wanted: String) -> Bool {
-        folded(text.prefix(wanted.count)).hasPrefix(wanted)
+    /// ``answers(_:to:)``, with `wanted`'s count, `wantedCount`, counted once
+    /// by the caller for every text it asks about.
+    private static func answers(_ rowText: String, to wanted: String, count wantedCount: Int) -> Bool {
+        if starts(rowText[...], with: wanted, count: wantedCount) { return true }
+        guard let first = rowText.first, !first.isLetter, !first.isNumber, let words = words(of: rowText)
+        else { return false }
+        return starts(words, with: wanted, count: wantedCount)
+    }
+
+    /// Whether `text` starts with `wanted`, a prefix ``folded(_:)`` of
+    /// `wantedCount` characters: only as many of its characters are folded as
+    /// `wanted` has, which no folding makes fewer, so a long row costs no more
+    /// than a short one.
+    private static func starts(_ text: Substring, with wanted: String, count wantedCount: Int) -> Bool {
+        folded(text.prefix(wantedCount)).hasPrefix(wanted)
     }
 
     /// `text` with case and accents set aside, as type select compares a typed
