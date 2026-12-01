@@ -182,18 +182,15 @@ package final class RowEditRestrictions {
     /// (``drawsLinkAsRowContent(measuring:followable:)``), and measured as one
     /// from here on. Measured as its label, a list sized to fit was narrower
     /// than the button it drew, and cut it (HUNT-FITWIDTH, 2026-12-01).
-    /// Answers whether it noted it: `false` outside such a walk.
-    package func noteMeasuredSelectionDisabled() -> Bool {
-        guard let row = _measuringRow else { return false }
-        _measureNotes &+= 1
+    /// Nothing outside such a walk.
+    package func noteMeasuredSelectionDisabled() {
+        guard let row = _measuringRow else { return }
         _selectionDisabled.insert(row)
-        return true
     }
 
-    /// How many notes ``noteMeasuredRowLink(_:)`` and
-    /// ``noteMeasuredSelectionDisabled()`` have taken: each is a replayable
-    /// effect its noter records, so that no measure memo keeps a size that
-    /// would skip it, and which the walk's own memo excuses
+    /// How many links ``noteMeasuredRowLink(_:)`` has noted: each is a
+    /// replayable effect its link records, so that no measure memo keeps a
+    /// size that would skip it, and which the walk's own memo excuses
     /// (`VolatileReadTracker.sizeHold(since:excusing:)`).
     package var measureNotes: Int { _measureNotes }
     private var _measureNotes = 0

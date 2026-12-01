@@ -89,10 +89,16 @@ struct ListLinkFaceFitTests {
     /// In a list with a selection, a link in a row that refuses selection is
     /// a button, the row not being the list's to choose; the walk of a list
     /// sized to fit its rows measured it as its label, and cut the button.
-    @Test("A selection-disabled link row in a list sized to fit", arguments: [false, true])
-    func selectionDisabledHug(fromData: Bool) {
+    ///
+    /// With no stack around it the link has nothing to follow and notes
+    /// nothing to the walk itself, so only the refusal's own note keeps a
+    /// measure memo from serving the row's size without it.
+    @Test(
+        "A selection-disabled link row in a list sized to fit",
+        arguments: [(false, true), (true, true), (false, false), (true, false)])
+    func selectionDisabledHug(fromData: Bool, stacked: Bool) {
         let names = Names()
-        let app = TestApp(width: 40, height: 10) { DisabledRows(fromData: fromData, names: names) }
+        let app = TestApp(width: 40, height: 10) { DisabledRows(fromData: fromData, stacked: stacked, names: names) }
         #expect(line(app, "open-").contains("▐ open-link ▌"), "\(app.screen)")
         // And after the rows change, the row kept from before still says so.
         names.all.append("other")
@@ -134,18 +140,25 @@ private final class Names: @unchecked Sendable {
 }
 
 /// A list sized to fit its rows, with a selection, whose "open-link" row is
-/// a link refusing selection.
+/// a link refusing selection, in a navigation stack or in none.
 private struct DisabledRows: View {
     let fromData: Bool
+    let stacked: Bool
     let names: Names
     @State private var selection: String?
 
     var body: some View {
-        NavigationStack {
-            HStack(spacing: 0) {
-                list.fixedSize(horizontal: true, vertical: false)
-                Text("|next")
-            }
+        if stacked {
+            NavigationStack { columns }
+        } else {
+            columns
+        }
+    }
+
+    private var columns: some View {
+        HStack(spacing: 0) {
+            list.fixedSize(horizontal: true, vertical: false)
+            Text("|next")
         }
     }
 

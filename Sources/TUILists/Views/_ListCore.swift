@@ -883,9 +883,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         }
         let mark = tracker.beginScope()
         defer { tracker.endScope(mark) }
-        // What the rows note to the walk (`widestRow`), their links and their
-        // refusals of selection, which no memo below keeps and this one
-        // excuses: they are noted again whenever it walks.
+        // What the rows' links note to the walk (`widestRow`), which no memo
+        // below keeps and this one excuses: they are noted again whenever it
+        // walks.
         let notesBefore = context.environment.listRowEditRestrictions?.measureNotes ?? 0
         // The walk's observation scopes — every row's, measured under the
         // hug's own context — live as long as the width they found is kept,

@@ -118,14 +118,16 @@ extension SelectionDisabledModifier: Equatable where Content: Equatable {
     /// But for the walk of a list sized to fit its rows, which it tells, before
     /// the content is measured, that the row it measures refuses selection: a
     /// link in such a row is a button, not its label
-    /// (``RowEditRestrictions/noteMeasuredSelectionDisabled()``). Told, the
-    /// measure is one no memo above keeps, as a link's note is: served, it would
-    /// tell nothing.
+    /// (``RowEditRestrictions/noteMeasuredSelectionDisabled()``).
+    ///
+    /// Unlike a link's note, this one does not keep a memo above from keeping
+    /// the size: what it decides, the face of a link inside this content, is
+    /// decided within the measure a memo would keep, so a size served is one
+    /// taken with the note. A link's note decides outside it, whether the walk
+    /// measures the row again, which a served size would never say.
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        if isDisabled, let restrictions = context.environment.listRowEditRestrictions,
+        if isDisabled, let restrictions = context.environment.listRowEditRestrictions {
             restrictions.noteMeasuredSelectionDisabled()
-        {
-            context.environment.volatileReadTracker?.recordReplayableEffect()
         }
         return measureChild(content, proposal: proposal, context: context)
     }
