@@ -68,6 +68,10 @@ package final class RevalidationState {
         /// Re-checks that took the row an earlier one in the walk built, rather
         /// than building it again (``rowBuiltOncePerWalk(by:at:build:)``).
         package var rebuildsShared = 0
+        /// Re-checks that took the verdict an earlier one in the walk reached
+        /// comparing the same rebuilt row with the same snapshot, rather than
+        /// comparing them again (``RebuiltRowVerdict``).
+        package var comparisonsShared = 0
     }
 
     /// Whether a suspect is re-checked and served when it is unchanged (C4c),
@@ -115,6 +119,21 @@ package final class RevalidationState {
     /// as the walk starts and as the pass ends, so nothing is kept past a pass.
     private var rebuiltRows: [Int: AnyObject] = [:]
 
+    /// What the last ``rowBuiltOncePerWalk(by:at:build:)`` handed back, read
+    /// and cleared by the re-check that called it (`RenderCache.recheckRow`),
+    /// which compares by it once a walk (``RebuiltRowVerdict``).
+    var lastRebuilt: RebuiltRowVerdict?
+
+    /// The last snapshot given out (``newSnapshotID()``).
+    private var lastSnapshotID: UInt64 = 0
+
+    /// A snapshot's name, never given before: what tells two records whose
+    /// snapshots are copies of one value (``RenderCache/Revalidation/snapshotID``).
+    func newSnapshotID() -> UInt64 {
+        lastSnapshotID &+= 1
+        return lastSnapshotID
+    }
+
     /// The walk's rebuild lease, made on first use.
     func walkRebuildLease() -> ObservationLease {
         if let rebuildLease { return rebuildLease }
@@ -145,10 +164,13 @@ package final class RevalidationState {
             builder.buildsSameRow(as: kept.builder)
         {
             counts.rebuildsShared &+= 1
+            lastRebuilt = kept
             return kept.row
         }
         let row = build()
-        rebuiltRows[key] = RebuiltRow(identity: identity, builder: builder, row: row)
+        let made = RebuiltRow(identity: identity, builder: builder, row: row, snapshotID: newSnapshotID())
+        rebuiltRows[key] = made
+        lastRebuilt = made
         return row
     }
 
@@ -337,17 +359,44 @@ package protocol _RebuildsRowsOnce {
     @MainActor func buildsSameRow(as kept: Self) -> Bool
 }
 
+/// A row a re-check built this walk, by its name as a snapshot, and the last
+/// comparison of it: what a later re-check in the walk compares by, once.
+///
+/// A row is re-checked by its measure and by its draw, and by each measure
+/// under another proposal, each against the snapshot its own entry holds; the
+/// draw takes the row the measure built (``RevalidationState/rowBuiltOncePerWalk(by:at:build:)``),
+/// and an entry a re-check found unchanged takes the row it was compared with,
+/// so the next walk's re-checks of one row compare the same two values, bit
+/// for bit, again and again: 1,349 pairs a frame on `app-shapes/chat-eager`,
+/// each a walk down a bubble's parts (COMPARE-ONCE). The first comparison's
+/// verdict stands for the rest. Not by value but by name: a snapshot is named
+/// when it is made (``RevalidationState/newSnapshotID()``) and takes this row's
+/// name when it takes this row, so two records share a name only where they
+/// hold copies of one value, and an entry holding anything else compares for
+/// itself.
+class RebuiltRowVerdict {
+    /// The name a snapshot taken from this row has.
+    let snapshotID: UInt64
+    /// The snapshot this row was last compared with, by name (0: none yet).
+    var comparedWith: UInt64 = 0
+    /// Whether that comparison found the two equal.
+    var comparedEqual = false
+
+    init(snapshotID: UInt64) { self.snapshotID = snapshotID }
+}
+
 /// A row a re-check built this walk, with what built it: one object, so a
 /// later re-check finds both by one cast.
-private final class RebuiltRow<Builder, Row> {
+private final class RebuiltRow<Builder, Row>: RebuiltRowVerdict {
     let identity: ViewIdentity
     let builder: Builder
     let row: Row
 
-    init(identity: ViewIdentity, builder: Builder, row: Row) {
+    init(identity: ViewIdentity, builder: Builder, row: Row, snapshotID: UInt64) {
         self.identity = identity
         self.builder = builder
         self.row = row
+        super.init(snapshotID: snapshotID)
     }
 }
 
@@ -420,6 +469,9 @@ extension RenderCache {
         /// holds the row's current captures, which the live model holds anyway,
         /// and not those of the render that drew it (v4 §2.4).
         package var snapshot: Any
+        /// The snapshot's name: its own, or the rebuilt row's it was taken
+        /// from, which every record taking that row shares (``RebuiltRowVerdict``).
+        package var snapshotID: UInt64
         /// The `==` of the snapshot's type.
         package let equal: (Any, Any) -> Bool
         /// The environment it was drawn under (``EnvironmentStamp``), from the
@@ -433,8 +485,12 @@ extension RenderCache {
         /// once no other entry holds its walk's lease.
         package var rebuildLease: ObservationLease?
 
-        init(snapshot: Any, equal: @escaping (Any, Any) -> Bool, environment: EnvironmentStamp, depth: Int) {
+        init(
+            snapshot: Any, equal: @escaping (Any, Any) -> Bool, environment: EnvironmentStamp, depth: Int,
+            snapshotID: UInt64
+        ) {
             self.snapshot = snapshot
+            self.snapshotID = snapshotID
             self.equal = equal
             self.environment = environment
             self.depth = depth
@@ -452,7 +508,9 @@ extension RenderCache {
             let stamp = revalidation.stamps.stamp(of: context.environment)
         else { return nil }
         revalidation.counts.stamped &+= 1
-        return Revalidation(snapshot: row, equal: equal, environment: stamp, depth: context.environmentApplicationDepth)
+        return Revalidation(
+            snapshot: row, equal: equal, environment: stamp, depth: context.environmentApplicationDepth,
+            snapshotID: revalidation.newSnapshotID())
     }
 }
 
@@ -486,7 +544,9 @@ extension RenderCache {
     /// looked up apart, and a scope and a lease for each re-check cost the
     /// `editor` session 28% a frame (`ab_bench`, 1,519 → 1,955 µs).
     /// `build` may hand back the row an earlier re-check in the walk built,
-    /// which that one observed (`_MemoizedRow.rebuiltContent(at:)`).
+    /// which that one observed (`_MemoizedRow.rebuiltContent(at:)`), and
+    /// that one's verdict where it compared it with this record's snapshot
+    /// (``RebuiltRowVerdict``).
     package func recheckRow<Row>(
         _ record: Revalidation, rebuild build: () -> Row, of reader: Any.Type, at identity: ViewIdentity,
         environment: EnvironmentValues, depth: Int
@@ -494,6 +554,7 @@ extension RenderCache {
         guard revalidation.servesRechecked else { return .off }
         var rebuildLease: ObservationLease?
         let row: Row
+        revalidation.lastRebuilt = nil
         if let parent = identity.parent, revalidation.rearmedRows.insert(identity.structuralHash).inserted {
             rebuildLease = leases.isActive ? revalidation.walkRebuildLease() : nil
             let leaseMark = rebuildLease.flatMap(leases.beginComputation(under:))
@@ -504,7 +565,20 @@ extension RenderCache {
         } else {
             row = build()
         }
-        guard record.equal(record.snapshot, row) else {
+        let rebuilt = revalidation.lastRebuilt
+        revalidation.lastRebuilt = nil
+        let equal: Bool
+        if let rebuilt, rebuilt.comparedWith == record.snapshotID {
+            revalidation.counts.comparisonsShared &+= 1
+            equal = rebuilt.comparedEqual
+        } else {
+            equal = record.equal(record.snapshot, row)
+            if let rebuilt {
+                rebuilt.comparedWith = record.snapshotID
+                rebuilt.comparedEqual = equal
+            }
+        }
+        guard equal else {
             revalidation.counts.unequalValues &+= 1
             return .valueChanged
         }
@@ -522,6 +596,7 @@ extension RenderCache {
             return .environmentChanged
         }
         record.snapshot = row
+        record.snapshotID = rebuilt?.snapshotID ?? revalidation.newSnapshotID()
         record.environment = stamp
         if let rebuildLease { record.rebuildLease = rebuildLease }
         return .unchanged

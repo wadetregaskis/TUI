@@ -826,7 +826,8 @@ private struct BenchObservationCounter {
                 + "\(per(counts.unequalValues - rechecksBefore.unequalValues)) unequal values, "
                 + "\(per(counts.unequalEnvironments - rechecksBefore.unequalEnvironments)) unequal environments, "
                 + "\(per(cache.revalidation.stamps.counts.equivalentWalks - walksBefore)) equal stamps walked, "
-                + "\(per(counts.rebuildsShared - rechecksBefore.rebuildsShared)) rows shared with an earlier re-check")
+                + "\(per(counts.rebuildsShared - rechecksBefore.rebuildsShared)) rows shared with an earlier re-check, "
+                + "\(per(counts.comparisonsShared - rechecksBefore.comparisonsShared)) verdicts shared")
         let reasons = cache.revalidation.unequalEnvironmentReasons
             .map { (reason: $0.key, refused: $0.value - (reasonsBefore[$0.key] ?? 0)) }.filter { $0.refused > 0 }
         for (reason, refused) in reasons.sorted(by: { $0.refused > $1.refused }).prefix(8) {

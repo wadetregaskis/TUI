@@ -279,6 +279,24 @@ work. `viewLabelSize` 16.8% → 9.3% and `drawnRow` 22.1% → 13.7% of `session/
 The plain variant, which sizes its label by drawing the whole button (`measureFixedByRendering`), is left as it was:
 no page measured draws a filling label in it.
 
+**A re-checked row compared once a walk (COMPARE-ONCE, 2026-12-01).** After REBUILD-ONCE, re-checking was still 36.0%
+of `app-shapes/chat-eager`'s main thread, and comparing the rebuilt rows 20.9% of it: a bubble is a row of the
+framework's wrappers, compared by its parts down to its two `Text`s, and a row is re-checked by its measure, by each
+measure under another proposal and by its draw, each against the snapshot its own entry holds. By REBUILD-ONCE those
+re-checks share one rebuilt row, and an entry a re-check finds unchanged takes the row it was compared with, so from
+the second walk on every entry of a row holds a copy of one value and every re-check of the row compares the same
+two values, bit for bit. Each snapshot is now named when it is made and takes the rebuilt row's name when it takes
+the row (`RebuiltRowVerdict`), and a re-check that finds the rebuilt row already compared with a snapshot of its own
+snapshot's name takes that verdict. Not by the rebuilt row alone: an entry holding another value, one stored at
+another frame, compares for itself, or a row that changed would be served from a snapshot of what it was
+(`RecheckCompareOnceTests`, plant-checked). A verdict taken so cannot differ from the one it stands for: the two
+comparisons are of the same values, and a row's `==` is as pure as its builder must already be for REBUILD-ONCE. 2,547
+of chat-eager's 4,872 re-checks a frame take one; the comparisons went from 20.9% of the main thread to 11.5%, and
+`RenderCache.recheckRow` from 36.0% to 28.5%. Of the comparisons left, 1,424 a frame are rows built for the first
+re-check in a walk, which must compare, and about 375 more a second remembered verdict would take (measured: about
+2% of the frame, so not taken). Release A/B (`ab_bench`, 20 reps): `chat-eager` -14.9% [-17.7, -11.8] (again -15.1%
+[-19.4, -12.5]), `chat` -7.9% [-10.2, -2.5], `mail-client` -0.9% [-1.9, -0.3], the rest indistinguishable.
+
 ## For a future reader
 
 - (b) holds only while a link to a value draws nothing but its label and pushes nothing but its value. A field
