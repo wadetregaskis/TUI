@@ -309,6 +309,13 @@ public final class ScrollAxis: ScrollableOffsetState, ScrollbarDragExtentHolding
     /// Whether the user may scroll this axis (``ScrollableOffsetState``).
     public var isScrollEnabled = true
 
+    /// The first row a pop-up menu showed where the person left it, kept apart
+    /// from the row a smaller window forced while following the highlight, so
+    /// a terminal shrunk and grown again under an open menu shows the same
+    /// rows (`Scroll anchoring.md` §6, `DropdownMenuRenderer.popup`). Unused
+    /// on a scroll view's horizontal axis.
+    package var chosenRows = ChosenPosition<HighlightedRowsChoice, Int>()
+
     /// The scrollbar cell under the pointer (``ScrollableOffsetState``).
     public var hoveredBarCell: Int?
     /// A horizontal axis is never anchored (anchoring is a vertical, row-wise

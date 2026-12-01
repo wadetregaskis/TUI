@@ -142,6 +142,16 @@ package enum DropdownMenu {
         /// the menu it opened from has one already.
         var attachesBackdrop = true
 
+        /// The highlighted item, whatever lines it takes: what tells that an
+        /// arrow moved the highlight, at any width (``ChosenPosition``). A row
+        /// is a line, and an item that wraps at a narrower menu takes more of
+        /// them, so ``highlightedRow`` moves with the width. `nil` reads
+        /// ``highlightedRow``, for a menu whose items are a line each.
+        var highlightedItem: Int?
+
+        /// What tells an arrow's move of the highlight from the width's.
+        var highlightMark: Int? { highlightedItem ?? highlightedRow }
+
         /// The pointer's move count the rows wait to see pass before they
         /// answer it, for a menu the keyboard opened
         /// (`MenuHighlight.pointerStillSince(in:)`); `nil` for one they
@@ -207,6 +217,12 @@ package enum DropdownMenu {
         scroll.extent = rows.count
         scroll.viewportHeight = maxVisible
         scroll.wheelEdgeHold.adopt(context.environment)
+        // From the rows the person left the menu at, where a smaller window
+        // forced others while it followed the highlight and this one is laid
+        // out at another size: a terminal shrunk and grown again shows them
+        // (`Scroll anchoring.md` §6).
+        let current = HighlightedRowsChoice(offset: scroll.scrollOffset, highlighted: config.highlightMark)
+        scroll.scrollOffset = scroll.chosenRows.position(at: maxVisible, from: current).offset
         if config.followHighlight || relaidOut, let highlightedRow = config.highlightedRow {
             // The follow margin keeps that many rows of context visible
             // beyond the highlight (see ScrollFollowMargin); the default
@@ -222,6 +238,7 @@ package enum DropdownMenu {
             scroll.scrollOffset = offset
         }
         scroll.clampScrollOffset()
+        scroll.chosenRows.settle(HighlightedRowsChoice(offset: scroll.scrollOffset, highlighted: config.highlightMark))
         let scrollOffset = scroll.scrollOffset
         let window = RowWindow(
             visible: scrollOffset..<min(rows.count, scrollOffset + maxVisible),

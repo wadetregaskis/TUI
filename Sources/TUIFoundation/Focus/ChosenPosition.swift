@@ -94,3 +94,16 @@ package struct ChosenPosition<Position: Equatable, Size: Equatable> {
 }
 
 extension ChosenPosition: Sendable where Position: Sendable, Size: Sendable {}
+
+/// What a window of rows with a highlighted row — a pop-up menu — lays a frame
+/// out from, and what tells that the person moved it: the first row shown, and
+/// the highlight, which the arrows move without scrolling.
+package struct HighlightedRowsChoice: Equatable, Sendable {
+    package var offset: Int
+    package var highlighted: Int?
+
+    package init(offset: Int, highlighted: Int?) {
+        self.offset = offset
+        self.highlighted = highlighted
+    }
+}

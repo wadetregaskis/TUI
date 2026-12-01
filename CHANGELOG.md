@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An open menu shrunk and grown again shows the rows it showed.** A pop-up menu, a submenu, a context menu or a
+`Picker`'s menu keeps its highlighted row in view as the terminal shrinks, and now goes back to the rows the person had
+scrolled it to once there is room.
+
 **A `TextEditor` shrunk and grown again puts the same text at its top.** Following the caret through a smaller
 terminal scrolled the text, and it stayed scrolled when the terminal grew back. Where the person left it comes back,
 named by the character at the top rather than a row, so a width that wraps the paragraphs differently still shows the

@@ -142,6 +142,7 @@ func renderMenuPopup(
         followHighlight: controller.highlight.consumeFollowPending(),
         autoRepeatToken: "menu-popup-scrollbar-\(context.identity.path)")
     configuration.attachesBackdrop = false
+    configuration.highlightedItem = controller.highlightedOrdinal
     configuration.pointerStillSince = controller.highlight.pointerStillSince(
         in: context.environment.mouseEventDispatcher)
     let popup = DropdownMenu.popup(
