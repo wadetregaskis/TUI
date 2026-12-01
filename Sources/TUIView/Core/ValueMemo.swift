@@ -60,6 +60,9 @@ import TUICore
 ///     and only where it is drawn — on a miss, or for the verifier's fresh
 ///     render — which is what lets `_MemoizedRow` defer building the row view
 ///     at all.
+///   - rebuild: Builds the view a suspect is re-checked by (Option C): `build`,
+///     unless the caller can say when a row it built for an earlier re-check
+///     this walk is the one `build` would make (`_MemoizedRow`).
 ///   - render: Renders a built view. Called on the same paths, with what
 ///     `build` returned.
 ///
@@ -78,6 +81,7 @@ func renderValueMemoized<Key: Equatable, Row>(
     slot: Int = 0,
     comparesBytes: Bool = false,
     build: () -> Row,
+    rebuild: () -> Row,
     render: (Row, RenderContext) -> FrameBuffer
 ) -> FrameBuffer {
     // No cache: standalone rendering, outside a render loop. Render straight
@@ -97,7 +101,7 @@ func renderValueMemoized<Key: Equatable, Row>(
         effectScope: context.effectScope,
         // A measure draws nothing, and a run's frames are all one width.
         animationMustBeCurrent: !context.isMeasuring,
-        rebuild: build, recheckingUnder: context.environment, depth: context.environmentApplicationDepth, slot: slot,
+        rebuild: rebuild, recheckingUnder: context.environment, depth: context.environmentApplicationDepth, slot: slot,
         comparesBytes: comparesBytes)
     {
         // Keep the cached subtree's state alive for GC — the WHOLE subtree, not
@@ -497,6 +501,7 @@ package func verifyServedSize(
 ///   - slot: As the buffer half's.
 ///   - build: As the buffer half's: called at most once per call, and only
 ///     where the content is measured — on a miss, or for the verifier.
+///   - rebuild: As the buffer half's.
 ///   - measure: Measures a built view.
 @inline(__always)
 @MainActor
@@ -507,6 +512,7 @@ func measureValueMemoized<Key: Equatable, Row>(
     slot: Int = 0,
     comparesBytes: Bool = false,
     build: () -> Row,
+    rebuild: () -> Row,
     measure: (Row, RenderContext) -> ViewSize
 ) -> ViewSize {
     guard let cache = context.renderCache else { return measure(build(), context) }
@@ -526,7 +532,7 @@ func measureValueMemoized<Key: Equatable, Row>(
         measureGeneration: context.measureGeneration)
     // As the buffer half's lookup: a suspect is re-checked by its rebuilt row.
     if let cached = cache.lookupHeldSize(
-        key: sizeKey, view: key, rebuild: build, recheckingUnder: context.environment,
+        key: sizeKey, view: key, rebuild: rebuild, recheckingUnder: context.environment,
         depth: context.environmentApplicationDepth, comparesBytes: comparesBytes)?.size
     {
         if RenderCache.verifiesMeasureMemo {
@@ -597,4 +603,40 @@ func measureValueMemoized<Key: Equatable, Row>(
 private func softBuildParent(of row: Any.Type, cache: RenderCache, identity: ViewIdentity) -> ViewIdentity? {
     guard cache.revalidation.servesRechecked, cache.revalidation.equality(ofRowsOf: row) != nil else { return nil }
     return identity.parent
+}
+
+/// ``renderValueMemoized(key:viewType:context:slot:comparesBytes:build:rebuild:render:)``
+/// for a caller whose re-check rebuilds its row with `build`.
+@inline(__always)
+@MainActor
+func renderValueMemoized<Key: Equatable, Row>(
+    key: Key,
+    viewType: @autoclosure () -> Any.Type,
+    context: RenderContext,
+    slot: Int = 0,
+    comparesBytes: Bool = false,
+    build: () -> Row,
+    render: (Row, RenderContext) -> FrameBuffer
+) -> FrameBuffer {
+    renderValueMemoized(
+        key: key, viewType: viewType(), context: context, slot: slot, comparesBytes: comparesBytes, build: build,
+        rebuild: build, render: render)
+}
+
+/// ``measureValueMemoized(key:proposal:context:slot:comparesBytes:build:rebuild:measure:)``
+/// for a caller whose re-check rebuilds its row with `build`.
+@inline(__always)
+@MainActor
+func measureValueMemoized<Key: Equatable, Row>(
+    key: Key,
+    proposal: ProposedViewSize,
+    context: RenderContext,
+    slot: Int = 0,
+    comparesBytes: Bool = false,
+    build: () -> Row,
+    measure: (Row, RenderContext) -> ViewSize
+) -> ViewSize {
+    measureValueMemoized(
+        key: key, proposal: proposal, context: context, slot: slot, comparesBytes: comparesBytes, build: build,
+        rebuild: build, measure: measure)
 }

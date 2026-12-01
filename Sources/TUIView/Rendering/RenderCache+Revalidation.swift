@@ -65,6 +65,9 @@ package final class RevalidationState {
         /// Suspects never looked up, kept at the prune because they were below
         /// an entry a re-check found unchanged (``VerifiedSubtrees``).
         package var suspectsKept = 0
+        /// Re-checks that took the row an earlier one in the walk built, rather
+        /// than building it again (``rowBuiltOncePerWalk(by:at:build:)``).
+        package var rebuildsShared = 0
     }
 
     /// Whether a suspect is re-checked and served when it is unchanged (C4c),
@@ -105,6 +108,13 @@ package final class RevalidationState {
     /// than once a walk, and one scope over its builder's reads is enough.
     var rearmedRows: Set<Int> = []
 
+    /// The rows the walk's re-checks built, by identity hash, each with what
+    /// built it, held (a ``RebuiltRow``): a later re-check of the row in the
+    /// walk, its draw's after its measure's, takes it where the same builder
+    /// would build it again (``rowBuiltOncePerWalk(by:at:build:)``). Emptied
+    /// as the walk starts and as the pass ends, so nothing is kept past a pass.
+    private var rebuiltRows: [Int: AnyObject] = [:]
+
     /// The walk's rebuild lease, made on first use.
     func walkRebuildLease() -> ObservationLease {
         if let rebuildLease { return rebuildLease }
@@ -119,6 +129,27 @@ package final class RevalidationState {
     package func beginWalk() {
         rebuildLease = nil
         if !rearmedRows.isEmpty { rearmedRows.removeAll(keepingCapacity: true) }
+        if !rebuiltRows.isEmpty { rebuiltRows.removeAll(keepingCapacity: true) }
+    }
+
+    /// The row `builder` builds at `identity` for a re-check: the one a
+    /// re-check built earlier in the walk, when that one's builder builds what
+    /// `builder` would (``_RebuildsRowsOnce/buildsSameRow(as:)``); otherwise
+    /// `build`'s, kept with `builder` for the next. See
+    /// `_MemoizedRow.rebuiltContent(at:)`.
+    @MainActor package func rowBuiltOncePerWalk<Builder: _RebuildsRowsOnce, Row>(
+        by builder: Builder, at identity: ViewIdentity, build: () -> Row
+    ) -> Row {
+        let key = identity.structuralHash
+        if let kept = rebuiltRows[key] as? RebuiltRow<Builder, Row>, kept.identity == identity,
+            builder.buildsSameRow(as: kept.builder)
+        {
+            counts.rebuildsShared &+= 1
+            return kept.row
+        }
+        let row = build()
+        rebuiltRows[key] = RebuiltRow(identity: identity, builder: builder, row: row)
+        return row
     }
 
     /// Rows whose value keeps changing, by identity hash (Option C, C5): how
@@ -143,6 +174,7 @@ package final class RevalidationState {
     /// environments its stacks derived (``DerivedEnvironments/endPass()``).
     package func endPass() {
         forgetVerifiedRoots()
+        if !rebuiltRows.isEmpty { rebuiltRows.removeAll(keepingCapacity: true) }
         stamps.endPass()
         derivedEnvironments.endPass()
     }
@@ -297,6 +329,28 @@ package final class RevalidationState {
     }
 }
 
+/// What builds a row a re-check compares, asked whether another builds the
+/// same row: see ``RevalidationState/rowBuiltOncePerWalk(by:at:build:)``.
+package protocol _RebuildsRowsOnce {
+    /// Whether `kept`, which built a row earlier in this walk, builds the row
+    /// this one would.
+    @MainActor func buildsSameRow(as kept: Self) -> Bool
+}
+
+/// A row a re-check built this walk, with what built it: one object, so a
+/// later re-check finds both by one cast.
+private final class RebuiltRow<Builder, Row> {
+    let identity: ViewIdentity
+    let builder: Builder
+    let row: Row
+
+    init(identity: ViewIdentity, builder: Builder, row: Row) {
+        self.identity = identity
+        self.builder = builder
+        self.row = row
+    }
+}
+
 /// A view of TUI's own that is not `Equatable`, as SwiftUI's type is not, but
 /// whose rows a re-check may compare all the same (Option C): ``rowsEqual(_:_:)``
 /// answers `true` only where the two draw the same under the same
@@ -431,6 +485,8 @@ extension RenderCache {
     /// and once a row a walk: its size and its buffer, and each measure, are
     /// looked up apart, and a scope and a lease for each re-check cost the
     /// `editor` session 28% a frame (`ab_bench`, 1,519 → 1,955 µs).
+    /// `build` may hand back the row an earlier re-check in the walk built,
+    /// which that one observed (`_MemoizedRow.rebuiltContent(at:)`).
     package func recheckRow<Row>(
         _ record: Revalidation, rebuild build: () -> Row, of reader: Any.Type, at identity: ViewIdentity,
         environment: EnvironmentValues, depth: Int

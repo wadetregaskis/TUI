@@ -236,6 +236,34 @@ they are placed, drawn and guided, the layout's subview proxies, so its own `siz
 them without it too. A lone child, at the origin, keeps it, as do the pulled paths. `chat-layout` -39.7%
 [-40.0, -39.1] and `chat-hstack` -20.5% [-22.0, -19.7]; the rest indistinguishable.
 
+**Rebuilt once a walk (REBUILD-ONCE, 2026-12-01).** A row's size and its buffer are looked up apart, each a suspect
+after a write above it, and each re-check rebuilt the row from its builder to compare it. On `app-shapes/mail-client`
+the reading pane's paragraphs, each a sentence the row's builder synthesises, were rebuilt for the split view's
+measure and again for its draw: `RenderCache.recheckRow` 19.3% of the main thread, 11.2% the measure's rebuild and
+8.0% the draw's (PROFILE-ROUND). Taking the measure's row for the draw where the two environments' stamps were one
+gained nothing, because they never are. A census of the pairs (each re-check's stamp diffed, key by key, against the
+one before it at the same row in the walk) found every one of `mail-client`'s 21.6 draws a frame differ from its
+measure: eight keys the draw has and the measure has not (`ScrollContentWindowKey`, `ScrollViewportSizeKey`,
+`FitsVerticalScrollContentKey`, a split view's `SidebarToggleScopeKey` and `ContentColumnToggleScopeKey`,
+`FocusIndicatorKey`, `FocusIndicatorOriginDepthKey`, `ActiveFocusSectionKey`) and `ContainerRelativeSizeKey`, which
+both have and differ in; on `chat-eager`, 1,049 of 1,349 a frame, by `ScrollContentWindowKey` alone. They differ
+because a scroll view hands its content its window and viewport only to draw it, a split view its columns' scopes
+and the focus their keys only as they draw, and the measure asks the container's proposal where the draw has the
+container. But a builder reads none of that: a row is its `ForEach`'s closure applied to its element, and a closure
+reads only what it captured, when the body that made it ran. Where that body ran again under the draw's environment,
+it made another closure. So the guard is the builder, not the environment (`_MemoizedRow.rebuiltContent(at:)`): a
+later re-check in the walk takes the row an earlier one built where the row's closure is the same, by its bytes, and
+its element equal, the earlier row's closure held so its context cannot be freed and another made at its address.
+The census found the closure the same at every one of `mail-client`'s pairs; `chat-eager`'s, which captures
+nothing, is the same function. The rows shared: 21.6 a frame on `mail-client`, 2,998 on `chat-eager`. A body that
+reads a key the measure and the draw differ in runs for each, and its rows are built for each
+(`RecheckRebuildOnceTests`, which serves last frame's row without the guard). The source is compared by the
+element's own `==`, where it is of the element's type, as a `ForEach` row's is; a first guard that cast it to
+`any Equatable` boxed it, and on `chat-eager`, whose rows build cheaply, cost what it saved. In a Time Profiler run
+(120x40) of `mail-client` `RenderCache.recheckRow` went from 20.8% of the main thread to 15.5%, and the paragraphs'
+`Synth.sentence` from 13.0% to 7.0%; release A/B (`ab_bench`, 20 reps): `mail-client` -6.0% [-6.6, -5.5],
+`chat-eager` -4.8% [-5.5, -4.5], the rest indistinguishable.
+
 ## For a future reader
 
 - (b) holds only while a link to a value draws nothing but its label and pushes nothing but its value. A field

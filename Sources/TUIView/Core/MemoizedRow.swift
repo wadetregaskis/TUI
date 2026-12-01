@@ -180,7 +180,7 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     @MainActor package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         renderValueMemoized(
             key: element, viewType: Content.self, context: context, build: { content },
-            render: { TUIView.renderToBuffer($0, context: $1) })
+            rebuild: { rebuiltContent(at: context) }, render: { TUIView.renderToBuffer($0, context: $1) })
     }
 
     /// The size twin, same shared implementation.
@@ -194,7 +194,45 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureValueMemoized(
             key: element, proposal: proposal, context: context, build: { content },
-            measure: { measureChild($0, proposal: proposal, context: $1) })
+            rebuild: { rebuiltContent(at: context) }, measure: { measureChild($0, proposal: proposal, context: $1) })
+    }
+
+    /// The row a re-check of a suspect compares (Option C): built once a walk.
+    ///
+    /// A row's size and its buffer are looked up apart, each a suspect after a
+    /// write above it, and each re-check rebuilt the row to compare it: on
+    /// `app-shapes/mail-client` the reading pane's paragraphs, sentences the
+    /// row's builder synthesises, were built for the measure and again for the
+    /// draw, 8% of the frame (REBUILD-ONCE). A later re-check in the walk takes
+    /// the row an earlier one built when this row would build it from the same
+    /// builder — the same closure, its captures held by the row kept, so its
+    /// context cannot have been freed and another made at its address — and an
+    /// equal source: nothing in a walk writes what a builder reads, so by the
+    /// purity the memo already asks of a row (see the type) it builds the same.
+    ///
+    /// Not by the environment. A measure's and a draw's differ (a scroll view
+    /// hands its content its window and viewport only to draw it; a split
+    /// view its columns' scopes; the focus keys), and a builder reads none of
+    /// it: a closure reads only what it captured, so where its captures could
+    /// differ — a body above it run again under another environment — the
+    /// closure is another one, and the row is built again.
+    @MainActor private func rebuiltContent(at context: RenderContext) -> Content {
+        guard let revalidation = context.renderCache?.revalidation else { return content }
+        return revalidation.rowBuiltOncePerWalk(by: self, at: context.identity) { content }
+    }
+}
+
+@MainActor extension _MemoizedRow: _RebuildsRowsOnce {
+    /// Whether `kept` builds the row this one would: the same builder, by its
+    /// bytes (its function and its context), from an equal source. Only a
+    /// source of the element's type, compared by the element's `==` — a
+    /// `ForEach` row's, whose source is its element — and never another: a
+    /// cast to `any Equatable` boxed the source and cost about what the
+    /// build it saves did on `app-shapes/chat-eager`.
+    package func buildsSameRow(as kept: Self) -> Bool {
+        guard sameBytes(build, kept.build), let mine = source as? Element, let theirs = kept.source as? Element
+        else { return false }
+        return mine == theirs
     }
 }
 
