@@ -85,11 +85,13 @@ now. Tests: `TypeSelectKeepsBareKeysTests`, `MenuTypeSelectTests`.
 finds a row by was measured
 (`Tools/SwiftUIProbes/Type select by a row's text (HUNT-TYPESELECT)/typeselect.swift`):
 a `Button`, a `Label` with an icon, a `Toggle` and a stack that begins with an
-`Image` by their titles. TUI read such a row's drawn line whole, which begins
-with its icon, box or button face, so no letter found it. Now a row whose text
-begins with something other than a letter or digit answers to its words as
-well (`TypeSelectBuffer.answers(_:to:)`, as a menu's rows already did,
-`TypeSelectBuffer.title(ofDrawn:)`). The line itself still answers,
+`Image` by their titles, and with accents set aside as well as case (`o` finds
+"Ölberg", `é` finds "echo"). TUI read such a row's drawn line whole, which
+begins with its icon, box or button face, so no letter found it, and an
+accented letter found only itself. Now a row whose text begins with something
+other than a letter or digit answers to its words as well (as a menu's rows
+already did, `TypeSelectBuffer.title(ofDrawn:)`), and accents are set aside on
+both sides (`TypeSelectBuffer.answers(_:to:)`). The line itself still answers,
 so `#general` is found by `#` too, where the probe's bullet row was not found by
 the letter after its bullet: TUI is the more forgiving there. The same probe
 found a `Table` row by ANY of its columns, where TUI reads the first; that is

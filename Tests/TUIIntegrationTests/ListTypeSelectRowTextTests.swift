@@ -5,7 +5,8 @@
 //  macOS list finds it (measured,
 //  `Tools/SwiftUIProbes/Type select by a row's text (HUNT-TYPESELECT)/typeselect.swift`):
 //  a `Button`, a `Label` with an icon, a `Toggle` and a stack that begins with
-//  an `Image` by their words, not by what draws ahead of them.
+//  an `Image` by their words, not by what draws ahead of them; and a name by
+//  its letters with accents set aside, so `é` finds "echo" and `o` "Ölberg".
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -39,6 +40,8 @@ private struct Rows: View {
             }
             .tag("echo")
             Text("#general").tag("general")
+            Text("émile").tag("emile")
+            Text("Ölberg").tag("olberg")
         }
         .selectionFollowsCursor()
     }
@@ -67,5 +70,12 @@ struct ListTypeSelectRowTextTests {
     func leadingMark() {
         #expect(selected(by: "#") == "general")
         #expect(selected(by: "gen") == "general")
+    }
+
+    @Test(
+        "Accents are set aside, in what is typed and in the rows",
+        arguments: [("é", "echo"), ("o", "olberg"), ("Ö", "olberg"), ("em", "emile"), ("ÉMI", "emile")])
+    func accentsSetAside(keys: String, row: String) {
+        #expect(selected(by: keys) == row)
     }
 }

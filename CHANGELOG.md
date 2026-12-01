@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Type select sets accents aside.** Typing `o` finds "Ölberg" and `é` finds "echo", as a macOS list's type select
+does, in lists, tables, `Picker` drop-downs and pop-up menus alike; before, only case was set aside.
+
 **Type select finds a `List` row by its words when something draws ahead of them.** A row of a `Button`, a `Label`
 with an icon, a `Toggle`, or a stack that begins with an `Image` was found by no letter: its text was read off its
 drawing, which begins with the button's edge, the icon or the box. Such a row now answers to its words as well, as on

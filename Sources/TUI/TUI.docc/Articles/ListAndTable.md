@@ -146,8 +146,8 @@ Type select takes every printable character but Space while the list or table
 has the focus, whether or not a row matches, so a bare-key status-bar item or
 shortcut doesn't hear one there; the row shortcuts are all Control chords.
 
-A list row is found by its text, with case set aside: a plain `Text`'s words,
-else the row's first line as it draws. A row
+A list row is found by its text, with case and accents set aside, so `o` finds
+"Ölberg": a plain `Text`'s words, else the row's first line as it draws. A row
 that draws something ahead of its words — a `Label`'s icon, a `Toggle`'s box, a
 `Button`'s face, an `Image` at the start of a stack — answers to its words as
 well. A table row is found by its first column. Either states its own text with

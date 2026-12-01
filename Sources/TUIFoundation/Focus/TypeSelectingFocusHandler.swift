@@ -4,6 +4,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import TUICore
 
 /// A focused control that finds its rows by typed characters (type select).
@@ -151,7 +152,7 @@ package struct TypeSelectBuffer {
         _ prefix: String, count: Int, current: Int?, text: (Int) -> String?
     ) -> Int? {
         guard count > 0, !prefix.isEmpty else { return nil }
-        let wanted = prefix.lowercased()
+        let wanted = folded(prefix[...])
         let start = current.map { prefix.count > 1 ? $0 : $0 + 1 } ?? 0
         for step in 0..<count {
             let index = (start + step) % count
@@ -161,10 +162,10 @@ package struct TypeSelectBuffer {
         return nil
     }
 
-    /// Whether a row whose text is `rowText` answers to `wanted`, a
-    /// lowercased prefix: its text starts with it, ignoring case — or, where
-    /// the text begins with something other than a letter or digit, its words
-    /// do (``title(ofDrawn:)``).
+    /// Whether a row whose text is `rowText` answers to `wanted`, a prefix
+    /// ``folded(_:)``: its text starts with it, ignoring case and accents —
+    /// or, where the text begins with something other than a letter or digit,
+    /// its words do (``title(ofDrawn:)``).
     ///
     /// A row that is not a plain `Text` is read as it draws, and its line can
     /// begin with what draws round or ahead of its words: a `Label`'s icon,
@@ -181,8 +182,22 @@ package struct TypeSelectBuffer {
         return starts(words, with: wanted)
     }
 
-    /// Whether `text` starts with `wanted`, a lowercased prefix.
+    /// Whether `text` starts with `wanted`, a prefix ``folded(_:)``: only as
+    /// many of its characters are folded as `wanted` has, which no folding
+    /// makes fewer, so a long row costs no more than a short one.
     private static func starts(_ text: Substring, with wanted: String) -> Bool {
-        text.lowercased().hasPrefix(wanted)
+        folded(text.prefix(wanted.count)).hasPrefix(wanted)
+    }
+
+    /// `text` with case and accents set aside, as type select compares a typed
+    /// prefix with a row: `é` finds "echo" and `o` finds "Ölberg", as a macOS
+    /// list's type select finds them (measured,
+    /// `Tools/SwiftUIProbes/Type select by a row's text (HUNT-TYPESELECT)/typeselect.swift`).
+    /// Until HUNT-TYPESELECT (2026-11-30) only case was set aside, and "Ölberg"
+    /// was found by `ö` alone. ASCII text, which has no accents, is lowercased
+    /// without asking Foundation.
+    static func folded(_ text: Substring) -> String {
+        if text.utf8.allSatisfy({ $0 < 0x80 }) { return text.lowercased() }
+        return text.folding(options: .diacriticInsensitive, locale: nil).lowercased()
     }
 }
