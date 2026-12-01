@@ -61,6 +61,7 @@ package func deferredListRow(
         if let plain = LazyListRowContent.typeSelectText(ofPlainText: child.wrappedView, context: context) {
             return plain
         }
+        if let labelled = typeSelectText(ofLabelledRow: child.wrappedView, context: context) { return labelled }
         var probe = context
         probe.isMeasuring = true
         return LazyListRowContent.typeSelectText(

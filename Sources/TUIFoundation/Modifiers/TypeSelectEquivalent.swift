@@ -145,6 +145,31 @@ private func statedText(of memo: any _ValueMemoWrapping) -> String? {
     return stated
 }
 
+/// A control a list row can draw as a face round its label — a
+/// `NavigationLink` its list follows but cannot select, drawn as a button —
+/// which type select finds by its label's text. Read off the drawn row, the
+/// text began with the face's cap (`▐ alpha ▌`), and no typed prefix matched
+/// it (PLAIN-LIST-IDS, 2026-11-30).
+@MainActor
+package protocol TypeSelectLabelled {
+    /// The label the control draws inside its face.
+    var typeSelectLabel: any View { get }
+}
+
+/// The type-select text of `row` when it is a ``TypeSelectLabelled`` control,
+/// at its outside or inside single-content wrappers: its label's, read as a
+/// plain `Text`'s is, else its label's first line drawn as a measure. `nil`
+/// for any other row, which is read as it draws.
+@MainActor
+package func typeSelectText(ofLabelledRow row: any View, context: RenderContext) -> String? {
+    guard let labelled = throughWrappers(row, as: (any TypeSelectLabelled).self) else { return nil }
+    let label = labelled.typeSelectLabel
+    if let plain = LazyListRowContent.typeSelectText(ofPlainText: label, context: context) { return plain }
+    var probe = context.withChildIdentity(erasedType: type(of: label), index: 0)
+    probe.isMeasuring = true
+    return LazyListRowContent.typeSelectText(drawnIn: TUIView.renderToBuffer(label, context: probe))
+}
+
 extension View {
     /// Sets an explicit type select equivalent text in a collection, such as
     /// a list or table.

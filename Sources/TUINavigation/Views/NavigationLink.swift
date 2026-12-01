@@ -98,6 +98,13 @@ nonisolated public struct NavigationLink<Label: View, Destination: View>: View {
     }
 }
 
+/// Type select finds a link's row by the link's label, whether the row draws
+/// the label alone or a button round it: read off the button, the row's text
+/// began with its cap.
+@MainActor extension NavigationLink: TypeSelectLabelled {
+    package var typeSelectLabel: any View { label }
+}
+
 // MARK: - Re-checked as a row
 
 /// A link to a value is re-checked as a row (Option C) by what it draws: its

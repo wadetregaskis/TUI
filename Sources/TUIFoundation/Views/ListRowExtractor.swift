@@ -515,6 +515,7 @@ extension ListRowsPassThrough {
             let view = content(element)
             if let stated = statedTypeSelectEquivalent(of: view), let stated { return stated }
             if let plain = LazyListRowContent.typeSelectText(ofPlainText: view, context: rowContext) { return plain }
+            if let labelled = typeSelectText(ofLabelledRow: view, context: rowContext) { return labelled }
             var probe = rowContext
             probe.isMeasuring = true
             return TUIView.renderToBuffer(view, context: probe).lines.first.map {

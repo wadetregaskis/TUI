@@ -32,6 +32,10 @@ rather than leaving the top row where it was; `ScrollViewProxy.scrollTo("name")`
 `.anchorPosition(.row("name"))` found no row, and `scrollTo(40)` scrolled to the 41st row whatever its id. Each now
 names a row by its element's `id`, as in a list with a selection.
 
+**Type select finds a `NavigationLink` row by its label.** In a `List` with no selection, where a link row keeps its
+button, typing a row's first letters moved nothing: the row's text was read off its drawing, which begins with the
+button's edge. It is now the link's label, as in a list with a selection.
+
 **A `NavigationStack`'s root draws no rows of its lazy containers while a screen is pushed over it.** The root's body
 still runs, so its `@State` and its `navigationDestination` closures stay current, but a `List`, a `Table`, a lazy
 stack or a lazy grid in it builds, measures and draws none of its rows until the pop. The rows keep their `@State`,
