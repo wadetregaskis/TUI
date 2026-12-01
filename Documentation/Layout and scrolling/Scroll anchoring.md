@@ -827,10 +827,15 @@ hold. Then it is checked against its own row's id, remembered from the last
 frame (`ItemListHandler.followCursorRow`), and put back on that row wherever
 the change took it — a change between the top row and the cursor, a sort, or
 any change at all while the list is at its top, where nothing is held. A
-`List` with no selection checks it against the row's view identity instead
-(`cursorRowIdentity`): its selection type is `Int`, so the rows of a
+`List` with no selection checks it against the id the row says it is
+instead, its element's `id` (`ItemListHandler.RowName`, from
+`LazyListRowContent.ownID`): its selection type is `Int`, so the rows of a
 `ForEach` over strings are named by their places, an id that stays put when
-a row arrives above. A
+a row arrives above. The top row's hold and a `.row` anchor find their rows
+by the same names there, and `ScrollViewProxy.scrollTo(_:)`,
+`.scrollPosition(id:)` find its rows by them too
+(PLAIN-LIST-IDS, 2026-11-30): by their places, an insert above scrolled the
+list by as many rows, and a string named no row. A
 cursor row that left the data leaves the cursor where it was, on the row
 that took its place.
 

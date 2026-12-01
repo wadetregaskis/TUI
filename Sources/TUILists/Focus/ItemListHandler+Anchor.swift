@@ -227,7 +227,7 @@ extension ItemListHandler {
             movedRowsPendingFrames = 0
             return
         }
-        if id(at: heldTopOrdinal) == heldID {
+        if rowName(at: heldTopOrdinal) == heldID {
             heldTopVerified = true
             // A move of the list's own not in the data yet: wait a frame less.
             movedRowsPendingFrames = max(0, movedRowsPendingFrames - 1)
@@ -245,7 +245,7 @@ extension ItemListHandler {
         guard lastWindowHold == .topRow, hasOpened, !offsetAdjustmentSuspended, !followsTail,
             !ownMove, scrollOffset > 0 || scrollTopClipLines > 0
         else { return }
-        let found = index(of: heldID, near: heldTopOrdinal)
+        let found = index(ofName: heldID, near: heldTopOrdinal)
         if let found, !keepsANeighbour(at: found) { return }
         let now: Int
         if let found {
@@ -263,11 +263,11 @@ extension ItemListHandler {
             // for gone; asked of "still right after" alone, the top row
             // removed with one row inserted above took it for kept, and put
             // the row from above the screen on top.
-            guard let next = heldTopNextID, let nextNow = index(of: next, near: heldTopOrdinal + 1) else { return }
+            guard let next = heldTopNextID, let nextNow = index(ofName: next, near: heldTopOrdinal + 1) else { return }
             let place = nextNow - 1
-            let closedUp = heldTopPreviousID.map { id(at: place) == $0 } ?? false
+            let closedUp = heldTopPreviousID.map { rowName(at: place) == $0 } ?? false
             let placeKept =
-                !closedUp && (place == heldTopOrdinal || heldTopPreviousID.map { id(at: place - 1) == $0 } == true)
+                !closedUp && (place == heldTopOrdinal || heldTopPreviousID.map { rowName(at: place - 1) == $0 } == true)
             now = placeKept ? place : nextNow
         }
         let shift = now - heldTopOrdinal
@@ -302,11 +302,11 @@ extension ItemListHandler {
         heldTopPreviousID = nil
         var ordinal = scrollOffset
         while ordinal < min(itemCount, scrollOffset + max(1, viewportHeight)) {
-            if let id = id(at: ordinal) {
-                heldTopID = id
+            if let name = rowName(at: ordinal) {
+                heldTopID = name
                 heldTopOrdinal = ordinal
-                heldTopNextID = self.id(at: ordinal + 1)
-                heldTopPreviousID = self.id(at: ordinal - 1)
+                heldTopNextID = rowName(at: ordinal + 1)
+                heldTopPreviousID = rowName(at: ordinal - 1)
                 return
             }
             ordinal += 1
@@ -316,8 +316,8 @@ extension ItemListHandler {
     /// Whether the row before the held top row or the row after it is still
     /// beside it, now that it is at `index` — or it had neither.
     private func keepsANeighbour(at index: Int) -> Bool {
-        let previous = heldTopPreviousID.map { id(at: index - 1) == $0 }
-        let next = heldTopNextID.map { id(at: index + 1) == $0 }
+        let previous = heldTopPreviousID.map { rowName(at: index - 1) == $0 }
+        let next = heldTopNextID.map { rowName(at: index + 1) == $0 }
         return previous == true || next == true || (previous == nil && next == nil)
     }
 
@@ -354,8 +354,7 @@ extension ItemListHandler {
     func applyRowAnchorHold() {
         guard let anchor = anchorPositionBinding?.wrappedValue,
             case .row(let key) = anchor,
-            let value = key.base as? SelectionValue,
-            let ordinal = resolveAnchorOrdinal(key: key, value: value)
+            let ordinal = resolveAnchorOrdinal(key: key)
         else {
             anchorHeldKey = nil
             anchorHeldOrdinal = nil
@@ -444,14 +443,22 @@ extension ItemListHandler {
 
     /// The held anchor row's current ordinal, via an O(1) memo (the key usually
     /// stays put frame to frame) falling back to a search outward from it
-    /// (``index(of:near:)``) only when the data around it actually shifted.
-    private func resolveAnchorOrdinal(key: AnyHashable, value: SelectionValue) -> Int? {
-        if key == anchorHeldKey, let memo = anchorHeldOrdinal,
-            memo < itemCount, id(at: memo) == value
+    /// (``index(ofName:near:)``) only when the data around it actually shifted.
+    ///
+    /// The key names a row as a ``RowName`` does: by the id it says it is in a
+    /// list with no selection, whose ids are not its rows' own, and by its id
+    /// otherwise — and in a list with no selection, for a row that says no id
+    /// of its own.
+    private func resolveAnchorOrdinal(key: AnyHashable) -> Int? {
+        var names: [RowName] = []
+        if rowOwnIDAt != nil { names.append(.own(key)) }
+        if let value = key.base as? SelectionValue { names.append(.id(value)) }
+        if key == anchorHeldKey, let memo = anchorHeldOrdinal, memo < itemCount,
+            let name = rowName(at: memo), names.contains(name)
         {
             return memo
         }
-        let ordinal = anchorHeldOrdinal.map { index(of: value, near: $0) } ?? index(of: value)
+        let ordinal = names.lazy.compactMap { self.index(ofName: $0, near: self.anchorHeldOrdinal ?? 0) }.first
         anchorHeldOrdinal = ordinal
         return ordinal
     }

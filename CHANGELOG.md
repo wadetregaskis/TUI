@@ -26,6 +26,12 @@ whichever row took its place, so Return followed that row's link: back from a sc
 above it meanwhile, Return pushed the row above the one you came from. The focus now follows its row there too, as it
 did in a list with a selection.
 
+**A `List` with no selection finds its rows by their own ids.** Its rows of a `ForEach` over anything but `Int`s, such
+as strings or UUIDs, were known by their places: scrolled down, rows inserted above scrolled the list by as many rows
+rather than leaving the top row where it was; `ScrollViewProxy.scrollTo("name")`, `.scrollPosition(id:)` and
+`.anchorPosition(.row("name"))` found no row, and `scrollTo(40)` scrolled to the 41st row whatever its id. Each now
+names a row by its element's `id`, as in a list with a selection.
+
 **A `NavigationStack`'s root draws no rows of its lazy containers while a screen is pushed over it.** The root's body
 still runs, so its `@State` and its `navigationDestination` closures stay current, but a `List`, a `Table`, a lazy
 stack or a lazy grid in it builds, measures and draws none of its rows until the pop. The rows keep their `@State`,

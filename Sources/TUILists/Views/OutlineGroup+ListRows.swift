@@ -225,6 +225,7 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
             erasedType: _OutlineRow<Data.Element, ID, Leaf>.self, key: identityKey(node.id))
         return LazyListRowContent(
             identity: rowContext.identity,
+            ownID: AnyHashable(node.id),
             carriesBadge: false,
             measure: {
                 let proposal = ProposedViewSize(width: rowContext.availableWidth, height: nil)

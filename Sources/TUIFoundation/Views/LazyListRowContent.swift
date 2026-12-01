@@ -256,6 +256,24 @@ package final class LazyListRowContent {
     /// the (rendered) buffer does.
     package nonisolated let rowIdentity: ViewIdentity?
 
+    /// The id the row's view says it is — a `ForEach` row's element `id`, an
+    /// outline row's node `id` — whatever type it is, or `nil` for a row that
+    /// says none (a hand-written row, a section's header or footer).
+    ///
+    /// What a `List` with no selection knows its rows by (`RowSource`'s
+    /// `namesRowsByOwnID`): its selection type is `Int`, so the id its
+    /// selection names a `ForEach` row by is, for any element `id` but an
+    /// `Int`, the row's place, which a row inserted above it changes. Its
+    /// cursor and its top row follow their rows by this, and
+    /// `ScrollViewProxy.scrollTo(_:)`, `.scrollPosition(id:)` and
+    /// `.anchorPosition(.row(_:))` find a row by it.
+    package var ownID: AnyHashable? { _ownID }
+
+    /// ``ownID``'s storage: main-actor, as `AnyHashable` is not `Sendable`,
+    /// and so left `nil` by the `nonisolated` initialiser of a drawn box, which
+    /// says no id.
+    private var _ownID: AnyHashable?
+
     /// The row's type-select text when the row's view is at hand to ask —
     /// its stated equivalent, or its first line drawn as a measure — or `nil`
     /// for a row handed over already drawn, whose drawn first line is its text
@@ -313,12 +331,14 @@ package final class LazyListRowContent {
     /// Defers rendering until the buffer (or badge) is first read.
     package init(
         identity: ViewIdentity? = nil,
+        ownID: AnyHashable? = nil,
         carriesBadge: Bool = true,
         measure: (() -> (size: ViewSize, availableWidth: Int))? = nil,
         badge: (() -> ListRowBadge?)? = nil,
         render: @escaping (GradientFrame?, BackgroundProminence) -> (buffer: FrameBuffer, badge: ListRowBadge?)
     ) {
         self.rowIdentity = identity
+        self._ownID = ownID
         self.carriesBadge = carriesBadge
         self.measureSize = measure
         self.probeBadge = badge
@@ -352,7 +372,7 @@ package final class LazyListRowContent {
         let mapped: LazyListRowContent
         if let thunk {
             mapped = LazyListRowContent(
-                identity: rowIdentity, carriesBadge: carriesBadge, badge: probeBadge
+                identity: rowIdentity, ownID: ownID, carriesBadge: carriesBadge, badge: probeBadge
             ) { placement, prominence in
                 let rendered = thunk(placement, prominence)
                 return (transform(rendered.buffer), rendered.badge)

@@ -243,6 +243,21 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
     /// kept once found.
     func type(at index: Int) -> ListRowType<SelectionValue> { typeAt(index) }
 
+    /// Whether the rows are known by the ids they say they are
+    /// (``LazyListRowContent/ownID``) rather than by the ids the selection
+    /// names them by: in a list with no selection, whose selection type is
+    /// `Int`, and so names a `ForEach` row over any other `id` by its place.
+    /// Set by `extractRows`.
+    var namesRowsByOwnID = false
+
+    /// The id the row at `index` says it is, where the rows are known by
+    /// theirs (``namesRowsByOwnID``); `nil` elsewhere, and for a row that
+    /// says none. Builds the row's box, not its view.
+    func ownID(at index: Int) -> AnyHashable? {
+        guard namesRowsByOwnID, index >= 0, index < count else { return nil }
+        return content(at: index).ownID
+    }
+
     /// The first row a ``ScrollViewProxy/scrollTo(_:anchor:)`` key names: a
     /// `ForEach` row by its element's id, which is its row id, stringified as
     /// identity keys are. Asks every row's type until it finds one — once, for
@@ -252,16 +267,19 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
     }
 
     /// The key ``index(ofScrollKey:)`` finds the row at `index` by, or `nil`
-    /// for a section's header or footer and past the rows.
+    /// for a section's header or footer and past the rows: its own id
+    /// (``ownID(at:)``) where the rows are known by theirs, else its row id.
     func scrollKey(at index: Int) -> String? {
+        if let own = ownID(at: index) { return identityKey(own) }
         guard index >= 0, index < count, case .content(let id) = typeAt(index) else { return nil }
         return identityKey(id)
     }
 
     /// The id a bound `.scrollPosition` is told for the row at `index`: the
-    /// row id ``index(ofScrollKey:)`` finds it by, or `nil` for a section's
+    /// id ``index(ofScrollKey:)`` finds it by, or `nil` for a section's
     /// header or footer.
     func scrollID(at index: Int) -> AnyHashable? {
+        if let own = ownID(at: index) { return own }
         guard case .content(let id) = typeAt(index) else { return nil }
         return AnyHashable(id)
     }
@@ -2395,10 +2413,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 source.allContent ? ([], []) : Self.rowAnswers(of: source)
             }
         }
-        // What the cursor follows a row with no id by (`followCursorRow`).
-        handler.rowIdentityAt = { index in
-            (0..<source.count).contains(index) ? source.content(at: index).rowIdentity : nil
-        }
+        // What a list with no selection knows its rows by (`RowName`).
+        handler.rowOwnIDAt = source.namesRowsByOwnID ? { source.ownID(at: $0) } : nil
     }
 
     /// Every row's id (`nil` for a row the selection cannot name) and the rows
@@ -4378,6 +4394,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         }
         let source = extractRows(ofUnwrapped: content, context: context)
         source.rowsContent = content
+        source.namesRowsByOwnID = singleSelection == nil && multiSelection == nil
         return source
     }
 

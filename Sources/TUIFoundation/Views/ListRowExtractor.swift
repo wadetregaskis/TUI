@@ -420,6 +420,7 @@ extension ListRowsPassThrough {
         let carriesBadge = viewTypeCarriesBadge(Content.self)
         let box = LazyListRowContent(
             identity: rowContext.identity,
+            ownID: AnyHashable(elementID(of: element)),
             carriesBadge: carriesBadge,
             // The row's size without rendering it — what a `List` placing a
             // ramp asks its first row, and what a hugging `List` asks EVERY
@@ -600,9 +601,11 @@ extension ListRowsPassThrough {
     private func makeMemberListRowContent(
         at index: Int, perElement: Int, context: RenderContext
     ) -> LazyListRowContent {
-        deferredListRow(
-            of: rowMember(index % perElement, of: element(at: index / perElement), context: context),
-            listRow: (context.environment.listRowEditRestrictions?.rowIndexBase ?? 0) + index, context: context)
+        let element = self.element(at: index / perElement)
+        return deferredListRow(
+            of: rowMember(index % perElement, of: element, context: context),
+            listRow: (context.environment.listRowEditRestrictions?.rowIndexBase ?? 0) + index, context: context,
+            ownID: AnyHashable(elementID(of: element)))
     }
 
     /// The selection value `element`'s row names itself by: its own

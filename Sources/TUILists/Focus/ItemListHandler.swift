@@ -1607,14 +1607,14 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     var lastWindowHold = ScrollWindowHold.offset
 
     /// The row at the top of the viewport when the last frame was drawn — the
-    /// first row at or below ``scrollOffset`` with an id, a section's header
-    /// having none — with its ordinal then, the id of the row after it, which
-    /// takes its place if it leaves the data, and the id of the row before it,
-    /// which with it tells a change above from a sort. What
-    /// ``ScrollWindowHold/topRow`` holds: see ``holdTopRow()``.
-    var heldTopID: SelectionValue?
-    var heldTopNextID: SelectionValue?
-    var heldTopPreviousID: SelectionValue?
+    /// first row at or below ``scrollOffset`` with a name (``RowName``), a
+    /// section's header having none — with its ordinal then, the name of the
+    /// row after it, which takes its place if it leaves the data, and the name
+    /// of the row before it, which with it tells a change above from a sort.
+    /// What ``ScrollWindowHold/topRow`` holds: see ``holdTopRow()``.
+    var heldTopID: RowName?
+    var heldTopNextID: RowName?
+    var heldTopPreviousID: RowName?
     var heldTopOrdinal = 0
 
     /// The ``scrollOffset`` the held row was remembered at, and whether this
@@ -1694,37 +1694,27 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// CURRENT tail is one of the new rows, which the user has never seen).
     var bottomFollowTail = -1
 
-    /// The id of the row the focus cursor stood on when the last frame was
-    /// drawn, and its index then — what ``followCursorRow(from:ownMovePending:)``
-    /// finds the cursor's row by when the rows change under it. `nil` when the
-    /// cursor stood on a row with no id, or while a move of the list's own is
-    /// awaited (``movedRowsPendingFrames``).
-    var cursorRowID: SelectionValue?
+    /// The name (``RowName``) of the row the focus cursor stood on when the
+    /// last frame was drawn, and its index then — what
+    /// ``followCursorRow(from:ownMovePending:)`` finds the cursor's row by
+    /// when the rows change under it. `nil` when the cursor stood on a row
+    /// with no name, or while a move of the list's own is awaited
+    /// (``movedRowsPendingFrames``).
+    var cursorRowID: RowName?
     var cursorRowOrdinal = 0
 
-    /// The view identity of the row the focus cursor stood on when the last
-    /// frame was drawn, in a list with no selection: what
-    /// ``followCursorRow(from:ownMovePending:)`` finds the cursor's row by
-    /// there in place of ``cursorRowID``. Such a list's selection type is
-    /// `Int`, so the rows of a `ForEach` over strings, which it cannot hold,
-    /// are named by their places (`ListRowExtractor`'s index fallback): the
-    /// same "id" after a row was inserted above, and the cursor stayed on the
-    /// row that came to its place. `nil` in a list with a selection, or one
-    /// that hands over no identities (``rowIdentityAt``).
-    var cursorRowIdentity: ViewIdentity?
-
-    /// Each row's view identity, which names it from frame to frame whatever
-    /// its id — a `ForEach` row's carries its element's id — or `nil` for a
-    /// row with none. Set by a `List` each frame; asked only in a list with no
-    /// selection (``cursorRowIdentity``).
-    package var rowIdentityAt: ((Int) -> ViewIdentity?)? {
-        get { _rowIdentityAt }
-        set { _rowIdentityAt = newValue }
+    /// The id each row says it is — a `ForEach` row's element `id` — or `nil`
+    /// for a row that says none: set each frame by a `List` with no selection,
+    /// which knows its rows by these (``RowName``), and `nil` in any other
+    /// list or table, which knows them by their ids (``id(at:)``).
+    package var rowOwnIDAt: ((Int) -> AnyHashable?)? {
+        get { _rowOwnIDAt }
+        set { _rowOwnIDAt = newValue }
     }
 
-    /// ``rowIdentityAt``'s storage: private, under the `package` accessor
+    /// ``rowOwnIDAt``'s storage: private, under the `package` accessor
     /// (CONTRIBUTING.md, "Crossing a module boundary").
-    private var _rowIdentityAt: ((Int) -> ViewIdentity?)?
+    private var _rowOwnIDAt: ((Int) -> AnyHashable?)?
 
     /// Whether the cursor has been given its starting row: set on the first
     /// frame with rows (``placeStartingCursor()``).

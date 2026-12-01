@@ -22,14 +22,17 @@
 ///   - placedByRamp: Whether a ramp spanning the list places the row by the
 ///     list's row pitch (``ListRowRamp``) — `false` where `context` already
 ///     places it exactly.
+///   - ownID: The id the row says it is (``LazyListRowContent/ownID``): its
+///     element's, for one of a `ForEach` row's several views.
 @MainActor
 package func deferredListRow(
-    of child: ChildView, listRow: Int, context: RenderContext, placedByRamp: Bool = true
+    of child: ChildView, listRow: Int, context: RenderContext, placedByRamp: Bool = true, ownID: AnyHashable? = nil
 ) -> LazyListRowContent {
     context.renderCache?.rowWork.listed &+= 1  // see `RowWork.listed`
     let carriesBadge = rowCarriesBadge(child.wrappedView)
     let box = LazyListRowContent(
         identity: child.identity(under: context),
+        ownID: ownID,
         carriesBadge: carriesBadge,
         measure: {
             let size = child.measure(
