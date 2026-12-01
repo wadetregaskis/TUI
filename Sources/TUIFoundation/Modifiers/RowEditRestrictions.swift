@@ -233,7 +233,12 @@ package final class RowEditRestrictions {
     /// which is what the hug that asks needs to know, but for a row the hug's
     /// walk has found two links in (``measuringRow``), which draws them as
     /// buttons.
+    ///
+    /// Never where the list draws rows of its own without stamping them, an
+    /// outline's (``drawingRowsUnstamped(_:)``): drawn with no row, such a link
+    /// is a button, and is measured as one.
     package func drawsLinkAsRowContent(measuring: Bool, followable: Bool) -> Bool {
+        if _drawsRowsUnstamped, _currentRowIndex == nil { return false }
         if measuring, let row = _measuringRow, _rowsOfSeveralLinks.contains(row) { return false }
         if let rowIsSelectable {
             guard let row = _currentRowIndex else { return measuring }
@@ -243,6 +248,25 @@ package final class RowEditRestrictions {
         guard let row = _currentRowIndex else { return measuring }
         return rowFollowsLinks(row)
     }
+
+    /// Measures or draws, with `body`, a row the list draws without stamping
+    /// it as ``currentRowIndex``: an `OutlineGroup`'s, whose rows report
+    /// nothing to the list. A link in such a row is drawn as a button, there
+    /// being no row to follow it, and a measure of the row, which no row
+    /// stamps either, assumed a row and measured the link as its label: laid
+    /// out a button's edges narrower than it drew, the link's words were cut
+    /// to `link…` (HUNT-FITWIDTH, 2026-12-01). Inside `body` the measure
+    /// answers as the drawing does (``drawsLinkAsRowContent(measuring:followable:)``).
+    ///
+    /// A field set and restored around `body`, not an environment value, for
+    /// ``currentRowIndex``'s reason: it is asked of every row drawn.
+    package func drawingRowsUnstamped<T>(_ body: () -> T) -> T {
+        let saved = _drawsRowsUnstamped
+        _drawsRowsUnstamped = true
+        defer { _drawsRowsUnstamped = saved }
+        return body()
+    }
+    private var _drawsRowsUnstamped = false
 
     /// Each list row's drag, by list row, as its `.draggable` reported it
     /// while the row rendered: what the list's Copy and pick-up chord take

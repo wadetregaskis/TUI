@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `NavigationLink` in a row of `List(_:children:)` is drawn whole.** An outline's row laid its link out at the width
+of its words and drew a button around them, so the words were cut short (`link…`), and whatever followed in the row
+was pushed along. The row now makes room for the button it draws.
+
 **Type select sets accents aside.** Typing `o` finds "Ölberg" and `é` finds "echo", as a macOS list's type select
 does, in lists, tables, `Picker` drop-downs and pop-up menus alike; before, only case was set aside.
 

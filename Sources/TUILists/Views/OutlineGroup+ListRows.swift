@@ -223,13 +223,18 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
         let view = row(for: node, expansion: expansion, rowOwnsFocus: true)
         let rowContext = context.withChildIdentity(
             erasedType: _OutlineRow<Data.Element, ID, Leaf>.self, key: identityKey(node.id))
+        // Measured and drawn as rows the list does not stamp, which report it
+        // nothing: a link in one is a button in both (`drawingRowsUnstamped`).
+        let restrictions = context.environment.listRowEditRestrictions
         return LazyListRowContent(
             identity: rowContext.identity,
             ownID: AnyHashable(node.id),
             carriesBadge: false,
             measure: {
                 let proposal = ProposedViewSize(width: rowContext.availableWidth, height: nil)
-                return (measureChild(view, proposal: proposal, context: rowContext), rowContext.availableWidth)
+                return Self.unstamped(restrictions) {
+                    (measureChild(view, proposal: proposal, context: rowContext), rowContext.availableWidth)
+                }
             },
             render: { placement, prominence in
                 var rowContext = rowContext
@@ -238,8 +243,16 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
                 if prominence != .standard {
                     rowContext.environment.backgroundProminence = prominence
                 }
-                return (TUIView.renderToBuffer(view, context: rowContext), nil)
+                return Self.unstamped(restrictions) { (TUIView.renderToBuffer(view, context: rowContext), nil) }
             })
+    }
+
+    /// Runs what measures or draws one of this outline's rows as a row its
+    /// list does not stamp (``RowEditRestrictions/drawingRowsUnstamped(_:)``),
+    /// where it is in a list, the one whose collector is `restrictions`.
+    private static func unstamped<T>(_ restrictions: RowEditRestrictions?, _ body: () -> T) -> T {
+        guard let restrictions else { return body() }
+        return restrictions.drawingRowsUnstamped(body)
     }
 
     /// Points the list's disclosure keys at this pass's rows.
