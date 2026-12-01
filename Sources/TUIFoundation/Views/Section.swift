@@ -844,7 +844,8 @@ package struct SectionHeaderActions {
 
         // Fallback: the content as a single row, carrying its badge, drawn
         // when the list reads it.
-        guard let lone = loneListRow(of: content, context: context) else { return ([], nil) }
+        let listRow = context.environment.listRowEditRestrictions?.rowIndexBase ?? 0
+        guard let lone = loneListRow(of: content, listRow: listRow, context: context) else { return ([], nil) }
         return ([ListRow(id: staticListRowID(of: content, ordinal: 0, as: RowID.self), content: lone)], nil)
     }
 }

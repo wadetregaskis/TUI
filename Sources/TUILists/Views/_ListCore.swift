@@ -4610,7 +4610,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // This used to fall out of the id cast failing, which meant it
         // depended on the SELECTION type: a list of `EmptyView` was empty with
         // a `String?` selection and a blank row with an `Int?` one.
-        guard let lone = loneListRow(of: content, context: context) else {
+        let listRow = context.environment.listRowEditRestrictions?.rowIndexBase ?? 0
+        guard let lone = loneListRow(of: content, listRow: listRow, context: context) else {
             return .eager([SelectableListRow<SelectionValue>]())
         }
         // A static row's own `.tag(_:)` names it; failing that its index, which

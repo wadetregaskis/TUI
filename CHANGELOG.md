@@ -53,7 +53,11 @@ follows the link, as before; Tab leaves the list rather than stopping on each ro
 `nil` value or no stack around it, keeps its disabled button, and a link outside a list keeps its button. A row of two
 links or more keeps them as buttons, each a Tab stop with its own click, with a selection or without one: drawn as
 labels, a click on the second followed the first, and no key reached it. A list sized to fit its rows (in an `HStack`, a
-sidebar, under `.fixedSize()`) is as wide as those buttons.
+sidebar, under `.fixedSize()`) is as wide as those buttons. All of this holds in a list, or a section, whose content is
+one row (`List { NavigationLink(…) }`), which drew its link as a button, cut short where the list was sized to fit; such
+a row's context menu, drag and `.selectionDisabled()` now report to the list too, as in a list of several rows: the
+list's Shift+F10 opens the menu and Copy copies the drag, neither is a Tab stop of its own, and the row refuses
+selection.
 
 **Return on a `List` row's `NavigationLink` pushes again after you come back.** In a `NavigationStack` whose root is a
 `List` with a selection, the row a screen was pushed from stays selected over the push and the pop, as in SwiftUI, and

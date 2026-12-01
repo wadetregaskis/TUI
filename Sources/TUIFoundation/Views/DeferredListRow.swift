@@ -93,8 +93,18 @@ package func deferredListRow(
 /// can grow is a row, as it was drawn at the list's height — and, under a ramp
 /// spanning the list, to place it: one row is the whole of what the ramp spans,
 /// so its own height is the extent.
+///
+/// Drawn as row `listRow` of the list, as ``deferredListRow(of:listRow:context:placedByRamp:ownID:)``
+/// draws each row of several: stamped as the row drawing
+/// (``RowEditRestrictions/currentRowIndex``), so what it holds reports to the
+/// list as a row's does (its link, followed from the row, owner ruling
+/// PL-LINKFACE (a) applied to lone rows, 2026-12-01; its context menu, its
+/// drag and its refusals), and a row of two links or more draws them as
+/// buttons (``drawingRowLinksAsButtons(_:row:identity:in:)``). Drawn
+/// unstamped, its link was a button that a list sized to fit measured as its
+/// words, and cut (HUNT-FITWIDTH).
 @MainActor
-package func loneListRow<V: View>(of content: V, context: RenderContext) -> LazyListRowContent? {
+package func loneListRow<V: View>(of content: V, listRow: Int, context: RenderContext) -> LazyListRowContent? {
     let measured = measureChild(
         content, proposal: ProposedViewSize(width: context.availableWidth, height: nil), context: context)
     guard measured.height > 0 || measured.isHeightFlexible else { return nil }
@@ -108,11 +118,28 @@ package func loneListRow<V: View>(of content: V, context: RenderContext) -> Lazy
     context.renderCache?.rowWork.listed &+= 1  // see `RowWork.listed`
     return LazyListRowContent(
         identity: context.identity, carriesBadge: badge != nil,
-        measure: { (measured, context.availableWidth) },
+        measure: {
+            // Measured again for a list sized to fit, whose walk counts the
+            // row's links as they are measured: the size above was taken before
+            // the walk named the row, so it counted none. In a generation of
+            // its own, so that size is not served to it.
+            guard context.environment.listRowEditRestrictions?.measuringRow != nil else {
+                return (measured, context.availableWidth)
+            }
+            let fresh = measureChild(
+                content, proposal: ProposedViewSize(width: context.availableWidth, height: nil),
+                context: context.invalidatingMeasureMemo())
+            return (fresh, context.availableWidth)
+        },
         badge: { badge },
         render: { _, prominence in
             var drawn = rowContext
             if prominence != .standard { drawn.environment.backgroundProminence = prominence }
-            return (TUIView.renderToBuffer(content, context: drawn), badge)
+            // Stamped as every row is, and cleared after.
+            context.environment.listRowEditRestrictions?.currentRowIndex = listRow
+            defer { context.environment.listRowEditRestrictions?.currentRowIndex = nil }
+            let buffer = drawingRowLinksAsButtons({ TUIView.renderToBuffer(content, context: $0) },
+                row: listRow, identity: context.identity, in: drawn)
+            return (buffer, badge)
         })
 }
