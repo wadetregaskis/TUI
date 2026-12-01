@@ -15,6 +15,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A focused `List` or `Table` keeps its cursor row in view as the terminal shrinks, and shows the rows it showed once it
+grows again.** Made shorter, a list scrolled to its cursor row left the row below the screen, where Return and Space still
+acted on it; now the rows scroll as little as they must to keep it in view, as a menu's highlight already did (a deliberate
+difference from AppKit, whose table does not scroll on a resize). The scroll is the size's, not the person's: grown again,
+the list shows the rows it was scrolled to, and a taller terminal that pulled it back from its last rows gives them back
+too. A key, a click or the wheel at the small size chooses where it is from then on.
+
 **A moved sheet goes back where it was put once a shrunk terminal grows again.** A sheet, alert or dialog moved with
 the keyboard or the mouse was centred for good by one frame at a terminal too small for it to stand off centre, so
 widening the window again left it in the middle. It is held on screen while the terminal is small, as before, and

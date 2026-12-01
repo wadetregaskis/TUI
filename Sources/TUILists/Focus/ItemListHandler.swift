@@ -1243,6 +1243,12 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
         }
     }
 
+    /// The rows the person scrolled to, kept apart from the rows a size forced
+    /// on the list — the clamp of a taller viewport, the reveal of the focused
+    /// row on a shorter one — so a terminal shrunk and grown again shows them
+    /// again (`Scroll anchoring.md` §6, ``resumeChosenPosition(width:)``).
+    var chosenPosition = ChosenPosition<ListScrollChoice, CellSize>()
+
     /// How many LINES of the top visible row (``scrollOffset``) are scrolled
     /// off the top edge — the sub-row position that makes line-step
     /// scrolling (``ScrollStepUnit/line``) line-precise while

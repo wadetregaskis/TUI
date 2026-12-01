@@ -2534,6 +2534,29 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **Decided:** [TABLE-HSCROLL](<../Historical/SwiftUI parity process/The owner's decisions of 2026-11-08.md#the-morning-page-answered-2026-11-11>).
   **Lane.**
 
+### R17. A shrink keeps the focused row, control or caret in view
+
+- **SwiftUI (not measured with a probe):** on macOS a `List` or `Table`, an
+  AppKit table underneath, does not scroll to its selected row when its window
+  is resized: made shorter, the selection can end up below the visible rows,
+  and stays there until the person scrolls (the owner's observation,
+  2026-12-01).
+- **TUI:** a terminal shrunk under a focused `List` or `Table` scrolls the
+  focused row into view, as little as it must, as a pop-up menu's highlight and
+  a scroll view's focused control already were (a grouped `Form`, an inline
+  `Menu`); a `TextEditor` keeps its caret in view. The scroll is forced by the
+  size, not chosen: the position the person chose is kept apart and comes back
+  when there is room, where the focus is in view there (`Scroll anchoring.md`
+  §6, `ChosenPosition`). Only a list that holds the focus, and only under the
+  window rule — a list following its tail or holding a row keeps its rules.
+  `ItemListHandler.settleChosenPosition(revealingFocus:)`; `ResizeChosenAndForcedTests`
+  and `ResizeRoundTripTests` pin it.
+- **Why:** a terminal is resized far more often than a window is, often to a
+  size a few rows short, and the cursor row is where the keys act: Return or
+  Space on a row nobody can see. Reversible, the scroll costs nothing once the
+  terminal is back.
+- **Decided:** RESIZE-FOCUS (a). **Owner** (2026-12-01).
+
 ---
 
 ## Lists, tables and controls

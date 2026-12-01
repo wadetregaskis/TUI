@@ -2173,7 +2173,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         handler.settleScrollPosition(
             measuring: context.isMeasuring, overflowing: furthest > 0,
             drawsTextIndicators: handler.drawsScrollIndicators,
-            firstRowHeight: heightOf(0))
+            firstRowHeight: heightOf(0), viewportWidth: context.availableWidth)
         pinPulled(handler)
         handler.reportScrollPosition(rowID: { AnyHashable(data[$0].id) }, context: context)
         bindSelection(handler, context: context)
@@ -3348,7 +3348,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         handler.settleScrollPosition(
             measuring: context.isMeasuring, overflowing: overflowing,
             drawsTextIndicators: handler.drawsScrollIndicators,
-            firstRowHeight: 1)
+            firstRowHeight: 1, viewportWidth: context.availableWidth)
         pinPulled(handler)
         handler.reportScrollPosition(rowID: { AnyHashable(data[$0].id) }, context: context)
         bindSelection(handler, context: context)

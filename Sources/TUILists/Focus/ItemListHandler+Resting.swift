@@ -196,13 +196,21 @@ extension ItemListHandler {
     ///   - firstRowHeight: The first row's height in lines, `@autoclosure` for the
     ///     reason the snap's own parameter is: a `List` resolves it by building
     ///     the row.
+    ///   - viewportWidth: The width the rows are laid out in, which with
+    ///     ``contentHeight`` is the size a resize changes
+    ///     (``resumeChosenPosition(width:)``).
     package func settleScrollPosition(
         measuring: Bool,
         overflowing: Bool,
         drawsTextIndicators: Bool,
-        firstRowHeight: @autoclosure () -> Int
+        firstRowHeight: @autoclosure () -> Int,
+        viewportWidth: Int = 0
     ) {
         guard !measuring else { return }
+        // First, from the rows the person chose where a size forced others on
+        // an earlier frame and this one is at a new size: every rule below
+        // then moves it only as far as this size forces.
+        let revealsFocus = resumeChosenPosition(width: viewportWidth)
         let cursorBefore = focusedIndex
         let ownMovePending = movedRowsPendingFrames > 0
         // Before the clamps, which then hold it to the rows there are: the
@@ -224,6 +232,7 @@ extension ItemListHandler {
             overflowing: overflowing, drawsTextIndicators: drawsTextIndicators,
             firstRowHeight: firstRowHeight())
         applyAnchorHold()
+        settleChosenPosition(revealingFocus: revealsFocus)
         rememberTopRow()
         rememberCursorRow(checked: checkedCursor)
         rememberAnchorRow(checked: checkedAnchor)

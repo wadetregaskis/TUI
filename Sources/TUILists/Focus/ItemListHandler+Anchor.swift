@@ -26,7 +26,7 @@ extension ItemListHandler {
 
     /// Applies whichever anchor mode is in effect. Called once per RENDER pass
     /// (it mutates the persistent scroll offset) by
-    /// ``settleScrollPosition(measuring:overflowing:drawsTextIndicators:firstRowHeight:)``,
+    /// ``settleScrollPosition(measuring:overflowing:drawsTextIndicators:firstRowHeight:viewportWidth:)``,
     /// after the frame's row count, viewport, row heights and **id resolver** are
     /// wired — the resolver because a `.row` anchor is a row KEY, and without it
     /// there is nothing to hold.
@@ -218,7 +218,7 @@ extension ItemListHandler {
     /// cursor, already on that row, by one more, onto the old top row, where
     /// the next chord acted.
     ///
-    /// Render pass only, before the clamps; ``settleScrollPosition(measuring:overflowing:drawsTextIndicators:firstRowHeight:)``
+    /// Render pass only, before the clamps; ``settleScrollPosition(measuring:overflowing:drawsTextIndicators:firstRowHeight:viewportWidth:)``
     /// calls it.
     func holdTopRow() {
         defer { lastWindowHold = windowHold }
@@ -272,8 +272,14 @@ extension ItemListHandler {
         }
         let shift = now - heldTopOrdinal
         scrollOffset = max(0, scrollOffset + shift)
-        if focusedIndex >= heldTopOrdinal, itemCount > 0 {
-            carryCursor(to: max(0, min(itemCount - 1, focusedIndex + shift)))
+        let carries = focusedIndex >= heldTopOrdinal && itemCount > 0
+        if carries { carryCursor(to: max(0, min(itemCount - 1, focusedIndex + shift))) }
+        // The rows the person chose, while a size forces others, are held with
+        // the rows on screen: the change moved them alike.
+        let count = itemCount
+        chosenPosition.moveChosen { chosen in
+            chosen.offset = max(0, chosen.offset + shift)
+            if carries { chosen.cursor = max(0, min(count - 1, chosen.cursor + shift)) }
         }
     }
 

@@ -1,0 +1,106 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  ResizeChosenAndForcedTests.swift
+//
+//  What a smaller terminal forces, and what the person chose
+//  (`Documentation/Layout and scrolling/Scroll anchoring.md` §6): a focused
+//  row, control or caret is kept in view on a shrink (RESIZE-FOCUS (a), owner,
+//  2026-12-01, a deliberate difference from AppKit), the position the person
+//  chose comes back when there is room, and an action at the small size
+//  chooses again. `ResizeRoundTripTests` takes every scenario through the
+//  whole trip; these pin the steps of it.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+import Testing
+
+import TUI
+import TUITesting
+
+private struct TableItem: Identifiable {
+    let id: Int
+    var name: String { "Name \(id)" }
+}
+
+private struct ListPage: View {
+    @State private var sel: Int?
+    var body: some View { List(0..<100, id: \.self, selection: $sel) { i in Text("Row \(i)") } }
+}
+
+private struct TablePage: View {
+    let items = (0..<100).map(TableItem.init)
+    @State private var sel: TableItem.ID?
+    var body: some View { Table(items, selection: $sel) { TableColumn("Name", value: \.name) } }
+}
+
+}
+
+@MainActor
+@Suite("A resize forces what it must, and gives back what the person chose")
+struct ResizeChosenAndForcedTests {
+    @Test("A shrink keeps a focused list's cursor row in view, and growing back shows the rows it showed")
+    func listCursorKeptInView() {
+        let app = TestApp { ListPage() }
+        app.press(.tab)
+        app.press(.down, times: 50)
+        let before = app.screen
+        app.resize(width: 40, height: 12)
+        #expect(app.screen.contains("Row 50"), "\(app.screen)")
+        app.resize(width: 80, height: 24)
+        #expect(app.screen == before, "\(app.screen)")
+    }
+
+    @Test("A shrink keeps a focused table's cursor row in view, and growing back shows the rows it showed")
+    func tableCursorKeptInView() {
+        let app = TestApp { TablePage() }
+        app.press(.tab)
+        app.press(.down, times: 50)
+        let before = app.screen
+        app.resize(width: 40, height: 12)
+        #expect(app.screen.contains("Name 50"), "\(app.screen)")
+        app.resize(width: 80, height: 24)
+        #expect(app.screen == before, "\(app.screen)")
+    }
+
+    @Test("A list without the focus is not scrolled by a shrink")
+    func unfocusedListLeftAlone() throws {
+        let app = TestApp {
+            VStack {
+                Button("Elsewhere") {}
+                ListPage()
+            }
+        }
+        app.press(.tab)
+        app.press(.down, times: 50)
+        app.press(.tab, modifiers: .shift)
+        #expect(app.focusedID?.hasPrefix("button") == true, "\(app.focusedID ?? "nil")")
+        let top = try #require(topRow(app))
+        app.resize(width: 40, height: 12)
+        #expect(topRow(app) == top, "\(app.screen)")
+        #expect(!app.screen.contains("Row 50"), "\(app.screen)")
+    }
+
+    /// The first row a list shows, as "Row n".
+    private func topRow(_ app: TestApp) -> String? {
+        for line in app.screen.lines {
+            guard let start = line.range(of: "Row ") else { continue }
+            let digits = line[start.upperBound...].prefix { $0.isNumber }
+            return "Row \(digits)"
+        }
+        return nil
+    }
+
+    @Test("An arrow at the small size chooses again: growing back keeps where it left the rows")
+    func arrowAtTheSmallSizeChooses() throws {
+        let app = TestApp { ListPage() }
+        app.press(.tab)
+        app.press(.down, times: 50)
+        app.resize(width: 40, height: 12)
+        app.press(.down)
+        let top = try #require(topRow(app))
+        app.resize(width: 80, height: 24)
+        #expect(topRow(app) == top, "\(app.screen)")
+        #expect(app.screen.contains("Row 51"))
+    }
+
+}

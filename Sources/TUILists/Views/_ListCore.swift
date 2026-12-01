@@ -2383,7 +2383,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         handler.settleScrollPosition(
             measuring: context.isMeasuring, overflowing: overflowing,
             drawsTextIndicators: indicators.text,
-            firstRowHeight: source.content(at: 0).buffer.height)
+            firstRowHeight: source.content(at: 0).buffer.height, viewportWidth: context.availableWidth)
         if let pulled { pulled.pin(handler) }
         handler.reportScrollPosition(rowID: { source.scrollID(at: $0) }, context: context)
         handler.adoptSelectionMode(selectionMode)
