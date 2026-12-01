@@ -1984,6 +1984,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         handler.swipeEdges = editRestrictions.swipeEdges
         handler.swipeFullSwipe = editRestrictions.swipeFullSwipe
         handler.rowLinks = editRestrictions.rowLinks
+        handler.rowControls = editRestrictions.rowControls
         if handler.sectionActionSpans.isEmpty { handler.hoveredSectionRow = nil }
         // Where the list has no selection menu, its Shift+F10 opens the cursor
         // row's own `.contextMenu` (`RowEditRestrictions.rowMenus`): a context

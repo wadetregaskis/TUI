@@ -569,7 +569,8 @@ private struct _ButtonCore: View, Renderable, Layoutable {
                 // of reach by the time a key arrives, exactly as the menu's
                 // dismiss action is.
                 extras: context.environment.buttonKeyExtras,
-                repeats: context.environment.buttonRepeatBehavior == .enabled)
+                repeats: context.environment.buttonRepeatBehavior == .enabled,
+                isButton: !isMenuTrigger)
             // `ActionHandler` is rebuilt from `focusID` on every frame, so it
             // agrees with the declaration by construction — see
             // ``PersistedFocusable``.

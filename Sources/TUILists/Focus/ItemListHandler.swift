@@ -619,6 +619,12 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     package var rowLinks: [Int: @MainActor () -> Void] { get { _rowLinks } set { _rowLinks = newValue } }
     private var _rowLinks: [Int: @MainActor () -> Void] = [:]
 
+    /// The focusable controls in each row on screen, as they registered while
+    /// their rows rendered (`RowEditRestrictions.rowControls`): whether the
+    /// cursor row's Return presses a `Button` (``chooseFocusedRow()``).
+    package var rowControls: [Int: RowControls] { get { _rowControls } set { _rowControls = newValue } }
+    private var _rowControls: [Int: RowControls] = [:]
+
     /// Each row's swipe actions, by edge, as its rows reported them
     /// (`RowEditRestrictions.swipeEdges`): what the swipe keys can reveal.
     package var swipeEdges: [Int: [HorizontalEdge: Bool]] { get { _swipeEdges } set { _swipeEdges = newValue } }

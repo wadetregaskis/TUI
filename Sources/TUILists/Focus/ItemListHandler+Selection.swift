@@ -49,24 +49,49 @@ extension ItemListHandler {
     /// (`SwiftUI compatibility guide.md` §2.11). This narrowing of deviation
     /// V1 (`Deliberate deviations from SwiftUI.md`) for a link row in a stack
     /// was confirmed by the owner 2026-11-30 (V1-LINKROW a).
+    ///
+    /// Where choosing the row followed no link, and the row's only focusable
+    /// control is a `Button` (the row's content, or one beside text and
+    /// other views that take no focus: ``RowControls/button``), Return then
+    /// presses it, in a list with a selection or without one; a disabled
+    /// button does nothing. In a list with a selection the row's selection
+    /// changes first, as it does on any row. SwiftUI's Return on such a row
+    /// presses nothing (`Tools/SwiftUIProbes/Return on a List row that is a
+    /// Button/buttonrows.out`): a deliberate deviation, approved by the owner
+    /// 2026-11-30 (NR-BUTTONROW (b); `Deliberate deviations from SwiftUI.md`,
+    /// V11), so that what a click on the row's button does has a key: no
+    /// interaction is the mouse's alone. Space only selects.
     @MainActor
     package func chooseFocusedRow() {
-        guard followsLinkAgain(at: focusedIndex) else {
-            toggleFocusedRow()
-            return
+        let index = focusedIndex
+        let followed: Bool
+        if followsLinkAgain(at: index) {
+            anchorOnSelection(at: index)
+            followed = followRowLink(at: index)
+        } else {
+            followed = toggleFocusedRow()
         }
-        anchorOnSelection(at: focusedIndex)
-        followRowLink(at: focusedIndex)
+        if !followed { pressRowButton(at: index) }
     }
 
     /// What Space does to the focused row: toggles its selection, anchors a
     /// later Shift-extend on it, and follows its `NavigationLink` when that
-    /// selected it.
+    /// selected it. Answers whether it followed one.
     @MainActor
-    func toggleFocusedRow() {
+    @discardableResult
+    func toggleFocusedRow() -> Bool {
         toggleSelectionAtFocusedIndex()
         anchorOnSelection(at: focusedIndex)
-        followRowLink(at: focusedIndex)
+        return followRowLink(at: focusedIndex)
+    }
+
+    /// Presses the `Button` that is the only focusable control of the row at
+    /// `index`, if it is one and enabled (``chooseFocusedRow()``).
+    @MainActor
+    private func pressRowButton(at index: Int) {
+        guard let button = rowControls[index]?.button, button.canBeFocused else { return }
+        AmbientApp.renderState?.noteControlActivated()
+        button.press()
     }
 
     /// Whether choosing the row at `index` by Return or a click follows its
@@ -130,14 +155,16 @@ extension ItemListHandler {
     /// selected: the link reports nothing there. Nor does a list with a
     /// selection in the column on top of a collapsed split follow one, though a
     /// stack is around it there: choosing its row has shown the next column.
-    private func followRowLink(at index: Int) {
+    @discardableResult
+    private func followRowLink(at index: Int) -> Bool {
         let hasSelection = singleSelection != nil || multiSelection != nil
         guard let follow = rowLinks[index],
             !hasSelection || (isSelected(at: index) && compactColumnAdvance == nil)
-        else { return }
+        else { return false }
         // Not main-actor isolated, but the keys and the clicks that choose a
         // row are only ever handled on the main actor.
         MainActor.assumeIsolated { follow() }
+        return true
     }
 
     /// The §1.2 shadow-switch: **selecting a row turns an EDGE anchor into a

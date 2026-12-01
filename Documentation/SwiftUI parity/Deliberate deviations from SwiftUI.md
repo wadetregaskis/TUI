@@ -2746,6 +2746,33 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   most of the values a key could reach unreachable.
 - **Decided:** **Owner** (2026-11-28).
 
+### V11. Return on a `List` row that is a `Button` presses the button
+
+- **SwiftUI (measured, macOS 15.8.3, 2026-11-30):** Return on a `List` row
+  whose content is a `Button`, or whose only control is one (beside a `Text`
+  and a `Spacer`), presses nothing, in a list without a selection, with a
+  single one and with a set; with a selection the arrows have already
+  selected the row, and Return leaves it so. A click on the button presses it
+  (`Tools/SwiftUIProbes/Return on a List row that is a Button/buttonrows.out`).
+- **TUI:** Return on the cursor row presses the row's button where it is the
+  row's only focusable control: the row's content, or a button beside views
+  that take no focus (text, images, spacers, shapes). A row with a second
+  control (another button, a toggle, a field, a `Menu`) or none is not
+  pressed, and a disabled button does nothing. With a selection Return first
+  changes the row's selection as on any row (V2: it toggles a single
+  selection, §2.11), then presses. Where the row's `NavigationLink` is
+  followed, that is all Return does. An app's own primary action
+  (`contextMenu(forSelectionType:menu:primaryAction:)`) and a tree's
+  disclosure of a branch still come first; Space only selects.
+  `RowControls.button` decides it, `ItemListHandler.chooseFocusedRow()` presses;
+  `ListButtonRowReturnTests` pins it.
+- **Why:** a click on the row's button presses it, so the keyboard needs a way
+  to the same action from the row it is on, without a Tab into the row first:
+  no interaction is the mouse's alone. A SwiftUI program sees its button's
+  action run on Return, where on macOS it ran only on a click; its selection
+  changes as before.
+- **Decided:** NR-BUTTONROW (b). **Owner** (2026-11-30).
+
 ---
 
 ## Presentation and window chrome

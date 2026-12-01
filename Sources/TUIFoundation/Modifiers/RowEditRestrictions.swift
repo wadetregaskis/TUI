@@ -122,6 +122,28 @@ package final class RowEditRestrictions {
         if _rowLinks[row] == nil { _rowLinks[row] = follow }
     }
 
+    /// The focusable controls each list row holds, by list row, as they
+    /// registered with the focus ring while their rows rendered (or a memo
+    /// replayed the registration): what tells the list whether its cursor
+    /// row's Return presses a `Button` (``rowButton(at:)``).
+    package var rowControls: [Int: RowControls] { _rowControls }
+    private var _rowControls: [Int: RowControls] = [:]
+
+    /// Notes that `control` registered with the focus ring in the list row now
+    /// rendering, if a row is rendering. Called for every registration, live
+    /// or replayed (`FocusRegistrar.register`), so a row served from a memo is
+    /// known as one drawn afresh is. One control is kept; a second one (by its
+    /// focus id, so a control registered twice is still one) makes the row
+    /// ``RowControls/several``.
+    package func noteControl(_ control: any Focusable) {
+        guard let row = _currentRowIndex else { return }
+        switch _rowControls[row] {
+        case nil: _rowControls[row] = .one(control)
+        case .one(let held) where held.focusID != control.focusID: _rowControls[row] = .several
+        default: break
+        }
+    }
+
     /// Whether the list can select a list row, set by a list with a selection
     /// once it has its rows, and `nil` for a list without one. Here rather than
     /// in the environment for ``swipeKeys``'s reason. It answers for a link
@@ -301,6 +323,25 @@ package struct RowRefusals: OptionSet, Hashable, Sendable {
     package static let move = Self(rawValue: 1 << 1)
     /// `.selectionDisabled()`.
     package static let selection = Self(rawValue: 1 << 2)
+}
+
+/// What a list row holds that the focus ring can reach: one control, or more.
+/// See ``RowEditRestrictions/rowControls``.
+package enum RowControls {
+    /// The row's only focusable control.
+    case one(any Focusable)
+    /// Two or more.
+    case several
+
+    /// The `Button` that is the row's only focusable control, whether or not
+    /// it is enabled, and `nil` for any other row: one with no control, with
+    /// another kind of control (a toggle, a field, a menu's trigger), or with
+    /// more than one (owner ruling NR-BUTTONROW (b), 2026-11-30).
+    package var button: ActionHandler? {
+        guard case .one(let control) = self, let handler = control as? ActionHandler, handler.isButton
+        else { return nil }
+        return handler
+    }
 }
 
 extension EnvironmentValues {

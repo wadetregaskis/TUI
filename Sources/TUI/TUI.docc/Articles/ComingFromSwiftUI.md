@@ -100,6 +100,7 @@ A link inside a `Text` is a control like any other. The Tab key stops on it, Ret
 In a `List` or `Table`, the arrow keys move a cursor, and Space or Return selects the row under it. On a Mac, moving is selecting. If your code reacts to selection changes, it won't run as the user arrows through the rows.
 
 - A click on the selected row clears a single selection, so there's always a way back to nothing selected.
+- Return on a `List` row whose only control is a `Button` presses the button, as well as selecting the row. On a Mac, only a click presses it.
 - With a multiple selection, Control-click or Option-click toggles a row, in place of ⌘-click. Control-click opens the row's menu instead if it has one.
 - A `Table` row is one line tall, even if a cell has more to show. Allow more with the column's `lineLimit(_:)`, or let rows grow with `.tableRowHeights(.automatic)`.
 

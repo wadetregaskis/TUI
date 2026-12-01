@@ -479,6 +479,9 @@ enum FocusRegistrar {
         identity: ViewIdentity, handler: Focusable, focusID: String, sectionID: String?,
         context: RenderContext
     ) {
+        // The list row this control is in, if any, learns it holds it: live
+        // and replayed alike, so a row a memo serves is known too.
+        context.environment.listRowEditRestrictions?.noteControl(handler)
         // A nil focus manager means "no focus system" (e.g. an isolated test):
         // skip registration so nothing auto-focuses. `isFocusSuppressed` is the
         // narrower form of the same thing — a `.hidden()` subtree, which has no

@@ -28,6 +28,12 @@ Typing the name of a row far down a `List` whose selection follows the cursor, w
 `Text` (a stack of texts, say), stopped a debug build at an assertion, and a release build asked the row what it
 refuses from the previous frame's rows. It now selects the row.
 
+**Return on a `List` row that is a `Button` presses the button.** Where a row's only focusable control is a button (the
+row's content, or a button beside text), Return on the row presses it, in a list with a selection or without one, after
+changing the row's selection as before; it was reached by Tab alone. A disabled button does nothing, and Space only
+selects. SwiftUI on macOS presses nothing on Return there: a deliberate difference, so that the keyboard reaches what a
+click does.
+
 **A `NavigationLink` row of a `List` with no selection draws as its label.** It kept a button, with a Tab stop in
 every row, where the same row of a list with a selection drew its label alone. Return, Space or a click on the row
 follows the link, as before; Tab leaves the list rather than stopping on each row. A link with nothing to follow, with a

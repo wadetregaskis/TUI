@@ -1,0 +1,56 @@
+=== A list without a selection, row = Button
+rows 3 firstResponder is table: true start: sel=nil set=[] pressed=[]
+ down: sel=nil set=[] pressed=[] table row: -1 firstResponder: SwiftUIOutlineListView
+ return: sel=nil set=[] pressed=[] table row: -1 firstResponder: SwiftUIOutlineListView
+ enter: sel=nil set=[] pressed=[] table row: -1 firstResponder: SwiftUIOutlineListView
+ space: sel=nil set=[] pressed=[] table row: -1 firstResponder: SwiftUIOutlineListView
+ down: sel=nil set=[] pressed=[] table row: -1 firstResponder: SwiftUIOutlineListView
+ return: sel=nil set=[] pressed=[] table row: -1 firstResponder: SwiftUIOutlineListView
+ click0: sel=nil set=[] pressed=[0] table row: -1 firstResponder: SwiftUIOutlineListView
+ click2: sel=nil set=[] pressed=[0, 2] table row: -1 firstResponder: SwiftUIOutlineListView
+=== B list with a single selection, row = Button
+rows 3 firstResponder is table: true start: sel=nil set=[] pressed=[]
+ down: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ return: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ enter: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ space: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ down: sel=1 set=[] pressed=[] table row: 1 firstResponder: SwiftUIOutlineListView
+ return: sel=1 set=[] pressed=[] table row: 1 firstResponder: SwiftUIOutlineListView
+ click0: sel=1 set=[] pressed=[0] table row: 1 firstResponder: SwiftUIOutlineListView
+ click2: sel=1 set=[] pressed=[0, 2] table row: 1 firstResponder: SwiftUIOutlineListView
+=== C list with a set selection, row = Button
+rows 3 firstResponder is table: true start: sel=nil set=[] pressed=[]
+ down: sel=nil set=[0] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ return: sel=nil set=[0] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ enter: sel=nil set=[0] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ space: sel=nil set=[0] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ down: sel=nil set=[1] pressed=[] table row: 1 firstResponder: SwiftUIOutlineListView
+ return: sel=nil set=[1] pressed=[] table row: 1 firstResponder: SwiftUIOutlineListView
+ click0: sel=nil set=[1] pressed=[0] table row: 1 firstResponder: SwiftUIOutlineListView
+ click2: sel=nil set=[1] pressed=[0, 2] table row: 1 firstResponder: SwiftUIOutlineListView
+=== D single selection, row = HStack { Text; Spacer; Button }
+rows 3 firstResponder is table: true start: sel=nil set=[] pressed=[]
+ down: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ return: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ enter: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ space: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ down: sel=1 set=[] pressed=[] table row: 1 firstResponder: SwiftUIOutlineListView
+ return: sel=1 set=[] pressed=[] table row: 1 firstResponder: SwiftUIOutlineListView
+=== E single selection, row = Button with .plain style
+rows 3 firstResponder is table: true start: sel=nil set=[] pressed=[]
+ down: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ return: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ enter: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ space: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ down: sel=1 set=[] pressed=[] table row: 1 firstResponder: SwiftUIOutlineListView
+ return: sel=1 set=[] pressed=[] table row: 1 firstResponder: SwiftUIOutlineListView
+ click0: sel=1 set=[] pressed=[] table row: 1 firstResponder: SwiftUIOutlineListView
+ click2: sel=1 set=[] pressed=[] table row: 1 firstResponder: SwiftUIOutlineListView
+=== F single selection, row 1's Button disabled
+rows 3 firstResponder is table: true start: sel=nil set=[] pressed=[]
+ down: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ return: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ enter: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ space: sel=0 set=[] pressed=[] table row: 0 firstResponder: SwiftUIOutlineListView
+ down: sel=1 set=[] pressed=[] table row: 1 firstResponder: SwiftUIOutlineListView
+ return: sel=1 set=[] pressed=[] table row: 1 firstResponder: SwiftUIOutlineListView

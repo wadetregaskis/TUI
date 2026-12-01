@@ -1300,6 +1300,23 @@ messages cite that path), and what cites it.
   `Tests/TUIIntegrationTests/NavigationLinkListRowTests.swift`.
 - **Ran:** macOS 15.8.1, Xcode's `swiftc`, the macOS 26.2 SDK, 2026-10-31.
 
+### Return on a List row that is a Button
+
+- **Asks:** what Return (and keypad Enter, Space and a click) does on a `List` row whose content is a `Button`, or
+  whose only control is one (beside a `Text` and a `Spacer`), with no selection, a single one and a set, with a
+  `.plain` button style and with a disabled button (`buttonrows.swift`, `buttonrows.out`; NR-BUTTONROW, 2026-11-30).
+  A `@main` program, built alone with `-parse-as-library`. Keys and clicks are synthetic `NSEvent`s sent to the table
+  made first responder; a click's release is queued before its press, since a press on an `NSButton` tracks the
+  mouse in a loop of its own until a release arrives.
+- **Answers:** Return, Enter and Space press no button in any of the cases, and the table stays first responder; with a
+  selection Down selects the row and Return leaves it selected. A click on the row's button presses it, without
+  changing the selection. Run on macOS 15.8.3, 2026-11-30.
+- **Not answered:** the click on a `.plain` button (30 points in from the row's leading edge) pressed nothing; where
+  its label's hit area lies was not looked for.
+- **Cited by:** `Sources/TUILists/Focus/ItemListHandler+Selection.swift`,
+  `Tests/TUIIntegrationTests/ListButtonRowReturnTests.swift`,
+  `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (V11).
+
 ### Named colours by scheme
 
 - **Asks:** what SwiftUI's fifteen named colours resolve to under a light and a dark colour scheme, and in a bare

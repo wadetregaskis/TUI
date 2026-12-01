@@ -71,6 +71,11 @@ package final class ActionHandler: Focusable {
     /// runs it whatever this says.
     let repeats: Bool
 
+    /// Whether this is a `Button`'s handler (not a menu trigger's, a toggle's
+    /// or a text link's): what lets a `List` press it from its row's Return
+    /// where it is the row's only control (``RowControls/button``).
+    package let isButton: Bool
+
     /// Creates an action handler.
     ///
     /// - Parameters:
@@ -80,13 +85,15 @@ package final class ActionHandler: Focusable {
     ///   - triggerKeys: The keys that trigger the action. Defaults to Enter and Space.
     ///   - extras: Extra keys supplied by an enclosing control, if any.
     ///   - repeats: Whether a held trigger key's repeats run the action again.
+    ///   - isButton: Whether this is a `Button`'s handler. Defaults to `false`.
     package init(
         focusID: String,
         action: @escaping () -> Void,
         canBeFocused: Bool = true,
         triggerKeys: Set<Key> = [.enter, .space],
         extras: ButtonKeyExtras? = nil,
-        repeats: Bool = true
+        repeats: Bool = true,
+        isButton: Bool = false
     ) {
         self.focusID = focusID
         self.action = action
@@ -94,6 +101,15 @@ package final class ActionHandler: Focusable {
         self.triggerKeys = triggerKeys
         self.extras = extras
         self.repeats = repeats
+        self.isButton = isButton
+    }
+
+    /// Runs the action, as a trigger key would, where it can be focused: a
+    /// disabled control does nothing. For a `List` pressing the button that
+    /// is its cursor row's only control (``RowControls/button``).
+    package func press() {
+        guard canBeFocused else { return }
+        action()
     }
 }
 
