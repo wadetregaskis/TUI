@@ -1541,7 +1541,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // its landing slot, and only the handler knows a drag is hovering.
         let (handler, wantsScrollbar) = resolvePopulatedHandler(
             source: source, persistedFocusID: persistedFocusID, stateStorage: stateStorage,
-            context: context, contentHeight: targetContentHeight, pulled: pulled)
+            context: context, contentHeight: targetContentHeight, pulled: pulled, editRestrictions: editRestrictions)
         settleScrollbarPrediction(predictedBar, wantsScrollbar, context: context)
         // The slot is drawn among the rows and takes a line of the same content
         // area, so the rows get one less to walk. Reserved HERE, once, rather
@@ -1971,19 +1971,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             count: source.count, reports: editRestrictions.reports, keyAt: source.refusalKey(at:),
             hasRendered: source.hasRendered)
         Self.publishRowRefusals(to: handler)
-        // What the keys that act on rows no frame has drawn ask them by, over
-        // this frame's rows. Weak on the handler, which holds it.
-        handler.refusalProbe = { [weak handler, source, editRestrictions] rows, evenIfKept in
-            guard let handler else { return }
-            for row in rows where row < source.count {
-                let key = source.refusalKey(at: row)
-                if !evenIfKept, !source.hasRendered(row), handler.rowRefusalMemory.keeps(key) { continue }
-                source.probeRefusals(at: row)
-                handler.rowRefusalMemory.learn(editRestrictions.refusals(ofRow: row), key: key, row: row)
-            }
-            handler.rowRefusalMemory.publish()
-            Self.publishRowRefusals(to: handler)
-        }
+        // What the keys that act on rows no frame has drawn ask them by was
+        // installed over this frame's rows before they drew
+        // (``installRefusalProbe(_:source:to:)``).
         // The sections whose actions the pointer shows (owner ruling
         // B78-VISIBILITY), as the next pointer move finds them.
         handler.sectionActionSpans = editRestrictions.sectionActionSpans
@@ -2004,6 +1994,36 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             handler.focusLeavesForRowMenu = true
             open()
             return true
+        }
+    }
+
+    /// Installs what the keys that act on rows no frame has drawn ask them by,
+    /// over this frame's rows: a probe that draws each as a measure for what it
+    /// refuses. Weak on the handler, which holds it.
+    ///
+    /// Installed as the frame resolves its handler, before type select moves
+    /// the cursor (HUNT-TYPESELECT, 2026-11-30). Type select moves it inside
+    /// the render, and where the selection follows the cursor the row it lands
+    /// on is probed: with the probe the last frame left, that was the last
+    /// frame's rows, measured in the last walk's context, under its
+    /// volatile-read tracker while the render cache mirrored this walk's (a
+    /// trap in a debug build's `measureChild`; sizes kept as safe that nothing
+    /// tracked, in a release build). A key between frames probes with the
+    /// probe the last frame installed, as it did, over the rows on screen.
+    private static func installRefusalProbe(
+        _ editRestrictions: RowEditRestrictions, source: RowSource<SelectionValue>,
+        to handler: ItemListHandler<SelectionValue>
+    ) {
+        handler.refusalProbe = { [weak handler, source, editRestrictions] rows, evenIfKept in
+            guard let handler else { return }
+            for row in rows where row < source.count {
+                let key = source.refusalKey(at: row)
+                if !evenIfKept, !source.hasRendered(row), handler.rowRefusalMemory.keeps(key) { continue }
+                source.probeRefusals(at: row)
+                handler.rowRefusalMemory.learn(editRestrictions.refusals(ofRow: row), key: key, row: row)
+            }
+            handler.rowRefusalMemory.publish()
+            Self.publishRowRefusals(to: handler)
         }
     }
 
@@ -2166,7 +2186,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         stateStorage: StateStorage,
         context: RenderContext,
         contentHeight: Int,
-        pulled: ListPulledRows? = nil
+        pulled: ListPulledRows? = nil,
+        editRestrictions: RowEditRestrictions? = nil
     ) -> (handler: ItemListHandler<SelectionValue>, showsScrollbar: Bool) {
         let handlerKey = StateStorage.StateKey(
             identity: context.identity, propertyIndex: StateIndex.handler)
@@ -2345,7 +2366,11 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         wireRowEditing(handler: handler, source: source)
         // A prefix typed since the last frame moves the cursor to the row it
         // names — once the rows' landing set is known, and before the window is
-        // chosen, so the window follows it.
+        // chosen, so the window follows it. Where the selection follows, the
+        // row it lands on is asked what it refuses by this frame's probe.
+        if let editRestrictions, !context.isMeasuring {
+            Self.installRefusalProbe(editRestrictions, source: source, to: handler)
+        }
         handler.resolvePendingTypeSelect(measuring: context.isMeasuring) { source.content(at: $0).typeSelectText }
         // Drawn over the rows for the pointer, the bar reserves nothing above:
         // only the drawing below learns of it.

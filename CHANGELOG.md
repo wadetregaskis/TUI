@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Type select in a `.selectionFollowsCursor()` list selects a row out of sight without stopping a debug build.**
+Typing the name of a row far down a `List` whose selection follows the cursor, where the row is more than a plain
+`Text` (a stack of texts, say), stopped a debug build at an assertion, and a release build asked the row what it
+refuses from the previous frame's rows. It now selects the row.
+
 **Return on a `List` row's `NavigationLink` pushes again after you come back.** In a `NavigationStack` whose root is a
 `List` with a selection, the row a screen was pushed from stays selected over the push and the pop, as in SwiftUI, and
 Return on it, or a click, toggled that selection off and pushed nothing. Both now follow the link again and leave the
