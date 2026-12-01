@@ -39,9 +39,9 @@ extension ItemListHandler {
     /// The row `prefix` names: the first, starting at the cursor for a prefix
     /// of more than one character (still typing the same name) and after it
     /// for a first character (the next match), wrapping round, whose text
-    /// starts with the prefix — ignoring case; from the first row when the
-    /// cursor is on none (``cursorIsUnplaced``), so the first row's own letter
-    /// finds it, as on macOS. `nil` when none does.
+    /// answers to the prefix (`TypeSelectBuffer.answers(_:to:)`); from the
+    /// first row when the cursor is on none (``cursorIsUnplaced``), so the
+    /// first row's own letter finds it, as on macOS. `nil` when none does.
     ///
     /// - Parameter text: A row's type-select text, or `nil` for a row type
     ///   select passes over.

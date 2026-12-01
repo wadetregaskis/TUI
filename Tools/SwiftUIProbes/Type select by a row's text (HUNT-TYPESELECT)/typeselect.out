@@ -1,0 +1,26 @@
+macOS Version 15.8.3 (Build 24H241)
+kinds: first responder SwiftUIOutlineListView
+Button, typed b, from zero: b→bravo
+Label with an icon, typed c, from zero: c→charlie
+Toggle, typed d, from zero: d→delta
+HStack of an Image and a Text, typed e, from zero: e→echo
+HStack of a number and a Text, typed 4, from zero: 4→foxtrot
+the second Text of an HStack of two, typed f, from zero: f→zero
+Picker, typed g, from zero: g→golf
+Menu, typed h, from zero: h→zero
+Link, typed i, from zero: i→india
+HStack of a bullet and a Text, typed j, from zero: j→zero
+Text "Kilo" (case), typed k, from zero: k→kilo
+Text "émile", typed é, from zero: é→echo
+Text "Ölberg" (accent-insensitive?), typed o, from zero: o→olberg
+Text "日本", typed 日, from zero: 日→nihon
+a disabled Text, typed x, from zero: x→xenon
+repeat b b b, a tenth apart, from apple: b→banana b→banana b→banana
+repeat b b b, 1.5 s apart, from apple: b→banana b→berry b→blueberry
+bl, a tenth apart, from apple: b→banana l→blueberry
+wrap: c then a, from bob: c→cherry a→apple
+first b from none, from none: b→banana
+section header letters q, r, then c, from alpha: q→alpha r→alpha c→charlie
+table: second column's p, t, then first column's c, from alpha: p→bravo t→charlie c→charlie
+table order: b from charlie (alpha/Bonn, bravo/Rome, charlie/Oslo), from charlie: b→alpha
+table, a letter inside words: l (no column starts with l; alpha, charlie and Oslo contain it), from alpha: l→alpha

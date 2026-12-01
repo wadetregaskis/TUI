@@ -128,15 +128,18 @@ package struct TypeSelectBuffer {
     /// (a toggle row's `[■]`, a picker option's ✓, an SF Symbol's glyph), as
     /// a desktop menu's type select matches an item's title.
     package static func title(ofDrawn line: String) -> String {
-        let plain = line.stripped
-        guard let start = plain.firstIndex(where: { $0.isLetter || $0.isNumber }) else { return "" }
-        return String(plain[start...])
+        words(of: line.stripped).map(String.init) ?? ""
+    }
+
+    /// `plain` from its first letter or digit, or `nil` where it has none.
+    private static func words(of plain: String) -> Substring? {
+        plain.firstIndex(where: { $0.isLetter || $0.isNumber }).map { plain[$0...] }
     }
 
     /// The row `prefix` names among `count` rows: the first, starting at
     /// `current` for a prefix of more than one character (still typing the
     /// same name) and after it for a first character (the next match),
-    /// wrapping round, whose text starts with the prefix — ignoring case.
+    /// wrapping round, whose text answers to the prefix (``answers(_:to:)``).
     /// `nil` when none does.
     ///
     /// - Parameters:
@@ -153,8 +156,33 @@ package struct TypeSelectBuffer {
         for step in 0..<count {
             let index = (start + step) % count
             guard let rowText = text(index), !rowText.isEmpty else { continue }
-            if rowText.lowercased().hasPrefix(wanted) { return index }
+            if answers(rowText, to: wanted) { return index }
         }
         return nil
+    }
+
+    /// Whether a row whose text is `rowText` answers to `wanted`, a
+    /// lowercased prefix: its text starts with it, ignoring case — or, where
+    /// the text begins with something other than a letter or digit, its words
+    /// do (``title(ofDrawn:)``).
+    ///
+    /// A row that is not a plain `Text` is read as it draws, and its line can
+    /// begin with what draws round or ahead of its words: a `Label`'s icon,
+    /// an `Image` in a stack, a `Toggle`'s box, a `Button`'s face (`▐ bravo ▌`).
+    /// Read whole, no letter found one (HUNT-TYPESELECT, 2026-11-30), where a
+    /// macOS list finds each of these rows by its title (measured,
+    /// `Tools/SwiftUIProbes/Type select by a row's text (HUNT-TYPESELECT)/typeselect.swift`).
+    /// The line itself still answers, so a name that begins with a mark is
+    /// found by the mark too (`#general` by `#`).
+    static func answers(_ rowText: String, to wanted: String) -> Bool {
+        if starts(rowText[...], with: wanted) { return true }
+        guard let first = rowText.first, !first.isLetter, !first.isNumber, let words = words(of: rowText)
+        else { return false }
+        return starts(words, with: wanted)
+    }
+
+    /// Whether `text` starts with `wanted`, a lowercased prefix.
+    private static func starts(_ text: Substring, with wanted: String) -> Bool {
+        text.lowercased().hasPrefix(wanted)
     }
 }

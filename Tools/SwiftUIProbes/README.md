@@ -2111,3 +2111,30 @@ messages cite that path), and what cites it.
 - **Cited by:** `Tests/TUIIntegrationTests/NavigationHiddenRootTests.swift`,
   `Documentation/Historical/Performance/The root under a pushed screen (NAV-HIDDEN).md`,
   `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`.
+
+### Type select by a row's text (HUNT-TYPESELECT)
+
+- **Asks:** what text a focused `List(selection:)` finds a row by when the user types, for rows that are not a plain
+  `Text`, and how its type select treats repeats, case, accents, sections, a disabled row and a `Table`'s columns
+  (`typeselect.swift`, `typeselect.out`; a `@main` program built alone with `-parse-as-library`). Each case sets the
+  selection, sends keys through AppKit's route for a key window (as `appfb.swift` does) a second and a half apart
+  unless said, and prints the selection after each. The rows of the first list, each tagged with its name: a `Text`,
+  a `Button`, a `Label` with an SF Symbol, a `Toggle`, an `HStack` of an `Image` and a `Text`, one of the `Text`s "42"
+  and "foxtrot", a `Picker`, a `Menu`, a `Link`, one of a bullet `Text` and a `Text`, then `Text`s "Kilo", "émile",
+  "Ölberg", "日本" and a `.disabled(true)` "xenon".
+- **Answers:** a `Button`, a `Label`, a `Toggle`, a `Picker`, a `Link` and the stack that begins with an `Image` are
+  found by their titles' first letter; the stack of "42" and "foxtrot" by `4` and not by `f`; the `Menu` not by its
+  title's letter, nor the stack that begins with a bullet `Text` by the letter after the bullet. Case is set aside
+  (`k` finds "Kilo"), and so are accents, in the row and in what is typed: `o` finds "Ölberg", and `é` finds "echo"
+  ahead of "émile". `日` finds "日本"; `x` finds the disabled row. The same letter typed again a tenth of a second apart
+  does not cycle (`b b b` stays on "banana": the prefix "bbb" names no row); a second and a half apart each `b` goes
+  on to the next row starting with it. Matching wraps round, and with no selection the first letter finds the first
+  row with it. Section headers ("Quebec", "Romeo") are not found by their letters. A `Table` of two columns finds a
+  row by either column: the first row after the cursor any of whose columns starts with the prefix (`p` finds the row
+  whose city is "Paris"; from the last row, `b` finds the first row by its city "Bonn" ahead of the second by its
+  name "bravo"), and by a column's start only (`l`, inside "alpha", "charlie" and "Oslo", moves nothing).
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-30.
+- **Was:** written here.
+- **Cited by:** `Sources/TUIFoundation/Focus/TypeSelectingFocusHandler.swift`,
+  `Tests/TUIIntegrationTests/ListTypeSelectRowTextTests.swift`,
+  `Documentation/Historical/Lists, tables and tabs/Moving through a list - type select, Home and End.md`.

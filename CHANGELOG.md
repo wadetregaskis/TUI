@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Type select finds a `List` row by its words when something draws ahead of them.** A row of a `Button`, a `Label`
+with an icon, a `Toggle`, or a stack that begins with an `Image` was found by no letter: its text was read off its
+drawing, which begins with the button's edge, the icon or the box. Such a row now answers to its words as well, as on
+macOS; a name that begins with a mark, such as `#general`, still answers to the mark too.
+
 **Type select in a `.selectionFollowsCursor()` list selects a row out of sight without stopping a debug build.**
 Typing the name of a row far down a `List` whose selection follows the cursor, where the row is more than a plain
 `Text` (a stack of texts, say), stopped a debug build at an assertion, and a release build asked the row what it

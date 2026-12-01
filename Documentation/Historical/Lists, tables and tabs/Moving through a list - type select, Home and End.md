@@ -81,6 +81,22 @@ time the bar's items are gathered, made only when an item names such a key.
 The Stress `themes` session presses `t` from outside the list and the table
 now. Tests: `TypeSelectKeepsBareKeysTests`, `MenuTypeSelectTests`.
 
+**Measured, and amended (HUNT-TYPESELECT, 2026-11-30).** What a macOS list
+finds a row by was measured
+(`Tools/SwiftUIProbes/Type select by a row's text (HUNT-TYPESELECT)/typeselect.swift`):
+a `Button`, a `Label` with an icon, a `Toggle` and a stack that begins with an
+`Image` by their titles. TUI read such a row's drawn line whole, which begins
+with its icon, box or button face, so no letter found it. Now a row whose text
+begins with something other than a letter or digit answers to its words as
+well (`TypeSelectBuffer.answers(_:to:)`, as a menu's rows already did,
+`TypeSelectBuffer.title(ofDrawn:)`). The line itself still answers,
+so `#general` is found by `#` too, where the probe's bullet row was not found by
+the letter after its bullet: TUI is the more forgiving there. The same probe
+found a `Table` row by ANY of its columns, where TUI reads the first; that is
+left to the owner (it changes what an empty `typeSelectEquivalent` on a cell
+means). Space still selects rather than joining a prefix, so a name with a space
+in it is found by its first word (unmeasured on macOS).
+
 ### B-LISTS2-2. Home and End go to the list's top and bottom
 
 *`List` and `Table` keys (a consequence of decisions B76's header and footer rows)*
