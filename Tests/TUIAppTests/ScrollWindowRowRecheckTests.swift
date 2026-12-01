@@ -158,6 +158,31 @@ struct ScrollWindowRowRecheckTests {
         #expect(driver.screen.contains("row13"), "the new message is shown: \(driver.screen)")
     }
 
+    @Test("The rows' kept stamp is walked against the frame's once a frame, not once a row (WINDOW-KEY-2)")
+    func keptStampWalkedOncePerFrame() {
+        let feed = Feed()
+        let driver = Driver { FeedPage(feed: feed) }
+        let stamps = driver.app.renderCache.revalidation.stamps
+        feed.start = 1
+        driver.frame()
+        // Some frames' anchor is new, and every row's re-check then compares
+        // two stamps that are equal and not one object: 25 walks a frame for
+        // 25 re-checks with the pairs not kept, 3 with them (the rows hold
+        // three kept stamps among them).
+        var walkedInAll = 0
+        for start in 2...5 {
+            let before = (driver.counts, stamps.counts.equivalentWalks)
+            feed.start = start
+            driver.frame()
+            let rechecked = driver.counts.rechecked - before.0.rechecked
+            let walked = stamps.counts.equivalentWalks - before.1
+            walkedInAll += walked
+            #expect(rechecked >= 11, "the bubbles were drawn again: \(driver.counts)")
+            #expect(walked <= 3, "\(walked) walks for \(rechecked) re-checks")
+        }
+        #expect(walkedInAll > 0, "no frame compared stamps on two anchors: the case is not reached")
+    }
+
     @Test("A row at the origin, which reads the window, is drawn again when it moves")
     func readerAtTheOriginIsRedrawn() throws {
         let header = Header()

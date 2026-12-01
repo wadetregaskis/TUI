@@ -200,6 +200,9 @@ package final class EnvironmentStamps {
         package var overflows = 0
         /// Environments that could not be stamped.
         package var uncomparable = 0
+        /// Pairs of different stamps walked and found equivalent
+        /// (``isEquivalent(_:toKept:)``): once a pass for each pair.
+        package var equivalentWalks = 0
     }
 
     package internal(set) var counts = Counts()
@@ -244,6 +247,13 @@ package final class EnvironmentStamps {
 
     /// Every live stamp by shallow hash, most recently used first.
     private var buckets: [Int: [WeakStamp]] = [:]
+
+    /// The pairs of different stamps found equivalent this pass, a stamp of
+    /// this pass's and one kept from an earlier, by their identities
+    /// (``isEquivalent(_:toKept:)``), the last found first. Both held, so an
+    /// identity here is never another stamp's; let go as the pass ends.
+    private var equivalentPairs: [StampPair: (made: EnvironmentStamp, kept: EnvironmentStamp)] = [:]
+    private var lastEquivalent: (made: EnvironmentStamp, kept: EnvironmentStamp)?
 
     /// This pass's first stamp and what it holds by key, and every stamp made on
     /// an anchor by the hash of its changes: `EnvironmentStamp+Derived.swift`.
@@ -327,6 +337,8 @@ package final class EnvironmentStamps {
     /// what the last pass carried.
     package func endPass() {
         passStamps.removeAll(keepingCapacity: true)
+        lastEquivalent = nil
+        if !equivalentPairs.isEmpty { equivalentPairs.removeAll(keepingCapacity: true) }
         passEnvironments.removeAll(keepingCapacity: true)
         nextPassEnvironment = 0
         lastWord = nil
@@ -379,6 +391,35 @@ package final class EnvironmentStamps {
         lastWord = word
         lastStamp = made
         return made
+    }
+
+    /// Whether `stamp`, this pass's, and `kept`, one a record holds, are
+    /// equivalent (``EnvironmentStamp/isEquivalent(to:)``), each pair of
+    /// different stamps walked once a pass (WINDOW-KEY-2).
+    ///
+    /// Equal stamps are one object when interned, but a stamp on an anchor is
+    /// interned only among those on that anchor, and the anchor is the pass's
+    /// first stamp: on a page whose first stamp is not one environment from
+    /// frame to frame, or one holding a value that moves (a scroll window),
+    /// the anchor is new each frame, and so is every stamp made on it. Every
+    /// row re-checked then walked its kept stamp and this pass's to the end,
+    /// equal, and every row of a column holds the same kept stamp: about 1,500
+    /// walks a frame of `app-shapes/chat-eager`, 7.6% of its profile. Not this
+    /// pass's stamp replaced by the kept one, which would leave the rows
+    /// holding a mix of earlier stamps that never converge, each a walk again.
+    package func isEquivalent(_ stamp: EnvironmentStamp, toKept kept: EnvironmentStamp) -> Bool {
+        if stamp === kept { return true }
+        if let last = lastEquivalent, last.made === stamp, last.kept === kept { return true }
+        let pair = StampPair(made: ObjectIdentifier(stamp), kept: ObjectIdentifier(kept))
+        if let known = equivalentPairs[pair] {
+            lastEquivalent = known
+            return true
+        }
+        guard stamp.isEquivalent(to: kept) else { return false }
+        counts.equivalentWalks &+= 1
+        equivalentPairs[pair] = (stamp, kept)
+        lastEquivalent = (stamp, kept)
+        return true
     }
 
     private func keepForThePass(_ environment: EnvironmentValues, word: UInt, stamp: EnvironmentStamp?) {
@@ -566,6 +607,12 @@ enum KeyRule {
     case projecting((Any) -> (any Equatable)?)
     /// Its value compared by the value's own rule.
     case plain
+}
+
+/// Two stamps by identity: a pair found equivalent.
+private struct StampPair: Hashable {
+    let made: ObjectIdentifier
+    let kept: ObjectIdentifier
 }
 
 /// A stamp held weakly by the intern table.

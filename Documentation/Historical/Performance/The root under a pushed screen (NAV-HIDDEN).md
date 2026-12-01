@@ -214,6 +214,18 @@ bench census (`Stress --bench --census`, which now prints the re-checks too), de
 What is left of `chat-eager` is the re-check of every row (43.8% of its main thread), now that each passes; 7.6% of
 it is equal environment stamps compared entry by entry, a stamp on an anchor not being interned: a follow-up.
 
+**Equal stamps walked once (WINDOW-KEY-2, 2026-11-30).** The 7.6% was equal environment stamps that were not one
+object: a stamp on the pass's anchor is interned only among those on that anchor, and `chat-eager`'s anchor, the
+pass's first stamp, is not the same environment from frame to frame (one holding the scroll window is new whenever
+the window moves). Every row re-checked then walked its kept stamp against the frame's to the end, about 1,500 a
+frame, though the rows of one column hold the same pair. The re-check now asks
+`EnvironmentStamps.isEquivalent(_:toKept:)`, which keeps each pair found equivalent for the rest of the pass: one
+walk a pair a pass (0.6 a frame in the census, which now prints them). Handing the frame's environment the kept stamp
+instead was tried and dropped: the rows then held a mix of older stamps that never converged. In a Time Profiler run
+(80x24) the walk went from 5.5% of the main thread to nothing; `ab_bench` prices it lower, -0.9% [-1.4, -0.4] on
+`chat-eager` at 120x40 and indistinguishable at 80x24, and why the interactive run spent more of a frame on it was
+not studied.
+
 ## For a future reader
 
 - (b) holds only while a link to a value draws nothing but its label and pushes nothing but its value. A field

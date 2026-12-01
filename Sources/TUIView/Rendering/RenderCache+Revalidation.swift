@@ -454,7 +454,7 @@ extension RenderCache {
         }
         guard record.depth == depth,
             let stamp = revalidation.stamps.stamp(of: environment),
-            stamp === record.environment || stamp.isEquivalent(to: record.environment)
+            revalidation.stamps.isEquivalent(stamp, toKept: record.environment)
         else {
             revalidation.counts.unequalEnvironments &+= 1
             revalidation.noteUnequalEnvironment(

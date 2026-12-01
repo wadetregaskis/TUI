@@ -177,6 +177,35 @@ struct EnvironmentStampDerivedTests {
         #expect(second.isEquivalent(to: first))
     }
 
+    @Test("Equal stamps on different anchors are walked once a pass, however often a record asks (WINDOW-KEY-2)")
+    func equalPairWalkedOncePerPass() throws {
+        let stamps = EnvironmentStamps()
+        let target = environment {
+            $0[NumberKey.self] = 7
+            $0[TextKey.self] = "root"
+        }
+        let kept = try #require(pass(stamps, [root, target])[1])
+        let otherRoot = environment { $0[OtherKey.self] = 3 }
+        let unequal = environment {
+            $0[NumberKey.self] = 8
+            $0[TextKey.self] = "root"
+        }
+        for round in 1...2 {
+            stamps.beginPass()
+            _ = stamps.stamp(of: otherRoot)
+            let now = try #require(stamps.stamp(of: target))
+            #expect(now !== kept, "a stamp on this pass's anchor")
+            // A record per row, each holding the same kept stamp.
+            for _ in 0..<5 { #expect(stamps.isEquivalent(now, toKept: kept)) }
+            #expect(stamps.counts.equivalentWalks == round, "walked again within the pass")
+            let different = try #require(stamps.stamp(of: unequal))
+            #expect(!stamps.isEquivalent(different, toKept: kept))
+            #expect(stamps.isEquivalent(kept, toKept: kept))
+            #expect(stamps.counts.equivalentWalks == round)
+            stamps.endPass()
+        }
+    }
+
     @Test("A bucket of stamps on one anchor keeps 32, and goes on answering")
     func derivedBucket() {
         let stamps = EnvironmentStamps()
