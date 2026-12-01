@@ -1362,7 +1362,8 @@ Nor does a re-click clear a row whose `NavigationLink` the list follows, in a
 `NavigationStack`: a click or Return on it while it is selected follows the link
 again and leaves it selected, the row SwiftUI keeps selected over the push and
 the pop being the one a user comes back to (LIST-RETURN-AFTER-POP,
-2026-11-30). Space on it still clears the selection.
+2026-11-30; confirmed by the owner 2026-11-30, V1-LINKROW a). Space on it
+still clears the selection.
 
 **Why it's intentional / should NOT change:** SwiftUI inherits the
 `NSTableView` convention, where a plain click always selects the row it lands

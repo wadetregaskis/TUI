@@ -46,7 +46,9 @@ extension ItemListHandler {
     /// back to was the one row in the list Return could not follow: the
     /// second Return cleared it (LIST-RETURN-AFTER-POP, 2026-11-30). Space
     /// still clears it, the list's way back to nothing selected
-    /// (`SwiftUI compatibility guide.md` §2.11).
+    /// (`SwiftUI compatibility guide.md` §2.11). This narrowing of deviation
+    /// V1 (`Deliberate deviations from SwiftUI.md`) for a link row in a stack
+    /// was confirmed by the owner 2026-11-30 (V1-LINKROW a).
     @MainActor
     package func chooseFocusedRow() {
         guard followsLinkAgain(at: focusedIndex) else {

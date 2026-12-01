@@ -2545,14 +2545,16 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   state it, semantic audit item 1).
 - **TUI:** with a `Binding<ID?>`, a click on the selected row clears it,
   unless the row holds a `NavigationLink` the list follows in a stack: a click
-  there follows the link again, and only Space clears it (2026-11-30).
+  there follows the link again, and only Space clears it (2026-11-30;
+  confirmed by the owner 2026-11-30, V1-LINKROW a).
   With a `Binding<Set<ID>>` the macOS rule holds in full, with Ctrl-click and
   Option-click toggling a row in place of command-click (Ctrl-click opens the
   row's menu where it has one).
 - **Why:** command-click does not reach many terminals, so the convention's way
   back to "nothing selected" is unavailable.
 - **Decided:** [§2.11](<SwiftUI compatibility guide.md#211-a-plain-click-on-the-selected-row-clears-a-single-selection-where-macos-keeps-it>), [B-D4T-2](<../Historical/Lists, tables and tabs/Acting on rows - the primary action, context menus and section actions.md#b-d4t-2-ctrl-click-on-a-list-or-table-with-a-menu-opens-the-menu-not-a-toggle>). **Owner**
-  (2026-09-21).
+  (2026-09-21); the narrowing for link rows in a stack confirmed by the owner
+  2026-11-30 (V1-LINKROW a).
 
 ### V2. The keyboard cursor is apart from the selection
 
