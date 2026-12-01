@@ -33,6 +33,10 @@ private struct TablePage: View {
     var body: some View { Table(items, selection: $sel) { TableColumn("Name", value: \.name) } }
 }
 
+private struct EditorPage: View {
+    @State private var text = (0..<40).map { "Paragraph \($0), long enough that it wraps at a narrow width." }
+        .joined(separator: "\n")
+    var body: some View { TextEditor(text: $text) }
 }
 
 @MainActor
@@ -101,6 +105,18 @@ struct ResizeChosenAndForcedTests {
         app.resize(width: 80, height: 24)
         #expect(topRow(app) == top, "\(app.screen)")
         #expect(app.screen.contains("Row 51"))
+    }
+
+    @Test("A shrink keeps a text editor's caret in view, and growing back puts the same text at the top")
+    func editorCaretKeptInView() {
+        let app = TestApp { EditorPage() }
+        app.press(.tab)
+        app.press(.down, times: 20)
+        let before = app.screen
+        app.resize(width: 30, height: 6)
+        app.resize(width: 50, height: 9)
+        app.resize(width: 80, height: 24)
+        #expect(app.screen == before, "\(app.screen)")
     }
 
     @Test("A sheet's Resize stop given no room hands the focus on, and takes it back when there is room")

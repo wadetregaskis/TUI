@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `TextEditor` shrunk and grown again puts the same text at its top.** Following the caret through a smaller
+terminal scrolled the text, and it stayed scrolled when the terminal grew back. Where the person left it comes back,
+named by the character at the top rather than a row, so a width that wraps the paragraphs differently still shows the
+same text.
+
 **A scroll view shrunk and grown again is back where it was scrolled to.** A grouped `Form`, an inline `Menu` such as
 the Example's start menu, or any `ScrollView` keeping its focused control in view on a shorter terminal stayed scrolled
 there when the terminal grew back, and one a taller terminal pulled back from its end stayed pulled back. The offset the

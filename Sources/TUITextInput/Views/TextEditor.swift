@@ -758,6 +758,9 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             } else {
                 caretCells = 1
             }
+            // From where the person left it, where a size forced another
+            // scroll on an earlier frame and this one is at a new size.
+            if follows { handler.resumeChosenScroll(width: contentWidth, height: height, in: nil) }
             // Followed again while the lines the scroll brought on screen,
             // read now (`TextEditorHandler.lineGaps(for:)`), add blank rows.
             for _ in 0..<(follows ? 3 : 0) {
@@ -772,6 +775,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
                 guard read.gaps != spaced.gaps else { break }
                 spaced = read
             }
+            if follows { handler.settleChosenScroll(in: nil) }
             return Window(
                 contentWidth: contentWidth, hasVerticalOverflow: overflows, extent: spaced.rowCount,
                 offset: handler.sidewaysTopRow(in: spaced), caretColumn: caretColumn, rows: nil)
@@ -792,6 +796,10 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         if follows {
             handler.wrapWidth = contentWidth
             handler.sidewaysWidth = nil
+            // From where the person left it, where a size forced another
+            // scroll on an earlier frame and this one is at a new size: the
+            // same character at the top, wherever this width wraps its line.
+            handler.resumeChosenScroll(width: contentWidth, height: height, in: rows)
             // Followed again while the lines the scroll brought on screen,
             // read now (`TextEditorHandler.lineGaps(for:)`), add blank rows.
             for _ in 0..<3 {
@@ -804,6 +812,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
                 guard read.gaps != rows.gaps else { break }
                 rows = read
             }
+            handler.settleChosenScroll(in: rows)
         }
         return Window(
             contentWidth: contentWidth, hasVerticalOverflow: overflows, extent: rows.rowCount,

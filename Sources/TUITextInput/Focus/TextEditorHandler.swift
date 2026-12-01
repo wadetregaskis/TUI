@@ -227,6 +227,15 @@ final class TextEditorHandler: PersistedFocusable {
     var scrollBlankRows = 0
     /// Left visible column — advanced to follow the cursor horizontally.
     var scrollColumn = 0
+    /// The caret offset in ``scrollLine`` that the top row starts at, as the
+    /// last frame drew it: what names the top row whatever the width wraps the
+    /// line at (``scrollChoice``).
+    var topRowStart = 0
+    /// Where the person left the text, kept apart from where following the
+    /// caret through a smaller size forced it, so a terminal shrunk and grown
+    /// again shows it again (`Scroll anchoring.md` §6,
+    /// ``resumeChosenScroll(width:height:in:)``).
+    var chosenScroll = ChosenPosition<EditorScrollChoice, CellSize>()
     /// Whether the wheel has scrolled the text since the caret last moved:
     /// the view then stays where the wheel left it rather than following the
     /// caret, until a key or a click (``scrollByWheel(_:height:)``).
