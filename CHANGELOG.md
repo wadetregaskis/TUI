@@ -29,9 +29,14 @@ a `NavigationLink` row marked `.selectionDisabled()` is drawn as a button, the r
 a list sized to fit its rows (in an `HStack`, a sidebar, under `.fixedSize()`) measured it as its words, and cut the
 button's end off.
 
-**A `NavigationLink` in a row of `List(_:children:)` is drawn whole.** An outline's row laid its link out at the width
-of its words and drew a button around them, so the words were cut short (`link…`), and whatever followed in the row
-was pushed along. The row now makes room for the button it draws.
+**A `NavigationLink` leaf of an outline in a `List` draws as its label, and is followed from its row.** In
+`List(_:children:)`, an `OutlineGroup` in a `List` or in one of its sections, a leaf row's link kept a button with a
+Tab stop of its own, and Return, Space or a click on the row did nothing with it. It is now the row, as any other list
+row's link is: drawn as its label, followed by Return, Space or a click on the row, with a selection or without one; a
+leaf of two links keeps them as buttons. A branch row keeps its link as a button, its own Tab stop and click, so Return
+still opens and closes the branch. A list sized to fit its rows is as wide as what it draws, so neither face is cut
+short (`link…`), as the button of an outline's row was. An outline's rows also report to the list as other rows do: a
+row's context menu opens from the list's Shift+F10 (no Tab stop of its own), and `.selectionDisabled()` holds.
 
 **Type select sets accents aside.** Typing `o` finds "Ölberg" and `é` finds "echo", as a macOS list's type select
 does, in lists, tables, `Picker` drop-downs and pop-up menus alike; before, only case was set aside.
@@ -64,7 +69,8 @@ follows the link, as before; Tab leaves the list rather than stopping on each ro
 links or more keeps them as buttons, each a Tab stop with its own click, with a selection or without one: drawn as
 labels, a click on the second followed the first, and no key reached it. A list sized to fit its rows (in an `HStack`, a
 sidebar, under `.fixedSize()`) is as wide as those buttons. All of this holds in a list, or a section, whose content is
-one row (`List { NavigationLink(…) }`), which drew its link as a button, cut short where the list was sized to fit; such
+one row (`List { NavigationLink(…) }`), which drew its link as a button, cut short where the list was sized to fit, and in
+an outline's leaf rows (below); such
 a row's context menu, drag and `.selectionDisabled()` now report to the list too, as in a list of several rows: the
 list's Shift+F10 opens the menu and Copy copies the drag, neither is a Tab stop of its own, and the row refuses
 selection.

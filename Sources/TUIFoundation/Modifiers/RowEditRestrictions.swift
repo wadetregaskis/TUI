@@ -119,7 +119,12 @@ package final class RowEditRestrictions {
     /// Reports that list row `row` holds the link at `link` (its identity's
     /// structural hash), which `follow` follows. The first link of a row is the
     /// one the row follows.
+    ///
+    /// Nothing from a row whose links are its own controls, an outline's
+    /// branch (``drawingRowWithOwnLinks(_:)``): the row's Return and Space
+    /// disclose or select it, and a click on its link presses the link.
     package func reportRowLink(row: Int, link: Int, follow: @escaping @MainActor () -> Void) {
+        guard !_rowLinksAreOwn else { return }
         if _rowLinks[row] == nil {
             _rowLinks[row] = follow
             _rowLinkIdentity[row] = link
@@ -165,7 +170,7 @@ package final class RowEditRestrictions {
     /// the row one of ``rowsOfSeveralLinks``. Answers whether it noted it:
     /// `false` outside such a walk.
     package func noteMeasuredRowLink(_ link: Int) -> Bool {
-        guard let row = _measuringRow else { return false }
+        guard let row = _measuringRow, !_rowLinksAreOwn else { return false }
         _measureNotes &+= 1
         if let first = _rowLinkIdentity[row] {
             if first != link { _rowsOfSeveralLinks.insert(row) }
@@ -248,11 +253,11 @@ package final class RowEditRestrictions {
     /// walk has found two links in (``measuringRow``), which draws them as
     /// buttons.
     ///
-    /// Never where the list draws rows of its own without stamping them, an
-    /// outline's (``drawingRowsUnstamped(_:)``): drawn with no row, such a link
-    /// is a button, and is measured as one.
+    /// Never in a row whose links are its own controls, an outline's branch
+    /// (``drawingRowWithOwnLinks(_:)``): such a link is a button, drawn and
+    /// measured.
     package func drawsLinkAsRowContent(measuring: Bool, followable: Bool) -> Bool {
-        if _drawsRowsUnstamped, _currentRowIndex == nil { return false }
+        if _rowLinksAreOwn { return false }
         if measuring, let row = _measuringRow, _rowsOfSeveralLinks.contains(row) { return false }
         // The row drawing, else the row a fitting list's walk is measuring.
         if let rowIsSelectable {
@@ -264,24 +269,26 @@ package final class RowEditRestrictions {
         return rowFollowsLinks(row)
     }
 
-    /// Measures or draws, with `body`, a row the list draws without stamping
-    /// it as ``currentRowIndex``: an `OutlineGroup`'s, whose rows report
-    /// nothing to the list. A link in such a row is drawn as a button, there
-    /// being no row to follow it, and a measure of the row, which no row
-    /// stamps either, assumed a row and measured the link as its label: laid
-    /// out a button's edges narrower than it drew, the link's words were cut
-    /// to `link…` (HUNT-FITWIDTH, 2026-12-01). Inside `body` the measure
-    /// answers as the drawing does (``drawsLinkAsRowContent(measuring:followable:)``).
+    /// Measures or draws, with `body`, a list row whose `NavigationLink`s are
+    /// its own controls, drawn as buttons and reporting nothing to the list:
+    /// an outline's branch row (owner ruling OUTLINE-LINKFACE (a),
+    /// 2026-12-01). A branch's Return opens and closes it, so the list cannot
+    /// also follow a link from the row: the link keeps its button, its own
+    /// Tab stop and click. A leaf row's link is drawn as its label and
+    /// followed from the row, as any other row's is.
+    ///
+    /// Stamped as a row all the same (``currentRowIndex``), so what else the
+    /// row holds reports to the list as any row's does.
     ///
     /// A field set and restored around `body`, not an environment value, for
     /// ``currentRowIndex``'s reason: it is asked of every row drawn.
-    package func drawingRowsUnstamped<T>(_ body: () -> T) -> T {
-        let saved = _drawsRowsUnstamped
-        _drawsRowsUnstamped = true
-        defer { _drawsRowsUnstamped = saved }
+    package func drawingRowWithOwnLinks<T>(_ body: () -> T) -> T {
+        let saved = _rowLinksAreOwn
+        _rowLinksAreOwn = true
+        defer { _rowLinksAreOwn = saved }
         return body()
     }
-    private var _drawsRowsUnstamped = false
+    private var _rowLinksAreOwn = false
 
     /// Each list row's drag, by list row, as its `.draggable` reported it
     /// while the row rendered: what the list's Copy and pick-up chord take

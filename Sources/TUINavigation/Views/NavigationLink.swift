@@ -40,7 +40,10 @@ import TUIView
 /// PL-LINKFACE (a), 2026-11-30). A link that can follow nothing, with a `nil`
 /// value or no stack around it, keeps its disabled button. A row of two links
 /// or more, with a selection or without one, keeps them as buttons, each its
-/// own Tab stop and click, and Return on the row follows the first:
+/// own Tab stop and click, and Return on the row follows the first. In an
+/// outline (`List(_:children:)`, an `OutlineGroup` in a list) a leaf row is
+/// such a row; a branch row keeps its link as a button, its Return opening and
+/// closing the branch (owner ruling OUTLINE-LINKFACE (a), 2026-12-01):
 ///
 /// ```swift
 /// List(recipes) { recipe in

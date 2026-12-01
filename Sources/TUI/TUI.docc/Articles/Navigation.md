@@ -42,7 +42,10 @@ its label, with no Tab stop of its own, and Return, Space or a click on the row
 follows the link. A link the row cannot follow, one with a `nil` value or no
 stack around it, keeps its disabled button. A row of two links or more, with a
 selection or without one, keeps them all as buttons, each a Tab stop with its
-own click; Return on the row follows the first.
+own click; Return on the row follows the first. In an outline
+(`List(_:children:)`, an `OutlineGroup` in a list) a leaf row is such a row; a
+branch row keeps its link as a button, a Tab stop with its own click, as its
+Return opens and closes the branch.
 
 When the screen is one specific thing with no data to route on, hand the link
 the view instead:

@@ -164,9 +164,15 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
         // This pass's nodes, not the kept object, which a later pass may
         // flatten again under a list still holding these rows.
         let rows = kept.nodes
+        // The list row the first node draws at: read now, as a `ForEach`'s
+        // rows read it when their boxes are built, because a section sets it
+        // only while it extracts its rows, and these boxes are made later.
+        let base = context.environment.listRowEditRestrictions?.rowIndexBase ?? 0
         return OutlineListRows(
             count: rows.count, rowID: { index in names.typed(rows, index) },
-            make: { index in listRowContent(for: rows[index], expansion: expansion, context: context) })
+            make: { index in
+                listRowContent(for: rows[index], listRow: base + index, expansion: expansion, context: context)
+            })
     }
 
     /// The kept visible nodes, brought up to date for this pass: what a list's
@@ -216,23 +222,36 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
 
     /// One row's box: its size and its drawing, both made only when the list
     /// asks for them.
+    ///
+    /// Drawn as list row `listRow`, stamped as every other row of a list is
+    /// (``RowEditRestrictions/currentRowIndex``), so what it holds reports to
+    /// the list: a leaf's `NavigationLink` is drawn as its label and followed
+    /// from the row, by Return, Space or a click, as PL-LINKFACE (a) has any
+    /// other row's (owner ruling OUTLINE-LINKFACE (a), 2026-12-01), and a row
+    /// of two links or more keeps them as buttons
+    /// (`drawingRowLinksAsButtons(_:row:identity:in:)`). A branch's links are
+    /// its own controls, buttons that report nothing
+    /// (``RowEditRestrictions/drawingRowWithOwnLinks(_:)``): its Return opens
+    /// and closes it. Measured as it is drawn, each face as the drawing's.
+    ///
+    /// Until then no outline row was stamped: its link was a button, and its
+    /// row's other reports (a context menu, a drag, a refusal) reached no list.
     private func listRowContent(
-        for node: Node, expansion: OutlineExpansion<ID>, context: RenderContext
+        for node: Node, listRow: Int, expansion: OutlineExpansion<ID>, context: RenderContext
     ) -> LazyListRowContent {
         context.renderCache?.rowWork.listed &+= 1  // see `RowWork.listed`
         let view = row(for: node, expansion: expansion, rowOwnsFocus: true)
         let rowContext = context.withChildIdentity(
             erasedType: _OutlineRow<Data.Element, ID, Leaf>.self, key: identityKey(node.id))
-        // Measured and drawn as rows the list does not stamp, which report it
-        // nothing: a link in one is a button in both (`drawingRowsUnstamped`).
         let restrictions = context.environment.listRowEditRestrictions
+        let isBranch = node.isBranch
         return LazyListRowContent(
             identity: rowContext.identity,
             ownID: AnyHashable(node.id),
             carriesBadge: false,
             measure: {
                 let proposal = ProposedViewSize(width: rowContext.availableWidth, height: nil)
-                return Self.unstamped(restrictions) {
+                return Self.asRow(branch: isBranch, restrictions) {
                     (measureChild(view, proposal: proposal, context: rowContext), rowContext.availableWidth)
                 }
             },
@@ -243,16 +262,25 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
                 if prominence != .standard {
                     rowContext.environment.backgroundProminence = prominence
                 }
-                return Self.unstamped(restrictions) { (TUIView.renderToBuffer(view, context: rowContext), nil) }
+                // Stamped as every row is, and cleared after.
+                restrictions?.currentRowIndex = listRow
+                defer { restrictions?.currentRowIndex = nil }
+                let buffer = Self.asRow(branch: isBranch, restrictions) {
+                    drawingRowLinksAsButtons(
+                        { TUIView.renderToBuffer(view, context: $0) }, row: listRow, identity: rowContext.identity,
+                        in: rowContext)
+                }
+                return (buffer, nil)
             })
     }
 
-    /// Runs what measures or draws one of this outline's rows as a row its
-    /// list does not stamp (``RowEditRestrictions/drawingRowsUnstamped(_:)``),
-    /// where it is in a list, the one whose collector is `restrictions`.
-    private static func unstamped<T>(_ restrictions: RowEditRestrictions?, _ body: () -> T) -> T {
-        guard let restrictions else { return body() }
-        return restrictions.drawingRowsUnstamped(body)
+    /// Runs what measures or draws one of this outline's rows: a branch's as a
+    /// row whose links are its own controls
+    /// (``RowEditRestrictions/drawingRowWithOwnLinks(_:)``), where it is in a
+    /// list, the one whose collector is `restrictions`; a leaf's as it is.
+    private static func asRow<T>(branch: Bool, _ restrictions: RowEditRestrictions?, _ body: () -> T) -> T {
+        guard branch, let restrictions else { return body() }
+        return restrictions.drawingRowWithOwnLinks(body)
     }
 
     /// Points the list's disclosure keys at this pass's rows.

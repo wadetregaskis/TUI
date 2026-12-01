@@ -4162,8 +4162,10 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             return
         }
         // No selection to make, so a single click on an outline row does what the
-        // row's only other verb is: open or close it. A leaf answers `false` and
-        // the click is spent on focus alone, which is what it did before.
+        // row's only other verb is: open or close it. A leaf answers `false`, and
+        // the click is a flat list's row's: it follows the leaf's link, which
+        // the row draws as its label (owner ruling OUTLINE-LINKFACE (a),
+        // 2026-12-01). Before, a leaf's click was spent on focus alone.
         //
         // A child view with a click handler of its own still wins — its hit region
         // is registered inside the row and is found first — so a row carrying a
@@ -4171,8 +4173,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // fall-through handler rather than on the row.
         if clickDiscloses, let outline = handler.outlineActivation {
             handler.focusedIndex = rowIndex
-            _ = outline.setRowExpanded(AnyHashable(id), to: nil, includingDescendants: false)
-            return
+            if outline.setRowExpanded(AnyHashable(id), to: nil, includingDescendants: false) { return }
         }
         handler.handleClickSelection(at: rowIndex, event: event)
     }
