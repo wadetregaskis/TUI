@@ -209,42 +209,93 @@ struct ProbeMeasureMemoTests {
         #expect(filling.count == hugging.count + 1, "filling \(filling.count), hugging \(hugging.count)")
     }
 
-    /// What drawing a button measures inside its label, and what measuring it
-    /// does: the same leaves, the same number of times. A button that fills
-    /// its offer measures by drawing and then probes its label, and the probe
-    /// is asked about a label the drawing has just laid out — so everything
-    /// inside it is the memo's to serve, and the probe measures none of it
-    /// again.
+    /// What measuring a button whose label fills measures inside the label,
+    /// against what drawing the button measures there: never a leaf more often.
+    ///
+    /// A plain button measures by drawing its label and then probes the label
+    /// it drew — one the drawing has just laid out, so the memo serves the
+    /// probe every leaf in it, and the leaf is measured exactly as often as
+    /// drawing measures it.
+    ///
+    /// A standard variant measures the row it would draw its label in, and
+    /// where that row fills its offer it is not drawn at all (REBUILD-ONCE):
+    /// the drawing would draw it the whole width and then ask that same measure
+    /// whether it fills. So nothing is drawn, nothing is probed, and the leaf is
+    /// measured once, by the row's measure — fewer times than drawing measures
+    /// it, which lays the label out inside the row and draws it.
     @Test(
-        "A button's probe measures nothing inside its label that drawing it measured",
-        arguments: [ButtonStyleCase.default, .plain])
-    func buttonProbeMeasuresNoLeafAgain(style: ButtonStyleCase) {
+        "Measuring a button measures no leaf of its label more often than drawing it does",
+        arguments: [ButtonStyleCase.default, .primary, .success, .destructive, .plain])
+    func buttonMeasuresNoLeafMoreThanDrawing(style: ButtonStyleCase) throws {
         let counter = LeafMeasureCounter()
         let button = style.apply(
             to: Button(action: {}, label: { HStack(spacing: 1) { CountedLeaf(counter: counter); Spacer() } }))
         _ = measureFixedByRendering(button, proposal: Self.proposal, context: probeMemoisedContext(width: Self.width))
-        let drawing = counter.measures
-        #expect(drawing > 0, "precondition: drawing the button measures its leaf")
+        let drawing = (measures: counter.measures, draws: counter.draws, widths: counter.widths)
+        #expect(drawing.draws == 1, "precondition: drawing the button draws its leaf")
         counter.measures = 0
-        let size = measureChild(button, proposal: Self.proposal, context: probeMemoisedContext(width: Self.width))
-        #expect(size.isWidthFlexible, "precondition: the filling label's button probed")
-        #expect(counter.measures == drawing, "\(style): drawn \(drawing), measured \(counter.measures)")
+        counter.draws = 0
+        counter.widths = []
+        let context = probeMemoisedContext(width: Self.width)
+        let cache = try #require(context.renderCache)
+        cache.probeMissLog = []
+        let size = measureChild(button, proposal: Self.proposal, context: context)
+        #expect(size.isWidthFlexible, "precondition: the filling label's button fills")
+        let isPlain = style == .plain
+        let expected = isPlain ? (measures: drawing.measures, draws: 1) : (measures: 1, draws: 0)
+        #expect(
+            counter.measures == expected.measures && counter.draws == expected.draws,
+            """
+            \(style): drawing measured \(drawing.measures) at \(drawing.widths); \
+            measuring measured \(counter.measures) at \(counter.widths) and drew \(counter.draws)
+            """)
+        #expect(isPlain ? counter.measures == drawing.measures : counter.measures < drawing.measures)
+        // What the plain probe measures beneath itself is the label's own
+        // layout, which the drawing drew and so never measured: its `HStack`
+        // and that composite's body, `_HStackCore`. Nothing in the label: the
+        // leaf is served.
+        #expect(
+            cache.measuresBeneathProbes == (isPlain ? 2 : 0), "\((cache.probeMissLog ?? []).joined(separator: "\n"))")
     }
 
-    /// The standard variants draw a row — cap, label on its face, cap — and
-    /// the probe asks the row it drew: the same value, so every child of it is
+    /// The standard variants size a label that fills by measuring the row
+    /// they would draw it in — cap, label on its face, cap — and the row's
+    /// answer stands: the button fills its offer, nothing is drawn and so
+    /// nothing is probed, and the cache learns that the label's type fills
+    /// (``TypeVerdicts``). In every colour the row can be drawn in.
+    @Test(
+        "A standard button whose label fills measures its row and probes nothing",
+        arguments: [ButtonStyleCase.default, .primary, .success, .destructive], [false, true])
+    func standardFillingLabelIsMeasured(style: ButtonStyleCase, disabled: Bool) throws {
+        let context = probeMemoisedContext(width: Self.width)
+        let cache = try #require(context.renderCache)
+        cache.probeMissLog = []
+        let button = style.apply(to: Button(action: {}, label: { ProbedFillingLabel() }))
+        let size = measureChild(AnyView(button.disabled(disabled)), proposal: Self.proposal, context: context)
+        #expect(size.width == Self.width && size.isWidthFlexible, "\(size)")
+        #expect(cache.measuresBeneathProbes == 0, "\((cache.probeMissLog ?? []).joined(separator: "\n"))")
+        #expect(cache.bodyKeep.labelRowFills.verdict(for: ProbedFillingLabel.self) == true)
+    }
+
+    /// A label whose type this cache learned does not fill is drawn to be
+    /// sized, as every `@ViewBuilder` label but a `Text` was before
+    /// REBUILD-ONCE, and one that fills after all is then probed. The probe
+    /// asks the row the drawing drew: the same value, so every child of it is
     /// one the drawing has just laid out, and the memo serves them all. What
     /// the probe measures beneath itself is the row's own layout — `HStack` is
     /// a composite, and its body, `_HStackCore`, is one measure — and nothing
     /// in the row: no cap, no wrapper of the label, nothing of the label's own.
-    /// In every colour the row can be drawn in, which is what its children's
-    /// values carry.
+    /// The drawing found the label filling, so its type is measured from then
+    /// on. In every colour the row can be drawn in, which is what its
+    /// children's values carry.
     @Test(
         "A standard button's probe measures its row's layout and nothing in the row",
         arguments: [ButtonStyleCase.default, .primary, .success, .destructive], [false, true])
     func standardProbeMeasuresOnlyTheRow(style: ButtonStyleCase, disabled: Bool) throws {
         let context = probeMemoisedContext(width: Self.width)
         let cache = try #require(context.renderCache)
+        // As a label of this type that hugged its row would have left it.
+        cache.bodyKeep.labelRowFills.note(false, for: ProbedFillingLabel.self)
         // Linux measured 2 or 3 here where macOS measures 1, varying from run
         // to run, and nothing on macOS reproduces it; the log says which view
         // missed and what the memo held for it.
@@ -253,26 +304,34 @@ struct ProbeMeasureMemoTests {
         let size = measureChild(AnyView(button.disabled(disabled)), proposal: Self.proposal, context: context)
         #expect(size.isWidthFlexible, "precondition: the filling label's button probed")
         #expect(cache.measuresBeneathProbes == 1, "\((cache.probeMissLog ?? []).joined(separator: "\n"))")
+        #expect(cache.bodyKeep.labelRowFills.verdict(for: ProbedFillingLabel.self) == true)
     }
 }
 
-/// How often a ``CountedLeaf`` has been measured — a class, so the count
-/// survives the view values the walk copies.
+/// How often a ``CountedLeaf`` has been measured, at which widths, and how
+/// often drawn — a class, so the counts survive the view values the walk
+/// copies.
 @MainActor
 private final class LeafMeasureCounter {
     var measures = 0
+    var widths: [Int?] = []
+    var draws = 0
 }
 
-/// A four-cell leaf that counts its measures.
+/// A four-cell leaf that counts its measures and its draws.
 private struct CountedLeaf: View, Renderable, Layoutable {
     let counter: LeafMeasureCounter
 
     var body: Never { fatalError("CountedLeaf renders via Renderable") }
 
-    func renderToBuffer(context: RenderContext) -> FrameBuffer { FrameBuffer(text: "leaf") }
+    func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        counter.draws += 1
+        return FrameBuffer(text: "leaf")
+    }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         counter.measures += 1
+        counter.widths.append(proposal.width)
         return ViewSize.fixed(4, 1)
     }
 }
