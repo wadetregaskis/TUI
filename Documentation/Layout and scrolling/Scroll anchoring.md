@@ -908,3 +908,84 @@ One key or id read a frame where the content above did not change; nothing at
 the top, nothing under `.offset`. A/B owed on the quiet machine: `scrollfollow`,
 `scrolleager`, `megalist`, `tables-scroll`, `table-churn`, `table-tail`,
 `table`, the list scenarios, `kitchensink`, `churn`.
+
+---
+
+## 6. A resize is reversible (2026-12-01)
+
+**Owner ruling (RESIZE-SCROLL a, RESIZE-FOCUS a, 2026-12-01):** shrink the
+terminal, or grow it, and go back, and everything is where it was — as far as
+practical realities and conflicting rules allow.
+
+### The pattern: chosen and forced
+
+A view keeps the state the person **chose** apart from what a size **forces**
+on it. A frame is drawn with the forced copy; the chosen one is left alone,
+and comes back when there is room for it. An **action** by the person at the
+small size — a scroll, an arrow, a Tab, a click, a move, a keystroke —
+chooses again, and what it leaves is the chosen state from then on.
+
+`ChosenPosition` (TUIFoundation) is the pattern for a scroll position. A view
+asks it twice a frame, on the render pass only: before its clamps and reveals,
+for the position to lay the frame out from — the chosen one, where the size
+changed while a size forced another — and after them, with where they left
+it. A position that differs at the next frame's start from where the last
+frame left it was moved by somebody, and is chosen. What counts as moving it
+is the view's to say: a `List` counts its cursor row, so an arrow that moved
+the cursor without scrolling chooses again; a scroll view counts the focus
+moves a key, a click or the app makes (`FocusManager.focusChoiceGeneration`:
+not those a pass's end makes, as when a tiny size drops a focus and a larger
+one hands it back) and the focused control taking a key; a text editor its
+caret and selection.
+
+| What | Chosen | Forced by a size | Comes back as |
+|---|---|---|---|
+| `ScrollView`, and what scrolls in one (a grouped `Form`, an inline `Menu`, the lazy stacks) | The offset, and the content's width and height when it was chosen | The clamp of a taller viewport; the reveal that keeps the focused control in view on a shorter one | The offset, exactly at the width it was chosen at; elsewhere scaled by the content's height there, then moved by the reflow as any frame is (below) |
+| `List`, `Table` | The top row and the lines of it scrolled off; the cursor row | The clamp; the reveal of the focused row (RESIZE-FOCUS) | The same rows, at any width: rows, not lines |
+| `TextEditor` | The top row's line, the character it starts at, its blank rows, the sideways column; the caret and selection | Following the caret | The same character at the top, at any width |
+| A pop-up menu, a `Picker`'s menu | The first row shown; the highlighted row | Following the highlight in a window of fewer rows | The same rows |
+| A moved or resized sheet, alert or dialog | Its offset and size | Trimmed to the screen it is drawn on | `DialogDrag` keeps the stored offset and draws a trimmed copy (HUNT-RESIZE) |
+| A split view's divider, a `NavigationSplitView` column | The width the person gave it | Scaled or held in by a narrower terminal | The given width (`SplitViewResizeRoundTripTests`) |
+| The focus | The control that held it | Moved to its neighbour when a size leaves the control no room (a sheet's Resize stop, a split view's divider) | Handed back when the control is there again, if the focus is still where the resize put it (`FocusManager.returnFocusResizedAway()`) |
+
+The reveal on a shrink is RESIZE-FOCUS: a focused `List` or `Table` row, a
+focused control in a scroll view (a grouped `Form`'s, an inline `Menu`'s) and a
+`TextEditor`'s caret are kept in view as the terminal shrinks, as a pop-up
+menu's highlight already was. It is a forced scroll, so growing back returns
+the chosen offset where the focus is in view there. AppKit does not scroll a
+table to its selection when a window is resized: a deliberate deviation
+(R17 in `SwiftUI parity/Deliberate deviations from SwiftUI.md`).
+
+`ResizeRoundTripTests` takes 31 scenarios through 120×40, 40×12, 1×1, 10×3,
+20×5 and 30×8 and back to 80×24, and checks the screen and the focus it comes
+back to are the ones it left.
+
+### Known exceptions
+
+- **Following the tail, and the edge and row anchors.** A view following its
+  tail (`.defaultScrollAnchor(.bottom)`), held at its top or holding a
+  designated row keeps those rules (§§1, 3.4); what they leave is the
+  position. A seek, a `scrollTo`, a bound position's request or a glide made
+  at the small size places the frame, and is chosen.
+- **A scroll view at another width than the one chosen at.** A scroll view
+  scrolls in lines, which a new width reflows. At the width it was chosen at
+  the offset comes back exactly; at another it comes back scaled by the
+  content's height, and the top-row hold or the reflow of drawn-whole content
+  moves it on from the last frame drawn, as on any frame. Near enough, not
+  exact: the rows of a lazy stack are not named in the chosen position. A
+  `List`, `Table` and `TextEditor` name theirs, and come back exactly.
+- **Content that changed meanwhile.** A list's hold moves the chosen rows with
+  the rows inserted or removed above them. A scroll view's chosen offset is a
+  line: rows inserted above it while the terminal is small are held on screen
+  as ever, but the offset that comes back is the one chosen, so it shows the
+  content that many lines further up. Moving it with the hold would mean
+  telling the hold's move from a reveal's still converging on an estimated row
+  (`revealPursuitOffset`), which the scroll view cannot yet do.
+- **An inline menu given room for all its rows** draws them unscrolled, and
+  its scroll state goes with the scrolled arm (`renderMenuColumn`'s branch
+  record, so that a menu served from the cache and one drawn afresh come back
+  alike: the focus and mouse storm's trial 3). Made short of them again, it
+  scrolls to its focus afresh rather than to where the person had it. A trip
+  that never gives it room for every row comes back where it was. Keeping the
+  offset across the arms means keeping it above the menu, where both paths
+  see it alike; not done (RESIZE-REVERSIBLE, 2026-12-01).
