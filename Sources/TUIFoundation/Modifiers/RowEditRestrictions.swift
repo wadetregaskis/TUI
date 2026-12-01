@@ -132,14 +132,32 @@ package final class RowEditRestrictions {
     }
     private var _rowIsSelectable: (@MainActor (Int) -> Bool)?
 
+    /// Whether a list without a selection follows the link in a list row on
+    /// the row's Return or a click: set by such a list once it has its rows,
+    /// true for a row of content (not a section's header or footer), and `nil`
+    /// for a list with a selection, which asks ``rowIsSelectable`` instead.
+    /// Here for ``rowIsSelectable``'s reason.
+    package var rowFollowsLinks: (@MainActor (Int) -> Bool)? {
+        get { _rowFollowsLinks }
+        set { _rowFollowsLinks = newValue }
+    }
+    private var _rowFollowsLinks: (@MainActor (Int) -> Bool)?
+
     /// Whether a link drawing now is drawn as its row's plain content, the list
-    /// doing what a press would: true in a row its list can select. With no
-    /// row being drawn, in a measure of a list with a selection, it assumes it
-    /// is in such a row, which is what the hug that asks needs to know.
-    package func drawsLinkAsRowContent(measuring: Bool) -> Bool {
-        guard let rowIsSelectable else { return false }
+    /// doing what a press would: true in a row its list can select, and in a
+    /// list without a selection in a row of content, where the link can be
+    /// followed (`followable`: one with nothing to follow is disabled, which
+    /// only a button draws; owner ruling PL-LINKFACE (a), 2026-11-30). With no
+    /// row being drawn, in a measure of a list, it assumes it is in such a row,
+    /// which is what the hug that asks needs to know.
+    package func drawsLinkAsRowContent(measuring: Bool, followable: Bool) -> Bool {
+        if let rowIsSelectable {
+            guard let row = _currentRowIndex else { return measuring }
+            return rowIsSelectable(row) && !_selectionDisabled.contains(row)
+        }
+        guard followable, let rowFollowsLinks else { return false }
         guard let row = _currentRowIndex else { return measuring }
-        return rowIsSelectable(row) && !_selectionDisabled.contains(row)
+        return rowFollowsLinks(row)
     }
 
     /// Each list row's drag, by list row, as its `.draggable` reported it

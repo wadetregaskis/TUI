@@ -365,7 +365,6 @@ struct NavigationLinkListRowTests {
     @Test("Return on the cursor row follows its link, with no Tab first", arguments: [Key.enter, Key.space])
     func plainListFollows(key: Key) {
         let driver = Driver(Plain())
-        #expect(driver.showsButtons, "the row keeps its button: \(driver.app.screen.styledLines)")
         driver.press(.down)
         #expect(!driver.shows("pushed"), "moving the cursor follows nothing")
         driver.press(key)
@@ -380,12 +379,85 @@ struct NavigationLinkListRowTests {
         #expect(driver.shows("pushed fruit"), "\(driver.app.screen.styledLines)")
     }
 
-    @Test("Tab and Return reach the link's button as before")
-    func plainListTab() {
+    // Owner ruling PL-LINKFACE (a), 2026-11-30: as in a list with a selection.
+    @Test("A row draws its link as its label, with no button")
+    func plainListDrawsLabels() {
         let driver = Driver(Plain())
+        #expect(driver.shows("vegetables"), "\(driver.app.screen.styledLines)")
+        #expect(!driver.showsButtons, "\(driver.app.screen.styledLines)")
+    }
+
+    @Test("No Tab stop inside a row: Tab leaves the list for the next control")
+    func plainListNoTabStops() {
+        var pressed = false
+        let driver = Driver(
+            NavigationStack {
+                VStack {
+                    List(Category.allCases) { category in
+                        NavigationLink(category.rawValue, value: category)
+                    }
+                    Button("After") { pressed = true }
+                }
+                .navigationDestination(for: Category.self) { Text("pushed \($0.rawValue)") }
+            })
         driver.press(.tab)
         driver.press(.enter)
-        #expect(driver.shows("pushed fruit"), "\(driver.app.screen.styledLines)")
+        #expect(pressed, "Return went to the button after the list: \(driver.app.screen.styledLines)")
+        #expect(!driver.shows("pushed"), "\(driver.app.screen.styledLines)")
+    }
+
+    @Test("A click on a row follows its link")
+    func plainListClick() {
+        let driver = Driver(Plain())
+        driver.click("nuts")
+        #expect(driver.shows("pushed nuts"), "\(driver.app.screen.styledLines)")
+    }
+
+    @Test("A link with nothing to follow keeps its disabled button")
+    func plainListNilValue() {
+        let driver = Driver(
+            NavigationStack {
+                List(Category.allCases) { category in
+                    NavigationLink(category.rawValue, value: category == .nuts ? nil : category)
+                }
+                .navigationDestination(for: Category.self) { Text("pushed \($0.rawValue)") }
+            })
+        let nuts = driver.app.screen.styledLines.first { $0.stripped.contains("nuts") }?.stripped ?? ""
+        let fruit = driver.app.screen.styledLines.first { $0.stripped.contains("fruit") }?.stripped ?? ""
+        #expect(nuts.contains("▐"), "\(driver.app.screen.styledLines)")
+        #expect(!fruit.contains("▐"), "\(driver.app.screen.styledLines)")
+    }
+
+    @Test("A link outside a list keeps its button", arguments: [false, true])
+    func linkOutsideAList(lazy: Bool) {
+        let links = ForEach(Category.allCases) { category in NavigationLink(category.rawValue, value: category) }
+        let driver = Driver(
+            NavigationStack {
+                Group {
+                    if lazy { LazyVStack { links } } else { VStack { links } }
+                }
+                .navigationDestination(for: Category.self) { Text("pushed \($0.rawValue)") }
+            })
+        #expect(driver.showsButtons, "\(driver.app.screen.styledLines)")
+        driver.press(.tab)
+        driver.press(.enter)
+        #expect(driver.shows("pushed"), "a Tab reached a link: \(driver.app.screen.styledLines)")
+    }
+
+    @Test("A hugging list is as wide with links as with the same words")
+    func plainHugMeasuresLabels() {
+        let words = String(repeating: "w", count: 30)
+        func column(of list: some View) -> Int? {
+            let driver = Driver(
+                NavigationStack { HStack(spacing: 0) { list.fixedSize(horizontal: true, vertical: false); Text("next") } },
+                width: 80)
+            let row = driver.app.screen.styledLines.first { $0.stripped.contains("next") }?.stripped ?? ""
+            return row.range(of: "next").map { row.distance(from: row.startIndex, to: $0.lowerBound) }
+        }
+        let links = column(of: List { NavigationLink(words, value: 1) })
+        let texts = column(of: List { Text(words) })
+        #expect(links != nil)
+        #expect(links == texts)
     }
 
     @Test("A link to a view is followed from the row")

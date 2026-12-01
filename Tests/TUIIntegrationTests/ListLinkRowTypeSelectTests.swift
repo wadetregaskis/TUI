@@ -2,10 +2,11 @@
 //  ListLinkRowTypeSelectTests.swift
 //
 //  Type select finds a `NavigationLink` row by its label (PLAIN-LIST-IDS,
-//  2026-11-30). In a `List` with no selection a link row keeps its button, and
+//  2026-11-30). In a `List` with no selection a link row kept its button, and
 //  type select read the row's text off its drawn first line, `▐ charlie ▌`,
 //  which no typed prefix matched: the cursor stayed where it was, and Return
-//  followed that row's link.
+//  followed that row's link. Such a row draws its label alone now (owner ruling
+//  PL-LINKFACE (a), 2026-11-30), and these still pin the find by the label.
 //
 //  Created by Wade Tregaskis
 //  License: MIT

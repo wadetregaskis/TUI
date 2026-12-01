@@ -744,13 +744,15 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         rowContext.environment.fixedSizeWidth = false
         Self.claimRowText(in: &rowContext.environment)
         Self.tellRows(hugging: true, in: &rowContext.environment)
-        // Measured as they draw: a link in a selecting list is its label (see
-        // ``RowEditRestrictions/drawsLinkAsRowContent(measuring:)``).
+        // Measured as they draw: a link in a row is its label (see
+        // ``RowEditRestrictions/drawsLinkAsRowContent(measuring:followable:)``).
+        let restrictions = RowEditRestrictions()
         if singleSelection != nil || multiSelection != nil {
-            let restrictions = RowEditRestrictions()
             restrictions.rowIsSelectable = { _ in true }
-            rowContext.environment.listRowEditRestrictions = restrictions
+        } else {
+            restrictions.rowFollowsLinks = { _ in true }
         }
+        rowContext.environment.listRowEditRestrictions = restrictions
         let source = extractRows(from: content, context: rowContext)
         let widest = widestRowWidth(source: source, context: rowContext)
         let titleWidth = title.map { context.spelled($0).strippedLength + 2 } ?? 0
@@ -2058,11 +2060,18 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         let source = extractRows(from: content, context: rowContext)
         // Weak: the rows' thunks hold the collector, through their context, and
         // the source holds them.
+        // A row of content: a header or footer is not the cursor's to choose.
+        let isContent: @MainActor (Int) -> Bool = { [weak source] row in
+            if case .content? = source?.type(at: row) { return true }
+            return false
+        }
         if singleSelection != nil || multiSelection != nil {
-            editRestrictions.rowIsSelectable = { [weak source] row in
-                if case .content? = source?.type(at: row) { return true }
-                return false
-            }
+            editRestrictions.rowIsSelectable = isContent
+        } else {
+            // Owner ruling PL-LINKFACE (a), 2026-11-30: a link row in a list
+            // without a selection is drawn as its label too, the list
+            // following the link on the row's Return or a click.
+            editRestrictions.rowFollowsLinks = isContent
         }
         (source.minimumRowHeight, source.minimumHeaderHeight) =
             (context.environment.defaultMinListRowHeight, context.environment.defaultMinListHeaderHeight)

@@ -28,6 +28,11 @@ Typing the name of a row far down a `List` whose selection follows the cursor, w
 `Text` (a stack of texts, say), stopped a debug build at an assertion, and a release build asked the row what it
 refuses from the previous frame's rows. It now selects the row.
 
+**A `NavigationLink` row of a `List` with no selection draws as its label.** It kept a button, with a Tab stop in
+every row, where the same row of a list with a selection drew its label alone. Return, Space or a click on the row
+follows the link, as before; Tab leaves the list rather than stopping on each row. A link with nothing to follow, with a
+`nil` value or no stack around it, keeps its disabled button, and a link outside a list keeps its button.
+
 **Return on a `List` row's `NavigationLink` pushes again after you come back.** In a `NavigationStack` whose root is a
 `List` with a selection, the row a screen was pushed from stays selected over the push and the pop, as in SwiftUI, and
 Return on it, or a click, toggled that selection off and pushed nothing. Both now follow the link again and leave the
@@ -45,7 +50,7 @@ rather than leaving the top row where it was; `ScrollViewProxy.scrollTo("name")`
 `.anchorPosition(.row("name"))` found no row, and `scrollTo(40)` scrolled to the 41st row whatever its id. Each now
 names a row by its element's `id`, as in a list with a selection.
 
-**Type select finds a `NavigationLink` row by its label.** In a `List` with no selection, where a link row keeps its
+**Type select finds a `NavigationLink` row by its label.** In a `List` with no selection, where a link row kept its
 button, typing a row's first letters moved nothing: the row's text was read off its drawing, which begins with the
 button's edge. It is now the link's label, as in a list with a selection.
 

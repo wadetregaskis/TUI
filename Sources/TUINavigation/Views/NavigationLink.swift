@@ -35,8 +35,10 @@ import TUIView
 /// ## In a List
 ///
 /// A list row reaches its link through the list, as SwiftUI's does. Without a
-/// selection the row keeps the button, and Return or Space on the row's cursor
-/// follows the link without a Tab to it first:
+/// selection the row draws the link as just its label, with no Tab stop of its
+/// own, and Return, Space or a click on the row follows the link (owner ruling
+/// PL-LINKFACE (a), 2026-11-30). A link that can follow nothing, with a `nil`
+/// value or no stack around it, keeps its disabled button:
 ///
 /// ```swift
 /// List(recipes) { recipe in
@@ -242,7 +244,7 @@ private struct _NavigationLinkCore<Label: View, Destination: View>: View, Render
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let follow = follow(context: context, registerViewDestination: !context.isMeasuring)
         if !context.isMeasuring { Self.reportToListRow(follow, context: context) }
-        if Self.drawsAsRowContent(context: context, measuring: context.isMeasuring) {
+        if drawsAsRowContent(context: context, measuring: context.isMeasuring) {
             let content = labelContent(context: context)
             return TUIView.renderToBuffer(content, context: context.withChildIdentity(type: type(of: content)))
         }
@@ -251,7 +253,7 @@ private struct _NavigationLinkCore<Label: View, Destination: View>: View, Render
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        if Self.drawsAsRowContent(context: context, measuring: true) {
+        if drawsAsRowContent(context: context, measuring: true) {
             let content = labelContent(context: context)
             return measureChild(content, proposal: proposal, context: context.withChildIdentity(type: type(of: content)))
         }
@@ -263,11 +265,22 @@ private struct _NavigationLinkCore<Label: View, Destination: View>: View, Render
     }
 
     /// Whether this link is drawn as its label, its list row being the control:
-    /// in a row its list can select, unless it is disabled, which only a button
-    /// draws.
-    private static func drawsAsRowContent(context: RenderContext, measuring: Bool) -> Bool {
-        context.environment.isEnabled
-            && context.environment.listRowEditRestrictions?.drawsLinkAsRowContent(measuring: measuring) == true
+    /// in a row its list can select, and in a list without a selection in a row
+    /// of content where the link can be followed (owner ruling PL-LINKFACE (a),
+    /// 2026-11-30), unless it is disabled, which only a button draws.
+    private func drawsAsRowContent(context: RenderContext, measuring: Bool) -> Bool {
+        guard context.environment.isEnabled, let restrictions = context.environment.listRowEditRestrictions
+        else { return false }
+        return restrictions.drawsLinkAsRowContent(measuring: measuring, followable: canFollow(context: context))
+    }
+
+    /// Whether ``follow(context:registerViewDestination:)`` has something to
+    /// do, without making the closure: a stack around the link, and a view or
+    /// a value that is not `nil` to push onto it.
+    private func canFollow(context: RenderContext) -> Bool {
+        guard context.environment.navigationCoordinator != nil else { return false }
+        if case .value(nil) = target { return false }
+        return true
     }
 
     /// What following this link does, `nil` when it can do nothing: a `nil`

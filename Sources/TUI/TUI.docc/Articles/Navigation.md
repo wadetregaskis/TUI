@@ -37,8 +37,10 @@ struct RecipeBrowser: View {
 
 A ``NavigationLink`` is a `Button` underneath, so it is a Tab stop, Return and
 Space activate it, a click works, and `.buttonStyle(_:)` restyles it. A link
-whose value is `nil` is disabled. As a row of a `List` it needs no Tab: Return or
-Space on the list's cursor follows the link.
+whose value is `nil` is disabled. As a row of a `List` it is the row: drawn as
+its label, with no Tab stop of its own, and Return, Space or a click on the row
+follows the link. A link the row cannot follow, one with a `nil` value or no
+stack around it, keeps its disabled button.
 
 When the screen is one specific thing with no data to route on, hand the link
 the view instead:
