@@ -9,6 +9,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Observation
 import Testing
 
 import TUI
@@ -83,5 +84,59 @@ struct ListLinkFaceFitTests {
         }
         let app = TestApp(width: 40, height: 10) { Page(selecting: selecting) }
         #expect(line(app, "link-root").contains("|end"), "\(app.screen)")
+    }
+
+    /// In a list with a selection, a link in a row that refuses selection is
+    /// a button, the row not being the list's to choose; the walk of a list
+    /// sized to fit its rows measured it as its label, and cut the button.
+    @Test("A selection-disabled link row in a list sized to fit", arguments: [false, true])
+    func selectionDisabledHug(fromData: Bool) {
+        let names = Names()
+        let app = TestApp(width: 40, height: 10) { DisabledRows(fromData: fromData, names: names) }
+        #expect(line(app, "open-").contains("▐ open-link ▌"), "\(app.screen)")
+        // And after the rows change, the row kept from before still says so.
+        names.all.append("other")
+        #expect(line(app, "open-").contains("▐ open-link ▌"), "\(app.screen)")
+    }
+}
+
+@Observable
+private final class Names: @unchecked Sendable {
+    var all = ["open-link", "plain"]
+}
+
+/// A list sized to fit its rows, with a selection, whose "open-link" row is
+/// a link refusing selection.
+private struct DisabledRows: View {
+    let fromData: Bool
+    let names: Names
+    @State private var selection: String?
+
+    var body: some View {
+        NavigationStack {
+            HStack(spacing: 0) {
+                list.fixedSize(horizontal: true, vertical: false)
+                Text("|next")
+            }
+        }
+    }
+
+    @ViewBuilder private var list: some View {
+        if fromData {
+            List(names.all, id: \.self, selection: $selection) { row($0) }
+        } else {
+            List(selection: $selection) {
+                row("open-link")
+                row("plain").tag("plain")
+            }
+        }
+    }
+
+    @ViewBuilder private func row(_ name: String) -> some View {
+        if name == "open-link" {
+            NavigationLink(name, value: name).selectionDisabled()
+        } else {
+            Text(name)
+        }
     }
 }

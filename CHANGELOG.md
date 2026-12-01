@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `List` sized to fit its rows makes room for a link in a row that refuses selection.** In a list with a selection,
+a `NavigationLink` row marked `.selectionDisabled()` is drawn as a button, the row not being the list's to choose, but
+a list sized to fit its rows (in an `HStack`, a sidebar, under `.fixedSize()`) measured it as its words, and cut the
+button's end off.
+
 **A `NavigationLink` in a row of `List(_:children:)` is drawn whole.** An outline's row laid its link out at the width
 of its words and drew a button around them, so the words were cut short (`link…`), and whatever followed in the row
 was pushed along. The row now makes room for the button it draws.

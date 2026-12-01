@@ -166,7 +166,7 @@ package final class RowEditRestrictions {
     /// `false` outside such a walk.
     package func noteMeasuredRowLink(_ link: Int) -> Bool {
         guard let row = _measuringRow else { return false }
-        _measuredLinkNotes &+= 1
+        _measureNotes &+= 1
         if let first = _rowLinkIdentity[row] {
             if first != link { _rowsOfSeveralLinks.insert(row) }
         } else {
@@ -175,11 +175,28 @@ package final class RowEditRestrictions {
         return true
     }
 
-    /// How many links ``noteMeasuredRowLink(_:)`` has noted: each is a
-    /// replayable effect its link records, which the walk's own memo excuses
+    /// Notes that the row ``measuringRow`` names refuses selection, as
+    /// `.selectionDisabled()` reports a drawn one (``disableSelection(row:)``):
+    /// in a list with a selection, a link in such a row is drawn as a button,
+    /// the row not being the list's to choose
+    /// (``drawsLinkAsRowContent(measuring:followable:)``), and measured as one
+    /// from here on. Measured as its label, a list sized to fit was narrower
+    /// than the button it drew, and cut it (HUNT-FITWIDTH, 2026-12-01).
+    /// Answers whether it noted it: `false` outside such a walk.
+    package func noteMeasuredSelectionDisabled() -> Bool {
+        guard let row = _measuringRow else { return false }
+        _measureNotes &+= 1
+        _selectionDisabled.insert(row)
+        return true
+    }
+
+    /// How many notes ``noteMeasuredRowLink(_:)`` and
+    /// ``noteMeasuredSelectionDisabled()`` have taken: each is a replayable
+    /// effect its noter records, so that no measure memo keeps a size that
+    /// would skip it, and which the walk's own memo excuses
     /// (`VolatileReadTracker.sizeHold(since:excusing:)`).
-    package var measuredLinkNotes: Int { _measuredLinkNotes }
-    private var _measuredLinkNotes = 0
+    package var measureNotes: Int { _measureNotes }
+    private var _measureNotes = 0
 
     /// The focusable controls each list row holds, by list row, as they
     /// registered with the focus ring while their rows rendered (or a memo
@@ -240,12 +257,13 @@ package final class RowEditRestrictions {
     package func drawsLinkAsRowContent(measuring: Bool, followable: Bool) -> Bool {
         if _drawsRowsUnstamped, _currentRowIndex == nil { return false }
         if measuring, let row = _measuringRow, _rowsOfSeveralLinks.contains(row) { return false }
+        // The row drawing, else the row a fitting list's walk is measuring.
         if let rowIsSelectable {
-            guard let row = _currentRowIndex else { return measuring }
+            guard let row = _currentRowIndex ?? _measuringRow else { return measuring }
             return rowIsSelectable(row) && !_selectionDisabled.contains(row)
         }
         guard followable, let rowFollowsLinks else { return false }
-        guard let row = _currentRowIndex else { return measuring }
+        guard let row = _currentRowIndex ?? _measuringRow else { return measuring }
         return rowFollowsLinks(row)
     }
 

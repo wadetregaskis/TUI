@@ -114,8 +114,20 @@ extension SelectionDisabledModifier: Equatable where Content: Equatable {
     /// its size, and a measure reports no restriction (`report(_:)` reports
     /// only from a render, and from a measuring one only while the list probes
     /// the row for it, matching `.deleteDisabled()`).
+    ///
+    /// But for the walk of a list sized to fit its rows, which it tells, before
+    /// the content is measured, that the row it measures refuses selection: a
+    /// link in such a row is a button, not its label
+    /// (``RowEditRestrictions/noteMeasuredSelectionDisabled()``). Told, the
+    /// measure is one no memo above keeps, as a link's note is: served, it would
+    /// tell nothing.
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(content, proposal: proposal, context: context)
+        if isDisabled, let restrictions = context.environment.listRowEditRestrictions,
+            restrictions.noteMeasuredSelectionDisabled()
+        {
+            context.environment.volatileReadTracker?.recordReplayableEffect()
+        }
+        return measureChild(content, proposal: proposal, context: context)
     }
 }
 
