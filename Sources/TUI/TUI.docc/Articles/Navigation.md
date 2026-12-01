@@ -40,7 +40,9 @@ Space activate it, a click works, and `.buttonStyle(_:)` restyles it. A link
 whose value is `nil` is disabled. As a row of a `List` it is the row: drawn as
 its label, with no Tab stop of its own, and Return, Space or a click on the row
 follows the link. A link the row cannot follow, one with a `nil` value or no
-stack around it, keeps its disabled button.
+stack around it, keeps its disabled button. A row of two links or more, with a
+selection or without one, keeps them all as buttons, each a Tab stop with its
+own click; Return on the row follows the first.
 
 When the screen is one specific thing with no data to route on, hand the link
 the view instead:

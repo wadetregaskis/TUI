@@ -116,11 +116,28 @@ package final class RowEditRestrictions {
     package var rowLinks: [Int: @MainActor () -> Void] { _rowLinks }
     private var _rowLinks: [Int: @MainActor () -> Void] = [:]
 
-    /// Reports that list row `row` holds a link that `follow` follows. The
-    /// first link of a row is the one the row follows.
-    package func reportRowLink(row: Int, follow: @escaping @MainActor () -> Void) {
-        if _rowLinks[row] == nil { _rowLinks[row] = follow }
+    /// Reports that list row `row` holds the link at `link` (its identity's
+    /// structural hash), which `follow` follows. The first link of a row is the
+    /// one the row follows.
+    package func reportRowLink(row: Int, link: Int, follow: @escaping @MainActor () -> Void) {
+        if _rowLinks[row] == nil {
+            _rowLinks[row] = follow
+            _rowLinkIdentity[row] = link
+        } else if _rowLinkIdentity[row] != link {
+            _rowsOfSeveralLinks.insert(row)
+        }
     }
+
+    /// The identity of each row's first reported link: a second link, not the
+    /// first one drawn again, makes the row one of ``rowsOfSeveralLinks``.
+    private var _rowLinkIdentity: [Int: Int] = [:]
+
+    /// The list rows that reported two links or more this frame. Such a row
+    /// draws its links as buttons, each its own Tab stop and its own click,
+    /// where a row of one draws it as its label and is reached through the
+    /// list (``drawingRowLinksAsButtons(_:row:identity:in:)``).
+    package var rowsOfSeveralLinks: Set<Int> { _rowsOfSeveralLinks }
+    private var _rowsOfSeveralLinks: Set<Int> = []
 
     /// The focusable controls each list row holds, by list row, as they
     /// registered with the focus ring while their rows rendered (or a memo
@@ -344,7 +361,61 @@ package enum RowControls {
     }
 }
 
+/// Draws a list row with `draw`, and again, its links as buttons, where the
+/// first drawing reported two links or more in it.
+///
+/// A row of one `NavigationLink` draws it as its label: the row is the control,
+/// and its Return, Space or click follows the link. A row of two had both drawn
+/// so, and the list follows only the first: a click on the second followed the
+/// first, and no key reached the second. So a row of several keeps them as
+/// buttons, each a Tab stop with its own click (2026-11-30, a case owner
+/// ruling PL-LINKFACE did not cover), with a selection or without one.
+///
+/// Known in the same frame, from the links the row reports as it draws, so the
+/// row never shows labels first. The second drawing is under an environment
+/// value (``EnvironmentValues/listRowLinksDrawAsButtons``) and a new measure
+/// generation, with what the render cache kept below the row (`identity`)
+/// dropped first, so nothing the first drawing measured or drew is served to
+/// it. Such a row is drawn twice a frame and memoised by neither drawing; a
+/// row of one link or none is drawn once, as before. The first drawing's
+/// registrations are those of the row's controls other than its links, which
+/// the second makes again under the same ids.
+@MainActor
+package func drawingRowLinksAsButtons<Drawn>(
+    _ draw: (RenderContext) -> Drawn, row: Int, identity: ViewIdentity, in context: RenderContext
+) -> Drawn {
+    let drawn = draw(context)
+    guard let restrictions = context.environment.listRowEditRestrictions,
+        restrictions.rowsOfSeveralLinks.contains(row), !context.environment.listRowLinksDrawAsButtons
+    else { return drawn }
+    // What the first drawing kept below the row, its labels, is not what the
+    // row draws: a memo below would serve it to the second, as it compares no
+    // environment written here.
+    context.renderCache?.clearAffected(by: identity, includingAncestors: false)
+    var buttons = context
+    buttons.environment.listRowLinksDrawAsButtons = true
+    // And out of reach of what the first drawing measured: a row's stacks keep
+    // the layout they made at a place for the pass, under any environment.
+    let drawnAsButtons = draw(buttons.invalidatingMeasureMemo())
+    // Nor is what the second kept what the next frame's first drawing, without
+    // the value, should be served.
+    context.renderCache?.clearAffected(by: identity, includingAncestors: false)
+    return drawnAsButtons
+}
+
+private struct ListRowLinksDrawAsButtonsKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
+    /// Whether the `NavigationLink`s of the list row drawing now are drawn as
+    /// buttons: set for a row of two links or more
+    /// (``drawingRowLinksAsButtons(_:row:identity:in:)``).
+    package var listRowLinksDrawAsButtons: Bool {
+        get { self[ListRowLinksDrawAsButtonsKey.self] }
+        set { self[ListRowLinksDrawAsButtonsKey.self] = newValue }
+    }
+
     /// Where a row states the edits (and selection) it refuses. Installed by
     /// `_ListCore`.
     @inlinable

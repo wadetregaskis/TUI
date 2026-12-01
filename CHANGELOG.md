@@ -37,7 +37,9 @@ click does.
 **A `NavigationLink` row of a `List` with no selection draws as its label.** It kept a button, with a Tab stop in
 every row, where the same row of a list with a selection drew its label alone. Return, Space or a click on the row
 follows the link, as before; Tab leaves the list rather than stopping on each row. A link with nothing to follow, with a
-`nil` value or no stack around it, keeps its disabled button, and a link outside a list keeps its button.
+`nil` value or no stack around it, keeps its disabled button, and a link outside a list keeps its button. A row of two
+links or more keeps them as buttons, each a Tab stop with its own click, with a selection or without one: drawn as
+labels, a click on the second followed the first, and no key reached it.
 
 **Return on a `List` row's `NavigationLink` pushes again after you come back.** In a `NavigationStack` whose root is a
 `List` with a selection, the row a screen was pushed from stays selected over the push and the pop, as in SwiftUI, and

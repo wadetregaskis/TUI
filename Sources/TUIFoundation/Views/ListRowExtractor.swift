@@ -476,36 +476,41 @@ extension ListRowsPassThrough {
                 // outside a row reports against none.
                 context.environment.listRowEditRestrictions?.currentRowIndex = listRowIndex
                 defer { context.environment.listRowEditRestrictions?.currentRowIndex = nil }
-                // When the element is Equatable, wrap the row in a value-memo keyed
-                // by the element, so an unchanged row is served from the render cache
-                // instead of re-rendered. The wrapper is Renderable (adds no child
-                // identity), so the inner view keeps the same `rowContext` identity
-                // it would have unwrapped — the memo is identity-transparent.
-                // _MemoizedRow's own gate declines to cache interactive / volatile rows.
-                if let equatableElement = element as? any Equatable {
-                    // The row view is NOT built here (see `ForEach.makeChild`, which
-                    // learned this first): `_MemoizedRow` takes the element and the
-                    // content closure and builds the row only if the memo misses —
-                    // in steady state, it mostly does not, and building the view
-                    // anyway priced every List frame in row views the next cache
-                    // hit discarded. The badge is the one thing read off the BUILT
-                    // view every frame, so rows whose static type cannot carry one
-                    // — all but a row with a `.badge(_:)` somewhere inside its
-                    // single-content wrappers — skip that build too.
-                    let badge: ListRowBadge? = carriesBadge ? extractListRowBadge(from: content(element)) : nil
-                    let buffer = Self.renderMemoizedRow(
-                        keyedBy: equatableElement, element: element, build: content, context: rowContext)
+                let draw = { (rowContext: RenderContext) -> (FrameBuffer, ListRowBadge?) in
+                    // When the element is Equatable, wrap the row in a value-memo keyed
+                    // by the element, so an unchanged row is served from the render cache
+                    // instead of re-rendered. The wrapper is Renderable (adds no child
+                    // identity), so the inner view keeps the same `rowContext` identity
+                    // it would have unwrapped — the memo is identity-transparent.
+                    // _MemoizedRow's own gate declines to cache interactive / volatile rows.
+                    if let equatableElement = element as? any Equatable {
+                        // The row view is NOT built here (see `ForEach.makeChild`, which
+                        // learned this first): `_MemoizedRow` takes the element and the
+                        // content closure and builds the row only if the memo misses —
+                        // in steady state, it mostly does not, and building the view
+                        // anyway priced every List frame in row views the next cache
+                        // hit discarded. The badge is the one thing read off the BUILT
+                        // view every frame, so rows whose static type cannot carry one
+                        // — all but a row with a `.badge(_:)` somewhere inside its
+                        // single-content wrappers — skip that build too.
+                        let badge: ListRowBadge? = carriesBadge ? extractListRowBadge(from: content(element)) : nil
+                        let buffer = Self.renderMemoizedRow(
+                            keyedBy: equatableElement, element: element, build: content, context: rowContext)
+                        Self.reportSeparatorGuides(
+                            build: content, element: element, buffer: buffer, row: listRowIndex, context: rowContext)
+                        return (buffer, badge)
+                    }
+                    // Non-equatable elements cannot memoize, so the view is built for
+                    // the render regardless; the badge peek reuses it.
+                    let view = observingBodyClosure(of: Self.self, context: rowContext) { content(element) }
+                    let buffer = TUIView.renderToBuffer(view, context: rowContext)
                     Self.reportSeparatorGuides(
-                        build: content, element: element, buffer: buffer, row: listRowIndex, context: rowContext)
-                    return (buffer, badge)
+                        build: { _ in view }, element: element, buffer: buffer, row: listRowIndex, context: rowContext)
+                    return (buffer, extractListRowBadge(from: view))
                 }
-                // Non-equatable elements cannot memoize, so the view is built for
-                // the render regardless; the badge peek reuses it.
-                let view = observingBodyClosure(of: Self.self, context: rowContext) { content(element) }
-                let buffer = TUIView.renderToBuffer(view, context: rowContext)
-                Self.reportSeparatorGuides(
-                    build: { _ in view }, element: element, buffer: buffer, row: listRowIndex, context: rowContext)
-                return (buffer, extractListRowBadge(from: view))
+                // A row of two links or more draws them as buttons, each its
+                // own stop (``drawingRowLinksAsButtons(_:row:identity:in:)``).
+                return drawingRowLinksAsButtons(draw, row: listRowIndex, identity: rowContext.identity, in: rowContext)
             })
         // The row's type-select text, asked only when the user types to find a
         // row: its stated equivalent, else a plain `Text`'s own words, else its

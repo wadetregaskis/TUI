@@ -30,8 +30,9 @@ package func deferredListRow(
 ) -> LazyListRowContent {
     context.renderCache?.rowWork.listed &+= 1  // see `RowWork.listed`
     let carriesBadge = rowCarriesBadge(child.wrappedView)
+    let rowIdentity = child.identity(under: context)
     let box = LazyListRowContent(
-        identity: child.identity(under: context),
+        identity: rowIdentity,
         ownID: ownID,
         carriesBadge: carriesBadge,
         measure: {
@@ -47,8 +48,11 @@ package func deferredListRow(
             if placedByRamp { rowContext.gradientFrame = placement ?? rowContext.gradientFrame }
             if prominence != .standard { rowContext.environment.backgroundProminence = prominence }
             context.environment.listRowEditRestrictions?.currentRowIndex = listRow
-            let buffer = child.render(
-                width: rowContext.availableWidth, height: rowContext.availableHeight, context: rowContext)
+            // A row of two links or more draws them as buttons, each its own
+            // stop (``drawingRowLinksAsButtons(_:row:identity:in:)``).
+            let buffer = drawingRowLinksAsButtons({ drawing in
+                child.render(width: drawing.availableWidth, height: drawing.availableHeight, context: drawing)
+            }, row: listRow, identity: rowIdentity, in: rowContext)
             // Cleared after, as every row clears it, so what draws next
             // outside a row reports against none.
             context.environment.listRowEditRestrictions?.currentRowIndex = nil

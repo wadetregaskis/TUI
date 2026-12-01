@@ -38,7 +38,9 @@ import TUIView
 /// selection the row draws the link as just its label, with no Tab stop of its
 /// own, and Return, Space or a click on the row follows the link (owner ruling
 /// PL-LINKFACE (a), 2026-11-30). A link that can follow nothing, with a `nil`
-/// value or no stack around it, keeps its disabled button:
+/// value or no stack around it, keeps its disabled button. A row of two links
+/// or more, with a selection or without one, keeps them as buttons, each its
+/// own Tab stop and click, and Return on the row follows the first:
 ///
 /// ```swift
 /// List(recipes) { recipe in
@@ -268,8 +270,12 @@ private struct _NavigationLinkCore<Label: View, Destination: View>: View, Render
     /// in a row its list can select, and in a list without a selection in a row
     /// of content where the link can be followed (owner ruling PL-LINKFACE (a),
     /// 2026-11-30), unless it is disabled, which only a button draws.
+    ///
+    /// Not in a row of two links or more, which draws them as buttons, each its
+    /// own Tab stop and click (`drawingRowLinksAsButtons(_:row:identity:in:)`).
     private func drawsAsRowContent(context: RenderContext, measuring: Bool) -> Bool {
-        guard context.environment.isEnabled, let restrictions = context.environment.listRowEditRestrictions
+        guard context.environment.isEnabled, !context.environment.listRowLinksDrawAsButtons,
+            let restrictions = context.environment.listRowEditRestrictions
         else { return false }
         return restrictions.drawsLinkAsRowContent(measuring: measuring, followable: canFollow(context: context))
     }
@@ -339,13 +345,16 @@ private struct _NavigationLinkCore<Label: View, Destination: View>: View, Render
             let restrictions = context.environment.listRowEditRestrictions,
             let row = restrictions.currentRowIndex
         else { return }
-        restrictions.reportRowLink(row: row, follow: follow)
+        // Named by where it is, so a second link in the row is told from this
+        // one drawn again.
+        let link = context.identity.structuralHash
+        restrictions.reportRowLink(row: row, link: link, follow: follow)
         context.environment.volatileReadTracker?.recordReplayableEffect()
         guard let journal = context.recordingEffectJournal else { return }
         let replay: @MainActor (RenderContext) -> Void = { replayed in
             let restrictions = replayed.environment.listRowEditRestrictions
             if let restrictions, let row = restrictions.currentRowIndex {
-                restrictions.reportRowLink(row: row, follow: follow)
+                restrictions.reportRowLink(row: row, link: link, follow: follow)
             }
         }
         journal.append(
