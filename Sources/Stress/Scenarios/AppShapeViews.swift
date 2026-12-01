@@ -427,16 +427,17 @@ struct ChatApp: View {
     let history: [ChatMessage]
     let count: Int
     let seed: UInt64
-    /// Whether the bubbles sit in a `VStack` rather than a `LazyVStack` — the
+    /// What the bubbles sit in. A `VStack` rather than a `LazyVStack` is the
     /// spelling an app reaches for first, which renders EVERY message on every
-    /// frame however few are on screen. A variant of its own because the
+    /// frame however few are on screen: a variant of its own because the
     /// difference is two orders of magnitude and it is invisible in the source.
-    var eager = false
+    /// The other eager containers are variants too (``ChatContainer``).
+    var container: ChatContainer = .lazy
 
-    init(count: Int, seed: UInt64, eager: Bool = false) {
+    init(count: Int, seed: UInt64, container: ChatContainer = .lazy) {
         self.count = count
         self.seed = seed
-        self.eager = eager
+        self.container = container
         self.history = (0..<(count * 2)).map { ChatMessage.sample($0, seed: seed) }
     }
 
@@ -447,10 +448,10 @@ struct ChatApp: View {
         let start = clock.tick % max(1, history.count - count)
         let messages = Array(history[start..<(start + count)])
         return VStack(alignment: .leading, spacing: 0) {
-            Text(Lf("stress.scenario.app-shapes.heading", eager ? "chat-eager" : "chat", count))
+            Text(Lf("stress.scenario.app-shapes.heading", container.variantID, count))
                 .bold()
             ScrollView {
-                AnyLayoutStack(eager: eager, alignment: .leading, spacing: 0) {
+                AnyLayoutStack(container: container, alignment: .leading, spacing: 0) {
                     ForEach(messages) { message in
                         HStack(spacing: 0) {
                             if message.mine { Spacer() }
@@ -481,32 +482,35 @@ struct TickStamp: View {
     var body: some View { Text(clock.tick.formatted()).dim() }
 }
 
-/// A `VStack` or a `LazyVStack`, chosen at runtime.
+/// A `LazyVStack`, a `VStack` or another of ``ChatContainer``'s, chosen at
+/// runtime.
 ///
-/// One type so a variant can be the SAME application in both spellings: the
-/// difference between them is the whole point of the pair, and a second copy of
+/// One type so a variant can be the SAME application in every spelling: the
+/// difference between them is the whole point of the set, and a second copy of
 /// the view would let something else drift between them.
 private struct AnyLayoutStack<Content: View>: View {
-    let eager: Bool
+    let container: ChatContainer
     let alignment: HorizontalAlignment
     let spacing: Int
     @ViewBuilder let content: Content
 
     init(
-        eager: Bool, alignment: HorizontalAlignment, spacing: Int,
+        container: ChatContainer, alignment: HorizontalAlignment, spacing: Int,
         @ViewBuilder content: () -> Content
     ) {
-        self.eager = eager
+        self.container = container
         self.alignment = alignment
         self.spacing = spacing
         self.content = content()
     }
 
     var body: some View {
-        if eager {
-            VStack(alignment: alignment, spacing: spacing) { content }
-        } else {
-            LazyVStack(alignment: alignment, spacing: spacing) { content }
+        switch container {
+        case .lazy: LazyVStack(alignment: alignment, spacing: spacing) { content }
+        case .column: VStack(alignment: alignment, spacing: spacing) { content }
+        case .row: HStack(alignment: .bottom, spacing: spacing) { content }
+        case .layers: ZStack(alignment: .bottomLeading) { content }
+        case .layout: ChatColumnLayout(spacing: spacing) { content }
         }
     }
 }

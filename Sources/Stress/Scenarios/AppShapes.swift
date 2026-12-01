@@ -269,7 +269,16 @@ enum AppShapeMatrix {
             AnyView(ChatApp(count: $0.sized(1_500), seed: $0.seed))
         },
         variant("chat-eager", "the same chat in a plain VStack — every message rendered, every frame") {
-            AnyView(ChatApp(count: $0.sized(1_500), seed: $0.seed, eager: true))
+            AnyView(ChatApp(count: $0.sized(1_500), seed: $0.seed, container: .column))
+        },
+        variant("chat-hstack", "the chat's bubbles side by side in an eager HStack: a dozen, a new one each frame") {
+            AnyView(ChatApp(count: $0.sized(12), seed: $0.seed, container: .row))
+        },
+        variant("chat-zstack", "the chat's bubbles layered in an eager ZStack: a dozen, a new one each frame") {
+            AnyView(ChatApp(count: $0.sized(12), seed: $0.seed, container: .layers))
+        },
+        variant("chat-layout", "the same chat in a column an app wrote as a Layout: every message, every frame") {
+            AnyView(ChatApp(count: $0.sized(1_500), seed: $0.seed, container: .layout))
         },
         variant("sidebar", "a source list: a hand-written row above 300 looped rows, each tagged with the app's enum") {
             AnyView(ProjectSidebarApp(count: $0.sized(300), seed: $0.seed, tagged: true))
