@@ -8,7 +8,8 @@
 //  window changes with every line scrolled, and every line a bottom-anchored
 //  view's content gains or loses. So every such row compared equal after a
 //  write above it and was refused by its environment: about 1,350 rows a
-//  frame of `app-shapes/chat-eager`.
+//  frame of `app-shapes/chat-eager`. An eager row, a `ZStack` and an app's
+//  `Layout` handed their children the window the same way (WINDOW-KEY-2).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -112,6 +113,82 @@ private struct ReaderPage: View {
     }
 }
 
+/// The other eager containers that draw every child they hold (WINDOW-KEY-2).
+private enum Container: CaseIterable, Sendable {
+    case row
+    case layers
+    case layout
+}
+
+/// A column written as a `Layout`: each subview as tall as it asks to be,
+/// one under the other.
+private struct ColumnLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
+        let width = proposal.width ?? 30
+        let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
+        return ViewSize(width: width, height: heights.reduce(0, +))
+    }
+
+    func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.y
+        for subview in subviews {
+            let height = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)).height
+            subview.place(
+                at: CellPoint(x: bounds.x, y: y), proposal: ProposedViewSize(width: bounds.width, height: height))
+            y += height
+        }
+    }
+}
+
+/// `content` in `container`.
+private struct Contained<Content: View>: View {
+    let container: Container
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        switch container {
+        case .row: HStack(alignment: .bottom, spacing: 1) { content }
+        case .layers: ZStack(alignment: .bottomLeading) { content }
+        case .layout: ColumnLayout { content }
+        }
+    }
+}
+
+/// Three bubbles beside a block a line taller at each step, in `container`,
+/// anchored at its end: the block moves the content's height, and with it the
+/// offset the anchor keeps, while the bubbles are the same values.
+private struct GrowingPage: View {
+    let feed: Feed
+    let container: Container
+
+    var body: some View {
+        ScrollView {
+            Contained(container: container) {
+                ForEach(0..<3, id: \.self) { index in bubble("row\(index)", mine: false) }
+                Text((0..<(20 + feed.start)).map { "line \($0)" }.joined(separator: "\n"))
+            }
+        }
+        .defaultScrollAnchor(.bottom)
+    }
+}
+
+/// The probe the only child of `container`, so at the scroll content's
+/// origin, below header lines that take the viewport's.
+private struct ContainedReaderPage: View {
+    let header: Header
+    let container: Container
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<header.lines, id: \.self) { Text("head \($0)") }
+            ScrollView {
+                Contained(container: container) { OffsetRow(lines: 40) }
+            }
+            .defaultScrollAnchor(.bottom)
+        }
+    }
+}
+
 @MainActor
 @Suite("An eager column's rows are re-checked across a moved scroll window")
 struct ScrollWindowRowRecheckTests {
@@ -186,7 +263,38 @@ struct ScrollWindowRowRecheckTests {
     @Test("A row at the origin, which reads the window, is drawn again when it moves")
     func readerAtTheOriginIsRedrawn() throws {
         let header = Header()
-        let driver = Driver { ReaderPage(header: header) }
+        try expectRedrawnWhenTheWindowMoves(header: header, Driver { ReaderPage(header: header) })
+    }
+
+    @Test(
+        "A child among several of an eager row, layers or layout is served when only the window moved (WINDOW-KEY-2)",
+        arguments: Container.allCases)
+    private func childrenAmongSeveralAreServed(in container: Container) {
+        let feed = Feed()
+        let driver = Driver { GrowingPage(feed: feed, container: container) }
+        // Drawn at the offset before the change; the anchor moves it after.
+        feed.start = 1
+        driver.frame()
+        let before = driver.counts
+        feed.start = 2
+        driver.frame()
+        let after = driver.counts
+        #expect(after.rechecked >= before.rechecked + 3, "the bubbles were drawn again: \(after)")
+        #expect(after.unequalEnvironments == before.unequalEnvironments, "\(after)")
+    }
+
+    @Test(
+        "The only child of an eager row, layers or layout, at the origin, is drawn again when the window moves",
+        arguments: Container.allCases)
+    private func onlyChildAtTheOriginIsRedrawn(in container: Container) throws {
+        let header = Header()
+        try expectRedrawnWhenTheWindowMoves(
+            header: header, Driver { ContainedReaderPage(header: header, container: container) })
+    }
+
+    /// That the probe on `driver`'s page draws the window's offset, and draws
+    /// it moved by two lines when `header` gains two.
+    private func expectRedrawnWhenTheWindowMoves(header: Header, _ driver: Driver) throws {
         let offset = { (screen: String) in
             screen.split(separator: "\n").lazy.compactMap { line -> Int? in
                 guard let range = line.range(of: "offset ") else { return nil }

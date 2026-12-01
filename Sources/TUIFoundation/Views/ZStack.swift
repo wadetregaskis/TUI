@@ -110,7 +110,11 @@ struct _ZStackCore<Content: View>: View, Renderable {
         if !children.isEmpty, drawn.isEmpty, split.departing.isEmpty {
             return FrameBuffer(footprintWidth: context.availableWidth, height: context.availableHeight)
         }
-        let placed = childContexts(drawn, context: context)
+        // What the layers are placed, drawn and guided in: no scroll window
+        // where none of them is at its origin, as no layer among several is
+        // (WINDOW-KEY-2).
+        let layersContext = context.withholdingScrollWindow(from: [children, split.departing].joined())
+        let placed = childContexts(drawn, context: layersContext)
         // In order, each layer told whether one under it holds a control, for
         // the frames its texts then file (`filingTextFrames(over:)`).
         var buffers: [FrameBuffer] = []
@@ -119,7 +123,7 @@ struct _ZStackCore<Content: View>: View, Renderable {
         for index in drawn.indices {
             let buffer = drawn[index].render(
                 width: context.availableWidth, height: context.availableHeight,
-                context: (placed?[index] ?? context).filingTextFrames(over: under))
+                context: (placed?[index] ?? layersContext).filingTextFrames(over: under))
             if under.hitTestRegions.isEmpty, buffer.hitTestRegions.contains(where: \.takesClicks) { under = buffer }
             buffers.append(buffer)
         }
@@ -130,10 +134,10 @@ struct _ZStackCore<Content: View>: View, Renderable {
         let sizes = buffers.map { (width: $0.width, height: $0.height) }
         let horizontalRun = horizontalGuideRun(
             drawn, sizes: sizes, alignment: alignment.horizontal,
-            minimumExtent: buffers.map(\.width).max() ?? 0, context: context)
+            minimumExtent: buffers.map(\.width).max() ?? 0, context: layersContext)
         let verticalRun = verticalGuideRun(
             drawn, sizes: sizes, alignment: alignment.vertical,
-            minimumExtent: buffers.map(\.height).max() ?? 0, context: context)
+            minimumExtent: buffers.map(\.height).max() ?? 0, context: layersContext)
         let frameWidth = horizontalRun?.extent ?? buffers.map(\.width).max() ?? 0
         let frameHeight = verticalRun?.extent ?? buffers.map(\.height).max() ?? 0
         // A zero-size frame means no child drew anything IN FLOW — but a

@@ -226,6 +226,16 @@ instead was tried and dropped: the rows then held a mix of older stamps that nev
 `chat-eager` at 120x40 and indistinguishable at 80x24, and why the interactive run spent more of a frame on it was
 not studied.
 
+**The other eager containers (WINDOW-KEY-2, 2026-11-30).** An eager `HStack`, a `ZStack` and an app's `Layout`
+handed every child their own context, window and all, as the column had. Measured on `Stress` variants made for it
+(`app-shapes/chat-hstack`, `chat-zstack`, `chat-layout`: the same chat in each), the row's and the layout's children
+were refused on `ScrollContentWindowKey` (3.3 and 1,648.9 a frame); the dozen layers were not, their height seldom
+moving, though a test shows them refused as the others are when it does. Each now hands its children
+`withholdingScrollWindow(from:)`: the row as it draws its columns and as its draw lays them out again, the layers as
+they are placed, drawn and guided, the layout's subview proxies, so its own `sizeThatFits` and `placeSubviews` measure
+them without it too. A lone child, at the origin, keeps it, as do the pulled paths. `chat-layout` -39.7%
+[-40.0, -39.1] and `chat-hstack` -20.5% [-22.0, -19.7]; the rest indistinguishable.
+
 ## For a future reader
 
 - (b) holds only while a link to a value draws nothing but its label and pushes nothing but its value. A field

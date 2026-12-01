@@ -217,9 +217,13 @@ private protocol ElementwiseResolving {
         let children = split.laidOut
         guard !children.isEmpty else { return (split, StackGaps(uniform: spacing), nil) }
         if let kept, kept.lays(out: children) { return (split, kept.gaps, kept.layout) }
-        let gaps = gaps(between: children, context: context)
+        // Measured as they are drawn: without the scroll window where none of
+        // them is at its origin (`renderClip`, WINDOW-KEY-2).
+        let rowsContext = context.withholdingScrollWindow(from: [children, split.departing].joined())
+        let gaps = gaps(between: children, context: rowsContext)
         return (
-            split, gaps, resolvedLayout(children, gaps: gaps, availableWidth: context.availableWidth, context: context)
+            split, gaps,
+            resolvedLayout(children, gaps: gaps, availableWidth: context.availableWidth, context: rowsContext)
         )
     }
 }

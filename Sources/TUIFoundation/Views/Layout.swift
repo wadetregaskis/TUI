@@ -310,6 +310,10 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
 
     /// The subview proxies and the sink their placements land in.
     ///
+    /// The proxies measure and draw in this context without the scroll window
+    /// where none of the subviews is at its origin, as none among several is
+    /// (`RenderContext.withholdingScrollWindow(from:)`, WINDOW-KEY-2).
+    ///
     /// A layout that lays out grid cells (``GridLayout``, and the stack
     /// layouts it is switched with) sees a `ForEach` row that is a `GridRow`
     /// as the row's cells — see `expandingWholeGridRows(_:context:)`.
@@ -336,7 +340,9 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         {
             return (
                 LayoutSubviews(
-                    children: expanded.children, context: context, placements: placements,
+                    children: expanded.children,
+                    context: context.withholdingScrollWindow(from: [expanded.children, departing].joined()),
+                    placements: placements,
                     rowIDs: rowIDs, sourceIndices: expanded.sourceIndices.map { kept?[$0] ?? $0 },
                     mayStateSpacing: Content._statesSpacingPreference),
                 placements, departing
@@ -344,7 +350,8 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         }
         return (
             LayoutSubviews(
-                children: children, context: context, placements: placements, rowIDs: rowIDs,
+                children: children, context: context.withholdingScrollWindow(from: [children, departing].joined()),
+                placements: placements, rowIDs: rowIDs,
                 sourceIndices: kept, mayStateSpacing: Content._statesSpacingPreference),
             placements, departing
         )
@@ -494,14 +501,17 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         }
         let entries = placements.entries
         let children = entries.map { subviews[$0.index].child }
+        // In the context the subviews were measured in (`resolve(context:)`).
+        let childContext = subviews.context
         let pictures = entries.indices.map { index in
             let entry = entries[index]
-            let childSize = children[index].measure(proposal: entry.proposal, context: context)
+            let childSize = children[index].measure(proposal: entry.proposal, context: childContext)
             return children[index].render(
                 width: entry.proposal.width ?? childSize.width,
                 height: measuringHeight(
-                    entry.proposal.height ?? childSize.height, of: children[index], at: entry.y, context: context),
-                context: context.placingChild(gradient: gradientFrame, x: entry.x, y: entry.y))
+                    entry.proposal.height ?? childSize.height, of: children[index], at: entry.y,
+                    context: childContext),
+                context: childContext.placingChild(gradient: gradientFrame, x: entry.x, y: entry.y))
         }
         return composited(
             children, pictures: pictures, at: entries.map { ChildPlacement(x: $0.x, y: $0.y) }, departing: departing,

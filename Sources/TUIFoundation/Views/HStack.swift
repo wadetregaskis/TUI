@@ -633,6 +633,9 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
 
         let gaps = drawn.gaps
         let finalWidths = layout.widths
+        // What the columns are drawn in: no scroll window where none of them
+        // is at its origin, as no column among several is (WINDOW-KEY-2).
+        let rowsContext = context.withholdingScrollWindow(from: [children, split.departing].joined())
 
         // The row is as tall as the tallest child, bounded by the space the
         // stack itself was given. Children render into exactly this height
@@ -690,7 +693,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
             // so a LEADING empty child must not indent the ramp.
             gradientX += gradientWalk.gap(before: index, extent: finalWidths[index])
             gradientWalk.place(index, extent: finalWidths[index])
-            var childContext = context
+            var childContext = rowsContext
             // A spacer renders nothing and takes no ramp position: its context
             // is never used, so nothing is measured or built for it.
             if context.placesChildren, !child.isSpacer {
@@ -709,7 +712,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
                     layout.fillsHeight(ofChildAt: index)
                     ? child.measure(
                         proposal: ProposedViewSize(width: finalWidths[index], height: rowHeight),
-                        context: context
+                        context: rowsContext
                     ).height
                     : layout.childHeights[index]
                 let slack = max(0, rowHeight - childHeight)
@@ -719,7 +722,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
                     case .bottom: slack
                     default: slack / 2
                     }
-                childContext = context.placingChild(gradient: gradientFrame, x: gradientX, y: y)
+                childContext = rowsContext.placingChild(gradient: gradientFrame, x: gradientX, y: y)
             }
             buffers.append(
                 child.isSpacer

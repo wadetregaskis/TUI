@@ -152,7 +152,8 @@ extension RenderContext {
     /// This context for `rows` a container measures and draws whole in it,
     /// with the scroll window withheld when none of them is at the origin it
     /// names (``ScrollContentWindow/isAtOrigin(_:)``), as none among several
-    /// is: what an eager column hands its rows.
+    /// is: what an eager column hands its rows, and an eager row its columns,
+    /// a `ZStack` its layers and an app's `Layout` its subviews (WINDOW-KEY-2).
     ///
     /// Every view that reads the window asks first whether it stands at that
     /// origin, and none below a row that does not can: single-child steps
