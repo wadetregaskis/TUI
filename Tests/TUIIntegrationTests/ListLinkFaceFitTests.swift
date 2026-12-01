@@ -98,6 +98,34 @@ struct ListLinkFaceFitTests {
         names.all.append("other")
         #expect(line(app, "open-").contains("▐ open-link ▌"), "\(app.screen)")
     }
+
+    /// A row the list cannot select (a static row with no tag its selection
+    /// can hold) draws its link as a button; the walk of a list sized to fit
+    /// took every row for one it can select.
+    @Test("An untagged link row of a list with a selection, sized to fit")
+    func untaggedHug() {
+        struct Page: View {
+            @State private var selection: String?
+            var body: some View {
+                NavigationStack {
+                    HStack(spacing: 0) {
+                        List(selection: $selection) {
+                            NavigationLink("free-link", value: 1)
+                            Text("plain").tag("plain")
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        Text("|next")
+                    }
+                }
+            }
+        }
+        let app = TestApp(width: 40, height: 10) { Page() }
+        let drawn = line(app, "free-")
+        // Whole, whichever face it is drawn with.
+        #expect(
+            drawn.contains("▐ free-link ▌") || (!drawn.contains("▐") && drawn.contains("free-link")),
+            "\(app.screen)")
+    }
 }
 
 @Observable
