@@ -264,6 +264,21 @@ element's own `==`, where it is of the element's type, as a `ForEach` row's is; 
 `Synth.sentence` from 13.0% to 7.0%; release A/B (`ab_bench`, 20 reps): `mail-client` -6.0% [-6.6, -5.5],
 `chat-eager` -4.8% [-5.5, -4.5], the rest indistinguishable.
 
+**A link's label sized by measuring it (REBUILD-ONCE, 2026-12-01).** What was left of `session/notes` after
+A-NAVHIDDEN-1 was the note list's links: `_HStackCore.drawnRow` 22.1% of the main thread, of it a link's button sized
+by drawing its label row (`_ButtonStyleBody.viewLabelSize` 16.8%) and then drawn again to be shown (16.1%). A button
+with a `@ViewBuilder` label draws its row to be measured, unless the row's measure is an answer the drawing must agree
+with, which was a `Text` that fits (H-99b). A row that fills its offer is one too: the drawing would draw it the whole
+width and then ask that same measure whether it fills, and a link's row, `Text`, `Spacer`, `Text`, always does. Such a
+row is now measured, not drawn, to size the button. Measuring every other label first was dearer:
+`case:timeline-beside`'s button of a canvas, rigid, was measured and then drawn, +5.2% [+4.6, +6.0]. So which way a
+label is sized is learned for its type (`TypeVerdicts`, on the cache's `BodyKeep`): a type whose row did not fill is
+only drawn, as before, until a drawing finds it filling; neither way can give another answer, only cost the other's
+work. `viewLabelSize` 16.8% → 9.3% and `drawnRow` 22.1% → 13.7% of `session/notes`; release A/B (`ab_bench`, 20 reps):
+`session/notes` -8.6% [-10.1, -7.6], `case:timeline-beside` and `session/menus` indistinguishable, as is the rest.
+The plain variant, which sizes its label by drawing the whole button (`measureFixedByRendering`), is left as it was:
+no page measured draws a filling label in it.
+
 ## For a future reader
 
 - (b) holds only while a link to a value draws nothing but its label and pushes nothing but its value. A field

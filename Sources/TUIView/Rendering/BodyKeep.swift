@@ -36,6 +36,12 @@ package final class BodyKeep {
 
     private static let isOnByDefault = ProcessInfo.processInfo.environment["TUI_KEEP_BODIES"] != "0"
 
+    /// Whether a button's `@ViewBuilder` label of each type filled its row
+    /// when last sized, so that its row is measured to size it, not drawn to
+    /// be measured and drawn again to be shown: see ``TypeVerdicts``. Here
+    /// with the other work a measure saves a draw, per cache.
+    package let labelRowFills = TypeVerdicts()
+
     private struct Key: Hashable {
         let identityHash: Int
         let viewType: ObjectIdentifier

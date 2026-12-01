@@ -943,10 +943,12 @@ extension _ButtonStyleBody: Layoutable {
     /// than that is not filling it, keeps the answer it always had, and pays
     /// for no second measure.
     ///
-    /// The one label left to its measure is the standard variant's `Text`
+    /// The labels left to their measure are the standard variant's `Text`
     /// whose row answers rigid and natural (``ViewSize/isNaturalSize``) inside
-    /// its offer: none of that flexibility is in it, and the drawing could
-    /// only find the same size.
+    /// its offer, and its row of any label that fills its offer: none of that
+    /// flexibility is in the one, the other is the flexibility the drawing
+    /// would ask the same measure about, and the drawing could only find the
+    /// same size.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         sized(in: context).measure(proposal: proposal, context: context)
     }
@@ -985,12 +987,14 @@ extension _ButtonStyleBody: Layoutable {
     /// ask a copy of the row in placeholder colours, whose caps and label
     /// wrappers the memo had never seen, and measured them all again.
     ///
-    /// Unless the label is a `Text` and the row's own measure, asked first, is
-    /// an answer the drawing must agree with: rigid, natural and inside the
-    /// offer. Then the row is not drawn here at all, and a stack's second
-    /// measure of the button, under the height it deals it, is served (H-99b).
-    /// Such a row redrawn every frame was drawn three times a frame, twice to
-    /// be measured.
+    /// Unless the row's own measure, asked first, is an answer the drawing
+    /// must agree with: a `Text` label's, rigid, natural and inside the offer,
+    /// or any label's that fills the offer. Then the row is not drawn here at
+    /// all, and a stack's second measure of the button, under the height it
+    /// deals it, is served (H-99b). Such a row redrawn every frame was drawn
+    /// three times a frame, twice to be measured. A rigid label other than a
+    /// `Text` is measured and then drawn, the drawing taking the row's layout
+    /// from that measure (`HStackRowComposition`).
     private func viewLabelSize(
         _ labelView: AnyView, proposal: ProposedViewSize, context: RenderContext
     ) -> ViewSize {
@@ -1040,29 +1044,44 @@ extension _ButtonStyleBody: Layoutable {
                 isWidthFlexible: drawnViewFills(row, width: width, proposal: proposal, context: measureContext))
         }
         let row = standardRow(labelView, ink: ink, context: measureContext)
-        // A `Text` label's row measured, not drawn, where its answer is one a
-        // drawing must agree with: a size no budget shaped
-        // (``ViewSize/isNaturalSize``), rigid, inside the offer — a `Text`
-        // that fits. A measure and a render agree to the cell, so it is the
-        // size the drawing below would find. Only a `Text`: any other label
-        // the measure would decline is then measured AND drawn, and one in
-        // `case:timeline-beside` (a fixed frame round a canvas) cost +6.5%.
-        if labelView.erasedViewType == Text.self {
+        // What a label of this type's row did when last sized (``TypeVerdicts``):
+        // one that filled, or was never sized, is measured first, and one that
+        // did not fill is only drawn. A `Text`'s row is always measured first.
+        let labelType = labelView.erasedViewType, isText = labelType == Text.self
+        let verdicts = isText ? nil : context.renderCache?.bodyKeep.labelRowFills
+        // The row measured, not drawn, where its answer is one a drawing must
+        // agree with — a measure and a render agree to the cell, so it is the
+        // size the drawing below would find. A rigid label measured and then
+        // drawn cost `case:timeline-beside` (a fixed frame round a canvas) 5%
+        // a frame, 6.5% when it was every label: hence the verdicts.
+        if verdicts?.verdict(for: labelType) != false {
             let measured = measureChild(
                 row.view, proposal: ProposedViewSize(width: width, height: proposal.height), context: measureContext)
-            if measured.isNaturalSize, !measured.isWidthFlexible, !measured.isHeightFlexible,
-                measured.width <= width, measured.height <= measureContext.availableHeight
-            {
+            let fits = !measured.isHeightFlexible && measured.height <= measureContext.availableHeight
+            // A `Text` label's row that fits: a size no budget shaped
+            // (``ViewSize/isNaturalSize``), rigid, inside the offer.
+            if isText, fits, measured.isNaturalSize, !measured.isWidthFlexible, measured.width <= width {
                 return ViewSize.fixed(measured.width, measured.height).declaringNaturalSize()
             }
+            // A row that fills its offer, whatever its label: the drawing
+            // below would draw it the whole width and then ask this same
+            // measure whether it fills (``drawnViewFills(_:width:proposal:context:)``),
+            // which it does. A navigation row (`Text`, `Spacer`, `Text`) in a
+            // link was drawn here to be measured and drawn again to be shown:
+            // 16.7% of `session/notes` (REBUILD-ONCE).
+            let fills = fits && measured.isWidthFlexible && measured.width >= width
+            verdicts?.note(fills, for: labelType)
+            if fills { return ViewSize(width: width, height: measured.height, isWidthFlexible: true) }
         }
         // Clamped as `renderToBuffer` clamps a `Renderable`'s buffer.
         let drawn = drawStandardRow(row.view, caps: row.caps, context: measureContext)
             .clamped(toWidth: width, height: measureContext.availableHeight)
         guard drawn.width >= width else { return ViewSize.fixed(drawn.width, drawn.height) }
-        return ViewSize(
-            width: drawn.width, height: drawn.height,
-            isWidthFlexible: drawnViewFills(row.view, width: width, proposal: proposal, context: measureContext))
+        // A label drawn because its type's row did not fill last time, and
+        // fills now, is measured first next time.
+        let fills = drawnViewFills(row.view, width: width, proposal: proposal, context: measureContext)
+        verdicts?.note(fills, for: labelType)
+        return ViewSize(width: drawn.width, height: drawn.height, isWidthFlexible: fills)
     }
 
     /// Whether `drawn` — the view the style drew a `@ViewBuilder` label in,
