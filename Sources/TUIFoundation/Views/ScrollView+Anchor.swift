@@ -266,7 +266,8 @@ extension _ScrollViewCore {
         defer { handler.lastWindowHold = hold }
         guard hold == .topRow, axes.contains(.vertical) else { return .off }
         let holds =
-            handler.lastWindowHold == .topRow && !glued && !placed && handler.scrollOffset > 0
+            handler.lastWindowHold == .topRow && !glued && !placed && !handler.placedByChosenPosition
+            && handler.scrollOffset > 0
             && !context.environment.transaction.disablesScrollContentOffsetAdjustment
         return holds ? .holding : .tracking
     }
@@ -302,7 +303,8 @@ extension _ScrollViewCore {
         handler.contentHeightIsEstimate = drawing.slice?.totalIsEstimate ?? false
         guard !context.isMeasuring else { return }
         defer { handler.lastContentWidth = contentWidth }
-        guard drawing.slice == nil, !placed, axes.contains(.vertical), let lastWidth = handler.lastContentWidth,
+        guard drawing.slice == nil, !placed, !handler.placedByChosenPosition, axes.contains(.vertical),
+            let lastWidth = handler.lastContentWidth,
             lastWidth != contentWidth, heightBefore > 0, handler.contentHeight != heightBefore,
             handler.scrollOffset > 0, pageWindowHold(context.environment) == .topRow,
             !context.environment.transaction.disablesScrollContentOffsetAdjustment

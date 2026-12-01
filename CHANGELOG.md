@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A scroll view shrunk and grown again is back where it was scrolled to.** A grouped `Form`, an inline `Menu` such as
+the Example's start menu, or any `ScrollView` keeping its focused control in view on a shorter terminal stayed scrolled
+there when the terminal grew back, and one a taller terminal pulled back from its end stayed pulled back. The offset the
+person chose is kept apart from what a size forces, and comes back when there is room for it: exactly at the width it was
+chosen at, and near enough at another, which reflows the content.
+
 **A control a smaller terminal had no room for gets the focus back when the room is back.** A sheet's Resize stop or
 a split view's divider, focused when the terminal shrank too far to show it, gave the focus to a neighbour, which kept it
 after the terminal grew again. It is handed back as soon as the control is there again, unless a Tab, a click or the app

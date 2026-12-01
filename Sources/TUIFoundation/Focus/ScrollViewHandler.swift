@@ -361,6 +361,22 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
     /// with false precision. Re-synced every render pass.
     var contentHeightIsEstimate = false
 
+    /// The offset the person scrolled to, kept apart from one a size forced
+    /// on the view — the clamp of a taller viewport, the reveal of the focused
+    /// control on a shorter one — so a terminal shrunk and grown again shows
+    /// it again (`Scroll anchoring.md` §6,
+    /// `_ScrollViewCore.resumingChosenPosition(seek:handler:viewport:contentWidth:placed:context:)`).
+    var chosenPosition = ChosenPosition<ScrollViewChoice, CellSize>()
+
+    /// The content's width and height as the frame that chose
+    /// ``chosenPosition`` drew it: what its offset means.
+    var chosenExtent: ScrollViewChoiceExtent?
+
+    /// Whether this frame starts from the chosen offset, back at the width it
+    /// was chosen at, which places the frame as a seek does: neither the
+    /// top-row hold nor the reflow of drawn-whole content moves it.
+    var placedByChosenPosition = false
+
     /// The width the content was last drawn at on a render pass: what tells a
     /// reflow — the viewport narrowed or widened — from content that changed
     /// (`_ScrollViewCore.recordContentHeight`).

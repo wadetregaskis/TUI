@@ -228,13 +228,16 @@ extension EnvironmentValues {
 // MARK: - The scroll view's side
 
 extension _ScrollViewCore {
-    /// What a render does once its frame is settled: records the tail it shows,
-    /// for the next frame's glue to be judged by, and tells the scroll
-    /// observers where the view now is. Render passes only.
+    /// What a render does once its frame is settled: records where its clamps
+    /// and reveals left the offset a resize may give back
+    /// (``settleChosenPosition(handler:context:)``) and the tail it shows, for
+    /// the next frame's glue to be judged by, and tells the scroll observers
+    /// where the view now is. Render passes only.
     func finishFrame(
         _ handler: ScrollViewHandler, contentWidth: Int, viewportHeight: Int, context: RenderContext
     ) {
         guard !context.isMeasuring else { return }
+        settleChosenPosition(handler: handler, context: context)
         handler.tailAsLastDrawn = handler.maxOffset
         if handler.glide != nil { handler.requestGlideFrame(context: context) }
         if handler.horizontal.glide != nil { handler.horizontal.requestGlideFrame(context: context, axis: "-x") }

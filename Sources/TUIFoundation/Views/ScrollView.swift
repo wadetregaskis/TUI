@@ -681,8 +681,11 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
         // environment's: only the chrome knows the viewport is too short for the
         // pair, and a seek that charged a line for an indicator the frame does not
         // draw landed its row one line down.
-        let pendingSeek = consumedSeek(
-            handler: handler, edgeInset: chrome.edgeInset, context: context)
+        // Then, where a size forced another offset on an earlier frame and this
+        // one is at a new size, the offset the person chose (`Scroll anchoring.md` §6).
+        let pendingSeek = resumingChosenPosition(
+            seek: consumedSeek(handler: handler, edgeInset: chrome.edgeInset, context: context), handler: handler,
+            viewport: viewportSize, contentWidth: contentWidth, placed: requested || wasGluedToBottom, context: context)
         // Where the walk stood before the content rendered, for every drawing
         // of it after the first: a band that does not cover the offset the
         // frame settles on (`coverSnappedViewport`), and a correction of a
