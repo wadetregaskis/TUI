@@ -111,7 +111,26 @@ public final class FocusManager {
             dropDrawingsAwaitingFocus()
             focusScopes.focusMoved(to: focusedID)
             if focusedID != nil { resignedSectionID = nil }
+            // The focus moved off the button a click put it on.
+            if let origin = clickFocusOrigin, origin.clickedID != focusedID { clickFocusOrigin = nil }
         }
+    }
+
+    /// Where the focus was before a click on a `Button` moved it to the
+    /// button (``focusForClick(id:)``), while it is still there and no key has
+    /// reached it: what a screen the click pushes, or a surface it presents,
+    /// hands the focus back to when it goes (``activateSection(id:focusBoundary:revertsClickFocus:)``),
+    /// rather than the button (owner ruling NR-CLICKFOCUS (a), 2026-11-30).
+    private var clickFocusOrigin: ClickFocusOrigin?
+
+    /// See ``clickFocusOrigin``.
+    private struct ClickFocusOrigin {
+        /// The button the click focused.
+        let clickedID: String
+        /// The active section before the click.
+        let sectionID: String?
+        /// The focused control before the click, if any.
+        let focusedID: String?
     }
 
     /// The section whose focus the app resigned — an `@FocusState` set to
@@ -849,6 +868,26 @@ extension FocusManager {
         onFocusChange?()
     }
 
+    /// Focuses the `Button` a click pressed, by ID, as ``focus(id:)`` does,
+    /// remembering where the focus was before it (``clickFocusOrigin``).
+    ///
+    /// A screen the click pushes, or a surface it presents (a sheet, a
+    /// full-screen cover, a popover, an alert), gives the focus back there when
+    /// it goes, not to the button: the user did not move the focus, the
+    /// pointer pressed a button on the way to the screen (owner ruling
+    /// NR-CLICKFOCUS (a), 2026-11-30). A key reaching the button first, or the
+    /// focus leaving it, forgets the origin, so a push the keyboard activates
+    /// still comes back to the control that activated it.
+    ///
+    /// - Parameter id: The focus ID of the button clicked.
+    package func focusForClick(id: String) {
+        let sectionBefore = activeSectionID
+        let focusedBefore = focusedID
+        focus(id: id)
+        guard focusedID == id, focusedBefore != id else { return }
+        clickFocusOrigin = ClickFocusOrigin(clickedID: id, sectionID: sectionBefore, focusedID: focusedBefore)
+    }
+
     /// Focuses an element by ID (searches all sections).
     ///
     /// A target that is not registered — off the window of a lazy container,
@@ -1094,6 +1133,8 @@ extension FocusManager {
         // Offered, whether or not it takes it: input reached the focused
         // control, so its focus counts as held from here (B35).
         noteInputToFocusedControl()
+        // And it is the keyboard's now: what the key opens comes back to it.
+        clickFocusOrigin = nil
         guard focused.handleKeyEvent(event) else { return false }
         // Bump the interaction generation so any surrounding ScrollView
         // re-renders this frame and snaps the viewport back to the focused
@@ -1328,7 +1369,12 @@ extension FocusManager {
     ///     Tab / Shift+Tab section cycling passes this so the ring keeps
     ///     advancing; modal presentation leaves it `nil` to resume where the
     ///     user left off.
-    package func activateSection(id: String, focusBoundary: FocusDirection? = nil) {
+    ///   - revertsClickFocus: Whether the section returns the focus to where
+    ///     it was before a click on a `Button` moved it to the button, while it
+    ///     is still there (``focusForClick(id:)``): a pushed screen's and a
+    ///     presented surface's, which the click opened. `false` by default,
+    ///     for Tab cycling and a split view's columns.
+    package func activateSection(id: String, focusBoundary: FocusDirection? = nil, revertsClickFocus: Bool = false) {
         guard sections.contains(where: { $0.id == id }) else { return }
 
         // Re-activating the section we're already on is a no-op: leave
@@ -1341,11 +1387,22 @@ extension FocusManager {
         // Remember the section we're leaving so returning to it restores focus,
         // and record it as the revert target for `deactivateSection(id:)`.
         rememberFocusForActiveSection()
+        var leaving = activeSectionID
+        // A click put the focus on the button that opened this: going back
+        // returns it to where it was before the click (owner ruling
+        // NR-CLICKFOCUS (a), 2026-11-30). Where the click crossed sections,
+        // the button's own still remembers the button, for a return to it.
+        if revertsClickFocus, focusBoundary == nil, let origin = clickFocusOrigin, origin.clickedID == focusedID,
+            let section = origin.sectionID
+        {
+            sectionFocusMemory[section] = origin.focusedID
+            leaving = section
+        }
         // Not when coming back to a presentation from a section drawn inside
         // it (Tab round a sheet's split view): the presentation reverts to
         // where the focus was before it was presented, and a section of its
         // own content, gone once it is dismissed, would strand the focus.
-        if let leaving = activeSectionID, !isDrawn(leaving, inside: id) {
+        if let leaving, !isDrawn(leaving, inside: id) {
             recordActivation(of: id, over: leaving)
         }
 

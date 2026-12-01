@@ -41,6 +41,11 @@ Typing the name of a row far down a `List` whose selection follows the cursor, w
 `Text` (a stack of texts, say), stopped a debug build at an assertion, and a release build asked the row what it
 refuses from the previous frame's rows. It now selects the row.
 
+**A screen a click on a button opened gives the focus back to where it was before the click.** A click focuses the
+button it presses, and a screen it pushed onto a `NavigationStack`, or a sheet, full-screen cover, popover or alert it
+presented, gave the focus back to that button when it went, a control the user had never moved the focus to. It now
+goes back to where it was before the click. Opened from the keyboard, it still comes back to the control that opened it.
+
 **Return on a `List` row that is a `Button` presses the button.** Where a row's only focusable control is a button (the
 row's content, or a button beside text), Return on the row presses it, in a list with a selection or without one, after
 changing the row's selection as before; it was reached by Tab alone. A disabled button does nothing, and Space only

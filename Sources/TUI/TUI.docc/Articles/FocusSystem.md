@@ -166,6 +166,13 @@ before the modal opened, or, where that control has gone — a menu's item
 removed the view the menu hung from — to its neighbour, by the rules above. A
 menu opened with the pointer may rest with nothing focused.
 
+A click on a `Button` focuses it as it presses it, but a screen the click
+pushed onto a `NavigationStack`, or a sheet, full-screen cover, popover or
+alert it presented, gives the focus back when it goes to where it was before
+the click, not to the button: the pointer pressed the button, the user did not
+move the focus there. Opened from the keyboard, or with a key pressed on the
+button after the click, it comes back to the button.
+
 ### Naming where the focus goes
 
 The neighbour is the wrong answer for controls that mirror each other. A pair

@@ -902,7 +902,9 @@ private struct _ButtonCore: View, Renderable, Layoutable {
                         repeatTimer.stop()
                         return true
                     }
-                    focusManager?.focus(id: captureFocusID)
+                    // Remembering where the focus was: what the press opens
+                    // gives it back there (owner ruling NR-CLICKFOCUS (a)).
+                    focusManager?.focusForClick(id: captureFocusID)
                     captureAction()
                     return true
                 case .dragged where repeatTimer != nil:

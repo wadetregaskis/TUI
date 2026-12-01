@@ -84,7 +84,7 @@ extension FocusManager {
                 remaining -= 1
             }
         }
-        activateSection(id: id)
+        activateSection(id: id, revertsClickFocus: true)
     }
 
     /// The focus section of the presented surface holding the keyboard — a

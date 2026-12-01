@@ -285,7 +285,9 @@ extension NavigationCoordinator {
         // pass: the dialog's control was focused for under a frame, a field in
         // it was torn down and restarted continuously, and the render loop
         // spun at the frame cap for as long as the dialog was up.
-        if pushed { focusManager.activateSection(id: id) }
+        // A push a click on a button made gives the focus back on the pop to
+        // where it was before the click (owner ruling NR-CLICKFOCUS (a)).
+        if pushed { focusManager.activateSection(id: id, revertsClickFocus: true) }
         return id
     }
 }
