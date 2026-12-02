@@ -47,6 +47,11 @@ struct ResizeFocusState {
     /// A focus this pass dropped before its end: a section gone from the ring
     /// that the render left for another (``FocusManager/noteResizeDrop(leavingFor:)``).
     var pendingDrop: FocusResizedAway.Drop?
+
+    /// The arrangements views drew this pass in place of the ones they drew
+    /// on the last (``FocusManager/noteArrangementChange(from:to:)``): the
+    /// identity paths of the one left and the one drawn.
+    var arrangementChanges: [(left: String, drawn: String)] = []
 }
 
 extension FocusManager {
@@ -154,6 +159,7 @@ extension FocusManager {
     func noteFocusResizedAway(_ drop: FocusResizedAway.Drop?) {
         let drop = resizeFocus.pendingDrop ?? drop
         resizeFocus.pendingDrop = nil
+        if !resizeFocus.arrangementChanges.isEmpty { resizeFocus.arrangementChanges.removeAll() }
         guard let drop, currentFocusedID != drop.id else { return }
         let from = focusResizedAway.map { Drop(id: $0.from, sectionID: $0.sectionID) } ?? drop
         focusResizedAway = FocusResizedAway(from: from.id, sectionID: from.sectionID, to: currentFocusedID)

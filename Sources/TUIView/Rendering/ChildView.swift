@@ -883,6 +883,10 @@ public struct ChildView {
     /// never read. Every other child with a resolved identity also has an
     /// identity type, so the order changes nothing for them; an unresolved
     /// typed child still pays two checks, a transparent one pays one more.
+    /// The identity this child is drawn at in `context`
+    /// (``render(width:height:context:)``).
+    package func identity(in context: RenderContext) -> ViewIdentity { childContext(context).identity }
+
     private func childContext(_ context: RenderContext) -> RenderContext {
         if let resolvedIdentity {
             var copy = context

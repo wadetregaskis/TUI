@@ -39,6 +39,32 @@ private struct EditorPage: View {
     var body: some View { TextEditor(text: $text) }
 }
 
+/// The same three controls in two arrangements, as the Example's Pickers page
+/// lays out its sections: a row where there is room for it, a column where
+/// there is not.
+private struct ArrangedPage: View {
+    @State private var size = 1
+    @State private var bold = false
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 2) { controls }
+            VStack(alignment: .leading) { controls }
+        }
+    }
+
+    @ViewBuilder private var controls: some View {
+        Button("First") {}
+        Picker("Size", selection: $size) {
+            Text("Small").tag(0)
+            Text("Large").tag(1)
+        }
+        .pickerStyle(.radioGroup)
+        Toggle("Bold", isOn: $bold)
+        Text("A note wide enough that the row needs a wide terminal to stand in")
+    }
+}
+
 @MainActor
 @Suite("A resize forces what it must, and gives back what the person chose")
 struct ResizeChosenAndForcedTests {
@@ -137,6 +163,22 @@ struct ResizeChosenAndForcedTests {
         #expect(app.focusedID != resize, "the stop has no room at 1x1")
         app.resize(width: 80, height: 24)
         #expect(app.focusedID == resize)
+    }
+
+    /// Each arrangement's controls are controls of their own: a resize that
+    /// draws the other left the focus on a neighbour of the one it was on
+    /// (the Example's Pickers page, from its radio group to its first picker).
+    @Test("A resize that rearranges the controls keeps the focus on the same control, and gives it back")
+    func rearrangedControlKeepsTheFocus() {
+        let app = TestApp(width: 120, height: 24) { ArrangedPage() }
+        for _ in 0..<4 where !(app.focusedID ?? "").hasPrefix("radio-group") { app.press(.tab) }
+        let chosen = app.focusedID
+        #expect(chosen?.hasPrefix("radio-group") == true)
+        app.resize(width: 60, height: 24)
+        #expect(app.focusedID?.hasPrefix("radio-group") == true, "\(app.focusedID ?? "nil")")
+        #expect(app.focusedID != chosen, "the column's radio group is a control of its own")
+        app.resize(width: 120, height: 24)
+        #expect(app.focusedID == chosen)
     }
 
     @Test("A Tab at the small size chooses again: the focus stays where the Tab put it")

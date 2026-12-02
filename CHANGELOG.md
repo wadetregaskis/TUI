@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A resize that rearranges a page's controls keeps the focus on the control it was on.** A `ViewThatFits` that draws
+another of its arrangements at another size, as the Example's Pickers page does, dropped the focused control with the
+arrangement it left, and the focus went to a neighbour: from the radio group to the first picker. It now goes to the
+same control in the arrangement drawn now, and back to the one it left when that arrangement is drawn again.
+
 **An inline menu shrunk and grown again through a size with room for all its rows is back where it was scrolled to.**
 Given room for every row, an inline `Menu` stops scrolling and dropped its scroll position with its scroller, so made
 short of room again it scrolled to its focus afresh rather than to the rows the person had. The position is now kept by

@@ -132,6 +132,22 @@ extension ViewThatFits: Equatable where Content: Equatable {
 
 // MARK: - Internal Core
 
+/// StateStorage property indices for `_ViewThatFitsCore`, out of the generic
+/// struct, which cannot hold static stored properties. The core has an identity
+/// of its own, below the `ViewThatFits` and above its candidates, so its slots
+/// are `0...`.
+private enum ViewThatFitsStateIndex {
+    /// Which candidate the core last drew (``DrawnCandidateBox``).
+    static let drawnCandidate = 0
+}
+
+/// Which candidate a `ViewThatFits` last drew, on a render pass: what tells a
+/// frame that draws another. Class-typed so a `StateBox` holds it mutably
+/// without a write that would ask for another frame.
+private final class DrawnCandidateBox {
+    var index: Int?
+}
+
 /// Internal view that measures the candidates and renders the chosen one.
 private struct _ViewThatFitsCore<Content: View>: View, Renderable, Layoutable {
     let axes: Axis.Set
@@ -169,6 +185,7 @@ private struct _ViewThatFitsCore<Content: View>: View, Renderable, Layoutable {
         let candidates = resolveChildViews(from: content, context: context)
         guard !candidates.isEmpty else { return FrameBuffer() }
         let index = chosenIndex(candidates, context: context)
+        noteDrawnCandidate(index, of: candidates, context: context)
         return candidates[index].render(
             width: context.availableWidth,
             height: context.availableHeight,
@@ -186,6 +203,29 @@ private struct _ViewThatFitsCore<Content: View>: View, Renderable, Layoutable {
     /// one source of truth rather than two — reading `proposal` here as well
     /// would give the two passes separate rules to drift apart, which is the
     /// shape of the bug `sizeThatFits` describes.
+    /// Keeps which candidate this frame draws, and tells the focus manager
+    /// where a resize has this view draw another than the last frame did: the
+    /// focused control in the one left goes to the same control in this one
+    /// (``FocusManager/arrangedTarget(of:)``). Render passes only.
+    private func noteDrawnCandidate(_ index: Int, of candidates: [ChildView], context: RenderContext) {
+        guard !context.isMeasuring, let storage = context.stateStorage else { return }
+        let drawn = storage.storage(
+            for: StateStorage.StateKey(identity: context.identity, propertyIndex: ViewThatFitsStateIndex.drawnCandidate),
+            default: DrawnCandidateBox()
+        ).value
+        // The box is at the core's own identity, which nothing else marks
+        // active: a `Renderable` is not hydrated, so the pass's prune took it
+        // every frame (as `_VStackCore.uniformWindowState(context:)` found).
+        storage.markActive(context.identity)
+        let last = drawn.index
+        drawn.index = index
+        guard let last, last != index, last < candidates.count, let focus = context.environment.focusManager,
+            focus.passIsResized
+        else { return }
+        focus.noteArrangementChange(
+            from: candidates[last].identity(in: context).path, to: candidates[index].identity(in: context).path)
+    }
+
     private func chosenIndex(_ candidates: [ChildView], context: RenderContext) -> Int {
         // Measure each candidate against effectively-unbounded space so it
         // reports its true ideal size — containers like HStack otherwise

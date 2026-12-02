@@ -950,7 +950,7 @@ caret and selection.
 | A pop-up menu, a `Picker`'s menu | The first row shown; the highlighted row | Following the highlight in a window of fewer rows | The same rows |
 | A moved or resized sheet, alert or dialog | Its offset and size | Trimmed to the screen it is drawn on | `DialogDrag` keeps the stored offset and draws a trimmed copy (HUNT-RESIZE) |
 | A split view's divider, a `NavigationSplitView` column | The width the person gave it | Scaled or held in by a narrower terminal | The given width (`SplitViewResizeRoundTripTests`) |
-| The focus | The control that held it | Moved to its neighbour when a size leaves the control no room (a sheet's Resize stop, a split view's divider) | Handed back when the control is there again, if the focus is still where the resize put it (`FocusManager.returnFocusResizedAway()`) |
+| The focus | The control that held it | Moved to its neighbour when a size leaves the control no room (a sheet's Resize stop, a split view's divider); to the same control in the arrangement drawn now where a `ViewThatFits` draws another (`FocusManager.arrangedTarget(of:)`) | Handed back when the control is there again, if the focus is still where the resize put it (`FocusManager.returnFocusResizedAway()`) |
 
 The reveal on a shrink is RESIZE-FOCUS: a focused `List` or `Table` row, a
 focused control in a scroll view (a grouped `Form`'s, an inline `Menu`'s) and a
@@ -970,6 +970,17 @@ identity, above the drop, which both paths keep alike
 short of room again (RESIZE-2, 2026-12-01). Where the focus moved, or took a
 key, meanwhile, the person chose again: the new scroller starts at the top
 and scrolls to the focus, as it always did.
+
+A `ViewThatFits` draws each of its candidates at identities of its own, so the
+controls of one are not the controls of another, though they are the same
+controls arranged otherwise (the Example's Pickers page: four columns, three,
+two, one). A resize that has it draw another candidate drops the focused
+control with the one it leaves; the focus goes to the control in the one drawn
+now that stands where it stood — of the same kind, with the longest run of the
+same views above it, counted up from the control — rather than to a neighbour,
+and the control it left takes it back when its candidate is drawn again
+(RESIZE-2, 2026-12-01). Only on a pass a resize set off: a candidate drawn for
+another reason drops its focus as any view going does.
 
 `ResizeRoundTripTests` takes 31 scenarios through 120×40, 40×12, 1×1, 10×3,
 20×5 and 30×8 and back to 80×24, and checks the screen and the focus it comes

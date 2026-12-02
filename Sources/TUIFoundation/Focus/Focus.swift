@@ -1675,7 +1675,7 @@ extension FocusManager {
             if focused == nil || focused?.canBeFocused == false {
                 // New content in a window's place chooses as a window's first
                 // content does, below (``chooseFocusAfresh()``).
-                recovery = choosesFocusAfresh ? nil : recoveryTarget(after: focusID)
+                recovery = choosesFocusAfresh ? nil : arrangedTarget(of: focusID) ?? recoveryTarget(after: focusID)
                 // The section's own drop above, if any, was the person's focus;
                 // this is the one its section's memory handed on.
                 droppedByResize = droppedByResize ?? (choosesFocusAfresh ? nil : resizeDrop(of: focusID, in: section.id))
