@@ -443,7 +443,8 @@ struct _AdaptiveModal<Base: View, Modal: View> {
             style: style,
             sizeClasses: PresentationSizeClasses(horizontal: horizontalSizeClass, vertical: verticalSizeClass),
             postsDockWhileDismissed: postsDockWhileDismissed,
-            itemKey: itemKey)
+            itemKey: itemKey,
+            onDismissWithHost: onDismiss)
         if let onDismiss {
             // On the app's binding, not the presenter's: a sheet that becomes a
             // cover as the size class changes is not dismissed.

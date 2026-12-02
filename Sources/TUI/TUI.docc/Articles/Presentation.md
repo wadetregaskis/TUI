@@ -141,7 +141,9 @@ programmatic change.
 A sheet dismissed while something presented from it is up takes that with it,
 as SwiftUI does: an alert or a confirmation dialog in it is dismissed, its
 binding set false, so it does not come back the next time the sheet is
-presented.
+presented. A sheet or a cover presented from it goes too, and its
+`onDismiss` runs, but its binding is left as it was: presented again, the
+outer sheet presents it again.
 
 `modal(isPresented:onDismiss:content:)` is the same presentation under TUI's own
 name. Its always-on form, `modal { … }`, is for content that should be presented

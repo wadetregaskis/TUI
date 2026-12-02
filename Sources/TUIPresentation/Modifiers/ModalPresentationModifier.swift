@@ -94,6 +94,15 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
     /// describe different items.
     var itemKey: String?
 
+    /// The app's `onDismiss`, run when the sheet goes because a sheet it was
+    /// presented from is dismissed, or `nil` for none.
+    ///
+    /// Its binding is left as it is then, as SwiftUI leaves it, so watching
+    /// the binding (`_AdaptiveModal`) never saw a dismissal; SwiftUI runs
+    /// `onDismiss` all the same (measured on macOS 15.8.3,
+    /// `Tools/SwiftUIProbes/Stacked presentations (HUNT-PRESENT)`).
+    var onDismissWithHost: (() -> Void)?
+
     @MainActor public var body: Never {
         fatalError("ModalPresentationModifier renders via Renderable")
     }
@@ -451,6 +460,9 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         // modal run. Isolation already covers the page BENEATH; this
         // also covers a sibling elsewhere in the tree.
         context.environment.keyEventDispatcher!.grabInput(sectionID: sectionID)
+        // Its `onDismiss` runs if the sheet it was presented from is dismissed
+        // while it is up (``onDismissWithHost``).
+        if let onDismissWithHost { focusManager?.noteClosingWithHost(id: sectionID, action: onDismissWithHost) }
         // A claim on Escape made before this, outside the modal, names a key
         // the modal now holds (`StatusBarState.withdrawEscapeClaim`).
         context.environment.statusBar?.withdrawEscapeClaim()

@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A sheet presented from a sheet runs its `onDismiss` when the outer one is dismissed.** Dismissed while a sheet or a
+full-screen cover presented from it was up, a sheet took that one with it but never ran its `onDismiss`, which
+watched a binding that did not change. It runs now, as SwiftUI runs it; the inner binding is left as it was, so the
+outer sheet presented again presents the inner one again, as in SwiftUI.
+
 **An alert or a confirmation dialog presented from a sheet goes with the sheet.** A sheet the app dismissed while
 its alert was up left the alert's binding true, and the alert came back on its own the next time the sheet was
 presented. The binding is set false now, as SwiftUI sets it.
