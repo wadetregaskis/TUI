@@ -2,10 +2,12 @@
 //  MenuColumnScrollStateTests.swift
 //
 //  An inline menu squeezed short of its rows scrolls inside its border, and
-//  given them back stops scrolling. The scroll position belongs to the
-//  squeezed drawing: given its rows back the menu drops it, so squeezed again
-//  it starts at the top — even where everything under the menu is kept alive,
-//  as a cache hit above it keeps it.
+//  given them back stops scrolling, dropping its scroller with everything it
+//  kept. What the person chose of the scroller's position is kept above the
+//  drop: squeezed again with the focus where it was, it is scrolled as it was
+//  (a resize is reversible, `Scroll anchoring.md` §6); with the focus moved
+//  meanwhile, it starts at the top. Alike where everything under the menu is
+//  kept alive, as a cache hit above it keeps it, and where it is not.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -75,5 +77,27 @@ struct MenuColumnScrollStateTests {
 
         let again = frame(height: 7, tui: tui, focus: focus)
         #expect(again.contains { $0.contains("Actio") }, "\(again)")
+    }
+
+    @Test(
+        "Squeezed again with the focus where it was, it is scrolled as it was",
+        arguments: [false, true])
+    func squeezedAgainComesBack(retainingAll: Bool) {
+        let tui = TUIContext()
+        let focus = FocusManager()
+        _ = frame(height: 7, tui: tui, focus: focus)
+        // Walked to its last item and back up two, which scrolls nothing: a
+        // scroller made afresh would show the item at its foot instead.
+        focus.focus(id: "item9")
+        _ = frame(height: 7, tui: tui, focus: focus)
+        focus.focus(id: "item7")
+        _ = frame(height: 7, tui: tui, focus: focus)
+        let scrolled = frame(height: 7, tui: tui, focus: focus)
+        #expect(scrolled.contains { $0.contains("item 9") }, "\(scrolled)")
+
+        // Its rows given back, and then taken away again.
+        _ = frame(height: 20, tui: tui, focus: focus, retainingAll: retainingAll)
+        let again = frame(height: 7, tui: tui, focus: focus)
+        #expect(again == scrolled, "\(again)")
     }
 }

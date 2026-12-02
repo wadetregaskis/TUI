@@ -134,6 +134,7 @@ struct RenderMemoComparatorTests {
                 ("isFocusStop", base.withoutFocusStop()),
                 ("isChrome", base.asChrome()),
                 ("showsIndicators", hidingIndicators(base)),
+                ("positionKeeper", base.keepingPosition(in: ScrollPositionKeeper())),
             ])
         expectDistinguishes(
             "ViewThatFits", ViewThatFits { Text("a") }, identical: ViewThatFits { Text("a") },

@@ -73,9 +73,12 @@ package struct ChosenPosition<Position: Equatable, Size: Equatable> {
     ///
     /// Back at the chosen position, nothing is forced any more and it is let
     /// go; elsewhere, the frame forced `position`, and the chosen one waits.
-    package mutating func settle(_ position: Position) {
+    /// While what the size moved is `stillSettling` — a focus handed back at
+    /// the end of the resize's own pass, revealed on the next — it is held
+    /// all the same: a reveal a frame late is forced, not chosen.
+    package mutating func settle(_ position: Position, stillSettling: Bool = false) {
         guard let chosen else { return }
-        if position == chosen { (self.chosen, forced) = (nil, nil) } else { forced = position }
+        if position == chosen, !stillSettling { (self.chosen, forced) = (nil, nil) } else { forced = position }
     }
 
     /// Moves the chosen position as `move` moves it, while one is held: what

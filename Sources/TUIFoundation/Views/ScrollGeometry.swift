@@ -238,6 +238,7 @@ extension _ScrollViewCore {
     ) {
         guard !context.isMeasuring else { return }
         settleChosenPosition(handler: handler, context: context)
+        positionKeeper?.keep(handler, focusManager: context.environment.focusManager)
         handler.tailAsLastDrawn = handler.maxOffset
         if handler.glide != nil { handler.requestGlideFrame(context: context) }
         if handler.horizontal.glide != nil { handler.horizontal.requestGlideFrame(context: context, axis: "-x") }

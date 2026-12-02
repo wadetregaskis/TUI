@@ -84,6 +84,7 @@ import TUICore
     /// | -260… | `_ButtonCore` (a `ButtonStyle`'s body is drawn at the button's own identity) |
     /// | -270… | `AnyView`: the type of the content it draws and the state that content made (`erasedContentIndex`), one per depth in `scope` |
     /// | -280… | `_NavigationStackCore`: the box its pushed screens' `\.dismiss` runs (`navigationStackDismissIndex`) |
+    /// | -290… | an inline menu's column: its scroller's position, kept while a size drops the scroller (`keptScrollPositionIndex`) |
     ///
     /// Taking a new range: claim the next free ten here, in this table.
     /// (Leaf `Renderable` views whose slots can never share an identity with
@@ -166,6 +167,13 @@ import TUICore
         /// stack's core shares its identity with the stack, whose `@State` has
         /// the indices from `0`.
         package static let navigationStackDismissIndex = -280
+
+        /// Where an inline menu keeps the position of the scroller it draws
+        /// only while it is short of room for its rows, across the sizes that
+        /// drop it (`ScrollPositionKeeper`, in TUIFoundation). From the table
+        /// above: kept at the menu's own identity, where its rows draw, and
+        /// never below it, where the scroller's own state is dropped.
+        package static let keptScrollPositionIndex = -290
 
         /// The fields folded into one word before `Hasher` sees any — see
         /// ``mixHashWord(_:_:)``, and ``RenderCache/MeasureKey`` for why a

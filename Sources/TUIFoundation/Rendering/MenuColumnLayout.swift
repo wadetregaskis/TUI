@@ -34,14 +34,14 @@ func renderMenuColumn(
     let menuView = menuColumnFrame(items, borderColor: borderColor)
     let plan = planMenuColumn(menuView, context: context, capHeight: capHeight)
     // The arm drawn is recorded at this identity, as an `if`/`else` records its
-    // branch, and a flip drops everything the menu drew before it: a menu
-    // squeezed short of its rows and then given them back must not keep the
-    // squeezed arm's scroll position, nor come back to it. Without the drop
-    // that position outlived the scroll view wherever an ancestor was served
-    // from the cache, which keeps everything under it alive, and a menu
-    // squeezed again came back scrolled where an uncached one starts at the
-    // top (the focus and mouse storm's trial 3, once columns share their
-    // height). Recorded here rather than by a `ConditionalView`, whose branch
+    // branch, and a flip drops everything the menu drew before it. Without the
+    // drop the squeezed arm's scroll position outlived the scroll view
+    // wherever an ancestor was served from the cache, which keeps everything
+    // under it alive, and a menu squeezed again came back scrolled where an
+    // uncached one starts at the top (the focus and mouse storm's trial 3,
+    // once columns share their height). What the person chose of that
+    // position is kept above the drop instead, at this identity, which both
+    // paths keep alike (`keptScrollPosition`). Recorded here rather than by a `ConditionalView`, whose branch
     // identity put every view in every menu one level deeper — hashed and
     // compared through that level in every lookup and prune below it, which
     // cost the menus scenario 4.4% — where only the rare squeezed arm needs an
@@ -64,12 +64,29 @@ func renderMenuColumn(
     let scrolled = ScrollView(.vertical) { menuColumnBody(items) }
         .withoutFocusStop()
         .asChrome()
+        .keepingPosition(in: keptScrollPosition(context))
         .frame(height: max(1, capHeight - 2))
         .bordered(
             style: nil, colour: borderColor.map(AnimatedColor.init), width: 1, keepsSelectionInside: false,
             insetsContent: true)
     return renderToBuffer(
         scrolled, context: plan.sized.withAvailableHeight(capHeight).withBranchIdentity("scrolled"))
+}
+
+/// Where the menu at `context` keeps its scroller's position while it has room
+/// for its rows, which drops the scroller with everything it kept: kept at the
+/// menu's own identity, above the drop, and handed to the scroller made when
+/// the room goes again, so a resize through a size with room for every row
+/// comes back to the rows the person had (`Scroll anchoring.md` §6). The
+/// focus moved meanwhile, it starts afresh, as it always did
+/// (``ScrollPositionKeeper/hand(to:focusManager:)``).
+@MainActor
+private func keptScrollPosition(_ context: RenderContext) -> ScrollPositionKeeper? {
+    context.stateStorage?.storage(
+        for: StateStorage.StateKey(
+            identity: context.identity, propertyIndex: StateStorage.StateKey.keptScrollPositionIndex),
+        default: ScrollPositionKeeper()
+    ).value
 }
 
 /// The size ``renderMenuColumn(_:context:capHeight:borderColor:)`` comes back

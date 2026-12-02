@@ -930,7 +930,11 @@ asks it twice a frame, on the render pass only: before its clamps and reveals,
 for the position to lay the frame out from — the chosen one, where the size
 changed while a size forced another — and after them, with where they left
 it. A position that differs at the next frame's start from where the last
-frame left it was moved by somebody, and is chosen. What counts as moving it
+frame left it was moved by somebody, and is chosen. A scroll view holds the
+chosen position through the passes a resize goes on settling for
+(`FocusManager.passIsResized`) even where a frame lands back on it: a focus a
+tiny size dropped is handed back at the end of the resize's own pass and
+revealed on the next, and that reveal is forced too. What counts as moving it
 is the view's to say: a `List` counts its cursor row, so an arrow that moved
 the cursor without scrolling chooses again; a scroll view counts the focus
 moves a key, a click or the app makes (`FocusManager.focusChoiceGeneration`:
@@ -955,6 +959,17 @@ menu's highlight already was. It is a forced scroll, so growing back returns
 the chosen offset where the focus is in view there. AppKit does not scroll a
 table to its selection when a window is resized: a deliberate deviation
 (R17 in `SwiftUI parity/Deliberate deviations from SwiftUI.md`).
+
+A scroller a size drops keeps what the person chose above it. An inline
+menu given room for all its rows draws them unscrolled, and its scroller
+goes, with everything it kept (`renderMenuColumn`'s branch record, so that a
+menu served from the cache and one drawn afresh come back alike: the focus
+and mouse storm's trial 3). The scroller's position is kept at the menu's own
+identity, above the drop, which both paths keep alike
+(`ScrollPositionKeeper`), and handed to the scroller made when the menu is
+short of room again (RESIZE-2, 2026-12-01). Where the focus moved, or took a
+key, meanwhile, the person chose again: the new scroller starts at the top
+and scrolls to the focus, as it always did.
 
 `ResizeRoundTripTests` takes 31 scenarios through 120×40, 40×12, 1×1, 10×3,
 20×5 and 30×8 and back to 80×24, and checks the screen and the focus it comes
@@ -981,11 +996,3 @@ back to are the ones it left.
   content that many lines further up. Moving it with the hold would mean
   telling the hold's move from a reveal's still converging on an estimated row
   (`revealPursuitOffset`), which the scroll view cannot yet do.
-- **An inline menu given room for all its rows** draws them unscrolled, and
-  its scroll state goes with the scrolled arm (`renderMenuColumn`'s branch
-  record, so that a menu served from the cache and one drawn afresh come back
-  alike: the focus and mouse storm's trial 3). Made short of them again, it
-  scrolls to its focus afresh rather than to where the person had it. A trip
-  that never gives it room for every row comes back where it was. Keeping the
-  offset across the arms means keeping it above the menu, where both paths
-  see it alike; not done (RESIZE-REVERSIBLE, 2026-12-01).

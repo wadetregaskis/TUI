@@ -111,6 +111,10 @@ nonisolated public struct ScrollView<Content: View>: View {
     /// Whether this scroll view is framework chrome — see ``asChrome()``.
     var isChrome = false
 
+    /// Where the view that owns this scroll view keeps its position across a
+    /// size that drops it — see ``keepingPosition(in:)``.
+    var positionKeeper: ScrollPositionKeeper?
+
     /// Creates a scroll view.
     ///
     /// - Parameters:
@@ -150,7 +154,8 @@ nonisolated public struct ScrollView<Content: View>: View {
             isDisabled: isDisabled,
             isFocusStop: isFocusStop,
             isChrome: isChrome,
-            hidesAutomaticIndicators: !showsIndicators
+            hidesAutomaticIndicators: !showsIndicators,
+            positionKeeper: positionKeeper
         )
         .disabled(isDisabled)
         .paintingScrollContentBackground(reads: !isChrome)
@@ -245,7 +250,8 @@ extension ScrollView: Equatable where Content: Equatable {
             lhs.explicitFocusID == rhs.explicitFocusID,
             lhs.isDisabled == rhs.isDisabled,
             lhs.isFocusStop == rhs.isFocusStop,
-            lhs.showsIndicators == rhs.showsIndicators
+            lhs.showsIndicators == rhs.showsIndicators,
+            lhs.positionKeeper === rhs.positionKeeper
         else { return false }
         return lhs.isChrome == rhs.isChrome
     }
@@ -320,6 +326,9 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
     /// indicator visibility reads as `.hidden` for this view, and its content
     /// gets the visibility from above back (``hidingAutomaticIndicators(_:)``).
     var hidesAutomaticIndicators = false
+    /// Where this view keeps its position for one made in its place
+    /// (``ScrollView/keepingPosition(in:)``); `nil` for nearly every one.
+    var positionKeeper: ScrollPositionKeeper?
 
     var body: Never { fatalError("_ScrollViewCore renders via Renderable") }
 
@@ -404,10 +413,7 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
         )
         let handlerBox: StateBox<ScrollViewHandler> = context.stateStorage!.storage(
             for: handlerKey,
-            default: ScrollViewHandler(
-                focusID: persistedFocusID,
-                canBeFocused: isFocusStop && !isDisabled(in: context)
-            )
+            default: newHandler(persistedFocusID: persistedFocusID, context: context)
         )
         let handler = handlerBox.value
         handler.canBeFocused = isFocusStop && !isDisabled(in: context)

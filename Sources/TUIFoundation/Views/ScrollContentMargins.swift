@@ -212,7 +212,7 @@ extension _ScrollViewCore {
             axes: axes, content: _ScrollContentMargins(content: content, insets: margins),
             explicitFocusID: explicitFocusID, isDisabled: isDisabled,
             isFocusStop: isFocusStop, isChrome: isChrome, appliesContentMargins: true,
-            hidesAutomaticIndicators: hidesAutomaticIndicators)
+            hidesAutomaticIndicators: hidesAutomaticIndicators, positionKeeper: positionKeeper)
     }
 
     /// This view drawn by its margined copy (``margined(context:)``), or

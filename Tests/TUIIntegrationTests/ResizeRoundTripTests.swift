@@ -493,17 +493,15 @@ struct ResizeRoundTripTests {
     }
 
     /// The whole trip passes 120x40, where the menu has room for every row and
-    /// draws them unscrolled. Its scroll state goes with the scrolled arm then
+    /// draws them unscrolled, dropping its scroller with everything it kept
     /// (`renderMenuColumn`'s branch record, so that a menu served from the
-    /// cache and one drawn afresh come back alike), and grown back into a
-    /// scrolling size it scrolls to its focus afresh: a rule older than the
-    /// principle, left standing (`Scroll anchoring.md` §6, known exceptions).
+    /// cache and one drawn afresh come back alike). The menu keeps the
+    /// scroller's position above the drop and hands it to the one made when
+    /// the room goes again (`ScrollPositionKeeper`, `Scroll anchoring.md` §6).
     @Test func inlineMenuScrolledToTheFocus() {
         let app = TestApp { StartMenuPage() }
         app.press(.down, times: 18)
-        withKnownIssue("a menu given room for all its rows forgets its scroll") {
-            #expect(Trip.run(app).isEmpty)
-        }
+        #expect(Trip.run(app).isEmpty)
     }
 
     @Test func inspectorShown() {

@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An inline menu shrunk and grown again through a size with room for all its rows is back where it was scrolled to.**
+Given room for every row, an inline `Menu` stops scrolling and dropped its scroll position with its scroller, so made
+short of room again it scrolled to its focus afresh rather than to the rows the person had. The position is now kept by
+the menu across that size, unless the focus moved meanwhile.
+
 **An open menu shrunk and grown again shows the rows it showed.** A pop-up menu, a submenu, a context menu or a
 `Picker`'s menu keeps its highlighted row in view as the terminal shrinks, and now goes back to the rows the person had
 scrolled it to once there is room.

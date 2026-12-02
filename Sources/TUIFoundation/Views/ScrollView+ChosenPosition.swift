@@ -95,7 +95,12 @@ extension _ScrollViewCore {
     /// Records where this frame's clamps and reveals left the offset.
     func settleChosenPosition(handler: ScrollViewHandler, context: RenderContext) {
         guard !context.isMeasuring else { return }
-        handler.chosenPosition.settle(currentChoice(handler: handler, context: context))
+        // Held through the passes a resize goes on settling for: the focus a
+        // tiny size dropped is handed back at the end of the resize's own pass
+        // (`FocusManager.returnFocusResizedAway()`), and revealed on the next.
+        handler.chosenPosition.settle(
+            currentChoice(handler: handler, context: context),
+            stillSettling: context.environment.focusManager?.passIsResized ?? false)
     }
 
     /// The offsets as they stand, and the focus.
