@@ -4647,6 +4647,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         var result: [EagerListRow<SelectionValue>] = []
         var editOwners: [ListRowEditOwner] = []
         var outlines: [any OutlineRowActivating] = []
+        var outlineRows: [ListedOutlineRow<SelectionValue>] = []
         var rowKeys: [String?] = []
         // A ramp spanning the list places these rows here, where the walk has
         // every child in hand: unlike the windowed path it can measure them all
@@ -4733,12 +4734,17 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             // exist for. ASKED when the list wants the row's type, not here:
             // a looped row's answer can cost a build of the row, and the hug
             // measure walks every row for its width alone.
-            result.append(
-                EagerListRow(
-                    asked: rowIDs.askedID(ofChildAt: childIndices[childIndex], ordinal: result.count),
-                    content: rowContent))
+            let askedID = rowIDs.askedID(ofChildAt: childIndices[childIndex], ordinal: result.count)
+            // An outline's row, taken apart among the others: the list opens
+            // and closes it as it does an outline that is its whole content
+            // (``ListedOutlines``, OUTLINE-MIXED).
+            if let outlineRow = listedOutlineRow(child) {
+                outlineRows.append(ListedOutlineRow(place: result.count, row: outlineRow, id: askedID))
+            }
+            result.append(EagerListRow(asked: askedID, content: rowContent))
             rowKeys.append(child.identityChildKey)
         }
+        if let listed = ListedOutlines.make(outlineRows) { outlines.append(listed) }
 
         return ExtractedRows(rows: result, editOwners: editOwners, rowKeys: rowKeys, outlines: outlines)
     }
@@ -4913,8 +4919,10 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         }
 
         // The section's outline opens its own rows: the list asks the section,
-        // which opens nothing (``RowSource/sectionOutlines``).
-        let outlines = (items.rowsContent as? any OutlineRowActivating).map { [$0] } ?? []
+        // which opens nothing (``RowSource/sectionOutlines``). So do the rows
+        // of an outline among its other rows (``ListedOutlines``).
+        var outlines = (items.rowsContent as? any OutlineRowActivating).map { [$0] } ?? []
+        if let listed = ListedOutlines.make(items.outlineRows) { outlines.append(listed) }
         return ExtractedRows(rows: rows, editOwners: editOwners, outlines: outlines)
     }
 

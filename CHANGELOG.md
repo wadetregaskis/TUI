@@ -42,6 +42,15 @@ difference from AppKit, whose table does not scroll on a resize). The scroll is 
 the list shows the rows it was scrolled to, and a taller terminal that pulled it back from its last rows gives them back
 too. A key, a click or the wheel at the small size chooses where it is from then on.
 
+**An `OutlineGroup` among a `List`'s other rows is an outline of the list.** Beside other rows (`List {
+OutlineGroup(…); Text("Other") }`, in a section beside a row, beside a `ForEach`, or under a modifier), an outline's
+rows were drawn as a stack draws them: each triangle a Tab stop of its own, the list's Return, Right and Left could not
+open or close a branch, Return on a branch row followed its link, and under a selection of the nodes' ids no row could
+be selected. They are now the list's rows, as in `List(_:children:)`: the list's cursor opens and closes a branch with
+Return, Right and Left, and Left walks out of it; a leaf's `NavigationLink` is drawn as its label and followed from the
+row, and a branch's keeps its button, its own Tab stop and click; each row is named by its node's id where the
+selection can hold one. A list sized to fit its rows holds both faces whole.
+
 **A moved sheet goes back where it was put once a shrunk terminal grows again.** A sheet, alert or dialog moved with
 the keyboard or the mouse was centred for good by one frame at a terminal too small for it to stand off centre, so
 widening the window again left it in the middle. It is held on screen while the terminal is small, as before, and

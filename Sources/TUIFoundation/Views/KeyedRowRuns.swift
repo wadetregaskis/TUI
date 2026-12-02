@@ -21,7 +21,9 @@ package enum KeyedRowRun {
     case loop(any KeyedLoop, rowsPerElement: Int?)
     /// An `OutlineGroup`'s rows: one per VISIBLE node, which only the outline's
     /// expansion state knows — so the run is recognised by its rows' type
-    /// rather than counted. They keep the hand-written rule.
+    /// rather than counted. They keep the hand-written rule, but for a row a
+    /// list's walk took apart, which is named by its node
+    /// (``listedOutlineRow(_:)``).
     case outline
     /// A provider this walk cannot see into, whose children may be keyed and
     /// cannot be counted — `MenuStyleConfiguration.Content`, or one added

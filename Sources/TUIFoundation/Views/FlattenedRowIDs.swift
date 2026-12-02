@@ -229,13 +229,21 @@ package final class FlattenedRowIDs<ID: Hashable> {
         case .handWritten:
             let child = children[index]
             // A keyed child here is a loop's row this walk could not place,
-            // and its tag is behind the value memo. A positional child is
-            // never memoised, so the plain read is the whole answer for it,
-            // and the memo cast is not paid on every hand-written row.
-            answer =
-                child.identityChildKey == nil
-                ? extractTagValue(from: child.wrappedView, as: ID.self)
-                : extractRowTagValue(from: child.wrappedView, as: ID.self)
+            // and its tag is behind the value memo, or an outline's row. A
+            // positional child is never memoised, so the plain read is the
+            // whole answer for it, and the memo cast is not paid on every
+            // hand-written row. An outline's row a list's walk took apart
+            // among its other rows is named by its node, as the list names an
+            // outline that is its whole content (OUTLINE-MIXED, 2026-12-01):
+            // drawn with no name a String selection could hold, the list's
+            // keys could not reach it at all.
+            if child.identityChildKey == nil {
+                answer = extractTagValue(from: child.wrappedView, as: ID.self)
+            } else if let outlineRow = listedOutlineRow(child) {
+                answer = outlineRow.outlineNodeID(as: ID.self)
+            } else {
+                answer = extractRowTagValue(from: child.wrappedView, as: ID.self)
+            }
         }
         ownAnswers[index] = .answered(answer)
         return answer
@@ -259,16 +267,21 @@ package final class FlattenedRowIDs<ID: Hashable> {
     private func ordinalID(_ ordinal: Int) -> ID? {
         guard let id = ordinal as? ID else { return nil }
         let placements = placed()
-        guard !placements.isEmpty else { return id }
         if loopedIDs.contains(id) { return nil }
-        while loopedIDsScanned < placements.count {
+        // Every child, placed or not: an outline a list's walk took apart
+        // among hand-written rows places no loop, and its rows are named by
+        // their nodes (``ownAnswer(ofChildAt:)``). A positional child costs
+        // one test, once a walk.
+        while loopedIDsScanned < children.count {
             let index = loopedIDsScanned
             loopedIDsScanned += 1
             // Only a looped ROW's id: a looped `Section` is spliced as rows
             // keyed by its own items, so the group's id is no row's selection
             // value, and counted here it took a hand-written row's number away
-            // for nothing.
-            guard case .looped = placements[index], !Self.isSection(children[index]),
+            // for nothing. And a listed outline row's, which its node names as
+            // an element names a looped row's.
+            let looped = !placements.isEmpty && Self.isLooped(placements[index])
+            guard looped || listedOutlineRow(children[index]) != nil, !Self.isSection(children[index]),
                 let answer = ownAnswer(ofChildAt: index)
             else { continue }
             loopedIDs.insert(answer)
@@ -310,9 +323,15 @@ package final class FlattenedRowIDs<ID: Hashable> {
         return placements
     }
 
+    private static func isLooped(_ placement: Placement) -> Bool {
+        if case .looped = placement { return true }
+        return false
+    }
+
     /// Whether `child` is a `Section`, which the list splices as rows of its
     /// own rather than asking an id of — the question `_ListCore`'s
     /// `sectionRow(of:)` asks, answered without building the section.
+
     static func isSection(_ child: ChildView) -> Bool {
         if child.wrappedView is SectionRowExtractor { return true }
         guard let memo = child.wrappedView as? any _ValueMemoWrapping else { return false }
@@ -463,7 +482,3 @@ package struct AskedRowID<ID: Hashable> {
     /// ask costs nothing more.
     package var id: ID? { rowIDs.id(ofChildAt: child, ordinal: ordinal) }
 }
-
-/// What an `OutlineGroup`'s flattened row is, whatever it outlines.
-@MainActor
-package protocol OutlineRowMarking {}

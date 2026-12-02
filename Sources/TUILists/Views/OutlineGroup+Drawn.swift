@@ -42,9 +42,12 @@ import TUIView
 
     /// One node's child, keyed by the node's id: the single constructor behind
     /// the eager array and the lazy collection, so the two cannot drift.
-    func child(for node: Node, expansion: OutlineExpansion<ID>) -> ChildView {
+    /// `branchesUnder` for a list's row (``row(for:expansion:rowOwnsFocus:branchesUnder:)``).
+    func child(
+        for node: Node, expansion: OutlineExpansion<ID>, branchesUnder: ((Data.Element) -> [ID])? = nil
+    ) -> ChildView {
         ChildView(
-            row(for: node, expansion: expansion),
+            row(for: node, expansion: expansion, branchesUnder: branchesUnder),
             identityType: _OutlineRow<Data.Element, ID, Leaf>.self,
             key: identityKey(node.id))
     }

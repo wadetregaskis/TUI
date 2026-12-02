@@ -418,9 +418,10 @@ struct ListLoopedRowIDTests {
     /// An `OutlineGroup`'s rows are keyed by their nodes' ids exactly as a
     /// loop's are by its elements', so a node spelled like a loop's element
     /// took that element's answer when rows were matched by key — and a click
-    /// on the node selected the loop's row, both highlighting. The outline's
-    /// rows keep the hand-written rule here, as they always have; the loop's
-    /// rows, AFTER them, keep their own.
+    /// on the node selected the loop's row, both highlighting. Each keeps its
+    /// own: the outline's rows are named by their nodes, as SwiftUI's are
+    /// (OUTLINE-MIXED, 2026-12-01; they named nothing before), and the loop's
+    /// rows, AFTER them, by their own tags.
     @Test("An outline row spelled like a looped row never takes its answer")
     func outlineRowsNeverTakeALoopsAnswer() {
         let tree = [Node(id: "1", kids: nil), Node(id: "2", kids: nil)]
@@ -430,17 +431,17 @@ struct ListLoopedRowIDTests {
             List(selection: Binding(get: { selection }, set: { selection = $0 })) {
                 Text("All").tag("all")
                 OutlineGroup(tree, children: \Node.kids) { Text(verbatim: "node \($0.id)") }
-                ForEach(["1", "2"], id: \.self) { Text("pinned \($0)") }
+                ForEach(["1", "2"], id: \.self) { Text("pinned \($0)").tag("pinned \($0)") }
             }
             .frame(height: 10)
         }
         fixture.render(list())
         #expect(
-            fixture.rowIDs == ["all", nil, nil, "1", "2"],
-            "the nodes name nothing, the loop's rows their elements: \(fixture.rowIDs)")
+            fixture.rowIDs == ["all", "1", "2", "pinned 1", "pinned 2"],
+            "the nodes name themselves, the loop's rows their tags: \(fixture.rowIDs)")
 
         fixture.click(rowShowing: "node 1")
-        #expect(selection == nil, "a click on node 1: \(String(describing: selection))")
+        #expect(selection == "1", "a click on node 1: \(String(describing: selection))")
     }
 
     // MARK: - An ordinal a looped row already answers to

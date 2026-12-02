@@ -323,17 +323,24 @@ final class OutlineActivation {
     ///   second Tab stop inside the row: it would take the row's Space with it,
     ///   and a tree of N branches would add N stops nobody asked for.
     ///
+    /// - Parameter branchesUnder: For a row a list's own walk took apart
+    ///   among its other rows (``listedRowsWalk(in:)``), the walk a recursive
+    ///   open or close of its branch takes: the row is the list's, as with
+    ///   `rowOwnsFocus`, and the list opens and closes it
+    ///   (`OutlineRowMarking`). `nil` for any other row.
+    ///
     /// A lone root is drawn from this outline's root, not the node's: the kept
     /// nodes keep one root over another with its id and its children
     /// (``OutlineVisibleNodes``), and the rest of it, its name, may differ.
     func row(
-        for node: Node, expansion: OutlineExpansion<ID>, rowOwnsFocus: Bool = false
+        for node: Node, expansion: OutlineExpansion<ID>, rowOwnsFocus: Bool = false,
+        branchesUnder: ((Data.Element) -> [ID])? = nil
     ) -> _OutlineRow<Data.Element, ID, Leaf> {
         _OutlineRow(
             element: node.parent < 0 && roots.count == 1 ? roots[0] : node.element, id: node.id, depth: node.depth,
             isBranch: node.isBranch,
-            isExpanded: node.isExpanded, expansion: expansion, rowOwnsFocus: rowOwnsFocus,
-            content: content)
+            isExpanded: node.isExpanded, expansion: expansion, rowOwnsFocus: rowOwnsFocus || branchesUnder != nil,
+            branchesUnder: branchesUnder, content: content)
     }
 
     /// Where the open node ids are kept: the app's binding, where it handed
@@ -398,9 +405,15 @@ struct OutlineNode<Element, ID: Hashable> {
     /// node rather than its position. The nodes are the kept ones
     /// (`OutlineVisibleNodes`), flattened again only when the tree or its
     /// open branches change.
+    ///
+    /// Taken apart by a list's own walk, among the list's other rows, each is
+    /// one of the list's rows (`listedRowsWalk(in:)`, OUTLINE-MIXED).
     public func childViews(context: RenderContext) -> [ChildView] {
         let expansion = expansion(context: context)
-        return visibleNodes(context: context, expansion: expansion).nodes.map { child(for: $0, expansion: expansion) }
+        let branchesUnder = listedRowsWalk(in: context)
+        return visibleNodes(context: context, expansion: expansion).nodes.map {
+            child(for: $0, expansion: expansion, branchesUnder: branchesUnder)
+        }
     }
 }
 
@@ -440,8 +453,13 @@ struct _OutlineRow<Element, ID: Hashable, Leaf: View> {
     let expansion: OutlineExpansion<ID>
 
     /// Whether the container owns this row's focus — see
-    /// ``OutlineGroup/row(for:expansion:rowOwnsFocus:)``.
+    /// ``OutlineGroup/row(for:expansion:rowOwnsFocus:branchesUnder:)``.
     let rowOwnsFocus: Bool
+
+    /// The walk a recursive open or close of this branch takes, for a row a
+    /// list's own walk took apart among its other rows, which the list opens
+    /// and closes (`OutlineRowMarking`); `nil` for any other row.
+    let branchesUnder: ((Element) -> [ID])?
 
     let content: (Element) -> Leaf
 
@@ -493,7 +511,9 @@ struct _OutlineRow<Element, ID: Hashable, Leaf: View> {
             content(element)
         }
         if rowOwnsFocus {
-            row
+            // The list's row: its links are its own controls, as the list's
+            // Return opens and closes it (owner ruling OUTLINE-LINKFACE (a)).
+            _OutlineBranchLinks(content: row)
         } else {
             _BehindContentTapModifier(content: row) {
                 triangleFocused = true
@@ -660,8 +680,6 @@ extension OutlineGroup {
         self.content = content
     }
 }
-
-@MainActor extension _OutlineRow: OutlineRowMarking {}
 
 @MainActor extension OutlineGroup: KeyedRowProvider where Leaf: View {
     package func appendKeyedRowRuns(to runs: inout KeyedRowRuns, sectionsWhole: Bool) {

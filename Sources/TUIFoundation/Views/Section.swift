@@ -482,6 +482,13 @@ package struct SectionContentRows<RowID: Hashable> {
     /// for a collapsed section, which has no rows.
     package var rowsContent: (any View)?
 
+    /// The rows an `OutlineGroup` among the content's other rows was taken
+    /// apart into, which the list opens and closes as an outline's
+    /// (OUTLINE-MIXED, 2026-12-01): ``rowsContent`` is not the outline there,
+    /// so cannot answer for them. Each `place` is among ``rows``. Empty for
+    /// any other content.
+    package var outlineRows: [ListedOutlineRow<RowID>] = []
+
     package init(
         rows: [ListRow<RowID>], actions: (any DynamicViewContentActions)?, elements: ListRowElements = .onePerRow,
         rowsContent: (any View)? = nil
@@ -764,8 +771,7 @@ package struct SectionHeaderActions {
         // `nil` (see ``SectionContentRows/actions``). A loop whose rows are
         // several views each says which element each row draws: the same
         // number from each, or — rows that vary — the run its key names.
-        let unwrapped: (rows: [ListRow<RowID>], rowKeys: [String?]?) = unwrappedListRows(
-            of: content, context: context)
+        let unwrapped: UnwrappedRows<RowID> = unwrappedListRows(of: content, context: context)
         let actions = content as? any DynamicViewContentActions
         let elements: ListRowElements?
         switch (content as? any WindowedListRowExtractor)?.listRowsPerElement {
@@ -777,22 +783,31 @@ package struct SectionHeaderActions {
             }
         case .none: elements = .onePerRow
         }
-        return SectionContentRows(
+        var rows = SectionContentRows(
             rows: unwrapped.rows, actions: elements == nil ? nil : actions, elements: elements ?? .onePerRow,
             rowsContent: content)
+        rows.outlineRows = unwrapped.outlineRows
+        return rows
     }
+
+    /// ``unwrappedListRows(of:context:)``'s rows, with each row's identity
+    /// key where they came from the child walk, and the outline rows that
+    /// walk took apart among them (``SectionContentRows/outlineRows``).
+    private typealias UnwrappedRows<RowID: Hashable> = (
+        rows: [ListRow<RowID>], rowKeys: [String?]?, outlineRows: [ListedOutlineRow<RowID>]
+    )
 
     /// ``listRows(of:context:)``'s rows once the wrappers are off, with each
     /// row's identity key where they came from the child walk.
     private static func unwrappedListRows<V: View, RowID: Hashable>(
         of content: V, context: RenderContext
-    ) -> (rows: [ListRow<RowID>], rowKeys: [String?]?) {
+    ) -> UnwrappedRows<RowID> {
         // Delegate to content if it's a ListRowExtractor (e.g., ForEach)
         // — unless its rows make a number of list rows only each row knows,
         // which the child walk below reads (decisions B15).
         let rowsVary = (content as? any WindowedListRowExtractor).map { $0.listRowsPerElement == nil } ?? false
         if let extractor = content as? ListRowExtractor, !rowsVary {
-            return (extractor.extractListRows(context: context), nil)
+            return (extractor.extractListRows(context: context), nil, [])
         }
 
         // Static children (a TupleView of rows, perhaps with a `ForEach`
@@ -814,6 +829,7 @@ package struct SectionHeaderActions {
             // keeps its sections (`RenderContext.keepsSectionsWhole`): one row.
             var rows: [ListRow<RowID>] = []
             var rowKeys: [String?] = []
+            var outlineRows: [ListedOutlineRow<RowID>] = []
             let children = resolveChildViews(from: content, context: context.keepingSectionsWhole())
             let rowIDs = FlattenedRowIDs<RowID>(content: content, children: children, sectionsWhole: true)
             for (index, child) in children.enumerated() where !child.isSpacer {
@@ -836,16 +852,20 @@ package struct SectionHeaderActions {
                 // past `ForEach`'s value memo; what it reports — a separator,
                 // a refusal — stamped as THIS list row's.
                 let listRow = (context.environment.listRowEditRestrictions?.rowIndexBase ?? 0) + rows.count
+                // An outline's row, which the list opens and closes.
+                if let outlineRow = listedOutlineRow(child) {
+                    outlineRows.append(ListedOutlineRow(place: rows.count, row: outlineRow, id: rowID))
+                }
                 rows.append(ListRow(askedID: rowID, content: deferredListRow(of: child, listRow: listRow, context: context)))
                 rowKeys.append(child.identityChildKey)
             }
-            return (rows, rowKeys)
+            return (rows, rowKeys, outlineRows)
         }
 
         // Fallback: the content as a single row, carrying its badge, drawn
         // when the list reads it.
         let listRow = context.environment.listRowEditRestrictions?.rowIndexBase ?? 0
-        guard let lone = loneListRow(of: content, listRow: listRow, context: context) else { return ([], nil) }
-        return ([ListRow(id: staticListRowID(of: content, ordinal: 0, as: RowID.self), content: lone)], nil)
+        guard let lone = loneListRow(of: content, listRow: listRow, context: context) else { return ([], nil, []) }
+        return ([ListRow(id: staticListRowID(of: content, ordinal: 0, as: RowID.self), content: lone)], nil, [])
     }
 }

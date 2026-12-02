@@ -44,7 +44,7 @@ enum OutlineStateIndex {
 /// holds: a change anywhere beneath the root copies that buffer, so it is the
 /// same buffer only while every row beneath is the same. The root's other
 /// fields, its name, can still change, so its row is drawn from this pass's
-/// root, not the kept one (``OutlineGroup/row(for:expansion:rowOwnsFocus:)``).
+/// root, not the kept one (``OutlineGroup/row(for:expansion:rowOwnsFocus:branchesUnder:)``).
 ///
 /// Not actor-isolated, as ``OutlineActivation`` is not: the disclosure
 /// closures read it from key dispatch, and the render loop is the only writer.
@@ -230,9 +230,9 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
     /// other row's (owner ruling OUTLINE-LINKFACE (a), 2026-12-01), and a row
     /// of two links or more keeps them as buttons
     /// (`drawingRowLinksAsButtons(_:row:identity:in:)`). A branch's links are
-    /// its own controls, buttons that report nothing
-    /// (``RowEditRestrictions/drawingRowWithOwnLinks(_:)``): its Return opens
-    /// and closes it. Measured as it is drawn, each face as the drawing's.
+    /// its own controls, buttons that report nothing, as the row draws them
+    /// (`_OutlineBranchLinks`): its Return opens and closes it. Measured as it
+    /// is drawn, each face as the drawing's.
     ///
     /// Until then no outline row was stamped: its link was a button, and its
     /// row's other reports (a context menu, a drag, a refusal) reached no list.
@@ -244,16 +244,13 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
         let rowContext = context.withChildIdentity(
             erasedType: _OutlineRow<Data.Element, ID, Leaf>.self, key: identityKey(node.id))
         let restrictions = context.environment.listRowEditRestrictions
-        let isBranch = node.isBranch
         return LazyListRowContent(
             identity: rowContext.identity,
             ownID: AnyHashable(node.id),
             carriesBadge: false,
             measure: {
                 let proposal = ProposedViewSize(width: rowContext.availableWidth, height: nil)
-                return Self.asRow(branch: isBranch, restrictions) {
-                    (measureChild(view, proposal: proposal, context: rowContext), rowContext.availableWidth)
-                }
+                return (measureChild(view, proposal: proposal, context: rowContext), rowContext.availableWidth)
             },
             render: { placement, prominence in
                 var rowContext = rowContext
@@ -265,22 +262,11 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
                 // Stamped as every row is, and cleared after.
                 restrictions?.currentRowIndex = listRow
                 defer { restrictions?.currentRowIndex = nil }
-                let buffer = Self.asRow(branch: isBranch, restrictions) {
-                    drawingRowLinksAsButtons(
-                        { TUIView.renderToBuffer(view, context: $0) }, row: listRow, identity: rowContext.identity,
-                        in: rowContext)
-                }
+                let buffer = drawingRowLinksAsButtons(
+                    { TUIView.renderToBuffer(view, context: $0) }, row: listRow, identity: rowContext.identity,
+                    in: rowContext)
                 return (buffer, nil)
             })
-    }
-
-    /// Runs what measures or draws one of this outline's rows: a branch's as a
-    /// row whose links are its own controls
-    /// (``RowEditRestrictions/drawingRowWithOwnLinks(_:)``), where it is in a
-    /// list, the one whose collector is `restrictions`; a leaf's as it is.
-    private static func asRow<T>(branch: Bool, _ restrictions: RowEditRestrictions?, _ body: () -> T) -> T {
-        guard branch, let restrictions else { return body() }
-        return restrictions.drawingRowWithOwnLinks(body)
     }
 
     /// Points the list's disclosure keys at this pass's rows.
