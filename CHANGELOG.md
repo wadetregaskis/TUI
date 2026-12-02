@@ -30,6 +30,11 @@ Given room for every row, an inline `Menu` stops scrolling and dropped its scrol
 short of room again it scrolled to its focus afresh rather than to the rows the person had. The position is now kept by
 the menu across that size, unless the focus moved meanwhile.
 
+**Typing a query into a `TextEditor`'s find bar searches a large document about forty times as fast.** Each key of the
+query searched the whole text a character at a time, folding each one's case, through Foundation: 270 ms a key in a 3.2
+MB document. A line of ASCII is now searched by its bytes, for a query of ASCII characters, and a key costs 6.7 ms;
+a line holding anything else, and any other query, is searched as before, so the matches are the same.
+
 **An open menu shrunk and grown again shows the rows it showed.** A pop-up menu, a submenu, a context menu or a
 `Picker`'s menu keeps its highlighted row in view as the terminal shrinks, and now goes back to the rows the person had
 scrolled it to once there is room.

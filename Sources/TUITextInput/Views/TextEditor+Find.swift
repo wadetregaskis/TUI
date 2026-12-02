@@ -54,7 +54,7 @@ enum FindMatches {
 
     /// Whether `match` stands where `placement` asks: at a word's start, where
     /// the character before is no word's; a whole word, at its end too.
-    private static func stands(_ match: Range<String.Index>, in text: String, as placement: FindOptions.Placement)
+    static func stands(_ match: Range<String.Index>, in text: String, as placement: FindOptions.Placement)
         -> Bool
     {
         func isWord(_ character: Character) -> Bool { character.isLetter || character.isNumber || character == "_" }

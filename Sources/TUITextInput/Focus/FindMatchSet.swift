@@ -60,6 +60,18 @@ struct FindMatchSet {
     /// end on a character's edge: the search starts there, and a match's
     /// edges as a word are read from `text`'s characters either side.
     static func search(_ query: String, options: FindOptions, in text: String, bytes: Range<Int>) -> [Range<Int>] {
+        asciiSearch(query, options: options, in: text, bytes: bytes)
+            ?? foundationSearch(query, options: options, in: text, bytes: bytes)
+    }
+
+    /// ``search(_:options:in:bytes:)`` by Foundation's
+    /// `range(of:options:range:)`, a character at a time
+    /// (``FindMatches/matches(of:in:options:within:)``): what a line that
+    /// ``asciiSearch(_:options:in:bytes:)`` cannot search by its bytes is
+    /// searched by, and every query it cannot search.
+    static func foundationSearch(
+        _ query: String, options: FindOptions, in text: String, bytes: Range<Int>
+    ) -> [Range<Int>] {
         let utf8 = text.utf8
         let lower = utf8.index(utf8.startIndex, offsetBy: bytes.lowerBound)
         let upper = utf8.index(utf8.startIndex, offsetBy: bytes.upperBound)
