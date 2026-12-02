@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An alert or a confirmation dialog presented from a sheet goes with the sheet.** A sheet the app dismissed while
+its alert was up left the alert's binding true, and the alert came back on its own the next time the sheet was
+presented. The binding is set false now, as SwiftUI sets it.
+
 **A scroll view of a lazy stack shrunk and grown again shows the row it was scrolled to.** The position the person chose
 came back as a line: exact at the width it was chosen at, only near enough at another, which wraps the rows differently,
 and off by as many lines as were inserted above while the terminal was small. A `LazyVStack` names the row at the top,

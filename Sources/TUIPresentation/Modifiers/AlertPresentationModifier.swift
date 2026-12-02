@@ -200,6 +200,9 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
             // so Escape does not choose it either; nor is one invented when the
             // alert has neither. Both cases just close.
             let isPresented = self.isPresented
+            // Dismissed with the sheet it was presented from, as SwiftUI's is:
+            // its binding set false, and no action run.
+            focusManager?.noteClosingWithHost(id: sectionID) { isPresented.wrappedValue = false }
             let cancel = alertActions(from: shownActions, in: context).escapeAction
             let dismiss = {
                 cancel?.button.action()

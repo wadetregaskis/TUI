@@ -2155,3 +2155,28 @@ messages cite that path), and what cites it.
 - **Cited by:** `Sources/TUIFoundation/Focus/TypeSelectingFocusHandler.swift`,
   `Tests/TUIIntegrationTests/ListTypeSelectRowTextTests.swift`,
   `Documentation/Historical/Lists, tables and tabs/Moving through a list - type select, Home and End.md`.
+
+### Stacked presentations (HUNT-PRESENT)
+
+- **Asks:** what macOS does with presentations stacked inside a sheet (`stacked.swift`, `stacked.out`; a `@main`
+  program built alone with `-parse-as-library`). A page presents an outer sheet whose content presents an inner
+  sheet, an alert, a confirmation dialog and a popover, each on a flag of an `ObservableObject`; both sheets log
+  `onDismiss`, and each content logs `onAppear`, `onDisappear` and a serial its `@State` took when it was made. The
+  steps: the outer sheet, then the inner; the outer flag set false while the inner is up; the outer presented again
+  with the inner flag as it was left; both flags false in one change; the outer set false while the alert is up,
+  then while the confirmation dialog is up, then while the popover is up, each presented again after; the inner
+  sheet and the alert asked for in one change, with the alert written after the sheet and, in a second outer
+  content, before it.
+- **Answers:** the outer sheet dismissed while the inner one is up takes the inner with it: the inner's `onDismiss`
+  runs, then the outer's, then the inner content disappears, then the outer's; the inner flag is left true, and the
+  outer presented again presents the inner again, each with new `@State`. (Both flags set false in one change, the
+  inner's `onDismiss` and `onDisappear` come before the outer's, but how the two pairs interleave differs from run to
+  run.) Dismissed while an alert or a confirmation
+  dialog is up, the outer sheet takes it with it and sets its flag false, so presented again it comes back alone.
+  (A popover's flag stays true, and it disappears only when the outer is presented again.) An inner sheet and an
+  alert asked for in one change: the sheet is presented, whichever modifier is written first, and the alert waits,
+  to be presented once the sheet is dismissed.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc`, the macOS 26.2 SDK, 2026-12-01.
+- **Was:** written here.
+- **Cited by:** `Sources/TUIFoundation/Focus/FocusManagerPresentedSection.swift`,
+  `Tests/TUIIntegrationTests/AlertClosedWithItsSheetTests.swift`.

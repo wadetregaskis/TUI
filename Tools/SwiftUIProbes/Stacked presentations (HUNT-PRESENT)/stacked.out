@@ -1,0 +1,27 @@
+macOS Version 15.8.3 (Build 24H241)
+1 present outer: ["outer appear state#1"]; outer=true inner=false alert=false confirm=false popover=false; sheets: outer up, inner none
+2 present inner: ["inner appear state#3"]; outer=true inner=true alert=false confirm=false popover=false; sheets: outer up, inner up (SheetPresentationWindow)
+3 outer = false while inner up: ["inner onDismiss", "outer onDismiss", "inner disappear state#3", "outer disappear state#1"]; outer=false inner=true alert=false confirm=false popover=false; sheets: outer none, inner none
+4 outer = true again (inner flag as left): ["inner appear state#5", "outer appear state#4"]; outer=true inner=true alert=false confirm=false popover=false; sheets: outer up, inner up (SheetPresentationWindow)
+5 inner = false: ["inner onDismiss", "inner disappear state#5"]; outer=true inner=false alert=false confirm=false popover=false; sheets: outer up, inner none
+6 inner = true: ["inner appear state#7"]; outer=true inner=true alert=false confirm=false popover=false; sheets: outer up, inner up (SheetPresentationWindow)
+7 inner = false, outer = false in one change: ["inner onDismiss", "inner disappear state#7", "outer onDismiss", "outer disappear state#4"]; outer=false inner=false alert=false confirm=false popover=false; sheets: outer none, inner none
+8 outer = true, alert = true: ["outer appear state#9"]; outer=true inner=false alert=false confirm=false popover=false; sheets: outer up, inner none
+9 alert = true: []; outer=true inner=false alert=true confirm=false popover=false; sheets: outer up, inner up (_NSAlertPanel)
+10 outer = false while alert up: ["outer onDismiss", "outer disappear state#9"]; outer=false inner=false alert=false confirm=false popover=false; sheets: outer none, inner none
+11 outer = true again (alert flag as left): ["outer appear state#11"]; outer=true inner=false alert=false confirm=false popover=false; sheets: outer up, inner none
+12 confirm = true: []; outer=true inner=false alert=false confirm=true popover=false; sheets: outer up, inner up (_NSAlertPanel)
+13 outer = false while confirm up: ["outer onDismiss", "outer disappear state#11"]; outer=false inner=false alert=false confirm=false popover=false; sheets: outer none, inner none
+14 outer = true again (confirm flag as left): ["outer appear state#13"]; outer=true inner=false alert=false confirm=false popover=false; sheets: outer up, inner none
+15 confirm = false; popover = true: ["popover appear"]; outer=true inner=false alert=false confirm=false popover=true; sheets: outer up, inner none
+16 outer = false while popover up: ["outer onDismiss"]; outer=false inner=false alert=false confirm=false popover=true; sheets: outer none, inner none
+17 outer = true again (popover flag as left): ["outer appear state#15", "outer disappear state#13", "popover disappear"]; outer=true inner=false alert=false confirm=false popover=false; sheets: outer up, inner none
+18 popover = false: []; outer=true inner=false alert=false confirm=false popover=false; sheets: outer up, inner none
+19 inner = true and alert = true in one change: ["inner appear state#18"]; outer=true inner=true alert=true confirm=false popover=false; sheets: outer up, inner up (SheetPresentationWindow)
+20 inner = false: ["inner onDismiss", "inner disappear state#18"]; outer=true inner=false alert=true confirm=false popover=false; sheets: outer up, inner up (_NSAlertPanel)
+21 alert = false: []; outer=true inner=false alert=false confirm=false popover=false; sheets: outer up, inner none
+22 outer = false: ["outer onDismiss", "outer disappear state#15"]; outer=false inner=false alert=false confirm=false popover=false; sheets: outer none, inner none
+23 reversed: outer = true: []; outer=true inner=false alert=false confirm=false popover=false; sheets: outer up, inner none
+24 reversed: inner = true and alert = true in one change: ["inner appear state#23"]; outer=true inner=true alert=true confirm=false popover=false; sheets: outer up, inner up (SheetPresentationWindow)
+25 reversed: inner = false: ["inner onDismiss", "inner disappear state#23"]; outer=true inner=false alert=true confirm=false popover=false; sheets: outer up, inner up (_NSAlertPanel)
+26 reversed: alert = false: []; outer=true inner=false alert=false confirm=false popover=false; sheets: outer up, inner none

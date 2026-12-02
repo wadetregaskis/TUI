@@ -142,17 +142,61 @@ extension FocusManager {
     /// nothing drew to close it, so it came back when the row did, taking the
     /// keyboard from wherever it had gone.
     func notePresentation(id: String, dismiss: @escaping () -> Void) {
-        presentationDismissals[id] = dismiss
+        presentationDismissals[id, default: PresentationClosing()].undrawn = dismiss
     }
 
     /// Closes the surface presented in section `id` last frame and not drawn
     /// in this one (see ``notePresentation(id:dismiss:)``). Called by
     /// ``endRenderPass()`` for the active section it finds gone.
     func closeUndrawnPresentation(id: String) {
-        guard presentationDismissals[id] == nil, let dismiss = previousPresentationDismissals[id] else { return }
+        guard presentationDismissals[id] == nil, let dismiss = previousPresentationDismissals[id]?.undrawn else { return }
         previousPresentationDismissals[id] = nil
         dismiss()
     }
+
+    /// Posts what the surface presented in section `id` does when it goes
+    /// because a surface it was presented inside is dismissed — asked by a
+    /// presenter every frame it draws the surface.
+    ///
+    /// Not ``notePresentation(id:dismiss:)``'s closing, which is for a
+    /// presenter gone undrawn: an alert's binding is set false here, as
+    /// SwiftUI sets it when the sheet the alert was presented from is
+    /// dismissed (measured on macOS 15.8.3, `Tools/SwiftUIProbes/Stacked
+    /// presentations (HUNT-PRESENT)`). Nothing else would: its presenter is
+    /// in the dismissed sheet's content, which is not drawn again, so the
+    /// alert stayed presented, and came back with the sheet.
+    package func noteClosingWithHost(id: String, action: @escaping () -> Void) {
+        presentationDismissals[id, default: PresentationClosing()].withHost = action
+    }
+
+    /// Runs what goes with the presentation in section `presentation`, which
+    /// is being dismissed: the surfaces presented inside it that hold the
+    /// keyboard over it, from the active section down, each one's
+    /// ``noteClosingWithHost(id:action:)``, as `onChange` actions run, during
+    /// the walk.
+    func closePresentations(inside presentation: String) {
+        guard var section = activeSectionIdentifier else { return }
+        // Bounded by the tables' size, as `isDrawn(_:inside:)` is.
+        var remaining = sectionPresenters.count + previousSectionPresenters.count + 1
+        while remaining > 0, section != presentation {
+            (presentationDismissals[section] ?? previousPresentationDismissals[section])?.withHost?()
+            guard let next = presenter(of: section) else { return }
+            section = next
+            remaining -= 1
+        }
+    }
+}
+
+/// What closes a surface presented in a focus section, posted by its presenter
+/// every frame the surface is drawn.
+struct PresentationClosing {
+    /// What closes it when its presenter goes undrawn
+    /// (``FocusManager/notePresentation(id:dismiss:)``).
+    var undrawn: (() -> Void)?
+
+    /// What it does when a surface it was presented inside is dismissed
+    /// (``FocusManager/noteClosingWithHost(id:action:)``).
+    var withHost: (() -> Void)?
 }
 
 // MARK: - The dock

@@ -237,13 +237,15 @@ public final class FocusManager {
     private(set) var previousMenuSectionIDs: Set<String> = []
 
     /// How to close each surface presented this frame, by its section: posted
-    /// every frame the surface is drawn (``notePresentation(id:dismiss:)``).
-    var presentationDismissals: [String: () -> Void] = [:]
+    /// every frame the surface is drawn (``notePresentation(id:dismiss:)``,
+    /// ``noteClosingWithHost(id:action:)``).
+    var presentationDismissals: [String: PresentationClosing] = [:]
 
     /// ``presentationDismissals`` as the previous frame left them, snapshotted
     /// by ``beginRenderPass()``: what closes a surface that was presented last
-    /// frame and was not drawn in this one.
-    var previousPresentationDismissals: [String: () -> Void] = [:]
+    /// frame and was not drawn in this one, or one inside a surface dismissed
+    /// before it was drawn again.
+    var previousPresentationDismissals: [String: PresentationClosing] = [:]
 
     /// What the screen's panes post each frame: the rows each sheet docked
     /// live at the bottom of the content area takes from the page
@@ -1444,6 +1446,8 @@ extension FocusManager {
         // Or a section drawn inside it: a presentation dismissed with the focus
         // in a `.focusSection` of its content gives the focus back all the same.
         guard wouldDeactivateSection(id: id) else { return }
+        // What was presented inside it goes with it.
+        closePresentations(inside: id)
         rememberFocusForActiveSection()
         // The modal's control loses focus here as surely as the page's control
         // did when the modal opened (`activateSection` notifies) — and it must
