@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A scroll view of a lazy stack shrunk and grown again shows the row it was scrolled to.** The position the person chose
+came back as a line: exact at the width it was chosen at, only near enough at another, which wraps the rows differently,
+and off by as many lines as were inserted above while the terminal was small. A `LazyVStack` names the row at the top,
+and that row comes back to the top, at any width and past rows inserted or removed above it meanwhile.
+
 **A resize that rearranges a page's controls keeps the focus on the control it was on.** A `ViewThatFits` that draws
 another of its arrangements at another size, as the Example's Pickers page does, dropped the focused control with the
 arrangement it left, and the focus went to a neighbour: from the radio group to the first picker. It now goes to the

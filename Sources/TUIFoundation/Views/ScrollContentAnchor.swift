@@ -91,4 +91,48 @@ final class ScrollContentAnchor {
         }
         return self
     }
+
+    // MARK: The chosen top row (`Scroll anchoring.md` §6)
+
+    /// Whether the windowed stack drawing this frame is to hand over the row
+    /// it remembered at the top as it last drew (``StackWindowState/heldTopRow``):
+    /// set by the scroll view on the frame a size first forces its position,
+    /// when that row is the one the person chose, and cleared as the frame ends.
+    var capturesTopRow = false
+
+    /// The row at the top where the person left the view, while a size forces
+    /// another position: what a frame back at room for it is held to, at any
+    /// width and through rows inserted or removed above it meanwhile.
+    var chosenTopRow: HeldTopRow?
+
+    /// The row the windowed stack drawing this frame is to hold in place of
+    /// the one it remembered, once: ``chosenTopRow``, on the frame the chosen
+    /// position comes back. Cleared as the frame ends whether a stack took it
+    /// or not.
+    var restoringTopRow: HeldTopRow?
+
+    /// What a windowed stack does with its top-row memory as it starts a
+    /// frame's drawing: hands it over where the scroll view asked for it, and
+    /// takes the chosen row in its place where the chosen position comes back.
+    /// Nothing on a frame that asks neither, which is nearly every one.
+    func exchangeTopRow(with state: StackWindowState) {
+        if capturesTopRow {
+            chosenTopRow = state.heldTopRow
+            capturesTopRow = false
+        }
+        if let restoring = restoringTopRow {
+            state.heldTopRow = restoring
+            restoringTopRow = nil
+        }
+    }
+
+    /// Whether this frame asks a windowed stack for its top row or gives it
+    /// one: the one read a frame that does neither costs.
+    var exchangesTopRow: Bool { capturesTopRow || restoringTopRow != nil }
+
+    /// Ends a frame's exchange: one nobody took does not carry over.
+    func endTopRowExchange() {
+        capturesTopRow = false
+        restoringTopRow = nil
+    }
 }

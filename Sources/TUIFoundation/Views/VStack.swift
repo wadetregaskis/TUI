@@ -691,6 +691,9 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             !context.isMeasuring,
             children.allSatisfy({ !$0.isSpacer })
         {
+            if let anchor = window.anchor, anchor.exchangesTopRow {
+                anchor.exchangeTopRow(with: uniformWindowState(context: context))
+            }
             return renderViewportWindow(children: children, window: window, context: context)
         }
 

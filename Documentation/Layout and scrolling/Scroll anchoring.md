@@ -944,7 +944,8 @@ caret and selection.
 
 | What | Chosen | Forced by a size | Comes back as |
 |---|---|---|---|
-| `ScrollView`, and what scrolls in one (a grouped `Form`, an inline `Menu`, the lazy stacks) | The offset, and the content's width and height when it was chosen | The clamp of a taller viewport; the reveal that keeps the focused control in view on a shorter one | The offset, exactly at the width it was chosen at; elsewhere scaled by the content's height there, then moved by the reflow as any frame is (below) |
+| A `ScrollView` of a lazy stack | The offset, and the row at its top that the stack remembered (`HeldTopRow`) | The clamp of a taller viewport; the reveal that keeps the focused control in view on a shorter one | The same row, as many of its lines above the top: the top-row hold moves the chosen line by however far the row moved, at any width and past rows inserted or removed above it meanwhile |
+| `ScrollView` of content drawn whole (a grouped `Form`, an inline `Menu`, a page's `VStack`) | The offset, and the content's width and height when it was chosen | The same | The offset, exactly at the width it was chosen at; elsewhere scaled by the content's height there, then moved by the reflow as any frame is (below) |
 | `List`, `Table` | The top row and the lines of it scrolled off; the cursor row | The clamp; the reveal of the focused row (RESIZE-FOCUS) | The same rows, at any width: rows, not lines |
 | `TextEditor` | The top row's line, the character it starts at, its blank rows, the sideways column; the caret and selection | Following the caret | The same character at the top, at any width |
 | A pop-up menu, a `Picker`'s menu | The first row shown; the highlighted row | Following the highlight in a window of fewer rows | The same rows |
@@ -993,17 +994,24 @@ back to are the ones it left.
   designated row keeps those rules (§§1, 3.4); what they leave is the
   position. A seek, a `scrollTo`, a bound position's request or a glide made
   at the small size places the frame, and is chosen.
-- **A scroll view at another width than the one chosen at.** A scroll view
-  scrolls in lines, which a new width reflows. At the width it was chosen at
-  the offset comes back exactly; at another it comes back scaled by the
-  content's height, and the top-row hold or the reflow of drawn-whole content
-  moves it on from the last frame drawn, as on any frame. Near enough, not
-  exact: the rows of a lazy stack are not named in the chosen position. A
-  `List`, `Table` and `TextEditor` name theirs, and come back exactly.
+- **Content drawn whole, at another width than the one chosen at.** A scroll
+  view of a lazy stack names its chosen row (RESIZE-2, 2026-12-01): on the
+  frame a size first forces its position, the stack hands over the row it
+  remembered at the top (`ScrollContentAnchor.chosenTopRow`), and on the frame
+  the chosen position comes back it holds that row in place of its own memory,
+  so the hold puts it back on the chosen line wherever the content now has it.
+  Content drawn whole — a grouped `Form`, an inline `Menu`, a page's `VStack`
+  — has no rows a hold names, as SwiftUI's eager stack holds none (§5): at
+  the width it was chosen at the offset comes back exactly; at another it
+  comes back scaled by the content's height, and the reflow moves it on from
+  the last frame drawn, as on any frame. Near enough, not exact. Naming the
+  first child on screen there would mean finding it on every frame such
+  content draws, a cost on the commonest page there is. A `List`, `Table` and
+  `TextEditor` name theirs, and come back exactly.
 - **Content that changed meanwhile.** A list's hold moves the chosen rows with
-  the rows inserted or removed above them. A scroll view's chosen offset is a
-  line: rows inserted above it while the terminal is small are held on screen
-  as ever, but the offset that comes back is the one chosen, so it shows the
-  content that many lines further up. Moving it with the hold would mean
-  telling the hold's move from a reveal's still converging on an estimated row
-  (`revealPursuitOffset`), which the scroll view cannot yet do.
+  the rows inserted or removed above them, and a lazy stack's chosen row is
+  found where they put it. Content drawn whole holds nothing (§5): the offset
+  that comes back is the line chosen.
+- **A column that pulls a lazy stack** (`VStack { header; LazyVStack { … } }`)
+  keeps the line, as content drawn whole does: its rows are placed by the
+  column's own hold, which names no row the chosen position could keep.

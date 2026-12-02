@@ -1078,6 +1078,9 @@ extension AnchoredWindowFrame: ScrollFillColumn {
                 // measures again (``ScrollContentReply/measureWentStale``),
                 // and must not be handed the answer the render refuted.
                 let state = uniformWindowState(context: context)
+                // The scroll view's chosen top row, given or taken across a
+                // resize (`ScrollContentAnchor.exchangeTopRow(with:)`).
+                if let anchor = window.anchor, anchor.exchangesTopRow { anchor.exchangeTopRow(with: state) }
                 let before = (state.measuredEstimate(spacing: spacing), state.broken)
                 defer {
                     if (state.measuredEstimate(spacing: spacing), state.broken) != before {

@@ -76,13 +76,27 @@ extension _ScrollViewCore {
             return seek
         }
         if !wasHeld {
-            // Chosen this frame, from the frame before, which drew it.
+            // Chosen this frame, from the frame before, which drew it — and
+            // the row at its top, which a windowed stack remembered then.
             handler.chosenExtent = ScrollViewChoiceExtent(
                 width: handler.lastContentWidth, height: handler.contentHeight)
+            handler.contentAnchor.chosenTopRow = nil
+            handler.contentAnchor.capturesTopRow = true
         }
         guard start == chosen, start != current, let extent = handler.chosenExtent else { return seek }
         handler.horizontal.scrollOffset = chosen.horizontalOffset
-        if extent.width == contentWidth || extent.height <= 0 {
+        if let row = handler.contentAnchor.chosenTopRow, holdsTopRow(handler: handler, from: chosen, context: context) {
+            // The row the person had at the top, held where the content now
+            // puts it: the top-row hold moves the chosen line by however far
+            // that row moved since — a reflow at another width, rows inserted
+            // or removed above it while the terminal was small.
+            // The anchored walk reads a change of offset since the frame it
+            // derived its anchor at as a scroll to walk from it: the line comes
+            // from the held row, so there is none.
+            handler.scrollOffset = chosen.offset
+            handler.contentAnchor.derivedOffset = chosen.offset
+            handler.contentAnchor.restoringTopRow = row
+        } else if extent.width == contentWidth || extent.height <= 0 {
             handler.scrollOffset = chosen.offset
             handler.placedByChosenPosition = extent.width == contentWidth
         } else {
@@ -101,6 +115,17 @@ extension _ScrollViewCore {
         handler.chosenPosition.settle(
             currentChoice(handler: handler, context: context),
             stillSettling: context.environment.focusManager?.passIsResized ?? false)
+        handler.contentAnchor.endTopRowExchange()
+    }
+
+    /// Whether this frame's top-row hold moves a restored offset with its row:
+    /// what ``topRowHold(handler:glued:placed:context:)`` asks of a frame that
+    /// is neither glued nor placed, which a restored one is not.
+    private func holdsTopRow(
+        handler: ScrollViewHandler, from chosen: ScrollViewChoice, context: RenderContext
+    ) -> Bool {
+        handler.lastWindowHold == .topRow && pageWindowHold(context.environment) == .topRow && chosen.offset > 0
+            && !context.environment.transaction.disablesScrollContentOffsetAdjustment
     }
 
     /// The offsets as they stand, and the focus.
