@@ -73,6 +73,21 @@ private struct PlainPage: View {
     }
 }
 
+/// A button that opens a ``PlainPage`` in its own place, as an app's menu
+/// opens a page: the focused button leaves as the page arrives.
+private struct OpeningPage: View {
+    @State private var opened = false
+    let probe: Probe
+
+    var body: some View {
+        if opened {
+            PlainPage(probe: probe)
+        } else {
+            Button("Open") { opened = true }
+        }
+    }
+}
+
 /// A searchable page presented through `isPresented`.
 private struct PresentedPage: View {
     let probe: Probe
@@ -199,6 +214,22 @@ struct SearchPresentationTests {
     func focusStartsInTheContent() {
         let probe = Probe()
         let app = TestApp(width: 40, height: 12) { PlainPage(probe: probe) }
+        app.press(.space)
+        #expect(probe.pressed == 1, "Space pressed the content's button")
+        #expect(probe.query == "hello", "and typed nothing into the field")
+    }
+
+    /// The focus that the opening button held goes on to the page that took
+    /// its place, and the manager chooses where: the content, as at launch,
+    /// not the field, which stood where the button did. The Example's Lists
+    /// page, opened from its menu, started with the focus in its search field,
+    /// which took the first Escape for itself (HUNT-ESCAPE).
+    @Test("A page that takes the focused control's place gets the focus in its content, not its search field")
+    func focusGoesToTheContentOfAPageInTheFocusedPlace() {
+        let probe = Probe()
+        let app = TestApp(width: 40, height: 12) { OpeningPage(probe: probe) }
+        app.press(.space)
+        #expect(app.screen.contains("Result"), "sanity: Space opened the page")
         app.press(.space)
         #expect(probe.pressed == 1, "Space pressed the content's button")
         #expect(probe.query == "hello", "and typed nothing into the field")

@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A searchable page opened in the focused control's place starts with the focus in its content.** A page that
+replaced the whole of the content the focus was in, as a page opened from an app's menu does, gave the focus to its
+first control, and on a `.searchable` page that is the search field: typing searched, and the first Escape ended the
+search rather than going back. The focus now goes to the page's first control that is not a search field, as when a
+window opens; the field still takes it where the page has nothing else to focus.
+
 **A long grouped `Form` builds only the sections on screen.** A `.formStyle(.grouped)` form whose sections are loops,
 `Section { ForEach(items) { … } }`, of more than 256 rows together read, measured and drew every row on every frame: a
 form of 40 sections of 25 rows took about half a second a frame. It now reads and draws only the sections its scroll view

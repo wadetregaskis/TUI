@@ -159,6 +159,19 @@ chooses a dropped focus as for a window's first content — the content's
 not by the neighbour walk. A focus outside the content (none, today) is left
 alone, as is any later frame's.
 
+**Any content in the focused content's place** (2026-12-05, HUNT-ESCAPE): the
+same walk did the same to an app's own page switch, which no `DocumentWindow`
+announces. The Example's Lists page, opened from its menu, started with the
+focus in its search field (opened directly, `Example --page lists`, in its
+list), so the PTY walk's first Escape ended a search no one had started, and
+it had to Tab off the field to get back. The neighbour walk now finds this
+case for itself: where none of the controls of the ring the focused one left
+is still there, it has nothing to anchor on and returns nothing, and the end
+of the pass chooses as `chooseFocusAfresh()` does (`departedPosition(of:in:)`,
+`SearchPresentationTests.focusGoesToTheContentOfAPageInTheFocusedPlace`). A
+neighbour leaving while anything of its ring stays still walks there, the
+field included, as above.
+
 **Escape** (the same probe, the same day): in macOS's search field, with text
 or empty, Escape empties it, ends the search (`isSearching` false) and takes
 the focus out of it, to no view. TUI's field did nothing with it. It now ends

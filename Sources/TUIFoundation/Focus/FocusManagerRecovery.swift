@@ -124,8 +124,9 @@ extension FocusManager {
     /// that it had nowhere to walk from and went to the section's first focusable, so
     /// the two ways of being disabled sent the keyboard to different places.
     ///
-    /// `nil` when the control is in neither ring, or nothing in the section can take
-    /// the focus.
+    /// `nil` when the control is in neither ring, when nothing of the ring it left is
+    /// still here (``departedPosition(of:in:)``), or when nothing in the section can
+    /// take the focus.
     private func neighbourTarget(after droppedID: String) -> Focusable? {
         guard let ring = activeSection?.focusables else { return nil }
         if let anchor = ring.firstIndex(where: { $0.focusID == droppedID }) {
@@ -162,6 +163,16 @@ extension FocusManager {
     /// activated over it (``ringBeforeActivation``): a control a menu's item removed,
     /// or the content of a `.contextMenu`, which registers nothing while its menu is
     /// open, left the section's ring then, not last frame.
+    ///
+    /// `nil` too where NONE of that ring's controls is still here: new content in
+    /// the old's place (an app's page opened from its menu), whose focus the end of
+    /// the pass then chooses as for a window's first content — its first control
+    /// that takes the focus by itself, not a search field
+    /// (``AutomaticFocusDeclining``). With nothing to anchor on, the walk could
+    /// only start at the top, and the top of a searchable page is its field: the
+    /// Example's Lists page, opened from its menu, started in its search field,
+    /// which took the first Escape (HUNT-ESCAPE). The same choice
+    /// ``chooseFocusAfresh()`` asks for, found here without being asked.
     private func departedPosition(of droppedID: String, in ring: [Focusable]) -> Int? {
         let lastRing = previousSections.first(where: { $0.id == activeSectionIdentifier })?.focusables.map(\.focusID)
         let ringBefore = activeSectionIdentifier.flatMap { ringBeforeActivation[$0] }
@@ -175,7 +186,8 @@ extension FocusManager {
             positions[element.focusID] = index
         }
         let survivor = lastRing[..<lastAnchor].reversed().lazy.compactMap { positions[$0] }.first
-        return survivor.map { $0 + 1 } ?? 0
+        if let survivor { return survivor + 1 }
+        return lastRing[(lastAnchor + 1)...].contains { positions[$0] != nil } ? 0 : nil
     }
 }
 
