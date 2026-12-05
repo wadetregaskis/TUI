@@ -21,6 +21,11 @@ form of 40 sections of 25 rows took about half a second a frame. It now reads an
 shows, and keeps the rows' state while they are scrolled away. Its box width is read from every row when the data
 changes, as a long `.columns` form's label column is. A single long section is still drawn whole while on screen.
 
+**Views that leave together run their `onDisappear` in a fixed order.** It was a set's order, which changed from run
+to run. Each view's now runs after those of the views inside it, and views side by side run in the order they were
+drawn; a sheet's content counts as inside the view it was presented from, so dismissing a sheet with another presented
+from it up runs the inner content's first, as SwiftUI does.
+
 **A sheet presented from a sheet runs its `onDismiss` when the outer one is dismissed.** Dismissed while a sheet or a
 full-screen cover presented from it was up, a sheet took that one with it but never ran its `onDismiss`, which
 watched a binding that did not change. It runs now, as SwiftUI runs it; the inner binding is left as it was, so the

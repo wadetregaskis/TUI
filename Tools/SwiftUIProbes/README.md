@@ -2178,7 +2178,9 @@ messages cite that path), and what cites it.
   to be presented once the sheet is dismissed.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc`, the macOS 26.2 SDK, 2026-12-01.
 - **Was:** written here.
-- **Cited by:** `Sources/TUIFoundation/Focus/FocusManagerPresentedSection.swift`,
+- **Cited by:** `Sources/TUIFoundation/Environment/LifecycleManager+DisappearOrder.swift`,
+  `Sources/TUIFoundation/Focus/FocusManagerPresentedSection.swift`,
   `Sources/TUIPresentation/Modifiers/ModalPresentationModifier.swift`,
   `Tests/TUIIntegrationTests/AlertClosedWithItsSheetTests.swift`,
+  `Tests/TUIIntegrationTests/DisappearOrderTests.swift`,
   `Tests/TUIIntegrationTests/InnerSheetOnDismissWithHostTests.swift`.

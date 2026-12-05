@@ -228,7 +228,12 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         // presenter is in composites it.
         modalContext.environment.blendsInLinearLight = false
         // Where the content's state lies, for the frame it goes (`startOver`).
-        if !context.isMeasuring { notePresentedContent(at: modalContext.identity, context: context) }
+        if !context.isMeasuring {
+            notePresentedContent(at: modalContext.identity, context: context)
+            // Inside the view it was presented from, for the order its
+            // `onDisappear`s run in (`LifecycleManager.notePresentedContent`).
+            context.environment.lifecycle?.notePresentedContent(at: modalContext.identity, inside: contentContext.identity)
+        }
 
         // A detent, if the content named one, decides the height instead of the
         // content's own. It has to be read BEFORE the render — it is the height

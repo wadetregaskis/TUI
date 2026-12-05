@@ -198,6 +198,9 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
         popoverContext.environment.activeFocusSectionID = sectionID
         // Where the content's state lies, for the frame it goes.
         notePresentedContent(at: popoverContext.identity, context: context)
+        // Inside the view it was presented from, for the order its
+        // `onDisappear`s run in (`LifecycleManager.notePresentedContent`).
+        context.environment.lifecycle?.notePresentedContent(at: popoverContext.identity, inside: contentContext.identity)
         // Its `.toolbar`s draw their items themselves, in the popover: the
         // window's bars are inert while it is up, and a sheet it is over has
         // rows of its own.

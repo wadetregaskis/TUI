@@ -456,6 +456,8 @@ The `OnDisappearModifier` does two things during rendering:
 
 The actual `onDisappear` callback fires in step 12 (end lifecycle tracking), **after** the entire view tree has rendered.
 
+Views that leave in the same frame run their callbacks in a fixed order: each after the views inside it, and views side by side in the order the frame before drew them. A sheet's, a cover's or a popover's content counts as inside the view it was presented from, so a sheet dismissed with another presented from it up runs the inner content's callbacks first, as SwiftUI does.
+
 ### Task Lifecycle
 
 The `TaskModifier` (created by `.task()`) combines appearance tracking with async tasks:

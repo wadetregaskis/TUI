@@ -30,6 +30,23 @@ package final class LifecycleManager {
     /// Tokens seen during the current render pass.
     private var currentRenderTokens: Set<String> = []
 
+    /// ``visibleTokens`` in the order the walks that saw them first drew
+    /// them, which their `onDisappear`s run in once they go
+    /// (`disappearanceOrder(of:drawnOrder:nesting:)`). It may hold a token a
+    /// walk took back (`forgetPresence`), which the set no longer holds.
+    private var visibleOrder: [String] = []
+
+    /// ``currentRenderTokens`` in the order this pass first drew them.
+    private var currentOrder: [String] = []
+
+    /// Where presented content is inside the view it was presented from, by
+    /// identity path, as the frame that drew ``visibleTokens`` noted it
+    /// (`notePresentedContent(at:inside:)`).
+    private var visibleNesting: [String: String] = [:]
+
+    /// The same, as this pass notes it.
+    var currentNesting: [String: String] = [:]
+
     // MARK: - Disappear Callbacks
 
     /// Callbacks registered for view disappearance.
@@ -85,6 +102,8 @@ extension LifecycleManager {
     /// Marks the start of a new render pass.
     package func beginRenderPass() {
         currentRenderTokens.removeAll()
+        currentOrder.removeAll(keepingCapacity: true)
+        currentNesting.removeAll(keepingCapacity: true)
     }
 
     /// Starts a walk of the frame made again for what its effects wrote
@@ -94,7 +113,11 @@ extension LifecycleManager {
     /// has appeared stays appeared: the walk before's `onAppear`s have run.
     package func beginRewalk() {
         visibleTokens.formUnion(currentRenderTokens)
+        visibleOrder.append(contentsOf: currentOrder)
+        visibleNesting.merge(currentNesting) { _, current in current }
         currentRenderTokens.removeAll()
+        currentOrder.removeAll(keepingCapacity: true)
+        currentNesting.removeAll(keepingCapacity: true)
     }
 
     /// Takes back `token`'s presence in this pass, for a discarded drawing
@@ -109,7 +132,16 @@ extension LifecycleManager {
         for token in disappeared {
             appearedTokens.remove(token)
         }
+        // Each after the views inside it, and side by side as drawn: not a
+        // `Set`'s order, which changes from run to run.
+        let order =
+            disappeared.isEmpty
+            ? [] : Self.disappearanceOrder(of: disappeared, drawnOrder: visibleOrder, nesting: visibleNesting)
         visibleTokens = currentRenderTokens
+        swap(&visibleOrder, &currentOrder)
+        currentOrder.removeAll(keepingCapacity: true)
+        swap(&visibleNesting, &currentNesting)
+        currentNesting.removeAll(keepingCapacity: true)
         let callbacks = disappearCallbacks
         // A fired callback has served its purpose: if the view ever returns,
         // its modifier re-registers on that render (they register every
@@ -120,7 +152,7 @@ extension LifecycleManager {
             disappearCallbacks.removeValue(forKey: token)
         }
 
-        for token in disappeared {
+        for token in order {
             callbacks[token]?()
         }
     }
@@ -146,6 +178,7 @@ extension LifecycleManager {
     @discardableResult
     package func recordAppear(token: String, action: @escaping () -> Void) -> Bool {
         let isPresent = !currentRenderTokens.insert(token).inserted
+        if !isPresent { currentOrder.append(token) }
         let stage = _effectStage
         guard !appearedTokens.contains(token) else {
             if !isPresent { stage?.notePresence(token) }
@@ -300,6 +333,10 @@ extension LifecycleManager {
         appearedTokens.removeAll()
         visibleTokens.removeAll()
         currentRenderTokens.removeAll()
+        visibleOrder.removeAll()
+        currentOrder.removeAll()
+        visibleNesting.removeAll()
+        currentNesting.removeAll()
         disappearCallbacks.removeAll()
         for task in tasks.values {
             task.cancel()
