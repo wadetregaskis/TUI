@@ -99,11 +99,16 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
     /// navigation stack's covered root draws no rows of
     /// (``RenderContext/drawsNoLazyRows()``).
     let isLazyContainer: Bool
+    /// Whether this lazy stack's rows are not one closure's, so that each of
+    /// a few is asked whether it holds a pulled stack, not the first alone
+    /// (``filingPulled(_:_:measureContext:context:)``): a windowed grouped
+    /// form's column, whose rows are sections and rows (FORM-WINDOW-2).
+    let rowsAreUnalike: Bool
 
     package init(
         alignment: HorizontalAlignment, spacing: Int, overflow: StackOverflow,
         pinnedViews: PinnedScrollableViews = [], estimatesWhateverItsCount: Bool = false,
-        isLazyContainer: Bool = false, content: Content
+        isLazyContainer: Bool = false, rowsAreUnalike: Bool = false, content: Content
     ) {
         self.alignment = alignment
         self.spacing = spacing
@@ -113,6 +118,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         self.pinsSectionFooters = pinnedViews.contains(.sectionFooters)
         self.estimatesWhateverItsCount = estimatesWhateverItsCount
         self.isLazyContainer = isLazyContainer
+        self.rowsAreUnalike = rowsAreUnalike
     }
 
     @MainActor package var body: Never {

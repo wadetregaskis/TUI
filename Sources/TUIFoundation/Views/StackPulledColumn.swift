@@ -130,12 +130,15 @@ private enum PulledPlace {
     /// (``bandsItsFewRows(context:)``); its exact walk files it on its own
     /// (`windowSizeThatFits`).
     ///
-    /// A stack estimated however few its rows (``estimatesWhateverItsCount``)
-    /// asks each of so few: its rows need not be one closure's — a grouped
-    /// form's sections, a short one of controls above a long loop — and
-    /// asked of the first alone, a form whose long section came second was
-    /// never a pulled column, and that section drew every row of it on screen
-    /// (FORM-WINDOW-2).
+    /// A stack whose rows are not one closure's (``rowsAreUnalike``) asks
+    /// each of a few: a grouped form's column of sections and rows, a short
+    /// one of controls above a long loop. Asked of the first alone, a form
+    /// whose long section came second was never a pulled column, and that
+    /// section drew every row of it on screen (FORM-WINDOW-2). Not every stack
+    /// estimated however few its rows (``estimatesWhateverItsCount``): a
+    /// section's loop is one closure's, and asking each of its hundred rows on
+    /// every measure cost a lazy stack of 100 sections of 100 (`section-loop`)
+    /// 82% a frame.
     func filingPulled(
         _ size: ViewSize, _ collection: ChildViewCollection, measureContext: RenderContext, context: RenderContext
     ) -> ViewSize {
@@ -149,7 +152,7 @@ private enum PulledPlace {
             }
             return size
         }
-        let asksEach = estimatesWhateverItsCount && collection.count <= Self.anchoredWindowThreshold
+        let asksEach = rowsAreUnalike && collection.count <= Self.anchoredWindowThreshold
         notePulled(
             bandsRows: isPulledWhereItStands(context: context),
             children: {

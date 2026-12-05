@@ -356,7 +356,7 @@ func windowedGroupedColumn(_ elements: [_FormElement], pillar: Int, contentWidth
     AnyView(
         _VStackCore(
             alignment: .leading, spacing: 1, overflow: .window, estimatesWhateverItsCount: true,
-            content: ForEach(indexedFormElements(elements)) { entry in
+            rowsAreUnalike: true, content: ForEach(indexedFormElements(elements)) { entry in
                 windowedGroupedElementView(entry.value, pillar: pillar, contentWidth: contentWidth)
             }
         )
