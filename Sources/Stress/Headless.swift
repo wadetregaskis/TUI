@@ -269,6 +269,11 @@ enum Headless {
         return (min(selfcheckSessionSteps, max(reach, selfcheckResizeEvery + 1)), selfcheckResizeEvery)
     }
 
+    /// Whether the selfcheck checks that every view is measured at the depth
+    /// it is drawn at (``WalkDepthAudit``): under `TUI_AUDIT_WALK_DEPTHS`, in
+    /// a debug build, where the walks are witnessed.
+    static var auditsWalkDepths: Bool { ProcessInfo.processInfo.environment["TUI_AUDIT_WALK_DEPTHS"] == "1" }
+
     /// Renders every scenario (and every variant) once at a fixed size; prints
     /// dimensions. Returns the number that produced an empty buffer (a failure).
     /// `fullLength` plays the perf cases' sessions and `bigtext-open` as long
@@ -288,6 +293,13 @@ enum Headless {
             let driven = scenario.drive?()
             let view = AnyView((driven?.view ?? scenario.make()).environment(clock))
             let trimmedBefore = StackGuard.truncationCount
+            #if DEBUG
+            // Under `TUI_AUDIT_WALK_DEPTHS`, every view the two renders both
+            // measure and draw is checked to be measured at the depth it is
+            // drawn at, and every `AnyView`'s place to note one type.
+            let audit = auditsWalkDepths ? WalkDepthAudit() : nil
+            if let audit, let cache = context.environment.renderCache { audit.listen(to: cache) }
+            #endif
             // TWICE, with the pass lifecycle between, because a memo only
             // SERVES on a second render — so a one-render check never exercised
             // the buffer memo at all, and `TUI_VERIFY_RENDER_MEMO` had
@@ -306,6 +318,17 @@ enum Headless {
             stampFrameDate(context)
             let buffer = renderFrame(view, context: context, channels: channels, cols: 120, rows: 40)
             context.environment.stateStorage?.endRenderPass()
+            #if DEBUG
+            if let audit, let cache = context.environment.renderCache { audit.stopListening(to: cache) }
+            // Spelled in steps, with their types: as one expression of `??`,
+            // `+` and a `map` closure it took the 6.2 type checker past the
+            // guard's limit.
+            var depthDisagreements: [String] = audit?.disagreements ?? []
+            let mixedErased: [String] = audit?.mixedErasedTypes ?? []
+            for place in mixedErased { depthDisagreements.append("ERASED " + place) }
+            #else
+            let depthDisagreements: [String] = []
+            #endif
             let staleServes = context.environment.renderCache?.renderMemoMismatches ?? []
             let trimmed = StackGuard.truncationCount - trimmedBefore
             let stood = scenario.scrolls && !movesOnTick(
@@ -316,7 +339,7 @@ enum Headless {
             // tree.
             let ok =
                 buffer.width > 0 && buffer.height > 0 && !isBlank(buffer) && trimmed == 0
-                && staleServes.isEmpty && !stood
+                && staleServes.isEmpty && !stood && depthDisagreements.isEmpty
             if !ok { failures += 1 }
             // Padded, never TRUNCATED: `padding(toLength:)` cuts a longer
             // string, which silently turned `size-wrapped-1000` into
@@ -336,6 +359,7 @@ enum Headless {
             print("  \(ok ? "ok  " : "FAIL") \(id) \(buffer.width)x\(buffer.height)"
                 + "  \(scenario.title)\(why)")
             for line in staleServes.prefix(3) { print("      \(line)") }
+            for line in depthDisagreements { print("      DEPTH: \(line)") }
             channels.discard(context)
         }
         // Every session, played a short way with its cache-cleared twin and

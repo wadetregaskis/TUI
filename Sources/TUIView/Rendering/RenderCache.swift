@@ -578,6 +578,15 @@ import TUIStyling
     /// outside the tests that set it.
     package var erasedContentWitness: ((ObjectIdentifier, ViewIdentity, Int, UInt64) -> Void)?
 
+    #if DEBUG
+    /// Told of every view a walk measures (`measureChild`, past its memo) and
+    /// every view it draws or measures by drawing (`renderToBuffer`): what
+    /// ``WalkDepthAudit`` reads to see that a view is measured at the
+    /// environment depth it is drawn at. Debug builds only, so a release
+    /// walk pays nothing for it; `nil` outside the tests that set it.
+    package var walkWitness: ((WalkVisit) -> Void)?
+    #endif
+
     /// Bumped once per walk: at each pass, and at each walk a pass makes again
     /// (``beginRewalk()``). What the environment slots, the erased-content
     /// table and the hosted members answer a repeat visit by, and prune by.

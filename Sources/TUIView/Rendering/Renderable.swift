@@ -210,6 +210,9 @@ private func renderAnimating<V: View>(_ view: V, context: RenderContext) -> Fram
 /// ``renderToBuffer(_:context:)`` once the animation substitution is settled.
 @MainActor
 private func renderResolved<V: View>(_ view: V, context: RenderContext) -> FrameBuffer {
+    #if DEBUG
+    context.renderCache?.witnessWalk(V.self, context: context, isMeasuring: context.isMeasuring)
+    #endif
     // Priority 1: Direct rendering via Renderable protocol.
     //
     // The result is clamped to the available space — the universal layout

@@ -849,6 +849,9 @@ private func measureAnimating<V: View>(
 private func measureResolved<V: View>(
     _ view: V, proposal: ProposedViewSize, context: RenderContext
 ) -> ViewSize {
+    #if DEBUG
+    context.renderCache?.witnessWalk(V.self, context: context, isMeasuring: true)
+    #endif
     // Use Layoutable if available (mark as measuring to suppress side-effects).
     //
     // Spacer is handled here too: it conforms to `Layoutable` and its

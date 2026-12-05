@@ -25,6 +25,7 @@ enum InternalVariables {
 
     /// Read by the Example and Stress targets alone, which aren't what an app links.
     static let exampleAndStress: [String: String] = [
+        "TUI_AUDIT_WALK_DEPTHS": "Stress --selfcheck alone reads it, in a debug build: 1 audits the walks' depths.",
         "TUI_EXAMPLE_GROUND_ALPHA": "The Example alone reads it.",
         "TUI_EXAMPLE_PAGE": "The Example alone reads it.",
         "TUI_EXAMPLE_PALETTE_ALPHA": "The Example alone reads it.",
