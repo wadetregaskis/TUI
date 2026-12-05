@@ -2188,3 +2188,20 @@ messages cite that path), and what cites it.
   `Tests/TUIIntegrationTests/DisappearOrderTests.swift`,
   `Tests/TUIIntegrationTests/InnerSheetOnDismissWithHostTests.swift`,
   `Tests/TUIIntegrationTests/PopoverClosedWithItsSheetTests.swift`.
+
+### Escape in a focused list or field (HUNT-ESCAPE)
+
+- **Asks:** what Escape does to a focused `List` or `Table` that has a selection, and to a focused `TextField` that
+  holds text, and whether the key goes on to an `.onExitCommand` around them, as a page's "back"
+  would hear it (`listescape.swift`, `listescape.out`; a `@main` program built alone with
+  `-parse-as-library`, `CONTENT` naming the case: `multi`, a `List` bound to a `Set`; `single`, one bound to an
+  `Optional`; `table`, a `Table` bound to a `Set`; `field`, a `TextField`). The list is made first responder and two
+  rows selected (one for `single`), or the field made first responder, then Escape is sent through AppKit's route
+  for a key window twice, half a second apart.
+- **Answers:** nothing the focused view holds changes: the selection stays `[1,2]` (or `2`), the field keeps "abc"
+  and the focus, and each Escape goes on to the exit command around it (1, then 2). So SwiftUI's `List` and `Table`
+  do not clear a selection on Escape, as TUI's multi-selection `List` and `Table` do
+  (`ItemListHandler.handleEscapeKey()`, an open question put to the owner), nor does a `TextField` keep the key.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-12-05.
+- **Was:** written here.
+- **Cited by:** `Sources/TUILists/Focus/ItemListHandler.swift`.

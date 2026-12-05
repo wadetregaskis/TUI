@@ -1,0 +1,17 @@
+content: multi; app active: true
+selected: first responder = SwiftUIOutlineListView; multi = [1,2]; single = nil; text = "abc"; exit commands = 0
+Escape: first responder = SwiftUIOutlineListView; multi = [1,2]; single = nil; text = "abc"; exit commands = 1
+Escape again: first responder = SwiftUIOutlineListView; multi = [1,2]; single = nil; text = "abc"; exit commands = 2
+content: single; app active: true
+selected: first responder = SwiftUIOutlineListView; multi = []; single = 2; text = "abc"; exit commands = 0
+Escape: first responder = SwiftUIOutlineListView; multi = []; single = 2; text = "abc"; exit commands = 1
+Escape again: first responder = SwiftUIOutlineListView; multi = []; single = 2; text = "abc"; exit commands = 2
+content: table; app active: true
+selected: first responder = SwiftUIOutlineTableView; multi = [1,2]; single = nil; text = "abc"; exit commands = 0
+Escape: first responder = SwiftUIOutlineTableView; multi = [1,2]; single = nil; text = "abc"; exit commands = 1
+Escape again: first responder = SwiftUIOutlineTableView; multi = [1,2]; single = nil; text = "abc"; exit commands = 2
+content: field; app active: true
+field focused: first responder = _SystemTextFieldFieldEditor; multi = []; single = nil; text = "abc"; exit commands = 0
+Escape: first responder = _SystemTextFieldFieldEditor; multi = []; single = nil; text = "abc"; exit commands = 1
+Escape again: first responder = _SystemTextFieldFieldEditor; multi = []; single = nil; text = "abc"; exit commands = 2
+measured 2026-12-05 on macOS 15.8.3, built with Xcode's Swift 6.2.4 against the macOS 26.2 SDK; the probe app activated itself (app active: true).

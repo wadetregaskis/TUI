@@ -65,6 +65,15 @@ public enum SelectionMode: Sendable {
 /// | Shift+Up/Down/Home/End/PageUp/PageDown | Extend the selection from the anchor (where the terminal reports Shift — Terminal.app strips it from Up/Down) |
 /// | Ctrl+V | Toggle extend mode: plain movement keys extend the selection, in ANY terminal |
 /// | Ctrl+A | Select all |
+/// | Escape | Exit extend mode, else clear a non-empty selection; otherwise falls through |
+///
+/// Clearing on Escape is TUI's: SwiftUI's `List` and `Table` on macOS keep the
+/// selection and pass the key on, to an `.onExitCommand` around them
+/// (measured, `Tools/SwiftUIProbes/Escape in a focused list or field
+/// (HUNT-ESCAPE)/`). While it has a selection to clear, a focused
+/// multi-selection list takes the first Escape from what is around it: a
+/// page's "back", an exit command, a sheet's dismissal. Not settled: put to
+/// the owner (HUNT-ESCAPE).
 ///
 /// A `Table` with a `sortOrder` binding adds Ctrl+S (sort by the next sortable
 /// column, wrapping) and Ctrl+D (reverse the direction) — the keyboard route to
@@ -73,7 +82,6 @@ public enum SelectionMode: Sendable {
 /// Every chord above is rebindable — see ``RowShortcuts`` — and a reorderable
 /// list adds Ctrl+R to pick the focused row up, after which the movement keys
 /// move its landing slot and Return/Escape place it or put it back.
-/// | Escape | Exit extend mode, else clear a non-empty selection; otherwise falls through (page navigation is never blocked) |
 ///
 /// The module split (step C2): a table in TUITables drives this class, so
 /// what the table reaches, and what witnesses the class's protocols, is
