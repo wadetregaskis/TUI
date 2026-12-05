@@ -118,12 +118,19 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
         }
 
         // Waiting for a sheet in its content (`AlertHold`): the content alone.
-        // Otherwise the content as the backdrop, if asking drew it.
+        // Otherwise the content as the backdrop, if asking drew it — drawn,
+        // every frame, with what asked in its environment, so the memos in it
+        // that the first frame stored serve the frames after.
         var drawnBackdrop: FrameBuffer?
+        var backdropContext = contentContext
+        var sectionIsTaken = false
         if !context.isMeasuring {
-            switch waitForSheet(contentContext: contentContext, context: context) {
+            switch waitForSheet(contentContext: contentContext, sectionID: sectionID, context: context) {
             case .held(let content): return content
-            case .present(let backdrop): drawnBackdrop = backdrop
+            case .present(let backdrop, let hold, let taken):
+                drawnBackdrop = backdrop
+                backdropContext.environment.alertHold = hold
+                sectionIsTaken = taken
             }
         }
 
@@ -148,11 +155,7 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
             // memos decline caching.
             context.environment.volatileReadTracker?.recordRenderSideEffect()
             let focusManager = context.environment.focusManager
-            focusManager?.registerSection(id: sectionID)
-            // As a PRESENTED section, the same rule every presenter follows:
-            // never taken back from a surface stacked on this one. See
-            // `FocusManager.activatePresentedSection(id:)`.
-            focusManager?.activatePresentedSection(id: sectionID)
+            if !sectionIsTaken { takeSection(sectionID, context: context) }
             // Mark this section input-grabbing so the app's global default key
             // bindings (appearance/theme) don't fire behind the alert.
             focusManager?.markSectionModal(id: sectionID)
@@ -252,7 +255,7 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
         // compositor dims this buffer for the backdrop; mouse is isolated by that
         // dimmed backdrop dropping the page's hit-test regions.
         var baseBuffer =
-            drawnBackdrop ?? TUIView.renderToBuffer(content, context: contentContext.isolatedForBackground())
+            drawnBackdrop ?? TUIView.renderToBuffer(content, context: backdropContext.isolatedForBackground())
 
         // The page beneath is inert, and that has to be SAID rather than
         // arrived at. Until now it was a side effect of dimming: the root
@@ -354,8 +357,9 @@ private enum AlertWait {
     /// It waits: the content, drawn live.
     case held(FrameBuffer)
     /// It is presented, over its content drawn as the backdrop, if asking
-    /// drew that already.
-    case present(backdrop: FrameBuffer?)
+    /// drew that already, and with `hold` in the backdrop's environment;
+    /// `sectionIsTaken` when asking registered and activated its section.
+    case present(backdrop: FrameBuffer?, hold: AlertHold?, sectionIsTaken: Bool)
 }
 
 @MainActor extension AlertPresentationModifier {
@@ -367,7 +371,9 @@ private enum AlertWait {
     /// each frame it waits, the content is drawn live, so the sheet in it is
     /// presented and its dismissal handled. The frame the sheet goes, the
     /// alert is presented over the content drawn again as the backdrop.
-    fileprivate func waitForSheet(contentContext: RenderContext, context: RenderContext) -> AlertWait {
+    fileprivate func waitForSheet(
+        contentContext: RenderContext, sectionID: String, context: RenderContext
+    ) -> AlertWait {
         // Waiting or not is decided on every frame it is asked for, and drawn
         // by what is up then: a frame no memo can make again. Served where it
         // waited beneath a sheet, a row went on drawing no alert once the
@@ -379,21 +385,27 @@ private enum AlertWait {
         if context.environment.focusManager?.isBackdrop == true {
             return .held(TUIView.renderToBuffer(content, context: contentContext))
         }
-        guard let storage = context.stateStorage else { return .present(backdrop: nil) }
+        guard let storage = context.stateStorage else {
+            return .present(backdrop: nil, hold: nil, sectionIsTaken: false)
+        }
         let hold = storage.storage(
             for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.hold),
             default: AlertHold()
         ).value
         storage.markActive(context.identity)
-        guard !hold.isShown else { return .present(backdrop: nil) }
+        guard !hold.isShown else { return .present(backdrop: nil, hold: hold, sectionIsTaken: false) }
         var asking = contentContext
         asking.environment.alertHold = hold
         if !hold.isHeld {
+            // Its section taken first, as for every frame it is up, so the
+            // page is drawn as the backdrop is on those: beneath the alert's
+            // focus. A sheet that turns out to be up takes it from the alert.
+            takeSection(sectionID, context: context)
             hold.sheetIsUp = false
             let backdrop = TUIView.renderToBuffer(content, context: asking.isolatedForBackground())
             guard hold.sheetIsUp else {
                 hold.isShown = true
-                return .present(backdrop: backdrop)
+                return .present(backdrop: backdrop, hold: hold, sectionIsTaken: true)
             }
             hold.isHeld = true
         }
@@ -403,7 +415,15 @@ private enum AlertWait {
         guard !hold.sheetIsUp else { return .held(live) }
         hold.isHeld = false
         hold.isShown = true
-        return .present(backdrop: nil)
+        return .present(backdrop: nil, hold: hold, sectionIsTaken: false)
+    }
+
+    /// Registers the alert's focus section and activates it — as a PRESENTED
+    /// section, the same rule every presenter follows: never taken back from
+    /// a surface stacked on this one (`FocusManager.activatePresentedSection(id:)`).
+    fileprivate func takeSection(_ sectionID: String, context: RenderContext) {
+        context.environment.focusManager?.registerSection(id: sectionID)
+        context.environment.focusManager?.activatePresentedSection(id: sectionID)
     }
 
     /// On a dismissed frame: the alert's focus section torn down if it is
