@@ -149,8 +149,8 @@ binding set false, so it does not come back the next time the sheet is
 presented. So is a popover in it, a little sooner than SwiftUI: SwiftUI
 leaves the popover's binding true until the sheet is presented again, and
 clears it then. A sheet or a cover presented from it goes too, and its
-`onDismiss` runs, but its binding is left as it was: presented again, the
-outer sheet presents it again.
+`onDismiss` runs, before the outer sheet's, but its binding is left as it
+was: presented again, the outer sheet presents it again.
 
 `modal(isPresented:onDismiss:content:)` is the same presentation under TUI's own
 name. Its always-on form, `modal { … }`, is for content that should be presented

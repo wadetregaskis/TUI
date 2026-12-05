@@ -5,7 +5,8 @@
 //  its `onDismiss` runs then, as SwiftUI runs it — though its binding is left
 //  true, as SwiftUI leaves it (measured on macOS 15.8.3,
 //  `Tools/SwiftUIProbes/Stacked presentations (HUNT-PRESENT)`). It never ran:
-//  `onDismiss` watched the binding, which did not change.
+//  `onDismiss` watched the binding, which did not change. The inner one's
+//  runs first, as SwiftUI's does (steps 3 and 7 of the probe).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -60,7 +61,7 @@ struct InnerSheetOnDismissWithHostTests {
 
         model.outer = false
         #expect(!app.screen.contains("the outer sheet"), "the outer sheet is still up:\n\(app.screen)")
-        #expect(model.log.sorted() == ["inner onDismiss", "outer onDismiss"], "ran: \(model.log)")
+        #expect(model.log == ["inner onDismiss", "outer onDismiss"], "ran: \(model.log)")
         #expect(model.inner, "the inner binding was written")
 
         // Nothing more on the frames after.
