@@ -173,6 +173,10 @@ struct _RawTabSection {
     let ordinal: Int
     /// The section's header.
     let header: AnyView
+    /// What the header draws, compared, or `nil` where that cannot be told
+    /// from its value (``sectionHeaderLook(_:)``): what the sidebar's list
+    /// keeps its widest row against (``_SidebarSection/headerLook``).
+    let headerLook: AnyEquatableBox?
     /// The actions `.sectionActions(content:)` gave the section, or `nil`.
     var actions: AnyView?
     /// The identifier a ``TabViewCustomization`` knows the section by, or
@@ -199,8 +203,8 @@ struct _TabList {
 
     /// Appends `build`'s tabs as one section with `header`. Into this list, so
     /// a tab's place counts every tab before it, in any section.
-    mutating func appendSection(header: AnyView, _ build: (inout Self) -> Void) {
-        let section = _RawTabSection(ordinal: sectionCount, header: header)
+    mutating func appendSection(header: AnyView, headerLook: AnyEquatableBox?, _ build: (inout Self) -> Void) {
+        let section = _RawTabSection(ordinal: sectionCount, header: header, headerLook: headerLook)
         sectionCount += 1
         let start = tabs.count
         build(&self)

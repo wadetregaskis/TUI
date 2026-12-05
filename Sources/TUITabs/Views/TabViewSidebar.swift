@@ -131,8 +131,9 @@ private struct _TabSidebarList: View {
             } else {
                 runs.append(
                     _SidebarSection(
-                        id: section?.ordinal ?? -1 - runs.count, header: section?.header, actions: section?.actions,
-                        rows: [row], isMovable: section?.customizationID != nil))
+                        id: section?.ordinal ?? -1 - runs.count, header: section?.header,
+                        headerLook: section?.headerLook, actions: section?.actions, rows: [row],
+                        isMovable: section?.customizationID != nil))
             }
             runSection = section?.ordinal
         }

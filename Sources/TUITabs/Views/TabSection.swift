@@ -44,8 +44,22 @@ where SelectionValue == Content.TabValue {
 
 extension TabSection: _TabContentPrimitive {
     func appendTabs(to tabs: inout _TabList) {
-        tabs.appendSection(header: AnyView(header)) { TUITabs.appendTabs(content, to: &$0) }
+        tabs.appendSection(header: AnyView(header), headerLook: sectionHeaderLook(header)) {
+            TUITabs.appendTabs(content, to: &$0)
+        }
     }
+}
+
+/// What a section's header draws, compared: the header itself where the
+/// framework draws it from its value alone — a `Text`, which every titled
+/// ``TabSection`` initializer makes, or nothing — and `nil` for a header of
+/// the app's own, whose body can draw what its value does not say. With
+/// `nil`, the sidebar's list measures its rows again whenever it hugs them,
+/// as it did for every header before (``_SidebarSection/headerLook``).
+func sectionHeaderLook<Header: View>(_ header: Header) -> AnyEquatableBox? {
+    if let text = header as? Text { return AnyEquatableBox(text) }
+    if let empty = header as? EmptyView { return AnyEquatableBox(empty) }
+    return nil
 }
 
 extension TabSection where Header == Text, Footer == EmptyView {

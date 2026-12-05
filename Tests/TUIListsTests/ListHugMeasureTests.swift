@@ -8,7 +8,7 @@ import Testing
 
 @testable import TUICore
 @testable import TUIFoundation
-import TUILists
+@testable import TUILists
 @testable import TUITestSupport
 @testable import TUIView
 
@@ -162,5 +162,58 @@ struct ListHugMeasureTests {
         let changed = frame(wider)
         #expect(changed.width > steady.width, "a wider row widened the hug: \(changed.width) vs \(steady.width)")
         unsafe #expect(Counters.measures >= 100, "changed data walked the rows again: \(Counters.measures)")
+    }
+
+    /// Rows written out — a section — have no data a list can compare, and
+    /// were walked whole at every ask; the tab view's sidebar was asked about
+    /// ten times a frame (SIDEBAR-GRAD). Their builder can say what they draw
+    /// (`_SignedListRows`), and the width is kept against that.
+    @Test(
+        "Written-out rows that say what they draw: the third frame's hug walks none; another signature walks again",
+        arguments: [true, false])
+    func signedRowsAreServed(signed: Bool) {
+        let items = (0..<150).map { LooseItem(id: $0, width: 4 + $0 % 9) }
+        let tui = TUIContext()
+        let context = RenderContext(availableWidth: 60, availableHeight: 8, tuiContext: tui)
+        func frame(_ items: [LooseItem]) -> FrameBuffer {
+            let list = List {
+                _SignedListRows(signature: signed ? AnyEquatableBox(items.map(\.width)) : nil) {
+                    Section("Rows") {
+                        ForEach(items) { item in CountingCell(width: item.width) }
+                    }
+                }
+            }
+            .fixedSize(horizontal: true)
+            tui.stateStorage.beginRenderPass()
+            tui.renderCache.beginRenderPass()
+            let buffer = renderToBuffer(list, context: context)
+            tui.renderCache.removeInactive()
+            tui.stateStorage.endRenderPass()
+            return buffer
+        }
+        _ = frame(items)
+        _ = frame(items)
+        Counters.reset()
+        let steady = frame(items)
+        if signed {
+            unsafe #expect(Counters.measures <= 10, "the hug was served from the list memo: \(Counters.measures)")
+        } else {
+            unsafe #expect(Counters.measures >= 100, "precondition: unsigned rows are walked: \(Counters.measures)")
+        }
+        #expect(steady.width >= 12 && steady.width < 60)
+
+        var wider = items
+        wider[100] = LooseItem(id: 100, width: 30)
+        Counters.reset()
+        let changed = frame(wider)
+        #expect(changed.width > steady.width, "a wider row widened the hug: \(changed.width) vs \(steady.width)")
+        unsafe #expect(Counters.measures >= 100, "changed rows walked again: \(Counters.measures)")
+    }
+
+    /// Not `Equatable`, so no row memo answers for its rows: a walk measures
+    /// every one of them.
+    private struct LooseItem: Identifiable {
+        let id: Int
+        let width: Int
     }
 }

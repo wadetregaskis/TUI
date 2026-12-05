@@ -20,6 +20,12 @@ package struct _SidebarSection: Identifiable {
     /// The section's header, or `nil` for none.
     package let header: AnyView?
 
+    /// What ``header`` draws, compared, or `nil` where that cannot be told
+    /// from it — a header of the app's own. A list whose every section's
+    /// header has one keeps the width of its widest row while its sections
+    /// look the same (``_SidebarSectionList/rowsSignature(of:movable:)``).
+    package let headerLook: AnyEquatableBox?
+
     /// The section's actions (``View/sectionActions(content:)``), or `nil`
     /// for none.
     package let actions: AnyView?
@@ -35,9 +41,13 @@ package struct _SidebarSection: Identifiable {
 
     /// The memberwise initializer, spelled out because the synthesized one is
     /// internal and TUITabs makes these.
-    package init(id: Int, header: AnyView?, actions: AnyView?, rows: [_SidebarRow], isMovable: Bool = false) {
+    package init(
+        id: Int, header: AnyView?, headerLook: AnyEquatableBox? = nil, actions: AnyView?, rows: [_SidebarRow],
+        isMovable: Bool = false
+    ) {
         self.id = id
         self.header = header
+        self.headerLook = headerLook
         self.actions = actions
         self.rows = rows
         self.isMovable = isMovable
@@ -72,6 +82,16 @@ package struct _SidebarRow: Equatable {
         self.place = place
         self.look = look
     }
+}
+
+/// What one section of a ``_SidebarSectionList`` draws, compared: a part of
+/// its rows' signature (``_SidebarSectionList/rowsSignature(of:movable:)``).
+private struct _SidebarSectionLook: Equatable {
+    let id: Int
+    let header: AnyEquatableBox?
+    let rows: [_SidebarRow]
+    let isMovable: Bool
+    let isFolded: Bool
 }
 
 /// A row's place, as the sidebar list's selection names it (``_SidebarRow/id``).
@@ -156,26 +176,63 @@ package struct _SidebarSectionList<Row: View> {
             get: { selection.wrappedValue.map(_SidebarPlace.init) }, set: { selection.wrappedValue = $0?.place })
         let movable = moveSections == nil ? [] : sections.filter { $0.isMovable && $0.header != nil }.map(\.id)
         prepareMover(movable: movable)
+        let shown = arranged(sections, movable: movable)
         return List(selection: placeSelection) {
-            if let header { header }
-            ForEach(arranged(sections, movable: movable)) { section in
-                Section(
-                    header: section.header ?? AnyView(EmptyView()),
-                    content: ForEach(section.rows, id: \.id) { row in self.row(row.place) },
-                    footer: EmptyView(),
-                    // A run of tabs outside any section has no header to fold.
-                    isExpanded: section.header == nil ? nil : expansion(of: section.id)
-                )
-                .sectionActions { section.actions }
-                .environment(
-                    \.sectionHeaderDecoration,
-                    movable.contains(section.id) ? SectionHeaderDecoration(decorator: mover, section: section.id) : nil)
+            _SignedListRows(signature: rowsSignature(of: shown, movable: movable)) {
+                rows(shown, movable: movable)
             }
-            if let footer { footer }
         }
         // A sidebar list: no border, and a `Label` row's icon in the list
         // item tint, as a macOS sidebar draws it.
         .listStyle(.sidebar)
+    }
+
+    /// The list's rows: the sidebar's header, `shown`'s sections, its footer.
+    @MainActor @ViewBuilder
+    private func rows(_ shown: [_SidebarSection], movable: [Int]) -> some View {
+        if let header { header }
+        ForEach(shown) { section in
+            Section(
+                header: section.header ?? AnyView(EmptyView()),
+                content: ForEach(section.rows, id: \.id) { row in self.row(row.place) },
+                footer: EmptyView(),
+                // A run of tabs outside any section has no header to fold.
+                isExpanded: section.header == nil ? nil : expansion(of: section.id)
+            )
+            .sectionActions { section.actions }
+            .environment(
+                \.sectionHeaderDecoration,
+                movable.contains(section.id) ? SectionHeaderDecoration(decorator: mover, section: section.id) : nil)
+        }
+        if let footer { footer }
+    }
+
+    /// What the rows draw, compared: each section's id, header, rows (each a
+    /// place and its look, `_SidebarRow`), whether it moves and whether it is
+    /// folded, in the order shown. What the list keeps the width of its widest
+    /// row against, which a `.sidebarAdaptable` tab view's sidebar asks for
+    /// on every measure and every draw: walking every tab to answer was 36% of
+    /// Stress `sidebar-tabs`' frame (SIDEBAR-GRAD, 2026-12-05).
+    ///
+    /// `nil` — measured afresh on every ask, as before — where a part of the
+    /// rows cannot be compared: the sidebar's own header or footer, a
+    /// section's actions or a header of the app's own (views the app built),
+    /// or a section in hand, whose move the header draws. A row that draws
+    /// what its look cannot say holds a look equal to no other, so the
+    /// signature changes with every frame it is built on, and the width is
+    /// walked again, as that row is drawn again.
+    @MainActor private func rowsSignature(of shown: [_SidebarSection], movable: [Int]) -> AnyEquatableBox? {
+        guard header == nil, footer == nil, held == nil else { return nil }
+        var looks: [_SidebarSectionLook] = []
+        looks.reserveCapacity(shown.count)
+        for section in shown {
+            guard section.actions == nil, section.header == nil || section.headerLook != nil else { return nil }
+            looks.append(
+                _SidebarSectionLook(
+                    id: section.id, header: section.header == nil ? nil : section.headerLook, rows: section.rows,
+                    isMovable: movable.contains(section.id), isFolded: folded.contains(section.id)))
+        }
+        return AnyEquatableBox(looks)
     }
 
     /// Hands the mover what it moves this frame: the movable sections, the

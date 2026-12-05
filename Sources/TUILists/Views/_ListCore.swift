@@ -103,8 +103,10 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
 
     /// The rows' data, comparable, when the source can say what it is — the
     /// hug memo's snapshot (``_ListCore/widestRowWidth(source:context:)``).
-    /// `nil` for the eager sources, whose rows are already built.
-    let signature: AnyEquatableBox?
+    /// `nil` for the eager sources, whose rows are already built, unless
+    /// their builder said what they draw (``_SignedListRows``), which
+    /// `extractRows` sets here.
+    var signature: AnyEquatableBox?
 
     /// The editable `ForEach`es behind these rows, each with the span of rows
     /// its elements occupy — what turns a row number back into an offset into
@@ -786,13 +788,22 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             restrictions.rowFollowsLinks = { _ in true }
         }
         rowContext.environment.listRowEditRestrictions = restrictions
-        let source = extractRows(from: content, context: rowContext)
-        // And row by row, once the rows are known, as the drawing asks: a row
-        // the list cannot choose, a static row with no tag its selection can
-        // hold, draws its link as a button, and was measured as its label
-        // (HUNT-FITWIDTH, 2026-12-01).
-        tellLinks(whichRowsAreContent: source, in: restrictions)
-        let widest = widestRowWidth(source: source, context: rowContext)
+        let widest: Int
+        if let signed = content as? any _ListRowsSigning, let signature = signed.rowsSignature,
+            let served = servedWidestRow(signature: signature, context: rowContext)
+        {
+            // Rows that say what they draw, drawing what they did when the
+            // width was kept: served without reading them (``_SignedListRows``).
+            widest = served
+        } else {
+            let source = extractRows(from: content, context: rowContext)
+            // And row by row, once the rows are known, as the drawing asks: a
+            // row the list cannot choose, a static row with no tag its
+            // selection can hold, draws its link as a button, and was measured
+            // as its label (HUNT-FITWIDTH, 2026-12-01).
+            tellLinks(whichRowsAreContent: source, in: restrictions)
+            widest = widestRowWidth(source: source, context: rowContext)
+        }
         let titleWidth = title.map { context.spelled($0).strippedLength + 2 } ?? 0
         // The widest row still gets its gutters when composed, so the hugged
         // width must include them or the row's trailing cells are clipped — and
@@ -820,21 +831,14 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// keeps it only until the timeline's next entry, and each serve says so
     /// to whatever measures above the list, which would otherwise keep it for
     /// good. Sources that cannot say what their data is (sections, eager
-    /// fallbacks) walk every time.
+    /// fallbacks) walk every time, unless their builder says what they draw
+    /// (``_SignedListRows``), when the width is kept against that, and asked
+    /// for before they are read (``servedWidestRow(signature:context:)``).
     private func widestRowWidth(source: RowSource<SelectionValue>, context: RenderContext) -> Int {
-        let key = RenderCache.SizeKey(
-            identityHash: context.identity.structuralHash,
-            proposalWidth: context.availableWidth, proposalHeight: nil,
-            // Height-independent on purpose: a row's width does not change
-            // with the height the list was offered, and the measure and
-            // render passes offer different ones.
-            availableWidth: context.availableWidth, availableHeight: 0,
-            hasExplicitWidth: context.hasExplicitWidth, hasExplicitHeight: context.hasExplicitHeight,
-            // Zero for every List that exists today — nothing that bumps the
-            // generation has a List below it — but the entry is cross-frame and
-            // the key carries what the answer depended on, or the next container
-            // that opts in gets a widest-row width from before it changed.
-            measureGeneration: context.measureGeneration)
+        if let signature = source.signature, let served = servedWidestRow(signature: signature, context: context) {
+            return served
+        }
+        let key = widestRowKey(context: context)
         let memo: (cache: RenderCache, signature: AnyEquatableBox)? =
             if let cache = context.renderCache, let signature = source.signature {
                 (cache, signature)
@@ -843,46 +847,6 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             }
         // Compared by the rows' version rather than the rows: see `widestRowMemoKey`.
         let memoKey = memo.map { widestRowMemoKey(rows: $0.signature, context: context) }
-        if let memo, let memoKey {
-            // The list itself never marks: it is not a memoising view. Without
-            // this the entry would be pruned at the end of the pass it was
-            // stored in.
-            memo.cache.markActive(context.identity)
-            if let (cached, lapsesAt) = memo.cache.lookupHeldSize(key: key, view: memoKey) {
-                // Held only until a row's timeline moves, and what measures
-                // above the list must not hold it longer.
-                context.environment.volatileReadTracker?.recordServedHold(lapsingAt: lapsesAt)
-                guard RenderCache.verifiesMeasureMemo else { return cached.width }
-                // Walked again and compared, and the fresh width is the one
-                // laid out: the same check the value memo's sizes get. Over
-                // rows extracted afresh in the check's context, not `source`:
-                // those carry the live pass's tracker, and the check runs on a
-                // throwaway one so that what it reads cannot decide what the
-                // live pass stores.
-                //
-                // And extracted as the list extracts them, with the hug's
-                // `fixedSizeWidth` cleared (`allRowsContentWidth`,
-                // `buildPopulatedContent`). The render path asks with the
-                // list's own context, where it is still set, and a row holding
-                // a list of its own — the one reader of the flag — hugged in
-                // the check and filled in every frame: a false "(cross-frame)"
-                // report, and a fresh width, the one handed back, taken over
-                // rows no frame draws.
-                return verifyServedSize(
-                    cached, label: "\(Self.self) widest row",
-                    proposal: ProposedViewSize(width: context.availableWidth, height: nil), context: context
-                ) { checkContext in
-                    var rowContext = checkContext
-                    rowContext.environment.fixedSizeWidth = false
-                    Self.tellRows(hugging: true, in: &rowContext.environment)
-                    return ViewSize.fixed(
-                        walkForWidestRow(
-                            extractRows(from: content, context: rowContext), environment: rowContext.environment,
-                            spelling: rowContext.textSpelling, cache: rowContext.renderCache),
-                        0)
-                }.width
-            }
-        }
         let existingTracker = context.environment.volatileReadTracker
         let tracker = existingTracker ?? VolatileReadTracker()
         var walkContext = context
@@ -918,6 +882,72 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 lapsingAt: hold.lapsesAt, lease: lease)
         }
         return widest
+    }
+
+    /// Where ``widestRowWidth(source:context:)`` keeps its answer: under the
+    /// list's own identity, at the width it is laid out at.
+    private func widestRowKey(context: RenderContext) -> RenderCache.SizeKey {
+        RenderCache.SizeKey(
+            identityHash: context.identity.structuralHash,
+            proposalWidth: context.availableWidth, proposalHeight: nil,
+            // Height-independent on purpose: a row's width does not change
+            // with the height the list was offered, and the measure and
+            // render passes offer different ones.
+            availableWidth: context.availableWidth, availableHeight: 0,
+            hasExplicitWidth: context.hasExplicitWidth, hasExplicitHeight: context.hasExplicitHeight,
+            // Zero for every List that exists today — nothing that bumps the
+            // generation has a List below it — but the entry is cross-frame and
+            // the key carries what the answer depended on, or the next container
+            // that opts in gets a widest-row width from before it changed.
+            measureGeneration: context.measureGeneration)
+    }
+
+    /// The width ``widestRowWidth(source:context:)`` kept for rows whose
+    /// signature is `signature`, or `nil` where it kept none: asked before
+    /// the rows are read where their builder says what they draw
+    /// (``_SignedListRows``), so a kept width costs no reading of them.
+    private func servedWidestRow(signature: AnyEquatableBox, context: RenderContext) -> Int? {
+        guard let cache = context.renderCache else { return nil }
+        // Compared by the rows' version rather than the rows: see `widestRowMemoKey`.
+        let memoKey = widestRowMemoKey(rows: signature, context: context)
+        // The list itself never marks: it is not a memoising view. Without
+        // this the entry would be pruned at the end of the pass it was
+        // stored in.
+        cache.markActive(context.identity)
+        guard let (cached, lapsesAt) = cache.lookupHeldSize(key: widestRowKey(context: context), view: memoKey)
+        else { return nil }
+        // Held only until a row's timeline moves, and what measures
+        // above the list must not hold it longer.
+        context.environment.volatileReadTracker?.recordServedHold(lapsingAt: lapsesAt)
+        guard RenderCache.verifiesMeasureMemo else { return cached.width }
+        // Walked again and compared, and the fresh width is the one
+        // laid out: the same check the value memo's sizes get. Over
+        // rows extracted afresh in the check's context, not the source
+        // the caller may hold: those carry the live pass's tracker, and the
+        // check runs on a throwaway one so that what it reads cannot decide
+        // what the live pass stores.
+        //
+        // And extracted as the list extracts them, with the hug's
+        // `fixedSizeWidth` cleared (`allRowsContentWidth`,
+        // `buildPopulatedContent`). The render path asks with the
+        // list's own context, where it is still set, and a row holding
+        // a list of its own — the one reader of the flag — hugged in
+        // the check and filled in every frame: a false "(cross-frame)"
+        // report, and a fresh width, the one handed back, taken over
+        // rows no frame draws.
+        return verifyServedSize(
+            cached, label: "\(Self.self) widest row",
+            proposal: ProposedViewSize(width: context.availableWidth, height: nil), context: context
+        ) { checkContext in
+            var rowContext = checkContext
+            rowContext.environment.fixedSizeWidth = false
+            Self.tellRows(hugging: true, in: &rowContext.environment)
+            return ViewSize.fixed(
+                walkForWidestRow(
+                    extractRows(from: content, context: rowContext), environment: rowContext.environment,
+                    spelling: rowContext.textSpelling, cache: rowContext.renderCache),
+                0)
+        }.width
     }
 
     /// What ``widestRowWidth(source:context:)``'s render-cache entry is
@@ -4471,8 +4501,14 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // `if`/`else` — so the rows land where the walk put them.
         if let passThrough = content as? any ListRowsPassThrough {
             passThrough.noteLookedThrough(in: context)
-            return extractRows(
+            let source = extractRows(
                 from: passThrough.listRowsContent, context: passThrough.listRowsContext(context))
+            // Rows whose builder said what they draw: kept against that, as a
+            // loop's are against its data (``_SignedListRows``).
+            if source.signature == nil, let signed = content as? any _ListRowsSigning {
+                source.signature = signed.rowsSignature
+            }
+            return source
         }
         // A view of the app's own whose `body` is rows — `List { Rows() }` —
         // contributes its body's rows, looked through the same way: every
