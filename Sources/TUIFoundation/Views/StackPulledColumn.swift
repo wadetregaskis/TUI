@@ -109,12 +109,16 @@ private enum PulledPlace {
     /// column above it; `bandsRows` says the stack windows its own rows
     /// whatever they hold. Only in scroll content, where there is a request to
     /// pull by.
-    func notePulled(bandsRows: Bool, children: () -> [ViewIdentity], context: RenderContext) {
+    /// `children` may be lazy: they are read only until one holds a pulled
+    /// child.
+    func notePulled<Children: Sequence<ViewIdentity>>(
+        bandsRows: Bool, children: () -> Children, context: RenderContext
+    ) {
         guard context.scrollContentOriginDepth != 0, let cache = context.renderCache else { return }
         // Only once something is filed at all, which on most pages nothing
         // ever is.
-        let identities = cache.pullConsumers.isEmpty ? [] : children()
-        let holdsPulled = identities.contains { cache.pullConsumers.holdsConsumer(below: $0) }
+        let holdsPulled = !cache.pullConsumers.isEmpty
+            && children().contains { cache.pullConsumers.holdsConsumer(below: $0) }
         let kind: PullConsumers.Kind? = holdsPulled ? .pullsChildren : bandsRows ? .bandsRows : nil
         cache.pullConsumers.note(context.identity, as: kind)
     }
@@ -156,9 +160,9 @@ private enum PulledPlace {
         notePulled(
             bandsRows: isPulledWhereItStands(context: context),
             children: {
-                asksEach
-                    ? (0..<collection.count).map { collection[$0].identity(under: measureContext) }
-                    : [collection[0].identity(under: measureContext)]
+                // Lazily: a form's column of 40 sections asks the first that
+                // holds one, as a stack of one closure's rows asks its first.
+                (0..<(asksEach ? collection.count : 1)).lazy.map { collection[$0].identity(under: measureContext) }
             }, context: context)
         return size
     }
