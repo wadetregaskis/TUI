@@ -123,6 +123,9 @@ struct FilePanel: View {
     /// the status bar names none of the chords: their Control stand-ins
     /// cannot arrive as themselves (``FilePanelCommand``).
     @Environment(\.keyboardReporting) private var keyboardReporting
+    /// The app's row chords, which the folder's rows take but for
+    /// ``RowAction/deselectAll``: see ``rows(showsPreview:width:)``.
+    @Environment(\.rowShortcuts) private var rowShortcuts
 
     /// The machine the notice above the path names, where the panel browses
     /// one the user is not at: judged as the panel opens, off the main actor
@@ -309,6 +312,13 @@ struct FilePanel: View {
             browser: browser, viewMode: viewMode, home: request.homeDirectory,
             allowsMultipleSelection: request.allowsMultipleSelection, selection: selectable,
             singleSelection: selectableSingle, focus: $focus, showsPreview: showsPreview, width: width)
+            // ⌃⇧A is ⇧⌘A here, Go to Applications (``FilePanelCommand``), which
+            // is heard once the focused control has let the key go: a list's
+            // deselect-all, on the same chord, would take it first. So the rows
+            // leave it unbound, and keep ⌃A, which deselects a folder whose
+            // every row is selected (HE-LISTESC, 2026-12-05).
+            .environment(
+                \.rowShortcuts, RowShortcuts(rowShortcuts.overrides.merging([.deselectAll: .unbound]) { $1 }))
             .contextMenu(forSelectionType: URL.self) { _ in
             } primaryAction: { urls in
                 activate(urls)

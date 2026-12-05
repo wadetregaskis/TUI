@@ -240,7 +240,6 @@ LocalizationKey.StatusBar.cancel | case cancel
 LocalizationKey.StatusBar.cancelMove | case cancelMove
 LocalizationKey.StatusBar.centre | case centre
 LocalizationKey.StatusBar.choose | case choose
-LocalizationKey.StatusBar.clearSelection | case clearSelection
 LocalizationKey.StatusBar.closeMenu | case closeMenu
 LocalizationKey.StatusBar.closePopover | case closePopover
 LocalizationKey.StatusBar.closeSuggestions | case closeSuggestions

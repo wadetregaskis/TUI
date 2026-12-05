@@ -27,13 +27,13 @@ struct FilePanelCommandTests {
     /// the driver's, which keeps the preview closed.
     private func panel(
         _ fixture: FilePanelFixture, caller: FilePanelCaller, start: URL? = nil, saves: Bool = false,
-        store: MockStorageBackend? = nil
+        multiple: Bool = false, store: MockStorageBackend? = nil
     ) -> some View {
         let presenter = FilePanelPresenter(
             content: Text("Page"), isPresented: caller.binding,
             request: {
                 FilePanelRequest(
-                    purpose: saves ? .save(contentTypes: [.plainText]) : .open(allowsMultipleSelection: false),
+                    purpose: saves ? .save(contentTypes: [.plainText]) : .open(allowsMultipleSelection: multiple),
                     rule: FileChoiceRule(), title: "Open", confirmationLabel: "Open",
                     startDirectory: start ?? fixture.root, homeDirectory: fixture.root)
             },
@@ -155,6 +155,35 @@ struct FilePanelCommandTests {
         driver.press([chord(.goToFolder)])
         await driver.waitFor("Go to:")
         #expect(caller.heard.isEmpty)
+    }
+
+    /// A list or table deselects all on ⌃⇧A (HE-LISTESC, 2026-12-05), but in a
+    /// panel ⌃⇧A is ⇧⌘A, Go to Applications. The panel's command is heard once
+    /// the focused control has let the key go, so the panel unbinds its rows'
+    /// `RowAction.deselectAll`: the table lets the chord go, and the command
+    /// takes it.
+    @Test("⇧⌘A goes to Applications from a table with a row selected, which does not take it")
+    func applicationsOverDeselectAll() async throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        let caller = FilePanelCaller()
+        let driver = FilePanelDriver {
+            panel(fixture, caller: caller, start: fixture.url("Alpha"), multiple: true)
+        }
+        await driver.waitFor("inner.txt")
+        driver.press(.space)
+        // As the kitty keyboard protocol sends it.
+        #expect(chord(.applications) == KeyEvent(key: .character("A"), ctrl: true, shift: true))
+        driver.press([chord(.applications)])
+        if FilePanelCommand.applications.place(home: fixture.root) != nil {
+            await settle { !driver.screen().contains("inner.txt") }
+            #expect(!driver.screen().contains("inner.txt"), "went to Applications")
+        } else {
+            // No Applications here (Linux): the chord does nothing, and the row
+            // is still selected for Return to choose.
+            driver.press(.enter)
+            #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path])
+        }
     }
 
     @Test("⇧⌘. shows and hides the hidden files, however the terminal spells it; ⌘. cancels")

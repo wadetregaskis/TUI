@@ -267,14 +267,39 @@ extension ItemListHandler {
         !selectionDisabledRows.contains(row)
     }
 
-    /// Selects every selectable row (Ctrl+A): every content row but the
+    /// ⌃A (``RowAction/selectAll``): selects every selectable row, or, when
+    /// every one is selected already, deselects them all, so the chord a
+    /// legacy encoding sends for ⌃⇧A deselects too. A `.selectionDisabled()`
+    /// row is not counted: a selection holding every other row is every row.
+    /// The toggle is TUI's; macOS's ⌘A only selects (the owner's HE-LISTESC,
+    /// 2026-12-05; *Deliberate deviations from SwiftUI*, V12).
+    func toggleSelectAll() {
+        guard selectionMode == .multi else { return }
+        let all = allSelectableIDs()
+        if !all.isEmpty, let selection = multiSelection?.wrappedValue, all.isSubset(of: selection) {
+            deselectAll()
+        } else {
+            writeMultiSelection(all)
+        }
+    }
+
+    /// ⌃⇧A (``RowAction/deselectAll``): nothing selected. The user's own
+    /// clear, so the cursor stays where it is (A-FIRSTKEY-3), and extend mode
+    /// ends.
+    func deselectAll() {
+        guard selectionMode == .multi else { return }
+        writeMultiSelection([])
+        selectionAnchor = nil
+        isExtendingSelection = false
+    }
+
+    /// Every selectable row's id: every content row but the
     /// `.selectionDisabled()` ones. The one deliberate O(total)
     /// id materialisation on the windowed `List` path — user-initiated,
     /// never per-frame — and, for the same reason, a measure of every row no
     /// frame has drawn, to ask it whether it refuses (owner ruling O-04 (b),
     /// 2026-11-21).
-    func selectAll() {
-        guard selectionMode == .multi else { return }
+    private func allSelectableIDs() -> Set<SelectionValue> {
         learnRefusals(of: selectableIndices.isEmpty ? IndexSet(integersIn: 0..<itemCount) : IndexSet(selectableIndices))
         var all = Set<SelectionValue>()
         if selectableIndices.isEmpty {
@@ -287,7 +312,7 @@ extension ItemListHandler {
                 if let id = id(at: row) { all.insert(id) }
             }
         }
-        writeMultiSelection(all)
+        return all
     }
 
     /// Applies macOS mouse-selection semantics for a click on `index`:

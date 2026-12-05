@@ -15,6 +15,15 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Escape no longer clears a list's or table's selection; ⌃A toggles it and ⌃⇧A deselects all.** A focused `List` or
+`Table` bound to a `Set` emptied its selection on the first Escape, so that press never reached the page's back, an
+`.onExitCommand` or a sheet's dismissal. As in SwiftUI on macOS, Escape now keeps the selection and goes on to them; it
+still ends extend mode (⌃V) first. To deselect from the keyboard, press ⌃A when every selectable row is already
+selected (it selected all before, and still does otherwise), or ⌃⇧A, which arrives as itself under the kitty keyboard
+protocol; elsewhere it arrives as ⌃A. Both are `RowShortcuts` actions (`.selectAll`, `.deselectAll`), rebindable with
+`.rowShortcuts(_:)`. In a file panel ⌃⇧A still goes to Applications. The status bar no longer offers "⎋ clear
+selection", and `LocalizationKey.StatusBar.clearSelection` is gone.
+
 **A searchable page opened in the focused control's place starts with the focus in its content.** A page that
 replaced the whole of the content the focus was in, as a page opened from an app's menu does, gave the focus to its
 first control, and on a `.searchable` page that is the search field: typing searched, and the first Escape ended the

@@ -56,7 +56,7 @@ extension ItemListHandler {
         }
 
         // Multi-selection lists understand the macOS selection keys (range
-        // extension, select-all, clear). Consulted first so an extending
+        // extension, select-all, deselect-all). Consulted first so an extending
         // movement key doesn't fall into the plain-movement cases below;
         // `nil` means "not a selection concern — handle normally".
         if selectionMode == .multi, let handled = handleMultiSelectionKey(event) {
@@ -233,7 +233,7 @@ extension ItemListHandler {
     /// The multi-selection keyboard model (macOS semantics, adapted to what
     /// terminals can deliver — see the type comment's key table). Returns
     /// `nil` when the event isn't a selection gesture, `false` when it is one
-    /// but there's nothing to do (Escape with no selection MUST fall through,
+    /// but there's nothing to do (Escape out of extend mode MUST fall through,
     /// so a focused list never blocks page navigation).
     private func handleMultiSelectionKey(_ event: KeyEvent) -> Bool? {
         // A movement key extends while Shift is held OR extend mode is on;
@@ -253,8 +253,12 @@ extension ItemListHandler {
             return true
 
         case .selectAll:
-            selectAll()
+            toggleSelectAll()
             isExtendingSelection = false
+            return true
+
+        case .deselectAll:
+            deselectAll()
             return true
 
         case .pickUpRow, .placeRow, .cancelMove, .moveRowUp, .moveRowDown,
@@ -321,21 +325,18 @@ extension ItemListHandler {
         }
     }
 
-    /// Escape, staged — one action per press: exit extend mode, then clear
-    /// the selection. With neither to do, the event is deliberately NOT
-    /// consumed so it falls through to the page (back-navigation etc.) — a
-    /// focused list must never block Escape.
+    /// Escape ends extend mode, TUI's own (``RowAction/extendSelection``).
+    /// Otherwise it is NOT consumed, a selection or none: it falls through to
+    /// what is around the list, a page's back, an `.onExitCommand` or a
+    /// sheet's dismissal, as SwiftUI's `List` and `Table` let it go on macOS
+    /// with rows selected (measured, `Tools/SwiftUIProbes/Escape in a focused
+    /// list or field (HUNT-ESCAPE)/`). It cleared a non-empty selection here
+    /// until the owner's HE-LISTESC (2026-12-05); ⌃⇧A and ⌃A on a selection of
+    /// every row do that now.
     private func handleEscapeKey() -> Bool {
-        if isExtendingSelection {
-            isExtendingSelection = false
-            return true
-        }
-        if let selection = multiSelection?.wrappedValue, !selection.isEmpty {
-            writeMultiSelection([])
-            selectionAnchor = nil
-            return true
-        }
-        return false
+        guard isExtendingSelection else { return false }
+        isExtendingSelection = false
+        return true
     }
 }
 

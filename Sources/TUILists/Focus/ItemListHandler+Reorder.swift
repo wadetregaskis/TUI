@@ -462,7 +462,7 @@ extension ItemListHandler {
         case .moveRowToBottom: return moving { moveFocusedRow(to: itemCount - 1) }
         // Sorting is not a reorder — and must not happen during one, which is
         // `handleSortKey`'s `!isReordering` guard.
-        case .selectAll, .extendSelection, .placeRow, .cancelMove,
+        case .selectAll, .deselectAll, .extendSelection, .placeRow, .cancelMove,
             .sortNextColumn, .reverseSortOrder, .customizeColumns, .revealLeadingSwipeActions,
             .revealTrailingSwipeActions:
             return nil
@@ -487,8 +487,8 @@ extension ItemListHandler {
         case .moveRowPageDown: moveHeldRow(by: pageStep)
         case .moveRowToTop: moveHeldRow(to: 0)
         case .moveRowToBottom: moveHeldRow(to: itemCount - 1)
-        case .selectAll, .extendSelection, .sortNextColumn, .reverseSortOrder, .customizeColumns,
-            .revealLeadingSwipeActions, .revealTrailingSwipeActions:
+        case .selectAll, .deselectAll, .extendSelection, .sortNextColumn, .reverseSortOrder,
+            .customizeColumns, .revealLeadingSwipeActions, .revealTrailingSwipeActions:
             return false
         }
         return true

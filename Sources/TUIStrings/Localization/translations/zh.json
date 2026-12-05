@@ -236,7 +236,6 @@
   "statusbar.focusNotification": "通知",
   "statusbar.cancelMove": "取消移动",
   "statusbar.dropCarried": "放下",
-  "statusbar.clearSelection": "清除选择",
   "statusbar.stopExtendingSelection": "停止扩展选择",
   "statusbar.stopEditingColumns": "停止编辑列",
   "statusbar.resize": "调整大小",

@@ -6,7 +6,8 @@
 //  stale out-of-range indices), data shrink/grow underneath the handler,
 //  selectable-subset churn, windowed-vs-eager id paths, and focus loss.
 //  Invariants: no traps, movement lands the cursor in range, Ctrl+A selects
-//  exactly the selectable ids, an idle Escape is NEVER consumed (page
+//  exactly the selectable ids or, with all of them selected, none, Escape is
+//  consumed only to end extend mode and never touches the selection (page
 //  navigation must fall through), and single-selection mode ignores the
 //  multi-selection keys entirely.
 //
@@ -104,8 +105,15 @@ private final class MultiSelectionStormDriver {
         }
     }
 
-    /// Ctrl+A: exactly the selectable ids become selected.
+    /// Ctrl+A: exactly the selectable ids become selected, or none where all
+    /// of them were; Ctrl+Shift+A, one time in three: none.
     private func selectAllKey() {
+        let before = box.selection
+        if rand(3) == 0 {
+            guard handler.handleKeyEvent(KeyEvent(key: .character("A"), ctrl: true, shift: true)) else { return }
+            if !box.selection.isEmpty { fail("Ctrl+Shift+A left \(box.selection.count) selected") }
+            return
+        }
         guard handler.handleKeyEvent(KeyEvent(key: .character("a"), ctrl: true)) else { return }
         let selectable: Set<String>
         if handler.selectableIndices.isEmpty {
@@ -113,22 +121,25 @@ private final class MultiSelectionStormDriver {
         } else {
             selectable = Set(handler.selectableIndices.compactMap { handler.id(at: $0) })
         }
-        if box.selection != selectable {
-            fail("Ctrl+A selected \(box.selection.count) of \(selectable.count) selectable ids")
+        let expected = !selectable.isEmpty && selectable.isSubset(of: before) ? [] : selectable
+        if box.selection != expected {
+            fail("Ctrl+A selected \(box.selection.count), not \(expected.count), of \(selectable.count) selectable ids")
         }
     }
 
-    /// Escape: staged, and NEVER consumed when idle — a focused list must
-    /// not block page navigation.
+    /// Escape: consumed only to end extend mode, never touching the
+    /// selection — a focused list must not block page navigation.
     private func escapeKey() {
-        let idle = !handler.isExtendingSelection && box.selection.isEmpty
+        let extending = handler.isExtendingSelection
+        let before = box.selection
         let consumed = handler.handleKeyEvent(KeyEvent(key: .escape))
-        if idle && consumed {
-            fail("an idle Escape was consumed — page navigation would be blocked")
+        if !extending && consumed {
+            fail("an Escape outside extend mode was consumed — page navigation would be blocked")
         }
-        if !idle && handler.itemCount > 0 && !consumed {
-            fail("Escape had work to do (mode/selection) but was not consumed")
+        if extending && handler.itemCount > 0 && !consumed {
+            fail("Escape had extend mode to end but was not consumed")
         }
+        if box.selection != before { fail("Escape changed the selection") }
     }
 
     /// A click, occasionally with a STALE out-of-range index (the mouse maps
@@ -236,6 +247,9 @@ struct MultiSelectionStormTests {
                     }
                     if handler.handleKeyEvent(KeyEvent(key: .character("a"), ctrl: true)) {
                         violations.append("trial \(trial) step \(step): single mode consumed Ctrl+A")
+                    }
+                    if handler.handleKeyEvent(KeyEvent(key: .character("A"), ctrl: true, shift: true)) {
+                        violations.append("trial \(trial) step \(step): single mode consumed Ctrl+Shift+A")
                     }
                     if handler.handleKeyEvent(KeyEvent(key: .escape)) {
                         violations.append("trial \(trial) step \(step): single mode consumed Escape")

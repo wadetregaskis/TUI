@@ -101,17 +101,14 @@ extension ItemListHandler {
             return
         }
 
-        guard selectionMode == .multi else { return }
-        if isExtendingSelection {
-            context.environment.statusBar?.escapeLabelOverride =
-                LocalizationService.shared.string(
-                    for: LocalizationKey.StatusBar.stopExtendingSelection)
-            context.environment.statusBar?.escapeClaimGrabsInput = false
-        } else if let selection = multiSelection?.wrappedValue, !selection.isEmpty {
-            context.environment.statusBar?.escapeLabelOverride =
-                LocalizationService.shared.string(
-                    for: LocalizationKey.StatusBar.clearSelection)
-            context.environment.statusBar?.escapeClaimGrabsInput = false
-        }
+        // Extend mode owns Escape: it ends the mode. A selection does not:
+        // Escape keeps it and goes on to what is around the list, as SwiftUI's
+        // does (HE-LISTESC, 2026-12-05), so no claim stands between the key
+        // and the page's back.
+        guard selectionMode == .multi, isExtendingSelection else { return }
+        context.environment.statusBar?.escapeLabelOverride =
+            LocalizationService.shared.string(
+                for: LocalizationKey.StatusBar.stopExtendingSelection)
+        context.environment.statusBar?.escapeClaimGrabsInput = false
     }
 }

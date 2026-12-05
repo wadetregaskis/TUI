@@ -71,8 +71,8 @@ final class StatusBarVerbLocalizationTests {
         #expect(isolated(.spanish).string(for: LocalizationKey.StatusBar.dismiss) == "cerrar")
         #expect(isolated(.italian).string(for: LocalizationKey.StatusBar.toggle) == "commuta")
         #expect(
-            isolated(.simplifiedChinese).string(for: LocalizationKey.StatusBar.clearSelection)
-                == "清除选择")
+            isolated(.simplifiedChinese).string(for: LocalizationKey.StatusBar.stopExtendingSelection)
+                == "停止扩展选择")
     }
 
     /// The menu pair is a template plus a noun, and the point of the template is

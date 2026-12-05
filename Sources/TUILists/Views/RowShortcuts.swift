@@ -22,8 +22,22 @@ import TUIFoundation
 /// Cases will be added as more row operations arrive; that is a semantic-version
 /// event, not a reason to avoid switching over this exhaustively.
 public enum RowAction: Hashable, CaseIterable, Sendable {
-    /// Select every row (multi-selection lists only).
+    /// Select every selectable row, or, when every one is selected already,
+    /// deselect them all (multi-selection lists only). A row under
+    /// `.selectionDisabled()` is not counted.
+    ///
+    /// - Note: The toggle is TUI's: macOS's ⌘A, which this stands in for, only
+    ///   selects (the owner's HE-LISTESC, 2026-12-05; *Deliberate deviations
+    ///   from SwiftUI*, V12).
     case selectAll
+
+    /// Deselect every row (multi-selection lists only).
+    ///
+    /// - Note: TUI's own: SwiftUI has no key that deselects all, and Escape,
+    ///   which once cleared a selection here, keeps it and goes on, as
+    ///   SwiftUI's does (the owner's HE-LISTESC, 2026-12-05; *Deliberate
+    ///   deviations from SwiftUI*, V12).
+    case deselectAll
 
     /// Turn extend-selection mode on or off, so the arrow keys grow the
     /// selection without a modifier the terminal may not report.
@@ -93,6 +107,13 @@ public enum RowAction: Hashable, CaseIterable, Sendable {
     public var defaultShortcuts: Set<KeyboardShortcut> {
         switch self {
         case .selectAll: return [KeyboardShortcut("a", modifiers: .control)]
+        // Shift on Control-A, which arrives as itself only where Shift on a
+        // Control letter does: under the kitty keyboard protocol, and not in
+        // Windows Terminal, which keeps ⌃⇧A for its own select all
+        // (`TerminalClient.keptChords`). A legacy encoding sends it as ⌃A's
+        // byte, 0x01, so there it is ``selectAll``, which deselects a list
+        // whose every row is selected: the route that works everywhere.
+        case .deselectAll: return [KeyboardShortcut("a", modifiers: [.control, .shift])]
         case .extendSelection: return [KeyboardShortcut("v", modifiers: .control)]
         // "reorder". Ctrl-R is free: it collides with nothing in TUI and
         // with no C0 key (unlike Ctrl-M, which IS Return).
@@ -166,6 +187,7 @@ public enum RowAction: Hashable, CaseIterable, Sendable {
 ///     .rowShortcuts([
 ///         .extendSelection: [.init("e")],           // Ctrl-E instead of Ctrl-V
 ///         .selectAll: .default.and(.init("g")),     // Ctrl-A *and* Ctrl-G
+///         .deselectAll: .unbound,                   // no Ctrl-Shift-A
 ///     ])
 /// ```
 ///

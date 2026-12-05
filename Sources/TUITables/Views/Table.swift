@@ -6770,7 +6770,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             // The handler passes only the two sort actions; every other row verb
             // is the handler's own business. Written out rather than defaulted so
             // the next `RowAction` has to be answered here too.
-            case .selectAll, .extendSelection, .pickUpRow, .placeRow, .cancelMove, .customizeColumns,
+            case .selectAll, .deselectAll, .extendSelection, .pickUpRow, .placeRow, .cancelMove,
+                .customizeColumns,
                 .moveRowUp, .moveRowDown, .moveRowToTop, .moveRowToBottom,
                 .moveRowPageUp, .moveRowPageDown, .revealLeadingSwipeActions, .revealTrailingSwipeActions:
                 index = nil

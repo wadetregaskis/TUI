@@ -236,7 +236,6 @@
   "statusbar.focusNotification": "notifica",
   "statusbar.cancelMove": "annulla spostamento",
   "statusbar.dropCarried": "rilascia",
-  "statusbar.clearSelection": "deseleziona tutto",
   "statusbar.stopExtendingSelection": "smetti di estendere la selezione",
   "statusbar.stopEditingColumns": "smetti di modificare le colonne",
   "statusbar.resize": "ridimensiona",

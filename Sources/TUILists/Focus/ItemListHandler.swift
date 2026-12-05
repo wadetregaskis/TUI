@@ -64,16 +64,18 @@ public enum SelectionMode: Sendable {
 /// |-----|--------|
 /// | Shift+Up/Down/Home/End/PageUp/PageDown | Extend the selection from the anchor (where the terminal reports Shift — Terminal.app strips it from Up/Down) |
 /// | Ctrl+V | Toggle extend mode: plain movement keys extend the selection, in ANY terminal |
-/// | Ctrl+A | Select all |
-/// | Escape | Exit extend mode, else clear a non-empty selection; otherwise falls through |
+/// | Ctrl+A | Select all; with every selectable row selected, deselect all |
+/// | Ctrl+Shift+A | Deselect all (where it arrives as itself: the kitty keyboard protocol) |
+/// | Escape | Exit extend mode; otherwise falls through, the selection kept |
 ///
-/// Clearing on Escape is TUI's: SwiftUI's `List` and `Table` on macOS keep the
-/// selection and pass the key on, to an `.onExitCommand` around them
-/// (measured, `Tools/SwiftUIProbes/Escape in a focused list or field
-/// (HUNT-ESCAPE)/`). While it has a selection to clear, a focused
-/// multi-selection list takes the first Escape from what is around it: a
-/// page's "back", an exit command, a sheet's dismissal. Not settled: put to
-/// the owner (HUNT-ESCAPE).
+/// Escape keeps the selection and goes on, to a page's "back", an
+/// `.onExitCommand` or a sheet's dismissal, as SwiftUI's `List` and `Table` on
+/// macOS pass it on (measured, `Tools/SwiftUIProbes/Escape in a focused list
+/// or field (HUNT-ESCAPE)/`). It cleared a non-empty selection until the
+/// owner's ruling HE-LISTESC (2026-12-05), which gave that to Ctrl+Shift+A and
+/// to Ctrl+A on a selection of every row; both are TUI's (macOS's ⌘A only
+/// selects, and SwiftUI has no key that deselects all), recorded in
+/// *Deliberate deviations from SwiftUI*, V12.
 ///
 /// A `Table` with a `sortOrder` binding adds Ctrl+S (sort by the next sortable
 /// column, wrapping) and Ctrl+D (reverse the direction) — the keyboard route to
@@ -1234,7 +1236,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// Shift on Up/Down (Terminal.app strips it) and none distinguish
     /// Shift+Space from Space, so a mode toggled by a plain printable key is
     /// the only gesture guaranteed to work everywhere. Exited by `v`, Escape,
-    /// Space/Enter, any click, or focus loss.
+    /// Space/Enter, Ctrl+A, Ctrl+Shift+A, any click, or focus loss.
     var isExtendingSelection = false
 
     /// The scroll offset (first visible item index).

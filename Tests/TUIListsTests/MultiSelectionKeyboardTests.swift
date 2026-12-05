@@ -4,11 +4,12 @@
 //  The macOS keyboard-selection model for Set-bound Lists/Tables, adapted to
 //  terminals: Shift+movement extends the span from the anchor (where the
 //  terminal delivers Shift), `v` toggles an extend mode so plain arrows do
-//  the same in ANY terminal, Ctrl+A selects all, and Escape — staged — exits
-//  extend mode, clears a non-empty selection, and otherwise falls through so
-//  a focused list never blocks page navigation. The claim that routes Escape
-//  to the list ahead of the page is covered in InputHandlerTests; the
-//  render-pass publication in EscapeClaimRenderTests below.
+//  the same in ANY terminal, Ctrl+A selects all or, with every row selected,
+//  none, Ctrl+Shift+A deselects all, and Escape ends extend mode and otherwise
+//  falls through, the selection kept, so a focused list never blocks page
+//  navigation (the owner's HE-LISTESC, 2026-12-05). What Escape reaches then is
+//  covered in ListEscapeFallsThroughTests; the extend mode's claim on it in
+//  EscapeClaimRenderTests below.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -177,6 +178,64 @@ struct MultiSelectionKeyboardTests {
         #expect(subsetBox.selection == ["b", "c", "d"])
     }
 
+    @Test("Ctrl+A with every row selected deselects them all; with any row unselected, selects them all")
+    func ctrlAToggles() {
+        let box = SelectionBox()
+        let handler = makeHandler(box)
+        press(handler, .character("a"), ctrl: true)
+        #expect(press(handler, .character("a"), ctrl: true))
+        #expect(box.selection.isEmpty, "a second Ctrl+A deselects")
+        box.selection = ["a", "b", "c", "e"]
+        press(handler, .character("a"), ctrl: true)
+        #expect(box.selection == ["a", "b", "c", "d", "e"], "one row short: selects all")
+
+        // Every row of a selectable subset is every row; a stale id or one
+        // outside the subset does not stop it.
+        let subsetBox = SelectionBox()
+        let subsetHandler = makeHandler(subsetBox)
+        subsetHandler.selectableIndices = [1, 2, 3]
+        subsetBox.selection = ["b", "c", "d", "gone"]
+        press(subsetHandler, .character("a"), ctrl: true)
+        #expect(subsetBox.selection.isEmpty, "\(subsetBox.selection)")
+    }
+
+    /// Kitty's `CSI 97;6u` is Control and Shift on `a`, the key event a
+    /// terminal under the kitty keyboard protocol sends for ⌃⇧A.
+    @Test("Ctrl+Shift+A, as the kitty keyboard protocol sends it, deselects all and ends extend mode")
+    func ctrlShiftADeselects() throws {
+        let decoded = try #require(KittyKeyDecoder.decode(Array("\u{1B}[97;6u".utf8)))
+        guard case .key(let event) = try #require(decoded.first) else {
+            Issue.record("not a key: \(decoded)")
+            return
+        }
+        let box = SelectionBox()
+        let handler = makeHandler(box)
+        press(handler, .character("v"), ctrl: true)
+        press(handler, .down)
+        #expect(box.selection == ["a", "b"])
+        #expect(handler.handleKeyEvent(event))
+        #expect(box.selection.isEmpty)
+        #expect(!handler.isExtendingSelection)
+        // A legacy encoding sends it as Ctrl+A, which toggles.
+        box.selection = ["a", "b", "c", "d", "e"]
+        #expect(press(handler, .character("a"), ctrl: true))
+        #expect(box.selection.isEmpty)
+    }
+
+    @Test("Ctrl+Shift+A is rebindable, and unbound it is not taken")
+    func ctrlShiftARebinds() {
+        let box = SelectionBox()
+        let handler = makeHandler(box)
+        handler.shortcuts = RowShortcuts([.deselectAll: .unbound]).lookup(commandKey: .control)
+        box.selection = ["b"]
+        #expect(!handler.handleKeyEvent(KeyEvent(key: .character("A"), ctrl: true, shift: true)))
+        #expect(box.selection == ["b"])
+        handler.shortcuts = RowShortcuts([.deselectAll: [KeyboardShortcut("u", modifiers: .control)]])
+            .lookup(commandKey: .control)
+        #expect(press(handler, .character("u"), ctrl: true))
+        #expect(box.selection.isEmpty)
+    }
+
     @Test("Ctrl+A works through the windowed (lazy idAt) path")
     func ctrlASelectsAllWindowed() {
         let box = SelectionBox()
@@ -190,8 +249,8 @@ struct MultiSelectionKeyboardTests {
         #expect(box.selection.contains("row999"))
     }
 
-    @Test("Escape is staged: exit extend mode, clear the selection, then fall through")
-    func escapeStaged() {
+    @Test("Escape ends extend mode, then falls through, the selection kept")
+    func escapeEndsExtendModeThenFallsThrough() {
         let box = SelectionBox()
         let handler = makeHandler(box)
 
@@ -203,12 +262,10 @@ struct MultiSelectionKeyboardTests {
         #expect(!handler.isExtendingSelection)
         #expect(box.selection == ["a", "b"], "the selection survives leaving the mode")
 
-        #expect(press(handler, .escape), "second press: consumed, clears the selection")
-        #expect(box.selection.isEmpty)
-
         #expect(
             !press(handler, .escape),
-            "third press: NOT consumed — it must fall through to page navigation")
+            "second press: NOT consumed — it goes on to the page, as SwiftUI's does")
+        #expect(box.selection == ["a", "b"], "and the selection stays")
     }
 
     @Test("Single-selection mode is untouched by the multi-selection keys")
@@ -232,6 +289,7 @@ struct MultiSelectionKeyboardTests {
         // The multi-selection keys pass through unconsumed.
         #expect(!press(handler, .character("v"), ctrl: true))
         #expect(!press(handler, .character("a"), ctrl: true))
+        #expect(!press(handler, .character("A"), ctrl: true, shift: true))
         box.selection = "r5"
         #expect(!press(handler, .escape), "Escape falls through even with a single selection")
         #expect(box.selection == "r5")
@@ -352,11 +410,12 @@ struct MultiSelectionKeyboardTests {
 @Suite("Multi-selection Escape claim publication")
 struct EscapeClaimRenderTests {
 
-    /// A focused multi-select List with a non-empty selection publishes the
-    /// lightweight Escape claim during its render pass; with nothing to
-    /// clear it publishes none, leaving page navigation untouched.
-    @Test("The focused list claims Escape only while it has something to clear")
-    func listPublishesClaimOnlyWithSelection() {
+    /// A focused multi-select List in extend mode publishes the lightweight
+    /// Escape claim during its render pass; out of it, with rows selected or
+    /// none, it publishes none, leaving page navigation untouched
+    /// (HE-LISTESC, 2026-12-05).
+    @Test("The focused list claims Escape only in extend mode, not for a selection")
+    func listPublishesClaimOnlyInExtendMode() {
         var selection: Set<String> = []
         let binding = Binding<Set<String>>(get: { selection }, set: { selection = $0 })
         let list = List(selection: binding) {
@@ -384,11 +443,16 @@ struct EscapeClaimRenderTests {
 
         selection = ["two"]
         render()
-        #expect(statusBar.escapeLabelOverride != nil, "a clearable selection claims ESC")
+        #expect(statusBar.escapeLabelOverride == nil, "a selection claims nothing: Escape goes on")
+
+        let handler = focus.currentFocused as? ItemListHandler<String>
+        #expect(handler?.handleKeyEvent(KeyEvent(key: .character("v"), ctrl: true)) == true)
+        render()
+        #expect(statusBar.escapeLabelOverride != nil, "extend mode claims ESC")
         #expect(!statusBar.escapeClaimGrabsInput, "the claim is lightweight (no input grab)")
 
-        selection = []
+        #expect(handler?.handleKeyEvent(KeyEvent(key: .escape)) == true)
         render()
-        #expect(statusBar.escapeLabelOverride == nil, "clearing the selection releases the claim")
+        #expect(statusBar.escapeLabelOverride == nil, "leaving the mode releases the claim")
     }
 }

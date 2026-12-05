@@ -266,7 +266,6 @@ extension LocalizationService {
       "statusbar.focusNotification": "notification",
       "statusbar.cancelMove": "cancel move",
       "statusbar.dropCarried": "drop",
-      "statusbar.clearSelection": "clear selection",
       "statusbar.stopExtendingSelection": "stop extending selection",
       "statusbar.stopEditingColumns": "stop editing columns",
       "statusbar.resize": "resize",

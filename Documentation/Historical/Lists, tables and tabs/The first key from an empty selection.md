@@ -195,7 +195,10 @@ measures, unplaces it), which keeps that test.
 **Decided (owner, 2026-11-16): placed.** The cursor stays on its row, drawn, and
 the next Down goes on from it. The distinction is who cleared it: the app's
 clear forgets the position, as macOS's does; the user's own (Space, or Escape
-in a multiple selection) keeps it.
+in a multiple selection) keeps it. Since 2026-12-05 Escape no longer clears a
+selection (the owner's HE-LISTESC: it keeps it and goes on, as macOS's does);
+the user's own clears in a multiple selection are ⌃⇧A and ⌃A on a selection
+of every row, and they keep the cursor as Escape's did.
 
 ### The plan
 
@@ -256,7 +259,7 @@ flag off, the cursor is on no row (`cursorIsUnplaced`):
 | A typed letter | selects the first row it names, the first row's own letter included | the same |
 | Home, End, Page Up, Page Down | select the first row, the last, a page below the first row, the first (V8) | scroll only |
 | The app empties the selection | the cursor is on no row again: the next Down selects the first row | the same |
-| Space or Escape empties it | the cursor stays, drawn, and the next Down goes on from it (A-FIRSTKEY-3) | no Space toggle |
+| Space, ⌃A or ⌃⇧A empties it (Escape until 2026-12-05, HE-LISTESC) | the cursor stays, drawn, and the next Down goes on from it (A-FIRSTKEY-3) | no Space toggle, ⌃A toggle or ⌃⇧A |
 | The pointer parks the cursor | placed, drawn, the next Down goes on from it (A-FIRSTKEY-2) | no such cursor |
 | The list takes the focus | no row is drawn as the cursor's, and nothing is scrolled to | the same |
 

@@ -217,6 +217,7 @@ RowAction | enum RowAction
 RowAction.cancelMove | case cancelMove
 RowAction.customizeColumns | case customizeColumns
 RowAction.defaultShortcuts | var defaultShortcuts: Set<KeyboardShortcut> { get }
+RowAction.deselectAll | case deselectAll
 RowAction.extendSelection | case extendSelection
 RowAction.moveRowDown | case moveRowDown
 RowAction.moveRowPageDown | case moveRowPageDown

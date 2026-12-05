@@ -68,6 +68,26 @@ struct SelectionDisabledSpanTests {
         #expect(fixture.selection == [0, 1, 3, 4], "\(fixture.selection.sorted())")
     }
 
+    /// HE-LISTESC (2026-12-05): ⌃A toggles, and every row is every row the
+    /// user may select.
+    @Test("Select-all again deselects, the locked row not counted")
+    func selectAllToggles() {
+        let fixture = Fixture()
+        fixture.render()
+        guard let handler = fixture.handler else {
+            Issue.record("the list took focus")
+            return
+        }
+        #expect(handler.handleKeyEvent(KeyEvent(key: .character("a"), ctrl: true)))
+        fixture.render()
+        #expect(handler.handleKeyEvent(KeyEvent(key: .character("a"), ctrl: true)))
+        #expect(fixture.selection.isEmpty, "\(fixture.selection.sorted())")
+        fixture.selection = [0, 1, 3]
+        fixture.render()
+        #expect(handler.handleKeyEvent(KeyEvent(key: .character("a"), ctrl: true)))
+        #expect(fixture.selection == [0, 1, 3, 4], "one row short: \(fixture.selection.sorted())")
+    }
+
     @Test("Shift+Down across the locked row leaves it out of the span")
     func shiftArrowSpan() {
         let fixture = Fixture()

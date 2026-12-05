@@ -226,7 +226,7 @@ selected row already. The row is not scrolled into view; `ScrollViewReader`'s
 An app that empties the selection, a Deselect All, takes the cursor with it
 under the modifier, as on macOS: the list is as it was before any key, with no
 cursor row drawn, so Down selects the first row, Up the last, Page Down a page
-below the first and Page Up the first. Space or Escape emptying it is the
+below the first and Page Up the first. Space, ⌃A or ⌃⇧A emptying it is the
 user's own act and leaves the cursor where it is.
 
 Hold Shift with Up/Down to move the cursor by several rows at once (clamping at
@@ -237,9 +237,13 @@ With a `Set` selection binding, the macOS multi-selection keyboard model is
 also available: **⇧↑/↓** extends an anchored selection span
 (clamping at the ends, like macOS), <kbd>Ctrl</kbd>+<kbd>V</kbd> toggles a sticky extend mode in
 which plain Up/Down keep extending (Shift then reapplies the accelerated
-step), **⌃A** selects all, and **Escape** acts one stage per press —
-exit extend mode, then clear the selection — falling through to page
-navigation when there is neither to do.
+step), **⌃A** selects every selectable row, or deselects them all when every
+one is selected already, and **⌃⇧A** deselects all where the terminal sends it
+as itself (under the kitty keyboard protocol; a legacy encoding sends it as
+⌃A). **Escape** ends extend mode; otherwise it keeps the selection and goes on
+to what is around the list, a page's back, an `.onExitCommand` or a sheet's
+dismissal, as on macOS. The ⌃A toggle and ⌃⇧A are TUI's: macOS's ⌘A only
+selects, and SwiftUI has no key that deselects all.
 
 ## Table
 

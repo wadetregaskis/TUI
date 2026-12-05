@@ -86,6 +86,21 @@ struct RowShortcutsTests {
         #expect(RowShortcuts.default.hint(for: .selectAll, on: .nothingKnown) == "⌃A")
     }
 
+    /// HE-LISTESC (2026-12-05): ⌃⇧A arrives as itself only under the kitty
+    /// keyboard protocol. (The capabilities carry no kept chords, so Windows
+    /// Terminal's keeping it is not seen here: `KeyboardReporting.init(_:)`.)
+    @Test("Deselect-all is named only where Ctrl+Shift+A arrives")
+    func deselectAllHint() {
+        let ctrlShiftA = KeyboardShortcut("a", modifiers: [.control, .shift])
+        #expect(RowShortcuts.default.shortcuts(for: .deselectAll) == [ctrlShiftA])
+        #expect(RowShortcuts.default.hint(for: .deselectAll) == "⌃⇧A")
+        #expect(RowShortcuts.default.hint(for: .deselectAll, on: .nothingKnown) == nil)
+        let kitty = TerminalCapabilities.keyboard(KeyboardReporting(flags: .requested))
+        #expect(RowShortcuts.default.hint(for: .deselectAll, on: kitty) == "⌃⇧A")
+        let lookup = RowShortcuts.default.lookup(commandKey: .control)
+        #expect(lookup.action(for: KeyEvent(key: .character("A"), ctrl: true, shift: true))?.action == .deselectAll)
+    }
+
     /// The arrow keys had no `KeyEquivalent` at all until the nudge needed one,
     /// so a chord on them could not be written, let alone fired. They print as
     /// macOS's symbols for them — the private-use scalar behind `.upArrow`

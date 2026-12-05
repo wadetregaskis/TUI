@@ -2796,6 +2796,34 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   changes as before.
 - **Decided:** NR-BUTTONROW (b). **Owner** (2026-11-30).
 
+### V12. ⌃A deselects a list whose every row is selected, and ⌃⇧A deselects all
+
+- **SwiftUI:** on macOS ⌘A (Edit ▸ Select All) selects every row of a focused
+  `List` or `Table` bound to a `Set`, and again leaves it so; no key deselects
+  them all (Apple's documentation; the AppKit convention, not measured). Escape
+  keeps the selection and goes on to an `.onExitCommand` around the list
+  (measured, macOS 15.8.3, 2026-12-05,
+  `Tools/SwiftUIProbes/Escape in a focused list or field (HUNT-ESCAPE)/`), and
+  TUI now does the same.
+- **TUI:** ⌃A (`RowAction.selectAll`, ⌘A's Control stand-in) selects every
+  selectable row, or, when every one is selected already, deselects them all;
+  a row under `.selectionDisabled()` is not counted. ⌃⇧A
+  (`RowAction.deselectAll`) deselects all where the terminal sends it as itself:
+  under the kitty keyboard protocol, though not in Windows Terminal, which keeps
+  ⌃⇧A for its own select all (`TerminalClient.keptChords`). A legacy encoding
+  sends ⌃⇧A as ⌃A, which then toggles. Both are rebindable through
+  `RowShortcuts`. A file panel's list leaves ⌃⇧A unbound, for its Go to
+  Applications chord (W14), and keeps the ⌃A toggle. Escape ends extend mode
+  (⌃V, TUI's own) and otherwise falls through. `MultiSelectionKeyboardTests`,
+  `ListEscapeFallsThroughTests` and `FilePanelCommandTests` pin it.
+- **Why:** Escape used to clear a selection, as TUI's only way from the keyboard
+  to none selected, and so took the first Escape from a page's back, an exit
+  command or a sheet's dismissal. With Escape given back, the keyboard needs
+  another way to deselect everything; ⌃A twice is one any terminal can send.
+  A SwiftUI program sees a second ⌃A empty the selection where ⌘A left it
+  whole, and its `Set` binding written empty.
+- **Decided:** HE-LISTESC (c, with ⌃⇧A). **Owner** (approved 2026-12-05).
+
 ---
 
 ## Presentation and window chrome

@@ -446,8 +446,10 @@ struct InputHandlerTests {
         #expect(element.eventCount == 1, "the focus system saw the same Escape \(element.eventCount) times")
     }
 
-    @Test("A list's Escape claim clears its selection; without one Escape navigates")
-    func listEscapeClaimClearsSelectionNotPage() {
+    /// HE-LISTESC (2026-12-05): a selection claims nothing, and the list lets
+    /// Escape go, as SwiftUI's does.
+    @Test("A focused list with rows selected lets Escape go to the page, the selection kept")
+    func listEscapeKeepsSelectionAndNavigates() {
         let fixture = makeFixture()
         fixture.statusBar.setItemsSilently([
             StatusBarItem(shortcut: "esc", label: "Back", key: .escape,
@@ -462,30 +464,19 @@ struct InputHandlerTests {
         fixture.focus.register(list)
         fixture.focus.focus(list)
 
-        // The render pass would have published the claim (selection non-empty).
-        fixture.statusBar.escapeLabelOverride = "clear selection"
-        fixture.statusBar.escapeClaimGrabsInput = false
-
+        // No claim is published for a selection, so Escape reaches the
+        // page's own binding untouched.
         #expect(fixture.handler.handle(KeyEvent(key: .escape)))
-        #expect(selection.isEmpty, "the claimed Escape clears the selection")
-        #expect(!fixture.probe.statusBarRan, "the page's Escape item must not fire that press")
-
-        // Next frame: nothing to clear, so no claim is published — Escape
-        // reaches the page's own binding untouched (the fall-through the
-        // list guarantees).
-        fixture.statusBar.escapeLabelOverride = nil
-        fixture.statusBar.escapeClaimGrabsInput = true
-
-        #expect(fixture.handler.handle(KeyEvent(key: .escape)))
-        #expect(fixture.probe.statusBarRan, "with no selection the page navigates as usual")
+        #expect(fixture.probe.statusBarRan, "the page navigates")
+        #expect(selection == ["b"], "and the selection stays")
     }
 
     @Test("Layer 4 'a' still works under a lightweight (non-grabbing) Escape claim")
     func appearanceSurvivesLightweightEscapeClaim() {
         let fixture = makeFixture()
-        // A list's selection claim re-routes only ESC itself — unlike an open
+        // A list's extend-mode claim re-routes only ESC itself — unlike an open
         // drop-down, it must NOT ground the global chrome shortcuts.
-        fixture.statusBar.escapeLabelOverride = "clear selection"
+        fixture.statusBar.escapeLabelOverride = "stop extending"
         fixture.statusBar.escapeClaimGrabsInput = false
         fixture.statusBar.showAppearanceItem = true
         let before = fixture.appearance.current.id
