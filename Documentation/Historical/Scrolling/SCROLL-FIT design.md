@@ -990,8 +990,12 @@ failed before:
   **Left:** a form's content of several views with a long loop among them at its top level;
   and a form whose sections stand in an `if` or a `switch`, whose branch the form draws under
   an explicit id (`groupView`), no pulling container's, so a long section there is still drawn
-  whole on screen. Measured (`Stress --check-counts`, `form-grouped-long`, a Values section
-  over 300 toggles): a five-tick wheel phase served 1,500 rows, now 0 (15,000 → 0 at 10n),
+  whole on screen. And a control in a section above a long one, focused from below, is revealed
+  with its section's header, as the windowed form reveals a section's row; the form drawn whole
+  reveals the row alone, its top line, as `form-grouped-long`'s Tab phase drew before (its frames
+  differ from the first Tab, the one difference `frame_parity.py` found over 48 form, list and
+  scroll cases at 120 x 40 and 60 x 20). Measured (`Stress --check-counts`, `form-grouped-long`,
+  a Values section over 300 toggles): a five-tick wheel phase served 1,500 rows, now 0 (15,000 → 0 at 10n),
   measure misses 16,540 → 10,158, built 115 → 140; a Tab phase served 2,985, now 110; the open
   reads every row still, for the box width (bodies 31,447 → 3,028, 296,047 → 13,828 at 10n).
 
