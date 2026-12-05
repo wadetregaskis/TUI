@@ -240,6 +240,16 @@ struct _ToolbarEntryView: View, Renderable, Layoutable {
         if let titleSlot { environment.toolbarTitleSlot = titleSlot }
         var entryContext = context.withEnvironment(environment)
         entryContext.identity = entry.identity
+        // At a depth of its own, as at an identity of its own: the bar is
+        // reached by more than one route — its rows measured bare for their
+        // heights, drawn through a stack — and the depth a route had come to
+        // was the item's. Measured one application shallower than drawn, an
+        // item's erased content noted its type at a second depth, and with
+        // `AnyView`s nested in one item the measure's outer note was the
+        // drawing's inner one, so each pass cleared what the other kept
+        // (HUNT-DEPTH, 2026-12-05). Nothing else is drawn at the item's
+        // identity, so no other slot is at its depths to tell apart.
+        entryContext.environmentApplicationDepth = 0
         return entryContext
     }
 }

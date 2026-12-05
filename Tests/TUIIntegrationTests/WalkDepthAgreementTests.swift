@@ -108,6 +108,17 @@ struct WalkDepthAgreementTests {
         }
         #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
     }
+
+    @Test("A toolbar item is measured as deep as it is drawn, whichever way the bar reaches it")
+    func toolbarItem() {
+        let found = disagreements(width: 60, height: 10) {
+            Text("page")
+                .toolbar {
+                    ToolbarItem(id: "erased", placement: .primaryAction) { twiceErased("item") }
+                }
+        }
+        #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
+    }
 }
 
 #endif
