@@ -355,6 +355,8 @@ struct EnvironmentStampTests {
         "ClipboardAccessKey": "an app service called at event time, installed once from the TUIContext",
         "URLOpenerKey": "an app service called at event time, installed once from the TUIContext",
         "AutoRepeatClockKey": "a service: a control's timer is made on it, and nothing is drawn from it",
+        "FormSectionLoopReadingKey":
+            "a per-walk channel: a grouped form's walk notes the loops it passes into it, and nothing is drawn from it",
         "InheritedTabViewSidebarAccessoriesKey":
             "a nested sidebar that draws from it records an unkeyed read, so nothing that drew it is stored",
     ]

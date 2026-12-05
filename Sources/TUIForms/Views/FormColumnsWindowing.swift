@@ -32,6 +32,9 @@ private enum FormStateIndex {
 protocol FormRowLoop {
     /// How many rows the loop draws.
     var formRowCount: Int { get }
+    /// The elements the `ordinal`-th row is, read where the form's walk is
+    /// (`walk`), as the form's extraction reads them (`rowElements(of:in:)`).
+    func formRowElements(at ordinal: Int, in walk: RenderContext) -> [_FormElement]
     /// The loop's data, boxed for comparison, or `nil` when it cannot be
     /// compared and nothing read from its rows can be kept.
     var formRowsSignature: AnyEquatableBox? { get }
@@ -48,6 +51,10 @@ protocol FormRowLoop {
     var formRowCount: Int { data.count }
 
     var formRowsSignature: AnyEquatableBox? { listRowsSignature }
+
+    func formRowElements(at ordinal: Int, in walk: RenderContext) -> [_FormElement] {
+        rowElements(of: element(at: ordinal), in: walk)
+    }
 
     func formElement(at ordinal: Int, in walk: RenderContext) -> _FormElement {
         let elements = rowElements(of: element(at: ordinal), in: walk)
@@ -130,8 +137,8 @@ final class FormColumnWidths {
     /// `propertyIndex`, for the width it is laid out at: read again
     /// (`read`, from every row) when the data — the `signature` of every
     /// loop the rows were read through — or the labels' visibility changed,
-    /// or at a width not kept. The windowed columns form's, and any other
-    /// form's that keeps its widths so.
+    /// or at a width not kept. The windowed columns form's, and the windowed
+    /// grouped form's (`FormGroupedWindowing.swift`).
     func keptWidths(
         signature: AnyEquatableBox, propertyIndex: Int, context: RenderContext,
         read: () -> FormColumnWidths.Widths

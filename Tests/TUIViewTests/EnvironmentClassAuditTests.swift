@@ -85,6 +85,7 @@ struct EnvironmentClassAuditTests {
         "SearchScopeBar": "provider-kept (@State), its picker refreshed each body; read by the searchable's field as it draws",
         // Declared neutral at the key (EnvironmentStampTests lists them).
         "AnimationScheduler": "neutral key", "CursorTimer": "neutral key", "FocusManager": "neutral key",
+        "_FormSectionLoopReading": "neutral key",
         "KeyEventDispatcher": "neutral key", "KeyboardShortcutRegistry": "neutral key", "LifecycleManager": "neutral key",
         "MouseEventDispatcher": "neutral key", "PreferenceStorage": "neutral key", "RenderCache": "neutral key",
         "RowEditRestrictions": "neutral key", "StateStorage": "neutral key", "StatusBarState": "neutral key",

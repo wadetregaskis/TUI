@@ -78,7 +78,7 @@ import TUICore
     /// | -200… | `_printChanges()`'s record of the body it last reported on (`bodyChangeRecordIndex`) |
     /// | -210… | a scrolling view's indicator placement, kept for its render as a backdrop (`heldIndicatorPlacementIndex`) |
     /// | -220… | SCROLL-FIT's parallel pull: `_HStackCore`'s pulled row (-220), `_ZStackCore`'s pulled layers (-221), `_LayoutCore`'s pulled layout (-222), `_GridCore`'s pulled grid (-223) |
-    /// | -230… | `_FormLayout`: a windowed columns form's kept widths (-230, `FormColumnsWindowing.swift`), and the version of what its content walk read, which its loop rows are memoised under (-231, `FormRowMemo.swift`) |
+    /// | -230… | `_FormLayout`: a windowed columns form's kept widths (-230, `FormColumnsWindowing.swift`), the version of what its content walk read, which its loop rows are memoised under (-231, `FormRowMemo.swift`), and a windowed grouped form's kept widths (-232, `FormGroupedWindowing.swift`) |
     /// | -240… | `_TextEditorCore`'s first frame: the layout its measures make before its handler exists (a tracked value) |
     /// | -250… | `_TimelineViewCore`: the animation entry it shows until its next wake (a tracked value) |
     /// | -260… | `_ButtonCore` (a `ButtonStyle`'s body is drawn at the button's own identity) |

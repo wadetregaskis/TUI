@@ -26,8 +26,11 @@ import TUIFoundation
 ///   A grouped form is a scroll view, as SwiftUI's is on macOS: it fills the
 ///   space it is offered, scrolls by the wheel and by the paging keys the
 ///   focused control leaves, and scrolls a control the focus moves to into
-///   view. A columns form does not scroll, as SwiftUI's does not; put it in a
-///   ``ScrollView`` to scroll it.
+///   view. Past 256 rows together in its sections' loops, it builds only the
+///   sections on screen, as SwiftUI's list-backed grouped form builds only
+///   the rows. A columns form
+///   does not scroll, as SwiftUI's does not; put it in a ``ScrollView`` to
+///   scroll it.
 ///
 /// Row kinds follow macOS conventions:
 ///
@@ -144,6 +147,10 @@ struct _FormSection {
     /// that is collapsed, which draws its header (behind its disclosure
     /// triangle) and nothing else — no rows, and in a grouped form no box.
     var isOpen = true
+    /// The loop the section's content is, its rows left unread (`rows`
+    /// empty) to be read where drawn: a windowed grouped form's
+    /// (`FormGroupedWindowing.swift`). `nil` for a section read whole.
+    var loop: _FormSectionLoop?
 }
 
 /// A form row paired with its position, for iterating display-only rows
@@ -162,7 +169,7 @@ struct _FormSection {
 /// Identified by position, stable across frames, except for a loop's rows
 /// (``_FormElement/group(_:branch:rowID:)`` with a `rowID`), which are
 /// identified by their elements' ids, as a `ForEach`'s rows are anywhere else.
-private struct _IndexedFormRow: Identifiable {
+struct _IndexedFormRow: Identifiable {
     let id: _FormRowID
     /// Whether this is the first of the elements drawn beside each other.
     let isFirst: Bool
@@ -172,7 +179,7 @@ private struct _IndexedFormRow: Identifiable {
 /// What a form draws one of its elements under: its place among the elements
 /// written, or — for what a loop's row made — the loop's place, the id of the
 /// row's element and which of the row's elements it is.
-private enum _FormRowID: Hashable {
+enum _FormRowID: Hashable {
     case position(Int)
     case element(slot: Int, id: AnyHashable, part: Int)
 }
@@ -182,7 +189,7 @@ private enum _FormRowID: Hashable {
 /// unmoved by how many rows it has. Spliced, not drawn in a stack of the
 /// loop's own: a stack in the form's column measured each row once more for
 /// every measure of the column (Stress `form-columns-tab@10n`, bodies +46%).
-private func _indexed(_ items: [_FormElement]) -> [_IndexedFormRow] {
+func indexedFormElements(_ items: [_FormElement]) -> [_IndexedFormRow] {
     var indexed: [_IndexedFormRow] = []
     indexed.reserveCapacity(items.count)
     func append(_ id: _FormRowID, _ element: _FormElement) {
@@ -226,7 +233,7 @@ enum _FormElement {
     ///
     /// A loop's row is one too, with the id of the element it was made from
     /// as its `rowID`, under which its elements are drawn, spliced among the
-    /// elements beside the loop (`_indexed`): the
+    /// elements beside the loop (`indexedFormElements`): the
     /// drawn controls' state — a field's caret, a `DisclosureGroup`'s
     /// expansion, the focus — follows the element, as it does in a `VStack`'s
     /// `ForEach`. Flattened into the form's elements and drawn by position, as
@@ -416,14 +423,14 @@ func columnsElementView(
         VStack(alignment: .leading, spacing: 0) {
             if !isFirst { Text("") }  // blank line between sections
             if let header = section.header { sectionHeaderView(header, pillar: pillar) }
-            ForEach(_indexed(section.rows)) { row in
+            ForEach(indexedFormElements(section.rows)) { row in
                 columnsSectionRowView(row.value, pillar: pillar, contentWidth: contentWidth, walk: walk)
             }
             if let footer = section.footer { footer }
         }
     case .group(let elements, let branch, _):
         groupView(branch: branch, spacing: 0) {
-            ForEach(_indexed(elements)) { entry in
+            ForEach(indexedFormElements(elements)) { entry in
                 columnsElementView(
                     entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk,
                     isFirst: isFirst && entry.isFirst)
@@ -443,7 +450,7 @@ private func columnsSectionRowView(
         formRowView(row, pillar: pillar, contentWidth: contentWidth, walk: walk)
     case .group(let elements, let branch, _):
         groupView(branch: branch, spacing: 0) {
-            ForEach(_indexed(elements)) { entry in
+            ForEach(indexedFormElements(elements)) { entry in
                 columnsSectionRowView(entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk)
             }
         }
@@ -460,7 +467,7 @@ private func columnsSectionRowView(
 /// this module would look up at run time on every call (CONTRIBUTING.md,
 /// "Crossing a module boundary").
 @MainActor
-private func groupView(branch: String?, spacing: Int, @ViewBuilder _ elements: () -> some View) -> AnyView {
+func groupView(branch: String?, spacing: Int, @ViewBuilder _ elements: () -> some View) -> AnyView {
     let stack = VStack(alignment: .leading, spacing: spacing, content: elements)
     guard let branch else { return AnyView(stack) }
     return stack.erasedID(branch)
@@ -472,7 +479,7 @@ private func groupView(branch: String?, spacing: Int, @ViewBuilder _ elements: (
 /// right borders line up vertically, and a button sits at its row's leading edge, as SwiftUI's
 /// grouped form puts one (measured).
 @MainActor @ViewBuilder
-private func groupedElementView(
+func groupedElementView(
     _ element: _FormElement, pillar: Int, contentWidth: Int, walk: _FormWalkVersion?
 ) -> some View {
     switch element {
@@ -483,14 +490,16 @@ private func groupedElementView(
             if let header = section.header { header.bold() }
             if section.isOpen {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(_indexed(section.rows)) { row in
+                    ForEach(indexedFormElements(section.rows)) { row in
                         groupedSectionRowView(row.value, pillar: pillar, walk: walk)
                     }
                 }
                 .frame(width: contentWidth, alignment: .leading)
                 .padding(.horizontal, 1)
                 // Bordered, and erased, by TUIFoundation: `border()`'s
-                // result names a type only it can see (`groupView`). Erasing
+                // result names a type only it can see (`groupView`). The
+                // windowed form draws its sections' boxes alike
+                // (`windowedGroupedSectionView`). Erasing
                 // costs this box's static member count nothing: the footer
                 // beside it is an `AnyView` already.
                 .erasedBorder()
@@ -499,7 +508,7 @@ private func groupedElementView(
         }
     case .group(let elements, let branch, _):
         groupView(branch: branch, spacing: 1) {
-            ForEach(_indexed(elements)) { entry in
+            ForEach(indexedFormElements(elements)) { entry in
                 groupedElementView(entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk)
             }
         }
@@ -509,13 +518,13 @@ private func groupedElementView(
 /// One element inside a grouped section's box: a row, or an `if`'s rows
 /// (a section's rows hold no section).
 @MainActor @ViewBuilder
-private func groupedSectionRowView(_ element: _FormElement, pillar: Int, walk: _FormWalkVersion?) -> some View {
+func groupedSectionRowView(_ element: _FormElement, pillar: Int, walk: _FormWalkVersion?) -> some View {
     switch element {
     case .row(let row):
         groupedRowView(row, pillar: pillar, walk: walk)
     case .group(let elements, let branch, _):
         groupView(branch: branch, spacing: 0) {
-            ForEach(_indexed(elements)) { entry in
+            ForEach(indexedFormElements(elements)) { entry in
                 groupedSectionRowView(entry.value, pillar: pillar, walk: walk)
             }
         }
@@ -610,9 +619,8 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
 
         // Read and measured once a pass at this place and width, and the same
         // column handed to every measure and the draw: each asks for it.
-        let composition =
-            context.renderCache?.composedOncePerPass(for: self, context: context) { readComposition(context: context) }
-            ?? readComposition(context: context)
+        let read = { grouped ? readGroupedComposition(context: context) : readComposition(context: context) }
+        let composition = context.renderCache?.composedOncePerPass(for: self, context: context, read) ?? read()
         // A grouped form fills the width it is laid out at, being a scroll
         // view, and its sections span it, as SwiftUI's do: each box is its
         // rows' width, a cell of padding and a border each side. Asked for its
@@ -626,8 +634,15 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         var contentWidth = composition.contentWidth
         if fills { contentWidth = max(contentWidth, context.availableWidth - 4) }
 
+        // A windowed grouped form's sections are a lazy stack's rows too, so
+        // the sections off screen are not drawn (`FormGroupedWindowing.swift`).
+        if grouped, elements.contains(where: \.holdsSectionLoop) {
+            let column = windowedGroupedColumn(elements, pillar: pillar, contentWidth: contentWidth)
+            composition.columns[fills] = column
+            return column
+        }
         let column = VStack(alignment: .leading, spacing: grouped ? 1 : 0) {
-            ForEach(_indexed(elements)) { entry in
+            ForEach(indexedFormElements(elements)) { entry in
                 if grouped {
                     groupedElementView(entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk)
                 } else {

@@ -897,6 +897,44 @@ failed before:
   columns form of several views, of data that cannot be compared, or grouped; `LazyVStack {
   header; ForEach(10k) }` itself still builds every row on its first frame (50,009 at 10,000, a
   `TupleView` resolving its loop eagerly), though not on the frames after.
+- **A grouped `Form` of long loops** (GROUPED-FORM, 2026-12-01, `FormGroupedWindowing.swift`). The
+  cause: a grouped form had no windowing at all. Every frame it read every row of its content
+  (`formElements`), measured every row for its label column and box width, and laid its sections
+  out as an eager column of eager boxes: `app-shapes/grouped-form` (40 sections of 25 rows)
+  asked 180,541 measures and ran 32,470 bodies a frame (debug, `--bench`), about 180 measures a
+  row. SwiftUI's grouped form on macOS is list-backed, so its rows are lazy at any count. Now a
+  grouped form in scroll content (its own scroll view or a page's) reads its content with each
+  section whose content is a loop over comparable data left unread (`_FormSectionLoop`: the loop
+  and where the walk reached it), and when the rows together pass 256 (`anchoredWindowThreshold`)
+  draws its sections as a lazy stack's rows, each such section's rows in its box as a lazy stack
+  of their own (`estimatesWhateverItsCount`), each row read only when built. A section off
+  screen is neither read, measured nor drawn (an eager column of the sections, the first cut,
+  drew every section off the band: 359 ms a frame against 103). The label column and box width
+  are kept as the columns form keeps them (`keptWidths`, now shared by both): read once from
+  every row per width, again when the data of any loop the walk passed through changes (the walk
+  notes them, `_FormSectionLoopReading`, a render-neutral environment channel). Each row is
+  framed to the box width itself, so a section's stack has no filler to probe and answers its
+  width from the rows it drew (framing the stack instead measured a sample of every section's
+  rows at each measure: 107 → 88 ms). At or below 256 rows, outside scroll content, or with a
+  loop whose data cannot be compared, the unread loops are read and the form is drawn whole
+  exactly as before. Rows read through a view of the app's own keep their `@State` at the walk's
+  place while scrolled away (a plant reading each row at a fresh place fails the test).
+  **Left:** a section on screen is drawn whole. Its stack is handed no request through the box,
+  so it draws its rows down to the space it has, the whole section (`foldPrefix`): a form of one
+  long section builds every row of it a frame (perf case `form-grouped-long`, a known issue). Two
+  tries at it did not hold: putting the column in a column of its own when the form is its own
+  scroll view drew a line off the form drawn whole after End and the wheel up, and built several
+  hundred rows on the first scroll; and the same one-view column in a page's scroll view stopped
+  the pull at it. A lane of its own: why the box does not relay to a section's stack here.
+  `WindowedGroupedFormTests` twins the form against itself drawn whole (`drawsContainerRowsWhole`)
+  in both places, counts rows built, walks Tab through it and keeps a row's state across a scroll
+  away; `ResizeRoundTripTests` takes one through the resize trip. Measured (2026-12-05,
+  `ab_pair.sh`, release, cpu per frame, 20 reps, base dc7817490): `app-shapes/grouped-form`
+  247.1 → 13.2 ms a frame (−94.6%), RAM 117.5 → 37.4 MB, peak footprint about 100 → 23 MB;
+  `session/settings` −0.4%, `session/notes` −0.6%; `mail-client`, `churn`, `kitchensink`,
+  `megalist`, `settings-form`, `settings-form-tabbed`, `columns-form-filtered` and
+  `pickers/grouped-form` indistinguishable. `frame_parity.py` at 120×40 and 60×20: the form
+  scenarios, sessions and cases draw alike.
 
 ### 1d. Heights of rows not yet built
 

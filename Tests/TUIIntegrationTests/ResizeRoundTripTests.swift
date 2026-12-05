@@ -465,6 +465,24 @@ struct ResizeRoundTripTests {
         #expect(Trip.run(app).isEmpty)
     }
 
+    /// A grouped form whose sections' loops pass the lazy stack's
+    /// threshold builds only the rows on screen (GROUPED-FORM), and comes
+    /// back as one drawn whole does.
+    @Test func windowedGroupedFormScrolledToTheFocus() {
+        let app = TestApp {
+            Form {
+                ForEach(0..<30, id: \.self) { s in
+                    Section("Section \(s)") {
+                        ForEach(0..<10, id: \.self) { i in Toggle("Option \(s)-\(i)", isOn: .constant(i.isMultiple(of: 2))) }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+        }
+        app.press(.tab, times: 45)
+        #expect(Trip.run(app).isEmpty)
+    }
+
     @Test func lazyStackOfButtonsScrolledToTheFocus() {
         let app = TestApp {
             ScrollView { LazyVStack { ForEach(0..<60, id: \.self) { i in Button("Button \(i)") {} } } }

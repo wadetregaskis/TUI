@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A long grouped `Form` builds only the sections on screen.** A `.formStyle(.grouped)` form whose sections are loops,
+`Section { ForEach(items) { … } }`, of more than 256 rows together read, measured and drew every row on every frame: a
+form of 40 sections of 25 rows took about half a second a frame. It now reads and draws only the sections its scroll view
+shows, and keeps the rows' state while they are scrolled away. Its box width is read from every row when the data
+changes, as a long `.columns` form's label column is. A single long section is still drawn whole while on screen.
+
 **A sheet presented from a sheet runs its `onDismiss` when the outer one is dismissed.** Dismissed while a sheet or a
 full-screen cover presented from it was up, a sheet took that one with it but never ran its `onDismiss`, which
 watched a binding that did not change. It runs now, as SwiftUI runs it; the inner binding is left as it was, so the

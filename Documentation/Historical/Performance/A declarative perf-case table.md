@@ -949,6 +949,11 @@ and an editor now, `flat`; the forms are 5 and 10 rows, the splits 300 to 500.
   And a windowed `.columns` form's rows are not memoised by element at all: they are rows of the lazy stack's own
   loop, already served from its memo, and a second memo inside doubled each served row's bookkeeping
   (`columns-form-filtered` +10%).
+  **Fixed in part (2026-12-01, GROUPED-FORM):** a grouped form whose sections' loops pass 256 rows together, in
+  scroll content, reads and draws only the sections on screen (SCROLL-FIT design §1c, "A grouped `Form` of long
+  loops"). `form-grouped-long` (300 toggles in one section, 3,000 at 10n) pins what is left: its one section is on
+  screen, and drawn whole, every row served from its memo each frame (1,500 a five-tick wheel phase at n, 15,000 at
+  10n), and the open reads every row for the box width.
 - **PERFCASE-F8. A `TabView` measures its hidden tab at every narrowing resize.** `resize-storm`'s hidden tab is a grid
   of n rows: it runs 2,896 bodies as the page opens (24,496 at 10n), as `tabs-switch`'s hidden table reads its cells,
   and 8,584 over the five narrowing resizes (78,798 at 10n), each of which also asks for a second frame; the five

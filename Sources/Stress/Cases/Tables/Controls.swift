@@ -19,6 +19,9 @@ extension CaseTables {
     //   class focus-tab-scaling checks over 150 buttons at a third of the price. `linear`: the stack is eager.
     // values-stepper / values-slider / values-date: each value control driven by its keys, alone on the page.
     // form-slider: the slider moved in a form of 5 toggles (50 at 10n): a value change must not rebuild them.
+    // form-grouped-long: a grouped form of 300 toggles (3,000 at 10n), past the lazy stack's threshold, wheeled and Tab
+    //   walked: a windowed grouped form (GROUPED-FORM), which builds only the sections on screen, here its one long
+    //   section whole (a known issue: SwiftUI's list-backed form builds only the rows).
     // menu-walk: a menu of 40 items opened, walked and closed. `linear`: a menu's items are made when it opens.
     // menu-walk-500: the same menu of 500 items: what an open pop-up's frame costs at the size H-92 asked about.
     // picker-sibling / picker-focused / picker-walk: a menu picker of 500 options under a stepper, the stepper changed
@@ -36,6 +39,7 @@ extension CaseTables {
         values-slider      values        alone  80x24   1    open;key:tab;key:right*20;key:left*5        flat    -      values
         values-date        values        alone  80x24   1    open;key:tab*2;key:up*5;key:right;key:up*3  flat    -      values
         form-slider        form.grouped  alone  80x24   5    open;key:tab;key:right*10                   flat    -      form,values,invalidate
+        form-grouped-long  form.grouped  alone  80x24   300  open;wheel:+5*5;key:tab*10                  flat    -      form,scroll,focus
         menu-walk          menu          alone  80x24   40   open;key:space;key:down*20;key:esc          linear  -      menu
         menu-walk-500      menu          alone  80x24   500  open;key:space;key:down*20;key:esc          linear  t      menu
         picker-sibling     picker        alone  80x24   500  open;key:right*10                           linear  t      menu,values

@@ -94,6 +94,11 @@ enum CaseKnownIssues {
             "PERFCASE-F7, and a toggle's write draws every row again: each row's toggle reads the one set of checked rows"
         ),
         "form-columns-tab": (["built", "served", "bodies", "misses"], "PERFCASE-F7, in .columns style"),
+        "form-grouped-long": (
+            ["built", "served", "bodies", "misses"],
+            "GROUPED-FORM: the form opens by reading every row for its box width, kept after for the data; and a "
+                + "section on screen is drawn whole, which here, one section of n toggles, is every row a frame"
+        ),
         "form-slider": (
             ["built", "served", "bodies", "misses"], "PERFCASE-F7: a slider's step asks every toggle's memo, served"
         ),

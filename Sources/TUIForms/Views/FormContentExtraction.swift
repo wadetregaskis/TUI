@@ -238,7 +238,7 @@ private func isFormRow<W: SingleContentWrapper>(wrappedBy _: W.Type, depth: Int)
 
 /// Stamps an explicit alignment onto an element's row(s), without clobbering an
 /// inner override already present (the innermost `formRowAlignment` wins).
-private func stamped(_ element: _FormElement, alignment: HorizontalAlignment) -> _FormElement {
+func stamped(_ element: _FormElement, alignment: HorizontalAlignment) -> _FormElement {
     func apply(_ row: _FormRow) -> _FormRow {
         var row = row
         if row.alignment == nil { row.alignment = alignment }
@@ -249,6 +249,7 @@ private func stamped(_ element: _FormElement, alignment: HorizontalAlignment) ->
         return .row(apply(row))
     case .section(var section):
         section.rows = section.rows.map { stamped($0, alignment: alignment) }
+        if section.loop != nil, section.loop?.alignment == nil { section.loop?.alignment = alignment }
         return .section(section)
     case .group(let elements, let branch, let rowID):
         return .group(elements.map { stamped($0, alignment: alignment) }, branch: branch, rowID: rowID)
@@ -269,11 +270,11 @@ func formRows(of elements: [_FormElement]) -> [_FormRow] {
 
 /// `elements` as a section's rows: a section among them — nested in the
 /// section's content — contributes its rows, and an `if` keeps its place.
-private func sectionRows(of elements: [_FormElement]) -> [_FormElement] {
+@MainActor func sectionRows(of elements: [_FormElement]) -> [_FormElement] {
     elements.flatMap { element -> [_FormElement] in
         switch element {
         case .row: return [element]
-        case .section(let section): return section.rows
+        case .section(let section): return section.loop?.allRows() ?? section.rows
         case .group(let elements, let branch, let rowID):
             return [.group(sectionRows(of: elements), branch: branch, rowID: rowID)]
         }
@@ -297,15 +298,27 @@ private func sectionRows(of elements: [_FormElement]) -> [_FormElement] {
             Parent.self == EmptyView.self
             ? nil
             : isExpanded.map { AnyView(_SectionHeader(header: self.header, isExpanded: $0)) } ?? AnyView(self.header)
+        let footer: AnyView? = (footer is EmptyView || !showsContent) ? nil : AnyView(footer)
+        let contentWalk = walk.withChildIdentity(type: Content.self, index: 1)
+        // A grouped form in scroll content leaves a loop's rows unread, to
+        // read each where it is drawn (`FormGroupedWindowing.swift`).
+        // A loop whose data cannot be compared is read now, and that read
+        // notes it, which draws the form whole.
+        if showsContent, let reading = walk.environment.formSectionLoopReading, let loop = content as? any FormRowLoop,
+            let signature = loop.formRowsSignature
+        {
+            reading.note(signature)
+            return [
+                .section(
+                    _FormSection(
+                        header: header, footer: footer, rows: [], loop: _FormSectionLoop(loop: loop, walk: contentWalk)))
+            ]
+        }
         return [
             .section(
                 _FormSection(
-                    header: header,
-                    footer: (footer is EmptyView || !showsContent) ? nil : AnyView(footer),
-                    rows: showsContent
-                        ? sectionRows(
-                            of: formElements(from: content, in: walk.withChildIdentity(type: Content.self, index: 1)))
-                        : [],
+                    header: header, footer: footer,
+                    rows: showsContent ? sectionRows(of: formElements(from: content, in: contentWalk)) : [],
                     isOpen: showsContent))
         ]
     }
@@ -335,6 +348,7 @@ private func sectionRows(of elements: [_FormElement]) -> [_FormElement] {
         // this loop as empty". Any other loop is one element even when empty,
         // so what follows it keeps its place as its data comes and goes.
         guard !(Data.self is any ContextResolvedCollection.Type) else { return [] }
+        walk.environment.formSectionLoopReading?.note(listRowsSignature)
         return [.group(data.map { .group(rowElements(of: $0, in: walk), branch: nil, rowID: formRowID(of: $0)) }, branch: nil)]
     }
 
@@ -363,13 +377,14 @@ private func sectionRows(of elements: [_FormElement]) -> [_FormElement] {
 /// `element`'s rows, each keyed by `loopElement` — together with the key a
 /// loop nested in this one gave it, so that a row an inner loop made misses
 /// when the outer loop's element changes, which it may have been built from.
-private func keyedByLoopElement(_ element: _FormElement, _ loopElement: any Equatable) -> _FormElement {
+func keyedByLoopElement(_ element: _FormElement, _ loopElement: any Equatable) -> _FormElement {
     switch element {
     case .row(var row):
         row.loopElement = row.loopElement.map { _FormNestedLoopElement(outer: loopElement, inner: $0) } ?? loopElement
         return .row(row)
     case .section(var section):
         section.rows = section.rows.map { keyedByLoopElement($0, loopElement) }
+        section.loop?.outerKeys.append(loopElement)
         return .section(section)
     case .group(let elements, let branch, let rowID):
         return .group(elements.map { keyedByLoopElement($0, loopElement) }, branch: branch, rowID: rowID)
