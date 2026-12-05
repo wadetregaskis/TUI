@@ -35,7 +35,8 @@ missing until the next scroll. It draws the line where it is.
 `Section { ForEach(items) { … } }`, of more than 256 rows together read, measured and drew every row on every frame: a
 form of 40 sections of 25 rows took about half a second a frame. It now reads and draws only the sections its scroll view
 shows, and keeps the rows' state while they are scrolled away. Its box width is read from every row when the data
-changes, as a long `.columns` form's label column is. A single long section is still drawn whole while on screen.
+changes, as a long `.columns` form's label column is. A section on screen draws only its rows on screen, so a form of
+one long section costs what a screenful of it does.
 
 **A popover presented from a sheet goes with the sheet.** Dismissed while its popover was up, the sheet left the
 popover's binding true, and the popover came back the next time the sheet was presented. Its binding is set false as

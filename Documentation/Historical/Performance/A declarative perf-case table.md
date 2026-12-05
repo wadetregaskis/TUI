@@ -954,6 +954,15 @@ and an editor now, `flat`; the forms are 5 and 10 rows, the splits 300 to 500.
   loops"). `form-grouped-long` (300 toggles in one section, 3,000 at 10n) pins what is left: its one section is on
   screen, and drawn whole, every row served from its memo each frame (1,500 a five-tick wheel phase at n, 15,000 at
   10n), and the open reads every row for the box width.
+  **Fixed further (2026-12-05, FORM-WINDOW-2):** the section on screen was drawn whole because the form drew its
+  stack of sections at its own identity, whose type is no pulling container's, so no section was pulled and no
+  request reached the section's own stack (SCROLL-FIT design §1c, "A grouped `Form`'s section on screen"). Filed as a
+  placing container, the form's sections are pulled, and a section on screen draws only its rows on screen (and a
+  small estimated stack asks each of its rows whether it holds a pulled view, the long section here being the form's
+  second). Re-recorded: the wheel phase serves 0 rows where it served 1,500 (15,000 at 10n), the Tab phase 110 where
+  2,985, both flat at 10n; built 115 → 140 and 67 → 103, the rows a step brings on screen built rather than the
+  section served whole. The known issue is narrowed to the open's bodies and misses: it still reads every row for the
+  box width (bodies 31,447 → 3,028, 296,047 → 13,828 at 10n).
 - **PERFCASE-F8. A `TabView` measures its hidden tab at every narrowing resize.** `resize-storm`'s hidden tab is a grid
   of n rows: it runs 2,896 bodies as the page opens (24,496 at 10n), as `tabs-switch`'s hidden table reads its cells,
   and 8,584 over the five narrowing resizes (78,798 at 10n), each of which also asks for a second frame; the five

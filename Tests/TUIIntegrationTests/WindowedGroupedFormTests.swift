@@ -60,6 +60,82 @@ private struct LabelledForm: View {
     }
 }
 
+/// `shape.rows` labelled rows, the form's content a loop of them, no section
+/// among them (`shape.sections` is 0).
+private struct LabelledRowsForm: View {
+    let shape: FormShape
+    let builds: FormBuilds
+
+    var body: some View {
+        Form {
+            ForEach(0..<shape.rows, id: \.self) { row in
+                builds.count += 1
+                return LabeledContent("k\(row)", value: row == shape.rows - 3 ? String(repeating: "w", count: 24) : "v")
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// One section of a row, `shape.rows` labelled rows and a row: a loop among
+/// other views in the section's content (`shape.sections` is -1).
+private struct FlankedLoopForm: View {
+    let shape: FormShape
+    let builds: FormBuilds
+
+    var body: some View {
+        Form {
+            Section("Flanked") {
+                LabeledContent("first", value: "above the loop")
+                ForEach(0..<shape.rows, id: \.self) { row in
+                    builds.count += 1
+                    return LabeledContent("k\(row)", value: row == shape.rows - 3 ? String(repeating: "w", count: 24) : "v")
+                }
+                LabeledContent("last", value: "below it")
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// A short section of a control above a section of `shape.rows` labelled
+/// rows (`shape.sections` is -2): the long section is not the form's first.
+private struct ControlsAboveRowsForm: View {
+    let shape: FormShape
+    let builds: FormBuilds
+
+    var body: some View {
+        Form {
+            Section("Values") {
+                Stepper("Amount", value: .constant(3), in: 0...10)
+            }
+            Section("Rows") {
+                ForEach(0..<shape.rows, id: \.self) { row in
+                    builds.count += 1
+                    return LabeledContent("k\(row)", value: row == shape.rows - 3 ? String(repeating: "w", count: 24) : "v")
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// The form of `shape`: sections of rows; at no sections, a loop of rows;
+/// at -1, one section of a loop between two rows; at -2, a short section
+/// of a control above a long one.
+@MainActor @ViewBuilder
+private func shapedForm(_ shape: FormShape, builds: FormBuilds) -> some View {
+    if shape.sections == 0 {
+        LabelledRowsForm(shape: shape, builds: builds)
+    } else if shape.sections == -1 {
+        FlankedLoopForm(shape: shape, builds: builds)
+    } else if shape.sections < 0 {
+        ControlsAboveRowsForm(shape: shape, builds: builds)
+    } else {
+        LabelledForm(shape: shape, builds: builds)
+    }
+}
+
 /// A row of the app's own with state of its own, read through its body by
 /// the form.
 private struct CounterRow: View {
@@ -85,13 +161,13 @@ struct WindowedGroupedFormTests {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("title")
-                        LabelledForm(shape: shape, builds: builds)
+                        shapedForm(shape, builds: builds)
                         Text("footer")
                     }
                 }
                 .environment(\.drawsContainerRowsWhole, whole)
             } else {
-                LabelledForm(shape: shape, builds: builds)
+                shapedForm(shape, builds: builds)
                     .environment(\.drawsContainerRowsWhole, whole)
             }
         }
@@ -105,18 +181,21 @@ struct WindowedGroupedFormTests {
 
     @Test(
         "A windowed grouped form draws what the form drawn whole draws, at the top, paged, wheeled and at the end",
-        arguments: [true, false])
-    func drawsWhatTheWholeFormDraws(pulled: Bool) {
-        let lazy = Self.app(FormShape(sections: 30, rows: 12), pulled: pulled)
-        let whole = Self.app(FormShape(sections: 30, rows: 12), pulled: pulled, whole: true)
+        arguments: [true, false], [30, 1])
+    func drawsWhatTheWholeFormDraws(pulled: Bool, sections: Int) {
+        // Thirty sections of twelve rows, or one of 400. (Not the long section below
+        // a short one of a control: that control holds the focus and takes
+        // End, and the reveal that follows shows its section's header in the
+        // windowed form and only its row in the form drawn whole, a known
+        // difference of the windowed form's sections, pulled or not.)
+        let rows = sections == 30 ? 12 : 400
+        let lazy = Self.app(FormShape(sections: sections, rows: rows), pulled: pulled)
+        let whole = Self.app(FormShape(sections: sections, rows: rows), pulled: pulled, whole: true)
         func check(_ step: String) {
             #expect(Self.content(lazy) == Self.content(whole), "\(step):\n\(lazy.screen)\n---\n\(whole.screen)")
         }
         check("top")
-        // Page Down with nothing focused stops moving a form that is its own
-        // scroll view after a page (drawn whole) or two (windowed), which is
-        // no question of this test's: paged only in a page's scroll view.
-        for page in 1..<(pulled ? 4 : 1) {
+        for page in 1..<4 {
             _ = lazy.press(.pageDown)
             _ = whole.press(.pageDown)
             check("page \(page)")
@@ -149,6 +228,52 @@ struct WindowedGroupedFormTests {
             counts.append(builds.count)
         }
         return counts
+    }
+
+    /// The rows composed or served from a memo (`RowWork`), and the rows
+    /// built, on each of five wheel steps, in a form of `sections` sections
+    /// (one, or none: a loop of rows) of `rows`.
+    private static func workPerStep(sections: Int, rows: Int, pulled: Bool) -> (drawn: [Int], built: [Int]) {
+        let builds = FormBuilds()
+        let app = app(FormShape(sections: sections, rows: rows), builds: builds, pulled: pulled)
+        _ = app.screen
+        var drawn: [Int] = []
+        var built: [Int] = []
+        for _ in 0..<5 {
+            builds.count = 0
+            let before = app.headless.renderCache.rowWork
+            app.scroll(.down, by: 4, at: CellPoint(x: 5, y: 5))
+            let after = app.headless.renderCache.rowWork
+            drawn.append(after.rendered - before.rendered + after.served - before.served)
+            built.append(builds.count)
+        }
+        return (drawn, built)
+    }
+
+    /// A section on screen draws only its rows on screen: its rows' stack is
+    /// pulled through its box (FORM-WINDOW-2). Before, it was handed no
+    /// request there and drew down to the space it had, every row of the
+    /// section each step: as its own scroll view every row built on the
+    /// first step and served from its memo on each after it, in a page's
+    /// every row built each step.
+    ///
+    /// So does a form whose content is a loop of rows in no section, and a
+    /// section whose loop stands between other rows, each read whole before,
+    /// every row three times a step; and a long section below a short one,
+    /// whose rows were all drawn on screen while the form's first section
+    /// alone was asked whether it held a pulled view.
+    @Test(
+        "A form of one long section, a loop of rows, or a loop among rows draws the same few rows a wheel step",
+        arguments: [true, false], [1, -2])
+    func longLoopDrawsOnlyItsRowsOnScreen(pulled: Bool, sections: Int) {
+        let tenThousand = Self.workPerStep(sections: sections, rows: 10_000, pulled: pulled)
+        let twoThousand = Self.workPerStep(sections: sections, rows: 2_000, pulled: pulled)
+        #expect(tenThousand.drawn.allSatisfy { $0 < 150 }, "\(tenThousand)")
+        #expect(tenThousand.built.allSatisfy { $0 < 60 }, "\(tenThousand)")
+        #expect(tenThousand.drawn == twoThousand.drawn, "\(twoThousand) \(tenThousand)")
+        // In a page's scroll view the lazy stack samples a little more of a
+        // longer loop to price the rows it has not built.
+        if !pulled { #expect(tenThousand.built == twoThousand.built, "\(twoThousand) \(tenThousand)") }
     }
 
     /// The first frame reads every row once at each width the form is laid
@@ -217,13 +342,13 @@ struct WindowedGroupedFormTests {
         #expect(Self.content(lazy) == Self.content(whole), "end:\n\(lazy.screen)\n---\n\(whole.screen)")
     }
 
-    /// A form of `sections` sections of ten buttons, each its own Tab stop.
-    private static func buttonsApp(sections: Int, whole: Bool = false) -> TestApp {
+    /// A form of `sections` sections of `rows` buttons, each its own Tab stop.
+    private static func buttonsApp(sections: Int, rows: Int = 10, whole: Bool = false) -> TestApp {
         let app = TestApp(width: 40, height: 12) {
             Form {
                 ForEach(0..<sections, id: \.self) { section in
                     Section("Section \(section)") {
-                        ForEach(0..<10, id: \.self) { row in
+                        ForEach(0..<rows, id: \.self) { row in
                             Button("b\(section)-\(row)") {}.focusID("b\(section)-\(row)")
                         }
                     }
@@ -236,10 +361,15 @@ struct WindowedGroupedFormTests {
         return app
     }
 
-    @Test("Tab walks every row in order, into sections never drawn, each scrolled into view; Shift-Tab walks back")
-    func tabWalksEveryRow() {
-        let lazy = Self.buttonsApp(sections: 30)
-        let whole = Self.buttonsApp(sections: 30, whole: true)
+    /// Thirty sections of ten, or one section of 300, whose rows on screen
+    /// alone are drawn (FORM-WINDOW-2).
+    @Test(
+        "Tab walks every row in order, into sections never drawn, each scrolled into view; Shift-Tab walks back",
+        arguments: [30, 1])
+    func tabWalksEveryRow(sections: Int) {
+        let rows = sections == 1 ? 300 : 10
+        let lazy = Self.buttonsApp(sections: sections, rows: rows)
+        let whole = Self.buttonsApp(sections: sections, rows: rows, whole: true)
         for step in 0..<45 {
             lazy.press(.tab)
             whole.press(.tab)
@@ -248,7 +378,7 @@ struct WindowedGroupedFormTests {
                 #expect(lazy.screen.contains(id), "tab \(step): \(id) not on screen:\n\(lazy.screen)")
             }
         }
-        #expect(lazy.focusedID?.hasPrefix("b4-") == true, "\(String(describing: lazy.focusedID))")
+        #expect(lazy.focusedID == (sections == 1 ? "b0-45" : "b4-5"), "\(String(describing: lazy.focusedID))")
         for step in 0..<20 {
             lazy.press(.tab, modifiers: .shift)
             whole.press(.tab, modifiers: .shift)

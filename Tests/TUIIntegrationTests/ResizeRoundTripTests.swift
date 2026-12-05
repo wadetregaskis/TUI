@@ -483,6 +483,32 @@ struct ResizeRoundTripTests {
         #expect(Trip.run(app).isEmpty)
     }
 
+    /// One long section of a grouped form draws only its rows on screen
+    /// (FORM-WINDOW-2), its sections a pulled column. A known issue: a pulled
+    /// column at the scroll view's origin neither gives nor takes the row the
+    /// person chose at the top (`ScrollContentAnchor.exchangeTopRow`), so the
+    /// chosen offset comes back but the column walks to it from where the
+    /// sizes between left its anchor, and this form comes back ten lines down.
+    /// Before the pull the same form, wheeled there instead of Tab-walked,
+    /// came back wrong too. A column-level exchange restores this one and
+    /// breaks a lazy stack of sections each with a lazy stack of its own,
+    /// whose anchored row keeps its place in lines of its own: left for the
+    /// pull's own lane.
+    @Test func windowedLongSectionScrolledToTheFocus() {
+        let app = TestApp {
+            Form {
+                Section("Options") {
+                    ForEach(0..<300, id: \.self) { i in Toggle("Option \(i)", isOn: .constant(i.isMultiple(of: 2))) }
+                }
+            }
+            .formStyle(.grouped)
+        }
+        app.press(.tab, times: 45)
+        withKnownIssue("a pulled column at the origin keeps no chosen top row across a resize") {
+            #expect(Trip.run(app).isEmpty)
+        }
+    }
+
     @Test func lazyStackOfButtonsScrolledToTheFocus() {
         let app = TestApp {
             ScrollView { LazyVStack { ForEach(0..<60, id: \.self) { i in Button("Button \(i)") {} } } }

@@ -9,9 +9,8 @@
 //  whose content is a loop left unread (``_FormSectionLoop``): the section's
 //  header and footer are read, and its rows are drawn in its box as a lazy
 //  stack's, each read only when built; the sections are a lazy stack's rows,
-//  so a section off screen is neither read, measured nor drawn. A section on
-//  screen is drawn whole (no request reaches its stack through the box: left
-//  for a lane of its own, the perf case `form-grouped-long`).
+//  so a section off screen is neither read, measured nor drawn, and a section
+//  on screen draws only its rows on screen, its stack pulled through its box.
 //
 //  What the form reads from every row — its label column and its rows'
 //  width, the width every section box is framed to — is kept from one frame
@@ -159,6 +158,18 @@ extension _FormElement {
         }
     }
 
+    /// Whether a section's loop left unread in this element has more rows
+    /// than a lazy stack draws whole.
+    @MainActor
+    var holdsLongSectionLoop: Bool {
+        switch self {
+        case .row: return false
+        case .section(let section):
+            return (section.loop?.count ?? 0) > _VStackCore<EmptyView>.anchoredWindowThreshold
+        case .group(let elements, _, _): return elements.contains { $0.holdsLongSectionLoop }
+        }
+    }
+
     /// Whether a section's loop was left unread in this element.
     var holdsSectionLoop: Bool {
         switch self {
@@ -224,12 +235,31 @@ extension _FormElement {
     }
 }
 
+/// Files the windowed grouped form at `context` as a container that places
+/// its sections against a scroll view's request, before any is measured
+/// (``LayoutPull/noteFiling(context:)``).
+///
+/// The form draws its column, a lazy stack, at its own identity (the form is
+/// `Renderable`, and so are the erasure and the environment modifier around
+/// the stack), and that identity's type is the form's, or the modifier's it is
+/// drawn under (`_FormScroller`'s `transformEnvironment`): no pulling
+/// container's. So the sections, siblings at that identity, were not pulled
+/// where they stand (`isPulledWhereItStands`), nor was any lazy stack below
+/// them: a section's own stack of rows was handed no request through its box,
+/// and drew every row of it down to the space it had, the whole section
+/// (FORM-WINDOW-2; GROUPED-FORM had left it a known issue). Filed, the column
+/// pulls its sections as a lazy stack written out pulls its rows, and a
+/// section on screen draws only its rows on screen, as an implicit column
+/// filed at its own identity does (`_VStackCore.fileImplicitColumn`).
+@MainActor
+func fileWindowedGroupedColumn(context: RenderContext) {
+    LayoutPull.noteFiling(context: context)
+}
+
 /// A section's unread loop's rows in its box: a lazy stack of them, however
 /// few, each read only when built, under its element's id. The stack is
-/// measured by its estimate, not by every row; on screen it is drawn down to
-/// the space it has, which is the whole section (GROUPED-FORM's finding: no
-/// request reaches it through the box), so a section on screen builds every
-/// row of it.
+/// measured by its estimate, not by every row; pulled through the box
+/// (``fileWindowedGroupedColumn(context:)``), it draws only the rows on screen.
 ///
 /// Each row is framed to the box's width, as the column of a section drawn
 /// whole is: so no row fills the width it is offered, and the stack answers

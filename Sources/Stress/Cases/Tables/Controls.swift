@@ -20,8 +20,8 @@ extension CaseTables {
     // values-stepper / values-slider / values-date: each value control driven by its keys, alone on the page.
     // form-slider: the slider moved in a form of 5 toggles (50 at 10n): a value change must not rebuild them.
     // form-grouped-long: a grouped form of 300 toggles (3,000 at 10n), past the lazy stack's threshold, wheeled and Tab
-    //   walked: a windowed grouped form (GROUPED-FORM), which builds only the sections on screen, here its one long
-    //   section whole (a known issue: SwiftUI's list-backed form builds only the rows).
+    //   walked: a windowed grouped form (GROUPED-FORM), which builds only the sections on screen, and of its one long
+    //   section only the rows on screen (FORM-WINDOW-2), as SwiftUI's list-backed form builds only the rows.
     // menu-walk: a menu of 40 items opened, walked and closed. `linear`: a menu's items are made when it opens.
     // menu-walk-500: the same menu of 500 items: what an open pop-up's frame costs at the size H-92 asked about.
     // picker-sibling / picker-focused / picker-walk: a menu picker of 500 options under a stepper, the stepper changed

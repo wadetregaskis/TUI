@@ -32,6 +32,13 @@ final class _FormComposition {
     /// The column built from them, by whether it fills the width it is laid
     /// out at (a grouped form drawn or proposed a width) or hugs its rows.
     var columns: [Bool: AnyView] = [:]
+    /// Whether a section's loop was left unread among the elements: the
+    /// composition of a windowed grouped form (`FormGroupedWindowing.swift`).
+    lazy var holdsSectionLoop = elements.contains(where: \.holdsSectionLoop)
+    /// Whether one of those loops is longer by itself than a lazy stack
+    /// draws whole: the sections are then pulled, so that section, on
+    /// screen, draws only its rows on screen (`fileWindowedGroupedColumn`).
+    lazy var holdsLongSectionLoop = elements.contains(where: \.holdsLongSectionLoop)
 
     init(elements: [_FormElement], pillar: Int, contentWidth: Int, walk: _FormWalkVersion?) {
         self.elements = elements

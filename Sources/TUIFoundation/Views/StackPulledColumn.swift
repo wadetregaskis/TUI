@@ -129,6 +129,13 @@ private enum PulledPlace {
     /// uniform answer withdraws it, but for a column of several's loop
     /// (``bandsItsFewRows(context:)``); its exact walk files it on its own
     /// (`windowSizeThatFits`).
+    ///
+    /// A stack estimated however few its rows (``estimatesWhateverItsCount``)
+    /// asks each of so few: its rows need not be one closure's — a grouped
+    /// form's sections, a short one of controls above a long loop — and
+    /// asked of the first alone, a form whose long section came second was
+    /// never a pulled column, and that section drew every row of it on screen
+    /// (FORM-WINDOW-2).
     func filingPulled(
         _ size: ViewSize, _ collection: ChildViewCollection, measureContext: RenderContext, context: RenderContext
     ) -> ViewSize {
@@ -142,9 +149,14 @@ private enum PulledPlace {
             }
             return size
         }
+        let asksEach = estimatesWhateverItsCount && collection.count <= Self.anchoredWindowThreshold
         notePulled(
             bandsRows: isPulledWhereItStands(context: context),
-            children: { [collection[0].identity(under: measureContext)] }, context: context)
+            children: {
+                asksEach
+                    ? (0..<collection.count).map { collection[$0].identity(under: measureContext) }
+                    : [collection[0].identity(under: measureContext)]
+            }, context: context)
         return size
     }
 

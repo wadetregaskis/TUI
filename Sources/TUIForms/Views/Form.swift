@@ -27,10 +27,11 @@ import TUIFoundation
 ///   space it is offered, scrolls by the wheel and by the paging keys the
 ///   focused control leaves, and scrolls a control the focus moves to into
 ///   view. Past 256 rows together in its sections' loops, it builds only the
-///   sections on screen, as SwiftUI's list-backed grouped form builds only
-///   the rows. A columns form
-///   does not scroll, as SwiftUI's does not; put it in a ``ScrollView`` to
-///   scroll it.
+///   sections on screen, and of a section whose loop passes 256 rows only
+///   the rows on screen, as SwiftUI's list-backed grouped form builds only
+///   the rows.
+///   A columns form does not scroll, as SwiftUI's does not; put it in a
+///   ``ScrollView`` to scroll it.
 ///
 /// Row kinds follow macOS conventions:
 ///
@@ -627,6 +628,11 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         // ideal width it hugs its widest row, so a parent that sizes to fit
         // lays it out at that.
         let fills = grouped && fillsWidth
+        // A windowed grouped form's column is drawn at this form's identity,
+        // so it is filed as placing its rows before any is measured
+        // (`fileWindowedGroupedColumn`).
+        let windowed = grouped && composition.holdsSectionLoop
+        if windowed, composition.holdsLongSectionLoop { fileWindowedGroupedColumn(context: context) }
         if let column = composition.columns[fills] { return column }
         let elements = composition.elements
         let pillar = composition.pillar
@@ -636,7 +642,7 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
 
         // A windowed grouped form's sections are a lazy stack's rows too, so
         // the sections off screen are not drawn (`FormGroupedWindowing.swift`).
-        if grouped, elements.contains(where: \.holdsSectionLoop) {
+        if windowed {
             let column = windowedGroupedColumn(elements, pillar: pillar, contentWidth: contentWidth)
             composition.columns[fills] = column
             return column

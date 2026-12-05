@@ -925,7 +925,8 @@ failed before:
   tries at it did not hold: putting the column in a column of its own when the form is its own
   scroll view drew a line off the form drawn whole after End and the wheel up, and built several
   hundred rows on the first scroll; and the same one-view column in a page's scroll view stopped
-  the pull at it. A lane of its own: why the box does not relay to a section's stack here.
+  the pull at it. A lane of its own: why the box does not relay to a section's stack here
+  (answered and fixed by FORM-WINDOW-2, below).
   `WindowedGroupedFormTests` twins the form against itself drawn whole (`drawsContainerRowsWhole`)
   in both places, counts rows built, walks Tab through it and keeps a row's state across a scroll
   away; `ResizeRoundTripTests` takes one through the resize trip. Measured (2026-12-05,
@@ -935,6 +936,54 @@ failed before:
   `megalist`, `settings-form`, `settings-form-tabbed`, `columns-form-filtered` and
   `pickers/grouped-form` indistinguishable. `frame_parity.py` at 120×40 and 60×20: the form
   scenarios, sessions and cases draw alike.
+- **A grouped `Form`'s section on screen, and a long loop of rows in none** (FORM-WINDOW-2,
+  2026-12-05). Why the box did not relay: it did, and so did the section's column; no request
+  reached either. A lazy stack is pulled where it stands only when every container holding it
+  among siblings is a pulling one, read by type from its identity chain (`pullReachesIdentity`).
+  The windowed form draws its lazy stack of sections at its own identity (the form, the
+  `AnyView` and the environment modifier around the stack are all `Renderable`, so no step of
+  the stack's type is made), and the sections, siblings there, stood under the type of the
+  modifier the form is drawn under (`_FormScroller`'s `transformEnvironment`): no pulling
+  container's. A probe logging where the reach stopped named that type every time. So the
+  stack of sections windowed by its own anchored walk and pulled none of them, and each
+  section's stack, never pulled, drew down to the space it had. The two earlier tries wrapped
+  the stack in a column, which gave the sections a pulling parent but moved the origin the
+  scroll view's window names. The form now files its identity as a placing container before
+  its sections are measured (`LayoutPull.noteFiling`, as an implicit column drawn at its own
+  identity files itself, `fileImplicitColumn`), when a section's loop alone passes 256 rows:
+  the stack of sections becomes a pulled column, hands each section on screen a request, the
+  section's column hands it to the box, and the box relays it to the rows' stack, which draws
+  its band. At or below 256 a section on screen is drawn whole as before, a bounded cost, and a
+  form of many short sections keeps the stack of sections GROUPED-FORM drew. Filing showed two
+  faults of the pull itself, both fixed with it:
+  - *A request's top on a box's bottom line.* A pulled lazy stack's anchored walk held the
+    viewport's top to its last row's last line, as at a scroll view's end; but a request's
+    viewport goes on past the stack, and its top may lie in the lines the stack's container
+    draws below it (`ScrollContentWindow.linesBelow`: a box's bottom line, a footer). Held,
+    the last row was drawn on the box's bottom line, a line low: wheeled up from the end onto
+    a section's bottom line, the form drew a line off its eager twin (the earlier tries' "line
+    off after End and the wheel"). A pulled stack now lets its top lie that far past its end
+    (`advanceAnchor(…pulled:)`); `PulledColumnTests` pins it on a plain boxed stack.
+  - *A pulled row that is not the first.* A stack estimated however few its rows filed itself
+    a pulled column only when its first row held a pulled view, "the closure that builds
+    every row answering for all"; a grouped form's sections are not one closure's, and a form
+    whose long section came after a short one of controls was never a pulled column. Such a
+    stack now asks each of its rows (at most 256).
+  **Known issue:** a pulled column at the scroll view's origin neither gives nor takes the
+  chosen top row across a resize (`ScrollContentAnchor.exchangeTopRow`, Scroll anchoring.md
+  §6), so a form of one long section of toggles, Tab-walked 45 rows down, comes back from
+  `ResizeRoundTripTests`' trip ten lines down (recorded there with `withKnownIssue`); the
+  same form unpulled came back wrong when wheeled there instead. A column-level exchange
+  (the anchored row and the lines of it above the top) restored the form and broke a lazy
+  stack of sections each holding a lazy stack, whose anchored row's position is in lines of
+  its own: the nested exchange is left for the pull's own lane.
+  **Left:** a form's content of several views with a long loop among them at its top level;
+  and a form whose sections stand in an `if` or a `switch`, whose branch the form draws under
+  an explicit id (`groupView`), no pulling container's, so a long section there is still drawn
+  whole on screen. Measured (`Stress --check-counts`, `form-grouped-long`, a Values section
+  over 300 toggles): a five-tick wheel phase served 1,500 rows, now 0 (15,000 → 0 at 10n),
+  measure misses 16,540 → 10,158, built 115 → 140; a Tab phase served 2,985, now 110; the open
+  reads every row still, for the box width (bodies 31,447 → 3,028, 296,047 → 13,828 at 10n).
 
 ### 1d. Heights of rows not yet built
 
