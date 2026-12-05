@@ -1125,13 +1125,14 @@ extension RenderCache {
         // on this path, which `fanout` takes 4,000 times a frame, cost it 5%.
         let found = sizeEntries[key]
         if let found, unsafe found.isSuspect {
-            // As a buffer's (``lookupEntry``).
+            // As a buffer's (``lookupEntry``), but for the ink: a size is the
+            // same under any (``_InkEnvironmentKey``).
             let verdict = environment.flatMap { environment in
-                unsafe found.revalidation.map { recheckRow($0, rebuild: rebuild, of: V.self, at: found.identity, environment: environment, depth: depth) }
+                unsafe found.revalidation.map { recheckSize($0, rebuild: rebuild, of: V.self, at: found.identity, environment: environment, depth: depth) }
             } ?? .off
             revalidation.noteVerdict(verdict, at: found.identity.structuralHash)
             revalidation.noteVerifiedRoot(verdict, at: found.identity)
-            if verdict == .unchanged {
+            if verdict == .unchanged || verdict == .unchangedButInk {
                 unsafe found.isSuspect = false
                 revalidation.counts.rechecked &+= 1
             } else {

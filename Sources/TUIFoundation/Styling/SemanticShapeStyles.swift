@@ -60,11 +60,11 @@ extension ShapeStyle where Self == Color {
 
 // MARK: - Hierarchical levels
 
-private struct SecondaryForegroundStyleKey: EnvironmentKey {
+private struct SecondaryForegroundStyleKey: EnvironmentKey, _InkEnvironmentKey {
     static let defaultValue: Paint? = nil
 }
 
-private struct TertiaryForegroundStyleKey: EnvironmentKey {
+private struct TertiaryForegroundStyleKey: EnvironmentKey, _InkEnvironmentKey {
     static let defaultValue: Paint? = nil
 }
 

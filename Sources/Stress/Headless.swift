@@ -823,6 +823,7 @@ private struct BenchObservationCounter {
         let counts = cache.revalidation.counts
         print(
             "  re-checks per frame: \(per(counts.rechecked - rechecksBefore.rechecked)) served, "
+                + "\(per(counts.servedApartFromInk - rechecksBefore.servedApartFromInk)) of them sizes apart from ink, "
                 + "\(per(counts.unequalValues - rechecksBefore.unequalValues)) unequal values, "
                 + "\(per(counts.unequalEnvironments - rechecksBefore.unequalEnvironments)) unequal environments, "
                 + "\(per(cache.revalidation.stamps.counts.equivalentWalks - walksBefore)) equal stamps walked, "

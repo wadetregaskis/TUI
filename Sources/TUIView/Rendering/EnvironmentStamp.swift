@@ -255,6 +255,15 @@ package final class EnvironmentStamps {
     private var equivalentPairs: [StampPair: (made: EnvironmentStamp, kept: EnvironmentStamp)] = [:]
     private var lastEquivalent: (made: EnvironmentStamp, kept: EnvironmentStamp)?
 
+    /// The pairs compared apart from their ink this pass, with the answer
+    /// (``isEquivalentApartFromInk(_:toKept:)``): both held, as in
+    /// ``equivalentPairs``, and let go as the pass ends.
+    var apartFromInkPairs: [StampPair: (made: EnvironmentStamp, kept: EnvironmentStamp, equivalent: Bool)] = [:]
+
+    /// Whether each key type stored holds only ink (``_InkEnvironmentKey``), by
+    /// the key's identity: decided once per key.
+    var inkKeys: [ObjectIdentifier: Bool] = [:]
+
     /// This pass's first stamp and what it holds by key, and every stamp made on
     /// an anchor by the hash of its changes: `EnvironmentStamp+Derived.swift`.
     var anchor: EnvironmentStamp?
@@ -339,6 +348,7 @@ package final class EnvironmentStamps {
         passStamps.removeAll(keepingCapacity: true)
         lastEquivalent = nil
         if !equivalentPairs.isEmpty { equivalentPairs.removeAll(keepingCapacity: true) }
+        if !apartFromInkPairs.isEmpty { apartFromInkPairs.removeAll(keepingCapacity: true) }
         passEnvironments.removeAll(keepingCapacity: true)
         nextPassEnvironment = 0
         lastWord = nil
@@ -610,7 +620,7 @@ enum KeyRule {
 }
 
 /// Two stamps by identity: a pair found equivalent.
-private struct StampPair: Hashable {
+struct StampPair: Hashable {
     let made: ObjectIdentifier
     let kept: ObjectIdentifier
 }

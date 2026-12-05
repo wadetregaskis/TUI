@@ -390,7 +390,8 @@ enum SessionRunner {
         if let rows = report.revalidation {
             lines.append(
                 "re-check (Option C): \(rows.stamped) stores recorded, \(rows.suspectsMarked) suspects marked, "
-                    + "\(rows.rechecked) re-checked and served, \(rows.unequalValues) unequal values, "
+                    + "\(rows.rechecked) re-checked and served (\(rows.servedApartFromInk) sizes apart from ink), "
+                    + "\(rows.unequalValues) unequal values, "
                     + "\(rows.unequalEnvironments) unequal environments, \(rows.suspectsDropped) dropped unchecked, "
                     + "\(rows.unstampedDropped) unrecorded dropped, "
                     + "\(rows.suspectsKept) kept below an entry re-checked unchanged")

@@ -58,6 +58,10 @@ package final class RevalidationState {
         package var suspectsDropped = 0
         /// Suspects re-checked and found unchanged: served (C4c).
         package var rechecked = 0
+        /// Suspect sizes whose environment differed only in ink: served, as a
+        /// size is the same under any (``_InkEnvironmentKey``). Counted in
+        /// ``rechecked`` too.
+        package var servedApartFromInk = 0
         /// Suspects whose rebuilt value differed from what they were drawn from.
         package var unequalValues = 0
         /// Suspects whose environment, or modifier depth, differed.
@@ -213,7 +217,7 @@ package final class RevalidationState {
     /// passes — and an equal one ends it.
     package func noteVerdict(_ verdict: RecheckVerdict, at identityHash: Int) {
         switch verdict {
-        case .unchanged:
+        case .unchanged, .unchangedButInk:
             if !cooldowns.isEmpty { cooldowns[identityHash] = nil }
         case .valueChanged:
             let run = (cooldowns[identityHash]?.run ?? 0) + 1
@@ -433,6 +437,11 @@ extension AnyHashable {
 package enum RecheckVerdict {
     /// The row and its environment are what it was drawn from and under.
     case unchanged
+    /// The row is what it was measured from, and its environment differs
+    /// only in ink (``_InkEnvironmentKey``): a kept size is served, and the
+    /// row is no verified root, since what it drew is in other ink. Only a
+    /// size's re-check answers it (`apartFromInk`).
+    case unchangedButInk
     /// The rebuilt row differs.
     case valueChanged
     /// The environment, or the modifier depth above it, differs.
@@ -547,9 +556,14 @@ extension RenderCache {
     /// which that one observed (`_MemoizedRow.rebuiltContent(at:)`), and
     /// that one's verdict where it compared it with this record's snapshot
     /// (``RebuiltRowVerdict``).
+    ///
+    /// `apartFromInk` for a kept SIZE's record: an environment that differs
+    /// from the kept one only in keys holding ink is the same to it
+    /// (``EnvironmentStamps/isEquivalentApartFromInk(_:toKept:)``). A buffer's
+    /// record is compared on every key.
     package func recheckRow<Row>(
         _ record: Revalidation, rebuild build: () -> Row, of reader: Any.Type, at identity: ViewIdentity,
-        environment: EnvironmentValues, depth: Int
+        environment: EnvironmentValues, depth: Int, apartFromInk: Bool = false
     ) -> RecheckVerdict {
         guard revalidation.servesRechecked else { return .off }
         var rebuildLease: ObservationLease?
@@ -582,10 +596,15 @@ extension RenderCache {
             revalidation.counts.unequalValues &+= 1
             return .valueChanged
         }
-        guard record.depth == depth,
-            let stamp = revalidation.stamps.stamp(of: environment),
-            revalidation.stamps.isEquivalent(stamp, toKept: record.environment)
-        else {
+        let stamp = record.depth == depth ? revalidation.stamps.stamp(of: environment) : nil
+        let verdict: RecheckVerdict? = stamp.flatMap { stamp in
+            if revalidation.stamps.isEquivalent(stamp, toKept: record.environment) { return .unchanged }
+            if apartFromInk, revalidation.stamps.isEquivalentApartFromInk(stamp, toKept: record.environment) {
+                return .unchangedButInk
+            }
+            return nil
+        }
+        guard let stamp, let verdict else {
             revalidation.counts.unequalEnvironments &+= 1
             revalidation.noteUnequalEnvironment(
                 record.depth != depth
@@ -599,7 +618,17 @@ extension RenderCache {
         record.snapshotID = rebuilt?.snapshotID ?? revalidation.newSnapshotID()
         record.environment = stamp
         if let rebuildLease { record.rebuildLease = rebuildLease }
-        return .unchanged
+        if verdict == .unchangedButInk { revalidation.counts.servedApartFromInk &+= 1 }
+        return verdict
+    }
+
+    /// ``recheckRow(_:rebuild:of:at:environment:depth:apartFromInk:)`` for a
+    /// kept SIZE's record, compared apart from ink: what a size lookup asks.
+    package func recheckSize<Row>(
+        _ record: Revalidation, rebuild build: () -> Row, of reader: Any.Type, at identity: ViewIdentity,
+        environment: EnvironmentValues, depth: Int
+    ) -> RecheckVerdict {
+        recheckRow(record, rebuild: build, of: reader, at: identity, environment: environment, depth: depth, apartFromInk: true)
     }
 
     /// What a lookup does with `entry`, a suspect: re-checked by `recheck`

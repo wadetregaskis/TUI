@@ -659,7 +659,13 @@ clock).
 When the walk next asks for it, the row's value is built again and compared
 with the one it was drawn from by the row's own `==`, and the environment it
 would be drawn under now with the one it was drawn under. Both equal, it is
-served; otherwise it is drawn again. A marked entry nothing asks for within the
+served; otherwise it is drawn again. A kept *size* is compared apart from
+ink — the foreground, background, secondary and tertiary styles and the tint
+— since an ink colours a cell and never moves one, as those slots already
+keep the sizes below them when they change: a scroll view of rows under a
+ramp that rotates every frame was measured whole again on every frame before
+its rows were drawn in the new ink (`Stress --scenario gradients`, 31% of its
+frame). Their buffers are still compared on every key. A marked entry nothing asks for within the
 pass is dropped, unless it is below an entry the pass re-checked and found
 unchanged: a pane served whole after its page's write. Nothing between that
 entry and it was written, and it is drawn from what that entry was drawn from,

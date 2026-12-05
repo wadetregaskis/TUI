@@ -94,7 +94,7 @@ extension RevalidationState {
         switch verdict {
         case .unchanged:
             if verifiedRoots[identity] == nil { verifiedRoots[identity] = true }
-        case .valueChanged, .environmentChanged:
+        case .valueChanged, .environmentChanged, .unchangedButInk:
             verifiedRoots[identity] = false
         case .off:
             break

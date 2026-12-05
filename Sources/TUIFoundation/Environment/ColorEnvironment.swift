@@ -17,7 +17,7 @@ import TUIStyling
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
 /// `@inlinable` accessor reads it (module split step A3).
 @usableFromInline
-struct ForegroundStyleKey: EnvironmentKey {
+struct ForegroundStyleKey: EnvironmentKey, _InkEnvironmentKey {
     @usableFromInline static let defaultValue: Paint? = nil
 }
 
@@ -132,7 +132,7 @@ extension View {
 // MARK: - Background Style Environment
 
 /// Environment key for the default background style.
-private struct BackgroundStyleKey: EnvironmentKey {
+private struct BackgroundStyleKey: EnvironmentKey, _InkEnvironmentKey {
     static let defaultValue: Paint? = nil
 }
 

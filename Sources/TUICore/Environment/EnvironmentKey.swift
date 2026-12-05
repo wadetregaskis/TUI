@@ -45,6 +45,16 @@ public protocol EnvironmentKey {
 /// leave one out; `EnvironmentStampTests` lists every conformer with why.
 package protocol _RenderNeutralEnvironmentKey {}
 
+/// An environment key that holds only ink: a value a render below it draws
+/// in a different colour, and never in a different cell — the paint slots
+/// and the tint. A change to one keeps the memoized sizes below it (each
+/// slot's own clear says `keepingSizes: true`), and so does a re-check of a
+/// kept size (`EnvironmentStamps.isEquivalentApartFromInk(_:toKept:)`): a
+/// row whose ramp rotated every frame was measured again on every frame for
+/// a change no size can see. A kept buffer is still compared with them.
+/// Declared at the key; `EnvironmentStampTests` lists every conformer.
+package protocol _InkEnvironmentKey {}
+
 /// An environment key whose values a render below it depends on only through
 /// a projection, declared at the key because its values can be of any type —
 /// an app's own palette, say — that the framework cannot make conform to

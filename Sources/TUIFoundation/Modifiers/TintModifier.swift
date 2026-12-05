@@ -76,13 +76,13 @@ struct TintedPalette: DerivedPalette {
 // MARK: - tint environment
 
 /// Environment key for the cascading tint colour (SwiftUI's `\.tint`).
-private struct TintKey: EnvironmentKey {
+private struct TintKey: EnvironmentKey, _InkEnvironmentKey {
     static let defaultValue: Color? = nil
 }
 
 /// Environment key for the tint as it was stated, resolved: a ramp where it
 /// was one.
-private struct TintPaintKey: EnvironmentKey {
+private struct TintPaintKey: EnvironmentKey, _InkEnvironmentKey {
     static let defaultValue: Paint? = nil
 }
 
