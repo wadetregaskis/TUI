@@ -825,7 +825,7 @@ struct _ButtonStyleBody: View, Renderable {
     /// was drawn with the focus prefix in front and lost its last two cells to
     /// the parent's clip: `Text`, `Spacer`, `Text` lost the end of its second
     /// text, and a truncated one its ellipsis.
-    private func plainLabelContext(_ labelView: AnyView, context: RenderContext) -> RenderContext {
+    func plainLabelContext(_ labelView: AnyView, context: RenderContext) -> RenderContext {
         var labelContext = context.withChildIdentity(erasedType: type(of: labelView), index: 0)
         labelContext.availableWidth = max(0, context.availableWidth - Self.chromeWidth(for: appearance))
         return labelContext
@@ -1020,12 +1020,11 @@ extension _ButtonStyleBody: Layoutable {
             let size = measureFixedByRendering(self, proposal: proposal, context: context)
             guard size.width >= width else { return size }
             // A `.mini` face draws its label in the whole of its offer.
-            let labelContext = appearance.isPlain ? plainLabelContext(labelView, context: measureContext) : measureContext
-            return ViewSize(
-                width: size.width, height: size.height,
-                isWidthFlexible: drawnViewFills(
-                    labelView, width: labelContext.availableWidth, proposal: proposal,
-                    context: labelContext))
+            let fills =
+                appearance.isPlain
+                ? plainLabelFills(labelView, proposal: proposal, context: measureContext)
+                : drawnViewFills(labelView, width: width, proposal: proposal, context: measureContext)
+            return ViewSize(width: size.width, height: size.height, isWidthFlexible: fills)
         }
         let ink = viewLabelInk(context: measureContext)
         if appearance.edges.capsAreFace {
@@ -1099,7 +1098,7 @@ extension _ButtonStyleBody: Layoutable {
     /// A probe, and measured as one (`measureChildRememberingOnlyItself`): the
     /// pass's measure memo keeps its answer and nothing it finds on the way,
     /// and serves it what the drawing just measured.
-    private func drawnViewFills(
+    func drawnViewFills(
         _ drawn: some View, width: Int, proposal: ProposedViewSize, context: RenderContext
     ) -> Bool {
         measureChildRememberingOnlyItself(

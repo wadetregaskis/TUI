@@ -11,6 +11,7 @@
 // The walks are witnessed in debug builds only.
 #if DEBUG
 
+import Foundation
 import Testing
 
 import TUI
@@ -105,6 +106,18 @@ struct WalkDepthAgreementTests {
                 }
             }
             .formStyle(.columns)
+        }
+        #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
+    }
+
+    @Test("A plain button's label is measured as deep as it is drawn, under the ink it is drawn in")
+    func plainButtonLabel() {
+        let found = disagreements {
+            VStack {
+                Text("above")
+                Button {} label: { twiceErased("plain") }.buttonStyle(.plain)
+                Link(destination: URL(string: "https://example.com")!) { twiceErased("link") }
+            }
         }
         #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
     }
