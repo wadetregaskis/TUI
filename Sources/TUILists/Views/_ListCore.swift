@@ -388,6 +388,15 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
         return content
     }
 
+    /// The content box of the row at `index` for type select to read: the box
+    /// this frame built, else one made for the reading and not kept — so a
+    /// search through ten thousand rows keeps none of them, as
+    /// ``probeRefusals(at:)`` keeps none, and the frame does not hold and
+    /// free a box a row (TYPESELECT-FAST).
+    func typeSelectContent(at index: Int) -> LazyListRowContent {
+        materialized[index]?.content ?? materializedContent[index] ?? makeContent(at: index)
+    }
+
     /// Whether the row at `index` has drawn this frame, and so reported what
     /// it refuses to the frame's ``RowEditRestrictions``.
     func hasRendered(_ index: Int) -> Bool {
@@ -2424,7 +2433,10 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         if let editRestrictions, !context.isMeasuring {
             Self.installRefusalProbe(editRestrictions, source: source, to: handler)
         }
-        handler.resolvePendingTypeSelect(measuring: context.isMeasuring) { source.content(at: $0).typeSelectText }
+        handler.resolvePendingTypeSelect(
+            measuring: context.isMeasuring, columns: 1,
+            reading: { row, _ in source.typeSelectContent(at: row).typeSelectReading },
+            whole: { row, _ in source.typeSelectContent(at: row).typeSelectText })
         // Drawn over the rows for the pointer, the bar reserves nothing above:
         // only the drawing below learns of it.
         handler.resolveOverlaidIndicators(

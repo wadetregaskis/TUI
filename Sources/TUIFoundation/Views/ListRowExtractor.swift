@@ -513,19 +513,25 @@ extension ListRowsPassThrough {
                 return drawingRowLinksAsButtons(draw, row: listRowIndex, identity: rowContext.identity, in: rowContext)
             })
         // The row's type-select text, asked only when the user types to find a
-        // row: its stated equivalent, else a plain `Text`'s own words, else its
-        // first line drawn as a measure, which registers nothing — the row may
-        // be far out of sight.
-        box.typeSelectProbe = { [content] in
+        // row: its stated equivalent, else a plain `Text`'s own words, else —
+        // where type select reads the view first — what the row's views say
+        // without being drawn (`typeSelectReading(ofRowValue:context:)`), else
+        // its first line drawn as a measure, which registers nothing — the row
+        // may be far out of sight.
+        box.typeSelectProbe = { [content] readsValue in
             let view = content(element)
-            if let stated = statedTypeSelectEquivalent(of: view), let stated { return stated }
-            if let plain = LazyListRowContent.typeSelectText(ofPlainText: view, context: rowContext) { return plain }
-            if let labelled = typeSelectText(ofLabelledRow: view, context: rowContext) { return labelled }
+            if let stated = statedTypeSelectEquivalent(of: view), let stated { return .whole(stated) }
+            if let plain = LazyListRowContent.typeSelectText(ofPlainText: view, context: rowContext) {
+                return .whole(plain)
+            }
+            if let labelled = typeSelectText(ofLabelledRow: view, context: rowContext) { return .whole(labelled) }
             var probe = rowContext
             probe.isMeasuring = true
-            return TUIView.renderToBuffer(view, context: probe).lines.first.map {
-                $0.stripped.trimmingCharacters(in: .whitespaces)
-            }
+            if readsValue, let read = typeSelectReading(ofRowValue: view, context: probe) { return read }
+            return .whole(
+                TUIView.renderToBuffer(view, context: probe).lines.first.map {
+                    $0.stripped.trimmingCharacters(in: .whitespaces)
+                })
         }
         // What the row refuses, asked only by a key that acts on a row no
         // frame has drawn (owner ruling O-04): the row's view built and drawn

@@ -6082,7 +6082,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // a row answers to any of its cells (owner ruling TABLE-ANYCOL (b),
         // 2026-12-01).
         let columns = allColumns
-        handler.resolvePendingTypeSelect(measuring: context.isMeasuring, columns: columns.count) { index, column in
+        func text(_ index: Int, _ column: Int) -> String? {
             guard columns[column].answersTypeSelect else { return nil }
             if probe == nil {
                 var made = Self.probing(context)
@@ -6093,6 +6093,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 typeSelectText(of: data[index], in: columns[column], probe: $0, width: width)
             }
         }
+        // A cell's text is its whole text (`TypeSelectReading.whole`).
+        handler.resolvePendingTypeSelect(
+            measuring: context.isMeasuring, columns: columns.count, reading: { .whole(text($0, $1)) }, whole: text)
     }
 
     /// The text a typed prefix matches a row's cell in `column` by: the value

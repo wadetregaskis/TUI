@@ -43,39 +43,40 @@ extension ItemListHandler {
     /// first row when the cursor is on none (``cursorIsUnplaced``), so the
     /// first row's own letter finds it, as on macOS. `nil` when none does.
     ///
-    /// - Parameter text: A row's type-select text, or `nil` for a row type
-    ///   select passes over.
-    func typeSelectMatch(_ prefix: String, text: (Int) -> String?) -> Int? {
-        typeSelectMatch(prefix, columns: 1) { row, _ in text(row) }
-    }
-
-    /// ``typeSelectMatch(_:text:)`` over rows of `columns` texts each, a
-    /// table's cells: a row answers where any of its cells does, the cells of
-    /// a row read in column order before the next row's
-    /// (`TypeSelectBuffer.match(_:count:current:columns:text:)`).
-    func typeSelectMatch(_ prefix: String, columns: Int, text: (_ row: Int, _ column: Int) -> String?) -> Int? {
-        let rows = itemCount
-        return TypeSelectBuffer.match(prefix, count: rows, current: cursorBeforeKey, columns: columns) { index, column in
-            isLandable(index) ? text(index, column) : nil
+    /// Rows of `columns` texts each, a table's cells: a row answers where any
+    /// of its cells does, the cells of a row read in column order before the
+    /// next row's (`TypeSelectBuffer.match(_:count:current:columns:answers:)`).
+    ///
+    /// - Parameters:
+    ///   - reading: What a cell's text is known to be without drawing it
+    ///     (`TypeSelectReading`).
+    ///   - whole: A cell's whole text, drawn where it must be, for a prefix its
+    ///     reading's beginning does not decide.
+    func typeSelectMatch(
+        _ prefix: String, columns: Int, reading: (_ row: Int, _ column: Int) -> TypeSelectReading,
+        whole: (_ row: Int, _ column: Int) -> String?
+    ) -> Int? {
+        TypeSelectBuffer.match(prefix, count: itemCount, current: cursorBeforeKey, columns: columns) { row, column, query in
+            guard isLandable(row) else { return false }
+            return query.answers(reading(row, column), whole: { whole(row, column) }, upgrade: { _ in })
         }
     }
 
     /// Resolves a typed prefix, if one is waiting: moves the cursor to the row
     /// it names and brings that row into view. Called by the render, with the
-    /// rows' text; a measure pass leaves the prefix for the render.
-    package func resolvePendingTypeSelect(measuring: Bool, text: (Int) -> String?) {
-        resolvePendingTypeSelect(measuring: measuring, columns: 1) { row, _ in text(row) }
-    }
-
-    /// ``resolvePendingTypeSelect(measuring:text:)`` for rows of `columns`
-    /// texts each, a table's cells, any of which a row answers by
-    /// (``typeSelectMatch(_:columns:text:)``).
+    /// rows' texts, `columns` of them a row (a table's cells, any of which a
+    /// row answers by); a measure pass leaves the prefix for the render.
+    ///
+    /// - Parameters:
+    ///   - reading: What a cell's text is known to be without drawing it.
+    ///   - whole: A cell's whole text, drawn where it must be.
     package func resolvePendingTypeSelect(
-        measuring: Bool, columns: Int, text: (_ row: Int, _ column: Int) -> String?
+        measuring: Bool, columns: Int,
+        reading: (_ row: Int, _ column: Int) -> TypeSelectReading, whole: (_ row: Int, _ column: Int) -> String?
     ) {
         guard !measuring, let prefix = pendingTypeSelect else { return }
         pendingTypeSelect = nil
-        guard let match = typeSelectMatch(prefix, columns: columns, text: text) else { return }
+        guard let match = typeSelectMatch(prefix, columns: columns, reading: reading, whole: whole) else { return }
         let cursor = cursorBeforeKey
         focusedIndex = match
         ensureFocusedItemVisible()

@@ -155,7 +155,7 @@ package final class LazyListRowContent {
     private var _separatorLine: ListRowSeparatorLine?
     private var _gradientRamp: ListRowRamp?
     private var _rowIndex = 0
-    private var _typeSelectProbe: (() -> String?)?
+    private var _typeSelectProbe: ((_ readsValue: Bool) -> TypeSelectReading)?
     private var _refusalProbe: (() -> Void)?
 
     /// `buffer` with blank lines above and below to make ``minimumHeight``,
@@ -278,7 +278,18 @@ package final class LazyListRowContent {
     /// its stated equivalent, or its first line drawn as a measure — or `nil`
     /// for a row handed over already drawn, whose drawn first line is its text
     /// (``typeSelectText``).
-    package var typeSelectProbe: (() -> String?)? { get { _typeSelectProbe } set { _typeSelectProbe = newValue } }
+    ///
+    /// Asked with `readsValue`, it reads the row's view first where the view
+    /// says its words without being drawn
+    /// (`typeSelectReading(ofRowValue:context:)`), and may answer with how
+    /// they begin (TYPESELECT-FAST): what type select asks first
+    /// (``typeSelectReading``). Asked without, it answers with the whole text.
+    /// One closure for both: a second would be one more allocation for every
+    /// row of every frame, asked of none but the rows type select reads.
+    package var typeSelectProbe: ((_ readsValue: Bool) -> TypeSelectReading)? {
+        get { _typeSelectProbe }
+        set { _typeSelectProbe = newValue }
+    }
 
     /// Draws the row's view as a measure that reports what it refuses —
     /// `.deleteDisabled()`, `.moveDisabled()`, `.selectionDisabled()` — to the
@@ -292,13 +303,22 @@ package final class LazyListRowContent {
     /// frame's rows, whether it drew this frame and reported what it refuses.
     package var hasRendered: Bool { cached != nil }
 
+    /// What type select reads of this row first: what its view says without
+    /// being drawn, else its whole text (``typeSelectText``), drawn as a
+    /// measure where it must be (``typeSelectProbe``).
+    package var typeSelectReading: TypeSelectReading {
+        if let typeSelectProbe { return typeSelectProbe(true) }
+        return .whole(Self.typeSelectText(drawnIn: buffer))
+    }
+
     /// The text a typed prefix matches this row by: its stated equivalent
     /// (``View/typeSelectEquivalent(_:)-(Text?)``), else its first line of
     /// text — asked of the row's view where there is one, so a row out of
     /// sight is drawn only as a measure, and read off the drawn buffer
     /// otherwise.
     package var typeSelectText: String? {
-        if let typeSelectProbe { return typeSelectProbe() }
+        // Asked for the whole text, a probe answers with it.
+        if let typeSelectProbe, case .whole(let text) = typeSelectProbe(false) { return text }
         return Self.typeSelectText(drawnIn: buffer)
     }
 

@@ -16,9 +16,10 @@ extension CaseTables {
     //   `linear`: the O(n) filter is the app's own code, which no count sees, and the framework's work is O(window)
     //   (measured 2026-11-15). Tab first: the list holds the focus as the page opens, as on macOS (`InboxSession`).
     // list-typeselect / table-typeselect: a key typed into a focused list or table is type select, and a prefix no
-    //   row starts with ("ab") asks every row for its text: a list draws each row it passes as a measure (a row the
-    //   app built from views has no other way to its words; a plain `Text` is read), a table reads every cell of every
-    //   row, any of which a row answers by (TABLE-ANYCOL). `linear` by design (`TypeSelectScanTests`). PERFCASE-F11 was this, in a sheet, read as a search.
+    //   row starts with ("ab") asks every row for its text: a list reads each row it passes off its views (its title,
+    //   spacer and detail; a row whose views say too little is drawn as a measure, TYPESELECT-FAST), a table reads
+    //   every cell of every row, any of which a row answers by (TABLE-ANYCOL). `linear` by design
+    //   (`TypeSelectScanTests`). PERFCASE-F11 was this, in a sheet, read as a search.
     // list-breath: a second of a focused list of plain rows at rest, so the one change from frame to frame is the
     //   cursor row's breath (the focus indicator always breathes): what a frame of breathing costs the list.
     static let lists = CaseTableSource(file: #fileID, line: #line, """

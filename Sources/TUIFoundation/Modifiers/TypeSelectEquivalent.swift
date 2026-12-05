@@ -125,15 +125,15 @@ extension SingleContentWrapper {
 /// frame (see `TypeSelectStatement`).
 @MainActor
 package func typeSelectProbe(
-    statedBy row: any View, otherwise ownText: @escaping () -> String?
-) -> () -> String? {
+    statedBy row: any View, otherwise ownText: @escaping (_ readsValue: Bool) -> TypeSelectReading
+) -> (_ readsValue: Bool) -> TypeSelectReading {
     switch TypeSelectStatement(of: row) {
     case .none, .stated(nil):
         return ownText
     case .stated(let text?):
-        return { text }
+        return { _ in .whole(text) }
     case .behindMemo(let memo):
-        return { statedText(of: memo) ?? ownText() }
+        return { readsValue in statedText(of: memo).map { .whole($0) } ?? ownText(readsValue) }
     }
 }
 

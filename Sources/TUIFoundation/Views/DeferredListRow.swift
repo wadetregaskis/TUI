@@ -61,15 +61,23 @@ package func deferredListRow(
                 of: child, size: (buffer.width, buffer.height), row: listRow, context: rowContext)
             return (buffer, extractRowBadge(from: child.wrappedView))
         })
-    box.typeSelectProbe = typeSelectProbe(statedBy: child.wrappedView) {
+    box.typeSelectProbe = typeSelectProbe(statedBy: child.wrappedView) { readsValue in
         if let plain = LazyListRowContent.typeSelectText(ofPlainText: child.wrappedView, context: context) {
-            return plain
+            return .whole(plain)
         }
-        if let labelled = typeSelectText(ofLabelledRow: child.wrappedView, context: context) { return labelled }
+        if let labelled = typeSelectText(ofLabelledRow: child.wrappedView, context: context) { return .whole(labelled) }
         var probe = context
         probe.isMeasuring = true
-        return LazyListRowContent.typeSelectText(
-            drawnIn: child.render(width: context.availableWidth, height: context.availableHeight, context: probe))
+        // Where type select reads the view first, what its views say without
+        // being drawn (`typeSelectReading(ofRowValue:context:)`).
+        if readsValue,
+            let read = typeSelectReading(ofRowValue: child.wrappedView, context: child.renderContext(under: probe))
+        {
+            return read
+        }
+        return .whole(
+            LazyListRowContent.typeSelectText(
+                drawnIn: child.render(width: context.availableWidth, height: context.availableHeight, context: probe)))
     }
     box.refusalProbe = {
         guard let restrictions = context.environment.listRowEditRestrictions else { return }

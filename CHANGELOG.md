@@ -54,6 +54,13 @@ to run. Each view's now runs after those of the views inside it, and views side 
 drawn; a sheet's content counts as inside the view it was presented from, so dismissing a sheet with another presented
 from it up runs the inner content's first, as SwiftUI does.
 
+**Type select on a long list of the app's own rows is quicker.** A typed key read every row it passed for its text,
+drawing each row the app built from views to read its first line: on 10,000 rows of a title, a `Spacer` and a detail, a
+key no row answered took about 155 ms. Such a row's words are now read off its views where they say what they draw (a
+`Text`, a `Spacer`, an `HStack` of them that fits, a view of the app's own with no `@State` or `@Environment`), and a
+row is drawn only where they do not, or for a prefix longer than its first words: about 65 ms. Type select finds the
+rows it found before.
+
 **A sheet presented from a sheet runs its `onDismiss` when the outer one is dismissed.** Dismissed while a sheet or a
 full-screen cover presented from it was up, a sheet took that one with it but never ran its `onDismiss`, which
 watched a binding that did not change. It runs now, as SwiftUI runs it; the inner binding is left as it was, so the

@@ -5,8 +5,10 @@
 //  matched against the rows from the cursor on and stops at the first match;
 //  a prefix no row starts with, or a match far from the cursor, asks every row
 //  it passes for its text. A list's plain `Text` row is read for it rather
-//  than drawn as a measure (`LazyListRowContent.typeSelectText(ofPlainText:context:)`);
-//  a view the app built is drawn, there being no other way to its words.
+//  than drawn as a measure (`LazyListRowContent.typeSelectText(ofPlainText:context:)`),
+//  and so is a view the app built of texts and spacers where its views say what
+//  they draw (`typeSelectReading(ofRowValue:context:)`, `TypeSelectValueReadingTests`);
+//  any other view is drawn, there being no other way to its words.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
