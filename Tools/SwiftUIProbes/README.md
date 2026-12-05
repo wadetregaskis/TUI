@@ -2180,7 +2180,9 @@ messages cite that path), and what cites it.
 - **Was:** written here.
 - **Cited by:** `Sources/TUIFoundation/Environment/LifecycleManager+DisappearOrder.swift`,
   `Sources/TUIFoundation/Focus/FocusManagerPresentedSection.swift`,
+  `Sources/TUIPresentation/Modifiers/AlertHold.swift`,
   `Sources/TUIPresentation/Modifiers/ModalPresentationModifier.swift`,
   `Tests/TUIIntegrationTests/AlertClosedWithItsSheetTests.swift`,
+  `Tests/TUIIntegrationTests/AlertWaitsForSheetTests.swift`,
   `Tests/TUIIntegrationTests/DisappearOrderTests.swift`,
   `Tests/TUIIntegrationTests/InnerSheetOnDismissWithHostTests.swift`.

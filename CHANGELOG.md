@@ -21,6 +21,11 @@ form of 40 sections of 25 rows took about half a second a frame. It now reads an
 shows, and keeps the rows' state while they are scrolled away. Its box width is read from every row when the data
 changes, as a long `.columns` form's label column is. A single long section is still drawn whole while on screen.
 
+**An alert asked for with a sheet waits for the sheet.** A sheet and an alert asked for in the same change, or an
+alert asked for while a sheet presented from a view inside it is up, were both presented, the alert over the sheet or
+under it by the order the modifiers are written in. The sheet is presented and the alert waits until it is dismissed,
+as on macOS, whichever is written first.
+
 **Views that leave together run their `onDisappear` in a fixed order.** It was a set's order, which changed from run
 to run. Each view's now runs after those of the views inside it, and views side by side run in the order they were
 drawn; a sheet's content counts as inside the view it was presented from, so dismissing a sheet with another presented

@@ -29,6 +29,11 @@ struct ContentView: View {
 
 An overload without the `message:` closure presents an actions-only alert.
 
+An alert asked for while a sheet presented from a view inside it is up — or in
+the same change as one, whichever modifier is written first — waits for the
+sheet, as SwiftUI's does: the sheet is presented, and the alert once the sheet
+is dismissed.
+
 ``View/dialogBorder(_:style:titleColor:)``, applied outside the `alert` or
 `confirmationDialog`, sets the border of every dialog presented within the
 view, whatever its form: its colour, its box-drawing characters, and the

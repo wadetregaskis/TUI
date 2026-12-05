@@ -117,6 +117,16 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
             return buffer
         }
 
+        // Waiting for a sheet in its content (`AlertHold`): the content alone.
+        // Otherwise the content as the backdrop, if asking drew it.
+        var drawnBackdrop: FrameBuffer?
+        if !context.isMeasuring {
+            switch waitForSheet(contentContext: contentContext, context: context) {
+            case .held(let content): return content
+            case .present(let backdrop): drawnBackdrop = backdrop
+            }
+        }
+
         let messageString = renderedMessage(context: context)
 
         // Build the alert view
@@ -241,8 +251,8 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
         // and (via throwaway state) preserves the page's scroll/@State. The root
         // compositor dims this buffer for the backdrop; mouse is isolated by that
         // dimmed backdrop dropping the page's hit-test regions.
-        var baseBuffer = TUIView.renderToBuffer(
-            content, context: contentContext.isolatedForBackground())
+        var baseBuffer =
+            drawnBackdrop ?? TUIView.renderToBuffer(content, context: contentContext.isolatedForBackground())
 
         // The page beneath is inert, and that has to be SAID rather than
         // arrived at. Until now it was a side effect of dimming: the root
@@ -335,12 +345,70 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
 /// because the modifier is generic (which can't hold static stored properties).
 private enum StateIndex {
     static let dragHandler = 0
+    /// Whether it waits for a sheet in its content (`AlertHold`).
+    static let hold = 1
+}
+
+/// What an alert asked for does this frame (``AlertHold``).
+private enum AlertWait {
+    /// It waits: the content, drawn live.
+    case held(FrameBuffer)
+    /// It is presented, over its content drawn as the backdrop, if asking
+    /// drew that already.
+    case present(backdrop: FrameBuffer?)
 }
 
 @MainActor extension AlertPresentationModifier {
+    /// Whether the alert, asked for, waits for a sheet in its content
+    /// (``AlertHold``), and what asking drew.
+    ///
+    /// The frame it is asked for, the content is drawn as the alert's backdrop
+    /// would be, asking: no sheet up, that is the backdrop. Otherwise, and on
+    /// each frame it waits, the content is drawn live, so the sheet in it is
+    /// presented and its dismissal handled. The frame the sheet goes, the
+    /// alert is presented over the content drawn again as the backdrop.
+    fileprivate func waitForSheet(contentContext: RenderContext, context: RenderContext) -> AlertWait {
+        // Waiting or not is decided on every frame it is asked for, and drawn
+        // by what is up then: a frame no memo can make again. Served where it
+        // waited beneath a sheet, a row went on drawing no alert once the
+        // sheet had gone (`RegistrationReplayStormTests`).
+        context.environment.volatileReadTracker?.recordRenderSideEffect()
+        // Drawn as the page beneath a sheet — one presented from a view the
+        // alert is in — it waits for that sheet too: asked for in one change,
+        // SwiftUI presents the sheet whichever modifier is written first.
+        if context.environment.focusManager?.isBackdrop == true {
+            return .held(TUIView.renderToBuffer(content, context: contentContext))
+        }
+        guard let storage = context.stateStorage else { return .present(backdrop: nil) }
+        let hold = storage.storage(
+            for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.hold),
+            default: AlertHold()
+        ).value
+        storage.markActive(context.identity)
+        guard !hold.isShown else { return .present(backdrop: nil) }
+        var asking = contentContext
+        asking.environment.alertHold = hold
+        if !hold.isHeld {
+            hold.sheetIsUp = false
+            let backdrop = TUIView.renderToBuffer(content, context: asking.isolatedForBackground())
+            guard hold.sheetIsUp else {
+                hold.isShown = true
+                return .present(backdrop: backdrop)
+            }
+            hold.isHeld = true
+        }
+        hold.sheetIsUp = false
+        let live = TUIView.renderToBuffer(content, context: asking)
+        context.noteDepartureDrawnWhole(of: Content.self, at: contentContext.identity, by: Self.self)
+        guard !hold.sheetIsUp else { return .held(live) }
+        hold.isHeld = false
+        hold.isShown = true
+        return .present(backdrop: nil)
+    }
+
     /// On a dismissed frame: the alert's focus section torn down if it is
-    /// still active (the alert was just dismissed), and its place reset, so
-    /// it is presented afresh next time.
+    /// still active (the alert was just dismissed), and what the presenter
+    /// keeps for it emptied, so it is presented afresh next time.
     fileprivate func tearDownIfJustDismissed(sectionID: String, context: RenderContext) {
         // Deactivation mutates focus state, a render side effect no memo can
         // make again (see the presentation branch), and only the first frame
@@ -355,6 +423,18 @@ private enum StateIndex {
         }
         // Recentre next time it opens.
         DialogDrag.reset(context: context, propertyIndex: StateIndex.dragHandler)
+        // Asked for again, it waits for a sheet in its content again.
+        if let hold = existingHold(context: context) {
+            hold.isShown = false
+            hold.isHeld = false
+        }
+    }
+
+    /// The alert's ``AlertHold``, if it was ever asked for — to empty.
+    fileprivate func existingHold(context: RenderContext) -> AlertHold? {
+        (context.stateStorage?.existingStorage(
+            for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.hold))
+            as StateBox<AlertHold>?)?.value
     }
 }
 

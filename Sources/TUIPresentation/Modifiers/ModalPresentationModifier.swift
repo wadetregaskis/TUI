@@ -178,6 +178,9 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
             return buffer
         }
 
+        // Up in an alert's content: the alert waits for it (`AlertHold`).
+        if !context.isMeasuring, let hold = context.environment.alertHold { hold.sheetIsUp = true }
+
         // Built now it is presented, once for the frame, and presented as a
         // cover where the size classes make a sheet one.
         let modal = observingBodyClosure(of: Self.self, context: context) { self.modal() }
