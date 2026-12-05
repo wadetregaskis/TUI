@@ -251,11 +251,12 @@ struct ProbeMeasureMemoTests {
             """)
         #expect(isPlain ? counter.measures == drawing.measures : counter.measures < drawing.measures)
         // What the plain probe measures beneath itself is the label's own
-        // layout, which the drawing drew and so never measured: its `HStack`
-        // and that composite's body, `_HStackCore`. Nothing in the label: the
-        // leaf is served.
+        // layout, which the drawing drew and so never measured: the erased
+        // label (the probe asks of it under the ink it is drawn in, so it is
+        // beneath the probe), its `HStack` and that composite's body,
+        // `_HStackCore`. Nothing in the label: the leaf is served.
         #expect(
-            cache.measuresBeneathProbes == (isPlain ? 2 : 0), "\((cache.probeMissLog ?? []).joined(separator: "\n"))")
+            cache.measuresBeneathProbes == (isPlain ? 3 : 0), "\((cache.probeMissLog ?? []).joined(separator: "\n"))")
     }
 
     /// The standard variants size a label that fills by measuring the row
