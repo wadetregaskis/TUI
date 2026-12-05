@@ -146,7 +146,9 @@ programmatic change.
 A sheet dismissed while something presented from it is up takes that with it,
 as SwiftUI does: an alert or a confirmation dialog in it is dismissed, its
 binding set false, so it does not come back the next time the sheet is
-presented. A sheet or a cover presented from it goes too, and its
+presented. So is a popover in it, a little sooner than SwiftUI: SwiftUI
+leaves the popover's binding true until the sheet is presented again, and
+clears it then. A sheet or a cover presented from it goes too, and its
 `onDismiss` runs, but its binding is left as it was: presented again, the
 outer sheet presents it again.
 

@@ -21,6 +21,11 @@ form of 40 sections of 25 rows took about half a second a frame. It now reads an
 shows, and keeps the rows' state while they are scrolled away. Its box width is read from every row when the data
 changes, as a long `.columns` form's label column is. A single long section is still drawn whole while on screen.
 
+**A popover presented from a sheet goes with the sheet.** Dismissed while its popover was up, the sheet left the
+popover's binding true, and the popover came back the next time the sheet was presented. Its binding is set false as
+the sheet goes. SwiftUI does not show it again either, but clears its binding only once the sheet is presented again;
+an app that reads the binding in between sees `false` in TUI and `true` in SwiftUI.
+
 **An alert asked for with a sheet waits for the sheet.** A sheet and an alert asked for in the same change, or an
 alert asked for while a sheet presented from a view inside it is up, were both presented, the alert over the sheet or
 under it by the order the modifiers are written in. The sheet is presented and the alert waits until it is dismissed,

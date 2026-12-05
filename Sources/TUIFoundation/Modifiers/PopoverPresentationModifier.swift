@@ -155,6 +155,13 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
         // render pass would hand the focus to whatever it could find — outside
         // the popover.
         focusManager?.markSectionFocusOptional(id: sectionID)
+        // Closed with the sheet it was presented from: its binding set false
+        // as the sheet goes, sooner than SwiftUI sets it. SwiftUI leaves it
+        // true until the sheet is presented again, then clears it and does
+        // not show the popover (`Tools/SwiftUIProbes/Stacked presentations
+        // (HUNT-PRESENT)`, steps 16 and 17); the popover's state goes with the
+        // sheet's content, so nothing is left to know it by then.
+        focusManager?.noteClosingWithHost(id: sectionID) { isPresented.wrappedValue = false }
         context.environment.keyEventDispatcher!.grabInput(sectionID: sectionID)
         if presentationPreventsTermination(of: popover) {
             context.environment.statusBar?.preventQuit()
