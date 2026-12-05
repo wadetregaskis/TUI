@@ -19,7 +19,8 @@ extension CaseTables {
     //   row starts with ("ab") asks every row for its text: a list reads each row it passes off its views (its title,
     //   spacer and detail; a row whose views say too little is drawn as a measure, TYPESELECT-FAST), a table reads
     //   every cell of every row, any of which a row answers by (TABLE-ANYCOL). `linear` by design
-    //   (`TypeSelectScanTests`). PERFCASE-F11 was this, in a sheet, read as a search.
+    //   (`TypeSelectScanTests`). A session types on in one burst, and from its third key reads what the burst kept
+    //   (`TypeSelectMemo`). PERFCASE-F11 was this, in a sheet, read as a search.
     // list-breath: a second of a focused list of plain rows at rest, so the one change from frame to frame is the
     //   cursor row's breath (the focus indicator always breathes): what a frame of breathing costs the list.
     static let lists = CaseTableSource(file: #fileID, line: #line, """

@@ -2434,7 +2434,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             Self.installRefusalProbe(editRestrictions, source: source, to: handler)
         }
         handler.resolvePendingTypeSelect(
-            measuring: context.isMeasuring, columns: 1,
+            measuring: context.isMeasuring, columns: [""], rows: source.signature, context: context,
             reading: { row, _ in source.typeSelectContent(at: row).typeSelectReading },
             whole: { row, _ in source.typeSelectContent(at: row).typeSelectText })
         // Drawn over the rows for the pointer, the bar reserves nothing above:

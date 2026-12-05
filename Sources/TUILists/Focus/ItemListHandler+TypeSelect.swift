@@ -56,9 +56,26 @@ extension ItemListHandler {
         _ prefix: String, columns: Int, reading: (_ row: Int, _ column: Int) -> TypeSelectReading,
         whole: (_ row: Int, _ column: Int) -> String?
     ) -> Int? {
-        TypeSelectBuffer.match(prefix, count: itemCount, current: cursorBeforeKey, columns: columns) { row, column, query in
-            guard isLandable(row) else { return false }
-            return query.answers(reading(row, column), whole: { whole(row, column) }, upgrade: { _ in })
+        // Moved out for the scan, so the readings it adds are written in
+        // place, not into a copy.
+        var memo = typeSelectMemo
+        typeSelectMemo = nil
+        defer { typeSelectMemo = memo }
+        let count = itemCount
+        // Asked once a row, not once a cell: a row's cells are asked in turn.
+        var landing = (row: -1, isLandable: false)
+        return TypeSelectBuffer.match(prefix, count: count, current: cursorBeforeKey, columns: columns) { row, column, query in
+            if landing.row != row { landing = (row, isLandable(row)) }
+            guard landing.isLandable else { return false }
+            let slot = row * columns + column
+            let known: TypeSelectReading
+            if let kept = memo?.readings[slot] {
+                known = kept
+            } else {
+                known = reading(row, column)
+                memo?.readings[slot] = known
+            }
+            return query.answers(known, whole: { whole(row, column) }, upgrade: { memo?.readings[slot] = .whole($0) })
         }
     }
 
@@ -67,19 +84,102 @@ extension ItemListHandler {
     /// rows' texts, `columns` of them a row (a table's cells, any of which a
     /// row answers by); a measure pass leaves the prefix for the render.
     ///
+    /// What the scan reads is kept for the burst's next key
+    /// (``TypeSelectMemo``): typing on after a prefix no row starts with
+    /// reads no row again.
+    ///
     /// - Parameters:
+    ///   - columns: The columns' places, in their order (a list's one column
+    ///     has none to name: `[""]`).
+    ///   - rows: The rows' data boxed for comparison, `nil` where it cannot
+    ///     be compared, and nothing is kept.
+    ///   - context: The context the rows are read in.
     ///   - reading: What a cell's text is known to be without drawing it.
     ///   - whole: A cell's whole text, drawn where it must be.
-    package func resolvePendingTypeSelect(
-        measuring: Bool, columns: Int,
+    @MainActor package func resolvePendingTypeSelect(
+        measuring: Bool, columns: @autoclosure () -> [String], rows: @autoclosure () -> AnyEquatableBox?,
+        context: RenderContext,
         reading: (_ row: Int, _ column: Int) -> TypeSelectReading, whole: (_ row: Int, _ column: Int) -> String?
     ) {
-        guard !measuring, let prefix = pendingTypeSelect else { return }
+        guard !measuring else { return }
+        guard let prefix = pendingTypeSelect else {
+            // The burst over, what it read goes with it.
+            if typeSelectMemo != nil, typeSelected.burstHasEnded { typeSelectMemo = nil }
+            return
+        }
         pendingTypeSelect = nil
-        guard let match = typeSelectMatch(prefix, columns: columns, reading: reading, whole: whole) else { return }
+        // Asked for only here, with a prefix to find, not on every frame.
+        let columns = columns()
+        let stamp = TypeSelectMemo.Stamp(count: itemCount, columns: columns, rows: rows(), context: context)
+        // A burst's first key reads every row afresh, and so does a key after
+        // anything the readings depend on has moved.
+        if prefix.count == 1 || typeSelectMemo?.stamp != stamp {
+            typeSelectMemo = stamp.map { TypeSelectMemo(stamp: $0, slots: itemCount * columns.count) }
+        }
+        guard let match = typeSelectMatch(prefix, columns: columns.count, reading: reading, whole: whole) else {
+            return
+        }
         let cursor = cursorBeforeKey
         focusedIndex = match
         ensureFocusedItemVisible()
         followCursor(from: cursor)
+    }
+}
+
+/// What type select read of a list's or table's rows during one typing burst,
+/// kept for the burst's next key (TYPESELECT-FAST).
+///
+/// A key read every row from the cursor to its match, and typing on after a
+/// prefix no row starts with read every row again, each key: on 10,000 rows
+/// that is 10,000 rows drawn as measures, or 50,000 cells built, a key. Kept,
+/// the next key reads only what no key before it in the burst read.
+///
+/// Kept while nothing a reading depends on moves (``Stamp``): the rows, the
+/// width they are read at, and the render cache's generations, which every
+/// write the cache sees moves — so a write anywhere above or in the rows, an
+/// `@Observable` change, a locale or a host switched, takes it. That leaves
+/// what every row the render cache keeps leaves: a row closure whose answer
+/// changes with nothing written that the cache sees. And it lasts one burst,
+/// not the life of the rows: a pause that starts a new prefix starts a new
+/// memo, and the memo goes when the burst ends. Rows whose data cannot be
+/// compared keep nothing.
+struct TypeSelectMemo {
+    /// Everything the readings are a function of.
+    struct Stamp: Equatable {
+        let count: Int
+        /// The columns' places, in order: a column moved, hidden or shown
+        /// changes which text a cell is.
+        let columns: [String]
+        let width: Int
+        let rows: AnyEquatableBox
+        let widthGeneration: Int
+        let measureGeneration: UInt8
+        let clearGeneration: Int
+        let sizeClearGeneration: Int
+
+        /// The stamp of rows read in `context`, or `nil` where they cannot be
+        /// told from others (`rows` is `nil`), or there is no render cache to
+        /// say what was written.
+        @MainActor
+        init?(count: Int, columns: [String], rows: AnyEquatableBox?, context: RenderContext) {
+            guard let rows, let cache = context.renderCache else { return nil }
+            self.count = count
+            self.columns = columns
+            width = context.availableWidth
+            self.rows = rows
+            widthGeneration = TerminalWidthTraits.generation
+            measureGeneration = context.generationIgnoringIdealWidth
+            clearGeneration = cache.clearGeneration
+            sizeClearGeneration = cache.sizeClearGeneration
+        }
+    }
+
+    let stamp: Stamp
+    /// Each cell's reading, row by row, `nil` until read.
+    var readings: [TypeSelectReading?]
+
+    init(stamp: Stamp, slots: Int) {
+        self.stamp = stamp
+        readings = Array(repeating: nil, count: slots)
     }
 }

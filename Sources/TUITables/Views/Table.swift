@@ -6093,9 +6093,13 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 typeSelectText(of: data[index], in: columns[column], probe: $0, width: width)
             }
         }
-        // A cell's text is its whole text (`TypeSelectReading.whole`).
+        // A cell's text is its whole text (`TypeSelectReading.whole`), kept
+        // for the burst's next key while the rows and columns are the same
+        // (`TypeSelectMemo`).
         handler.resolvePendingTypeSelect(
-            measuring: context.isMeasuring, columns: columns.count, reading: { .whole(text($0, $1)) }, whole: text)
+            measuring: context.isMeasuring, columns: columns.map(\.place),
+            rows: Self.rowsSignature(of: data), context: context,
+            reading: { .whole(text($0, $1)) }, whole: text)
     }
 
     /// The text a typed prefix matches a row's cell in `column` by: the value

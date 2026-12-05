@@ -97,6 +97,13 @@ package struct TypeSelectBuffer {
         lastKey = nil
     }
 
+    /// Whether the typing burst is over: nothing has been typed, or long
+    /// enough ago that the next character starts a new prefix.
+    package var burstHasEnded: Bool {
+        guard let lastKey else { return true }
+        return clock() &- lastKey > Self.timeoutNanos
+    }
+
     /// Whether type select takes `event`: any printable character but Space,
     /// with no Control, Option or ⌘ held — nor one Option composed (`ƒ` for
     /// ⌥F, `KeyEvent.optionComposedKey`), which is the Option chord's to take

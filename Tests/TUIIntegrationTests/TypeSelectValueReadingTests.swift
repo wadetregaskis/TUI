@@ -51,7 +51,7 @@ final class TypeSelectNames: @unchecked Sendable {
     var binding: Binding<Int?> { Binding(get: { self.selection }, set: { self.selection = $0 }) }
 }
 
-/// A row of the app's own: a name, a spacer and a detail.
+/// A row of the app's own: a name, a spacer and a detail (`TypeSelectMemoTests` too).
 struct TypeSelectNamedRow: View {
     let name: String
 

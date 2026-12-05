@@ -1217,6 +1217,11 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// for: the rows' text is the render's to give (``typeSelect(_:)``).
     var pendingTypeSelect: String?
 
+    /// What type select read of the rows during the typing burst under way,
+    /// kept for the burst's next key while nothing they depend on has moved
+    /// (``TypeSelectMemo``).
+    var typeSelectMemo: TypeSelectMemo?
+
     /// The anchor row for range selection (macOS semantics): the last row
     /// plainly clicked, modifier-toggled, or Space-toggled. Shift-clicks and
     /// keyboard range extension both select the whole span between the anchor
