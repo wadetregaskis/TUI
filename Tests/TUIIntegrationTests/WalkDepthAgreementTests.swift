@@ -80,6 +80,18 @@ struct WalkDepthAgreementTests {
         }
         #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
     }
+
+    @Test("A columns form measures each row for its columns at a place of the row's own")
+    func formColumnProbes() {
+        let found = disagreements(width: 50, height: 12) {
+            Form {
+                Toggle(isOn: .constant(true)) { Text("Text") }
+                Toggle(isOn: .constant(false)) { Label("Label", systemImage: "star") }
+            }
+            .formStyle(.columns)
+        }
+        #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
+    }
 }
 
 #endif

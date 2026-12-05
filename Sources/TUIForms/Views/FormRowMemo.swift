@@ -130,18 +130,20 @@ func memoizedRowView(_ element: any Equatable, row: _FormRow, pillar: Int, walk:
 }
 
 /// What a form measures a row's width under while it finds its content width:
-/// for a row it memoises, a place of its own below the form's, by the row's
-/// position, so the size kept for it is its own rather than the last row's
-/// measured at the form's one place; for any other row, the form's context, as
-/// before.
+/// a place of its own below the form's, by the row's position, so the size
+/// kept for a row it memoises is its own rather than the last row's measured
+/// at the form's one place. Every row, not only those: measured at the form's
+/// place, every row's erased views noted their types at the same places, the
+/// form's own erased body's among them, so each pass's measures flipped the
+/// types there and cleared what was kept below them (HUNT-DEPTH, 2026-12-05).
 enum _FormRowWidth {}
 
 @MainActor extension _FormLayout {
     func rowWidthContext(
         _ row: _FormRow, ordinal: Int, walk: _FormWalkVersion?, context: RenderContext
     ) -> RenderContext {
-        guard walk?.memoisesRows == true, row.loopElement != nil else { return context }
         let rowContext = context.withChildIdentity(type: _FormRowWidth.self, index: ordinal)
+        guard walk?.memoisesRows == true, row.loopElement != nil else { return rowContext }
         // A memo's measure marks nothing alive, and the size it keeps here —
         // below the branches the row's views take, not at this place itself —
         // would be swept at the pass's end: kept for as long as the form asks

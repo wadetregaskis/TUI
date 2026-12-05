@@ -719,13 +719,27 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         // the words in it: a pillar sized to labels nobody draws would indent
         // every control by the width of the longest invisible caption.
         guard !context.environment.controlLabelsAreHidden else { return 0 }
-        return formRows(of: elements)
-            .compactMap { row -> Int? in
+        return formRows(of: elements).enumerated()
+            .compactMap { ordinal, row -> Int? in
                 guard case .field(let label, _) = row.kind, !row.hidesLabel else { return nil }
                 return row.leadingInset
-                    + measureChild(label, proposal: ProposedViewSize(width: nil, height: nil), context: context).width
+                    + measureChild(
+                        label, proposal: ProposedViewSize(width: nil, height: nil),
+                        context: Self.columnProbe(ordinal, .label, context: context)
+                    ).width
             }
             .max() ?? 0
+    }
+
+    /// Where the form measures one row's label or control, or one element
+    /// whole, for its columns, apart from where it draws it: a place of its
+    /// own below the form's, by position. Measured at the form's own place,
+    /// as they were, every row's erased label and control noted its type
+    /// where the form's erased body notes its own, so each pass's probes and
+    /// drawing flipped the type there and cleared what was kept below it
+    /// (HUNT-DEPTH, 2026-12-05).
+    static func columnProbe(_ position: Int, _ part: _FormColumnProbe, context: RenderContext) -> RenderContext {
+        context.withChildIdentity(type: _FormColumnProbe.self, index: position * 3 + part.rawValue)
     }
 
     /// The label column of a form too narrow for its labels and its controls
@@ -738,15 +752,18 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
     private func narrowedPillar(
         _ pillar: Int, of elements: [_FormElement], within width: Int, context: RenderContext
     ) -> Int {
-        let controls = formRows(of: elements)
-            .compactMap { row -> Int? in
+        let controls = formRows(of: elements).enumerated()
+            .compactMap { ordinal, row -> Int? in
                 let control: AnyView
                 switch row.kind {
                 case .field(_, let content): control = content
                 case .control: control = AnyView(baseRowView(row, pillar: 0))
                 case .button, .plain: return nil
                 }
-                return measureChild(control, proposal: ProposedViewSize(width: nil, height: nil), context: context).width
+                return measureChild(
+                    control, proposal: ProposedViewSize(width: nil, height: nil),
+                    context: Self.columnProbe(ordinal, .control, context: context)
+                ).width
             }
             .max() ?? 0
         let half: Int = (width - 1) / 2
@@ -774,6 +791,14 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         }
         return widest
     }
+}
+
+/// What a form measures a row's label or its control, or an element whole,
+/// under while it finds its columns (`_FormLayout.columnProbe`).
+enum _FormColumnProbe: Int {
+    case label
+    case control
+    case element
 }
 
 // MARK: - A Field Row

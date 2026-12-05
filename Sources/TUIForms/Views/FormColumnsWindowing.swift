@@ -173,7 +173,7 @@ final class FormColumnWidths {
         for (index, element) in elements.enumerated() {
             let size = measureChild(
                 columnsElementView(element, pillar: pillar, contentWidth: contentWidth, walk: nil, isFirst: index == 0),
-                proposal: proposal, context: context)
+                proposal: proposal, context: Self.columnProbe(index, .element, context: context))
             if size.isWidthFlexible { return context.availableWidth }
             widest = max(widest, size.width)
         }
