@@ -7,7 +7,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-import TUIFoundation
+import TUITerminalHost
 
 extension TerminalClient {
     /// The chords `program` keeps for bindings of its own, in every encoding,
@@ -53,7 +53,7 @@ extension TerminalClient {
     ///
     /// Every other host is taken to keep none: a chord it does keep is still
     /// bound, and named, as nothing here knows it does not arrive.
-    static func keptChords(_ program: Program) -> Set<KeyboardShortcut.Trigger> {
+    package static func keptChords(_ program: Program) -> Set<KeyboardShortcut.Trigger> {
         switch program {
         case .windowsTerminal:
             Set(
