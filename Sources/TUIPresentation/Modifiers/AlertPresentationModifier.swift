@@ -111,24 +111,7 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
         // the page's focus — and a ScrollView's scroll position — is restored
         // rather than jumping to the top.
         guard isPresented.wrappedValue else {
-            if !context.isMeasuring {
-                // Deactivation mutates focus state, a render side effect no
-                // memo can make again (see the presentation branch below), and
-                // only the first frame after a dismissal has a section to tear
-                // down. Declared on that frame alone: on every other this does
-                // nothing a memo cannot replay, so a row carrying a closed
-                // alert can be served. Declared on every frame, it kept every
-                // memo above a closed alert from storing, and fifty rows each
-                // carrying one were composed on every frame.
-                if let focusManager = context.environment.focusManager,
-                    focusManager.wouldDeactivateSection(id: sectionID)
-                {
-                    context.environment.volatileReadTracker?.recordRenderSideEffect()
-                    focusManager.deactivateSection(id: sectionID)
-                }
-                // Recentre next time it opens.
-                DialogDrag.reset(context: context, propertyIndex: StateIndex.dragHandler)
-            }
+            if !context.isMeasuring { tearDownIfJustDismissed(sectionID: sectionID, context: context) }
             let buffer = TUIView.renderToBuffer(content, context: contentContext)
             context.noteDepartureDrawnWhole(of: Content.self, at: contentContext.identity, by: Self.self)
             return buffer
@@ -352,6 +335,27 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
 /// because the modifier is generic (which can't hold static stored properties).
 private enum StateIndex {
     static let dragHandler = 0
+}
+
+@MainActor extension AlertPresentationModifier {
+    /// On a dismissed frame: the alert's focus section torn down if it is
+    /// still active (the alert was just dismissed), and its place reset, so
+    /// it is presented afresh next time.
+    fileprivate func tearDownIfJustDismissed(sectionID: String, context: RenderContext) {
+        // Deactivation mutates focus state, a render side effect no memo can
+        // make again (see the presentation branch), and only the first frame
+        // after a dismissal has a section to tear down. Declared on that frame
+        // alone: on every other this does nothing a memo cannot replay, so a
+        // row carrying a closed alert can be served. Declared on every frame,
+        // it kept every memo above a closed alert from storing, and fifty rows
+        // each carrying one were composed on every frame.
+        if let focusManager = context.environment.focusManager, focusManager.wouldDeactivateSection(id: sectionID) {
+            context.environment.volatileReadTracker?.recordRenderSideEffect()
+            focusManager.deactivateSection(id: sectionID)
+        }
+        // Recentre next time it opens.
+        DialogDrag.reset(context: context, propertyIndex: StateIndex.dragHandler)
+    }
 }
 
 // MARK: - Layoutable
