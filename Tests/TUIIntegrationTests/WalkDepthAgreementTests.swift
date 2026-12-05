@@ -28,6 +28,12 @@ private func twiceErased(_ text: String) -> AnyView {
     AnyView(AnyView(Text(text)))
 }
 
+/// ``twiceErased(_:)`` of a row that fills its offer.
+@MainActor
+private func filling(_ text: String) -> AnyView {
+    AnyView(AnyView(HStack { Text(text); Spacer() }))
+}
+
 @MainActor
 @Suite("A view is measured at the depth it is drawn at")
 struct WalkDepthAgreementTests {
@@ -113,10 +119,11 @@ struct WalkDepthAgreementTests {
     @Test("A plain button's label is measured as deep as it is drawn, under the ink it is drawn in")
     func plainButtonLabel() {
         let found = disagreements {
+            // Labels that fill their offer, which a plain face asks of them.
             VStack {
                 Text("above")
-                Button {} label: { twiceErased("plain") }.buttonStyle(.plain)
-                Link(destination: URL(string: "https://example.com")!) { twiceErased("link") }
+                Button {} label: { filling("plain") }.buttonStyle(.plain)
+                Link(destination: URL(string: "https://example.com")!) { filling("link") }
             }
         }
         #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
@@ -138,8 +145,9 @@ struct WalkDepthAgreementTests {
     @Test("A toolbar item is measured as deep as it is drawn, whichever way the bar reaches it")
     func toolbarItem() {
         let found = disagreements(width: 60, height: 10) {
+            // Customizable: the row is drawn inside the bar's context menu.
             Text("page")
-                .toolbar {
+                .toolbar(id: "bar") {
                     ToolbarItem(id: "erased", placement: .primaryAction) { twiceErased("item") }
                 }
         }
