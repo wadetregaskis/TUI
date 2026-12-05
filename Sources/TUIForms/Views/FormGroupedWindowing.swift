@@ -251,7 +251,9 @@ extension _FormElement {
     ///
     /// The label column and box width are kept as the columns form keeps its
     /// own (``keptGroupedWidths(signature:context:read:)``): read once from
-    /// every row per width, again when the loop's data changes. `fillsWidth`
+    /// every row per width, again when the loop's data changes. Each row is
+    /// at least the widest row's width, so the stack is as wide as the form
+    /// drawn whole, whichever rows it samples. `fillsWidth`
     /// is `composedColumn(context:fillsWidth:)`'s: the box width is at least the width the form
     /// fills, less its boxes' borders and padding.
     func windowedGroupedLoop(context: RenderContext, fillsWidth: Bool) -> AnyView? {
@@ -270,12 +272,23 @@ extension _FormElement {
             columnWidths(of: formElements(from: content, in: walk), walk: nil, context: context)
         }
         let pillar = widths.pillar
-        let contentWidth = fillsWidth ? max(widths.contentWidth, context.availableWidth - 4) : widths.contentWidth
+        let rowsWidth = widths.contentWidth
+        let contentWidth = fillsWidth ? max(rowsWidth, context.availableWidth - 4) : rowsWidth
         let rows = ForEach(
             storing: 0..<loop.formRowCount, directID: { loop.formRowID(at: $0) },
             content: { ordinal in
                 groupedElementView(
                     loop.formElement(at: ordinal, in: walk), pillar: pillar, contentWidth: contentWidth, walk: nil)
+                    // At least the widest row's width, read from every row,
+                    // as a section's rows are framed to it
+                    // (`groupedLoopRowsView`): the lazy stack's width is its
+                    // sample's, so asked its ideal width (under `.fixedSize`)
+                    // a form whose widest row lay past the sample came out
+                    // narrower than the form drawn whole (FS-WIDTH). A
+                    // minimum, not a width: offered more, a row is as wide as
+                    // it is in the form drawn whole, a labelled row spread
+                    // across the form.
+                    .frame(minWidth: rowsWidth, alignment: .leading)
             })
         return AnyView(
             _VStackCore(alignment: .leading, spacing: 1, overflow: .window, content: rows)

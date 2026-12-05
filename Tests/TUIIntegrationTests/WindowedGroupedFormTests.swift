@@ -22,7 +22,7 @@ import TUITesting
     var count = 0
 }
 
-/// The height a form came out at.
+/// The height, or the width, a form came out at.
 @MainActor private final class FormHeight {
     var value: Int?
 }
@@ -376,6 +376,37 @@ struct WindowedGroupedFormTests {
         let whole = height(whole: true)
         #expect(whole.map { $0 > 300 } == true, "\(String(describing: whole))")
         #expect(height(whole: false) == whole)
+    }
+
+    /// Under `.fixedSize()` or a horizontal `.fixedSize`, a long form is as
+    /// wide as the form drawn whole, its widest row far down it (FS-WIDTH). A
+    /// form whose content is a loop of rows in no section was as wide as the
+    /// lazy stack's sample of its rows, 5 cells where the form drawn whole is
+    /// 30: its rows were not framed to the width the form reads from every
+    /// row, as a section's are. (Two sections of 300, the wide row in the
+    /// first, a loop among rows, and a long section below a short one.)
+    @Test(
+        "Under .fixedSize a long form comes out at the width of the form drawn whole",
+        arguments: [true, false], [0, -1, 2, -2])
+    func fixedSizeFormIsTheWholeFormsWidth(bothAxes: Bool, sections: Int) {
+        func drawn(whole: Bool) -> (width: Int?, screen: [String]) {
+            let width = FormHeight()
+            let app = TestApp(width: 40, height: 12) {
+                AnyView(
+                    AnyView(shapedForm(FormShape(sections: sections, rows: 300), builds: FormBuilds()))
+                        .fixedSize(horizontal: true, vertical: bothAxes)
+                        .onGeometryChange(for: Int.self, of: { $0.size.width }, action: { width.value = $0 })
+                )
+                .environment(\.drawsContainerRowsWhole, whole)
+            }
+            let screen = Self.content(app)
+            return (width.value, screen)
+        }
+        let whole = drawn(whole: true)
+        let lazy = drawn(whole: false)
+        #expect(whole.width.map { $0 > 24 } == true, "\(String(describing: whole.width))")
+        #expect(lazy.width == whole.width)
+        #expect(lazy.screen == whole.screen, "\(lazy.screen.joined(separator: "\n"))\n---\n\(whole.screen.joined(separator: "\n"))")
     }
 
     /// A form of `sections` sections of `rows` buttons, each its own Tab stop.

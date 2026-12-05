@@ -52,7 +52,8 @@ form of 40 sections of 25 rows took about half a second a frame. It now reads an
 shows, and keeps the rows' state while they are scrolled away. Its box width is read from every row when the data
 changes, as a long `.columns` form's label column is. A section on screen draws only its rows on screen, so a form of
 one long section costs what a screenful of it does. So does a grouped form whose content is a long loop of rows in no
-section, `Form { ForEach(items) { … } }`, and a section whose loop stands among other rows.
+section, `Form { ForEach(items) { … } }`, which is as wide as its widest row under `.fixedSize`, and a section whose loop
+stands among other rows.
 
 **A popover presented from a sheet goes with the sheet.** Dismissed while its popover was up, the sheet left the
 popover's binding true, and the popover came back the next time the sheet was presented. Its binding is set false as
