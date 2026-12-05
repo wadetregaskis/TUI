@@ -236,7 +236,12 @@ extension _ListCore {
     /// The list's lines as a pulled list reads them: its chrome and its rows,
     /// none built.
     private func contentLines(context: RenderContext) -> ListPulledLines {
-        let source = extractRows(from: content, context: context)
+        // In their container, as the drawing's rows are, and so as deep: a
+        // section's header is drawn here.
+        let source = extractRows(
+            from: content,
+            context: Self.publishingRowsContainer(
+                context, width: context.availableWidth, listHeight: context.availableHeight, noting: false))
         let style = context.environment.listStyle
         let titleOverhead = (title != nil && !style.showsBorder) ? 1 : 0
         // The chrome is what the container keeps of a height past it.
@@ -329,7 +334,9 @@ extension _ListCore {
     /// on: the key is found when one of its rows carries it, by a scan of the
     /// keys, so a column hands it the seek.
     func answerSearch(_ search: ScrollKeyLocate, context: RenderContext) {
-        if extractRows(from: content, context: context).index(ofScrollKey: search.key) != nil {
+        let rowContext = Self.publishingRowsContainer(
+            context, width: context.availableWidth, listHeight: context.availableHeight, noting: false)
+        if extractRows(from: content, context: rowContext).index(ofScrollKey: search.key) != nil {
             search.found = true
         }
     }

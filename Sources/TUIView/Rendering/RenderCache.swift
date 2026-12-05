@@ -538,8 +538,7 @@ import TUIStyling
     /// What the last ``removeInactive()`` walked and dropped, for a harness
     /// that reports it beside its timings (`Stress --bench` does).
     public var lastPruneSummary: String {
-        "render: \(lastPrune.renderEntries) sizes: \(lastPrune.sizeEntries) "
-            + "retainedChecks: \(lastPrune.retainedChecks) "
+        "render: \(lastPrune.renderEntries) sizes: \(lastPrune.sizeEntries) retainedChecks: \(lastPrune.retainedChecks) "
             + "dropped: \(lastPrune.prunedRender)+\(lastPrune.prunedSizes)"
     }
 
@@ -571,6 +570,13 @@ import TUIStyling
     /// folded with its depth — see ``noteErasedContent(_:identity:depth:)``.
     /// Internal for the same reason as ``appliedEnvironment``.
     var erasedContent: [Int: ErasedContent] = [:]
+
+    /// Told of every note ``noteErasedContent(_:identity:depth:)`` takes —
+    /// the erased type, the `AnyView`'s identity and depth, and the walk —
+    /// before it is compared: what a test reads to see that every walk finds
+    /// one type at each place. `nil`, and so one load and a branch a visit,
+    /// outside the tests that set it.
+    package var erasedContentWitness: ((ObjectIdentifier, ViewIdentity, Int, UInt64) -> Void)?
 
     /// Bumped once per walk: at each pass, and at each walk a pass makes again
     /// (``beginRewalk()``). What the environment slots, the erased-content

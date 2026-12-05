@@ -229,6 +229,7 @@ extension RenderCache {
     ///     tells apart two `AnyView`s nested at one identity.
     /// - Returns: Whether the type changed since the last pass.
     package func noteErasedContent(_ type: ObjectIdentifier, identity: ViewIdentity, depth: Int) -> Bool {
+        erasedContentWitness?(type, identity, depth, frameCounter)
         let key = finalizeHashWord(
             mixHashWord(
                 mixHashWord(hashFoldSeed, UInt64(bitPattern: Int64(identity.structuralHash))),

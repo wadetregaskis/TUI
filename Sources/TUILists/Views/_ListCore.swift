@@ -779,6 +779,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         rowContext.environment.fixedSizeWidth = false
         Self.claimRowText(in: &rowContext.environment)
         Self.tellRows(hugging: true, in: &rowContext.environment)
+        // In their container, as the drawing's rows are, and so as deep.
+        rowContext = Self.publishingRowsContainer(
+            rowContext, width: rowContext.availableWidth, listHeight: context.availableHeight, noting: false)
         // Measured as they draw: a link in a row is its label (see
         // ``RowEditRestrictions/drawsLinkAsRowContent(measuring:followable:)``).
         let restrictions = RowEditRestrictions()
@@ -1209,10 +1212,6 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // measure-side-effect rule.
         if !context.isMeasuring { stateStorage.retainSubtree(context.identity) }
 
-        // Two border cells or none, on each axis: top + bottom rows, and left +
-        // right columns.
-        let borderOverhead = style.showsBorder ? 2 : 0
-
         // `.fixedSize(horizontal:)` makes the List hug its content; clear the flag
         // before extracting so it doesn't leak into the rows' own content. The
         // List's own honouring of it reads `context.environment.fixedSizeWidth`
@@ -1245,9 +1244,10 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         Self.tellRows(hugging: context.environment.fixedSizeWidth, in: &rowContext.environment)
         yieldRowSecondaryClicks(in: &rowContext.environment)
         // The rows' `containerRelativeFrame` container: the width a row gets,
-        // and the height inside the border.
-        rowContext = rowContext.publishingContainerSize(
-            CellSize(width: rowContext.availableWidth, height: max(0, context.availableHeight - borderOverhead)))
+        // and the height inside the border. Published by every walk of the
+        // rows, at the depth each walk's rows are noted at.
+        rowContext = Self.publishingRowsContainer(
+            rowContext, width: rowContext.availableWidth, listHeight: context.availableHeight, noting: true)
         // Where the rows state the edits they refuse, gathered as they render.
         // Installed BEFORE extraction because the row thunks capture this
         // context and the handler does not exist yet; the results are handed to
