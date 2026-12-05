@@ -110,6 +110,44 @@ struct FormGroupedScrollTests {
         #expect(app.focusedID == "top", "Tab stopped on \(app.focusedID ?? "nothing")")
     }
 
+    /// A grouped form of rows that take no focus, in a view of the app's
+    /// own: with nothing focused, the paging keys scroll the form's own
+    /// scroll view from outside it (`FocusManager.scrollActiveSection`).
+    private struct Readout: View {
+        var body: some View {
+            Form {
+                ForEach(0..<8, id: \.self) { section in
+                    Section("Section \(section)") {
+                        ForEach(0..<6, id: \.self) { row in LabeledContent("Item \(section)-\(row)", value: "v") }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+        }
+    }
+
+    /// The first row drawn, `Item s-r`.
+    private func firstItem(_ app: TestApp) -> String? {
+        app.screen.lines.lazy.compactMap { $0.firstMatch(of: /Item \d+-\d+/).map { String($0.output) } }.first
+    }
+
+    /// FORM-WINDOW-2: the move was no `@State` write and the form's view was
+    /// served from its memo, so the first press paged it and each press after
+    /// drew that page again, its offset moving out of sight.
+    @Test("With nothing focused, Page Down pages a form in a view of the app's own every press, and Page Up back")
+    func pagingWithNothingFocused() {
+        let app = TestApp(width: 40, height: 12) { Readout() }
+        #expect(app.focusedID == nil)
+        var tops = [firstItem(app)]
+        for _ in 0..<3 {
+            app.press(.pageDown)
+            tops.append(firstItem(app))
+        }
+        #expect(Set(tops).count == tops.count, "\(tops)")
+        for _ in 0..<3 { app.press(.pageUp) }
+        #expect(firstItem(app) == tops[0], "\(app.screen)")
+    }
+
     @Test("A columns form does not scroll, as SwiftUI's does not")
     func columnsFormDoesNotScroll() {
         let app = app(grouped: false)

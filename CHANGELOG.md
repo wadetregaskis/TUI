@@ -21,6 +21,11 @@ first control, and on a `.searchable` page that is the search field: typing sear
 search rather than going back. The focus now goes to the page's first control that is not a search field, as when a
 window opens; the field still takes it where the page has nothing else to focus.
 
+**Page Up and Page Down with nothing focused keep paging a scroll view inside a view of your own.** With no control
+focused, the paging keys, Home and End scroll the page's one scroll view, a grouped `Form` among them. When that scroll
+view sat inside a view of the app's own whose inputs had not changed, or a `ForEach` row, the first press paged it and
+every press after it drew that same page, the position moving out of sight. Each press now draws where it scrolled to.
+
 **A lazy stack in a box draws its last row above the box's bottom line when scrolled onto it.** In a scroll view's
 content below other views, a `LazyVStack` in a `GroupBox` or a `.border()`, scrolled so the box's bottom line met the top
 of the scroll view with more content below it, drew its last row on that line, a line low, and the bottom line went

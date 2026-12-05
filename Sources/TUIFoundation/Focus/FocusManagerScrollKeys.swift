@@ -64,6 +64,29 @@ extension FocusManager {
         case .end: scroller.userScrollToBottom()
         default: return false
         }
-        return scroller.scrollOffset != before
+        guard scroller.scrollOffset != before else { return false }
+        invalidateScrolledRender(of: scroller)
+        return true
+    }
+
+    /// Drops the cached pictures of the scroll container a key not its own
+    /// has just scrolled: its own buffers and those containing it, its sizes
+    /// kept, as the wheel's report drops them (`HandlerDrawing.changed()`).
+    ///
+    /// Its position is a property of the handler its `@State` holds, so the
+    /// move is no `@State` write and the render cache hears nothing; and the
+    /// container is not focused here, so a view around it — a `ForEach` row,
+    /// an `.equatable()` view, a view of the app's own whose inputs did not
+    /// change — was served from its memo as stored. Page Down with nothing
+    /// focused moved a grouped `Form` that is its own scroll view, inside a
+    /// view of the app's own, the first time, and then drew that page on
+    /// every press after (FORM-WINDOW-2): its offset went on moving, out of
+    /// sight. A control the focus stays in draws its own memo afresh, and
+    /// the wheel reports its scroll view itself.
+    private func invalidateScrolledRender(of scroller: any ScrollableOffsetState) {
+        guard let focusID = (scroller as? any Focusable)?.focusID,
+            let identity = renderedIdentity(ofFocusID: focusID)
+        else { return }
+        renderCacheHandle?.cache?.clearAffected(by: identity, keepingSizes: true, includingDescendants: false)
     }
 }
