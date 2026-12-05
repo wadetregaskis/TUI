@@ -99,6 +99,9 @@ enum TypeSelectLine {
     /// Whether `piece` draws anything but blanks.
     private static func hasWords(_ piece: Piece) -> Bool {
         guard case .words(let words) = piece else { return false }
+        // An ASCII byte other than a space or a tab is a character no
+        // trimming of whitespace takes, found without asking Foundation.
+        if words.utf8.contains(where: { $0 < 0x80 && $0 != 0x20 && $0 != 0x09 }) { return true }
         return !words.trimmingCharacters(in: .whitespaces).isEmpty
     }
 }

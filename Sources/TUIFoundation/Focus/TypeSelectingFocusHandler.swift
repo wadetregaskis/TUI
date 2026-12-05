@@ -223,6 +223,95 @@ package struct TypeSelectBuffer {
     /// ``answers(_:to:)``, with `wanted`'s count, `wantedCount`, counted once
     /// by the caller for every text it asks about.
     static func answers(_ rowText: String, to wanted: String, count wantedCount: Int) -> Bool {
+        if let answer = asciiAnswer(rowText, to: wanted, count: wantedCount) { return answer }
+        return foldedAnswer(rowText, to: wanted, count: wantedCount)
+    }
+
+    /// ``answers(_:to:count:)`` read off the bytes, where every byte it reads
+    /// is ASCII: `nil` where one is not, or `wanted` is not.
+    ///
+    /// The same answer, byte for byte. An ASCII character other than a
+    /// carriage return is one byte and one `Character` — so long as the byte
+    /// after it is ASCII too, as no combining mark or variation selector is —
+    /// and folds to its lowercase (``folded(_:)``), and two ASCII characters
+    /// are the same character exactly where they are the same byte. So where
+    /// the first `wantedCount` bytes of the text, and the one after them, are
+    /// such bytes, the text starts with `wanted` exactly where those bytes,
+    /// lowercased, are `wanted`'s; and a letter or a digit is ASCII's
+    /// `[A-Za-z0-9]`. A table's search with no match asks every cell of every
+    /// row and, kept from key to key (`TypeSelectMemo`), asks nothing else:
+    /// folding each cell's first characters into a new string was most of it
+    /// (TYPESELECT-FAST).
+    static func asciiAnswer(_ rowText: String, to wanted: String, count wantedCount: Int) -> Bool? {
+        let wantedBytes = wanted.utf8
+        guard wantedBytes.count == wantedCount else { return nil }
+        let text = rowText.utf8
+        // Fewer bytes than `wanted` has characters is fewer characters, and
+        // folding makes no more of them (a lowercase mapping is one character,
+        // `İ`'s an `i` and a combining dot; accents set aside are marks within
+        // one): no text this short starts with `wanted`, nor do its words.
+        // Read in constant time, where a burst typed on past every row's
+        // words read each row whole.
+        if text.count < wantedCount { return false }
+        guard let first = text.first else { return nil }
+        // The text from its start; then, where it begins with neither a
+        // letter nor a digit, from its first that is.
+        switch asciiStarts(text, at: text.startIndex, with: wantedBytes) {
+        case nil: return nil
+        case true?: return true
+        case false?: break
+        }
+        guard Self.isASCIIOther(first) else { return Self.isASCIIWordByte(first) ? false : nil }
+        var index = text.startIndex
+        while index < text.endIndex {
+            let byte = text[index]
+            guard byte < 0x80, byte != 0x0D else { return nil }
+            if Self.isASCIIWordByte(byte) { return asciiStarts(text, at: index, with: wantedBytes) }
+            index = text.index(after: index)
+        }
+        return false
+    }
+
+    /// Whether `text` from `start` starts with `wanted`, lowercased, byte for
+    /// byte, or `nil` where a byte read — `wanted`'s count of them and the
+    /// one after — is not ASCII or is a carriage return.
+    private static func asciiStarts(
+        _ text: String.UTF8View, at start: String.UTF8View.Index, with wanted: String.UTF8View
+    ) -> Bool? {
+        var index = start
+        // Read to the end of `wanted` whatever a byte says, so a byte that is
+        // not plain ASCII further on still sends the text to the fold.
+        var matches = true
+        for want in wanted {
+            // Shorter than `wanted`, every byte of it read and plain: it
+            // cannot start with it.
+            guard index < text.endIndex else { return false }
+            let byte = text[index]
+            guard byte < 0x80, byte != 0x0D, want < 0x80 else { return nil }
+            let lowered = (0x41...0x5A).contains(byte) ? byte | 0x20 : byte
+            if lowered != want { matches = false }
+            index = text.index(after: index)
+        }
+        if index < text.endIndex {
+            let after = text[index]
+            guard after < 0x80, after != 0x0D else { return nil }
+        }
+        return matches
+    }
+
+    /// Whether `byte` is an ASCII letter or digit.
+    private static func isASCIIWordByte(_ byte: UInt8) -> Bool {
+        (0x30...0x39).contains(byte) || (0x41...0x5A).contains(byte) || (0x61...0x7A).contains(byte)
+    }
+
+    /// Whether `byte` is ASCII, neither a letter nor a digit, and no carriage
+    /// return.
+    private static func isASCIIOther(_ byte: UInt8) -> Bool {
+        byte < 0x80 && byte != 0x0D && !isASCIIWordByte(byte)
+    }
+
+    /// ``answers(_:to:count:)`` by folding the text's first characters.
+    static func foldedAnswer(_ rowText: String, to wanted: String, count wantedCount: Int) -> Bool {
         if starts(rowText[...], with: wanted, count: wantedCount) { return true }
         guard let first = rowText.first, !first.isLetter, !first.isNumber, let words = words(of: rowText)
         else { return false }
