@@ -63,8 +63,8 @@ rows it found before.
 
 **Type select reads a list's or table's rows once a typing burst.** What a burst's keys read of the rows is kept for
 its next key, until the rows change or the burst ends, so typing on after a prefix no row starts with reads no row
-again: such a key on 1,000 rows of the app's own took about 16 ms and takes under 1, and on a 10,000-row table of five
-columns about 40 ms and takes about 3.
+again: such a key on 1,000 rows of the app's own took about 14 ms and takes under half of one, and on a 10,000-row
+table of five columns about 33 ms and takes under 1.5.
 
 **A sheet presented from a sheet runs its `onDismiss` when the outer one is dismissed.** Dismissed while a sheet or a
 full-screen cover presented from it was up, a sheet took that one with it but never ran its `onDismiss`, which
