@@ -100,23 +100,65 @@ extension ASCIIPalette {
                             radius = max(radius, (dl * dl + da * da + db * db).squareRoot())
                         }
                         radius = radius * 1.1 + 1e-6
-                        var nearest = Double.infinity
-                        for (index, entry) in entries.enumerated() {
-                            let dl = centre.l - entry.lightness, da = centre.a - entry.a, db = centre.b - entry.b
-                            let distance = (dl * dl + da * da + db * db).squareRoot()
-                            distances[index] = distance
-                            if distance < nearest { nearest = distance }
-                        }
-                        let reach = nearest + 2 * radius
-                        for index in entries.indices where distances[index] <= reach {
-                            candidates.append(UInt8(index))
-                        }
+                        let reach = Self.measure(from: centre, to: entries, into: &distances) + 2 * radius
+                        Self.append(within: reach, of: distances, to: &candidates)
                         offsets[cell + 1] = Int32(candidates.count)
                     }
                 }
             }
             self.offsets = offsets
             self.candidates = candidates
+        }
+
+        /// Writes each entry's distance from `centre` into `distances`, and
+        /// returns the least of them.
+        ///
+        /// This and ``append(within:of:to:)`` are the build's inner loops, run
+        /// once per entry per cell — 32,768 cells by ``ansi256``'s 240 entries,
+        /// eight million times each. Written over buffer pointers with plain
+        /// `while` loops, not `enumerated()` and a `where` clause: optimised
+        /// the two compile to the same code, but a DEBUG build runs generic
+        /// iterators unspecialised, a metadata lookup and a witness call a
+        /// step, and that made the build two seconds of the first frame that
+        /// drew a picture at 256 colours (the Colors page's photograph, which
+        /// the PTY smoke's xterm-256color opens second: 2.0 s alone, 3 to 5 s
+        /// on a loaded machine, against a 10 s limit). The arithmetic is the
+        /// same expression in the same order, so every distance, and so every
+        /// candidate list, is the one the iterators built
+        /// (`PaletteSearchIndexTests`).
+        private static func measure(
+            from centre: (l: Double, a: Double, b: Double), to entries: [Entry], into distances: inout [Double]
+        ) -> Double {
+            var nearest = Double.infinity
+            entries.withUnsafeBufferPointer { entries in
+                distances.withUnsafeMutableBufferPointer { distances in
+                    var index = 0
+                    let count = entries.count
+                    while index < count {
+                        let entry = unsafe entries[index]
+                        let dl = centre.l - entry.lightness, da = centre.a - entry.a, db = centre.b - entry.b
+                        let distance = (dl * dl + da * da + db * db).squareRoot()
+                        unsafe distances[index] = distance
+                        if distance < nearest { nearest = distance }
+                        index += 1
+                    }
+                }
+            }
+            return nearest
+        }
+
+        /// Appends, in index order, every entry whose distance in `distances`
+        /// is within `reach`. See ``measure(from:to:into:)`` for why it is
+        /// written as it is.
+        private static func append(within reach: Double, of distances: [Double], to candidates: inout [UInt8]) {
+            distances.withUnsafeBufferPointer { distances in
+                var index = 0
+                let count = distances.count
+                while index < count {
+                    if unsafe distances[index] <= reach { candidates.append(UInt8(index)) }
+                    index += 1
+                }
+            }
         }
 
         /// How many candidates the index holds in all — a diagnostic, and
