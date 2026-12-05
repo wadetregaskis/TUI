@@ -325,6 +325,13 @@ container between it and the scroll view that holds it among siblings is a colum
 arrives); below anything else it is still drawn whole and measured over the rows its budget
 reaches (design D's walk, kept as B-SCROLLFIT-13's fallback, now reached only there).
 
+*Added 2026-12-05 (HUNT-FIXEDSIZE):* a scroll view in scroll content that is a scroll view of its
+own, rather than forwarding its content (P7's nested scroll views: under `.fixedSize`, a horizontal
+one, one given a height), is filed by its measure too (`PullConsumers.noteScrollView`), and the
+views pulled below it are its own: a column above does not count them as pulled below its child.
+Counted, the column handed the row a request the scroll view never passed on and drew it whole on
+a pulled row's canvas, taller than it measured, a scroll view taking the height it is given.
+
 `ScrollPlacing` is the marker those containers conform to: in P2, `_VStackCore` only.
 
 *Corrected in P2's second lane (2026-11-12): `ScrollPlacing` refines nothing and asks for

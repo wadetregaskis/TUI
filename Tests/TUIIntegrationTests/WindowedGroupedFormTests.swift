@@ -22,6 +22,11 @@ import TUITesting
     var count = 0
 }
 
+/// The height a form came out at.
+@MainActor private final class FormHeight {
+    var value: Int?
+}
+
 /// A form's shape, changed by a test.
 @Observable
 @MainActor
@@ -341,6 +346,36 @@ struct WindowedGroupedFormTests {
         _ = lazy.press(.end)
         _ = whole.press(.end)
         #expect(Self.content(lazy) == Self.content(whole), "end:\n\(lazy.screen)\n---\n\(whole.screen)")
+    }
+
+    /// Under `.fixedSize`, outside a scroll view, a grouped form is a scroll
+    /// view of its own at its ideal height, and the column around it pulls
+    /// nothing through it (HUNT-FIXEDSIZE). It was handed a request all the
+    /// same, the lazy stack in it filed as pulled, which the scroll view never
+    /// passed on: so it was drawn on the canvas a pulled row is drawn on,
+    /// taller than the form, and took a line more than it measured (300 rows
+    /// came out 600 lines, drawn whole 599).
+    @Test("Under .fixedSize a long form comes out at the height of the form drawn whole", arguments: [0, -1, 1])
+    func fixedSizeFormIsTheWholeFormsHeight(sections: Int) {
+        func height(whole: Bool) -> Int? {
+            let height = FormHeight()
+            let app = TestApp(width: 40, height: 12) {
+                AnyView(
+                    VStack {
+                        Text("title")
+                        AnyView(shapedForm(FormShape(sections: sections, rows: 300), builds: FormBuilds()))
+                            .onGeometryChange(for: Int.self, of: { $0.size.height }, action: { height.value = $0 })
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                )
+                .environment(\.drawsContainerRowsWhole, whole)
+            }
+            _ = app.screen
+            return height.value
+        }
+        let whole = height(whole: true)
+        #expect(whole.map { $0 > 300 } == true, "\(String(describing: whole))")
+        #expect(height(whole: false) == whole)
     }
 
     /// A form of `sections` sections of `rows` buttons, each its own Tab stop.

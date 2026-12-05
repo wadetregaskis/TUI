@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A scroll view of its own in a column comes out at the height it measures.** A scroll view that does not hand its
+content to the scroll view around it, as a grouped `Form` under `.fixedSize` does not, was drawn a line or more taller
+than it measured when its content held a lazy stack of more than 256 rows, and what stood below it moved down with it:
+`VStack { title; Form { ForEach(rows) { … } } }.fixedSize(horizontal: false, vertical: true)` of 300 rows was 600
+lines where the form is 599. It is now drawn at its own height.
+
 **Escape no longer clears a list's or table's selection; ⌃A toggles it and ⌃⇧A deselects all.** A focused `List` or
 `Table` bound to a `Set` emptied its selection on the first Escape, so that press never reached the page's back, an
 `.onExitCommand` or a sheet's dismissal. As in SwiftUI on macOS, Escape now keeps the selection and goes on to them; it

@@ -58,6 +58,17 @@ extension _ScrollViewCore {
         return size
     }
 
+    /// Files this scroll view, in an outer scroll view's content, as a scroll
+    /// view of its own when it does not forward (`forwarding`), or withdraws
+    /// it (``PullConsumers/noteScrollView(_:isOwn:)``): the lazy stacks in its
+    /// content are pulled by it, not by a column around it. Measured before
+    /// its content, so a column asking about its rows on the first frame
+    /// already knows.
+    func noteOwnScrollView(forwarding: Bool, context: RenderContext) {
+        guard context.scrollContentOriginDepth != 0 else { return }
+        context.renderCache?.pullConsumers.noteScrollView(context.identity, isOwn: !forwarding)
+    }
+
     /// This view's drawing when it forwards its content: the content's, at
     /// the leading edge of the width it is given, as a scroll view places its
     /// content; `nil` when it is a scroll view.
