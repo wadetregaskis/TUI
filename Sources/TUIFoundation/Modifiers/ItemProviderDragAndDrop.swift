@@ -326,7 +326,7 @@
 
     @MainActor extension ItemProviderDropModifier: Renderable, Layoutable {
         func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-            measureChild(content, proposal: proposal, context: context)
+            measureChild(content, proposal: proposal, context: TransferKeys.measureContext(context))
         }
 
         func renderToBuffer(context: RenderContext) -> FrameBuffer {
@@ -339,9 +339,7 @@
                 ? TransferKeys.ownStop(
                     prefix: "ondrop", propertyIndex: ItemProviderDropStateIndex.ownStop, context: context)
                 : nil
-            var contentContext = context
-            if let own { FocusRegistration.publishIsFocused(own.isFocused, context: context, into: &contentContext) }
-            var buffer = TUIView.renderToBuffer(content, context: contentContext)
+            var buffer = TUIView.renderToBuffer(content, context: TransferKeys.contentContext(context, own: own))
             guard !context.isMeasuring else { return buffer }
             let stops = own.map { TransferKeys.stops(of: buffer, ownID: $0.id, context: context) } ?? []
             install(

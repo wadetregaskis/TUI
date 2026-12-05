@@ -52,6 +52,38 @@ package enum TransferKeys {
         return (id, FocusRegistration.isFocused(context: context, focusID: id))
     }
 
+    /// The context the modifier's content is drawn in: told whether `own`
+    /// holds the focus (`FocusRegistration.publishIsFocused`), and one
+    /// environment application deeper whether or not there is a stop to tell
+    /// of — the depth ``measureContext(_:)`` measures it at.
+    ///
+    /// The depth went up only with a stop, which a measure never has
+    /// (``applies(in:)``): the content was measured one shallower than it was
+    /// drawn, so its environment slots and an `AnyView`'s erased type were
+    /// noted at two depths, and with `AnyView`s nested at the modifier's
+    /// identity the measure's outer note was the drawing's inner one
+    /// (HUNT-DEPTH, 2026-12-05).
+    static func contentContext(
+        _ context: RenderContext, own: (id: String, isFocused: Bool)?
+    ) -> RenderContext {
+        var contentContext = context
+        if let own {
+            FocusRegistration.publishIsFocused(own.isFocused, context: context, into: &contentContext)
+        } else {
+            contentContext.environmentApplicationDepth += 1
+        }
+        return contentContext
+    }
+
+    /// The context the modifier's content is measured in: as deep as it is
+    /// drawn (``contentContext(_:own:)``), bumped by hand, since a measure
+    /// publishes nothing.
+    static func measureContext(_ context: RenderContext) -> RenderContext {
+        var contentContext = context
+        contentContext.environmentApplicationDepth += 1
+        return contentContext
+    }
+
     /// The stops the keys answer on: the content's own, found in its drawn
     /// regions, or else `ownID`, registered now. Empty while disabled, when
     /// `ownID` is registered all the same, but cannot be focused (CLAUDE.md:

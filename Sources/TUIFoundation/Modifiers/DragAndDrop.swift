@@ -132,7 +132,7 @@ private enum DraggableStateIndex {
 
 @MainActor extension DraggableModifier: Renderable, Layoutable {
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(content, proposal: proposal, context: context)
+        measureChild(content, proposal: proposal, context: TransferKeys.measureContext(context))
     }
 
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
@@ -143,9 +143,7 @@ private enum DraggableStateIndex {
             keys
             ? TransferKeys.ownStop(prefix: "draggable", propertyIndex: DraggableStateIndex.ownStop, context: context)
             : nil
-        var contentContext = context
-        if let own { FocusRegistration.publishIsFocused(own.isFocused, context: context, into: &contentContext) }
-        var buffer = TUIView.renderToBuffer(content, context: contentContext)
+        var buffer = TUIView.renderToBuffer(content, context: TransferKeys.contentContext(context, own: own))
         let stops = own.map { TransferKeys.stops(of: buffer, ownID: $0.id, context: context) } ?? []
         if !stops.isEmpty {
             let payload = self.payload
@@ -503,7 +501,7 @@ private enum DropDestinationStateIndex {
 
 @MainActor extension DropDestinationModifier: Renderable, Layoutable {
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(content, proposal: proposal, context: context)
+        measureChild(content, proposal: proposal, context: TransferKeys.measureContext(context))
     }
 
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
@@ -516,9 +514,7 @@ private enum DropDestinationStateIndex {
             ? TransferKeys.ownStop(
                 prefix: "dropdestination", propertyIndex: DropDestinationStateIndex.ownStop, context: context)
             : nil
-        var contentContext = context
-        if let own { FocusRegistration.publishIsFocused(own.isFocused, context: context, into: &contentContext) }
-        var buffer = TUIView.renderToBuffer(content, context: contentContext)
+        var buffer = TUIView.renderToBuffer(content, context: TransferKeys.contentContext(context, own: own))
         guard !context.isMeasuring, isEnabled else { return buffer }
         let action = self.action
         let stops = own.map { TransferKeys.stops(of: buffer, ownID: $0.id, context: context) } ?? []

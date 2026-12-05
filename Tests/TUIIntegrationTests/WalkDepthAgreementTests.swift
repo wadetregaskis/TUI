@@ -58,6 +58,28 @@ struct WalkDepthAgreementTests {
         }
         #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
     }
+
+    @Test("A draggable view's content is measured as deep as it is drawn, told whether its stop is focused")
+    func draggable() {
+        let found = disagreements {
+            VStack {
+                Text("above")
+                twiceErased("drag me").draggable("payload")
+            }
+        }
+        #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
+    }
+
+    @Test("A drop destination's content is measured as deep as it is drawn, told whether its stop is focused")
+    func dropDestination() {
+        let found = disagreements {
+            VStack {
+                Text("above")
+                twiceErased("drop here").dropDestination(for: String.self) { _, _ in true }
+            }
+        }
+        #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
+    }
 }
 
 #endif
