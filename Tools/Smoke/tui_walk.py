@@ -229,6 +229,11 @@ def main() -> int:
                 return rows[index + 1]
         return rows[1]
 
+    def page_name(row: str) -> str:
+        """A title row's first run of text: the page's name, without the box's
+        walls or the app's name at the far end."""
+        return row.strip().strip("│").strip().split("  ")[0]
+
     def waited(condition, since: float, timeout: float = None) -> tuple:
         """Polls `condition` to the paint deadline (or `timeout`): whether it
         came true, and how long after `since` (the keystroke) it had."""
@@ -314,6 +319,9 @@ def main() -> int:
         # latencies are printed so a slow lane says how slow, and a deaf app is
         # not mistaken for one: CI's answer in ~300 ms.
         showing = title()
+        # The menu row the Enter is for, read before it: what a failure to
+        # open names, since the page it should have opened never showed.
+        chosen = [screen.display[y].strip().strip("│").strip() for y in layout()[1]]
         sent = time.time()
         ok = ok and send("enter")
         opened, open_latency = waited(lambda: title() != showing, since=sent)
@@ -361,7 +369,8 @@ def main() -> int:
             dump_screen()
             return 1
         if not opened:
-            print(f"FAIL: app stopped painting at item {item} — Enter showed no page in {open_latency:.1f}s")
+            print(f"FAIL: app stopped painting at item {item} — Enter on the menu row {chosen!r} "
+                  f"showed no page in {open_latency:.1f}s")
             dump_screen()
             return 1
         if not back:
@@ -377,7 +386,12 @@ def main() -> int:
             print(f"reached the end of the menu after {walked} items", flush=True)
             break
         walked += 1
-        print(f"ok item {item}  (opened in {open_latency * 1000:.0f} ms, back in {back_latency * 1000:.0f} ms)", flush=True)
+        # The page's name beside its index, so a slow or failing item in a
+        # gate's log names the page without a trip to the menu's source: the
+        # gate's "item 1" was the Colors page's 256-colour photograph, which
+        # took 2 s to open in a debug build and over 10 s on a loaded machine.
+        print(f"ok item {item} {page_name(page_title)!r}  (opened in {open_latency * 1000:.0f} ms, "
+              f"back in {back_latency * 1000:.0f} ms)", flush=True)
 
     os.write(fd, b"\x11")  # ⌃Q
     # A moment for the quit, then a kill, reading the PTY throughout and closing
