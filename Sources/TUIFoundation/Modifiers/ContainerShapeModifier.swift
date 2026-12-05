@@ -127,7 +127,7 @@ nonisolated struct _ContainerShapeView<Content: View>: View {
         // a frame offered this much, a flexible axis taking all of it.
         let size = measureChild(
             content, proposal: ProposedViewSize(width: context.availableWidth, height: context.availableHeight),
-            context: carried)
+            context: Self.measured(carried))
         let columns = size.isWidthFlexible ? max(size.width, context.availableWidth) : size.width
         let rows = size.isHeightFlexible ? max(size.height, context.availableHeight) : size.height
         let published = carried.publishingContainerShape(
@@ -140,7 +140,20 @@ nonisolated struct _ContainerShapeView<Content: View>: View {
 @MainActor extension _ContainerShapeView: Layoutable {
     /// The content's size: a container shape changes nothing about layout.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(content, proposal: proposal, context: context)
+        measureChild(content, proposal: proposal, context: Self.measured(context))
+    }
+
+    /// `context` one environment application deeper, as the drawing hands
+    /// its content (``RenderContext/publishingContainerShape(_:)``) — bumped
+    /// by hand, since a measure publishes no shape. Measured at the
+    /// container's own depth, the content's environment slots and erased
+    /// views were noted one shallower than the drawing notes them, and with
+    /// `AnyView`s nested at this identity the measure's outer note was the
+    /// drawing's inner one (HUNT-DEPTH, 2026-12-05).
+    fileprivate static func measured(_ context: RenderContext) -> RenderContext {
+        var deeper = context
+        deeper.environmentApplicationDepth += 1
+        return deeper
     }
 }
 

@@ -1,0 +1,63 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  WalkDepthAgreementTests.swift
+//
+//  A view is measured at the environment depth it is drawn at, so an `AnyView`
+//  notes one erased type at each place on every walk, and an environment
+//  slot is one slot (HUNT-DEPTH, after ANYVIEW-FLIP).
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+// The walks are witnessed in debug builds only.
+#if DEBUG
+
+import Testing
+
+import TUI
+@testable import TUIAppTestSupport
+@testable import TUIFoundation
+import TUITesting
+@testable import TUIView
+
+/// An `AnyView` of an `AnyView`: two erased views at one identity, which
+/// note under two depths there, so a measure one depth off the drawing notes
+/// the outer one's type where the drawing notes the inner one's.
+@MainActor
+private func twiceErased(_ text: String) -> AnyView {
+    AnyView(AnyView(Text(text)))
+}
+
+@MainActor
+@Suite("A view is measured at the depth it is drawn at")
+struct WalkDepthAgreementTests {
+    /// What `view`'s walks disagreed on over four frames: views measured at a
+    /// depth they were not drawn at, and places that noted two erased types.
+    private func disagreements(
+        width: Int = 40, height: Int = 8, _ content: @escaping () -> some View
+    ) -> [String] {
+        let app = TestApp(width: width, height: height, content: content)
+        let audit = WalkDepthAudit()
+        audit.record(app.renderCache) {
+            var now: Int64 = 0
+            for _ in 0..<4 {
+                now += 16_666_667
+                app.frame(atNanos: now)
+            }
+        }
+        #expect(audit.visitedPlaces > 0, "the audit heard no walk")
+        return audit.disagreements + audit.mixedErasedTypes.map { "erased: " + $0 }
+    }
+
+    @Test("A container shape's content is measured as deep as it is drawn, inside the shape it is told")
+    func containerShape() {
+        let found = disagreements {
+            VStack {
+                Text("above")
+                twiceErased("shaped").containerShape(RoundedRectangle(cornerRadius: 1))
+            }
+        }
+        #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
+    }
+}
+
+#endif
