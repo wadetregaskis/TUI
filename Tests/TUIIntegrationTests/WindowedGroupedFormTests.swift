@@ -181,9 +181,10 @@ struct WindowedGroupedFormTests {
 
     @Test(
         "A windowed grouped form draws what the form drawn whole draws, at the top, paged, wheeled and at the end",
-        arguments: [true, false], [30, 1])
+        arguments: [true, false], [30, 1, 0, -1])
     func drawsWhatTheWholeFormDraws(pulled: Bool, sections: Int) {
-        // Thirty sections of twelve rows, or one of 400. (Not the long section below
+        // Thirty sections of twelve rows, one of 400, 400 rows in no section,
+        // or one section of 400 between two rows. (Not the long section below
         // a short one of a control: that control holds the focus and takes
         // End, and the reveal that follows shows its section's header in the
         // windowed form and only its row in the form drawn whole, a known
@@ -264,7 +265,7 @@ struct WindowedGroupedFormTests {
     /// alone was asked whether it held a pulled view.
     @Test(
         "A form of one long section, a loop of rows, or a loop among rows draws the same few rows a wheel step",
-        arguments: [true, false], [1, -2])
+        arguments: [true, false], [1, 0, -1, -2])
     func longLoopDrawsOnlyItsRowsOnScreen(pulled: Bool, sections: Int) {
         let tenThousand = Self.workPerStep(sections: sections, rows: 10_000, pulled: pulled)
         let twoThousand = Self.workPerStep(sections: sections, rows: 2_000, pulled: pulled)

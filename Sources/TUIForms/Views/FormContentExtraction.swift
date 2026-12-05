@@ -249,7 +249,12 @@ func stamped(_ element: _FormElement, alignment: HorizontalAlignment) -> _FormEl
         return .row(apply(row))
     case .section(var section):
         section.rows = section.rows.map { stamped($0, alignment: alignment) }
-        if section.loop != nil, section.loop?.alignment == nil { section.loop?.alignment = alignment }
+        if var loop = section.loop {
+            if loop.alignment == nil { loop.alignment = alignment }
+            loop.leading = loop.leading.map { stamped($0, alignment: alignment) }
+            loop.trailing = loop.trailing.map { stamped($0, alignment: alignment) }
+            section.loop = loop
+        }
         return .section(section)
     case .group(let elements, let branch, let rowID):
         return .group(elements.map { stamped($0, alignment: alignment) }, branch: branch, rowID: rowID)
@@ -314,6 +319,16 @@ func formRows(of elements: [_FormElement]) -> [_FormRow] {
                         header: header, footer: footer, rows: [], loop: _FormSectionLoop(loop: loop, walk: contentWalk)))
             ]
         }
+        // Or a loop among other views: theirs read now, the loop's left.
+        if showsContent, let reading = walk.environment.formSectionLoopReading,
+            let parts = content as? any FormSectionParts, let split = parts.formSectionParts(in: contentWalk)
+        {
+            reading.note(split.signature)
+            var loop = _FormSectionLoop(loop: split.loop, walk: split.walk)
+            loop.leading = sectionRows(of: split.leading)
+            loop.trailing = sectionRows(of: split.trailing)
+            return [.section(_FormSection(header: header, footer: footer, rows: [], loop: loop))]
+        }
         return [
             .section(
                 _FormSection(
@@ -321,6 +336,46 @@ func formRows(of elements: [_FormElement]) -> [_FormRow] {
                     rows: showsContent ? sectionRows(of: formElements(from: content, in: contentWalk)) : [],
                     isOpen: showsContent))
         ]
+    }
+}
+
+/// A section's content of several views, a loop over comparable data among
+/// them, that a windowed grouped form reads with the loop left unread
+/// (`FormGroupedWindowing.swift`): the rows of the views before it and after
+/// it, read as the content read whole reads them, and the loop, with where
+/// the walk reached it.
+@MainActor
+protocol FormSectionParts {
+    /// The views' rows and the first loop among them over comparable data,
+    /// or `nil` when there is none.
+    func formSectionParts(in walk: RenderContext) -> (
+        leading: [_FormElement], loop: any FormRowLoop, walk: RenderContext, signature: AnyEquatableBox,
+        trailing: [_FormElement]
+    )?
+}
+
+@MainActor extension TupleView: FormSectionParts {
+    func formSectionParts(in walk: RenderContext) -> (
+        leading: [_FormElement], loop: any FormRowLoop, walk: RenderContext, signature: AnyEquatableBox,
+        trailing: [_FormElement]
+    )? {
+        var leading: [_FormElement] = []
+        var trailing: [_FormElement] = []
+        var found: (loop: any FormRowLoop, walk: RenderContext, signature: AnyEquatableBox)?
+        var slot = 0
+        func collect<T: View>(_ view: T) {
+            let viewWalk = walk.withChildIdentity(erasedType: T.self, index: slot)
+            slot += 1
+            if found == nil, let loop = view as? any FormRowLoop, let signature = loop.formRowsSignature {
+                found = (loop, viewWalk, signature)
+                return
+            }
+            let elements = formElements(from: view, in: viewWalk)
+            if found == nil { leading += elements } else { trailing += elements }
+        }
+        repeat collect(each children)
+        guard let found else { return nil }
+        return (leading, found.loop, found.walk, found.signature, trailing)
     }
 }
 
@@ -384,7 +439,12 @@ func keyedByLoopElement(_ element: _FormElement, _ loopElement: any Equatable) -
         return .row(row)
     case .section(var section):
         section.rows = section.rows.map { keyedByLoopElement($0, loopElement) }
-        section.loop?.outerKeys.append(loopElement)
+        if var loop = section.loop {
+            loop.outerKeys.append(loopElement)
+            loop.leading = loop.leading.map { keyedByLoopElement($0, loopElement) }
+            loop.trailing = loop.trailing.map { keyedByLoopElement($0, loopElement) }
+            section.loop = loop
+        }
         return .section(section)
     case .group(let elements, let branch, let rowID):
         return .group(elements.map { keyedByLoopElement($0, loopElement) }, branch: branch, rowID: rowID)

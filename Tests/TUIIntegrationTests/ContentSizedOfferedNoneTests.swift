@@ -65,11 +65,15 @@ struct ContentSizedOfferedNoneTests {
     }
 
     /// 2,100 rows of a grouped form are 4,199 lines (a row and the rule
-    /// under it), past the measuring ladder's first rung.
+    /// under it), past the measuring ladder's first rung. Its content a loop
+    /// of more than 256 rows, the form draws them as a lazy stack's
+    /// (FORM-WINDOW-2), whose height is its estimate: the rows it has not
+    /// built priced at their pitch, a row and its gap, the last one's gap
+    /// with them, so a line more than drawn whole.
     @Test("A grouped Form taller than the ladder's first rung under .fixedSize is its content's height")
     func groupedFormUnderFixedSize() {
         let result = Self.measure(.formGrouped, .fixedSize, rows: 2_100)
-        #expect(result.sizeA == CellSize(width: 60, height: 4_199), "\(result)")
+        #expect(result.sizeA == CellSize(width: 60, height: 4_200), "\(result)")
     }
 
     // MARK: - In a scroll view, where nothing pulls them

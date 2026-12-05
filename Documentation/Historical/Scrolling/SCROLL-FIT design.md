@@ -977,6 +977,16 @@ failed before:
   (the anchored row and the lines of it above the top) restored the form and broke a lazy
   stack of sections each holding a lazy stack, whose anchored row's position is in lines of
   its own: the nested exchange is left for the pull's own lane.
+  A grouped form whose content is itself a loop of more than 256 rows over comparable data,
+  no section in its first row, is drawn as a lazy stack of the loop's rows a line apart, each
+  read only when built, its widths kept per data as the sections' are (`windowedGroupedLoop`);
+  read whole, every row was read three times a wheel step. A loop whose first row is a
+  section is left to the sections' path (the row read with its section's loop unread), so
+  `ForEach(groups) { Section { ForEach(rows) } }` keeps each section's own stack. And a
+  section whose loop stands among other views (`Section { row; ForEach(rows); row }`) reads
+  the other views' rows and leaves the loop unread (`FormSectionParts`), its box drawing
+  those rows around the loop's stack. Under `.fixedSize` a loop of rows is its stack's
+  estimate, a line more than drawn whole (the last row's gap priced).
   **Left:** a form's content of several views with a long loop among them at its top level;
   and a form whose sections stand in an `if` or a `switch`, whose branch the form draws under
   an explicit id (`groupView`), no pulling container's, so a long section there is still drawn

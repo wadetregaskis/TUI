@@ -29,7 +29,7 @@ import TUIFoundation
 ///   view. Past 256 rows together in its sections' loops, it builds only the
 ///   sections on screen, and of a section whose loop passes 256 rows only
 ///   the rows on screen, as SwiftUI's list-backed grouped form builds only
-///   the rows.
+///   the rows; so does a form whose content is a loop of more than 256 rows.
 ///   A columns form does not scroll, as SwiftUI's does not; put it in a
 ///   ``ScrollView`` to scroll it.
 ///
@@ -617,6 +617,8 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         // A long loop's columns, in scroll content, build only the rows on
         // screen (`FormColumnsWindowing.swift`).
         if !grouped, let windowed = windowedColumns(context: context) { return windowed }
+        // And a grouped form's long loop of rows (`FormGroupedWindowing.swift`).
+        if grouped, let windowed = windowedGroupedLoop(context: context, fillsWidth: fillsWidth) { return windowed }
 
         // Read and measured once a pass at this place and width, and the same
         // column handed to every measure and the draw: each asks for it.

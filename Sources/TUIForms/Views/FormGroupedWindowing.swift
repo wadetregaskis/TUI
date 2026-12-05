@@ -11,6 +11,8 @@
 //  stack's, each read only when built; the sections are a lazy stack's rows,
 //  so a section off screen is neither read, measured nor drawn, and a section
 //  on screen draws only its rows on screen, its stack pulled through its box.
+//  A section whose content is a loop among other views is read so too: the
+//  other views' rows are read, and drawn above and below the loop's stack.
 //
 //  What the form reads from every row — its label column and its rows'
 //  width, the width every section box is framed to — is kept from one frame
@@ -19,6 +21,10 @@
 //  form keeps it: a row whose width changes with something other than the
 //  data keeps the old widths until the data changes, as a `List`'s hugged
 //  width does.
+//
+//  A form whose content is itself a long loop of rows, sections in none of
+//  its first row, is drawn as a lazy stack of the loop's rows, each read
+//  only when built (FORM-WINDOW-2), as the windowed columns form is.
 //
 //  At or below the threshold, outside scroll content, and with a loop over
 //  data that cannot be compared, the sections' rows are read as before and
@@ -56,8 +62,18 @@ struct _FormSectionLoop {
     /// A `formRowAlignment` written around the section, stamped on its rows
     /// as the walk stamps a section read whole (`stamped`).
     var alignment: HorizontalAlignment?
+    /// The rows of the views written before the loop in the section's
+    /// content, and after it, read as the section read whole reads them
+    /// (``FormSectionParts``): empty for a section whose content is the loop.
+    var leading: [_FormElement] = []
+    var trailing: [_FormElement] = []
 
     @MainActor var count: Int { loop.formRowCount }
+
+    /// The rows the section holds, its loop's and those beside it.
+    @MainActor var rowCount: Int {
+        count + (leading + trailing).reduce(0) { $0 + $1.rowCountCountingLoops }
+    }
 
     /// Row `ordinal`'s elements, as the section read whole holds them: under
     /// the id of its loop element, keyed and stamped, a section nested in it
@@ -79,12 +95,13 @@ struct _FormSectionLoop {
         return parts.count == 1 ? parts[0] : .group(parts, branch: nil)
     }
 
-    /// Every row, as the section read whole holds them.
+    /// Every row, as the section read whole holds them: those of the views
+    /// before the loop, the loop's as one element, and those after it.
     @MainActor func allRows() -> [_FormElement] {
         var rows: [_FormElement] = []
         rows.reserveCapacity(count)
         for ordinal in 0..<count { rows.append(row(at: ordinal)) }
-        return [.group(rows, branch: nil)]
+        return leading + [.group(rows, branch: nil)] + trailing
     }
 }
 
@@ -153,8 +170,17 @@ extension _FormElement {
         switch self {
         case .row: return 1
         case .section(let section):
-            return section.loop?.count ?? section.rows.reduce(0) { $0 + $1.rowCountCountingLoops }
+            return section.loop?.rowCount ?? section.rows.reduce(0) { $0 + $1.rowCountCountingLoops }
         case .group(let elements, _, _): return elements.reduce(0) { $0 + $1.rowCountCountingLoops }
+        }
+    }
+
+    /// Whether this element is a section or holds one.
+    var holdsSection: Bool {
+        switch self {
+        case .row: return false
+        case .section: return true
+        case .group(let elements, _, _): return elements.contains { $0.holdsSection }
         }
     }
 
@@ -210,6 +236,50 @@ extension _FormElement {
             columnWidths(of: elements.map(\.withSectionLoopsRead), walk: nil, context: context)
         }
         return _FormComposition(elements: elements, pillar: widths.pillar, contentWidth: widths.contentWidth, walk: nil)
+    }
+
+    /// This grouped form's column when its content is a long loop of rows
+    /// over comparable data, in scroll content: a lazy stack of the loop's
+    /// rows, a line apart as the form drawn whole stacks them, each read only
+    /// when built, under its element's id; `nil` otherwise, and the form is
+    /// read as before (``readGroupedComposition(context:)``). A loop whose
+    /// first row is a section, or holds one, is left to that read, which
+    /// leaves each section's own loop unread: `ForEach(groups) { Section {
+    /// ForEach(…) } }` draws each section's rows as a lazy stack of their own.
+    /// A later row that is a section is drawn whole, as the form drawn whole
+    /// draws it.
+    ///
+    /// The label column and box width are kept as the columns form keeps its
+    /// own (``keptGroupedWidths(signature:context:read:)``): read once from
+    /// every row per width, again when the loop's data changes. `fillsWidth`
+    /// is `composedColumn(context:fillsWidth:)`'s: the box width is at least the width the form
+    /// fills, less its boxes' borders and padding.
+    func windowedGroupedLoop(context: RenderContext, fillsWidth: Bool) -> AnyView? {
+        guard context.scrollContentOriginDepth != 0, !context.environment.drawsContainerRowsWhole,
+            let loop = content as? any FormRowLoop, loop.formRowCount > _VStackCore<EmptyView>.anchoredWindowThreshold,
+            let signature = loop.formRowsSignature
+        else { return nil }
+        let walk = context.withChildIdentity(type: _FormContentWalk.self)
+        // The first row read as the sections' path reads it, a section's loop
+        // left unread: read whole, a loop of sections had its first section's
+        // every row read on each ask for the column, four a frame.
+        var peek = walk
+        peek.environment.formSectionLoopReading = _FormSectionLoopReading()
+        guard !loop.formRowElements(at: 0, in: peek).contains(where: \.holdsSection) else { return nil }
+        let widths = keptGroupedWidths(signature: signature, context: context) {
+            columnWidths(of: formElements(from: content, in: walk), walk: nil, context: context)
+        }
+        let pillar = widths.pillar
+        let contentWidth = fillsWidth ? max(widths.contentWidth, context.availableWidth - 4) : widths.contentWidth
+        let rows = ForEach(
+            storing: 0..<loop.formRowCount, directID: { loop.formRowID(at: $0) },
+            content: { ordinal in
+                groupedElementView(
+                    loop.formElement(at: ordinal, in: walk), pillar: pillar, contentWidth: contentWidth, walk: nil)
+            })
+        return AnyView(
+            _VStackCore(alignment: .leading, spacing: 1, overflow: .window, content: rows)
+                .environment(\.labeledContentPlacement, .groupedFormRow))
     }
 
     /// The composition of `elements`, read whole, measured at `context`.
@@ -329,10 +399,34 @@ private func windowedGroupedSectionView(
 ) -> some View {
     VStack(alignment: .leading, spacing: 0) {
         if let header = section.header { header.bold() }
-        groupedLoopRowsView(loop, pillar: pillar, contentWidth: contentWidth)
+        groupedLoopBoxContent(loop, pillar: pillar, contentWidth: contentWidth)
             .frame(width: contentWidth, alignment: .leading)
             .padding(.horizontal, 1)
             .erasedBorder()
         if let footer = section.footer { footer }
+    }
+}
+
+/// What a section's box holds when its loop was left unread: the loop's lazy
+/// stack (``groupedLoopRowsView``), and when views stand beside the loop in
+/// the section's content, those views' rows above and below it, each framed
+/// to the box's width as the loop's rows are, in a column that pulls the
+/// stack.
+@MainActor @ViewBuilder
+private func groupedLoopBoxContent(_ loop: _FormSectionLoop, pillar: Int, contentWidth: Int) -> some View {
+    if loop.leading.isEmpty, loop.trailing.isEmpty {
+        groupedLoopRowsView(loop, pillar: pillar, contentWidth: contentWidth)
+    } else {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(indexedFormElements(loop.leading)) { row in
+                groupedSectionRowView(row.value, pillar: pillar, walk: nil)
+                    .frame(width: contentWidth, alignment: .leading)
+            }
+            groupedLoopRowsView(loop, pillar: pillar, contentWidth: contentWidth)
+            ForEach(indexedFormElements(loop.trailing)) { row in
+                groupedSectionRowView(row.value, pillar: pillar, walk: nil)
+                    .frame(width: contentWidth, alignment: .leading)
+            }
+        }
     }
 }

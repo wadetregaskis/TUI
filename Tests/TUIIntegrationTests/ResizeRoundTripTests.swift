@@ -509,6 +509,19 @@ struct ResizeRoundTripTests {
         }
     }
 
+    /// A grouped form whose content is a long loop of rows draws them as a
+    /// lazy stack's (FORM-WINDOW-2), and comes back as one drawn whole does.
+    @Test func windowedGroupedLoopScrolledToTheFocus() {
+        let app = TestApp {
+            Form {
+                ForEach(0..<300, id: \.self) { i in Toggle("Option \(i)", isOn: .constant(i.isMultiple(of: 2))) }
+            }
+            .formStyle(.grouped)
+        }
+        app.press(.tab, times: 45)
+        #expect(Trip.run(app).isEmpty)
+    }
+
     @Test func lazyStackOfButtonsScrolledToTheFocus() {
         let app = TestApp {
             ScrollView { LazyVStack { ForEach(0..<60, id: \.self) { i in Button("Button \(i)") {} } } }
