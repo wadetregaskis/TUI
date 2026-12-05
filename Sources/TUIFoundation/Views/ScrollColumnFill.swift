@@ -160,7 +160,16 @@ extension ScrollFillColumn {
     /// `linesBelow` is what the scroll content draws below this stack — a
     /// section's footer (``ScrollContentWindow/linesBelow``) — which ends the
     /// content where this stack does not.
-    func advanceAnchor(to offset: Int, viewportHeight: Int, linesBelow: Int) {
+    ///
+    /// `pulled`: the window is a request a column handed down
+    /// (``ScrollContentWindow/isPulled``), whose viewport does not end where
+    /// the content does, so its top may lie in the lines drawn below this
+    /// stack (`linesBelow`: a box's bottom line, a footer), past its last row.
+    /// Held to that row's last line as at a scroll view's end, the stack drew
+    /// its last row on the line the request named for the box's bottom line,
+    /// a line low (FORM-WINDOW-2: a grouped form's section, wheeled up from
+    /// its end onto a box's bottom line).
+    func advanceAnchor(to offset: Int, viewportHeight: Int, linesBelow: Int, pulled: Bool = false) {
         let count = rowCount
         var anchor = min(self.anchor.ordinal, count - 1)
         var within = self.anchor.within
@@ -220,7 +229,7 @@ extension ScrollFillColumn {
         // the stack's end. Held to the viewport, the last row's last line rode
         // down with every line scrolled, the footer under it, whose end was
         // never reached.
-        let pastEnd = anchor == count - 1 ? max(0, linesBelow - viewportHeight + 1) : 0
+        let pastEnd = anchor != count - 1 ? 0 : pulled ? max(0, linesBelow) : max(0, linesBelow - viewportHeight + 1)
         within = min(within, max(0, pitch(of: anchor) - 1 + pastEnd))
         // A negative offset is a viewport whose top shows what the scroll
         // content draws above this stack — a section's header

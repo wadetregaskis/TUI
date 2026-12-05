@@ -21,6 +21,11 @@ first control, and on a `.searchable` page that is the search field: typing sear
 search rather than going back. The focus now goes to the page's first control that is not a search field, as when a
 window opens; the field still takes it where the page has nothing else to focus.
 
+**A lazy stack in a box draws its last row above the box's bottom line when scrolled onto it.** In a scroll view's
+content below other views, a `LazyVStack` in a `GroupBox` or a `.border()`, scrolled so the box's bottom line met the top
+of the scroll view with more content below it, drew its last row on that line, a line low, and the bottom line went
+missing until the next scroll. It draws the line where it is.
+
 **A long grouped `Form` builds only the sections on screen.** A `.formStyle(.grouped)` form whose sections are loops,
 `Section { ForEach(items) { … } }`, of more than 256 rows together read, measured and drew every row on every frame: a
 form of 40 sections of 25 rows took about half a second a frame. It now reads and draws only the sections its scroll view

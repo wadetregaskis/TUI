@@ -629,7 +629,9 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         frame: AnchoredWindowFrame, window: inout ScrollContentWindow, afterSeek: Bool
     ) -> Int? {
         let moved = window.offset != frame.anchor.derivedOffset
-        frame.advanceAnchor(to: window.offset, viewportHeight: window.viewportHeight, linesBelow: window.linesBelow)
+        frame.advanceAnchor(
+            to: window.offset, viewportHeight: window.viewportHeight, linesBelow: window.linesBelow,
+            pulled: window.isPulled)
         frame.anchor.key = frame.children.key(at: frame.anchor.ordinal)
         guard moved, window.reply != nil, !window.isPulled, !afterSeek,
             let reconciled = frame.reconciledTopOffset(at: window.offset)
@@ -698,7 +700,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         if designatedKey == nil, window.seek != nil {
             frame.advanceAnchor(
                 to: window.offset, viewportHeight: window.viewportHeight,
-                linesBelow: window.linesBelow)
+                linesBelow: window.linesBelow, pulled: window.isPulled)
         }
         let resolvedSeek = resolveAnchoredSeek(
             frame: frame, state: state, window: &window, children: children,

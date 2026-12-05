@@ -195,6 +195,51 @@ struct PulledColumnTests {
         }
     }
 
+    /// A boxed stack under a title, over more lines than the screen holds:
+    /// the eager twin draws the same rows in an eager stack.
+    private static func boxedOverLines(eager: Bool, after: Int) -> TestApp {
+        TestApp(width: 30, height: 12) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("title")
+                    if eager {
+                        eagerRows("a", 400).border()
+                    } else {
+                        rows("a", 400, builds: Builds()).border()
+                    }
+                    ForEach(0..<after, id: \.self) { Text("after \($0)") }
+                }
+            }
+        }
+    }
+
+    /// A pulled stack's request may put the viewport's top in the lines its
+    /// container draws below it: a box's bottom line, with the lines after
+    /// the box filling the screen. Held to its last row's last line, as at a
+    /// scroll view's end, the stack drew its last row on that line, a line
+    /// low, the box's bottom line gone (FORM-WINDOW-2, a grouped form wheeled
+    /// up from its end across a section's box).
+    ///
+    /// Three counts of lines after the box, so that a wheel's step of three
+    /// lines puts the viewport's top on the bottom line in one of them.
+    @Test(
+        "Wheeled up from the end across a box's bottom line, a boxed lazy stack draws what the eager one draws",
+        arguments: [15, 16, 17])
+    func wheeledUpAcrossABoxesBottomLine(after: Int) {
+        let lazy = Self.boxedOverLines(eager: false, after: after)
+        let eager = Self.boxedOverLines(eager: true, after: after)
+        func content(_ app: TestApp) -> [String] {
+            app.screen.lines.map { String(($0 + String(repeating: " ", count: 30)).prefix(29)) }
+        }
+        _ = lazy.press(.end)
+        _ = eager.press(.end)
+        for step in 1...12 {
+            lazy.scroll(.up, at: CellPoint(x: 5, y: 5))
+            eager.scroll(.up, at: CellPoint(x: 5, y: 5))
+            #expect(content(lazy) == content(eager), "\(after) up \(step):\n\(lazy.screen)\n---\n\(eager.screen)")
+        }
+    }
+
     @Test("Paging reaches every row of a stack under a title, in order, and Home brings the title back")
     func pagingUnderATitleReachesEveryRow() {
         let builds = Builds()
