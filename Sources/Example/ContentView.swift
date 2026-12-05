@@ -168,7 +168,7 @@ struct ContentView: View {
     /// App-wide styling toggles (tint, uppercase headers, bold buttons), edited on
     /// the Theme page and applied to every page via the styling cascade.
     @Binding var styling: ExampleStyling
-    @State private var currentPage = DemoPage.launchPage
+    @State private var currentPage: DemoPage
     /// The main menu's last chosen entry — restored as the focused row when
     /// you come back to the menu, so navigation resumes where you left it.
     @State private var menuSelection: DemoPage = .textStyles
@@ -183,9 +183,12 @@ struct ContentView: View {
     // re-renders every page. (Palette lives in `palette` above, not here.)
     @Environment(\.appearanceManager) private var appearanceManager
 
-    init(palette: Binding<CustomizablePalette>, styling: Binding<ExampleStyling>) {
+    /// - Parameter page: The page to open on: the one the command line or the
+    ///   environment names (``DemoPage/launchPage``) unless a test names one.
+    init(palette: Binding<CustomizablePalette>, styling: Binding<ExampleStyling>, page: DemoPage = .launchPage) {
         self._palette = palette
         self._styling = styling
+        self._currentPage = State(initialValue: page)
     }
 
     var body: some View {

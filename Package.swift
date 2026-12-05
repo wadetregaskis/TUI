@@ -1067,7 +1067,8 @@ let package = Package(
             name: "ExampleTests",
             dependencies: [
                 .target(name: "Example", condition: .when(platforms: [.macOS, .linux, .windows])),
-                "TUI", "TUIApp", "TUIChrome", "TUIFoundation", "TUITesting", "TUITestProcess",
+                "TUI", "TUIApp", "TUIAppTestSupport", "TUIChrome", "TUIFoundation", "TUITesting", "TUITestProcess",
+                "TUIView",
             ]
         ),
         // `TUITesting`'s own tests, written as a client's are: `import TUITesting` and the modules the
