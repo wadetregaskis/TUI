@@ -99,7 +99,13 @@ final class FormColumnWidths {
             let signature = loop.formRowsSignature
         else { return nil }
         let walk = context.withChildIdentity(type: _FormContentWalk.self)
-        let widths = keptWidths(signature: signature, context: context)
+        let widths = keptWidths(signature: signature, propertyIndex: FormStateIndex.columnWidths, context: context) {
+            let elements = formElements(from: content, in: context.withChildIdentity(type: _FormContentWalk.self))
+            let (pillar, contentWidth) = columnWidths(of: elements, walk: nil, context: context)
+            return FormColumnWidths.Widths(
+                pillar: pillar, contentWidth: contentWidth,
+                columnWidth: columnWidth(of: elements, pillar: pillar, contentWidth: contentWidth, context: context))
+        }
         let pillar = widths.pillar
         let contentWidth = widths.contentWidth
         // Not memoised by their elements (`FormRowMemo.swift`): each row is
@@ -120,12 +126,18 @@ final class FormColumnWidths {
                 .frame(width: widths.columnWidth, alignment: .leading))
     }
 
-    /// The widths kept at this form's identity for the width it is laid out
-    /// at, read again from every row when the data or the labels' visibility
-    /// changed, or at a width not kept.
-    private func keptWidths(signature: AnyEquatableBox, context: RenderContext) -> FormColumnWidths.Widths {
+    /// The widths kept at this form's identity, in its state at
+    /// `propertyIndex`, for the width it is laid out at: read again
+    /// (`read`, from every row) when the data — the `signature` of every
+    /// loop the rows were read through — or the labels' visibility changed,
+    /// or at a width not kept. The windowed columns form's, and any other
+    /// form's that keeps its widths so.
+    func keptWidths(
+        signature: AnyEquatableBox, propertyIndex: Int, context: RenderContext,
+        read: () -> FormColumnWidths.Widths
+    ) -> FormColumnWidths.Widths {
         let stateStorage = context.stateStorage!
-        let key = StateStorage.StateKey(identity: context.identity, propertyIndex: FormStateIndex.columnWidths)
+        let key = StateStorage.StateKey(identity: context.identity, propertyIndex: propertyIndex)
         let box: StateBox<FormColumnWidths> = stateStorage.storage(for: key, default: FormColumnWidths())
         stateStorage.markActive(context.identity)
         let kept = box.value
@@ -138,11 +150,7 @@ final class FormColumnWidths {
             kept.byWidth.removeAll()
         }
         if let widths = kept.byWidth[context.availableWidth] { return widths }
-        let elements = formElements(from: content, in: context.withChildIdentity(type: _FormContentWalk.self))
-        let (pillar, contentWidth) = columnWidths(of: elements, walk: nil, context: context)
-        let widths = FormColumnWidths.Widths(
-            pillar: pillar, contentWidth: contentWidth,
-            columnWidth: columnWidth(of: elements, pillar: pillar, contentWidth: contentWidth, context: context))
+        let widths = read()
         if kept.byWidth.count >= FormColumnWidths.capacity { kept.byWidth.removeAll(keepingCapacity: true) }
         kept.byWidth[context.availableWidth] = widths
         return widths
