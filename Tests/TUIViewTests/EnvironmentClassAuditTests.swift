@@ -45,6 +45,14 @@ struct EnvironmentClassAuditTests {
         "MenuOpenAction": "provider-kept (@State); called at event time to open a menu",
         "DismissalGate": "provider-kept (state storage); asked at event time whether a dismissal may proceed",
         "FocusStopHelp": "mailbox: helps drawn inside a focused .focusable() post into it, declaring a render side effect; nothing draws from it",
+        // A sheet's write into it as it draws presented can never be skipped by
+        // a serve: the presented sheet is an overlay in its presenter's buffer,
+        // which `RenderCache.isStorable` refuses, and it declares unreplayable
+        // side effects every frame (`takeKeyboard`, `joinThePage`, its Resize
+        // and Move stops). AlertWaitsForSheetTests.heldThroughServedFrames,
+        // plant-checked by lifting both.
+        "AlertHold":
+            "mailbox kept by an alert: a sheet in its content writes it as it draws presented, an overlay no memo stores",
         "MenuRowSink": "mailbox kept by the menu's controller: rows publish into it",
         "ContainerReadNote": "mailbox kept by a scroll view: a containerRelativeFrame notes its read into it; the scroll view reads it, no row draws from it",
         "_TabMenuOpeners": "mailbox: each tab files its menu's opener into it every frame",
