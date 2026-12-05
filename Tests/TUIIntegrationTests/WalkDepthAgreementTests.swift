@@ -92,6 +92,22 @@ struct WalkDepthAgreementTests {
         }
         #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
     }
+
+    @Test("A form field's label in the label column is measured as deep as it is drawn, inside its dimming AnyView")
+    func detachedLabel() {
+        let found = disagreements(width: 50, height: 10) {
+            Form {
+                Picker(selection: .constant(1)) {
+                    Text("One").tag(1)
+                    Text("Two").tag(2)
+                } label: {
+                    twiceErased("Size")
+                }
+            }
+            .formStyle(.columns)
+        }
+        #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
+    }
 }
 
 #endif

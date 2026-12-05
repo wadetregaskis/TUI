@@ -41,12 +41,25 @@ enum _ControlLabel {
     static func isFlexible<Label: View>(
         _ label: Label, proposal: ProposedViewSize, context: RenderContext, controlDisabled: Bool
     ) -> Bool {
+        measured(label, proposal: proposal, context: context, controlDisabled: controlDisabled).isWidthFlexible
+    }
+
+    /// `label`'s size, measured where ``dimmingWhenDisabled(_:context:controlDisabled:)``
+    /// draws it, as ``isFlexible(_:proposal:context:controlDisabled:)``
+    /// measures it: what ``_DetachedControlLabel`` answers. It measured its
+    /// label bare, one environment application shallower than it drew it, so
+    /// a form field's erased label noted its type where the drawing's
+    /// `AnyView` noted `AnyView` (HUNT-DEPTH, 2026-12-05).
+    @MainActor
+    static func measured<Label: View>(
+        _ label: Label, proposal: ProposedViewSize, context: RenderContext, controlDisabled: Bool
+    ) -> ViewSize {
         var erased = disablingContent(context, controlDisabled: controlDisabled)
         erased.environmentApplicationDepth += 1
         guard controlDisabled || !context.environment.isEnabled else {
-            return measureChild(label, proposal: proposal, context: erased).isWidthFlexible
+            return measureChild(label, proposal: proposal, context: erased)
         }
-        return measureChild(dimmed(label, context: context), proposal: proposal, context: erased).isWidthFlexible
+        return measureChild(dimmed(label, context: context), proposal: proposal, context: erased)
     }
 
     /// `label` in the disabled grey: the environment foreground, so a label
@@ -178,8 +191,9 @@ nonisolated package struct _DetachedControlLabel<Label: View>: View, Renderable,
 
     @MainActor package var body: Never { fatalError("_DetachedControlLabel renders via Renderable") }
 
+    /// The label where the drawing draws it (`_ControlLabel.measured`).
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(label, proposal: proposal, context: context)
+        _ControlLabel.measured(label, proposal: proposal, context: context, controlDisabled: controlDisabled)
     }
 
     @MainActor package func renderToBuffer(context: RenderContext) -> FrameBuffer {
