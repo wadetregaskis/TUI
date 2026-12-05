@@ -122,6 +122,19 @@ struct WalkDepthAgreementTests {
         #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
     }
 
+    @Test("A separator default outside a list is measured as deep as it is drawn, under the default it writes")
+    func separatorDefault() {
+        let found = disagreements {
+            VStack {
+                Text("above")
+                twiceErased("rows").listRowSeparator(.hidden)
+                twiceErased("tinted").listRowSeparatorTint(.red)
+                twiceErased("sections").listSectionSeparator(.hidden)
+            }
+        }
+        #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
+    }
+
     @Test("A toolbar item is measured as deep as it is drawn, whichever way the bar reaches it")
     func toolbarItem() {
         let found = disagreements(width: 60, height: 10) {

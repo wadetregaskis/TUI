@@ -49,9 +49,10 @@ extension ListRowSeparatorModifier: Equatable where Content: Equatable {
 // MARK: - Layoutable
 
 @MainActor extension ListRowSeparatorModifier: Layoutable {
-    /// Draws `content` unchanged, so it measures as `content`.
+    /// Measured as it is drawn (``measureReportingSeparator(_:change:sections:proposal:context:)``).
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(content, proposal: proposal, context: context)
+        measureReportingSeparator(
+            content, change: .visibility(visibility, edges), sections: false, proposal: proposal, context: context)
     }
 }
 

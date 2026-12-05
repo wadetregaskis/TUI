@@ -90,7 +90,7 @@ nonisolated struct _ListRowSeparatorPreferenceView<Content: View>: View {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(content, proposal: proposal, context: context)
+        measureReportingSeparator(content, change: change, sections: false, proposal: proposal, context: context)
     }
 }
 
@@ -152,11 +152,35 @@ func renderReportingSeparator<Content: View>(
         }
         return TUIView.renderToBuffer(content, context: context)
     }
-    return TUIView.renderToBuffer(
-        content.transformEnvironment(\.listSeparatorDefaults) { defaults in
-            if sections { change.apply(to: &defaults.sections) } else { change.apply(to: &defaults.rows) }
-        },
-        context: context)
+    return TUIView.renderToBuffer(defaulting(content, change: change, sections: sections), context: context)
+}
+
+/// `content`'s size, measured as ``renderReportingSeparator(_:change:sections:context:)``
+/// draws it: in a list row bare, and outside one under the defaults it
+/// writes. Measured bare outside one too, it was measured an environment
+/// application shallower than it was drawn, so a list under a separator
+/// default noted its erased rows at depths the drawing did not (HUNT-DEPTH,
+/// 2026-12-05).
+@MainActor
+func measureReportingSeparator<Content: View>(
+    _ content: Content, change: ListSeparatorChange, sections: Bool, proposal: ProposedViewSize,
+    context: RenderContext
+) -> ViewSize {
+    guard sections || context.environment.listRowEditRestrictions?.currentRowIndex == nil else {
+        return measureChild(content, proposal: proposal, context: context)
+    }
+    return measureChild(defaulting(content, change: change, sections: sections), proposal: proposal, context: context)
+}
+
+/// `content` with `change` applied to the separator defaults of the lists
+/// below it.
+@MainActor
+private func defaulting<Content: View>(
+    _ content: Content, change: ListSeparatorChange, sections: Bool
+) -> some View {
+    content.transformEnvironment(\.listSeparatorDefaults) { defaults in
+        if sections { change.apply(to: &defaults.sections) } else { change.apply(to: &defaults.rows) }
+    }
 }
 
 // MARK: - Section separators
@@ -225,7 +249,7 @@ nonisolated struct _ListSectionSeparatorView<Content: View>: View {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(content, proposal: proposal, context: context)
+        measureReportingSeparator(content, change: change, sections: true, proposal: proposal, context: context)
     }
 }
 
