@@ -117,7 +117,8 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         for (index, option) in options.enumerated() {
             let isSelected = !isMixed && option.tag == selection.wrappedValue
             let label = segmentLabel(option.label, isSelected: isSelected, effect: effect)
-            let labelContext = Self.labelContext(index: index, in: measureContext)
+            // Ink-blind, as a size is: at the depth the drawing inks it at.
+            let labelContext = Self.inking(Self.labelContext(index: index, in: measureContext), nil)
             let size = measureChild(
                 label.bold(isSelected && marksSelection),
                 proposal: ProposedViewSize(width: labelContext.availableWidth, height: labelContext.availableHeight),
@@ -141,6 +142,24 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
     private func segmentLabel(_ label: AnyView, isSelected: Bool, effect: PaletteSelectionEffect) -> AnyView {
         guard isPalette, isSelected, let variant = effect.selectedVariant else { return label }
         return AnyView(label.symbolVariant(variant))
+    }
+
+    /// `labelContext` with a segment's ink written, noted as paint, or with
+    /// none — a measure's, which is ink-blind, or a label at rest in a style
+    /// stated around the picker — one environment application deeper all the
+    /// same. The label is measured and drawn at one depth whatever its ink:
+    /// the depth its erased label and its environment slots are noted at.
+    /// Inked only where drawn, it was noted one shallower in the measure than
+    /// in the drawing, and at another depth on the frames a hover inked a
+    /// segment in a stated style (ANYVIEW-FLIP, 2026-12-05).
+    private static func inking(_ labelContext: RenderContext, _ ink: Color?) -> RenderContext {
+        guard let ink else {
+            var deeper = labelContext
+            deeper.environmentApplicationDepth += 1
+            return deeper
+        }
+        return labelContext.settingNotedEnvironment(
+            \.foregroundStyle, to: labelContext.environment.foregroundStyle.keepingShadows(on: .color(ink)), paint: true)
     }
 
     /// Where segment `index`'s label is drawn: at a child identity of its own,
@@ -332,11 +351,9 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
                 ? RowBackground.focusedSelection(in: context, palette: palette)
                 : RowBackground.focused(in: context, palette: palette)) : nil
 
-        var labelContext = Self.labelContext(index: index, in: context)
-        if let ink = labelInk(for: segment, isMarked: isMarked, face: face, hasField: field != nil, context: context) {
-            labelContext = labelContext.settingNotedEnvironment(
-                \.foregroundStyle, to: labelContext.environment.foregroundStyle.keepingShadows(on: .color(ink)), paint: true)
-        }
+        let labelContext = Self.inking(
+            Self.labelContext(index: index, in: context),
+            labelInk(for: segment, isMarked: isMarked, face: face, hasField: field != nil, context: context))
         let rendered = TUIView.renderToBuffer(label.bold(isMarked), context: labelContext)
         let pad = String.spaces(padding)
         let text = pad + (rendered.lines.first ?? "") + pad

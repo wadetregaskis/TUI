@@ -22,11 +22,40 @@ enum _ControlLabel {
         _ label: Label, context: RenderContext, controlDisabled: Bool = false
     ) -> AnyView {
         guard controlDisabled || !context.environment.isEnabled else { return AnyView(label) }
+        return AnyView(dimmed(label, context: context))
+    }
+
+    /// Whether `label` is width-flexible, measured where
+    /// ``dimmingWhenDisabled(_:context:controlDisabled:)`` draws it: dimmed
+    /// with a disabled control, under the control's disabled state
+    /// (``disablingContent(_:controlDisabled:)``), and one environment
+    /// application deeper, inside the `AnyView` that erases it
+    /// (`AnyView.contentContext`). Measured bare at the drawing's own depth,
+    /// the label's erased views and environment slots were noted where the
+    /// drawing's `AnyView` notes its own — `AnyView` there and the label's
+    /// type here, when the label is erased too (ANYVIEW-FLIP, 2026-12-05).
+    ///
+    /// Not through the `AnyView` itself: a memo cannot serve an erased view's
+    /// measure, and every labelled control's measure missed once more.
+    @MainActor
+    static func isFlexible<Label: View>(
+        _ label: Label, proposal: ProposedViewSize, context: RenderContext, controlDisabled: Bool
+    ) -> Bool {
+        var erased = disablingContent(context, controlDisabled: controlDisabled)
+        erased.environmentApplicationDepth += 1
+        guard controlDisabled || !context.environment.isEnabled else {
+            return measureChild(label, proposal: proposal, context: erased).isWidthFlexible
+        }
+        return measureChild(dimmed(label, context: context), proposal: proposal, context: erased).isWidthFlexible
+    }
+
+    /// `label` in the disabled grey: the environment foreground, so a label
+    /// with its own explicit colour still wins.
+    @MainActor
+    private static func dimmed<Label: View>(_ label: Label, context: RenderContext) -> some View {
         let palette = context.environment.palette
-        return AnyView(
-            label.foregroundStyle(
-                palette.foregroundTertiary.opacity(
-                    ViewConstants.disabledForeground, over: palette.background)))
+        return label.foregroundStyle(
+            palette.foregroundTertiary.opacity(ViewConstants.disabledForeground, over: palette.background))
     }
 
     /// `buffer`, a label drawn through ``dimmingWhenDisabled(_:context:controlDisabled:)``,
@@ -99,8 +128,9 @@ nonisolated package struct _CollapsingLabel<Label: View>: View, Renderable, Layo
     /// trailing space otherwise — both need the render), flexibility from the label.
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         let size = measureFixedByRendering(self, proposal: proposal, context: context)
+        // The label where the drawing draws it (`_ControlLabel.isFlexible`).
         let labelFlexible = label.map {
-            measureChild($0, proposal: proposal, context: context).isWidthFlexible
+            _ControlLabel.isFlexible($0, proposal: proposal, context: context, controlDisabled: controlDisabled)
         } ?? false
         return ViewSize(width: size.width, height: size.height, isWidthFlexible: labelFlexible)
     }

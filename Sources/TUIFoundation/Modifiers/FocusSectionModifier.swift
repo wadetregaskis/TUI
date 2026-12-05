@@ -146,7 +146,19 @@ enum FocusSectionRegistrar {
     /// Focus grouping is size-neutral (the active-section id and the breathing
     /// indicator colour don't change layout), so it measures as `content`.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(content, proposal: proposal, context: context)
+        measureChild(content, proposal: proposal, context: Self.measured(context))
+    }
+
+    /// `context` one environment application deeper, as the drawing hands
+    /// its content (`publishSectionIndicator`) — bumped by hand, as
+    /// `FocusableModifier` bumps its measure's, since a measure publishes no
+    /// indicator. Measured at the drawing's depth, the content's erased views
+    /// and environment slots are noted at one place on both walks
+    /// (ANYVIEW-FLIP, 2026-12-05).
+    fileprivate static func measured(_ context: RenderContext) -> RenderContext {
+        var deeper = context
+        deeper.environmentApplicationDepth += 1
+        return deeper
     }
 }
 
@@ -159,8 +171,8 @@ enum FocusSectionRegistrar {
 @MainActor extension FocusSectionModifier: SingleContentWrapper {
     var wrappedContent: Content { content }
 
-    /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
-    func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+    /// Its content's context: the environment depth its measure gives it (``SingleContentWrapper/wrappedContentContext(_:)``).
+    func wrappedContentContext(_ context: RenderContext) -> RenderContext? { Self.measured(context) }
 }
 
 // MARK: - Removal Transitions

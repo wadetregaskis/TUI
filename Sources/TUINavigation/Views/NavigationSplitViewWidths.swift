@@ -144,17 +144,27 @@ extension _NavigationSplitViewCore {
     func measureColumn(
         _ column: NavigationSplitViewColumn, proposal: ProposedViewSize, context: RenderContext
     ) -> ViewSize {
+        // At the identity the column renders at, in a container of the size
+        // offered (`renderColumnContent` publishes the size given), set and
+        // not noted, as a scroll view's measure publishes its viewport. A
+        // publication is an environment application: measured outside one,
+        // a column's content sat one shallower than it is drawn, and its
+        // erased views and environment slots were noted at two depths
+        // (ANYVIEW-FLIP, 2026-12-05).
+        func columnContext<V: View>(_ view: V) -> RenderContext {
+            columnIdentityContext(of: view, column: column, in: context).publishingContainerSize(
+                CellSize(
+                    width: max(0, proposal.width ?? context.availableWidth),
+                    height: max(0, proposal.height ?? context.availableHeight)),
+                noting: false)
+        }
         switch column {
-        // At the identity the column renders at (`renderColumnContent`).
         case .sidebar:
-            return measureChild(
-                sidebar, proposal: proposal, context: columnIdentityContext(of: sidebar, column: column, in: context))
+            return measureChild(sidebar, proposal: proposal, context: columnContext(sidebar))
         case .content:
-            return measureChild(
-                content, proposal: proposal, context: columnIdentityContext(of: content, column: column, in: context))
+            return measureChild(content, proposal: proposal, context: columnContext(content))
         case .detail:
-            return measureChild(
-                detail, proposal: proposal, context: columnIdentityContext(of: detail, column: column, in: context))
+            return measureChild(detail, proposal: proposal, context: columnContext(detail))
         default:
             return ViewSize(width: 0, height: 0)
         }

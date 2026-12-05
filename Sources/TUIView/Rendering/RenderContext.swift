@@ -424,8 +424,15 @@ public struct RenderContext {
     /// adds no child identity), and a slot keyed only on (identity, keyPath)
     /// let the outer one answer for both — the inner one's changes were never
     /// compared, so memoized subtrees below it served stale buffers. The
-    /// depth is structural, so it is the same on the measure and render walks
-    /// and stable across frames. Bumped by whoever injects an environment
+    /// depth is structural, so it is stable across frames, and the same on
+    /// the measure and render walks only where every walk applies what the
+    /// drawing applies: a view that publishes to its content as it draws it
+    /// publishes, or bumps the depth by hand, as it measures it
+    /// (`FocusableModifier`, `FocusSectionModifier`, a list's rows). Measured
+    /// shallower, a place's slots and an `AnyView`'s erased type are noted
+    /// at a second depth, and with `AnyView`s nested at one identity the
+    /// measure's outer note is the drawing's inner one (ANYVIEW-FLIP,
+    /// 2026-12-05). Bumped by whoever injects an environment
     /// value AND notes it (`EnvironmentModifier`, `_StyleEnvironmentView`,
     /// `TintModifier`, and `.focusable()` / `.contextMenu` for the
     /// `\.isFocused` they publish); plain `setting()` writes do not note, so
