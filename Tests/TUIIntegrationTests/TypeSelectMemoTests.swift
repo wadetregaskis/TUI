@@ -24,6 +24,23 @@ private struct Item: Identifiable, Equatable {
     var name: String
 }
 
+/// A row's name, written in place: the list's data — the array of these,
+/// equal by identity, as a stored model's are — stays the same when one is
+/// renamed, so type select keeps what the burst read.
+@Observable
+private final class ObservedName: Identifiable, Equatable, @unchecked Sendable {
+    var name: String
+    init(_ name: String) { self.name = name }
+    static func == (lhs: ObservedName, rhs: ObservedName) -> Bool { lhs === rhs }
+}
+
+/// A row of the app's own that reads its name off the model in its `body`,
+/// so type select, reading the row off its view, observes the read.
+private struct ObservedNameRow: View {
+    let item: ObservedName
+    var body: some View { TypeSelectNamedRow(name: item.name) }
+}
+
 @MainActor
 @Suite("Type select keeps what a burst read")
 struct TypeSelectMemoTests {
@@ -75,4 +92,44 @@ struct TypeSelectMemoTests {
         app.type("u")
         #expect(model.selection == 150, "\(String(describing: model.selection))")
     }
+
+    /// The memo is kept outside the render cache and learns of a change only
+    /// from the size clear an observed write makes. Row 150 is off the window:
+    /// nothing draws it, so the only scope watching its name is the one type
+    /// select's reading armed. Unless the memo holds that reading's lease, the
+    /// scope goes once nothing kept embeds the frame that read it — the next
+    /// frame of the burst retires it — and the rename makes no size clear: the
+    /// next key matched the old name (TSFAST-LEASE).
+    @Test("A row whose observed name changes off the window during the burst is found by its new name")
+    func observedRenameOffWindowIsReadAgain() {
+        let items = (0..<300).map { ObservedName("name \($0)") }
+        let selection = Selection()
+        let app = TestApp(width: 40, height: 12) {
+            List(selection: Binding(get: { selection.value }, set: { selection.value = $0 })) {
+                ForEach(items) { ObservedNameRow(item: $0) }
+            }
+            .selectionFollowsCursor()
+        }
+        app.press(.tab)
+        _ = app.screen
+        // A burst first: this list's first scan learns one more type that
+        // reads (measured: the cache's reading types went 3 → 4), and
+        // learning one drops the whole cache at the next frame
+        // (`RenderCache.noteReads`), which would take the memo with it.
+        app.type("q")
+        app.advance(by: .seconds(2))
+        app.type("z")
+        // A frame later in the burst, which draws the window and not row 150.
+        app.advance(by: .milliseconds(200))
+        items[150].name = "zulu"
+        _ = app.screen
+        app.type("u")
+        #expect(selection.value == items[150].id, "\(String(describing: selection.value))")
+    }
+}
+
+/// A list's selection, held outside the view.
+@Observable
+private final class Selection: @unchecked Sendable {
+    var value: ObjectIdentifier?
 }

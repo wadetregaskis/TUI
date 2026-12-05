@@ -116,9 +116,17 @@ extension ItemListHandler {
         if prefix.count == 1 || typeSelectMemo?.stamp != stamp {
             typeSelectMemo = stamp.map { TypeSelectMemo(stamp: $0, slots: itemCount * columns.count) }
         }
-        guard let match = typeSelectMatch(prefix, columns: columns.count, reading: reading, whole: whole) else {
-            return
-        }
+        // What the scan reads — a row of the app's own read through its
+        // `body`, a row drawn as a measure — arms observation scopes, and the
+        // memo learns of a write to one only from the size clear its scope
+        // makes. So the memo holds the scan's lease (``TypeSelectMemo/leases``),
+        // as the content-width ladder's record holds its walks'
+        // (`ContentWidthRecord.walkLeases`): a row off the window is watched
+        // by nothing else once the frame that read it has gone.
+        let leaseMark = context.renderCache?.leases.beginComputation()
+        let match = typeSelectMatch(prefix, columns: columns.count, reading: reading, whole: whole)
+        if let lease = context.renderCache?.leases.endComputation(leaseMark) { typeSelectMemo?.leases.append(lease) }
+        guard let match else { return }
         let cursor = cursorBeforeKey
         focusedIndex = match
         ensureFocusedItemVisible()
@@ -137,7 +145,10 @@ extension ItemListHandler {
 /// Kept while nothing a reading depends on moves (``Stamp``): the rows, the
 /// width they are read at, and the render cache's generations, which every
 /// write the cache sees moves — so a write anywhere above or in the rows, an
-/// `@Observable` change, a locale or a host switched, takes it. That leaves
+/// `@Observable` change, a locale or a host switched, takes it. An
+/// `@Observable` change to a row the scan read off the window reaches it only
+/// while the scope that read it lives, so the memo holds the scans' leases
+/// (``leases``; TSFAST-LEASE). That leaves
 /// what every row the render cache keeps leaves: a row closure whose answer
 /// changes with nothing written that the cache sees. And it lasts one burst,
 /// not the life of the rows: a pause that starts a new prefix starts a new
@@ -177,6 +188,16 @@ struct TypeSelectMemo {
     let stamp: Stamp
     /// Each cell's reading, row by row, `nil` until read.
     var readings: [TypeSelectReading?]
+
+    /// The leases of the scans that read ``readings``, one a key of the
+    /// burst. The memo is kept outside the render cache and learns that a
+    /// row's text moved only from a size clear (``Stamp/sizeClearGeneration``),
+    /// which a row's observed change makes — so the scopes the scans armed
+    /// must live as long as the memo does. Without them a row read off the
+    /// window, watched by nothing once the frame that read it had gone, was
+    /// renamed unseen, and the burst's next key matched the old name
+    /// (`ObservationLeaseHolderScanTests`). A flat list, as the ladder's.
+    var leases: [ObservationLease] = []
 
     init(stamp: Stamp, slots: Int) {
         self.stamp = stamp
