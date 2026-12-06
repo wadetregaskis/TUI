@@ -2052,7 +2052,8 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   place on screen to glide from and is placed directly, where SwiftUI glides
   it in from past the viewport's edge; and the rows the top-row hold keeps on
   screen when rows come above them (R13) do not move at all. A `List`'s and a
-  `Table`'s rows move at once. In a `Layout`, where a `nil` is rendered on its own,
+  `Table`'s rows glide the same way (`ListTableRowGlideTests`), though a row
+  leaving one goes at once. In a `Layout`, where a `nil` is rendered on its own,
   and for a view leaving a lazy stack by an `if` (a slot among its rows), a removal
   keeps its room while it plays and gives it back at once after. A container's own size — a border, a background, a
   frame — changes at once, so a border around a stack that has given a

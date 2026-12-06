@@ -26,7 +26,9 @@ import TUICore
 // WINDOWED-GLIDE b, 2026-12-06, after decisions B-FB16-2 and B-FB16-5 had left
 // the windowed containers moving their rows at once) — where the container
 // draws its rows as pictures through ``drawn(_:_:x:y:laidAtX:)``, as a lazy
-// stack does; a `List` and a `Table` compose theirs as lines. Each place is kept in the
+// stack does, or as lines, as a `List` and a `Table` do (``lineGlides(of:)``,
+// which keeps each glide as how far the row is drawn off its place, since such a
+// container knows its rows' places only on screen). Each place is kept in the
 // container's own coordinates — the window's origin plus the row's place in it
 // — so a scroll, which moves the window and not the rows, moves no row, and a
 // scroll is never animated (deviations R1). Nor does a row move that only kept
@@ -158,23 +160,23 @@ package final class WindowedRowRecord {
 @MainActor
 package struct WindowedRowFade {
     private let context: RenderContext
-    private let storage: StateStorage
+    let storage: StateStorage
     /// This container's record, kept for the next frame.
-    private let record: WindowedRowRecord
+    let record: WindowedRowRecord
     /// Whether ``record`` holds a frame before this one: not on the
     /// container's first, whose rows appear rather than arrive.
-    private let hasPast: Bool
+    let hasPast: Bool
     private let animation: Animation?
     /// The animation a change on this frame moves rows with: the frame's,
     /// unless reduce motion holds still what moves — a glide is motion (owner
     /// decision A-D3M-1), where a fade is not — as an eager stack's glide.
-    private let glideAnimation: Animation?
+    let glideAnimation: Animation?
     /// The lines the container moved its window down its rows this frame to
     /// keep a row on screen where it was (the top-row hold): a row's place
     /// last frame, moved by these, is where it is on screen still.
     private let windowShift: Int
-    private let nowNanos: Int64
-    private var drawn: [(row: WindowedRow, x: Int, y: Int)] = []
+    let nowNanos: Int64
+    var drawn: [(row: WindowedRow, x: Int, y: Int)] = []
     /// Where each row drawn last frame was drawn, made the first time an
     /// animated change asks.
     private var wasPlaced: [ViewIdentity: ChildPlacement]?
@@ -182,7 +184,10 @@ package struct WindowedRowFade {
     /// picture, and where its glide has got to.
     private var moving: [(picture: FrameBuffer, x: Int, y: Int)] = []
     /// Whether a glide landed on this frame.
-    private var landed = false
+    var landed = false
+    /// How many rows drawn as lines are part-way through a glide on this
+    /// frame (``lineGlides(of:)``), beside the pictures in ``moving``.
+    var linesGliding = 0
 
     /// - Parameter windowShift: The lines the container moved its window down
     ///   its rows on this frame to hold a row where it is on screen — the
@@ -224,7 +229,7 @@ package struct WindowedRowFade {
     }
 
     /// The key the glide of the row at `identity` is kept at.
-    private func glideKey(_ identity: ViewIdentity) -> AnimationStore.Key {
+    func glideKey(_ identity: ViewIdentity) -> AnimationStore.Key {
         AnimationStore.Key(
             identity: context.identity, owner: ObjectIdentifier(WindowedRowGlide.self), slot: identity.hashValue)
     }
@@ -276,7 +281,7 @@ package struct WindowedRowFade {
     /// Where the row at `identity` was drawn last frame, or `nil` where it was
     /// not drawn: asked only on the frame of an animated change, which makes
     /// the table the first time it asks.
-    private mutating func placeDrawnLastFrame(of identity: ViewIdentity) -> ChildPlacement? {
+    mutating func placeDrawnLastFrame(of identity: ViewIdentity) -> ChildPlacement? {
         if wasPlaced == nil {
             var placed: [ViewIdentity: ChildPlacement] = [:]
             placed.reserveCapacity(record.drawn.count)
@@ -290,7 +295,7 @@ package struct WindowedRowFade {
 
     /// Where the glide of the row at `identity` to `target` has got to, or
     /// `nil` once it has landed.
-    private mutating func gliding(_ identity: ViewIdentity, to target: ChildPlacement) -> ChildPlacement? {
+    mutating func gliding(_ identity: ViewIdentity, to target: ChildPlacement) -> ChildPlacement? {
         let key = glideKey(identity)
         let animations = storage.animations
         let value = animations.value(
@@ -362,7 +367,7 @@ package struct WindowedRowFade {
             record.isRow = isRow
             // A row that left the window mid-glide is placed directly if it
             // comes back: its glide is no longer asked about.
-            if !record.gliding.isEmpty, record.gliding.count > moving.count {
+            if !record.gliding.isEmpty, record.gliding.count > moving.count + linesGliding {
                 let now = Set(drawn.map(\.row.identity))
                 record.gliding = record.gliding.filter(now.contains)
             }

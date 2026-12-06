@@ -1491,7 +1491,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         /// (`visibleRowYRanges`); `Table` re-derived it from `visibleRange`,
         /// per-row heights and a live "is an indicator drawn?" predicate, and
         /// the predicate did not match the one the rows were drawn by.
-        let drawnBands: [ItemListHandler<Value.ID>.DrawnBand]
+        var drawnBands: [ItemListHandler<Value.ID>.DrawnBand]
         /// Whether a scrollbar column was drawn — by either layout path. Drives
         /// the bar's mouse handler in `attachMouseHandlers`.
         var hasScrollbar = false
@@ -1587,13 +1587,13 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             return laidOut.table.drawn(context: laidOut.context)
         }
 
-        let contentLines: [String]
+        var contentLines: [String]
         var contentRuns: [AnimatedCellRun] = []
         var contentClaims: [OpacityRegion] = []
         /// What the drawn rows' view cells registered, in the content lines'
         /// coordinates — see ``_TableRowPayload``.
         var contentPayload = _TableRowPayload()
-        let renderState: PopulatedRenderState?
+        var renderState: PopulatedRenderState?
         if data.isEmpty {
             (contentLines, contentPayload, contentClaims) = emptyContent(
                 columnWidths: columnWidths, rowArea: rowArea, innerWidth: innerWidth, context: context)
@@ -1622,9 +1622,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         }
 
         if let drawn = renderState?.visibleRange { noteDrawnRows(drawn, stateStorage: stateStorage, context: context) }
-        if let bands = renderState?.drawnBands {
-            contentClaims += arrivingRowClaims(bands, width: innerWidth, context: context)
-        }
+        fadeAndGlideRows(
+            &renderState, lines: &contentLines, runs: &contentRuns, claims: &contentClaims, payload: &contentPayload,
+            widths: (innerWidth, contentInnerWidth, besideBar: wantsScrollbar), context: context)
 
         // The header, once the rows have said which column the keyboard has
         // picked (``ItemListHandler/columnFocus``), which it draws picked out.
@@ -5941,24 +5941,72 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 isDrawn: { drawn.contains($0) }))
     }
 
-    /// The claims that fade in the rows of `bands` an animated change put in,
-    /// over `width` cells of their lines, as an eager stack fades its children
-    /// in (`WindowedRowFade`): a row the window reaches by scrolling, or
-    /// because rows above it went, was a row already and is drawn as it is. A
-    /// row is found among the data by its key, asked only of one an animated
-    /// change may have put in. A removal is not played here: the rows are
-    /// composed as lines, past where a picture could be drawn over them.
-    private func arrivingRowClaims(
-        _ bands: [ItemListHandler<Value.ID>.DrawnBand], width: Int, context: RenderContext
-    ) -> [OpacityRegion] {
-        guard var fade = WindowedRowFade(context: context) else { return [] }
+    /// Fades in the rows of `state` an animated change put in, over `widths.row`
+    /// cells of their lines (``arrivingAndGlidingRows(_:width:room:context:)``),
+    /// and moves the rows it moved among the others where their glides have
+    /// got to (owner ruling WINDOWED-GLIDE b, 2026-12-06): each drawn off its
+    /// band, over the rows there, its own lines `widths.content` cells of
+    /// blank, and its runs, claims, cells' regions and band moved with it — so
+    /// a click lands on the row under the pointer. Only a line's content cells
+    /// move: a bar `besideBar` the rows stays. Below the last row a row may
+    /// glide in from as far as the lines a table given its height has for
+    /// its rows.
+    private func fadeAndGlideRows(
+        _ state: inout PopulatedRenderState?, lines: inout [String], runs: inout [AnimatedCellRun],
+        claims: inout [OpacityRegion], payload: inout _TableRowPayload,
+        widths: (row: Int, content: Int, besideBar: Bool), context: RenderContext
+    ) {
+        guard let drawn = state else { return }
+        // The lines a table given its height has for its rows, as `drawn(context:)` deals them.
+        let room = context.hasExplicitHeight ? max(1, context.availableHeight - chromeLines(context.environment)) : 0
+        let rows = arrivingAndGlidingRows(drawn, width: widths.row, room: room, context: context)
+        claims += rows.claims
+        guard let glides = rows.glides else { return }
+        lines = glides.moving(lines, blank: .spaces(widths.content), columns: widths.besideBar ? widths.content : nil)
+        runs = glides.moving(runs)
+        claims = glides.moving(claims)
+        payload = payload.moving(by: glides)
+        state?.drawnBands = drawn.drawnBands.compactMap { band in
+            guard case .row = band.entry else { return band }
+            // A row its glide has carried off the rows' lines takes no clicks.
+            guard let moved = glides.lines(of: band.yStart..<(band.yStart + band.height)) else { return nil }
+            var placed = band
+            placed.yStart = moved.lines.lowerBound
+            placed.height = moved.lines.count
+            return placed
+        }
+    }
+
+    /// The claims that fade in the rows of `state`'s bands an animated change
+    /// put in, over `width` cells of their lines, as an eager stack fades its
+    /// children in (`WindowedRowFade`): a row the window reaches by
+    /// scrolling, or because rows above it went, was a row already and is
+    /// drawn as it is. A row is found among the data by its key, asked only of
+    /// one an animated change may have put in. A removal is not played here:
+    /// the rows are composed as lines, past where a picture could be drawn
+    /// over them.
+    ///
+    /// And the rows the change moved among the others, which glide there
+    /// (``WindowedRowFade/lineGlides(of:)``): `nil` where none does. Each row
+    /// is placed by its first line among the rows' lines, the lines scrolled
+    /// off above the first counted, which a scroll moves for every row alike.
+    private func arrivingAndGlidingRows(
+        _ state: PopulatedRenderState, width: Int, room: Int, context: RenderContext
+    ) -> (claims: [OpacityRegion], glides: RowLineGlides?) {
+        guard var fade = WindowedRowFade(context: context) else { return ([], nil) }
         let data = data
+        let rowsTop = state.scrollOffsetAbove
         var claims: [OpacityRegion] = []
-        for band in bands {
+        var rows: [(identity: ViewIdentity, top: Int)] = []
+        var rowsEnd = rowsTop
+        for band in state.drawnBands {
+            rowsEnd = max(rowsEnd, band.yStart + band.height)
             guard case .row(let index) = band.entry, index >= 0, index < data.count else { continue }
             let item = data[index]
             let row = WindowedRow(
                 identity: rowIdentity(of: item, context: context), key: nil, type: nil, ordinal: index)
+            let cut = index == state.visibleRange.lowerBound ? state.handler.scrollTopClipLines : 0
+            rows.append((row.identity, band.yStart - rowsTop - cut))
             guard
                 let presence = fade.presence(
                     of: row, x: 0, y: band.yStart, drawsSomething: band.height > 0, key: identityKey(item.id))
@@ -5966,8 +6014,20 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             claims.append(
                 OpacityRegion(offsetX: 0, offsetY: band.yStart, width: width, height: band.height, opacity: presence))
         }
+        let offsets = fade.lineGlides(of: rows)
         _ = fade.finish { row in row.isKeyed(amongCount: data.count) { identityKey(data[$0].id) } }
-        return claims
+        guard let offsets else { return (claims, nil) }
+        // Past the last row only where nothing is drawn below it: no "N more"
+        // line, no row beyond the window.
+        if state.visibleRange.upperBound >= data.count { rowsEnd = max(rowsEnd, room) }
+        var glides = RowLineGlides(area: rowsTop..<rowsEnd)
+        var next = 0
+        for band in state.drawnBands {
+            guard case .row(let index) = band.entry, index >= 0, index < data.count else { continue }
+            glides.add(band.yStart..<(band.yStart + band.height), by: offsets[next])
+            next += 1
+        }
+        return (claims, glides.isEmpty ? nil : glides)
     }
 
     /// The identity `item`'s row renders at, below this table's (`context`'s):

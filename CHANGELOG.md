@@ -15,13 +15,14 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
-**A lazy stack's rows glide to their new places under an animation.** Inside `withAnimation`, a row inserted into or
-removed from a `LazyVStack` or `LazyHStack` moved the rows around it at once, where an eager stack's glide there, as
-SwiftUI's do in every container. They now glide too, in a scroll view or not, the rows below a removal gliding up over
-it while it plays where it was; so do the rows of a grouped `Form` long enough (past 256 rows) to be drawn as one, as
-the same form drawn whole already did. A scroll still moves nothing, nor do the rows a scroll view keeps where they are when
-rows come above them; a row the stack had not drawn before the change is placed directly. Under Reduce Motion, or
-without an animation, rows move at once as before.
+**A lazy stack's, a `List`'s and a `Table`'s rows glide to their new places under an animation.** Inside
+`withAnimation`, a row inserted into or removed from a `LazyVStack`, a `LazyHStack`, a `List` or a `Table` moved the
+rows around it at once, where an eager stack's glide there, as SwiftUI's do in every container. They now glide too, in
+a scroll view or not; in a lazy stack the rows below a removal glide up over it while it plays where it was, and in a
+`List` or a `Table` the row removed still goes at once. So do the rows of a grouped `Form` long enough (past 256 rows)
+to be drawn as one, as the same form drawn whole already did. A scroll still moves nothing, nor do the rows a scroll
+view keeps where they are when rows come above them; a row the container had not drawn before the change is placed
+directly. Under Reduce Motion, or without an animation, rows move at once as before.
 
 **A `Section` with a modifier on it is still a section, whatever the modifier.** `Section("A") { … }.foregroundStyle(.red)`,
 `.tint(_:)`, `.disabled(_:)`, `.opacity(_:)`, `.onAppear(perform:)` and some thirty other modifiers made a section one

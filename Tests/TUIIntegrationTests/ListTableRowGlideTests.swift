@@ -1,0 +1,224 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  ListTableRowGlideTests.swift
+//
+//  A `List`'s and a `Table`'s rows glide to their new places when an animated
+//  change moves them, as a lazy stack's do (`WindowedRowGlideTests`) and as
+//  SwiftUI's do (owner ruling WINDOWED-GLIDE b, 2026-12-06). Both compose
+//  their rows as lines, so a gliding row's lines are drawn off its own, over
+//  the rows there. A scroll moves no row (deviations R1), nor does the
+//  top-row hold that keeps the rows on screen where they were when rows come
+//  above them; a row the window did not draw is placed directly.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+import Testing
+
+@testable import TUIFoundation
+import TUILists
+import TUITables
+@testable import TUITestSupport
+
+/// The containers under test. `stringList` is a list with no selection over
+/// `String` ids, whose rows are keyed by those ids rather than their places.
+enum LineGlideShape: String, CaseIterable, Sendable {
+    case list, stringList, table
+}
+
+/// A row's text: its id, fenced so that no id is found inside another.
+private func name(_ id: Int) -> String { "<\(id)>" }
+
+/// A table's row.
+private struct Row: Identifiable {
+    let id: Int
+    var name: String { "<\(id)>" }
+}
+
+/// Where a reader's proxy is kept, for a test to scroll with between frames.
+@MainActor
+private final class ProxyBox {
+    var proxy: ScrollViewProxy?
+}
+
+/// `ids` as the rows of `shape`, ten lines tall, in a reader whose proxy
+/// `box` keeps.
+private struct GlidingRows: View {
+    let ids: [Int]
+    let shape: LineGlideShape
+    var box = ProxyBox()
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            let _ = box.proxy = proxy  // swiftlint:disable:this redundant_discardable_let
+            switch shape {
+            case .list:
+                List(ids, id: \.self) { Text(name($0)) }
+            case .stringList:
+                List(ids.map { "\($0)" }, id: \.self) { Text(name(Int($0) ?? 0)) }
+            case .table:
+                Table(ids.map(Row.init)) { TableColumn("N", value: \Row.name) }
+            }
+        }
+        .frame(height: 10)
+    }
+}
+
+/// A view drawn frame by frame as the run loop draws it: the change's
+/// transaction in force for the one pass that shows the change.
+@MainActor
+private final class Frames {
+    var context = makeRenderContext(width: 16, height: 12)
+    var storage: StateStorage { context.environment.stateStorage! }
+
+    init(reduceMotion: Bool = false) {
+        context.environment.canAnimate = true
+        context.environment.accessibilityReduceMotion = reduceMotion
+    }
+
+    /// `view` at `millis`, under a one-second linear change when `changed`.
+    func buffer<V: View>(_ view: V, atMillis millis: Int, changed: Bool = false) -> FrameBuffer {
+        context.environment.frameNowNanos = Int64(millis) * 1_000_000
+        context.environment.transaction = Transaction(animation: changed ? .linear(duration: 1) : nil)
+        storage.beginRenderPass()
+        defer { storage.endRenderPass() }
+        return renderToBuffer(view, context: context)
+    }
+
+    /// The lines drawn, layers included, styling stripped.
+    func draw<V: View>(_ view: V, atMillis millis: Int, changed: Bool = false) -> [String] {
+        buffer(view, atMillis: millis, changed: changed).withLayersDrawn().lines.map(\.stripped)
+    }
+}
+
+/// The line row `id` is drawn on, or `nil`.
+private func line(of id: Int, in lines: [String]) -> Int? {
+    lines.firstIndex { $0.contains(name(id)) }
+}
+
+@MainActor
+@Suite("A list's and a table's rows glide when a change moves them")
+struct ListTableRowGlideTests {
+    @Test("A row below an insertion glides down with the change", arguments: LineGlideShape.allCases)
+    func insertionGlides(shape: LineGlideShape) throws {
+        let frames = Frames()
+        let before = frames.draw(GlidingRows(ids: [1, 2, 5, 6], shape: shape), atMillis: 0)
+        let was = try #require(line(of: 5, in: before), "\(before)")
+        let after = GlidingRows(ids: [1, 2, 3, 4, 5, 6], shape: shape)
+        let start = frames.draw(after, atMillis: 1000, changed: true)
+        #expect(line(of: 5, in: start) == was, "row 5 starts where it was: \(start)")
+        let half = frames.draw(after, atMillis: 1500)
+        #expect(line(of: 5, in: half) == was + 1, "half-way down: \(half)")
+        let end = frames.draw(after, atMillis: 2000)
+        #expect(line(of: 5, in: end) == was + 2, "arrived: \(end)")
+        #expect(line(of: 6, in: end) == was + 3, "and the row below it: \(end)")
+    }
+
+    @Test("A row below a removal glides up with the change", arguments: LineGlideShape.allCases)
+    func removalGlides(shape: LineGlideShape) throws {
+        let frames = Frames()
+        let before = frames.draw(GlidingRows(ids: [1, 2, 3, 4, 5, 6], shape: shape), atMillis: 0)
+        let was = try #require(line(of: 5, in: before), "\(before)")
+        let after = GlidingRows(ids: [1, 2, 5, 6], shape: shape)
+        let start = frames.draw(after, atMillis: 1000, changed: true)
+        #expect(line(of: 5, in: start) == was, "row 5 starts where it was: \(start)")
+        let half = frames.draw(after, atMillis: 1500)
+        #expect(line(of: 5, in: half) == was - 1, "half-way up: \(half)")
+        let end = frames.draw(after, atMillis: 2000)
+        #expect(line(of: 5, in: end) == was - 2, "arrived: \(end)")
+    }
+
+    @Test("Without an animation a row moves at once", arguments: LineGlideShape.allCases)
+    func unanimatedChangeMovesAtOnce(shape: LineGlideShape) throws {
+        let frames = Frames()
+        let before = frames.draw(GlidingRows(ids: [1, 2, 5, 6], shape: shape), atMillis: 0)
+        let was = try #require(line(of: 5, in: before), "\(before)")
+        let start = frames.draw(GlidingRows(ids: [1, 2, 3, 4, 5, 6], shape: shape), atMillis: 1000)
+        #expect(line(of: 5, in: start) == was + 2, "\(start)")
+    }
+
+    /// A glide is motion, which Reduce Motion holds still (owner decision
+    /// A-D3M-1); the rows the change put in still fade in.
+    @Test("Under Reduce Motion a row moves at once", arguments: LineGlideShape.allCases)
+    func reduceMotionMovesAtOnce(shape: LineGlideShape) throws {
+        let frames = Frames(reduceMotion: true)
+        let before = frames.draw(GlidingRows(ids: [1, 2, 5, 6], shape: shape), atMillis: 0)
+        let was = try #require(line(of: 5, in: before), "\(before)")
+        let after = GlidingRows(ids: [1, 2, 3, 4, 5, 6], shape: shape)
+        let start = frames.buffer(after, atMillis: 1000, changed: true)
+        #expect(line(of: 5, in: start.withLayersDrawn().lines.map(\.stripped)) == was + 2)
+        #expect(!start.opacityRegions.isEmpty, "the rows put in fade in")
+    }
+
+    /// A row the window did not draw has no place to glide from: one below
+    /// the window that an insertion above it brings in is placed directly.
+    /// The rows on screen stay where they are (the scroll bar's thumb does
+    /// not: there are more rows).
+    @Test("An insertion below the window moves nothing on screen", arguments: LineGlideShape.allCases)
+    func insertionBelowTheWindowMovesNothing(shape: LineGlideShape) {
+        let frames = Frames()
+        let ids = Array(1...20)
+        let before = frames.draw(GlidingRows(ids: ids, shape: shape), atMillis: 0)
+        let after = GlidingRows(ids: ids.prefix(15) + [50, 51] + ids.dropFirst(15), shape: shape)
+        for millis in [1000, 1300, 1600, 2000] {
+            let lines = frames.draw(after, atMillis: millis, changed: millis == 1000)
+            for id in ids {
+                #expect(line(of: id, in: lines) == line(of: id, in: before), "\(millis) ms, row \(id): \(lines)")
+            }
+        }
+    }
+
+    /// The top-row hold keeps the rows on screen where they were when rows
+    /// come above them: the window moves with them, and nothing on screen
+    /// moves.
+    @Test("Rows inserted above the window move nothing on screen", arguments: LineGlideShape.allCases)
+    func insertionAboveTheWindowMovesNothing(shape: LineGlideShape) throws {
+        let frames = Frames()
+        let ids = Array(1...30)
+        let box = ProxyBox()
+        _ = frames.draw(GlidingRows(ids: ids, shape: shape, box: box), atMillis: 0)
+        box.proxy?.scrollTo(10, anchor: .top)
+        _ = frames.draw(GlidingRows(ids: ids, shape: shape, box: box), atMillis: 100)
+        let before = frames.draw(GlidingRows(ids: ids, shape: shape, box: box), atMillis: 200)
+        let top = try #require(line(of: 10, in: before), "scrolled to row 10: \(before)")
+        let after = GlidingRows(ids: [1, 50, 51] + ids.dropFirst(), shape: shape, box: box)
+        for millis in [1000, 1300, 1600, 2000] {
+            let lines = frames.draw(after, atMillis: millis, changed: millis == 1000)
+            #expect(line(of: 10, in: lines) == top, "\(millis) ms: \(lines)")
+            #expect(line(of: 11, in: lines) == top + 1, "\(millis) ms: \(lines)")
+        }
+    }
+
+    /// A scroll moves the window, not the rows: a glide under way goes on
+    /// where it was going, the rows on screen shifted by the scroll alike.
+    @Test("A scroll during a glide moves the gliding row with the rest", arguments: LineGlideShape.allCases)
+    func scrollDuringAGlide(shape: LineGlideShape) throws {
+        let frames = Frames()
+        let box = ProxyBox()
+        let ids = [1, 2, 5] + Array(6...30)
+        _ = frames.draw(GlidingRows(ids: ids, shape: shape, box: box), atMillis: 0)
+        let after = GlidingRows(ids: [1, 2, 3, 4] + ids.dropFirst(2), shape: shape, box: box)
+        let start = frames.draw(after, atMillis: 1000, changed: true)
+        let two = try #require(line(of: 2, in: start))
+        #expect(line(of: 5, in: start) == two + 1, "row 5 starts just below row 2: \(start)")
+        box.proxy?.scrollTo(2, anchor: .top)
+        let half = frames.draw(after, atMillis: 1500)
+        let scrolled = try #require(line(of: 2, in: half), "\(half)")
+        #expect(scrolled == two - 1, "scrolled a row: \(half)")
+        #expect(line(of: 5, in: half) == scrolled + 2, "half-way down, below row 2 as it was: \(half)")
+        let end = frames.draw(after, atMillis: 2000)
+        #expect(line(of: 5, in: end) == scrolled + 3, "arrived: \(end)")
+    }
+
+    /// A gliding row's lines leave its own blank: no row is drawn twice.
+    @Test("A gliding row is drawn once", arguments: LineGlideShape.allCases)
+    func glidingRowDrawnOnce(shape: LineGlideShape) throws {
+        let frames = Frames()
+        _ = frames.draw(GlidingRows(ids: [1, 2, 5, 6], shape: shape), atMillis: 0)
+        let after = GlidingRows(ids: [1, 2, 3, 4, 5, 6], shape: shape)
+        _ = frames.draw(after, atMillis: 1000, changed: true)
+        let half = frames.draw(after, atMillis: 1500)
+        for id in [1, 2, 5, 6] {
+            #expect(half.filter { $0.contains(name(id)) }.count == 1, "row \(id) once: \(half)")
+        }
+    }
+}

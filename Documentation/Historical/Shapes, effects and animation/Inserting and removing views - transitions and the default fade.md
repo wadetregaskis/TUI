@@ -14,8 +14,8 @@ children change, every view whose frame changes glides to its new frame, a
 leaving view keeps its room and is drawn beneath its siblings, and the eager
 stacks, `ZStack` and a `Layout` glide in whole cells; lazy stacks, `Grid`,
 `List` and `Table` change at once. (Since built: a `Grid`'s cells glide
-(B-FB16-3, 2026-10-28), and a lazy stack's rows (B-FB16-2, 2026-12-06, the
-owner's WINDOWED-GLIDE b).) A branch, a case or a row fades in with no
+(B-FB16-3, 2026-10-28), and a lazy stack's, a `List`'s and a `Table`'s rows
+(B-FB16-2 and B-FB16-5, 2026-12-06, the owner's WINDOWED-GLIDE b).) A branch, a case or a row fades in with no
 `.transition` written; it goes at once, except an `if`'s view, which keeps its
 fade-out. A content change dissolves each text and image.
 `.transitionSpace(.held)` is the TUI-only opt-out. A container's own size still
@@ -474,8 +474,7 @@ walk: it never had a slot there (it is not among the loop's rows), and plays
 from `WindowedRowFade`'s own record. A view leaving by an `if` among the rows
 still keeps its slot, and so its room, while it plays: taking it out would
 need the measure to skip it too, or the stack's measured and drawn heights
-part. Not built here: a `List`'s and a `Table`'s rows, which compose as lines
-rather than as pictures; and a short `GroupBox` or `DisclosureGroup` in a
+part. Not built here: a short `GroupBox` or `DisclosureGroup` in a
 scroll view, whose rows still move at once there while the same container
 past 256 rows now glides them. `WindowedRowGlideTests`.
 
@@ -535,6 +534,28 @@ stack's do — a `List`'s row's render faded before the rows are composed, a
 `Table`'s lines given the fade's claim. A row with a transition of its own
 still goes at once: the rows are composed as lines, past where its picture
 could be drawn over them.
+
+**Rows glide, built 2026-12-06** (the owner's WINDOWED-GLIDE b, second
+stage): a `List`'s and a `Table`'s rows glide as a lazy stack's do, through
+the same record (`WindowedRowFade+Lines.swift`). Both compose their rows as
+lines and know where a row is only on screen — the window is a row index and
+the lines scrolled off it — so a row's glide is kept as how far it is drawn
+off its place (an animated displacement settling to zero), not as the place.
+The window's own move is read off the first row drawn on both frames, unless
+the window is at the top on both frames or kept the same first row at the
+same line: the rows on screen moved by a scroll or by the top-row hold move
+alike and glide by none of it, and a glide under way is carried along by a
+scroll, so it goes on where it was going among the rows (R1). A row the
+window did not draw last frame is placed directly. The gliding row's lines
+are drawn its glide's lines off its own, over the rows there, its own lines
+left blank and everything cut to the rows' lines and the room below them
+(`RowLineGlides`), so a row below a removal glides up from where it was: a
+`List` moves them inside its composer, before the overscroll slide, with its
+row ranges, pulse runs and fade claims; a `Table` after composing, its scroll
+bar column left where it is, with its row bands, hit regions and overlays.
+A list being reordered by a drag does not glide (the drag moves the rows).
+A row leaving still goes at once, and a row with a transition of its own
+too. `ListTableRowGlideTests`.
 
 ### B-FB16-6. A view leaving is drawn beneath its siblings, as measured, not in declaration order
 

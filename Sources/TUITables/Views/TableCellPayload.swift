@@ -111,6 +111,21 @@ struct _TableRowPayload {
         }
     }
 
+    /// This payload with each region and overlay moved as its first line is
+    /// by the rows' glides (``RowLineGlides/line(_:)``): dropped where that
+    /// left the rows' lines, or a gliding row is drawn over it.
+    func moving(by glides: RowLineGlides) -> Self {
+        guard !isEmpty else { return self }
+        var moved = Self()
+        for region in hitTestRegions {
+            if let y = glides.line(region.offsetY) { moved.hitTestRegions.append(region.shifted(byX: 0, y: y - region.offsetY)) }
+        }
+        for overlay in overlays {
+            if let y = glides.line(overlay.offsetY) { moved.overlays.append(overlay.shifted(byX: 0, y: y - overlay.offsetY)) }
+        }
+        return moved
+    }
+
     /// Takes another payload whole.
     mutating func append(_ other: Self) {
         hitTestRegions += other.hitTestRegions

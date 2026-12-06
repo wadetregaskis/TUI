@@ -1686,7 +1686,10 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // walk already touched cost a dictionary hit here.
         var visibleRows = window.range.map { (index: $0, row: source.row(at: $0)) }
         noteDrawnRows(window.range, of: source, stateStorage: stateStorage, context: context)
-        fadeArrivingRows(visibleRows, of: source, context: context)
+        // The rows a change moved glide (`RowGlide`), moved by the composers
+        // before the overscroll slide, which moves all of them.
+        let (glide, finishFade) = fadeAndGlideRows(
+            visibleRows, of: source, origin: origin, gliding: handler.reorder == nil, context: context)
         // Sync the viewport to the DATA rows this window covers — BEFORE the
         // reorder decoration rewrites them. The dragged row and the drop slot
         // are drawing, not data: a row in the user's hand is still counted by
@@ -1749,7 +1752,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 // Over the rows, they are laid out at the whole width the
                 // layout gave them, and the bar covers their last column.
                 widths: (contentRowWidth, wantsScrollbar ? contentRowWidth : rowWidth), bar: bar, context: context,
-                redraw: redraw)
+                redraw: redraw, glide: glide)
             // The bar is the last interior column: the border's cell when the
             // style draws one — a `.plain` list has none, and a constant 1 here
             // registered the bar's hit region one column PAST the drawn bar, off
@@ -1762,18 +1765,12 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             lineWidth = contentRowWidth + bar.width
         } else {
             (lines, visibleRowYRanges, animatedRuns, listRowClaims, contentClaims) = composeRowLines(
-                handler: handler,
-                origin: origin,
-                firstContentRowIndex: firstContentRowIndex,
-                visibleRows: visibleRows,
-                listHasFocus: listHasFocus,
-                rowWidth: rowWidth,
-                contentHeight: targetContentHeight,
-                context: context,
-                redraw: redraw
-            )
+                handler: handler, origin: origin, firstContentRowIndex: firstContentRowIndex,
+                visibleRows: visibleRows, listHasFocus: listHasFocus, rowWidth: rowWidth,
+                contentHeight: targetContentHeight, context: context, redraw: redraw, glide: glide)
             rowContentWidth = max(0, rowWidth - 1)
         }
+        finishFade()
         // Before anything pairs them: the composers can drop ranges ahead of rows
         // they still hold. See `putDrawnRowsFirst(_:pairedWith:)`.
         Self.putDrawnRowsFirst(&visibleRows, pairedWith: visibleRowYRanges)
@@ -1991,11 +1988,16 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// asked only of one an animated change may have put in. A removal is
     /// not played here: the rows are composed as lines, past where a picture
     /// could be drawn over them.
-    private func fadeArrivingRows(
+    ///
+    /// Answers what moves the rows a change moved among the others where
+    /// their glides have got to (`RowGlide`, `nil` where nothing can glide —
+    /// a measure, or unless `gliding`), for the composers to call, and what
+    /// finishes the frame's fade once they have.
+    private func fadeAndGlideRows(
         _ drawn: [(index: Int, row: SelectableListRow<SelectionValue>)], of source: RowSource<SelectionValue>,
-        context: RenderContext
-    ) {
-        guard var fade = WindowedRowFade(context: context) else { return }
+        origin: WindowOrigin, gliding: Bool, context: RenderContext
+    ) -> (glide: RowGlide?, finish: () -> Void) {
+        guard var fade = WindowedRowFade(context: context) else { return (nil, {}) }
         for (index, row) in drawn {
             let content = row.content
             guard let identity = content.rowIdentity else { continue }
@@ -2007,7 +2009,69 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             else { continue }
             content.transformRender { DefaultTransition.faded($0, by: presence) }
         }
-        _ = fade.finish { row in row.isKeyed(amongCount: source.count, keyAt: source.scrollKey(at:)) }
+        // Both close over the one fade: the glides move it on, the finish
+        // ends its frame.
+        let glide: RowGlide? =
+            gliding
+            ? { Self.glidingRows(&$0, &$1, &$2, &$3, room: $4, drawn: drawn, origin: origin, fade: &fade)
+            } : nil
+        return (glide, { _ = fade.finish { $0.isKeyed(amongCount: source.count, keyAt: source.scrollKey(at:)) } })
+    }
+
+    /// What moves the rows' lines, bands, runs and claims where their glides
+    /// have got to (``glidingRows(_:_:_:_:room:drawn:origin:fade:)``), handed
+    /// to the composers to call before the overscroll slide, with the lines
+    /// the rows may take. `nil` where nothing glides this frame: a measure, or
+    /// a reorder in hand.
+    private typealias RowGlide = (
+        inout [String], inout [VisibleRowRange], inout [RowRun], inout [OpacityRegion], Int
+    ) -> Void
+
+    /// Moves the rows an animated change moved among the others where their
+    /// glides have got to, as a lazy stack's rows glide (owner ruling
+    /// WINDOWED-GLIDE b, 2026-12-06; ``WindowedRowFade/lineGlides(of:)``):
+    /// each one's lines drawn off its band, over the rows there, its band left
+    /// blank, and its band, runs and claims moved with it — so a click lands
+    /// on the row drawn under the pointer. Each row is placed by its first
+    /// line among `lines`, the composed rows, the lines scrolled off above it
+    /// counted, which a scroll moves for every row alike; a row may be drawn
+    /// down to the `room` the rows may take, past the last of them.
+    private static func glidingRows(
+        _ lines: inout [String], _ ranges: inout [VisibleRowRange], _ runs: inout [RowRun],
+        _ claims: inout [OpacityRegion], room: Int, drawn: [(index: Int, row: SelectableListRow<SelectionValue>)],
+        origin: WindowOrigin, fade: inout WindowedRowFade
+    ) {
+        // The drawn rows are the window's, one per index from its first.
+        func identity(of range: VisibleRowRange) -> ViewIdentity? {
+            guard let first = drawn.first?.index else { return nil }
+            let slot = range.rowIndex - first
+            guard drawn.indices.contains(slot), drawn[slot].index == range.rowIndex else { return nil }
+            return drawn[slot].row.rowIdentity
+        }
+        var rows: [(identity: ViewIdentity, top: Int)] = []
+        rows.reserveCapacity(ranges.count)
+        for range in ranges {
+            guard let identity = identity(of: range) else { continue }
+            let cut = range.linesCutAbove + (range.rowIndex == origin.offset ? origin.topClip : 0)
+            rows.append((identity, range.yStart - cut))
+        }
+        guard let offsets = fade.lineGlides(of: rows) else { return }
+        var glides = RowLineGlides(area: 0..<max(lines.count, room))
+        var next = 0
+        for range in ranges where identity(of: range) != nil {
+            glides.add(range.yStart..<(range.yStart + range.height), by: offsets[next])
+            next += 1
+        }
+        guard !glides.isEmpty, let first = lines.first else { return }
+        lines = glides.moving(lines, blank: .spaces(first.strippedLength))
+        ranges = ranges.compactMap { range in
+            guard let moved = glides.lines(of: range.yStart..<(range.yStart + range.height)) else { return nil }
+            return (
+                rowIndex: range.rowIndex, yStart: moved.lines.lowerBound, height: moved.lines.count,
+                linesCutAbove: range.linesCutAbove + moved.cutAbove, type: range.type)
+        }
+        runs = runs.compactMap { run in glides.line(run.y).map { run.moved(to: $0) } }
+        claims = glides.moving(claims)
     }
 
     /// How many of the rows the in-flight drag came from are inside the window
@@ -2693,7 +2757,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         rowWidth: Int,
         contentHeight: Int,
         context: RenderContext,
-        redraw: RedrawForecast = .none
+        redraw: RedrawForecast = .none,
+        glide: RowGlide? = nil
     ) -> (
         lines: [String], ranges: [VisibleRowRange], runs: [AnimatedCellRun],
         claims: [OpacityRegion], contentClaims: [Int: [OpacityRegion]]
@@ -2859,6 +2924,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 cycle: indicatorCycle, flash: indicatorFlash, over: indicatorSurface, locale: numberLocale)
         }
 
+        glide?(&rowLines, &ranges, &pulseRuns, &rowClaims, rowLineBudget)
         let wrapped = slideAndWrap(
             rowLines: rowLines, ranges: ranges, pulseRuns: pulseRuns, rowClaims: rowClaims,
             topIndicator: topIndicator, bottomIndicator: bottomIndicator,
@@ -3091,7 +3157,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         widths: (content: Int, rowLayout: Int),
         bar: ClaimingColumn,
         context: RenderContext,
-        redraw: RedrawForecast = .none
+        redraw: RedrawForecast = .none,
+        glide: RowGlide? = nil
     ) -> (
         lines: [String], ranges: [VisibleRowRange], runs: [AnimatedCellRun],
         claims: [OpacityRegion], contentClaims: [Int: [OpacityRegion]]
@@ -3216,6 +3283,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // Fill the area below the last row so the bar spans the full height.
         let blank = String.spaces(contentRowWidth)
         while lines.count < contentHeight { lines.append(blank) }
+        glide?(&lines, &ranges, &pulseRuns, &rowClaims, contentHeight)
 
         // §1.5: slide the rows within the bar's span, then pair each with its
         // bar cell by absolute line index — the bar itself never moves, and
