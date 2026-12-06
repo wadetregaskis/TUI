@@ -105,6 +105,11 @@ enum SessionRunner {
         var staleSizes: [String] = []
         /// The steps whose frames served them.
         var staleSizeSteps: [Int] = []
+        /// What the walk audit found on the warm instance, under
+        /// `TUI_AUDIT_WALK_DEPTHS` in a debug build (``WalkDepthAudit``): every
+        /// view measured at a depth it is not drawn at, and every place whose
+        /// `AnyView`s noted two erased types (`ERASED`). Empty otherwise.
+        var walkDepths: [String] = []
         /// Every step whose frame did not show what the session said it must.
         var brokenSteps: [Int] = []
         /// The first few of those, described.
@@ -139,7 +144,7 @@ enum SessionRunner {
         /// frame that failed the session's own check, and a deterministic script.
         var passed: Bool {
             divergentSteps.isEmpty && brokenSteps.isEmpty && staleServes.isEmpty && staleSizes.isEmpty
-                && scriptMismatch == nil
+                && walkDepths.isEmpty && scriptMismatch == nil
         }
         /// The last frame, when asked for (``Options/show``).
         var lastScreen: [String] = []
@@ -201,6 +206,9 @@ enum SessionRunner {
         let sizes = resizeSizes(options)
 
         if options.census { warm.installCensus() }
+        #if DEBUG
+        let audit = auditingWalks(of: warm)
+        #endif
         // The page as it opens, drawn before the clock starts, as an app's
         // first frame is drawn before anyone touches it.
         warm.frame(0)
@@ -266,6 +274,9 @@ enum SessionRunner {
                 }
             }
         }
+        #if DEBUG
+        report.walkDepths = findings(of: audit, on: warm)
+        #endif
         report.censusAtEnd = warm.census()
         if options.census {
             (report.stamps, report.uncomparableKeys, report.keyVariety) = warm.stamps()
@@ -290,6 +301,29 @@ enum SessionRunner {
         report.staleSizes = warm.staleSizes()
         return report
     }
+
+    #if DEBUG
+    /// The walk audit listening to every walk `warm` makes from here, its
+    /// opening frame's and every step's, resizes included, under
+    /// `TUI_AUDIT_WALK_DEPTHS` (``Headless/auditsWalkDepths``); `nil` without it.
+    @MainActor
+    private static func auditingWalks(of warm: DrivenSession) -> WalkDepthAudit? {
+        guard Headless.auditsWalkDepths else { return nil }
+        let audit = WalkDepthAudit()
+        warm.auditWalks(audit)
+        return audit
+    }
+
+    /// What `audit` found on `warm`'s walks, once it stops listening: each
+    /// view measured off the depth it is drawn at, and each place of two
+    /// erased types (`ERASED`). Empty for no audit.
+    @MainActor
+    private static func findings(of audit: WalkDepthAudit?, on warm: DrivenSession) -> [String] {
+        guard let audit else { return [] }
+        warm.stopAuditingWalks(audit)
+        return audit.disagreements + audit.mixedErasedTypes.map { "ERASED " + $0 }
+    }
+    #endif
 
     /// Prints a step as `--trace` does: its action, its keys and mouse events,
     /// what its frame cost and how many bytes it wrote.
@@ -549,7 +583,9 @@ enum SessionRunner {
                 + "subtree clears: \(stats.subtreeClears) (\(stats.clearVisits) entries visited)")
         Swift.print("  effects: \(report.effectSettling)")
         Swift.print("  prune walks: \(report.prunes)")
-        for line in report.checkpoints { Swift.print("  " + line) }
+        // The audit's findings beside the checkpoints: a loop of their own
+        // tipped this function over the complexity lint.
+        for line in report.checkpoints + report.walkDepths.map({ "DEPTH: " + $0 }) { Swift.print("  " + line) }
         for line in censusLines(report) { Swift.print("  " + line) }
         if let finish = report.finish { Swift.print("  finish: " + finish) }
         if !report.lastScreen.isEmpty {

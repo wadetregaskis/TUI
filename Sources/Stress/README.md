@@ -157,9 +157,10 @@ swift run Stress -- --bench --scenario table-api --variant width-fit
 `--selfcheck` renders every variant of every matrix scenario, not just the one a
 config selects, so the whole space is smoke-tested (and, with
 `TUI_VERIFY_RENDER_MEMO=1`, memo-verified) on every run. In a debug build,
-`TUI_AUDIT_WALK_DEPTHS=1` also fails a variant that measures a view at another
-environment depth than it draws it at, or whose `AnyView`s note two erased
-types at one place (`WalkDepthAudit`), listing each place `DEPTH:` — the class
+`TUI_AUDIT_WALK_DEPTHS=1` also fails a variant, or a session over the steps it
+plays (here or under `--session`), that measures a view at another environment
+depth than it draws it at, or whose `AnyView`s note two erased types at one
+place (`WalkDepthAudit`), listing each place `DEPTH:` — the class
 ANYVIEW-FLIP and HUNT-DEPTH fixed, where a measure one depth off its drawing
 noted an erased type where the drawing noted another and cleared what was kept
 above it.

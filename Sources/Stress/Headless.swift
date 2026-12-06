@@ -271,7 +271,8 @@ enum Headless {
 
     /// Whether the selfcheck checks that every view is measured at the depth
     /// it is drawn at (``WalkDepthAudit``): under `TUI_AUDIT_WALK_DEPTHS`, in
-    /// a debug build, where the walks are witnessed.
+    /// a debug build, where the walks are witnessed. Every scenario's two
+    /// renders, and every session's warm instance over every step it plays.
     static var auditsWalkDepths: Bool { ProcessInfo.processInfo.environment["TUI_AUDIT_WALK_DEPTHS"] == "1" }
 
     /// Renders every scenario (and every variant) once at a fixed size; prints
@@ -320,12 +321,12 @@ enum Headless {
             context.environment.stateStorage?.endRenderPass()
             #if DEBUG
             if let audit, let cache = context.environment.renderCache { audit.stopListening(to: cache) }
-            // Spelled in steps, with their types: as one expression of `??`,
-            // `+` and a `map` closure it took the 6.2 type checker past the
-            // guard's limit.
-            var depthDisagreements: [String] = audit?.disagreements ?? []
-            let mixedErased: [String] = audit?.mixedErasedTypes ?? []
-            for place in mixedErased { depthDisagreements.append("ERASED " + place) }
+            // Typed in steps: as one expression, optionals, `+` and a closure
+            // ran past the type-check guard's solver limit. (A `map`, not a
+            // loop: a loop here takes the function past SwiftLint's
+            // cyclomatic-complexity limit.)
+            let mixedTypes: [String] = audit?.mixedErasedTypes ?? []
+            let depthDisagreements: [String] = (audit?.disagreements ?? []) + mixedTypes.map { "ERASED " + $0 }
             #else
             let depthDisagreements: [String] = []
             #endif
@@ -385,6 +386,7 @@ enum Headless {
             }
             for stale in report.staleServes.prefix(3) { print("      STALE MEMO: " + stale) }
             for stale in report.staleSizes.prefix(3) { print("      STALE SIZE: " + stale) }
+            for line in report.walkDepths { print("      DEPTH: " + line) }
         }
         print(
             failures == 0

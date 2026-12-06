@@ -220,6 +220,13 @@ final class DrivenSession {
     let pruneCounts: () -> (cache: PruneCounts, state: PruneCounts)
     /// How many entries each of the app's caches holds (`--cache-sizes`).
     let cacheEntryCounts: () -> [(name: String, count: Int)]
+    #if DEBUG
+    /// Has the walk audit (``WalkDepthAudit``, under `TUI_AUDIT_WALK_DEPTHS`)
+    /// listen to every walk the app makes, measures and draws, until
+    /// ``stopAuditingWalks``.
+    let auditWalks: (WalkDepthAudit) -> Void
+    let stopAuditingWalks: (WalkDepthAudit) -> Void
+    #endif
 
     /// The wall-clock date a frame at `nanos` is stamped with: a fixed epoch
     /// plus the frame's own instant, so it moves in the frame's steps.
@@ -299,6 +306,10 @@ final class DrivenSession {
         effectSettling = { app.effectSettling }
         pruneCounts = { (app.renderCache.pruneCounts, app.statePruneCounts) }
         cacheEntryCounts = { app.cacheEntryCounts }
+        #if DEBUG
+        auditWalks = { $0.listen(to: app.renderCache) }
+        stopAuditingWalks = { $0.stopListening(to: app.renderCache) }
+        #endif
     }
 }
 
