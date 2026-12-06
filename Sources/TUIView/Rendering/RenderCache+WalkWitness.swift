@@ -106,8 +106,8 @@ package final class WalkDepthAudit {
         }
     }
 
-    /// Every view a walk both measured and drew, and measured at a depth it
-    /// did not draw it at, the topmost of each subtree only — what lies under
+    /// Every view a walk both measured and drew, and measured at a depth no
+    /// walk drew it at, the topmost of each subtree only — what lies under
     /// a place measured too shallow is too shallow with it — one line each:
     /// the type, where, and the depths. Empty when every walk agreed.
     ///
@@ -116,14 +116,27 @@ package final class WalkDepthAudit {
     /// measured past the `AnyView` it is drawn in, at the depth that `AnyView`
     /// draws it at), and it notes nothing there for the drawing to differ
     /// from. Two types drawn at one depth are ``mixedErasedTypes``.
+    ///
+    /// A walk's measures are held to the depths any walk drew the place at,
+    /// not only that walk: a drawing served from a memo stops at the view the
+    /// memo is kept at, so with `AnyView`s nested at one identity (a form's
+    /// memoised row) a walk that measured the row afresh and was served its
+    /// picture drew the outer one only, and its measure of the inner one, at
+    /// the depth every walk that drew it drew it at, looked one too deep
+    /// (`Stress`'s settings session, HUNT-DEPTH-2).
     package var disagreements: [String] {
+        var drawnEver: [Place: Set<Int>] = [:]
+        for places in walks.values {
+            for (place, depths) in places { drawnEver[place, default: []].formUnion(depths.drawn) }
+        }
         var lines: Set<String> = []
         var paths: [(path: String, line: String)] = []
         for places in walks.values {
-            for (place, depths) in places
-            where !depths.measured.isEmpty && !depths.drawn.isEmpty && !depths.measured.isSubset(of: depths.drawn) {
+            for (place, depths) in places where !depths.measured.isEmpty && !depths.drawn.isEmpty {
+                let everDrawn = drawnEver[place] ?? depths.drawn
+                guard !depths.measured.isSubset(of: everDrawn) else { continue }
                 let measured = depths.measured.sorted().map(String.init).joined(separator: ",")
-                let drawn = depths.drawn.sorted().map(String.init).joined(separator: ",")
+                let drawn = everDrawn.sorted().map(String.init).joined(separator: ",")
                 let path = place.identity.path
                 let line = "\(names[place.type] ?? "?") at \(path): measured at \(measured), drawn at \(drawn)"
                 if lines.insert(line).inserted { paths.append((path, line)) }

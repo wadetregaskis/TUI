@@ -216,6 +216,32 @@ struct WalkDepthAgreementTests {
         }
         #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
     }
+
+    @Test("The audit holds a walk served a memoised picture to the depths other walks drew at")
+    func servedDrawing() {
+        // Two AnyViews at one identity, outer at depth 2 and inner at 3. The
+        // first walk draws both; the second measures both afresh and is
+        // served its picture below the outer one, so it draws that one only.
+        let cache = RenderCache()
+        let audit = WalkDepthAudit()
+        audit.listen(to: cache)
+        defer { audit.stopListening(to: cache) }
+        let row = ViewIdentity(path: "Root/Row")
+        func visit(_ depth: Int, walk: UInt64, measuring: Bool) {
+            cache.walkWitness?(
+                WalkVisit(type: AnyView.self, identity: row, depth: depth, walk: walk, isMeasuring: measuring))
+        }
+        for depth in [2, 3] {
+            visit(depth, walk: 1, measuring: true)
+            visit(depth, walk: 1, measuring: false)
+            visit(depth, walk: 2, measuring: true)
+        }
+        visit(2, walk: 2, measuring: false)
+        #expect(audit.disagreements.isEmpty, "\(audit.disagreements.joined(separator: "\n"))")
+        // A measure one deeper than any walk draws is still one.
+        visit(4, walk: 2, measuring: true)
+        #expect(audit.disagreements == ["AnyView at Root/Row: measured at 2,3,4, drawn at 2,3"])
+    }
 }
 
 #endif
