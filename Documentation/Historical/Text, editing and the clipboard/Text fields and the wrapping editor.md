@@ -940,3 +940,51 @@ session notes' `perf/results/edmem2`.
 
 **Left:** a line that wraps, or holds a tab or a wide character, keeps both
 arrays; `WrappedRows` keeps a row start an `Int` a line beside its layouts.
+
+### EDITOR-REWRAP. A text the app writes is spliced into the layout, not laid out again (2026-12-05)
+
+*`EditorLayout.edit(writing:)`, `TextEditorHandler.laidOut(writing:)`*
+
+EDITOR-SPLICE made the editor's own edits cost the lines they change, and
+H-87 an undo's. A text the APP wrote was still laid out afresh: a binding
+that hands back a new string for each key (as SwiftUI's own `TextEditor`
+lets an app do, and Stress's `app-shapes/text-editor-typing` does every
+tick) had its whole document split into lines and wrapped again each time.
+PROFILE-ROUND-3 put that at 22% of `text-editor-typing`'s frame; a sample of
+the base's release bench found `WrappedRows.init` at 39.4% of the main
+thread, nearly all of it `SoftWrapLayout.init`.
+
+**Shipped:** the handler's layout of a text it has not seen
+(`TextEditorHandler.layout(of:)`) is made from the layout it keeps where it
+can. The two texts are compared from each end by `memcmp`
+(`TextEdit.sharedEnds`), never as `Character`s; the bytes between are the
+change, which is spliced in as an undo step's is (`lines(after:)`,
+`replacing(_:)`, `laidOut(_:reusingStorage:)`): the lines it reached made
+again from their bytes and wrapped, every other line and its rows kept. The
+splice is checked against the written text byte for byte, and a text with
+mixed line breaks, a change that leaves them mixed, and a change of more than
+half the text (a text replaced whole, cheaper laid out afresh) are laid out
+afresh as before. The layout takes the binding's own string, so the next
+frame's check of the text answers from its storage. What else a new text
+resets — the line styles kept, the line heights' gaps, the marks and the find
+bar's matches, which are keyed by the layout — is reset as it was.
+
+`EditorAppWriteLayoutTests` checks the spliced layout against the text laid
+out afresh (its bytes, lines, starts and rows at two widths) for typing,
+deleting, line breaks of each kind, pastes and deletions across lines,
+combining marks, half a flag, a joiner, emoji and wide characters, tabs, a
+very long line, CRLF and CR texts, and 4 × 7 runs of 120 random writes each
+made from the last one's layout; planted faults (a misplaced change, rows of
+the later lines not moved) fail it.
+
+**After:** `text-editor-typing` 7132 to 4448 µs a frame (-38.0%, 95% CI
+-38.6% to -37.3%, 20 reps), its RSS 61.5 to 46.8 MB; `bigtext-open`,
+`notes`, `mail-client`, `churn`, `kitchensink` and `megalist`
+indistinguishable. In the tip's sample the editor's whole share of the
+frame is 8.2%, the splice 2.3% (`edit(writing:)` 0.9%, `laidOut` 1.4%), no
+line wrapped but the one typed; 86.6% is the scenario's own `typed`,
+which splits and joins the 2,000-line document on every tick.
+
+**Left:** a hidden (redacted) editor's drawn layout is still made afresh for
+a text the app wrote (`displayLayout(of:)`), as is the first layout of a new
+editor's measure; the scenario's own string building now dominates its frame.

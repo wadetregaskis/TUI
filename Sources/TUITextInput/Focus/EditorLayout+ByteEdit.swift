@@ -1,9 +1,10 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  EditorLayout+ByteEdit.swift
 //
-//  A byte edit of a TextEditor's text — an undo's or a redo's — as the lines
-//  it leaves, so it is spliced into the layout as a key's edit is rather than
-//  the text laid out again whole (H-87, TEXTIN-8).
+//  A byte edit of a TextEditor's text — an undo's or a redo's, or the app's
+//  own write of a new text — as the lines it leaves, so it is spliced into the
+//  layout as a key's edit is rather than the text laid out again whole (H-87,
+//  TEXTIN-8, EDITOR-REWRAP).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -67,5 +68,45 @@ extension EditorLayout {
         // it is the next line's, kept.
         if followed { lines.removeLast() }
         return EditedLines(base: self.lines, replacing: first..<(last + 1), with: lines)
+    }
+
+    /// The edit of this layout's text that `text`, the app's write of a new
+    /// one, makes: the bytes between the two texts' common start and common
+    /// end (``TextEdit/sharedEnds(_:_:)``, a `memcmp` a block at a time),
+    /// whose lines are made again and spliced in as an undo's are
+    /// (``lines(after:)``, ``replacing(_:)``). So the layout of a text the
+    /// app wrote a keystroke's change into — as a binding that hands back a
+    /// new string for each key does, and SwiftUI's own `TextEditor` lets it —
+    /// keeps every line the change did not reach, and their rows, where it was
+    /// laid out and wrapped again whole until EDITOR-REWRAP (2026-12-05): 22%
+    /// of the frame of Stress's `app-shapes/text-editor-typing`.
+    ///
+    /// The layout it leaves (``laidOut(_:reusingStorage:)``) is the one the
+    /// text laid out afresh makes, line for line and row for row
+    /// (`EditorAppWriteLayoutTests`).
+    ///
+    /// - Returns: `nil` where ``lines(after:)`` can't place the change, where
+    ///   the splice is not `text` byte for byte, and where the change is most
+    ///   of the text — a text replaced whole, which costs less laid out afresh
+    ///   than read twice to be spliced. The caller lays those out afresh.
+    func edit(writing text: String) -> Edit? {
+        guard hasOneLineEnding else { return nil }
+        var old = self.text
+        var new = text
+        let step: TextEdit? = old.withUTF8 { oldBytes in
+            new.withUTF8 { newBytes in
+                let (start, end) = unsafe TextEdit.sharedEnds(oldBytes, newBytes)
+                let (oldEnd, newEnd) = (oldBytes.count - end, newBytes.count - end)
+                guard 2 * max(oldEnd - start, newEnd - start) <= max(oldBytes.count, newBytes.count) else { return nil }
+                return unsafe TextEdit(
+                    offset: start, removed: Array(oldBytes[start..<oldEnd]), inserted: Array(newBytes[start..<newEnd]))
+            }
+        }
+        guard let step, let lines = lines(after: step), let edit = replacing(lines),
+            // A memcmp of the text, against laying it out: the splice must be
+            // the text written, byte for byte.
+            TextEdit.sameBytes(edit.text, text)
+        else { return nil }
+        return edit.writing(text)
     }
 }

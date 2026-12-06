@@ -229,6 +229,17 @@ extension EditorLayout {
 
         /// Whether the edit changed no line: its layout is the one before.
         var isUnchanged: Bool { replaced.isEmpty && replacement.isEmpty }
+
+        /// This edit with `text` for its text: the same bytes as its own,
+        /// in a string of the caller's — the binding's, which the layout it
+        /// leaves then shares, so the next frame's check of the text answers
+        /// from its storage rather than by comparing its bytes
+        /// (``EditorLayout/edit(writing:)``).
+        func writing(_ text: String) -> Self {
+            Self(
+                text: text, replaced: replaced, replacement: replacement, lines: lines, lineStarts: lineStarts,
+                characterStarts: characterStarts, byteShift: byteShift, characterShift: characterShift)
+        }
     }
 
     /// The text `edited` is, made from this layout's: the lines that differ

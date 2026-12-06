@@ -388,7 +388,7 @@ final class TextEditorHandler: PersistedFocusable {
         if let cachedLayout, layoutBeforeAppEdit == nil, TextEdit.sameBytes(cachedLayout.text, selectionText) {
             layoutBeforeAppEdit = cachedLayout
         }
-        let fresh = EditorLayout(text: current)
+        let fresh = laidOut(writing: current) ?? EditorLayout(text: current)
         cachedLayout = fresh
         // A text replaced whole: its lines are not the ones styled.
         if drawsLineStyles { lineStyleCache.removeAll() }

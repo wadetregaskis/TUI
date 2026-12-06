@@ -51,6 +51,22 @@ extension TextEditorHandler {
         }
     }
 
+    /// The layout of `current`, a text the app wrote, made from the one kept
+    /// (``EditorLayout/edit(writing:)``): the lines its change reached laid
+    /// out and wrapped again, every other line's kept. In the kept layout's
+    /// own arrays where nothing else holds it, as an edit of the editor's own
+    /// is made (``writeSpliced(_:)``); where ``layoutBeforeAppEdit`` holds it,
+    /// for the caret to be carried from, they are copied. `nil` where the
+    /// change can't be spliced in, and nothing kept is touched.
+    func laidOut(writing current: String) -> EditorLayout? {
+        guard var before = cachedLayout, let edit = before.edit(writing: current) else { return nil }
+        cachedLayout = nil
+        // Asked first, not as the call's argument, as ``writeSpliced(_:)``
+        // asks: Xcode 26's 6.2.4 aborts the -O build otherwise.
+        let unshared = isKnownUniquelyReferenced(&before)
+        return before.laidOut(edit, reusingStorage: unshared)
+    }
+
     /// Carries every holder of a place in the text through `edit`, from the
     /// text `before` laid out to `after`.
     private func carry(through edit: AppTextEdit, from before: EditorLayout, to after: EditorLayout) {
