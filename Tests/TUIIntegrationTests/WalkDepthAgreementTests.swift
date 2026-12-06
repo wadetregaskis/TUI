@@ -142,6 +142,21 @@ struct WalkDepthAgreementTests {
         #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
     }
 
+    @Test("A toggle's label is measured as deep as it is drawn, in its dimmed colour and its subtitle's")
+    func toggleLabel() {
+        let found = disagreements(height: 10) {
+            VStack {
+                Text("above")
+                Toggle(isOn: .constant(true)) { twiceErased("dimmed") }.disabled(true)
+                Toggle(isOn: .constant(false)) {
+                    Text("title")
+                    twiceErased("subtitle")
+                }
+            }
+        }
+        #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
+    }
+
     @Test("A toolbar item is measured as deep as it is drawn, whichever way the bar reaches it")
     func toolbarItem() {
         let found = disagreements(width: 60, height: 10) {

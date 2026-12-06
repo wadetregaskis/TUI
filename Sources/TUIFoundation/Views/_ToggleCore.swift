@@ -91,8 +91,8 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
                 context: menuRowContext(context))
         }
         let size = measureFixedByRendering(self, proposal: proposal, context: context)
-        let labelFlexible = measureChild(label, proposal: proposal, context: context).isWidthFlexible
-        return ViewSize(width: size.width, height: size.height, isWidthFlexible: labelFlexible)
+        return ViewSize(
+            width: size.width, height: size.height, isWidthFlexible: labelFills(proposal: proposal, context: context))
     }
 
     private typealias StateIndex = ToggleStateIndex
@@ -625,25 +625,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         let titleLines = besideIndicator(renderLabelPart(parts[0], maxWidth: labelWidth, context: labelContext).lines)
         let titleWidth = FrameBuffer(lines: titleLines).width
 
-        // Subtitle = the remaining label views: secondary, and indented to the
-        // title column (past "<indicator> ") so it left-aligns to the label, not
-        // the box. A disabled toggle keeps the inherited dimmed colour. The
-        // secondary tier is only the default: under a style the app states the
-        // subtitle takes it whole, as the title does — its primary level, not a
-        // secondary level of it and not a pair's second style — as SwiftUI's
-        // does (measured on macOS 15.8.3, checkbox and switch, bare and in a
-        // grouped form: `Tools/SwiftUIProbes/Disabled editor ink and toggle
-        // subtitles (1119)/notes.md`).
-        // `restingLabelContext` is the label's without the hover's lift: the
-        // subtitle is no click target, so it does not answer the pointer, and
-        // the lift, a stated style, would otherwise reach it as the app's.
-        var subtitleContext = restingLabelContext
-        subtitleContext.environment.controlKind = nil
-        if !isDisabled, subtitleContext.environment.statedForegroundStyle == nil {
-            subtitleContext = subtitleContext.settingNotedEnvironment(
-                \.foregroundStyle,
-                to: subtitleContext.environment.foregroundStyle.keepingShadows(on: .color(palette.foregroundSecondary)), paint: true)
-        }
+        let subtitleContext = Self.subtitleContext(restingLabelContext, isDisabled: isDisabled, palette: palette)
         // Wrap the subtitle to the width left after the indent. The enclosing
         // stack hands the toggle the same `availableWidth` in both the measure
         // pass (it proposes `.unspecified`, which falls back to `availableWidth`)
@@ -657,6 +639,30 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
             }
         }
         return (FrameBuffer(lines: lines), titleWidth, titleLines.count)
+    }
+
+    /// The context a label's subtitle (every part after the first) is drawn
+    /// in: secondary, from `resting` (the label's context without the hover's
+    /// lift). A disabled toggle keeps the inherited dimmed colour. The
+    /// secondary tier is only the default: under a style the app states the
+    /// subtitle takes it whole, as the title does — its primary level, not a
+    /// secondary level of it and not a pair's second style — as SwiftUI's
+    /// does (measured on macOS 15.8.3, checkbox and switch, bare and in a
+    /// grouped form: `Tools/SwiftUIProbes/Disabled editor ink and toggle
+    /// subtitles (1119)/notes.md`). The subtitle is no click target, so it
+    /// does not answer the pointer, and the lift, a stated style, would
+    /// otherwise reach it as the app's.
+    private static func subtitleContext(
+        _ resting: RenderContext, isDisabled: Bool, palette: any Palette
+    ) -> RenderContext {
+        var subtitleContext = resting
+        subtitleContext.environment.controlKind = nil
+        if !isDisabled, subtitleContext.environment.statedForegroundStyle == nil {
+            subtitleContext = subtitleContext.settingNotedEnvironment(
+                \.foregroundStyle,
+                to: subtitleContext.environment.foregroundStyle.keepingShadows(on: .color(palette.foregroundSecondary)), paint: true)
+        }
+        return subtitleContext
     }
 
     /// Renders a single label part at its natural size, wrapped to `maxWidth`
@@ -729,6 +735,103 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         let isHovered: Bool
     }
 
+    /// The contexts a built-in style draws the label in: the title's, dimmed
+    /// while disabled and lifted under the pointer, and the same without the
+    /// lift, which the subtitle starts from
+    /// (``subtitleContext(_:isDisabled:palette:)``).
+    ///
+    /// One function for the drawing and for ``labelFills(proposal:context:)``,
+    /// so the label is asked whether it fills where it is drawn: each colour is
+    /// an environment application, so a label drawn in one is a depth deeper
+    /// than the label bare, where its slots and erased types would be noted
+    /// apart from the drawing's (HUNT-DEPTH-2, 2026-12-05).
+    @MainActor
+    private func labelContexts(
+        _ context: RenderContext, isDisabled: Bool, isHovered: Bool
+    ) -> (title: RenderContext, resting: RenderContext) {
+        let palette = context.environment.palette
+        // Render the label, keeping its colour styling. Stripping the ANSI
+        // here left the label with no foreground colour at all, so it drew
+        // in the terminal's default — unreadable against the themed
+        // background. A disabled toggle dims its label; otherwise the label
+        // inherits the normal foreground colour.
+        var labelContext = context
+        // Tag the label subtree so its Text resolves `.control(.toggle)` style
+        // entries (e.g. `.style(.control(.toggle)) { … }`).
+        labelContext.environment.controlKind = .toggle
+        if isDisabled {
+            labelContext = labelContext.settingNotedEnvironment(
+                \.foregroundStyle,
+                to: labelContext.environment.foregroundStyle.keepingShadows(
+                    on: .color(
+                        palette.foregroundTertiary.opacity(
+                            ViewConstants.disabledForeground, over: palette.background))), paint: true)
+        }
+        // The subtitle is no click target, so it takes no lift: it draws
+        // from the label's context as it was before the hover's.
+        let restingLabelContext = labelContext
+        if !isDisabled, isHovered {
+            // The whole row answers the pointer, not just the indicator: the
+            // whole row is what the click hits. Whatever colour is in force
+            // is what gets lifted — the app's own included, since the lift
+            // keeps its hue and a colour nobody lifts is a colour that never
+            // answers. Same rule as a plain `Button`'s label.
+            let base =
+                labelContext.environment.foregroundStyle?.representative
+                ?? labelContext.environment.styleCascade
+                    .resolve(for: [.all, .text, .control(.toggle)]).foreground
+                ?? palette.foreground
+            labelContext = labelContext.settingNotedEnvironment(
+                \.foregroundStyle,
+                to: labelContext.environment.foregroundStyle.keepingShadows(on: .color(palette.hoveredForeground(base))), paint: true)
+        }
+        return (labelContext, restingLabelContext)
+    }
+
+    /// Whether the label fills what it is offered, asked of it where a
+    /// built-in style draws it (``labelContexts(_:isDisabled:isHovered:)``):
+    /// a label of one view as the title, a label of several as its title and
+    /// its subtitle, each part in its own context, the subtitle a depth deeper
+    /// in its secondary colour. Asked of the label bare, as it was, a disabled
+    /// or hovered toggle's label and every subtitle were measured a depth
+    /// shallower than they were drawn (HUNT-DEPTH-2, 2026-12-05). A label a
+    /// custom style draws, or one `.labelsHidden()` does not draw, is asked
+    /// bare, as before.
+    @MainActor
+    private func labelFills(proposal: ProposedViewSize, context: RenderContext) -> Bool {
+        let toggleStyle = context.environment.toggleStyle
+        guard
+            toggleStyle is DefaultToggleStyle || toggleStyle is CheckboxToggleStyle
+                || toggleStyle is SwitchToggleStyle,
+            !context.environment.controlLabelsAreHidden
+        else { return measureChild(label, proposal: proposal, context: context).isWidthFlexible }
+        let context = _ControlLabel.disablingContent(context, controlDisabled: self.isDisabled)
+        let isDisabled = !context.environment.isEnabled
+        let isHovered =
+            proxy.contains(.isProxy)
+            ? proxy.contains(.isHovered) : hover(isDisabled: isDisabled, context: context).isHovered
+        let (title, resting) = labelContexts(context, isDisabled: isDisabled, isHovered: isHovered)
+        let parts = resolveChildViews(from: label, context: title)
+        guard parts.count >= 2 else { return measureChild(label, proposal: proposal, context: title).isWidthFlexible }
+        let subtitle = Self.subtitleContext(resting, isDisabled: isDisabled, palette: context.environment.palette)
+        return parts.indices.contains { index in
+            parts[index].measure(proposal: proposal, context: index == 0 ? title : subtitle).isWidthFlexible
+        }
+    }
+
+    /// Whether the pointer is on this toggle, and the box the dispatcher
+    /// flips to say so. A paused drag resting on a `.button` toggle draws it
+    /// hovered while the spring-loading pause runs and as it fires (owner
+    /// ruling B82); a toggle has no pressed look, and its flip is the
+    /// emphasis. A disabled toggle is never hovered.
+    @MainActor
+    private func hover(isDisabled: Bool, context: RenderContext) -> (box: StateBox<Bool>, isHovered: Bool) {
+        let hoverKey = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.isHovered)
+        let box = context.stateStorage!.storage(for: hoverKey, default: false)
+        let springLoads = context.environment.dragAndDropSession?.springLoadPhase(of: context.identity) != nil
+        return (box, !isDisabled && (box.value || springLoads))
+    }
+
     @MainActor
     private func interactionState(isDisabled: Bool, context: RenderContext) -> Interaction {
         // A stand-in drawn by a custom style's body (``Toggle/init(_:)``) has
@@ -740,7 +843,6 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         let isFocused: Bool
         let hoverBox: StateBox<Bool>
         let isHovered: Bool
-        let stateStorage = context.stateStorage!
         if isProxy {
             persistedFocusID = ""
             isFocused = proxy.contains(.isFocused)
@@ -786,14 +888,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
             // toggle answers them in different ink — the brackets pulse for focus,
             // the label and the mark lift for the pointer. Suppressed when
             // disabled, which has nothing to answer with.
-            let hoverKey = StateStorage.StateKey(
-                identity: context.identity, propertyIndex: StateIndex.isHovered)
-            hoverBox = stateStorage.storage(for: hoverKey, default: false)
-            // A paused drag resting on a `.button` toggle draws it hovered
-            // while the spring-loading pause runs and as it fires (owner ruling
-            // B82); a toggle has no pressed look, and its flip is the emphasis.
-            let springLoads = context.environment.dragAndDropSession?.springLoadPhase(of: context.identity) != nil
-            isHovered = !isDisabled && (hoverBox.value || springLoads)
+            (hoverBox, isHovered) = hover(isDisabled: isDisabled, context: context)
         }
         return Interaction(
             isProxy: isProxy, focusID: persistedFocusID, isFocused: isFocused,
@@ -809,8 +904,6 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         // the view modifier's does.
         let context = _ControlLabel.disablingContent(context, controlDisabled: self.isDisabled)
         let isDisabled = !context.environment.isEnabled
-        let palette = context.environment.palette
-
         let interaction = interactionState(isDisabled: isDisabled, context: context)
         let (isProxy, persistedFocusID, isFocused, hoverBox, isHovered) = (
             interaction.isProxy, interaction.focusID, interaction.isFocused,
@@ -831,42 +924,8 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         let toggleStyle = context.environment.toggleStyle
         if toggleStyle is DefaultToggleStyle || toggleStyle is CheckboxToggleStyle
             || toggleStyle is SwitchToggleStyle {
-            // Render the label, keeping its colour styling. Stripping the ANSI
-            // here left the label with no foreground colour at all, so it drew
-            // in the terminal's default — unreadable against the themed
-            // background. A disabled toggle dims its label; otherwise the label
-            // inherits the normal foreground colour.
-            var labelContext = context
-            // Tag the label subtree so its Text resolves `.control(.toggle)` style
-            // entries (e.g. `.style(.control(.toggle)) { … }`).
-            labelContext.environment.controlKind = .toggle
-            if isDisabled {
-                labelContext = labelContext.settingNotedEnvironment(
-                    \.foregroundStyle,
-                    to: labelContext.environment.foregroundStyle.keepingShadows(
-                        on: .color(
-                            palette.foregroundTertiary.opacity(
-                                ViewConstants.disabledForeground, over: palette.background))), paint: true)
-            }
-            // The subtitle is no click target, so it takes no lift: it draws
-            // from the label's context as it was before the hover's.
-            let restingLabelContext = labelContext
-            if !isDisabled, isHovered {
-                // The whole row answers the pointer, not just the indicator: the
-                // whole row is what the click hits. Whatever colour is in force
-                // is what gets lifted — the app's own included, since the lift
-                // keeps its hue and a colour nobody lifts is a colour that never
-                // answers. Same rule as a plain `Button`'s label.
-                let base =
-                    labelContext.environment.foregroundStyle?.representative
-                    ?? labelContext.environment.styleCascade
-                        .resolve(for: [.all, .text, .control(.toggle)]).foreground
-                    ?? palette.foreground
-                labelContext = labelContext.settingNotedEnvironment(
-                    \.foregroundStyle,
-                    to: labelContext.environment.foregroundStyle.keepingShadows(on: .color(palette.hoveredForeground(base))), paint: true)
-            }
-
+            let (labelContext, restingLabelContext) = labelContexts(
+                context, isDisabled: isDisabled, isHovered: isHovered)
             let built = builtInStyleBuffer(
                 isSwitch: toggleStyle is SwitchToggleStyle, isOnValue: isOnValue, isDisabled: isDisabled, isFocused: isFocused,
                 isHovered: isHovered, labelContext: labelContext, restingLabelContext: restingLabelContext,

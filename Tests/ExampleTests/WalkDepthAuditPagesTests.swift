@@ -24,10 +24,6 @@ import TUITesting
 /// its line out.
 private let known: [(fragment: String, cause: String)] = [
     (
-        "/_ToggleCore",
-        "A toggle's width probe measures its label bare, where a disabled or hovered toggle draws it under its ink."
-    ),
-    (
         "/_LabelledControlRow",
         "A grouped form's row measures its label and control at its own place, and draws each at a place of its own."
     ),
