@@ -20,14 +20,9 @@ import TUITesting
 @testable import TUIView
 
 /// What the audit still finds on the Example's pages, each by a fragment of
-/// its line, with its cause. HUNT-DEPTH (2026-12-05) left them; a fix takes
-/// its line out.
-private let known: [(fragment: String, cause: String)] = [
-    (
-        "/_LabelledControlRow",
-        "A grouped form's row measures its label and control at its own place, and draws each at a place of its own."
-    ),
-]
+/// its line, with its cause, until a fix takes its line out. None now:
+/// HUNT-DEPTH (2026-12-05) left two, which HUNT-DEPTH-2 fixed.
+private let known: [(fragment: String, cause: String)] = []
 
 /// `lines` without the ones ``known`` names.
 private func unknown(_ lines: [String]) -> [String] {

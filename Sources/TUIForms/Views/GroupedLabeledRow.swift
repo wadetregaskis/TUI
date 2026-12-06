@@ -45,12 +45,24 @@ private struct _GroupedLabeledRowCore: View, Renderable, Layoutable {
         _CollapsingLabel(label: label, controlDisabled: false)
     }
 
+    /// Where the row measures its label or its content to lay them out: a
+    /// place of each one's own below the row's. The row draws them a
+    /// stack's step or two in (``row(width:context:)``); measured at the
+    /// row's own place, as they were, the label's `AnyView` and the
+    /// content's noted their erased types at one place, two types each walk,
+    /// and every walk changed it, dropping what was kept below it
+    /// (HUNT-DEPTH-2, 2026-12-05).
+    private func probe(_ part: _GroupedLabeledRowProbe, _ context: RenderContext) -> RenderContext {
+        context.withChildIdentity(type: _GroupedLabeledRowProbe.self, index: part.rawValue)
+    }
+
     /// Where the content starts in a row `width` wide, whether it fills, and
     /// the least the row needs: the label and what the content needs at least.
     private func arrangement(width: Int, context: RenderContext) -> (start: Int, fills: Bool, least: Int) {
-        let labelWidth = measureChild(collapsingLabel, proposal: .unspecified, context: context).width
+        let labelWidth = measureChild(collapsingLabel, proposal: .unspecified, context: probe(.label, context)).width
         let rest = max(0, width - labelWidth)
-        let contentSize = measureChild(content, proposal: ProposedViewSize(width: rest, height: nil), context: context)
+        let contentSize = measureChild(
+            content, proposal: ProposedViewSize(width: rest, height: nil), context: probe(.content, context))
         let least = labelWidth + contentSize.width
         guard contentSize.isWidthFlexible else { return (labelWidth, false, least) }
         let share = Int((Double(width) * Self.flexibleStart).rounded())
@@ -87,8 +99,8 @@ private struct _GroupedLabeledRowCore: View, Renderable, Layoutable {
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         guard let width = proposal.width else {
             // Asked for its ideal: the label, then the content at its own.
-            let labelWidth = measureChild(collapsingLabel, proposal: .unspecified, context: context)
-            let contentSize = measureChild(content, proposal: .unspecified, context: context)
+            let labelWidth = measureChild(collapsingLabel, proposal: .unspecified, context: probe(.label, context))
+            let contentSize = measureChild(content, proposal: .unspecified, context: probe(.content, context))
             return ViewSize(
                 width: labelWidth.width + contentSize.width,
                 height: max(labelWidth.height, contentSize.height), isWidthFlexible: true)
@@ -103,4 +115,11 @@ private struct _GroupedLabeledRowCore: View, Renderable, Layoutable {
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         TUIView.renderToBuffer(row(width: context.availableWidth, context: context), context: context)
     }
+}
+
+/// What a grouped form's labelled row measures to lay itself out
+/// (`_GroupedLabeledRowCore.probe(_:_:)`).
+private enum _GroupedLabeledRowProbe: Int {
+    case label
+    case content
 }
