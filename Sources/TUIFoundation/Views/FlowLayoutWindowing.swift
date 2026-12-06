@@ -94,6 +94,29 @@ nonisolated struct _FlowLine: View, Renderable, Layoutable {
             context.renderCache?.retainSubtree(context.identity)
             context.stateStorage?.retainSubtree(context.identity)
         }
+        // Laid out once a pass at this place and width, and served to the draw
+        // after the measure, and to any measure after the first: the lines are
+        // sizes, and what the content's value resolves to, which the measure
+        // memo would serve item by item at the same place and width whatever
+        // environment asks — so trusted, as it trusts them. The draw measured
+        // every item again to break the lines it had just broken: 10,000 memo
+        // hits a frame for `flow-10k`, a tenth of its frame (CHAT-SHAPES). The
+        // items are measured at the context's width as well as the lines'.
+        let lay = { flowLines(flow, width: width, context: measuring) }
+        let composed =
+            context.renderCache?.composedOncePerPass(
+                for: self, context: context, environment: .trusted,
+                where: { (kept: FlowLineComposition) in kept.serves(width: width, in: context) }, lay) ?? lay()
+        let runs = composed.runs
+        let parent = context.identity
+        return _VStackCore(
+            alignment: .leading, spacing: flow.lineGap, overflow: .window,
+            content: ForEach(runs) { _FlowLine(run: $0, parent: parent) })
+    }
+
+    /// `flow`'s lines of this layout's content, broken at `width`, its items
+    /// measured in `measuring`.
+    private func flowLines(_ flow: FlowLayout, width: Int, context measuring: RenderContext) -> FlowLineComposition {
         let subviews = LayoutSubviews(
             children: resolveChildViews(from: content, context: measuring), context: measuring,
             placements: LayoutPlacements(), rowIDs: FlattenedRowIDs<AnyHashable>(content: content, children: []),
@@ -114,9 +137,27 @@ nonisolated struct _FlowLine: View, Renderable, Layoutable {
                 },
                 width: flowWidth, height: line.height)
         }
-        let parent = context.identity
-        return _VStackCore(
-            alignment: .leading, spacing: flow.lineGap, overflow: .window,
-            content: ForEach(runs) { _FlowLine(run: $0, parent: parent) })
+        return FlowLineComposition(width: width, availableWidth: measuring.availableWidth, runs: runs)
+    }
+}
+
+/// A windowed flow's lines, as one pass keeps them at the flow's place
+/// (`RenderCache.composedOncePerPass`): broken at `width`, the items
+/// measured in a context `availableWidth` wide.
+@MainActor
+final class FlowLineComposition {
+    let width: Int
+    let availableWidth: Int
+    let runs: [FlowLineRun]
+
+    init(width: Int, availableWidth: Int, runs: [FlowLineRun]) {
+        self.width = width
+        self.availableWidth = availableWidth
+        self.runs = runs
+    }
+
+    /// Whether these are the lines a flow broken at `width` in `context` has.
+    func serves(width: Int, in context: RenderContext) -> Bool {
+        self.width == width && availableWidth == context.availableWidth
     }
 }
