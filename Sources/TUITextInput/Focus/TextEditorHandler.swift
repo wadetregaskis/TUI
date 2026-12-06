@@ -415,9 +415,11 @@ final class TextEditorHandler: PersistedFocusable {
     /// handler's, as ``layout(of:)`` keeps the text's.
     func displayLayout(of current: String) -> EditorLayout {
         guard let glyph = hidingGlyph else { return layout(of: current) }
-        if let kept = cachedDisplayLayout, TextEdit.sameBytes(kept.text, current), kept.glyph == glyph {
-            return kept.layout
-        }
+        if let kept = keptDisplayLayout(of: current, hiddenBy: glyph) { return kept }
+        // The text's own layout made first: where it splices in the app's
+        // write, it carries the hidden one with it (``laidOut(writing:)``).
+        _ = layout(of: current)
+        if let kept = keptDisplayLayout(of: current, hiddenBy: glyph) { return kept }
         let fresh = EditorLayout(text: Self.hiding(current, with: glyph))
         cachedDisplayLayout = (current, glyph, fresh)
         return fresh

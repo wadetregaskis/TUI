@@ -999,3 +999,13 @@ which splits and joins the 2,000-line document on every tick.
 **Left:** a hidden (redacted) editor's drawn layout is still made afresh for
 a text the app wrote (`displayLayout(of:)`), as is the first layout of a new
 editor's measure; the scenario's own string building now dominates its frame.
+
+**The hidden layout too** (2026-12-06, HUNT-EDITOR-WRITES). A redacted editor
+went on laying the whole hidden text out at each write of the app's, and
+hiding it a `Character` at a time: five writes into 10,000 lines laid out five
+documents. The splice now carries the hidden layout through the same edit, as
+a key's does (TEXTIN-18's `carryDisplayLayout(through:from:)`, called from
+`laidOut(writing:)`), and `displayLayout(of:)` makes the text's own layout
+first where its hidden one is of another text, so a measure, which asks for
+the hidden one, splices too. `EditorAppWriteLayoutTests` checks both layouts
+against the texts laid out afresh, and that nothing is laid out whole.

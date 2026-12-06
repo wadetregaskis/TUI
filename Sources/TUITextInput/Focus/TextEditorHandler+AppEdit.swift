@@ -58,13 +58,21 @@ extension TextEditorHandler {
     /// is made (``writeSpliced(_:)``); where ``layoutBeforeAppEdit`` holds it,
     /// for the caret to be carried from, they are copied. `nil` where the
     /// change can't be spliced in, and nothing kept is touched.
+    ///
+    /// A hidden editor's drawn layout is carried through the same edit, as
+    /// through a key's (``carryDisplayLayout(through:from:)``): until
+    /// HUNT-EDITOR-WRITES every write of the app's laid the hidden text out
+    /// afresh, whole, and hid it a `Character` at a time.
     func laidOut(writing current: String) -> EditorLayout? {
         guard var before = cachedLayout, let edit = before.edit(writing: current) else { return nil }
         cachedLayout = nil
+        let previous = (text: before.text, ending: before.lineEnding)
         // Asked first, not as the call's argument, as ``writeSpliced(_:)``
         // asks: Xcode 26's 6.2.4 aborts the -O build otherwise.
         let unshared = isKnownUniquelyReferenced(&before)
-        return before.laidOut(edit, reusingStorage: unshared)
+        let after = before.laidOut(edit, reusingStorage: unshared)
+        carryDisplayLayout(through: edit, from: previous)
+        return after
     }
 
     /// Carries every holder of a place in the text through `edit`, from the

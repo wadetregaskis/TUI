@@ -158,7 +158,9 @@ extension TextEditorHandler {
     /// text's did (`previous.ending`), so its text is the edited text hidden,
     /// break for break: a one-line text's is LF, laid out afresh, where the
     /// text's own layout can keep a CRLF it no longer has.
-    private func carryDisplayLayout(through edit: EditorLayout.Edit, from previous: (text: String, ending: String)) {
+    ///
+    /// An app's write is carried here too (``laidOut(writing:)``).
+    func carryDisplayLayout(through edit: EditorLayout.Edit, from previous: (text: String, ending: String)) {
         guard let glyph = hidingGlyph, var shown = takeDisplayLayout(of: previous.text, hiddenBy: glyph),
             shown.lineEnding == previous.ending, let hidden = Self.hiddenEdit(edit, of: shown, glyph: glyph)
         else { return }
@@ -166,6 +168,12 @@ extension TextEditorHandler {
         // asks: Xcode 26's 6.2.4 aborts the -O build otherwise.
         let unshared = isKnownUniquelyReferenced(&shown)
         cachedDisplayLayout = (edit.text, glyph, shown.laidOut(hidden, reusingStorage: unshared))
+    }
+
+    /// The hidden layout kept, where it is of `text` hidden by `glyph`.
+    func keptDisplayLayout(of text: String, hiddenBy glyph: Character) -> EditorLayout? {
+        guard let kept = cachedDisplayLayout, kept.glyph == glyph, TextEdit.sameBytes(kept.text, text) else { return nil }
+        return kept.layout
     }
 
     /// The hidden layout kept, taken from the handler, where it is of

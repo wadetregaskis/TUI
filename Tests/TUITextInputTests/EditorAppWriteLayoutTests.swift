@@ -231,4 +231,30 @@ struct EditorAppWriteLayoutTests {
         #expect(handler.cursorLine == 9_000)
         #expect(handler.cursorColumn == 4)
     }
+
+    /// The same in a redacted editor, which draws its text hidden: the hidden
+    /// layout is carried through the write too, as through a key
+    /// (TEXTIN-18). Until HUNT-EDITOR-WRITES each write laid the hidden text
+    /// out whole, a `Character` at a time.
+    @Test("An app's write to a long redacted text lays neither its text nor the hidden one out whole")
+    func appWritesIntoAHiddenTextLayNothingOut() throws {
+        let frames = EditorLayoutTests.Frames(width: 30, height: 8)
+        let box = EditorLayoutTests.Box(EditorUndoLayoutTests.tenThousandLines)
+        let page = EditorLayoutTests.Beside(text: box).redacted(reason: .placeholder)
+        for _ in 0..<2 { _ = frames.pass { renderToBuffer(page, context: frames.context) } }
+        let handler = try #require(frames.handler)
+        let glyph = try #require(handler.hidingGlyph)
+        let count = Mutex(0)
+        EditorLayout.$buildReporter.withValue(TaskLocalReporter { count.withLock { $0 += 1 } }) {
+            for tick in 0..<5 {
+                var lines = box.value.split(separator: "\n", omittingEmptySubsequences: false)
+                lines[5_000] = "typing \(tick) " + lines[5_000]
+                box.value = lines.joined(separator: "\n")
+                _ = frames.pass { renderToBuffer(page, context: frames.context) }
+            }
+        }
+        #expect(count.withLock { $0 } == 0, "a text was laid out whole again")
+        Self.expectSame(handler.layout(), as: box.value, "the text")
+        Self.expectSame(handler.displayLayout(), as: TextEditorHandler.hiding(box.value, with: glyph), "the hidden text")
+    }
 }
