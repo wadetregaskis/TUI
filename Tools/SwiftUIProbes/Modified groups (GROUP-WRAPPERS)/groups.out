@@ -1,0 +1,100 @@
+macOS=Version 15.8.3 (Build 24H241)
+layout (none)                                 members
+layout overlay                                members
+layout background {}                          members
+layout background(_:in:)                      members
+layout clipped                                members
+layout clipShape                              members
+layout mask                                   members
+layout aspectRatio                            members
+layout containerRelativeFrame                 members
+layout safeAreaPadding                        members
+layout safeAreaInset                          ONE VIEW a=(62,190 10x10) b=(227,190 10x10)
+layout containerShape                         members
+layout visualEffect                           members
+layout scrollTransition                       members
+layout transition                             members
+layout coordinateSpace                        members
+layout contextMenu                            members
+layout onHover                                members
+layout onContinuousHover                      members
+layout pointerStyle                           members
+layout focusable                              members
+layout focused                                members
+layout focusSection                           ONE VIEW a=(145,86 10x10) b=(145,104 10x10)
+layout focusedValue                           members
+layout onKeyPress                             members
+layout onLongPressGesture                     members
+layout draggable                              members
+layout dropDestination                        members
+layout onModifierKeysChanged                  members
+layout typeSelectEquivalent                   members
+layout sensoryFeedback                        members
+layout onSubmit                               members
+layout submitScope                            members
+layout refreshable                            members
+layout onGeometryChange                       ONE VIEW a=(145,86 10x10) b=(145,104 10x10)
+layout onScrollVisibilityChange               ONE VIEW a=(145,86 10x10) b=(145,104 10x10)
+layout preference                             members
+layout transformPreference                    members
+layout anchorPreference                       members
+layout onPreferenceChange                     members
+layout overlayPreferenceValue                 members
+layout backgroundPreferenceValue              members
+layout sheet                                  members
+layout alert                                  members
+layout confirmationDialog                     members
+layout popover                                members
+layout fileImporter                           members
+layout inspector                              ONE VIEW a=(45,36 10x10) b=(45,54 10x10)
+layout navigationDestination                  members
+layout toolbar                                members
+layout toolbarBackground                      members
+layout toolbar(removing:)                     ONE VIEW a=(145,86 10x10) b=(145,104 10x10)
+layout searchable                             ONE VIEW a=(145,86 10x10) b=(145,104 10x10)
+layout searchScopes                           members
+layout presentationDetents                    members
+layout interactiveDismissDisabled             members
+layout presentationBackground                 members
+layout navigationSplitViewColumnWidth         members
+layout inspectorColumnWidth                   members
+layout dialogSuppressionToggle                members
+layout windowDismissBehavior                  members
+layout tabViewSidebarHeader                   members
+layout transaction(body:)                     members
+layout listRowBackground                      members
+layout listRowInsets                          members
+layout listRowSeparator                       members
+layout listRowSeparatorTint                   members
+layout selectionDisabled                      members
+layout deleteDisabled                         members
+layout swipeActions                           members
+layout contextMenu(forSelectionType:)         members
+list (none)                                   rows=2
+list overlay                                  rows=2
+list contextMenu                              rows=2
+list onHover                                  rows=2
+list listRowBackground                        rows=2
+list listRowInsets                            rows=2
+list listRowSeparator                         rows=2
+list listRowSeparatorTint                     rows=2
+list selectionDisabled                        rows=2
+list deleteDisabled                           rows=2
+list swipeActions                             rows=2
+list contextMenu(forSelectionType:)           rows=2
+count preference value 1                      summed value seen [2]
+count transformPreference += 1                summed value seen [2]
+count anchorPreference                        anchors 2
+count onPreferenceChange                      calls with [1, 1]
+count onGeometryChange                        calls with [20.0]
+count sheet presented, group                  sheets 1 (content appeared 1); after ending: sheets 1 (content appeared 1)
+count sheet presented, one view               sheets 1 (content appeared 1); after ending: sheets 1 (content appeared 1)
+count alert presented, group                  sheets 1 (content appeared 0); after ending: sheets 0 (content appeared 0)
+count alert presented, one view               sheets 1 (content appeared 0); after ending: sheets 0 (content appeared 0)
+count sheet binding reads                     group 2, one view 2
+count alert binding reads                     group 2, one view 2
+count popover binding reads                   group 5, one view 5
+count popover presented                       new windows 2 ["_NSPopoverWindow", "_NSPopoverWindow"]
+count toolbar items, group                    2
+count toolbar items, one view                 1
+layout safeAreaInset, VStack(spacing: 30)     a=(145,75 10x10) b=(145,190 10x10) gap 105

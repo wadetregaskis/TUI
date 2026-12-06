@@ -2317,3 +2317,46 @@ messages cite that path), and what cites it.
 - **Was:** written here.
 - **Cited by:** `Sources/TUIFoundation/Views/SectionWrapping.swift`, `Tests/TUIListsTests/SectionWrapperTests.swift`,
   `Tests/TUITestSupport/SharedFixtures/SectionWrapperCases.swift`, `Tests/TUIMenusTests/MenuSectionTests.swift`.
+
+### Modified groups (GROUP-WRAPPERS)
+
+- **Asks:** whether a modifier written on a `Group` of two views reaches each member, so the container round the
+  group still has two children, or makes the group one view; and, for a modifier that does something besides draw,
+  whether it does it once for the group or once for each member. `groups.swift` (`groups.out`; a `@main` program
+  built alone with `-parse-as-library`) writes some seventy modifiers in turn on `Group { a; b }` in an
+  `HStack(spacing: 30)` and reads the frames of `a` and `b`; writes the list-row modifiers (and a few others) on it
+  in a `List` and counts the `NSTableView` rows; and counts what a preference written on the group reduces to,
+  `onPreferenceChange` and `onGeometryChange` calls, sheets and alerts presented (beside the same on one view),
+  popovers shown and toolbar items made.
+- **Answers:** nearly every modifier reaches each member: `a` and `b` stay side by side 30 points apart, and a
+  `List` makes a row of each. That holds for `.overlay`, `.background`, `.clipped`, `.mask`, `.aspectRatio`,
+  `.contextMenu`, `.onHover`, `.focusable`, `.onKeyPress`, `.draggable`, `.dropDestination`, the list-row
+  modifiers, `.swipeActions`, the presentation and toolbar modifiers, the preference modifiers and more. What a
+  member's copy does, it does for that member: a preference written on the group is reduced from two values (a
+  sum of 2), `onPreferenceChange` is called once for each member's value, a popover is shown twice and a toolbar
+  item made twice. A sheet and an alert are presented once, as on one view, as `.onAppear` and `.task` fire once
+  (measured 2026-09-20; `Sources/TUIView/Rendering/OnceAcrossMembers.swift`). Six make the group one view, its members
+  stacked as in a `VStack`: `.focusSection()`, `.onGeometryChange` (called once, with the stack's width),
+  `.onScrollVisibilityChange`, `.inspector`, `.toolbar(removing:)` and `.searchable`. `.safeAreaInset` reaches each
+  member and makes each take the space it is offered, so its line reads apart rather than "members".
+- **Why a sheet is once and a popover twice (asked by the owner, 2026-12-06).** The hypothesis was that SwiftUI
+  applies every modifier on a group to each member, with no special case. A popover is anchored to its view's frame,
+  so it shows twice, and toolbar items are gathered from each member. A sheet would then show once only because a
+  window carries one sheet at a time, with the second dropped, perhaps with a runtime warning. Run with
+  `OS_ACTIVITY_DT_MODE=YES` and stderr read, the probe gives **no** warning for the sheet or the alert. The only
+  runtime messages were two `navigationDestination` "misplaced modifier" warnings from the layout case, which has
+  no `NavigationStack`, and AppKit's note about the probe's own window count. Nothing was queued either: once AppKit
+  ends the sheet shown, the window shows the same one sheet again, its content having appeared once, exactly as for
+  one view. A `.constant(true)` binding re-presents it, so that is the control, not a second member's sheet. A
+  binding that counts its reads is read as often on the group as on one view (sheet 2 and 2, alert 2 and 2,
+  popover 5 and 5), even for the popover that then shows twice. So SwiftUI resolves the presentation's inputs once
+  per modifier, and the per-member copies, where there are any, are not visible from outside. The measurements
+  refute "the second sheet is dropped, with a warning". They cannot tell a sheet presenter SwiftUI keeps once by
+  design from per-member presenters merged silently. The popover and toolbar results agree with plain
+  distribution.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-12-06; the stderr reading
+  with `OS_ACTIVITY_DT_MODE=YES`.
+- **Was:** written here.
+- **Cited by:** `Sources/TUIView/Rendering/ChildInfo.swift`, `Tests/TUIListsTests/GroupWrapperTests.swift`,
+  `Tests/TUIIntegrationTests/GroupWrapperWalkTests.swift`, `Tests/TUITestSupport/SharedFixtures/GroupWrapperCases.swift`,
+  `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (W18).
