@@ -62,6 +62,34 @@ struct StringANSITests {
         #expect("".stripped.isEmpty)
     }
 
+    /// `strippedIsEmpty` stops at the first visible scalar where `stripped`
+    /// builds the whole copy: the two must agree on every string, escapes of
+    /// every family, broken ones, lone ESCs and visible text before, between
+    /// and after them among it.
+    @Test("strippedIsEmpty says what stripped.isEmpty says, without building it")
+    func strippedIsEmptyAgreesWithStripped() {
+        let pieces = [
+            "", "a", " ", "é", "e\u{301}", "\u{1B}", "\u{1B}[", "\u{1B}[0m", "\u{1B}[38;2;1;2;3m", "\u{1B}[?25l",
+            "\u{1B}[12;3H", "\u{1B}]8;;https://x\u{1B}\\", "\u{1B}]2;title\u{07}", "\u{1B}_Gq=2;AAAA\u{1B}\\", "\u{1B}P1$r\u{1B}\\",
+            "\u{1B}7", "\u{1B}(B", "\u{1B}[1", "\u{1B}[1;", "\u{07}", "\r\n", "\u{1B}[0m\u{301}", "\u{1B}\u{1B}[m",
+        ]
+        var checked = 0
+        var visible = 0
+        for first in pieces {
+            for second in pieces {
+                for third in pieces {
+                    let text = first + second + third
+                    #expect(text.strippedIsEmpty == text.stripped.isEmpty, "\(text.debugDescription)")
+                    checked += 1
+                    if !text.stripped.isEmpty { visible += 1 }
+                }
+            }
+        }
+        // Not vacuous: both answers are among them, many times over.
+        #expect(checked == pieces.count * pieces.count * pieces.count)
+        #expect(visible > checked / 4 && visible < checked, "\(visible) of \(checked)")
+    }
+
     @Test("stripped removes nested ANSI codes")
     func strippedNested() {
         let text = "\u{1B}[1m\u{1B}[31mBold Red\u{1B}[0m"

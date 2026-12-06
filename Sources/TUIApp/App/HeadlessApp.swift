@@ -808,7 +808,7 @@ final class InMemoryTerminal: HostStateKeeping {
         {
             hostWrites.append(string)
         }
-        if cursor != nil, !string.stripped.isEmpty { cursor = nil }
+        if cursor != nil, !string.strippedIsEmpty { cursor = nil }
     }
     func readKeyEvent() -> KeyEvent? { nil }
     func enableRawMode() {}

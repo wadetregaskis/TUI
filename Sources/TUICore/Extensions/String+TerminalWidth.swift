@@ -1291,7 +1291,9 @@ extension String {
         return width
     }
 
-    private func forEachVisibleANSIRun(_ body: (Substring.UnicodeScalarView) -> Void) {
+    /// Calls `body` with each visible run of the string in turn: what
+    /// ``stripped`` keeps, a borrowed scalar slice at a time.
+    func forEachVisibleANSIRun(_ body: (Substring.UnicodeScalarView) -> Void) {
         // Single forward pass over the scalar view, tracking the start index of
         // the current visible run so each run can be yielded as a slice
         // `self[runStart..<index]` — no array, no per-run copy. A 3-state
