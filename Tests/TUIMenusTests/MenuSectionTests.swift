@@ -20,6 +20,7 @@ import TUICore
 @testable import TUIFoundation
 import TUIMenus
 @testable import TUITestSupport
+import TUIView
 
 /// Which item ran.
 @MainActor
@@ -133,5 +134,46 @@ struct MenuSectionTests {
         }
         #expect(tui.keyEventDispatcher.dispatch(KeyEvent(key: .enter)))
         #expect(chosen.name == "Apple", "chose \(chosen.name ?? "nothing")")
+    }
+
+    /// Sections a `ForEach` makes, each behind its row memo, and one under a
+    /// modifier: the menu reads both as sections, by their types
+    /// (`typeMayBeSection(_:)`), beside items that are none.
+    @Test("A section a ForEach makes, or one under a modifier, is set off as a written one is")
+    func loopedAndModifiedSections() throws {
+        let (tui, context) = harness()
+        let shelves = ["Fruit", "Veg"]
+        let view = Menu("Food") {
+            Button("Loose") {}
+            ForEach(shelves, id: \.self) { shelf in
+                Section(shelf) { Button("\(shelf) one") {} }
+            }
+            Section("Tinted") { Button("Plum") {} }.environment(\.isEnabled, true)
+            Button("Tail") {}
+        }
+        _ = renderArmed(view, tui: tui, context: context)
+        _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: 2, y: 0))
+        _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 2, y: 0))
+        let popup = try #require(renderArmed(view, tui: tui, context: context).overlays.first).content
+        #expect(
+            rows(popup) == ["Loose", "-", "Fruit", "Fruit one", "-", "Veg", "Veg one", "-", "Tinted", "Plum", "-", "Tail"],
+            "\(rows(popup))")
+    }
+
+    /// What `sectionParts(of:)` asks first, per type: a section's type, a
+    /// modified section's and a row memo's round a section say a child may be
+    /// one; an item's, a modified item's and a row memo's round an item say it
+    /// is not.
+    @Test("A child's type says whether it may be a section, through modifiers and the row memo")
+    func typeSaysWhetherAChildMayBeASection() {
+        let section = Section("S") { Text(verbatim: "x") }
+        #expect(typeMayBeSection(section))
+        #expect(typeMayBeSection(section.padding(.leading, 2)))
+        #expect(typeMayBeSection(section.environment(\.isEnabled, true)))
+        #expect(typeMayBeSection(_MemoizedRow(element: "a", content: section)))
+        let button = Button("B") {}
+        #expect(!typeMayBeSection(button))
+        #expect(!typeMayBeSection(button.foregroundStyle(.red)))
+        #expect(!typeMayBeSection(_MemoizedRow(element: "a", content: button)))
     }
 }

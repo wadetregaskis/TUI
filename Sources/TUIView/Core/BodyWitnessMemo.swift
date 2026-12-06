@@ -127,6 +127,13 @@
     /// eager row asks on every measure.
     package static let contentIsItsElements = unsafe permanentMemo()
 
+    /// The memo for whether a child of a view type may be a section
+    /// (TUIFoundation's `typeMayBeSection(_:)`): its type's conformance, or the
+    /// type behind `ForEach`'s value memo. Not a body's answer either: kept for
+    /// the direct-mapped read, which a menu asks of each of its items on every
+    /// frame it is drawn.
+    package static let sectionParts = unsafe permanentMemo()
+
     private static func permanentMemo() -> UnsafeMutablePointer<Self> {
         let pointer = UnsafeMutablePointer<Self>.allocate(capacity: 1)
         unsafe pointer.initialize(to: Self())

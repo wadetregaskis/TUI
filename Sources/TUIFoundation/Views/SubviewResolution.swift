@@ -271,13 +271,37 @@ extension SectionPartsProviding where Self: ContentRewrapping, WrappedContent: S
 
 /// The parts of `child` if it is a section — through `ForEach`'s row memo,
 /// whose TYPE is asked first so only a section row is built.
+///
+/// The child's type is asked first of all (``typeMayBeSection(_:)``, kept per
+/// type), so a child that is no section costs a table read, not the casts: a
+/// menu asks it of every item on every frame, and on a menu of 500 items the
+/// casts were 5.9% of a frame of walking it (SEARCH-MENU-PERF).
 @MainActor
 package func sectionParts(of child: ChildView) -> SectionParts? {
     let view = child.wrappedView
+    guard typeMayBeSection(view) else { return nil }
     if let provider = view as? SectionPartsProviding { return provider.sectionParts }
     guard child.identityChildKey != nil, let memo = view as? any _ValueMemoWrapping,
         memo.memoizedContentType is any SectionPartsProviding.Type,
         let provider = memo.memoizedContent as? SectionPartsProviding
     else { return nil }
     return provider.sectionParts
+}
+
+/// Whether a child of `view`'s type may be a section — what
+/// ``sectionParts(of:)`` finds — answered once per type and kept
+/// (`BodyWitnessMemo.sectionParts`): a type that is a
+/// ``SectionPartsProviding`` (a conformance, which a modifier on a section
+/// has only where its content has it), or `ForEach`'s value memo round a row
+/// of such a type. Both are facts about the type: the memo's
+/// ``_ValueMemoWrapping/memoizedContentType`` is its `Content`, whatever the
+/// instance. `false` means `sectionParts(of:)` answers `nil` for any child of
+/// this type.
+@MainActor
+func typeMayBeSection<V: View>(_ view: V) -> Bool {
+    unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.sectionParts, for: V.self) {
+        if V.self is any SectionPartsProviding.Type { return true }
+        guard let memo = view as? any _ValueMemoWrapping else { return false }
+        return memo.memoizedContentType is any SectionPartsProviding.Type
+    }
 }
