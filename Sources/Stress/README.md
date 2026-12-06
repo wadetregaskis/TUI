@@ -573,7 +573,8 @@ written once. A new composition or step is Swift code there (with its page in
 every row can then use it.
 
 - **Compositions** (`CaseLeaf`): `list.plain`, `list.search` (the list under
-  `.searchable`, filtered by the app's own O(n) code), `table.fit5` (five
+  `.searchable`, filtered by the app's own O(n) code), `list.icons` (rows of
+  an icon, a title and a status, as a file browser's), `table.fit5` (five
   `.fit` columns), `table.wrap5`, `chat.lazy`, `chat.eager`, `editor.wrap`,
   `editor.rich` (the same text as an `AttributedString`, every third word
   coloured, in `TextEditor(text:selection:)`),

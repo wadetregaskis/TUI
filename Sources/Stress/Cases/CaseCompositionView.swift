@@ -93,11 +93,11 @@ private struct CaseLeafView: View {
 
     var body: some View {
         switch leaf {
-        case .listPlain:
-            AnyView(
-                List(selection: selection) {
-                    ForEach(rows.rows) { row in CaseListRow(title: rows.title(row), status: rows.status(row)) }
-                })
+        // One arm for both: an arm of its own nests the switch's later arms a
+        // level deeper (see `default`), which moved chat-lazy-follow's, the
+        // tabs', sheets' and editor-sheet-typing's measure-memo misses.
+        case .listPlain, .listIcons:
+            list
         case .listSearch:
             AnyView(
                 List(selection: selection) {
@@ -128,6 +128,21 @@ private struct CaseLeafView: View {
             // and moved the other cases' measure-memo misses.
             outlineOrControl
         }
+    }
+
+    /// A selectable `List` of the rows: one line each, or an icon, a title
+    /// and a status (``CaseIconRow``).
+    private var list: AnyView {
+        if leaf == .listIcons {
+            return AnyView(
+                List(selection: selection) {
+                    ForEach(rows.rows) { row in CaseIconRow(title: rows.title(row), status: rows.status(row)) }
+                })
+        }
+        return AnyView(
+            List(selection: selection) {
+                ForEach(rows.rows) { row in CaseListRow(title: rows.title(row), status: rows.status(row)) }
+            })
     }
 
     /// The rows' text in a `TextEditor`: as a `String`, or as the
@@ -262,6 +277,23 @@ private struct CaseListRow: View, Equatable {
 
     var body: some View {
         HStack(spacing: 1) {
+            Text(verbatim: title)
+            Spacer()
+            Text(verbatim: status).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// A list's row as a file browser or an inbox draws one: an icon before its
+/// title, and its status at the trailing edge. `Equatable`, as
+/// ``CaseListRow`` is.
+private struct CaseIconRow: View, Equatable {
+    let title: String
+    let status: String
+
+    var body: some View {
+        HStack(spacing: 1) {
+            Text(verbatim: "▸")
             Text(verbatim: title)
             Spacer()
             Text(verbatim: status).foregroundStyle(.secondary)

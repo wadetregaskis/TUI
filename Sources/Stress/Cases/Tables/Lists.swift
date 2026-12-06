@@ -21,6 +21,8 @@ extension CaseTables {
     //   every cell of every row, any of which a row answers by (TABLE-ANYCOL). `linear` by design
     //   (`TypeSelectScanTests`). A session types on in one burst, and from its third key reads what the burst kept
     //   (`TypeSelectMemo`). PERFCASE-F11 was this, in a sheet, read as a search.
+    // list-typeselect-icons: the same, over rows of an icon before the title (`▸ title … status`), as a file
+    //   browser's or an inbox's are: the words of two views side by side, a gap between them (TYPESELECT-REST).
     // list-breath: a second of a focused list of plain rows at rest, so the one change from frame to frame is the
     //   cursor row's breath (the focus indicator always breathes): what a frame of breathing costs the list.
     static let lists = CaseTableSource(file: #fileID, line: #line, """
@@ -30,6 +32,7 @@ extension CaseTables {
         list-search  list.search          alone  80x24  10000  open;key:tab;type:ab;key:bksp*2  flat    -      list,search,invalidate
         list-typeselect   list.plain   alone  80x24   1000  open;type:ab  linear  -  list,typing,offscreen
         list-breath  list.plain  alone  80x24  30  open;tick:17*60  flat  t  list,focus
+        list-typeselect-icons  list.icons  alone  80x24  1000  open;type:ab  linear  -  list,typing,offscreen
         table-typeselect  table.wrap5  alone  120x40  10000  open;type:ab  linear  -  table,typing,offscreen
         """)
 }

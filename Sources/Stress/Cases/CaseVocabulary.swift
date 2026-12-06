@@ -25,6 +25,9 @@ enum CaseLeaf: String, CaseIterable, Sendable {
     /// The same list under `.searchable`, filtered by the app as the query is
     /// typed: a filter that is O(n) in the app's own code.
     case listSearch = "list.search"
+    /// A selectable `List` whose rows are an icon, a title and a status at the
+    /// trailing edge, one line each, as a file browser's or an inbox's are.
+    case listIcons = "list.icons"
     /// A selectable `Table` of five columns, every one `.width(.fit)`.
     case tableFit5 = "table.fit5"
     /// A `Table` of five columns, the last wrapping to up to three lines.
