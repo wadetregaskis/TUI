@@ -108,13 +108,20 @@ import TUIView
 /// The guide of what a border's ring `ring` holds — the next ring in, or the
 /// bordered view — moved by where the ring puts it. `ring` is the value an
 /// erased ring holds, a ``ContainerView`` drawn at `context`'s identity, as an
-/// `AnyView` draws its content.
+/// `AnyView` draws its content: one environment application deeper
+/// (`AnyView.contentContext`). Asked at the `AnyView`'s own depth, as it was,
+/// the bordered view was laid out for the query a depth shallower than it is
+/// drawn, a depth for each ring, and its slots and erased types noted where
+/// the drawing does not note them (HUNT-DEPTH-2, 2026-12-05: a custom layout
+/// in a border, whose subviews the query measures).
 @MainActor
 private func explicitGuideInsideRing(
     _ ring: any View, _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
 ) -> Double? {
     guard let holder = ring as? BorderRingQuerying else { return nil }
-    return holder.contentGuide(query, in: dimensions, context: context)
+    var ringContext = context
+    ringContext.environmentApplicationDepth += 1
+    return holder.contentGuide(query, in: dimensions, context: ringContext)
 }
 
 /// A border's ring, asked for the guide of what it holds.

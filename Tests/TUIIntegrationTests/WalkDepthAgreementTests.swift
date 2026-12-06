@@ -34,6 +34,22 @@ private func filling(_ text: String) -> AnyView {
     AnyView(AnyView(HStack { Text(text); Spacer() }))
 }
 
+/// Its subviews side by side, each at its own width: a layout of the app's
+/// own, which may give a guide a value of its own.
+private struct RowOfSubviews: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
+        ViewSize(width: subviews.reduce(0) { $0 + $1.sizeThatFits(.unspecified).width }, height: 1)
+    }
+
+    func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.x
+        for subview in subviews {
+            subview.place(at: CellPoint(x: x, y: bounds.y), proposal: .unspecified)
+            x += subview.sizeThatFits(.unspecified).width
+        }
+    }
+}
+
 @MainActor
 @Suite("A view is measured at the depth it is drawn at")
 struct WalkDepthAgreementTests {
@@ -170,6 +186,21 @@ struct WalkDepthAgreementTests {
                     twiceErased("subtitle")
                 }
             }
+        }
+        #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
+    }
+
+    @Test("A bordered layout's subviews are laid out for a guide as deep as they are drawn, inside each ring")
+    func borderedLayoutGuide() {
+        // A layout of the app's own may give a guide a value of its own, so
+        // the root's query lays its subviews out, through both rings.
+        let found = disagreements {
+            AnyLayout(RowOfSubviews()) {
+                Text("x")
+                Text("y")
+            }
+            .border()
+            .border()
         }
         #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
     }
