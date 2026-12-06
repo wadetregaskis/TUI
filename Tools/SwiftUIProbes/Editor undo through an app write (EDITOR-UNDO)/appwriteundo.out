@@ -1,0 +1,199 @@
+macOS Version 15.8.3 (Build 24H241)
+
+## TextEditor, none: no app write
+
+text view: PlatformTextView; its undo manager is the window's: true; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {3,0} | true | false |
+| undo (sent true) | "ONE TWO THREEabc" | "ONE TWO THREEabc" | {0,0} | true | true |
+| undo (sent true) | "ONE TWO THREE" | "ONE TWO THREE" | {13,0} | false | true |
+| redo (sent true) | "ONE TWO THREEabc" | "ONE TWO THREEabc" | {16,0} | true | true |
+
+## TextEditor, a-mid: the app replaces "TWO" with "2" (after the newest step, before the older)
+
+text view: PlatformTextView; its undo manager is the window's: true; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {3,0} | true | false |
+| app wrote | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | {17,0} | true | false |
+| undo (sent true) | "ONE 2 THREEabc" | "ONE 2 THREEabc" | {0,0} | true | true |
+| (the next step crashed: signal 6; '*** -[NSBigMutableString substringWithRange:]: Range {13, 3} out of bounds; string length 14') |
+
+## TextEditor, a-start: the app puts ">> " in at the start (before both steps)
+
+text view: PlatformTextView; its undo manager is the window's: true; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {3,0} | true | false |
+| app wrote | ">> xyzONE TWO THREEabc" | ">> xyzONE TWO THREEabc" | {22,0} | true | false |
+| undo (sent true) | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {0,0} | true | true |
+| undo (sent true) | "xyzONE TWO THabc" | "xyzONE TWO THabc" | {13,0} | false | true |
+| redo (sent true) | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {16,0} | true | true |
+
+## TextEditor, b: an onChange normaliser uppercases what is typed
+
+text view: PlatformTextView; its undo manager is the window's: true; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "XONE TWO THREEABCYZ" | "XONE TWO THREEABCYZ" | {19,0} | true | false |
+| undo (sent true) | "XONE TWO THREEABC" | "XONE TWO THREEABC" | {17,0} | true | true |
+| undo (sent true) | "ONE TWO THREEABC" | "ONE TWO THREEABC" | {0,0} | true | true |
+| redo (sent true) | "XONE TWO THREEABC" | "XONE TWO THREEABC" | {1,0} | true | true |
+
+## TextEditor, b-end: the normaliser, "abc" typed at the end only
+
+text view: PlatformTextView; its undo manager is the window's: true; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "ONE TWO THREEABC" | "ONE TWO THREEABC" | {16,0} | true | false |
+| undo (sent true) | "ONE TWO THREE" | "ONE TWO THREE" | {13,0} | false | true |
+| undo (sent true) | "ONE TWO THREE" | "ONE TWO THREE" | {13,0} | false | true |
+| undo (sent true) | "ONE TWO THREE" | "ONE TWO THREE" | {13,0} | false | true |
+| redo (sent true) | "ONE TWO THREEABC" | "ONE TWO THREEABC" | {16,0} | true | false |
+
+## TextEditor, c: the app replaces the whole text with "replaced"
+
+text view: PlatformTextView; its undo manager is the window's: true; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {3,0} | true | false |
+| app wrote | "replaced" | "replaced" | {8,0} | true | false |
+| undo (sent true) | "laced" | "laced" | {0,0} | true | true |
+| (the next step crashed: signal 6; '*** -[NSBigMutableString substringWithRange:]: Range {13, 3} out of bounds; string length 5') |
+
+## TextEditor, d: the focus elsewhere, the app replaces "TWO" with "2", the focus back
+
+text view: PlatformTextView; its undo manager is the window's: true; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {3,0} | true | false |
+| focus moved away | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {3,0} | true | false |
+| app wrote | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | {17,0} | true | false |
+| focus back | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | {17,0} | true | false |
+| undo (sent true) | "ONE 2 THREEabc" | "ONE 2 THREEabc" | {0,0} | true | true |
+| (the next step crashed: signal 6; '*** -[NSBigMutableString substringWithRange:]: Range {13, 3} out of bounds; string length 14') |
+
+## TextEditor, e: one undo, then the app replaces "TWO" with "2", then redo twice
+
+text view: PlatformTextView; its undo manager is the window's: true; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {3,0} | true | false |
+| undo (sent true) | "ONE TWO THREEabc" | "ONE TWO THREEabc" | {0,0} | true | true |
+| app wrote | "ONE 2 THREEabc" | "ONE 2 THREEabc" | {14,0} | true | true |
+| redo (sent true) | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | {3,0} | true | false |
+| redo (sent true) | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | {3,0} | true | false |
+
+## TextField, none: no app write
+
+text view: _SystemTextFieldFieldEditor; its undo manager is the window's: false; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {3,0} | true | false |
+| undo (sent true) | "xyzONE TWO THREEabc" | "ONE TWO THREEabc" | {0,0} | true | true |
+| undo (sent true) | "xyzONE TWO THREEabc" | "ONE TWO THREE" | {0,0} | false | true |
+| redo (sent true) | "xyzONE TWO THREEabc" | "ONE TWO THREEabc" | {0,0} | true | true |
+| focus moved away | "xyzONE TWO THREEabc" | "ONE TWO THREEabc" | (not editing) | false | false |
+
+## TextField, a-mid: the app replaces "TWO" with "2" (after the newest step, before the older)
+
+text view: _SystemTextFieldFieldEditor; its undo manager is the window's: false; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {3,0} | true | false |
+| app wrote | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | {17,0} | true | false |
+| undo (sent true) | "xyzONE 2 THREEabc" | "xyzONE TWO THREEabc" | {19,0} | true | true |
+| undo (sent true) | "xyzONE 2 THREEabc" | "ONE TWO THREEabc" | {16,0} | true | true |
+| redo (sent true) | "xyzONE 2 THREEabc" | "xyzONE TWO THREEabc" | {19,0} | true | true |
+| focus moved away | "xyzONE 2 THREEabc" | "xyzONE TWO THREEabc" | (not editing) | false | false |
+
+## TextField, a-start: the app puts ">> " in at the start (before both steps)
+
+text view: _SystemTextFieldFieldEditor; its undo manager is the window's: false; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {3,0} | true | false |
+| app wrote | ">> xyzONE TWO THREEabc" | ">> xyzONE TWO THREEabc" | {22,0} | true | false |
+| undo (sent true) | ">> xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {19,0} | true | true |
+| undo (sent true) | ">> xyzONE TWO THREEabc" | "ONE TWO THREEabc" | {16,0} | true | true |
+| redo (sent true) | ">> xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {19,0} | true | true |
+| focus moved away | ">> xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | (not editing) | false | false |
+
+## TextField, b: an onChange normaliser uppercases what is typed
+
+text view: _SystemTextFieldFieldEditor; its undo manager is the window's: false; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "XONE TWO THREEABCYZ" | "XONE TWO THREEABCYZ" | {19,0} | true | false |
+| undo (sent true) | "XONE TWO THREEABCYZ" | "XONE TWO THREEABCYz" | {19,0} | true | true |
+| undo (sent true) | "XONE TWO THREEABCYZ" | "XONE TWO THREEABCY" | {18,0} | true | true |
+| redo (sent true) | "XONE TWO THREEABCYZ" | "XONE TWO THREEABCYz" | {19,0} | true | true |
+| focus moved away | "XONE TWO THREEABCYZ" | "XONE TWO THREEABCYz" | (not editing) | false | false |
+
+## TextField, b-end: the normaliser, "abc" typed at the end only
+
+text view: _SystemTextFieldFieldEditor; its undo manager is the window's: false; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "ONE TWO THREEABC" | "ONE TWO THREEABC" | {16,0} | true | false |
+| undo (sent true) | "ONE TWO THREEABC" | "ONE TWO THREEABc" | {16,0} | true | true |
+| undo (sent true) | "ONE TWO THREEABC" | "ONE TWO THREEAB" | {15,0} | true | true |
+| undo (sent true) | "ONE TWO THREEABC" | "ONE TWO THREEAb" | {15,0} | true | true |
+| redo (sent true) | "ONE TWO THREEABC" | "ONE TWO THREEAB" | {15,0} | true | true |
+| focus moved away | "ONE TWO THREEABC" | "ONE TWO THREEAB" | (not editing) | false | false |
+
+## TextField, c: the app replaces the whole text with "replaced"
+
+text view: _SystemTextFieldFieldEditor; its undo manager is the window's: false; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {3,0} | true | false |
+| app wrote | "replaced" | "replaced" | {8,0} | true | false |
+| undo (sent true) | "replaced" | "xyzONE TWO THREEabc" | {19,0} | true | true |
+| undo (sent true) | "replaced" | "ONE TWO THREEabc" | {16,0} | true | true |
+| redo (sent true) | "replaced" | "xyzONE TWO THREEabc" | {19,0} | true | true |
+| focus moved away | "replaced" | "xyzONE TWO THREEabc" | (not editing) | false | false |
+
+## TextField, d: the focus elsewhere, the app replaces "TWO" with "2", the focus back
+
+text view: _SystemTextFieldFieldEditor; its undo manager is the window's: false; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {3,0} | true | false |
+| focus moved away | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | (not editing) | false | false |
+| app wrote | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | (not editing) | false | false |
+| focus back | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | {0,17} | false | false |
+| undo (sent true) | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | {0,17} | false | false |
+| undo (sent true) | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | {0,17} | false | false |
+| redo (sent true) | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | {0,17} | false | false |
+| focus moved away | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | (not editing) | false | false |
+
+## TextField, e: one undo, then the app replaces "TWO" with "2", then redo twice
+
+text view: _SystemTextFieldFieldEditor; its undo manager is the window's: false; the window's is \.undoManager: true; allowsUndo true
+
+| step | model text | control text | selection | canUndo | canRedo |
+|---|---|---|---|---|---|
+| typed | "xyzONE TWO THREEabc" | "xyzONE TWO THREEabc" | {3,0} | true | false |
+| undo (sent true) | "xyzONE TWO THREEabc" | "ONE TWO THREEabc" | {0,0} | true | true |
+| app wrote | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | {17,0} | true | false |
+| redo (sent true) | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | {17,0} | true | false |
+| redo (sent true) | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | {17,0} | true | false |
+| focus moved away | "xyzONE 2 THREEabc" | "xyzONE 2 THREEabc" | (not editing) | false | false |
+

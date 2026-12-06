@@ -2243,3 +2243,30 @@ messages cite that path), and what cites it.
 - **Was:** written here.
 - **Cited by:** `Documentation/Historical/Text, editing and the clipboard/Text fields and the wrapping editor.md`
   (EDITOR-REWRAP).
+
+### Editor undo through an app write (EDITOR-UNDO)
+
+- **Asks:** what a `TextEditor(text:)`'s and a `TextField(text:)`'s undo does after the app writes the text they are
+  bound to (`appwriteundo.swift`, `appwriteundo.out`; a `@main` program built alone with `-parse-as-library`, each
+  case run in a child process of its own so a raise ends only that case). "ONE TWO THREE", with "abc" typed at its
+  end and "xyz" at its start through the hosted text view (two steps); then the app replaces "TWO" with "2"
+  (between the steps), puts ">> " at the start (before both), replaces the text whole, or makes the same middle edit
+  while another field has the focus; or an `onChange` upper-cases each letter as it is typed; or one undo comes
+  first and the redo after the app's edit. Undo and redo are sent as ⌘Z and ⇧⌘Z are, up the responder chain.
+- **Answers:** the editor's steps are its `NSTextView`'s, in the window's undo manager (the one `\.undoManager` is),
+  and stay through the app's write, which is no step of its own; the upper-casing `onChange` is taken into the
+  typing's step (one undo takes "ABC" away, the redo puts "ABC" back). But the steps keep their places in UTF-16
+  units: after the edit at the start an undo took ">> " away instead of "xyz", after the middle edit the second undo
+  raised (`NSRangeException`, range {13, 3} of a 14-unit string) and ended the app, and after the text was replaced
+  whole the undo made "laced" of "replaced". A redo after an edit it does not reach makes its edit again. The field's
+  steps are its field editor's, in an undo manager that is not the window's: the app's write is a step there, its
+  undo changes the field and never the bound text, even after the field ends editing, and the focus leaving takes
+  every step away. TUI's field and editor follow the owner's model instead (ruling EDITOR-UNDO, T18): a write in the
+  update of the typing is folded into its step, one the app registered a step of its own for is that step, one under
+  `Transaction.preservesTextUndo` keeps the steps, moved around it, and any other is a barrier undo stops at.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-12-06.
+- **Was:** written here.
+- **Cited by:** `Sources/TUITextInput/Focus/TextUndoHistory+AppWrite.swift`,
+  `Tests/TUITextInputTests/TextUndoAppWriteTests.swift`, `Documentation/Historical/Text, editing and the
+  clipboard/Text fields and the wrapping editor.md`, `Documentation/SwiftUI parity/Deliberate deviations from
+  SwiftUI.md` (T18).
