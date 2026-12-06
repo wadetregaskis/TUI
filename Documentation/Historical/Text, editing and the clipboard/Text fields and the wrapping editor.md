@@ -1009,3 +1009,15 @@ a key's does (TEXTIN-18's `carryDisplayLayout(through:from:)`, called from
 first where its hidden one is of another text, so a measure, which asks for
 the hidden one, splices too. `EditorAppWriteLayoutTests` checks both layouts
 against the texts laid out afresh, and that nothing is laid out whole.
+
+**The scroll through an app's write** (2026-12-06, HUNT-EDITOR-WRITES,
+measured: `Tools/SwiftUIProbes/Editor scroll through an app write
+(HUNT-EDITOR-WRITES)/`). `NSTextView`, and SwiftUI's `TextEditor` over it, keep
+the scroll where it was when the app edits the text: lines put in above push
+what is on screen down, and a caret the edit carries off the screen is not
+followed. TUI's editor keeps its top line through an app's write too, so the
+first matches; it follows a caret carried off the screen, as it follows the
+caret after anything but the wheel, which `NSTextView` does not. Put to the
+owner as a question (follow it, as now, which keeps a log's tail on screen
+when its caret is at the end; or leave the scroll be, as `NSTextView` does),
+not changed.

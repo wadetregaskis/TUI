@@ -2206,3 +2206,22 @@ messages cite that path), and what cites it.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-12-05.
 - **Was:** written here.
 - **Cited by:** `Sources/TUILists/Focus/ItemListHandler.swift`.
+
+### Editor scroll through an app write (HUNT-EDITOR-WRITES)
+
+- **Asks:** where a text view's scroll goes when the app edits its text above, below or across what is on screen
+  (`editorscroll.swift`, `editorscroll.out`; a `@main` program built alone with `-parse-as-library`). Part 1: an
+  `NSTextView` in an `NSScrollView`, TextKit 1 and 2, 100 lines, line 40 the first visible and the caret on line 45,
+  then a `textStorage` edit: 3 lines put in at the start or just above line 40, 3 lines taken above, 3 put in below
+  the caret, 3 appended. Part 1b: the caret on the last line visible and 3 lines put in at the start, so the edit
+  carries it below the visible rect. Part 2: SwiftUI's `TextEditor(text:)`, placed the same way through the
+  `NSTextView` it hosts, the app writing the `@State`.
+- **Answers:** the scroll stays where it was in points: the first visible line is line 40 after every edit, so the
+  lines put in above push what the person was reading down, and the clip view's origin never moves. A caret the edit
+  carries off the screen (Part 1b, line 53 to 56) is not followed. SwiftUI's `TextEditor` keeps its scroll the same
+  way, its caret going to the end of the text as `SELECTION-REPLACE` Part 3 measured, unfollowed. TUI's editor keeps
+  its top line too, and follows a caret carried off the screen, as it follows the caret after anything but the wheel.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-12-06.
+- **Was:** written here.
+- **Cited by:** `Documentation/Historical/Text, editing and the clipboard/Text fields and the wrapping editor.md`
+  (EDITOR-REWRAP).
