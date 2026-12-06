@@ -187,6 +187,9 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
         // this: a ScrollView always reports flexible, masking its content.)
         var bodyFlexibleHeight = false
         var pulledBody = false
+        // Whether the body's answer was one no budget shaped, and whole in its
+        // share: the half of this box's own claim (below) its body makes.
+        var bodyIsNatural = false
         if style.scrollsOverflowingBody {
             let size = scrollableBodySize(
                 availableHeight: bodyAvailableHeight, innerWidth: innerWidthAvailable,
@@ -206,6 +209,7 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
             bodyWidth = min(bodySize.width, innerWidthAvailable)
             bodyHeight = pulledBody ? bodySize.height : min(bodySize.height, bodyAvailableHeight)
             bodyFlexibleHeight = bodySize.isHeightFlexible
+            bodyIsNatural = !pulledBody && bodySize.isNaturalSize && bodySize.height <= bodyAvailableHeight
         }
 
         // Bordering empty content with no footer produces nothing: render's
@@ -267,12 +271,26 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
         // in one sheet each took the whole of it, rigidly — the first got it
         // all and the second none. Flexible, they share it as a stack shares
         // its surplus, and a box alone still fills it.
+        //
+        // Natural (``ViewSize/isNaturalSize``) for a box of a body alone, as a
+        // `.border()` is: the box takes its border rows off the budget, whole,
+        // and reads it for nothing else, so its answer is the body's plus those
+        // rows wherever the body's is the same — every budget at least as tall
+        // as the box, as for a padding (`BufferModifier.keepsNaturalSize`). A
+        // body of no rows returned above, unclaimed; a box clamped to its
+        // budget is the budget's answer. A footer's share, a sheet's height and
+        // a scrolling or pulled body all read the budget, and keep the claim
+        // off. Without it, every bordered row was measured again at each budget
+        // a pass asked it at: an eager chat's bubbles, at the scroll view's
+        // ladder rung and then at the content's height, every frame.
+        let isNatural =
+            bodyIsNatural && footer == nil && sheetHeight == nil && totalHeight <= max(0, base.availableHeight)
         return ViewSize(
             width: min(totalWidth, max(0, base.availableWidth)),
             height: pulledBody ? totalHeight : min(totalHeight, max(0, base.availableHeight)),
             isWidthFlexible: fillsWidth,
             isHeightFlexible: sheetHeight != nil || bodyFlexibleHeight || footerFlexibleHeight
-        )
+        ).declaringNaturalSize(isNatural)
     }
 
     /// The width a presentation sizing gives this box inside its side
