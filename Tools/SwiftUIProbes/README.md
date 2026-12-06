@@ -1536,6 +1536,24 @@ messages cite that path), and what cites it.
 - **Cited by:** `Documentation/Historical/SwiftUI parity process/The owner's decisions of 2026-11-08.md` (FORM-SCROLL,
   LAZY-TAB); `Tests/TUIIntegrationTests/FormGroupedScrollTests.swift`.
 
+### Focus state on rows off screen (HUNT-WINDOWED)
+
+- **Asks:** whether a `@FocusState` binding set to a row below the visible area focuses it and scrolls it in, and
+  whether `.defaultFocus` names one: rows of text fields, each `.focused($focus, equals: index)`, in the 1110F
+  harness (a 300 × 200 point key window); the first field focused, the binding set to 50, then to 3, the focused
+  row, the binding as the body last read it and the clip origin printed after each. Containers: a `ScrollView` of a
+  `LazyVStack` and of a `VStack` (60 rows), a grouped `Form` of 60 and of 400 rows; and each of the first three
+  with `.defaultFocus($focus, 50)` and nothing else asking for the focus.
+- **Files:** `focusstate.swift` (`swiftc -parse-as-library`), `focusstate.out`.
+- **Answers:** a lazy stack made 7 of its 60 fields; the binding set to 50 leaves the focus on row 0 and the binding
+  reads 0 again, nothing scrolled; set to 3, a made row, it focuses it. An eager stack focuses row 50 without
+  scrolling (the clip origin stays 0). A grouped form, of 60 rows or 400 (all 400 made), focuses row 50 and scrolls
+  it in (1707 points), and row 3 back (131). `.defaultFocus` focused nothing in any container (the window's own
+  view stayed first responder), so the probe says nothing about it.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-12-06.
+- **Was:** written here.
+- **Cited by:** the HUNT-WINDOWED lane's report (TUI's windowed grouped form leaves the focus where it was).
+
 ### Focus sections in a lazy stack (1117L)
 
 - **Asks:** whether `.focusSection()` changes where Tab and Shift-Tab go in a `ScrollView` of 60 text fields, lazy

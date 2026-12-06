@@ -1,0 +1,27 @@
+macOS Version 15.8.3 (Build 24H241)
+lazy binding (7 fields made at first)
+  start: KeyWindow binding=Optional(nil) y=0
+  row 0 focused: row 0 binding=Optional(Optional(0)) y=0
+  binding set to 50: row 0 binding=Optional(Optional(0)) y=0
+  binding set to 3: row 3 binding=Optional(Optional(3)) y=0
+lazy defaultFocus (7 fields made at first)
+  start: KeyWindow binding=Optional(nil) y=0
+eager binding (60 fields made at first)
+  start: KeyWindow binding=Optional(nil) y=0
+  row 0 focused: row 0 binding=Optional(Optional(0)) y=0
+  binding set to 50: row 50 binding=Optional(Optional(50)) y=0
+  binding set to 3: row 3 binding=Optional(Optional(3)) y=0
+eager defaultFocus (60 fields made at first)
+  start: KeyWindow binding=Optional(nil) y=0
+grouped binding (60 fields made at first)
+  start: KeyWindow binding=Optional(nil) y=0
+  row 0 focused: row 0 binding=Optional(Optional(0)) y=0
+  binding set to 50: row 50 binding=Optional(Optional(50)) y=1707
+  binding set to 3: row 3 binding=Optional(Optional(3)) y=131
+grouped defaultFocus (60 fields made at first)
+  start: KeyWindow binding=Optional(nil) y=0
+grouped 400 rows binding (400 fields made at first)
+  start: KeyWindow binding=Optional(nil) y=0
+  row 0 focused: row 0 binding=Optional(Optional(0)) y=0
+  binding set to 50: row 50 binding=Optional(Optional(50)) y=1707
+  binding set to 3: row 3 binding=Optional(Optional(3)) y=131
