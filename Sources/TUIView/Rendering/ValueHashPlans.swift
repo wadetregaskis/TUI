@@ -110,6 +110,21 @@ package final class ValueHashPlans {
     /// A fact about the type, as a plan is.
     private var comparisons: [ObjectIdentifier: ValueComparison?] = [:]
 
+    /// The digests of the elements of the arrays hashed this pass, by where
+    /// the elements lie: see ``mixElements(_:keeping:into:)``.
+    @exclusivity(unchecked) private var elementDigests: [ElementsPlace: ElementsDigest] = [:]
+
+    /// How many digests ``mixElements(_:keeping:into:)`` has kept and served:
+    /// read by a test.
+    package private(set) var elementDigestCounts = ElementDigestCounts()
+
+    /// The fewest elements an array has for its elements' digest to be kept:
+    /// below it, a lookup costs about what hashing them does.
+    package static let elementsDigestedFrom = 8
+
+    /// The most digests kept at once, for a table no pass empties (a test's).
+    private static let elementDigestsKept = 4_096
+
     #if TUI_VALUE_HASH_CENSUS
     /// What the hash did with these plans — see ``ValueHashCensus``.
     package var census = ValueHashCensus()
@@ -388,7 +403,21 @@ extension ValueHashPlans {
     ///
     /// Elements of plain data with no padding after one are one run of bytes:
     /// the dense loop, over the whole buffer.
-    package func mixElements<Element>(_ elements: UnsafeBufferPointer<Element>, into hash: inout UInt64) -> Bool? {
+    ///
+    /// Elements the hash steps into one by one, at least
+    /// ``elementsDigestedFrom`` of them, are mixed as their digest, which is
+    /// kept until ``forgetElementDigests()`` by where the elements lie, with
+    /// `owner` — the array, whose buffer they are — so that nothing else can
+    /// come to lie there while it is kept, and nothing can write them: the
+    /// array is not uniquely held while the digest is, so a write copies it.
+    /// A view's value is hashed for its measure key at every modifier around
+    /// it, and each hash stepped into the same arrays again: a sidebar's
+    /// tabs and sections, under six modifiers, hashed six times a measure, a
+    /// third of `sidebar-tabs`' frame (CHAT-SHAPES). With no `owner`, nothing
+    /// is kept.
+    package func mixElements<Element>(
+        _ elements: UnsafeBufferPointer<Element>, keeping owner: Any? = nil, into hash: inout UInt64
+    ) -> Bool? {
         let entry = entry(for: Element.self)
         guard entry.shape != .bypass else { return nil }
         var mixed = mixHashWord(hash, UInt64(elements.count))
@@ -407,13 +436,47 @@ extension ValueHashPlans {
             noteStackRanShort()
             return false
         }
+        guard let owner, elements.count >= Self.elementsDigestedFrom else {
+            let read = unsafe mixEach(of: base, count: elements.count, stride: stride, entry: entry, into: &mixed)
+            if read == true { hash = mixed }
+            return read
+        }
+        let place = unsafe ElementsPlace(
+            address: UInt(bitPattern: base), count: elements.count, element: ObjectIdentifier(Element.self),
+            leavesOutActions: running.leavesOutActions)
+        if let kept = unsafe elementDigests[place] {
+            elementDigestCounts.served &+= 1
+            guard let digest = kept.digest else { return nil }
+            hash = mixHashWord(mixed, digest)
+            return true
+        }
+        var digest = hashFoldSeed
+        let read = unsafe mixEach(of: base, count: elements.count, stride: stride, entry: entry, into: &digest)
+        // A stack that ran short says nothing of the elements: kept nowhere.
+        if read == false { return false }
+        if unsafe elementDigests.count >= Self.elementDigestsKept { forgetElementDigests() }
+        unsafe elementDigests[place] = ElementsDigest(digest: read == true ? digest : nil, owner: owner)
+        elementDigestCounts.kept &+= 1
+        guard read == true else { return nil }
+        hash = mixHashWord(mixed, digest)
+        return true
+    }
+
+    /// Mixes the `count` elements `stride` apart from `base`, each by
+    /// `entry`, into `hash`: as
+    /// ``mixElements(_:keeping:into:)`` answers, `nil` for an element that
+    /// cannot be hashed and `false` for a stack that ran short, with `hash`
+    /// then part mixed.
+    private func mixEach(
+        of base: UnsafeRawPointer, count: Int, stride: Int, entry: Entry, into hash: inout UInt64
+    ) -> Bool? {
         // Whether an element gave up for the stack rather than for its value:
         // only that leaves the whole value unhashed.
         let ranShortBefore = unsafe running.stackRanShort
         unsafe running.stackRanShort = false
         var mixedAll = true
-        for index in 0..<elements.count {
-            guard unsafe mix(at: base + index * stride, entry: entry, into: &mixed) else {
+        for index in 0..<count {
+            guard unsafe mix(at: base + index * stride, entry: entry, into: &hash) else {
                 mixedAll = false
                 break
             }
@@ -421,9 +484,14 @@ extension ValueHashPlans {
         let ranShort = unsafe running.stackRanShort
         unsafe running.stackRanShort = ranShortBefore || ranShort
         if ranShort { return false }
-        guard mixedAll else { return nil }
-        hash = mixed
-        return true
+        return mixedAll ? true : nil
+    }
+
+    /// Lets go of every digest ``mixElements(_:keeping:into:)`` kept, and the
+    /// arrays kept with them: as a pass begins, or a walk of it is made
+    /// again, when a value the same bytes may read different state.
+    package func forgetElementDigests() {
+        if unsafe !elementDigests.isEmpty { unsafe elementDigests.removeAll(keepingCapacity: true) }
     }
 
     /// Runs the plan `entry` over the value at `base`.
@@ -497,5 +565,33 @@ func mixDefinedRun(_ base: UnsafeRawPointer, from start: Int, count: Int, into h
         hash = mixHashWord(hash, UInt64(low) | UInt64(high) &<< 16)
     } else if count == 1 {
         hash = unsafe mixHashWord(hash, UInt64(base.load(fromByteOffset: start, as: UInt8.self)))
+    }
+}
+
+/// Where an array's elements lie, as ``ValueHashPlans/mixElements(_:keeping:into:)``
+/// keeps their digest: the first one's address, how many, their type, and
+/// whether the hash leaves out actions, which hashes them differently.
+struct ElementsPlace: Hashable {
+    let address: UInt
+    let count: Int
+    let element: ObjectIdentifier
+    let leavesOutActions: Bool
+}
+
+/// An array's elements' digest, `nil` for elements that cannot be hashed,
+/// kept with the array, which holds them where they were hashed.
+struct ElementsDigest {
+    let digest: UInt64?
+    let owner: Any
+}
+
+/// What ``ValueHashPlans/mixElements(_:keeping:into:)`` has done with digests.
+package struct ElementDigestCounts: Equatable {
+    package var kept = 0
+    package var served = 0
+
+    package init(kept: Int = 0, served: Int = 0) {
+        self.kept = kept
+        self.served = served
     }
 }

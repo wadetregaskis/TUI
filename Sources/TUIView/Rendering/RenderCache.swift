@@ -1375,6 +1375,7 @@ extension RenderCache {
         measureScratch.endOfPass(&measureEntries)
         unsafe measuredValues.release()
         forgetPassCompositions()
+        valueHashPlans.forgetElementDigests()
         bodyKeep.beginPass()
         passLeases.removeAll(keepingCapacity: true)
         revalidation.beginPass()
@@ -1407,6 +1408,7 @@ extension RenderCache {
         measureEntries.removeAll(keepingCapacity: true)
         unsafe measuredValues.release()
         forgetPassCompositions()
+        valueHashPlans.forgetElementDigests()
         childViewEntries.removeAll(keepingCapacity: true)
         bodyKeep.reset()
     }

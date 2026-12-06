@@ -285,7 +285,11 @@ private func mixElements<Elements: RandomAccessCollection>(
     if elements.count <= arrayElementsHashed {
         var mixed = hash
         // `nil` outside: no contiguous storage; inside: elements it cannot read.
-        let read: Bool?? = elements.withContiguousStorageIfAvailable { unsafe plans.mixElements($0, into: &mixed) }
+        // The array keeps its elements where their digest is kept by.
+        let owner: Any? = elements.count >= ValueHashPlans.elementsDigestedFrom ? elements : nil
+        let read: Bool?? = elements.withContiguousStorageIfAvailable {
+            unsafe plans.mixElements($0, keeping: owner, into: &mixed)
+        }
         switch read {
         case .some(.some(true)):
             hash = mixed
