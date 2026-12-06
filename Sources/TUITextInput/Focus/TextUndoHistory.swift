@@ -10,19 +10,23 @@ import TUIFoundation
 /// What a text control's undo puts back: the text as it was before each edit,
 /// and where the caret was then, newest last.
 ///
-/// Generic over the caret because the text controls place theirs differently:
-/// a field's is an index into its one line, an editor's a line and a column.
-/// Everything else about undo is the same in both, so it is kept once, here.
+/// Generic over the caret, which the field and the editor both keep as a byte
+/// of the text (UTF-8, `Caret == Int`), so it moves with the edits the history
+/// is carried through; a test may keep anything. Everything else about undo
+/// is the same in both controls, so it is kept once, here.
 ///
-/// The history describes the text the control itself produced, and only that.
-/// The bound text can also be replaced from outside: the app loads another
-/// document into the same editor, or clears a field on submit. The records
-/// then describe text that is no longer there, and undoing onto the new text
-/// would bring back text the control never produced from it. So the control
-/// tells the history what it writes (``noteWritten(_:)``), and at every render
-/// and before the history is used again (``forgetIfReplaced(current:)``) a
-/// text that is not the one last written means a replacement, and the history
-/// is forgotten.
+/// The history describes the text the control itself produced. The bound text
+/// can also be written from outside: the app loads another document into the
+/// same editor, clears a field on submit, upper-cases what was typed. So the
+/// control tells the history what it writes (``noteWritten(_:)``), and at
+/// every render and before the history is used again a text that is not the
+/// one last written is the app's write, which the history follows as the
+/// owner ruled (EDITOR-UNDO, 2026-12-06): undo steps back through time, and
+/// never brings back a text that never was. A write in the update of the
+/// person's edit is folded into it, one the app registered a step of its own
+/// for is that step, one under `Transaction.preservesTextUndo` keeps the
+/// steps, moved around it, and any other is a barrier
+/// (``followAppWrite(to:drawnInPass:preserving:in:caret:)``).
 ///
 /// One step per edit, except a run of typing, which is one step, as the
 /// macOS text system makes it (measured on macOS 15.8, `NSTextView`, the INPUT
@@ -66,20 +70,28 @@ import TUIFoundation
 /// `AttributedString`, whose steps have to give back its attributes as well
 /// as its characters (G3, B-ATTRED-1). A `String`'s edit is ``TextEdit``.
 struct TextUndoHistory<Text: UndoableText, Caret: Equatable> {
+    // The members below are internal, not private, for the carrying through
+    // an app's write, in a file of its own (`TextUndoHistory+AppWrite.swift`).
+
     /// What a recorded state keeps of its text: the text whole, while it is
     /// the newest step and nothing has shown where it ended; else the edit
     /// from it to the state after it.
-    private enum Kept {
+    enum Kept {
         case text(Text)
         case edit(Text.UndoEdit)
     }
 
     /// One recorded state, and the mark its step in the app's undo manager is
     /// registered against.
-    private struct Entry {
+    struct Entry {
         var kept: Kept
-        let caret: Caret
+        var caret: Caret
         let mark: TextUndoMark
+        /// Whether this is a step of the app's own, registered with the app's
+        /// undo manager in the update of the person's edit it rewrote
+        /// (EDITOR-UNDO case 3): its mark is in no manager, and its undo and
+        /// redo are the app's (`followAppStep(to:)`).
+        var isAppStep = false
 
         /// Whether this state's step, recorded before a change to `text`,
         /// would record the same state again: its text is `text`. Kept as an
@@ -94,25 +106,30 @@ struct TextUndoHistory<Text: UndoableText, Caret: Equatable> {
     }
 
     /// The recorded states, oldest first.
-    private var states: [Entry] = []
+    var states: [Entry] = []
 
     /// The states undo replaced, newest last, each under the mark of the step
     /// that undid it.
-    private var redoStates: [Entry] = []
+    var redoStates: [Entry] = []
 
     /// The text the control last wrote, as its binding read it back, or `nil`
     /// before it has written anything.
-    private var written: Text?
+    var written: Text?
+
+    /// The render pass that first drew ``written``, `nil` until one has: an
+    /// app's write drawn in that pass is in the update of the control's
+    /// (``followAppWrite(to:drawnInPass:preserving:in:caret:)``).
+    var writtenPass: UInt32?
 
     /// The marks of states let go of since the last ``takeDroppedMarks()``.
-    private var dropped: [TextUndoMark] = []
+    var dropped: [TextUndoMark] = []
 
     /// The text and caret the last edit of a run of typing left, while that
     /// run may go on: a typing edit made from exactly this state is part of
     /// the same step (``record(text:caret:continuingTyping:)``). With them,
     /// the mark of that step, which the app's undo manager is asked about
     /// (``endTypingRun(unlessNewestIn:)``).
-    private var typingRun: (text: Text, caret: Caret, mark: TextUndoMark?)?
+    var typingRun: (text: Text, caret: Caret, mark: TextUndoMark?)?
 
     /// How many states are kept. Recording one more drops the oldest.
     let limit: Int
@@ -124,11 +141,11 @@ struct TextUndoHistory<Text: UndoableText, Caret: Equatable> {
     /// Forgets the history if `current`, the bound text, is not the text the
     /// control last wrote.
     ///
-    /// Call it at every render, so a replacement is seen as soon as it is
-    /// drawn, and before the control writes anything for the key (or click)
-    /// it is handling, for one made since. Comparing strings is cheap when
-    /// nothing replaced the text: the binding hands back the storage the
-    /// control wrote.
+    /// What the controls did with any write of the app's until EDITOR-UNDO,
+    /// and what they still do with most (``followAppWrite(to:drawnInPass:preserving:in:caret:)``);
+    /// kept for the snapshot history `TextUndoHistoryDifferentialTests` checks
+    /// this one against. Comparing strings is cheap when nothing replaced the
+    /// text: the binding hands back the storage the control wrote.
     ///
     /// - Returns: Whether it forgot.
     @discardableResult
@@ -144,7 +161,21 @@ struct TextUndoHistory<Text: UndoableText, Caret: Equatable> {
         states.removeAll()
         redoStates.removeAll()
         written = nil
+        writtenPass = nil
         typingRun = nil
+    }
+
+    /// Lets go of the state at `index` and every older one.
+    mutating func dropStates(through index: Int) {
+        dropped += states[...index].map(\.mark)
+        states.removeSubrange(...index)
+    }
+
+    /// Lets go of the redo state at `index` and every one after it, the
+    /// redos that would follow it.
+    mutating func dropRedoStates(through index: Int) {
+        dropped += redoStates[...index].map(\.mark)
+        redoStates.removeSubrange(...index)
     }
 
     /// Records the state before an edit, and forgets redo: a new edit is a
@@ -238,6 +269,7 @@ struct TextUndoHistory<Text: UndoableText, Caret: Equatable> {
     /// replacement.
     mutating func noteWritten(_ text: Text) {
         written = text
+        writtenPass = nil
     }
 
     /// Takes the newest state back for an undo, keeping `current` — the
@@ -353,6 +385,15 @@ protocol UndoableText {
 
     /// What the history holds while it keeps this text whole, in bytes.
     var undoKeptBytes: Int { get }
+
+    /// The text as a `String`, where its steps can be moved around an app's
+    /// edit as byte edits, under `Transaction.preservesTextUndo`
+    /// (``TextUndoHistory/followAppWrite(to:drawnInPass:preserving:in:caret:)``);
+    /// `nil` for one that can't.
+    var plainText: String? { get }
+
+    /// The text that is `plainText`.
+    init(plainText: String)
 }
 
 /// An edit between two values of a text (``UndoableText``).
@@ -379,6 +420,12 @@ protocol UndoableTextEdit {
 
     /// What the history holds while it keeps this edit, in bytes.
     var keptBytes: Int { get }
+
+    /// The edit as a ``TextEdit``, where it is one; `nil` for one that isn't.
+    var plainEdit: TextEdit? { get }
+
+    /// The edit that is `plainEdit`.
+    init(plainEdit: TextEdit)
 }
 
 extension String: UndoableText {
@@ -387,6 +434,10 @@ extension String: UndoableText {
     static func sameContent(_ a: String, _ b: String) -> Bool { TextEdit.sameBytes(a, b) }
 
     var undoKeptBytes: Int { utf8.count }
+
+    var plainText: String? { self }
+
+    init(plainText: String) { self = plainText }
 }
 
 extension TextEdit: UndoableTextEdit {
@@ -395,6 +446,10 @@ extension TextEdit: UndoableTextEdit {
     var changesNothing: Bool { removed == inserted }
 
     var keptBytes: Int { removed.count + inserted.count }
+
+    var plainEdit: TextEdit? { self }
+
+    init(plainEdit: TextEdit) { self = plainEdit }
 }
 
 /// One edit to a text, as the bytes it changed: from `offset` (in UTF-8 code

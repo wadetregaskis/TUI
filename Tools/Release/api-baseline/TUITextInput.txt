@@ -138,6 +138,7 @@ TextFieldStyle.automatic | static var automatic: DefaultTextFieldStyle { get } [
 TextFieldStyle.plain | static var plain: PlainTextFieldStyle { get } [extension where Self == PlainTextFieldStyle]
 TextFieldStyle.roundedBorder | static var roundedBorder: RoundedBorderTextFieldStyle { get } [extension where Self == RoundedBorderTextFieldStyle]
 TextFieldStyle.squareBorder | static var squareBorder: SquareBorderTextFieldStyle { get } [extension where Self == SquareBorderTextFieldStyle]
+Transaction.preservesTextUndo | var preservesTextUndo: Bool { get set }
 View.findDisabled(_:) | nonisolated func findDisabled(_ isDisabled: Bool = true) -> some View
 View.findNavigator(isPresented:) | nonisolated func findNavigator(isPresented: Binding<Bool>) -> some View
 View.replaceDisabled(_:) | nonisolated func replaceDisabled(_ isDisabled: Bool = true) -> some View

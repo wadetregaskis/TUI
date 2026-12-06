@@ -310,8 +310,11 @@ final class TextEditorHandler: PersistedFocusable {
         return marked(lineStyleCache.runs(ofLine: line, reading: lineStyler), ofLine: line)
     }
 
-    /// The text and caret before each key that changed the text, for Ctrl-Z.
-    var undoHistory = TextUndoHistory<EditorUndoText, TextEditorPosition>()
+    /// The text and caret before each key that changed the text, for Ctrl-Z:
+    /// the caret as a byte of its text (``caretByte``), so it moves with an
+    /// app's edit the history keeps its steps through
+    /// (`Transaction.preservesTextUndo`).
+    var undoHistory = TextUndoHistory<EditorUndoText, Int>()
 
     /// The text as the undo history keeps it: the `String`, or the
     /// `AttributedString` of an editor bound to one.
@@ -555,9 +558,9 @@ final class TextEditorHandler: PersistedFocusable {
         // terminal reports.
         isWheelScrolled = false
         normalizeStaleState()
-        // Before anything writes: a history of text the app has since
-        // replaced is forgotten, so undo never brings that text back.
-        forgetHistoryIfReplaced()
+        // Before anything writes: the app's write since followed, so undo
+        // never brings back text the app replaced.
+        followAppWriteInHistory()
         let standIn = standInCommand(for: event)
         // Undo and redo are not edits to record: they move through the
         // records.

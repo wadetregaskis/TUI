@@ -65,9 +65,18 @@ import TUIFoundation
 /// editor's own history, from the last 50. The steps stay in the undo manager
 /// after the editor leaves the screen — a pane a split view hides — and undo
 /// restores the text through the binding, as SwiftUI's editor's steps stay in
-/// the window's. It never brings back text the editor did not produce: when
-/// the app replaces the bound text, loading another document, the editor
-/// forgets its history.
+/// the window's.
+///
+/// Undo steps back through time, and never brings back a text that never was.
+/// When the app writes the bound text, the write is one of four things
+/// (owner's ruling EDITOR-UNDO, 2026-12-06; `Transaction/preservesTextUndo`
+/// has an example of each): an `onChange` rewriting the person's edit is
+/// folded into it, so undo gives back the text before the key; a write for
+/// which the app registered a step of its own with `\.undoManager` in that
+/// update is that step, undone before the person's; a write under
+/// `Transaction.preservesTextUndo` keeps the steps, moved around it; and any
+/// other write is a barrier undo and redo stop at. SwiftUI's editor differs
+/// (it keeps its steps unmoved through any write, and undoes the wrong text or ends the app): deviation T18.
 ///
 /// An app's own keyboard shortcut beats most of the Emacs chords. Under the
 /// default ``EnvironmentValues/commandKey`` a SwiftUI ⌘ shortcut arrives as a
@@ -535,13 +544,11 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         adoptFirstLayout(into: handler, context: context)
         menuTarget.handler = handler
         // The app's undo manager, which the editor's edits are registered with,
-        // and where the editor leaves them when it goes away; and the steps of
-        // text the app has replaced since, taken out of it.
+        // and where the editor leaves them when it goes away.
         handler.undoManager = context.environment.undoManager
         handler.departedUndoSteps = context.environment.departedUndoSteps
         handler.isOffScreen = false
         if !context.isMeasuring {
-            handler.forgetHistoryIfReplaced()
             // The first render pass is when the editor appeared, where a flash
             // of its bar on appearing starts.
             if handler.indicatorFlash.appearedAtNanos == nil {
@@ -563,6 +570,10 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         // app's asks it whether the app wrote a selection of its own too.
         handler.selectionChannel = selection ?? handler.attributedSelectionChannel
         handler.clampCursor()
+        // The app's write followed, after the caret, which a run of typing
+        // the write was folded into goes on from; the steps behind a barrier
+        // taken out of the manager.
+        if !context.isMeasuring { handler.followAppWriteInHistory(drawnInPass: stateStorage.currentPass, under: context.environment.transaction) }
         handler.selectionAffinity = context.environment.textSelectionAffinity
         // The app's selection is taken by the render that draws it: a measure
         // moves no caret.

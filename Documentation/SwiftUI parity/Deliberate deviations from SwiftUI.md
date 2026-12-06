@@ -1597,6 +1597,50 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **Decided:** the owner's ruling EDITOR-FOLLOW (a), 2026-12-06. **Owner.**
 ---
 
+### T18. Undo steps back through the app's write to the text, and never to a text that never was
+
+- **SwiftUI (measured, macOS 15.8.3, 2026-12-06):** a `TextEditor(text:)`
+  keeps its undo steps when the app writes its text, and the write is no step
+  of its own; an `onChange` that rewrites what is typed is taken into the
+  typing's step. The steps keep their places in UTF-16 units, so after an
+  edit above them an undo takes the app's text away instead of the typing,
+  after one between two steps the older one's undo raises and ends the app,
+  and after a text replaced whole it cuts letters off the new text. A
+  `TextField(text:)`'s steps are its field editor's, in an undo manager of its
+  own: the app's write is a step there, its undo changes the field but never
+  the bound text, and the focus leaving takes every step away
+  (`Tools/SwiftUIProbes/Editor undo through an app write (EDITOR-UNDO)/`).
+- **TUI:** undo steps back through time; it never ends the app and never
+  brings back a text that never was, and a `TextField` and a `TextEditor`
+  treat the app's write to their bound text alike:
+  1. a write in the update of the person's edit (an `onChange` that
+     normalises or checks it) is folded into the person's step, whose undo
+     gives back the text before the key;
+  2. any other write (a document loaded, a sync, an append, a reformat) is a
+     barrier: undo stops at it, and the steps before it, and any redo, cannot
+     be reached;
+  3. a write in the update of the person's edit for which the app registered
+     a step of its own with `\.undoManager` (an autocorrection's) is that
+     step, in the one history the app's undo manager keeps: undo takes back
+     just it, the next undo the person's typing, and redo brings both back;
+  4. a write made under `Transaction.preservesTextUndo` (TUI's own property)
+     keeps the person's steps, each moved around the app's edit; a step whose
+     text the edit changed goes, with every one before it.
+
+  An editor bound to an `AttributedString` follows 1 to 3; its steps are
+  kept whole and cannot be moved, so it takes 4 as a barrier. A field's undo
+  writes the binding, as everything in its history does, and its steps stay
+  in the app's undo manager through a change of focus (B-D1K-6).
+- **Why:** SwiftUI's undo after such a write takes back the wrong text, or
+  ends the app; its field's undo leaves the field showing a text the app
+  never sees. The owner kept the editor's case 1, made the field and the
+  editor one model, and made keeping the steps through the app's write
+  something the app asks for, at the write, rather than a modifier on the
+  view ("simple things easy, hard things possible").
+- **Decided:** the owner's ruling EDITOR-UNDO, 2026-12-06. **Owner.**
+
+---
+
 ## Colour and drawing
 
 ### C1. A colour is a five-byte value

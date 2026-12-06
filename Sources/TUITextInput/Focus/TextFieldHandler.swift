@@ -66,7 +66,7 @@ import TUIFoundation
 /// | Ctrl+C | Copy selection to clipboard; with nothing selected the key passes on |
 /// | Ctrl+X | Cut selection to clipboard; with nothing selected the key passes on |
 /// | Ctrl+V | Paste from clipboard |
-/// | Ctrl+Z | Undo last change (see ``TextUndoHistory``: one step per edit, a run of typing being one, forgotten when the app replaces the text) |
+/// | Ctrl+Z | Undo last change (see ``TextUndoHistory``: one step per edit, a run of typing being one; the app's write to the text folded into the typing it rewrote, a step of the app's own, or a barrier undo stops at) |
 /// | Enter | Trigger the submit action — with no `onSubmit` the field declines Return, so a dialog's default button fires |
 ///
 /// Ctrl+A, E, B, F, D, K, Y and T, Option+Ctrl+A and Alt+b / Alt+f come from
@@ -278,6 +278,13 @@ final class TextFieldHandler: PersistedFocusable {
 
     /// The text and cursor position before each edit, for Ctrl-Z.
     private var undoHistory = TextUndoHistory<String, Int>()
+
+    /// The caret as a byte of the text, as the undo history keeps it, so it
+    /// moves with an app's edit the history keeps its steps through
+    /// (`Transaction.preservesTextUndo`).
+    private var caretByte: Int {
+        Self.utf8Offset(ofCharacter: cursorPosition, in: text.wrappedValue)
+    }
 
     /// The app's undo manager, which the field's edits are registered with —
     /// set each frame from `\.undoManager`; `nil` outside a running app and in
@@ -1182,9 +1189,8 @@ extension TextFieldHandler {
         return took
     }
 
-    /// Pushes the current state onto the undo stack, after forgetting the
-    /// history if the app has replaced the text since the field last wrote it.
-    /// Every edit calls this before it writes.
+    /// Pushes the current state onto the undo stack, after following any
+    /// write the app has made to the text since the field last wrote it. Every edit calls this before it writes.
     ///
     /// In a running app the step is registered with the app's undo manager
     /// too (``TextUndoBridge``), so Ctrl-minus and the status bar undo it.
@@ -1195,10 +1201,10 @@ extension TextFieldHandler {
     ///   caret (``TextUndoHistory/record(text:caret:continuingTyping:)``).
     @MainActor
     func pushUndoState(continuingTyping: Bool = false) {
-        forgetHistoryIfReplaced()
+        followAppWriteInHistory()
         if continuingTyping { undoHistory.endTypingRun(unlessNewestIn: undoManager) }
         if let mark = undoHistory.record(
-            text: text.wrappedValue, caret: cursorPosition, continuingTyping: continuingTyping,
+            text: text.wrappedValue, caret: caretByte, continuingTyping: continuingTyping,
             canReuseLastStep: undoHistory.lastStepIsNewest(in: undoManager)),
             let undoManager
         {
@@ -1210,21 +1216,28 @@ extension TextFieldHandler {
     /// Notes the state a typing edit has just left, so the next typed key
     /// made from it continues its undo step.
     private func noteTyped() {
-        undoHistory.noteTyped(text: text.wrappedValue, caret: cursorPosition)
+        undoHistory.noteTyped(text: text.wrappedValue, caret: caretByte)
     }
 
-    /// Forgets the history, and the steps registered for it, if the app has
-    /// replaced the text since the field last wrote it — and takes out of the
-    /// app's undo manager any step its history has already let go of.
+    /// Follows the write the app has made to the text since the field last
+    /// wrote it, if it has (``TextUndoHistory/followAppWrite(to:drawnInPass:preserving:in:caret:)``:
+    /// folded into the typing, a barrier, a step of the app's own, or moved
+    /// around), and takes out of the app's undo manager the steps the history
+    /// let go of.
     ///
-    /// The field's render calls this every frame, so a replacement (a field
+    /// The field's render calls this every frame, after carrying the caret
+    /// through the edit, with the pass it draws in and the transaction it
+    /// draws under, which may set `Transaction.preservesTextUndo`: an `onChange` that rewrites the typing
+    /// is drawn in the pass that first drew the typing. A barrier (a field
     /// cleared on submit) takes the field's steps out of the manager before
     /// the status bar is built and before the next key: the manager does not
     /// go on offering undos that do nothing. Every edit, undo and redo of the
-    /// field's own calls it too, for the replacement made since that frame.
+    /// field's own calls it too, for the write made since that frame.
     @MainActor
-    func forgetHistoryIfReplaced() {
-        undoHistory.forgetIfReplaced(current: text.wrappedValue)
+    func followAppWriteInHistory(drawnInPass pass: UInt32? = nil, under transaction: Transaction? = nil) {
+        undoHistory.followAppWrite(
+            to: text.wrappedValue, drawnInPass: pass, preserving: transaction?.preservesTextUndo == true,
+            in: undoManager, caret: self.caretByte)
         forgetDroppedSteps()
     }
 
@@ -1244,7 +1257,7 @@ extension TextFieldHandler {
     /// that was replaced.
     @MainActor
     func undo() {
-        forgetHistoryIfReplaced()
+        followAppWriteInHistory()
         if let undoManager {
             _ = UndoCommand.undo.perform(on: undoManager)
         } else {
@@ -1256,7 +1269,7 @@ extension TextFieldHandler {
     /// Ctrl-Z: redoes, as ``undo()`` undoes.
     @MainActor
     func redo() {
-        forgetHistoryIfReplaced()
+        followAppWriteInHistory()
         if let undoManager {
             _ = UndoCommand.redo.perform(on: undoManager)
         } else {
@@ -1268,7 +1281,7 @@ extension TextFieldHandler {
     private func restore(_ state: (text: String, caret: Int)) {
         resetSuggestionNavigation()
         write(state.text)
-        cursorPosition = min(state.caret, state.text.count)
+        cursorPosition = Self.characterOffset(ofUTF8: state.caret, in: state.text)
         clearSelection()
     }
 }
@@ -1283,8 +1296,8 @@ extension TextFieldHandler: AppUndoableText {
         // 15). A replacement is normally seen at the render before this runs;
         // one made in the same burst of input is seen here, has nothing to
         // undo, and the steps it drops leave the manager at the next frame.
-        undoHistory.forgetIfReplaced(current: text.wrappedValue)
-        guard let previous = undoHistory.undo(from: (text.wrappedValue, cursorPosition), mark: mark) else {
+        undoHistory.followAppWrite(to: text.wrappedValue)
+        guard let previous = undoHistory.undo(from: (text.wrappedValue, caretByte), mark: mark) else {
             return false
         }
         restore((previous.text, previous.caret))
@@ -1292,8 +1305,8 @@ extension TextFieldHandler: AppUndoableText {
     }
 
     func redoOwnStep(mark: TextUndoMark?) -> Bool {
-        undoHistory.forgetIfReplaced(current: text.wrappedValue)
-        guard let next = undoHistory.redo(from: (text.wrappedValue, cursorPosition), mark: mark) else {
+        undoHistory.followAppWrite(to: text.wrappedValue)
+        guard let next = undoHistory.redo(from: (text.wrappedValue, caretByte), mark: mark) else {
             return false
         }
         restore((next.text, next.caret))

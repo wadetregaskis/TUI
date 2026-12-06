@@ -1022,3 +1022,76 @@ owner as a question (follow it, as now, which keeps a log's tail on screen
 when its caret is at the end; or leave the scroll be, as `NSTextView` does):
 **EDITOR-FOLLOW (a), 2026-12-06**, keep following it, recorded as deviation
 T17.
+
+**Undo through an app's write** (2026-12-06, EDITOR-UNDO, measured:
+`Tools/SwiftUIProbes/Editor undo through an app write (EDITOR-UNDO)/`). Until
+this, any write of the app's to the text forgot the editor's (and a field's)
+whole history, so an editor whose `onChange` upper-cased what was typed had
+nothing to undo (hunt finding HUNT-EDITOR-WRITES). SwiftUI's `TextEditor`
+keeps its `NSTextView`'s steps, in the window's undo manager, the one
+`\.undoManager` is; the app's write is no step of its own. An `onChange` that
+upper-cases the typing leaves one step for the run, its undo taking the
+upper-cased letters back and its redo putting them back. But the steps keep
+their places in UTF-16 units: after an edit above them an undo took back the
+app's text instead of the typing, after one between them the older step's
+undo raised (`NSRangeException`, the app ended), and after a text replaced
+whole the undo cut its first three letters away. SwiftUI's `TextField` is no
+model: its field editor's steps are in an undo manager of their own, not the
+window's; the app's write is a step there; its undo changes the field and
+never the bound text, even after the field ends editing; and the focus
+leaving takes every step away.
+
+**The owner's model** (ruling EDITOR-UNDO, 2026-12-06). The lane first
+carried every step through any write of the app's, moved by it (as SwiftUI's
+editor keeps them, but in bytes, so the undo took back the right text), and
+put the field to the owner. The owner ruled instead that undo steps back
+through time: it never ends the app, never brings back a text that never was
+(but where the app asks, case 4), and the field and the editor behave the
+same. The app's write to the bound text is one of four things
+(`TextUndoHistory.followAppWrite(to:drawnInPass:preserving:in:caret:)`):
+
+1. **Folded** — a write drawn in the frame that first drew the control's own
+   write (`StateStorage.currentPass`): an `onChange` of the text, which runs
+   once the frame's walk is done and is walked again in the same pass. The
+   newest step, the person's, keeps the text before it whole, so its undo
+   gives that back whatever the app made of the typing, and a run of typing
+   goes on through the write, as SwiftUI's does.
+2. **A barrier** — any other write: a document loaded, a sync, an append, a
+   reformat, the same upper-casing a frame later. The history forgets every
+   step, undo and redo, and takes them out of the app's undo manager, as the
+   controls did with every write before this. Two editors on one binding are
+   each an app to the other, so one's undo never takes the other's edit back.
+3. **A step of the app's own** — a write drawn in the frame of the person's
+   edit when the app registered a step with `\.undoManager` in that frame
+   (an autocorrection's): the manager's newest step is then no longer the
+   control's (`TextUndoBridge.isNewestStep(_:on:)`). A running app's run loop
+   makes the frame's registrations a step of their own, apart from the key's
+   (as `HeadlessApp` does after each frame). The history keeps an entry for
+   it above the person's step (`Entry.isAppStep`), its mark in no manager; a
+   later write that takes the text exactly one such step back or forward is
+   that step's undo or redo by the app (`followAppStep(to:)`), and moves the
+   entry to redo or back. So the steps interleave in the manager's one
+   timeline: undo takes back the correction, then the typing; redo brings
+   back the typing, then the correction.
+4. **Moved around** — a write made under `Transaction.preservesTextUndo`, a
+   new public property set with SwiftUI's custom-transaction-value pattern
+   (a private `TransactionKey`). The frame the write is drawn in carries the
+   transaction (`\.transaction`), where the control reads it. Each step's
+   undo and the app's edit are moved past each other, newest first, as two
+   edits of one text: a step the edit is wholly before or after is kept,
+   moved by it, its caret with it; redo the same; a step whose text the edit
+   changed goes, with every one before it, and a redo it reaches with every
+   one after it. The history's carets are bytes of their texts, the editor's
+   converted through its layout and the field's through its text, so they
+   move with the steps.
+
+An editor bound to an `AttributedString` follows 1 to 3, which need no edit
+of its text; its steps keep the value whole and cannot be moved, so it takes
+4 as a barrier. A write in the same burst of input as an undo, before any
+frame has drawn it, is followed from inside the undo without its transaction,
+so case 4 is a barrier there. No per-view modifier: the owner was wary of the
+feature creep, and keeping the steps is asked for at the write. The deviation
+is T18. `TextUndoAppWriteTests` checks each case against the history, and
+`TextUndoAppWriteControlTests` each through real frames, in a field and an
+editor; `TextUndoReplacementTests` that a replacement still leaves nothing to
+undo.

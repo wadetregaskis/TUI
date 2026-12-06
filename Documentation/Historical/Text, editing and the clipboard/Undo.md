@@ -177,7 +177,14 @@ registered since undone, so only the next one is judged. **Not matched:** the
 app replacing the text under SwiftUI's editor leaves its steps, and an undo
 then takes the typed range out of whatever text is there now (`"xyz"` became
 `"x"` in the probe); TUI forgets them instead, as it always has for an editor
-on the screen. An editor shown again is a new one, with a history of its own,
+on the screen. The owner's ruling EDITOR-UNDO (2026-12-06) keeps that as the
+default, a barrier undo stops at, and adds three cases: a write in the update
+of the person's edit is folded into it, one the app registered a step of its
+own for is that step, and one under `Transaction.preservesTextUndo` keeps the
+steps, moved around it (`Text fields and the wrapping editor.md`, "Undo
+through an app's write"). The field's missing step is explained too: a
+`TextField`'s field editor keeps its steps in an undo manager of its own, not
+the window's. An editor shown again is a new one, with a history of its own,
 and the departed one's steps stay beneath its: undoing the new typing brings
 back the text the departed one left, whose steps then take that back, as in
 SwiftUI.

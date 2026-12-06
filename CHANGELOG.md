@@ -43,6 +43,15 @@ only the rows on screen. This covers the modifiers a stack hands each of a loop'
 modifiers, `.disabled`, `.opacity`, `.tint` and the like); one a stack draws around the loop, such as `.padding`, still
 makes the loop one row.
 
+**Undo in a text field or editor survives the app's own rewrite of the typing, and can survive its other writes.** Any
+write of the app's to a `TextField`'s or `TextEditor`'s bound text forgot its undo history, so a field whose `onChange`
+upper-cased what was typed had nothing to undo. Now a write in the update of the person's edit (such an `onChange`) is
+folded into the person's step, and undo gives back the text before the key; a write for which the app registers a step
+of its own with `\.undoManager` in that update (an autocorrection) is that step, undone before the typing; and a write
+made in `withTransaction(\.preservesTextUndo, true) { … }`, a new `Transaction` property, keeps the person's steps,
+moved around the app's edit. Any other write is still a barrier undo stops at, and undo never brings back a text that
+never was.
+
 **A row's or undo's hint names no key the terminal keeps for itself.** `RowShortcuts.hint(for:on:commandKey:)` and
 `UndoShortcuts.hint(for:on:commandKey:)`, given an app's `\.terminalCapabilities`, passed over a key the terminal sends
 as another, but not one it keeps for a binding of its own, as a menu and the status bar do: in Windows Terminal a list's

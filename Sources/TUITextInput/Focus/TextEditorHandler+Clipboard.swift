@@ -154,18 +154,30 @@ extension TextEditorHandler {
         }
     }
 
-    /// Forgets the history, and the steps registered for it, if the app has
-    /// replaced the text since the editor last wrote it — and takes out of
-    /// the app's undo manager any step its history has already let go of.
+    /// Follows the write the app has made to the text since the editor last
+    /// wrote it, if it has (``TextUndoHistory/followAppWrite(to:drawnInPass:preserving:in:caret:)``:
+    /// folded into the typing, a barrier, a step of the app's own, or moved
+    /// around), and takes out of the app's undo manager the steps the history
+    /// let go of.
     ///
-    /// The editor's render calls this every frame, as a field's does (see
-    /// `TextFieldHandler.forgetHistoryIfReplaced()`), so a replacement (a
-    /// document loaded into the same editor) takes the editor's steps out of
-    /// the manager before the next key.
+    /// The editor's render calls this every frame, after carrying the caret
+    /// through the edit, as a field's does (see
+    /// `TextFieldHandler.followAppWriteInHistory(drawnInPass:under:)`). A
+    /// document loaded into the same editor is a barrier, and takes the
+    /// editor's steps out of the manager before the next key.
     @MainActor
-    func forgetHistoryIfReplaced() {
-        undoHistory.forgetIfReplaced(current: undoText)
+    func followAppWriteInHistory(drawnInPass pass: UInt32? = nil, under transaction: Transaction? = nil) {
+        undoHistory.followAppWrite(
+            to: undoText, drawnInPass: pass, preserving: transaction?.preservesTextUndo == true,
+            in: undoManager, caret: self.caretByte)
         forgetDroppedSteps()
+    }
+
+    /// The caret as a byte of the text, as the undo history keeps it. Off the
+    /// screen, where the editor has let go of its layout and draws no caret,
+    /// the start: an undo there sets none (``restore(_:)``).
+    var caretByte: Int {
+        isOffScreen ? 0 : layout().utf8Offset(of: cursor)
     }
 
     /// Takes the steps of the states the history let go of out of the app's
@@ -194,7 +206,7 @@ extension TextEditorHandler {
     func recordingUndoStep(typing: Bool = false, continuingTyping: Bool = false, _ edit: () -> Bool) -> Bool {
         let textBefore = text.wrappedValue
         let undoBefore = attributedSource.map { EditorUndoText.attributed($0.value) } ?? .plain(textBefore)
-        let caretBefore = cursor
+        let caretBefore = caretByte
         let handled = edit()
         if !TextEdit.sameBytes(text.wrappedValue, textBefore) {
             if continuingTyping { undoHistory.endTypingRun(unlessNewestIn: undoManager) }
@@ -205,7 +217,7 @@ extension TextEditorHandler {
             {
                 TextUndoBridge.registerEdit(of: self, mark: mark, on: undoManager)
             }
-            if typing { undoHistory.noteTyped(text: undoText, caret: cursor) }
+            if typing { undoHistory.noteTyped(text: undoText, caret: caretByte) }
         }
         forgetDroppedSteps()
         return handled
@@ -221,7 +233,7 @@ extension TextEditorHandler {
     /// still where it cannot be spliced — no layout kept of the text, or line
     /// breaks of more than one kind — and an `AttributedString`'s, whose step
     /// keeps the value whole.
-    private func restore(_ state: (text: EditorUndoText, caret: TextEditorPosition, edit: EditorUndoEdit)) {
+    private func restore(_ state: (text: EditorUndoText, caret: Int, edit: EditorUndoEdit)) {
         switch state.text {
         case .plain(let text):
             let spliced = if case .plain(let step) = state.edit { writeStep(step, leaving: text) } else { false }
@@ -233,7 +245,7 @@ extension TextEditorHandler {
         }
         guard !isOffScreen else { return }
         selectionAnchor = nil
-        cursor = state.caret
+        cursor = layout().positions(ofUTF8: [state.caret])[0]
         clampCursor()
         syncDesiredColumn()
     }
@@ -247,19 +259,19 @@ extension TextEditorHandler: AppUndoableText {
     var stepsKeepControl: Bool { true }
 
     func undoOwnStep(mark: TextUndoMark?) -> Bool {
-        // Runs inside the undo manager's own undo, so a replaced text forgets
-        // the history here without touching the manager (see
+        // Runs inside the undo manager's own undo, so the history is carried
+        // through an app's edit here without touching the manager (see
         // `TextFieldHandler.undoOwnStep`); the steps it drops leave the
         // manager at the next frame.
-        undoHistory.forgetIfReplaced(current: undoText)
-        guard let previous = undoHistory.undo(from: (undoText, cursor), mark: mark) else { return false }
+        undoHistory.followAppWrite(to: undoText)
+        guard let previous = undoHistory.undo(from: (undoText, caretByte), mark: mark) else { return false }
         restore(previous)
         return true
     }
 
     func redoOwnStep(mark: TextUndoMark?) -> Bool {
-        undoHistory.forgetIfReplaced(current: undoText)
-        guard let next = undoHistory.redo(from: (undoText, cursor), mark: mark) else { return false }
+        undoHistory.followAppWrite(to: undoText)
+        guard let next = undoHistory.redo(from: (undoText, caretByte), mark: mark) else { return false }
         restore(next)
         return true
     }
@@ -268,13 +280,13 @@ extension TextEditorHandler: AppUndoableText {
 // MARK: - Off the screen
 
 extension TextEditorHandler: OffScreenUndoKeeping {
-    /// Forgets the history, and takes its steps out of the app's undo manager,
-    /// where the newest of them — the next undo or redo — would find the text
-    /// replaced since the editor last wrote it: the app loaded another text
-    /// into the binding. Not otherwise: an older step's text may come back, the
-    /// steps registered since undone. So the manager offers no step that does
-    /// nothing, as it does not for an editor on the screen
-    /// (``forgetHistoryIfReplaced()``).
+    /// Carries the history through the app's edit of the text, and takes the
+    /// steps it reached out of the app's undo manager, where the newest of them
+    /// — the next undo or redo — would find the text edited since the editor
+    /// last wrote it: the app loaded another text into the binding. Not
+    /// otherwise: an older step's text may come back, the steps registered
+    /// since undone. So the manager offers no step that does nothing, as it
+    /// does not for an editor on the screen (``followAppWriteInHistory(drawnInPass:under:)``).
     ///
     /// - Returns: Whether it has steps to keep: none once it has forgotten them,
     ///   or is drawn again.
@@ -284,7 +296,7 @@ extension TextEditorHandler: OffScreenUndoKeeping {
         let isNext =
             undo.map { TextUndoBridge.isNewestStep($0, on: undoManager) } == true
             || redo.map { TextUndoBridge.isNewestRedo($0, on: undoManager) } == true
-        if isNext, undoHistory.forgetIfReplaced(current: undoText) { forgetDroppedSteps() }
+        if isNext, undoHistory.followAppWrite(to: undoText) { forgetDroppedSteps() }
         return !undoHistory.allMarks.isEmpty
     }
 }
@@ -321,7 +333,7 @@ extension TextEditorHandler: TextEditingMenuHandler {
         defer { publishSelection() }
         defer { forgetMovedRowEdgeHead() }
         normalizeStaleState()
-        forgetHistoryIfReplaced()
+        followAppWriteInHistory()
         _ = recordingUndoStep {
             switch command {
             case .cut: return perform(StandInEditingCommand.cut)

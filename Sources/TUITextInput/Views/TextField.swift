@@ -76,6 +76,17 @@ import TUIFoundation
 /// older than that leaves the app's history too. The field's steps stay in
 /// the app's history after it loses the focus, as its own history always
 /// stayed, and leave it when the field leaves the screen.
+///
+/// Undo steps back through time, and never brings back a text that never was.
+/// When the app writes the bound text, the write is one of four things
+/// (owner's ruling EDITOR-UNDO, 2026-12-06; `Transaction/preservesTextUndo`
+/// has an example of each): an `onChange` rewriting the person's edit is
+/// folded into it, so undo gives back the text before the key; a write for
+/// which the app registered a step of its own with `\.undoManager` in that
+/// update is that step, undone before the person's; a write under
+/// `Transaction.preservesTextUndo` keeps the steps, moved around it; and any
+/// other write is a barrier undo and redo stop at. SwiftUI's field differs
+/// (its field editor's undo makes the app's write a step, and never reaches the binding): deviation T18.
 /// It never brings back text the field did not produce: when the app replaces
 /// the bound text, clearing the field in `onSubmit` or loading other text into
 /// it, the field forgets its history. A ``SecureField`` keeps its own history
@@ -1050,10 +1061,6 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
         // is not something to undo from elsewhere.
         handler.undoManager = context.environment.undoManager
         handler.departedUndoSteps = context.environment.departedUndoSteps
-        // Text the app replaced since the field wrote it (cleared on submit):
-        // its steps leave the manager now, not at the field's next key, so the
-        // bar and the undo keys do not go on offering undos that do nothing.
-        if !context.isMeasuring { handler.forgetHistoryIfReplaced() }
         handler.selectionAffinity = context.environment.textSelectionAffinity
         // One line until a vertical field's render says otherwise, so a field
         // that changes axis between frames does not keep the old one's keys.
@@ -1064,6 +1071,12 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
         // app's asks it whether the app wrote a selection of its own too.
         handler.selectionChannel = selection
         handler.clampCursorPosition()
+        // The app's write since the field wrote followed, after the caret,
+        // which a run of typing the write was folded into goes on from. A
+        // barrier (a field cleared on submit): its steps leave the manager
+        // now, not at the field's next key, so the bar and the undo keys do
+        // not go on offering undos that do nothing.
+        if !context.isMeasuring { handler.followAppWriteInHistory(drawnInPass: stateStorage.currentPass, under: context.environment.transaction) }
         // The app's selection is taken by the render that draws it.
         if !context.isMeasuring { handler.adoptSelectionFromApp() }
         return handler

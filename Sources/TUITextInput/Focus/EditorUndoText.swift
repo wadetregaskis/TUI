@@ -44,6 +44,14 @@ enum EditorUndoText: UndoableText {
         case .attributed: 0
         }
     }
+
+    /// A `String`'s; an `AttributedString`'s steps keep the value whole, and
+    /// are forgotten rather than carried through the app's edit.
+    var plainText: String? {
+        if case .plain(let text) = self { text } else { nil }
+    }
+
+    init(plainText: String) { self = .plain(plainText) }
 }
 
 /// The edit between two of an editor's texts (``EditorUndoText``).
@@ -102,4 +110,10 @@ enum EditorUndoEdit: UndoableTextEdit {
         case .attributed, .none: 0
         }
     }
+
+    var plainEdit: TextEdit? {
+        if case .plain(let edit) = self { edit } else { nil }
+    }
+
+    init(plainEdit: TextEdit) { self = .plain(plainEdit) }
 }
