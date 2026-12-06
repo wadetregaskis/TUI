@@ -235,11 +235,12 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// The column of a container with no lazy counterpart (`GroupBox`,
     /// `DisclosureGroup`, a `Section` drawn as one view) is drawn as a lazy
     /// stack past its threshold, in scroll content (`ImplicitColumnWindowing.swift`).
+    /// Drawn whole, its rows glide as an eager column's do (`StackGlide`).
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
         if let column = windowedColumn(context: context) {
             return column.renderAsImplicitColumn(context: context)
         }
-        return renderStackedVertically(childViews(context: context), context: context)
+        return renderStackedVertically(childViews(context: context), context: context, glides: true)
     }
 
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {

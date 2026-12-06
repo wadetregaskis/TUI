@@ -297,12 +297,12 @@ struct WindowedRowGlideTests {
     /// A container drawn as a lazy stack past 256 rows glides its rows as the
     /// same container drawn whole does: frame for frame, the row below an
     /// insertion is on the same line in both (WINDOWED-FIX found the first two
-    /// to five frames differed). A short `GroupBox` or `DisclosureGroup` in a
-    /// scroll view still moves its rows at once, so only the grouped form is
-    /// checked here.
+    /// to five frames differed). A short `GroupBox`'s or `DisclosureGroup`'s
+    /// rows are a `ForEach` drawn on its own, which glides them as an eager
+    /// column does.
     @Test(
         "A long windowed container's rows glide as the same container's drawn whole",
-        arguments: [WindowedContainer.groupedForm])
+        arguments: WindowedContainer.allCases)
     func longContainerGlidesAsShortOne(container: WindowedContainer) {
         func lines(more: Int) -> [[String]] {
             let frames = Frames()

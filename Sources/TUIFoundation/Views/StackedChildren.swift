@@ -16,15 +16,31 @@ import TUIView
 /// into siblings of their own — a `ForEach` that is a view's entire `body`, for
 /// one. Vertical for the reason `TupleView` stacks that way: it is what an
 /// un-laid-out run of sibling views means here.
+///
+/// Where `glides`, the children glide to their places and fade in as an eager
+/// column's do (`StackGlide`): a `ForEach`'s rows drawn on their own — a short
+/// `GroupBox`'s or `DisclosureGroup`'s, whose rows glide once windowed past
+/// 256 (owner ruling WINDOWED-GLIDE b, 2026-12-06).
 @MainActor
-package func renderStackedVertically(_ children: [ChildView], context: RenderContext) -> FrameBuffer {
+package func renderStackedVertically(
+    _ children: [ChildView], context: RenderContext, glides: Bool = false
+) -> FrameBuffer {
     let width = context.availableWidth
-    return FrameBuffer(
-        verticallyStacking: children.map { child in
-            let size = child.measure(
-                proposal: ProposedViewSize(width: width, height: nil), context: context)
-            return child.render(width: width, height: size.height, context: context)
-        })
+    let buffers = children.map { child in
+        let size = child.measure(proposal: ProposedViewSize(width: width, height: nil), context: context)
+        return child.render(width: width, height: size.height, context: context)
+    }
+    guard glides else { return FrameBuffer(verticallyStacking: buffers) }
+    var targets: [ChildPlacement] = []
+    targets.reserveCapacity(buffers.count)
+    var height = 0
+    for buffer in buffers {
+        targets.append(ChildPlacement(x: 0, y: height))
+        height += buffer.height
+    }
+    return context.glidingStackBuffer(
+        children, buffers: buffers, at: targets, departing: [], width: buffers.map(\.width).max() ?? 0,
+        height: height) ?? FrameBuffer(verticallyStacking: buffers)
 }
 
 /// The size ``renderStackedVertically(_:context:)`` draws `children` at: the

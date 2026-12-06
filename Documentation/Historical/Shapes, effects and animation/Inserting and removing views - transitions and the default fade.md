@@ -474,9 +474,18 @@ walk: it never had a slot there (it is not among the loop's rows), and plays
 from `WindowedRowFade`'s own record. A view leaving by an `if` among the rows
 still keeps its slot, and so its room, while it plays: taking it out would
 need the measure to skip it too, or the stack's measured and drawn heights
-part. Not built here: a short `GroupBox` or `DisclosureGroup` in a
-scroll view, whose rows still move at once there while the same container
-past 256 rows now glides them. `WindowedRowGlideTests`.
+part. `WindowedRowGlideTests`.
+
+A short `GroupBox` or `DisclosureGroup` moved its rows at once while the same
+container past 256 rows glided them (third stage, 2026-12-06): its rows are a
+`ForEach` that nothing lays out, drawn on its own by `renderStackedVertically`
+(`StackedChildren.swift`), which stacked their pictures and kept no record.
+A `ForEach` drawn on its own now hands them to the eager stacks' glide
+(`glidingStackBuffer`), at the places the stacking gives them, so its rows
+glide and fade in as a `VStack`'s do, wherever it is drawn — in a scroll view
+or not, a `GroupBox`, a `DisclosureGroup`, or a view whose whole body is the
+loop. The other members drawn the same way (a `Group`'s elements or sections,
+an outline's rows, a menu's sections) still stack at once.
 
 ### B-FB16-3. A `Grid`'s cells move at once
 
