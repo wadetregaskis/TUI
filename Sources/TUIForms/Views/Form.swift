@@ -185,6 +185,22 @@ enum _FormRowID: Hashable {
     case element(slot: Int, id: AnyHashable, part: Int)
 }
 
+/// A form row's key spelled from its parts, not described: `p3` for the fourth
+/// element written, `e2.0.` and the element's own key for the first element of
+/// a loop's row. One-to-one, as a key must be: the two cases differ in their
+/// first letter, and the slot and part are numbers, so the element's key,
+/// whatever it holds, starts after the second dot. (Described, the enum was
+/// printed by reflection, every row of every form, every pass: 13% of Stress
+/// `session/settings`.)
+extension _FormRowID: IdentityKeySpelling {
+    var identityKey: String {
+        switch self {
+        case .position(let slot): "p" + String(slot)
+        case .element(let slot, let id, let part): "e" + String(slot) + "." + String(part) + "." + TUICore.identityKey(id)
+        }
+    }
+}
+
 /// `items` to draw side by side, a loop's rows spliced in among them in
 /// order, each under its element's id, the loop's other elements' places
 /// unmoved by how many rows it has. Spliced, not drawn in a stack of the

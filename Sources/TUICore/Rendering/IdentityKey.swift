@@ -68,10 +68,34 @@ private func erasedIdentityKey(_ id: Any) -> String {
     if type == String.self, let value = id as? String { return value }
     if type == Int.self, let value = id as? Int { return String(value) }
     if type == UUID.self, let value = id as? UUID { return value.uuidString }
+    if let spelled = id as? any IdentityKeySpelling { return spelled.identityKey }
     let description = String(describing: id)
     if describesEachValueDifferently(type) { return description }
     guard let hashable = id as? AnyHashable else { return description }
     return description + "#" + String(hashable.hashValue, radix: 36)
+}
+
+/// An id of the framework's own that spells its ``identityKey(_:)`` itself,
+/// for an id that is neither one of the types keyed by their own spelling nor
+/// cheap to describe.
+///
+/// `String(describing:)` of an enum with a payload prints it by reflection —
+/// the case's name, each field's label and value, through `Mirror` — and an
+/// id that is not one-to-one with its description pays the hash on top. A
+/// `Form` keys each of its rows by such an id (`_FormRowID`), every row, every
+/// pass, so a form spelled its rows' keys that way on every frame: 13% of
+/// Stress `session/settings`'s main thread and 5% of `case:form-narrow`'s, in
+/// a Time Profiler trace (PROFILE-ROUND-3, 2026-12-05).
+///
+/// Checked after the static fast paths, so an `Int`, a `String` or a `UUID`
+/// pays nothing for it; any other id pays one conformance check on a path that
+/// then describes the id, which is three.
+///
+/// - Important: The spelling must be one-to-one with the id's values, as a
+///   key is: two distinct ids that spell alike share a row's `@State`.
+package protocol IdentityKeySpelling: Hashable {
+    /// The key: distinct for distinct values, the same for equal ones.
+    var identityKey: String { get }
 }
 
 /// Whether `type`'s description is one-to-one with its values, so the

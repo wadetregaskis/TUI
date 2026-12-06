@@ -77,11 +77,34 @@ struct IdentityKeyTests {
         #expect(identityKey(3.5) == identityKey(half), "a key is stable")
     }
 
+    /// An id that spells its own key is keyed by that spelling, not by its
+    /// description: a form's row ids are enums with a payload, which
+    /// `String(describing:)` prints by reflection, every row, every pass (13%
+    /// of Stress `session/settings`). Erased into an `AnyHashable`, as a
+    /// scroll target is, it is keyed alike.
+    @Test("an id that spells its own key is keyed by the spelling")
+    func spellingIdsAreKeyedBySpelling() {
+        #expect(identityKey(Spelled.one(4)) == "one:4")
+        #expect(identityKey(AnyHashable(Spelled.one(4))) == "one:4")
+        #expect(identityKey(Spelled.one(4) as Any) == "one:4")
+    }
+
     /// Distinct elements must land on distinct keys — the property `ForEach`
     /// row identity depends on.
     @Test("distinct ids give distinct keys")
     func distinctIdsAreDistinct() {
         let keys = (0..<500).map { identityKey($0) }
         #expect(Set(keys).count == keys.count)
+    }
+}
+
+/// An id that spells its own key.
+private enum Spelled: IdentityKeySpelling {
+    case one(Int)
+
+    var identityKey: String {
+        switch self {
+        case .one(let value): "one:" + String(value)
+        }
     }
 }
