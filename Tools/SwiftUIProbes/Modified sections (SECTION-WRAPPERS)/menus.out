@@ -1,0 +1,45 @@
+== menu Probe plain
+- 'Loose' 
+- '' separator
+- 'S' sectionHeader
+- 'A' 
+- 'B' 
+- '' separator
+== menu Probe foregroundStyle
+- 'Loose' 
+- '' separator
+- 'S' sectionHeader
+- 'A' 
+- 'B' 
+- '' separator
+== menu Probe disabled
+- 'Loose' 
+- '' separator
+- 'S' sectionHeader
+- 'A' disabled
+- 'B' disabled
+- '' separator
+== menu Probe tint
+- 'Loose' 
+- '' separator
+- 'S' sectionHeader
+- 'A' 
+- 'B' 
+- '' separator
+== menu Probe stack
+- 'Loose' 
+- '' separator
+- 'S' sectionHeader
+- 'A' disabled
+- 'B' disabled
+- '' separator
+== menu Probe ForEach
+- 'Loose' 
+- '' separator
+- 'S0' sectionHeader
+- 'x0' 
+- '' separator
+- '' separator
+- 'S1' sectionHeader
+- 'x1' disabled
+- '' separator

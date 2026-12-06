@@ -2270,3 +2270,23 @@ messages cite that path), and what cites it.
   `Tests/TUITextInputTests/TextUndoAppWriteTests.swift`, `Documentation/Historical/Text, editing and the
   clipboard/Text fields and the wrapping editor.md`, `Documentation/SwiftUI parity/Deliberate deviations from
   SwiftUI.md` (T18).
+
+### Modified sections (SECTION-WRAPPERS)
+
+- **Asks:** whether a `Section` with a modifier on it is still a section to the containers that read one, and whether
+  the modifier reaches its parts. `modified.swift` (`modified.out`; a `@main` program built alone with
+  `-parse-as-library`) writes a section with a header, two views and a footer, beside one loose view, under
+  `.foregroundStyle`, `.tint`, `.disabled`, `.padding`, `.opacity`, `.font`, the stack
+  `.foregroundStyle(.red).disabled(true).tint(.blue)`, and as the rows of a `ForEach` each under `.foregroundStyle`;
+  it reads what `Group(sections:)` hands its transform and how many `NSTableView` rows a `List` of each makes.
+  `menus.swift` (`menus.out`, built the same way) writes the same modifiers on a section in a `CommandMenu` and
+  reads back the `NSMenu` SwiftUI made.
+- **Answers:** a modifier never stops a section being one. `Group(sections:)` hands over two sections in every case,
+  the modified one with one header, two content views and one footer, as the bare one; a `List` makes five rows of
+  each (the loose view, the header, the two views, the footer), nine of the loop; a menu sets each off between
+  separators under its header item. The modifier reaches each part: under `.disabled(true)`, alone or in the
+  stack, each of the section's menu items is disabled, and in the loop only the one section's.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-12-06.
+- **Was:** written here.
+- **Cited by:** `Sources/TUIFoundation/Views/SectionWrapping.swift`, `Tests/TUIListsTests/SectionWrapperTests.swift`,
+  `Tests/TUITestSupport/SharedFixtures/SectionWrapperCases.swift`, `Tests/TUIMenusTests/MenuSectionTests.swift`.
