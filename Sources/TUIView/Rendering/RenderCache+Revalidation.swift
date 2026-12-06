@@ -570,6 +570,12 @@ extension RenderCache {
     /// and once a row a walk: its size and its buffer, and each measure, are
     /// looked up apart, and a scope and a lease for each re-check cost the
     /// `editor` session 28% a frame (`ab_bench`, 1,519 → 1,955 µs).
+    /// Under no lease where rows keyed by `reader` are not known to read
+    /// (`readingTypes`): the scope then reads no lease's sentinel
+    /// (`scopeSentinel(forReader:at:)`), so the lease guards nothing it arms,
+    /// and holding it made every row's measure a lease of its own, held by
+    /// what encloses it and let go at the pass's end — on `flow-10k`, 10,000
+    /// leases a frame guarding nothing (CHAT-SHAPES-2).
     /// `build` may hand back the row an earlier re-check in the walk built,
     /// which that one observed (`_MemoizedRow.rebuiltContent(at:)`), and
     /// that one's verdict where it compared it with this record's snapshot
@@ -604,7 +610,7 @@ extension RenderCache {
         let row: Row
         revalidation.lastRebuilt = nil
         if let parent = identity.parent, revalidation.rearmedRows.insert(identity.structuralHash).inserted {
-            rebuildLease = leases.isActive ? revalidation.walkRebuildLease() : nil
+            rebuildLease = leases.isActive && readingTypes.contains(reader) ? revalidation.walkRebuildLease() : nil
             let leaseMark = rebuildLease.flatMap(leases.beginComputation(under:))
             row = observingRowBuild(of: reader, parent: parent, cache: self, link: link, build)
             _ = leases.endComputation(leaseMark)

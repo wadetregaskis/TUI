@@ -68,6 +68,25 @@ private struct Page: View {
     }
 }
 
+/// The page with `rows` paragraphs, whose builder captures the count, so
+/// each is built again to be re-checked (``PureRowBuilder`` would serve it
+/// unbuilt), and reads no observed state.
+private struct SizedPage: View {
+    let ticker: Ticker
+    let rows: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: "tick \(ticker.tick)")
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(0..<rows, id: \.self) { index in Text(verbatim: "paragraph \(index) of \(rows)") }
+                }
+            }
+        }
+    }
+}
+
 // MARK: - A builder whose captures differ between the measure and the draw
 
 private struct ProbeKey: EnvironmentKey {
@@ -157,6 +176,37 @@ struct RecheckRebuildOnceTests {
         }
         #expect(app.screen.styledLines.map(\.stripped).joined().contains("tick 3"))
         #expect(deltas == Array(repeating: "builds 6 rechecked 12", count: 3))
+    }
+
+    /// A row whose type has never read observed state is rebuilt under a
+    /// scope that reads no lease's sentinel, so a lease would guard nothing:
+    /// none is opened for it, or held by what draws it. Held, every row's
+    /// measure made a lease of its own, 10,000 a frame on `flow-10k`.
+    @Test("A row whose type reads no observed state is rebuilt under no lease")
+    func rebuiltUnderNoLease() {
+        func bookkeeping(rows: Int) -> [String] {
+            let ticker = Ticker()
+            let app = TestApp(width: 30, height: 30) { SizedPage(ticker: ticker, rows: rows) }
+            var now: Int64 = 0
+            let frame = {
+                now += 16_666_667
+                app.frame(atNanos: now)
+            }
+            frame()
+            frame()
+            return (1...3).map { tick in
+                let before = (app.renderCache.leases.counts, app.renderCache.revalidation.counts.rechecked)
+                ticker.tick = tick
+                frame()
+                let after = app.renderCache.leases.counts
+                #expect(app.renderCache.revalidation.counts.rechecked - before.1 == 2 * rows)
+                return "leases \(after.leasesMade - before.0.leasesMade) uses \(after.uses - before.0.uses)"
+            }
+        }
+        // As many leases as three rows' re-checks make, nine make: none a row.
+        // (Not computations: each row still opens one elsewhere in the frame,
+        // apart from its re-check, which opened another and opens none now.)
+        #expect(bookkeeping(rows: 3) == bookkeeping(rows: 9))
     }
 
     /// A body above the rows that reads what differs between the measure and
