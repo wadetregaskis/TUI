@@ -63,6 +63,10 @@ import TUICore
 ///   - rebuild: Builds the view a suspect is re-checked by (Option C): `build`,
 ///     unless the caller can say when a row it built for an earlier re-check
 ///     this walk is the one `build` would make (`_MemoizedRow`).
+///   - builder: `build`'s builder, when it captures nothing and builds from a
+///     source equal to `key` (``PureRowBuilder``): kept with what is stored,
+///     and asked by a re-check, which then need neither build nor compare the
+///     row. `nil` for any other caller.
 ///   - render: Renders a built view. Called on the same paths, with what
 ///     `build` returned.
 ///
@@ -82,6 +86,7 @@ func renderValueMemoized<Key: Equatable, Row>(
     comparesBytes: Bool = false,
     build: () -> Row,
     rebuild: () -> Row,
+    builder: () -> PureRowBuilder? = { nil },
     render: (Row, RenderContext) -> FrameBuffer
 ) -> FrameBuffer {
     // No cache: standalone rendering, outside a render loop. Render straight
@@ -101,8 +106,8 @@ func renderValueMemoized<Key: Equatable, Row>(
         effectScope: context.effectScope,
         // A measure draws nothing, and a run's frames are all one width.
         animationMustBeCurrent: !context.isMeasuring,
-        rebuild: rebuild, recheckingUnder: context.environment, depth: context.environmentApplicationDepth, slot: slot,
-        comparesBytes: comparesBytes)
+        rebuild: rebuild, builder: builder, recheckingUnder: context.environment,
+        depth: context.environmentApplicationDepth, slot: slot, comparesBytes: comparesBytes)
     {
         // Keep the cached subtree's state alive for GC — the WHOLE subtree, not
         // just this identity: nothing below is visited on a hit, so a `@State`
@@ -249,7 +254,8 @@ func renderValueMemoized<Key: Equatable, Row>(
             gradientFrame: context.gradientFrame,
             surfaceBackground: context.environment.surfaceBackground,
             recorded: (effects, effects.isEmpty ? .none : context.effectScope, lease),
-            revalidation: built.flatMap { cache.revalidationRecord(for: $0, context: context) }, slot: slot)
+            revalidation: built.flatMap { cache.revalidationRecord(for: $0, context: context, builder: builder()) },
+            slot: slot)
     }
     // Empties the journal when this was the outermost recording memo. An inner
     // one leaves its entries in place for the memo enclosing it.
@@ -513,6 +519,7 @@ func measureValueMemoized<Key: Equatable, Row>(
     comparesBytes: Bool = false,
     build: () -> Row,
     rebuild: () -> Row,
+    builder: () -> PureRowBuilder? = { nil },
     measure: (Row, RenderContext) -> ViewSize
 ) -> ViewSize {
     guard let cache = context.renderCache else { return measure(build(), context) }
@@ -532,7 +539,7 @@ func measureValueMemoized<Key: Equatable, Row>(
         measureGeneration: context.measureGeneration)
     // As the buffer half's lookup: a suspect is re-checked by its rebuilt row.
     if let cached = cache.lookupHeldSize(
-        key: sizeKey, view: key, rebuild: rebuild, recheckingUnder: context.environment,
+        key: sizeKey, view: key, rebuild: rebuild, builder: builder, recheckingUnder: context.environment,
         depth: context.environmentApplicationDepth, comparesBytes: comparesBytes)?.size
     {
         if RenderCache.verifiesMeasureMemo {
@@ -590,7 +597,7 @@ func measureValueMemoized<Key: Equatable, Row>(
     {
         cache.storeSize(
             key: sizeKey, identity: context.identity, view: key, size: size, lease: lease,
-            revalidation: built.flatMap { cache.revalidationRecord(for: $0, context: context) })
+            revalidation: built.flatMap { cache.revalidationRecord(for: $0, context: context, builder: builder()) })
     }
     return size
 }

@@ -72,6 +72,11 @@ package final class RevalidationState {
         /// Re-checks that took the row an earlier one in the walk built, rather
         /// than building it again (``rowBuiltOncePerWalk(by:at:build:)``).
         package var rebuildsShared = 0
+        /// Re-checks that found the row's builder captures nothing and is the
+        /// one that built the row the entry was drawn from, from an equal key:
+        /// served without building or comparing the row (``PureRowBuilder``).
+        /// Counted in ``rechecked`` too.
+        package var builtFromKey = 0
         /// Re-checks that took the verdict an earlier one in the walk reached
         /// comparing the same rebuilt row with the same snapshot, rather than
         /// comparing them again (``RebuiltRowVerdict``).
@@ -493,16 +498,23 @@ extension RenderCache {
         /// (``recheckRow``): replaced by the next, so the scope before goes
         /// once no other entry holds its walk's lease.
         package var rebuildLease: ObservationLease?
+        /// The builder that built the row the entry was drawn from, when it
+        /// captures nothing and built it from a source equal to the entry's
+        /// key (``PureRowBuilder``): a re-check that finds the same key and
+        /// the same builder knows the row without building it. Kept from the
+        /// store, as the key is: what the entry was drawn from does not change.
+        package let builder: PureRowBuilder?
 
         init(
             snapshot: Any, equal: @escaping (Any, Any) -> Bool, environment: EnvironmentStamp, depth: Int,
-            snapshotID: UInt64
+            snapshotID: UInt64, builder: PureRowBuilder? = nil
         ) {
             self.snapshot = snapshot
             self.snapshotID = snapshotID
             self.equal = equal
             self.environment = environment
             self.depth = depth
+            self.builder = builder
         }
     }
 
@@ -511,7 +523,13 @@ extension RenderCache {
     /// (``RevalidationState/eligibility(ofRowsOf:)``), or its environment
     /// cannot be compared. An entry stored with `nil` is dropped by a soft
     /// drain, as every entry below a writer is today.
-    package func revalidationRecord<Row>(for row: Row, context: RenderContext) -> Revalidation? {
+    ///
+    /// `builder`: the builder that built `row` from a source equal to the
+    /// key the entry is stored under, when it captures nothing
+    /// (``Revalidation/builder``).
+    package func revalidationRecord<Row>(
+        for row: Row, context: RenderContext, builder: PureRowBuilder? = nil
+    ) -> Revalidation? {
         guard let equal = revalidation.equality(ofRowsOf: Row.self),
             !revalidation.isCoolingDown(context.identity.structuralHash),
             let stamp = revalidation.stamps.stamp(of: context.environment)
@@ -519,7 +537,7 @@ extension RenderCache {
         revalidation.counts.stamped &+= 1
         return Revalidation(
             snapshot: row, equal: equal, environment: stamp, depth: context.environmentApplicationDepth,
-            snapshotID: revalidation.newSnapshotID())
+            snapshotID: revalidation.newSnapshotID(), builder: builder)
     }
 }
 
@@ -561,11 +579,27 @@ extension RenderCache {
     /// from the kept one only in keys holding ink is the same to it
     /// (``EnvironmentStamps/isEquivalentApartFromInk(_:toKept:)``). A buffer's
     /// record is compared on every key.
+    ///
+    /// `builder`: the builder that would build the row now, when it captures
+    /// nothing, and the row's key is the one the entry was stored under and
+    /// equal to the builder's source (``PureRowBuilder``); `nil` otherwise.
+    /// Asked only of a record that kept one. The same builder as the record's
+    /// builds the row the entry was drawn from, so the row is neither built
+    /// nor compared — unless rows keyed by `reader` have read observed state
+    /// (`readingTypes`): then shared state the builder reads may have
+    /// changed, and its scope must be armed again, so it is built.
     package func recheckRow<Row>(
-        _ record: Revalidation, rebuild build: () -> Row, of reader: Any.Type, at identity: ViewIdentity,
-        environment: EnvironmentValues, depth: Int, apartFromInk: Bool = false
+        _ record: Revalidation, rebuild build: () -> Row, builder: () -> PureRowBuilder? = { nil },
+        of reader: Any.Type, at identity: ViewIdentity, environment: EnvironmentValues, depth: Int,
+        apartFromInk: Bool = false
     ) -> RecheckVerdict {
         guard revalidation.servesRechecked else { return .off }
+        if let kept = record.builder, !readingTypes.contains(reader), builder() == kept {
+            guard let verdict = recheckEnvironment(record, environment: environment, depth: depth, apartFromInk: apartFromInk)
+            else { return .environmentChanged }
+            revalidation.counts.builtFromKey &+= 1
+            return verdict
+        }
         var rebuildLease: ObservationLease?
         let row: Row
         revalidation.lastRebuilt = nil
@@ -596,6 +630,30 @@ extension RenderCache {
             revalidation.counts.unequalValues &+= 1
             return .valueChanged
         }
+        guard let verdict = recheckEnvironment(record, environment: environment, depth: depth, apartFromInk: apartFromInk)
+        else { return .environmentChanged }
+        record.snapshot = row
+        record.snapshotID = rebuilt?.snapshotID ?? revalidation.newSnapshotID()
+        if let rebuildLease { record.rebuildLease = rebuildLease }
+        return verdict
+    }
+
+    /// Whether `view` is `kept`, the key an entry was stored under, as the
+    /// lookup that follows a re-check asks: what a re-check by the row's
+    /// builder asks first (``PureRowBuilder``), since that builder built the
+    /// entry's row from its key and builds this one from `view`.
+    static func isSameKey<V: Equatable>(_ kept: Any, _ view: V, comparesBytes: Bool) -> Bool {
+        guard let kept = kept as? V else { return false }
+        return (comparesBytes && sameBytes(kept, view)) || kept == view
+    }
+
+    /// The environment half of ``recheckRow(_:rebuild:builder:of:at:environment:depth:apartFromInk:)``,
+    /// for a row found unchanged: its verdict, with the record taking the
+    /// current stamp, or `nil` where the environment or the modifier depth
+    /// differs.
+    private func recheckEnvironment(
+        _ record: Revalidation, environment: EnvironmentValues, depth: Int, apartFromInk: Bool
+    ) -> RecheckVerdict? {
         let stamp = record.depth == depth ? revalidation.stamps.stamp(of: environment) : nil
         let verdict: RecheckVerdict? = stamp.flatMap { stamp in
             if revalidation.stamps.isEquivalent(stamp, toKept: record.environment) { return .unchanged }
@@ -612,23 +670,22 @@ extension RenderCache {
                     : revalidation.stamps.stamp(of: environment)
                         .flatMap { $0.firstDifference(from: record.environment) }
                         .map(EnvironmentStamps.debugName(of:)) ?? "uncomparable now")
-            return .environmentChanged
+            return nil
         }
-        record.snapshot = row
-        record.snapshotID = rebuilt?.snapshotID ?? revalidation.newSnapshotID()
         record.environment = stamp
-        if let rebuildLease { record.rebuildLease = rebuildLease }
         if verdict == .unchangedButInk { revalidation.counts.servedApartFromInk &+= 1 }
         return verdict
     }
 
-    /// ``recheckRow(_:rebuild:of:at:environment:depth:apartFromInk:)`` for a
+    /// ``recheckRow(_:rebuild:builder:of:at:environment:depth:apartFromInk:)`` for a
     /// kept SIZE's record, compared apart from ink: what a size lookup asks.
     package func recheckSize<Row>(
-        _ record: Revalidation, rebuild build: () -> Row, of reader: Any.Type, at identity: ViewIdentity,
-        environment: EnvironmentValues, depth: Int
+        _ record: Revalidation, rebuild build: () -> Row, builder: () -> PureRowBuilder? = { nil },
+        of reader: Any.Type, at identity: ViewIdentity, environment: EnvironmentValues, depth: Int
     ) -> RecheckVerdict {
-        recheckRow(record, rebuild: build, of: reader, at: identity, environment: environment, depth: depth, apartFromInk: true)
+        recheckRow(
+            record, rebuild: build, builder: builder, of: reader, at: identity, environment: environment,
+            depth: depth, apartFromInk: true)
     }
 
     /// What a lookup does with `entry`, a suspect: re-checked by `recheck`

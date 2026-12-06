@@ -868,6 +868,7 @@ extension RenderCache {
         effectScope: @autoclosure () -> EffectScope,
         animationMustBeCurrent: Bool,
         rebuild: () -> Row,
+        builder: () -> PureRowBuilder? = { nil },
         recheckingUnder environment: EnvironmentValues?,
         depth: Int,
         slot: Int = 0,
@@ -890,21 +891,29 @@ extension RenderCache {
         // the usual checks if unchanged; otherwise, or with nothing to
         // re-check it by, it is what the hard drain would have dropped, and
         // goes now (Option C).
+        // Whether `view` is the key the entry was stored under: asked once, by
+        // a re-check by the row's builder and by the check below.
+        var keyStands: Bool?
+        func sameKey() -> Bool {
+            if let keyStands { return keyStands }
+            let same = Self.isSameKey(entry.viewSnapshot, view, comparesBytes: comparesBytes)
+            keyStands = same
+            return same
+        }
         guard unsafe !entry.isSuspect
             || resolveSuspect(
                 entry,
                 recheck: { record in
-                    environment.map { recheckRow(record, rebuild: rebuild, of: V.self, at: identity, environment: $0, depth: depth) } ?? .off
+                    environment.map {
+                        recheckRow(
+                            record, rebuild: rebuild, builder: { sameKey() ? builder() : nil },
+                            of: V.self, at: identity, environment: $0, depth: depth)
+                    } ?? .off
                 },
                 drop: { dropSuspect(entry, at: identity, slot: slot) })
         else {
             stats.misses &+= 1
             logDebug("MISS (suspect) \(identity.path)")
-            return nil
-        }
-        guard let oldView = entry.viewSnapshot as? V else {
-            stats.misses &+= 1
-            logDebug("MISS (type mismatch) \(identity.path)")
             return nil
         }
         guard entry.contextWidth == contextWidth,
@@ -929,8 +938,8 @@ extension RenderCache {
             return nil
         }
         // `comparesBytes`: an `.equatable()` view of plain data is also equal
-        // when its bytes are (O-26).
-        guard (comparesBytes && sameBytes(oldView, view)) || oldView == view else {
+        // when its bytes are (O-26). Of another type, it is another view.
+        guard sameKey() else {
             stats.misses &+= 1
             logDebug("MISS (view changed) \(identity.path)")
             return nil

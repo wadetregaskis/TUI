@@ -850,6 +850,7 @@ private struct BenchObservationCounter {
         print(
             "  re-checks per frame: \(per(counts.rechecked - rechecksBefore.rechecked)) served, "
                 + "\(per(counts.servedApartFromInk - rechecksBefore.servedApartFromInk)) of them sizes apart from ink, "
+                + "\(per(counts.builtFromKey - rechecksBefore.builtFromKey)) by their builder and key, "
                 + "\(per(counts.unequalValues - rechecksBefore.unequalValues)) unequal values, "
                 + "\(per(counts.unequalEnvironments - rechecksBefore.unequalEnvironments)) unequal environments, "
                 + "\(per(cache.revalidation.stamps.counts.equivalentWalks - walksBefore)) equal stamps walked, "

@@ -23,18 +23,35 @@ extension RenderCache {
 
     /// ``lookupHeldSize(key:view:)`` for the value memo, which can re-check a
     /// suspect: see ``lookupEntryRechecking(identity:view:contextWidth:contextHeight:gradientFrame:surfaceBackground:effectScope:animationMustBeCurrent:rebuild:recheckingUnder:depth:)``.
+    ///
+    /// `builder`: the row's builder, when it captures nothing and builds from
+    /// `view` (``PureRowBuilder``), asked only when a suspect kept one and
+    /// `view` is the key it was stored under.
     package func lookupHeldSize<V: Equatable, Row>(
-        key: SizeKey, view: V, rebuild: () -> Row, recheckingUnder environment: EnvironmentValues?, depth: Int,
-        comparesBytes: Bool = false
+        key: SizeKey, view: V, rebuild: () -> Row, builder: () -> PureRowBuilder? = { nil },
+        recheckingUnder environment: EnvironmentValues?, depth: Int, comparesBytes: Bool = false
     ) -> (size: ViewSize, lapsesAt: Date?)? {
         // One lookup of the table, the suspect check behind it: a second one
         // on this path, which `fanout` takes 4,000 times a frame, cost it 5%.
         let found = sizeEntries[key]
+        // Whether `view` is the key the size was stored under: asked once,
+        // by a re-check by the row's builder and by the checks below.
+        var keyStands: Bool?
+        func sameKey(_ entry: SizeEntry) -> Bool {
+            if let keyStands { return keyStands }
+            let same = Self.isSameKey(entry.viewSnapshot, view, comparesBytes: comparesBytes)
+            keyStands = same
+            return same
+        }
         if let found, unsafe found.isSuspect {
             // As a buffer's (``lookupEntry``), but for the ink: a size is the
             // same under any (``_InkEnvironmentKey``).
             let verdict = environment.flatMap { environment in
-                unsafe found.revalidation.map { recheckSize($0, rebuild: rebuild, of: V.self, at: found.identity, environment: environment, depth: depth) }
+                unsafe found.revalidation.map {
+                    recheckSize(
+                        $0, rebuild: rebuild, builder: { sameKey(found) ? builder() : nil },
+                        of: V.self, at: found.identity, environment: environment, depth: depth)
+                }
             } ?? .off
             revalidation.noteVerdict(verdict, at: found.identity.structuralHash)
             revalidation.noteVerifiedRoot(verdict, at: found.identity)
@@ -48,9 +65,7 @@ extension RenderCache {
                 return nil
             }
         }
-        guard let entry = found, let old = entry.viewSnapshot as? V,
-            (comparesBytes && sameBytes(old, view)) || old == view, holds(lapsingAt: entry.lapsesAt)
-        else {
+        guard let entry = found, sameKey(entry), holds(lapsingAt: entry.lapsesAt) else {
             stats.misses &+= 1
             return nil
         }

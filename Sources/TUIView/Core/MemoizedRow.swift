@@ -180,7 +180,8 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     @MainActor package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         renderValueMemoized(
             key: element, viewType: Content.self, context: context, build: { content },
-            rebuild: { rebuiltContent(at: context) }, render: { TUIView.renderToBuffer($0, context: $1) })
+            rebuild: { rebuiltContent(at: context) }, builder: { pureBuilder },
+            render: { TUIView.renderToBuffer($0, context: $1) })
     }
 
     /// The size twin, same shared implementation.
@@ -194,7 +195,22 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureValueMemoized(
             key: element, proposal: proposal, context: context, build: { content },
-            rebuild: { rebuiltContent(at: context) }, measure: { measureChild($0, proposal: proposal, context: $1) })
+            rebuild: { rebuiltContent(at: context) }, builder: { pureBuilder },
+            measure: { measureChild($0, proposal: proposal, context: $1) })
+    }
+
+    /// The builder, when it captures nothing and builds the row from its key
+    /// itself (``PureRowBuilder``): a `ForEach` row's, whose source is its
+    /// element and whose key is that element as its own type, when its
+    /// closure captures nothing — `ForEach(messages) { message in Bubble(message) }`.
+    /// A re-check of a row so built and kept under an equal key serves it
+    /// without building it again to compare (CHAT-SHAPES-2). Asked only by a
+    /// store and a re-check, never a plain hit: the key's `==` is paid there.
+    @MainActor private var pureBuilder: PureRowBuilder? {
+        // The source as the element's type without a dynamic cast: they are
+        // one type, which the check before it is all a cast would have asked.
+        guard Source.self == Element.self, unsafe unsafeBitCast(source, to: Element.self) == element else { return nil }
+        return PureRowBuilder(build)
     }
 
     /// The row a re-check of a suspect compares (Option C): built once a walk.
