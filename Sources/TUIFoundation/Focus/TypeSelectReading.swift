@@ -68,7 +68,17 @@ package struct TypeSelectQuery {
     /// is the beginning's own. Where the words begin past the beginning, or
     /// run past it, a beginning that starts with the prefix still answers yes;
     /// otherwise the answer is `nil`.
+    ///
+    /// A beginning whose plain characters already differ from the prefix
+    /// answers no however far the prefix runs (``rulesOut(beginning:)``): a
+    /// row whose title begins `w` answers no to `abc…` however long its title
+    /// is. That is asked first, on the bytes, before the characters are
+    /// counted: a row it answers is never upgraded to its whole text
+    /// (``answers(_:whole:upgrade:)``), so it is asked again on every key of
+    /// a burst, and counting the characters there first was a seventh of a
+    /// frame of the Stress case list-typeselect (SEARCH-MENU-PERF).
     package func answers(beginning: String) -> Bool? {
+        if rulesOut(beginning: beginning) { return false }
         guard reaches(beginning[...], from: beginning.startIndex) else { return nil }
         // Every character the whole text's answer reads is the beginning's,
         // so the beginning's answer is the whole text's.
@@ -81,6 +91,70 @@ package struct TypeSelectQuery {
         // The words begin past the beginning, or run past it: only its start
         // can say yes.
         return TypeSelectBuffer.starts(beginning[...], with: wanted, count: count) ? true : nil
+    }
+
+    /// Whether no text that begins with `beginning` answers to the prefix,
+    /// read off the beginning's plain ASCII bytes: its start differs from the
+    /// prefix at a character it holds whole, and so does its first word where
+    /// it begins with neither a letter nor a digit.
+    ///
+    /// Where the prefix runs past the beginning, the answer was left to the
+    /// whole text, drawn: on a 10,000-row list of a title, a spacer and a
+    /// detail, every row whose title is shorter than a long prefix was drawn
+    /// to be read, whatever its first letter (SEARCH-MENU-PERF).
+    ///
+    /// A byte of the beginning that is ASCII and no carriage return, with an
+    /// ASCII byte after it in the beginning, is a whole character of any text
+    /// that begins so, as ``TypeSelectBuffer/asciiAnswer(_:to:count:)`` reads
+    /// one; such a character folds to its lowercase, and the folding of the
+    /// characters after it moves none before it. So where the prefix is plain
+    /// ASCII, one such character that differs from the prefix's character at
+    /// its place rules the start out, and where those before it are such
+    /// characters but no letter or digit, the words read from the first that
+    /// is, too. Anything else is not known: `false`.
+    func rulesOut(beginning: String) -> Bool {
+        let wantedBytes = wanted.utf8
+        let text = beginning.utf8
+        guard wantedBytes.count == count, let first = text.first, differs(text, from: text.startIndex) else {
+            return false
+        }
+        // A text that begins with a letter or a digit is read from its start
+        // alone.
+        if TypeSelectBuffer.isASCIIWordByte(first) { return true }
+        // Else from its first letter or digit, which must be among its whole
+        // characters.
+        var index = text.startIndex
+        while let next = Self.wholeCharacterEnd(in: text, at: index) {
+            if TypeSelectBuffer.isASCIIWordByte(text[index]) { return differs(text, from: index) }
+            index = next
+        }
+        return false
+    }
+
+    /// Whether `text` from `start` holds, before it runs out of whole ASCII
+    /// characters, one that differs, lowercased, from the prefix's at its
+    /// place.
+    private func differs(_ text: String.UTF8View, from start: String.UTF8View.Index) -> Bool {
+        var index = start
+        for want in wanted.utf8 {
+            guard want < 0x80, let next = Self.wholeCharacterEnd(in: text, at: index) else { return false }
+            let byte = text[index]
+            let lowered = (0x41...0x5A).contains(byte) ? byte | 0x20 : byte
+            if lowered != want { return true }
+            index = next
+        }
+        return false
+    }
+
+    /// Where the character at `index` ends, if the byte there is a whole
+    /// character of any text that begins with `text`: ASCII, no carriage
+    /// return, and followed in `text` by another ASCII byte.
+    private static func wholeCharacterEnd(in text: String.UTF8View, at index: String.UTF8View.Index) -> String.UTF8View.Index? {
+        guard index < text.endIndex else { return nil }
+        let byte = text[index]
+        let next = text.index(after: index)
+        guard byte < 0x80, byte != 0x0D, next < text.endIndex, text[next] < 0x80 else { return nil }
+        return next
     }
 
     /// Whether `text` holds ``count`` characters from `start` and at least

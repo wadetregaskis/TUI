@@ -300,7 +300,7 @@ package struct TypeSelectBuffer {
     }
 
     /// Whether `byte` is an ASCII letter or digit.
-    private static func isASCIIWordByte(_ byte: UInt8) -> Bool {
+    static func isASCIIWordByte(_ byte: UInt8) -> Bool {
         (0x30...0x39).contains(byte) || (0x41...0x5A).contains(byte) || (0x61...0x7A).contains(byte)
     }
 
