@@ -145,6 +145,26 @@ struct LazyGridSectionTests {
         // A provider whose members its type does not spell is walked.
         #expect(mayHandOver(.section, SubviewsCollection.self))
     }
+
+    /// A modified section is still a section to the grid, the modifier on its
+    /// parts (`Tools/SwiftUIProbes/Modified sections (SECTION-WRAPPERS)/`).
+    @Test(
+        "A section with a modifier on it lays out as a bare one",
+        arguments: SectionWrapperCase.all.filter(\.drawsTextAsWritten))
+    func modifiedSection(_ wrapper: SectionWrapperCase) {
+        func grid<V: View>(_ section: V) -> [String] {
+            painted(
+                LazyVGrid(columns: columns, alignment: .leading) {
+                    Text("a")
+                    section
+                })
+        }
+        let bare = grid(Section { Text("1"); Text("2"); Text("3") } header: { Text("Head") })
+        let modified = grid(wrapper.apply(Section { Text("1"); Text("2"); Text("3") } header: { Text("Head") }))
+        #expect(bare == ["a", "Head", "1          2", "3"], "\(bare)")
+        let trimmed = { (lines: [String]) in lines.map { $0.trimmingCharacters(in: .whitespaces) } }
+        #expect(trimmed(modified) == trimmed(bare), "\(wrapper): \(modified)")
+    }
 }
 
 /// A view of the app's own around a loop of cells.

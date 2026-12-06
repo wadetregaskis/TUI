@@ -380,9 +380,9 @@ extension EnvironmentValues {
     ///
     /// Set by a `List` for everything it draws. A list reads most sections as
     /// rows of its own and styles their headers itself; a section it cannot
-    /// read that way — one wrapped in a modifier, or nested in another's
-    /// content — it draws as one row, and that row's section keeps the list's
-    /// styling through this, as SwiftUI styles every section of a list.
+    /// read that way — one nested in another's content, or under a modifier
+    /// that draws a `Group` whole too (`isSectionType(_:)`) — it draws as one
+    /// row, and that row's section keeps the list's styling through this, as SwiftUI styles every section of a list.
     /// Anywhere else a section is drawn as written (decisions B16).
     @inlinable
     package var drawsListSectionChrome: Bool {
@@ -585,7 +585,9 @@ package struct SectionHeaderActions {
 /// applied to all of them. Without it the list drew such a section as ONE
 /// row: `Section { … }.headerProminence(.increased)` lost its rows'
 /// selection, their tags and their badges, and the section its separators.
-/// The environment writes `SectionPartsProviding` already sees through.
+/// Read directly, in the context the write gives its parts: any other
+/// wrapper, or this one round a section under one, is read through
+/// (`sectionRows(ofView:)`), which draws each part back through it as well.
 @MainActor extension EnvironmentModifier: SectionRowExtractor where Content: SectionRowExtractor {
     package func extractSectionInfo(context: RenderContext) -> SectionInfo {
         content.extractSectionInfo(context: contentContext(context))
@@ -641,18 +643,32 @@ package struct SectionHeaderActions {
 }
 
 /// A section with a buffer modifier on it — `.padding()`, `.background(_:)`,
-/// `.frame(height:)` — is still a section to its `List`: its header, each of
-/// its rows and its footer a row of the list, the modifier applied to each,
-/// as ``SectionPartsProviding`` applies it to each part in every other
-/// container. Drawn as ONE row before, the section lost its rows' badges,
-/// their tags and with them the selection, and its separators.
+/// `.frame(height:)` — is still a section: in every container that takes it
+/// apart, each of its parts with the modifier round it, as each member of a
+/// `Group` the modifier is written on; to its `List`, its header, each of its
+/// rows and its footer a row of the list, the modifier applied to each. Drawn
+/// as ONE row before, the section lost its rows' badges, their tags and with
+/// them the selection, and its separators.
 ///
 /// Each row's content is laid out in the context the modifier gives its
 /// content (`adjustContext`) and its buffer modified as the row renders, so a
 /// looped row is still built only when it is drawn.
-@MainActor extension ModifiedView: SectionRowExtractor where Content: SectionRowExtractor {
-    package func extractSectionInfo(context: RenderContext) -> SectionInfo {
-        let info = content.extractSectionInfo(context: modifier.adjustContext(context))
+@MainActor extension ModifiedView: SectionWrapping {
+    package var wrappedSection: Content { content }
+
+    package func wrappingParts(_ parts: SectionParts) -> SectionParts {
+        let modifier = modifier
+        return parts.putting { part, _ in
+            @MainActor
+            func modified<V: View>(_ view: V) -> any View {
+                ModifiedView<V, Modifier>(content: view, modifier: modifier)
+            }
+            return modified(part)
+        }
+    }
+
+    package func sectionInfo(of section: any SectionRowExtractor, context: RenderContext) -> SectionInfo {
+        let info = section.extractSectionInfo(context: modifier.adjustContext(context))
         return SectionInfo(
             headerBuffer: info.headerBuffer.map { modified($0, context: context) },
             footerBuffer: info.footerBuffer.map { modified($0, context: context) },
@@ -660,8 +676,10 @@ package struct SectionHeaderActions {
             headerActions: info.headerActions.map { $0.mapping { modified($0, context: context) } })
     }
 
-    package func extractSectionContentRows<RowID: Hashable>(context: RenderContext) -> SectionContentRows<RowID> {
-        var extracted: SectionContentRows<RowID> = content.extractSectionContentRows(
+    package func sectionContentRows<RowID: Hashable>(
+        of section: any SectionRowExtractor, context: RenderContext
+    ) -> SectionContentRows<RowID> {
+        var extracted: SectionContentRows<RowID> = section.extractSectionContentRows(
             context: modifier.adjustContext(context))
         extracted.mapBuffers { modified($0, context: context) }
         return extracted

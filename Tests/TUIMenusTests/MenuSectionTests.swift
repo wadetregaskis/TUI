@@ -176,4 +176,63 @@ struct MenuSectionTests {
         #expect(!typeMayBeSection(button.foregroundStyle(.red)))
         #expect(!typeMayBeSection(_MemoizedRow(element: "a", content: button)))
     }
+
+    // MARK: - A section with a modifier on it (SECTION-WRAPPERS)
+
+    /// SwiftUI's menu sets a modified section off as it does a bare one, the
+    /// modifier on each of its items (`.disabled(true)` disables each:
+    /// `Tools/SwiftUIProbes/Modified sections (SECTION-WRAPPERS)/menus.out`).
+    @Test(
+        "An inline menu sets a modified section off as it does a bare one",
+        // A shortcut written on the section is each item's, and a menu shows
+        // an item's shortcut beside it.
+        arguments: SectionWrapperCase.all.filter { $0.drawsTextAsWritten && $0.name != "keyboardShortcut" })
+    func modifiedSections(_ wrapper: SectionWrapperCase) {
+        let (tui, context) = harness()
+        func opened<V: View>(_ section: V) -> [String] {
+            rows(
+                renderArmed(
+                    Menu("Food") {
+                        Button("Loose") {}
+                        section
+                        Button("Tail") {}
+                    }.menuStyle(.inline), tui: tui, context: context))
+        }
+        let drawn = opened(wrapper.apply(Section("First") { Button("Apple") {}; Button("Pear") {} }))
+        #expect(drawn == ["Food", "-", "Loose", "-", "First", "Apple", "Pear", "-", "Tail"], "\(wrapper): \(drawn)")
+    }
+
+    @Test("A ForEach of modified sections is set off section by section")
+    func loopOfModifiedSections() {
+        let (tui, context) = harness()
+        let view = Menu("Food") {
+            ForEach(["Fruit", "Veg"], id: \.self) { shelf in
+                Section(shelf) { Button("\(shelf) one") {} }.foregroundStyle(Color.red).disabled(shelf == "Veg")
+            }
+            Button("Tail") {}
+        }.menuStyle(.inline)
+        let drawn = rows(renderArmed(view, tui: tui, context: context))
+        #expect(drawn == ["Food", "-", "Fruit", "Fruit one", "-", "Veg", "Veg one", "-", "Tail"], "\(drawn)")
+    }
+
+    @Test("A section's .disabled(true) reaches each of its items")
+    func disabledReachesItems() throws {
+        let (tui, context) = harness()
+        let chosen = Chosen()
+        let view = Menu("Food") {
+            Section("First") { Button("Apple") { chosen.name = "Apple" } }.foregroundStyle(Color.red).disabled(true)
+            Button("Tail") { chosen.name = "Tail" }
+        }.menuStyle(.inline)
+        let buffer = renderArmed(view, tui: tui, context: context)
+        func click(_ word: String) throws {
+            let y = try #require(buffer.lines.firstIndex { $0.stripped.contains(word) })
+            _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: 3, y: y))
+            _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 3, y: y))
+        }
+        try click("Apple")
+        #expect(chosen.name == nil, "a disabled section's item does nothing")
+        _ = renderArmed(view, tui: tui, context: context)
+        try click("Tail")
+        #expect(chosen.name == "Tail", "the menu's other items still work")
+    }
 }

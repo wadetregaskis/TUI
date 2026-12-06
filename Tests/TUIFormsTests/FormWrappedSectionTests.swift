@@ -295,4 +295,24 @@ struct FormWrappedSectionTests {
             return
         }
     }
+
+    /// SwiftUI's form reads a modified section as a bare one, the modifier on
+    /// its rows (`Tools/SwiftUIProbes/Modified sections (SECTION-WRAPPERS)/`).
+    @Test(
+        "A section with a modifier a stack moves onto its members draws as the same section bare, in both styles",
+        arguments: ["foregroundStyle", "tint", "disabled", "environment", "stack"])
+    func modifiedSectionDrawsAsBare(_ name: String) throws {
+        let wrapper = try #require(SectionWrapperCase.all.first { $0.name == name })
+        for grouped in [false, true] {
+            func styled(_ form: some View) -> [String] {
+                (grouped ? drawn(form.formStyle(.grouped)) : drawn(form.formStyle(.columns))).map(\.stripped)
+            }
+            func opened<V: View>(_ section: V) -> [String] {
+                styled(Form { LabeledContent("Name") { Text("x") }; section })
+            }
+            let bare = styled(Form { LabeledContent("Name") { Text("x") }; advanced() })
+            let modified = opened(wrapper.apply(advanced()))
+            #expect(modified == bare, "grouped \(grouped), \(name): \(modified)")
+        }
+    }
 }

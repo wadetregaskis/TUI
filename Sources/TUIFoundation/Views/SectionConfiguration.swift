@@ -161,7 +161,7 @@ extension SectionCollection {
                     footer: collections[2],
                     containerValues: ContainerValues(
                         of: child, implicitTag: rowIDs?.elementID(ofChildAt: index)),
-                    actions: SectionConfiguration.Actions(parts.actions)))
+                    actions: SectionConfiguration.Actions(parts.actions(in: sectionScope))))
         }
         closeImplicitSection()
         if sections.isEmpty {

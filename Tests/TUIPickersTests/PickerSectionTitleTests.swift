@@ -148,4 +148,19 @@ struct PickerSectionTitleTests {
         press(KeyEvent(key: .enter))
         #expect(choice == .kale, "the title is no option the highlight can rest on")
     }
+
+    /// SwiftUI's picker reads a modified section as a bare one
+    /// (`Tools/SwiftUIProbes/Modified sections (SECTION-WRAPPERS)/`).
+    @Test("A section with a modifier on it is a group of options with its title", arguments: SectionWrapperCase.all)
+    func modifiedSection(_ wrapper: SectionWrapperCase) {
+        let section = wrapper.apply(Section("Fruit") { Text("Apple").tag(Fruit.apple); Text("Pear").tag(Fruit.pear) })
+        func opened<V: View>(_ section: V) -> [String] {
+            entries {
+                Text("Loose").tag(Fruit.kale)
+                section
+            }
+        }
+        let spelled = opened(section)
+        #expect(spelled == ["kale", "—", "title", "apple", "pear"], "\(wrapper): \(spelled)")
+    }
 }

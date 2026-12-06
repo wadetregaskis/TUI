@@ -460,10 +460,6 @@ nonisolated package struct _TextSuggestionsReader<Content: View, Suggestions: Vi
 /// for a ``SingleContentWrapper``.
 @MainActor extension _TextSuggestionsReader: ChildViewProvider where Content: ChildViewProvider {}
 
-/// Body deliberately empty, as above: a section with suggestions on it is
-/// still a section.
-@MainActor extension _TextSuggestionsReader: SectionPartsProviding where Content: SectionPartsProviding {}
-
 /// A section with suggestions on it is still a section to its `List`: its
 /// parts drawn under the suggestions resolved here, as the reader draws its
 /// content.

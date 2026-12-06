@@ -162,10 +162,6 @@ nonisolated struct _TextSelectionScope<Content: View>: View, Renderable, Layouta
 /// for a ``SingleContentWrapper``.
 @MainActor extension _TextSelectionScope: GridRowProviding where Content: GridRowProviding {}
 
-/// Body deliberately empty: ``SectionPartsProviding`` has the whole
-/// implementation for a ``SingleContentWrapper``.
-@MainActor extension _TextSelectionScope: SectionPartsProviding where Content: SectionPartsProviding {}
-
 /// A section under a text-selection scope is still a section to its `List`:
 /// its parts drawn with the scope's value written, as the scope draws its
 /// content. The region a scope files is the section's whole rectangle, which

@@ -79,9 +79,9 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
             let scope = pinnedScope(of: child, in: context)
             let scoped = parts.scopedParts(in: scope)
             entries.append(.sectionEdge(separator(MenuSectionSeparatorIndex.before, in: scope)))
-            if !(parts.header is EmptyView) {
+            if parts.hasHeader {
                 entries.append(
-                    .row(ChildView(_MenuSectionHeader(header: parts.header)).pinningIdentity(to: scoped[0].scope.identity)))
+                    .row(ChildView(_MenuSectionHeader(header: scoped[0].view)).pinningIdentity(to: scoped[0].scope.identity)))
             }
             for part in scoped.dropFirst() {
                 for row in resolveChildViews(from: part.view, context: part.scope) {

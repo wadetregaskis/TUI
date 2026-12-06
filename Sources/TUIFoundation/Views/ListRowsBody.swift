@@ -139,7 +139,7 @@ private func typeCanBeListRows<V: View>(_ type: V.Type, visited: inout Set<Objec
 /// are, each with its own ids and, for a loop, its own actions.
 @MainActor
 private func typeIsListRows<V: View>(_ type: V.Type) -> Bool {
-    V.self is any ListRowExtractor.Type || V.self is any SectionRowExtractor.Type
+    V.self is any ListRowExtractor.Type || isSectionType(V.self)
 }
 
 /// An `if` with no `else`, seen from a `List`: ``listRowsBody(of:context:)``

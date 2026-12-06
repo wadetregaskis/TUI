@@ -74,7 +74,7 @@ enum ForEachRowShape: Equatable {
             || (Content._handsOverChildren && isCompositeHandingOverChildren(Content.self))
         else { return .single }
         if sectionWholeness != .apart {
-            if Content.self is any SectionPartsProviding.Type { return .single }
+            if isSectionType(Content.self) { return .single }
             if isSectionRowType(Content.self) { return sectionWholeness == .all ? .fixed(1) : .single }
             // A row that is a section only some of the time — an `if` around
             // one — is drawn whole in a lazy stack's walk, as one that always
@@ -164,7 +164,7 @@ func isSectionRowType<V: View>(_ type: V.Type) -> Bool {
 @MainActor
 private func isSectionRowType<V: View>(_ type: V.Type, depth: inout Int) -> Bool {
     guard isCompositeHandingOverChildren(type), depth < 32 else { return false }
-    if V.Body.self is any SectionPartsProviding.Type { return true }
+    if isSectionType(V.Body.self) { return true }
     depth += 1
     return isSectionRowType(V.Body.self, depth: &depth)
 }
@@ -203,7 +203,7 @@ enum SectionRowKind {
 @MainActor
 func sectionRowKind<V: View>(_ type: V.Type, depth: Int) -> SectionRowKind {
     guard depth < 32 else { return .other }
-    if type is any SectionPartsProviding.Type { return .section }
+    if isSectionType(type) { return .section }
     if let branches = type as? any SectionRowBranches.Type {
         return branches.sectionRowKind(depth: depth + 1)
     }

@@ -333,9 +333,7 @@ package final class FlattenedRowIDs<ID: Hashable> {
     /// `sectionRow(of:)` asks, answered without building the section.
 
     static func isSection(_ child: ChildView) -> Bool {
-        if child.wrappedView is SectionRowExtractor { return true }
-        guard let memo = child.wrappedView as? any _ValueMemoWrapping else { return false }
-        return memo.memoizedContentType is any SectionRowExtractor.Type
+        typeMayBeSection(child.wrappedView)
     }
 
     // MARK: Placing the loops

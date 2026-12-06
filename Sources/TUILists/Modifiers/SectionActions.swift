@@ -59,21 +59,25 @@ nonisolated struct _SectionActionsView<Content: View, Actions: View>: View {
     @MainActor var body: Content { content }
 }
 
-/// The section's parts, with these actions — what ``SectionConfiguration``
-/// hands a custom container.
-@MainActor extension _SectionActionsView: SectionPartsProviding where Content: SectionPartsProviding {
-    var sectionParts: SectionParts {
-        var parts = content.sectionParts
-        parts.actions = actions
+/// A section with actions is the section it is written on, under whatever
+/// modifiers are written between them (`isSectionType(_:)`).
+@MainActor extension _SectionActionsView: SectionWrapping {
+    var wrappedSection: Content { content }
+
+    /// The section's parts, with these actions — what ``SectionConfiguration``
+    /// hands a custom container.
+    func wrappingParts(_ parts: SectionParts) -> SectionParts {
+        var parts = parts
+        parts.setActions(actions)
         return parts
     }
-}
 
-@MainActor extension _SectionActionsView: SectionRowExtractor where Content: SectionRowExtractor {
     /// The section's rows, a step inside this view's identity — where drawing
     /// the view through its `body` puts the section.
-    func extractSectionContentRows<RowID: Hashable>(context: RenderContext) -> SectionContentRows<RowID> {
-        content.extractSectionContentRows(context: context.withChildIdentity(type: Content.self))
+    func sectionContentRows<RowID: Hashable>(
+        of section: any SectionRowExtractor, context: RenderContext
+    ) -> SectionContentRows<RowID> {
+        section.extractSectionContentRows(context: context.withChildIdentity(type: Content.self))
     }
 
     /// The section's header and footer, with the actions for the header's
@@ -90,8 +94,8 @@ nonisolated struct _SectionActionsView<Content: View, Actions: View>: View {
     /// header holds their cells blank, as MEASURED rather than drawn — a
     /// drawing registers them as focus stops — so the rows under a headerless
     /// section and a hugging list's width stay put as they come and go.
-    func extractSectionInfo(context: RenderContext) -> SectionInfo {
-        let info = content.extractSectionInfo(context: context.withChildIdentity(type: Content.self))
+    func sectionInfo(of section: any SectionRowExtractor, context: RenderContext) -> SectionInfo {
+        let info = section.extractSectionInfo(context: context.withChildIdentity(type: Content.self))
         let actionsContext = context.withChildIdentity(erasedType: Actions.self, key: "sectionActions")
         let size = measureChild(
             actions, proposal: ProposedViewSize(width: context.availableWidth, height: context.availableHeight),

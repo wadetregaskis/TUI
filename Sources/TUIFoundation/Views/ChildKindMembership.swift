@@ -96,7 +96,7 @@ private enum HandOverAnswers {
 @MainActor
 func mayHandOver<V: View>(_ kind: ChildKind, _ type: V.Type, visited: inout Set<ObjectIdentifier>) -> Bool {
     switch kind {
-    case .section: if type is any SectionPartsProviding.Type { return true }
+    case .section: if isSectionType(type) { return true }
     case .keyedRow: if type is any KeyedLoop.Type { return true }
     case .menuSection:
         if type is any MenuSectionDrawing.Type { return true }

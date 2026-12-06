@@ -253,21 +253,26 @@ nonisolated struct _ListSectionSeparatorView<Content: View>: View {
     }
 }
 
-@MainActor extension _ListSectionSeparatorView: SectionRowExtractor where Content: SectionRowExtractor {
-    func extractSectionContentRows<RowID: Hashable>(context: RenderContext) -> SectionContentRows<RowID> {
-        content.extractSectionContentRows(context: context)
+/// The section it is written on, under whatever modifiers are written between
+/// them (`isSectionType(_:)`), with the preference in its list's
+/// ``SectionInfo/separator``. Seen as the section it wraps by a list whose rows
+/// a `ForEach` of sections makes (`isSectionRowType`), and by the containers
+/// that take a section apart, which draw no separators: the preference does
+/// not travel that way.
+@MainActor extension _ListSectionSeparatorView: SectionWrapping {
+    var wrappedSection: Content { content }
+
+    func wrappingParts(_ parts: SectionParts) -> SectionParts { parts }
+
+    func sectionContentRows<RowID: Hashable>(
+        of section: any SectionRowExtractor, context: RenderContext
+    ) -> SectionContentRows<RowID> {
+        section.extractSectionContentRows(context: context)
     }
 
-    func extractSectionInfo(context: RenderContext) -> SectionInfo {
-        var info = content.extractSectionInfo(context: context)
+    func sectionInfo(of section: any SectionRowExtractor, context: RenderContext) -> SectionInfo {
+        var info = section.extractSectionInfo(context: context)
         change.apply(to: &info.separator)
         return info
     }
-}
-
-/// Seen as the section it wraps by a list whose rows a `ForEach` of sections
-/// makes (`isSectionRowType`). The preference does not travel that way: a
-/// section the loop makes is drawn without it.
-@MainActor extension _ListSectionSeparatorView: SectionPartsProviding where Content: SectionPartsProviding {
-    var sectionParts: SectionParts { content.sectionParts }
 }

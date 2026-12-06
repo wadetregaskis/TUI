@@ -4532,7 +4532,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     ) -> RowSource<SelectionValue> {
         // Section first (it conforms to both Section- and List-RowExtractor, and
         // its row set — header/content/footer — is small and built eagerly).
-        if let section = content as? SectionRowExtractor {
+        if let section = sectionRows(ofView: content) {
             let info = section.extractSectionInfo(context: context)
             let items = sectionItems(of: section, info: info, context: context, firstRowIndex: 0)
             // An outline that is the section's whole content: windowed, as the
@@ -4861,11 +4861,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// `Section` is built, and only because its own rows are about to be read
     /// out of it.
     private func sectionRow(of child: ChildView) -> SectionRowExtractor? {
-        if let section = child.wrappedView as? SectionRowExtractor { return section }
-        guard let memo = child.wrappedView as? any _ValueMemoWrapping,
-            memo.memoizedContentType is any SectionRowExtractor.Type
-        else { return nil }
-        return memo.memoizedContent as? SectionRowExtractor
+        sectionRows(of: child)
     }
 
     /// Extracts typed rows from a Section (header + content + footer).

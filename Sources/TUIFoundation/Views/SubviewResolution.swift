@@ -135,7 +135,7 @@ protocol SubviewsLoop {
 
 @MainActor extension ForEach: SubviewsLoop where Content: View {
     var membersResolveLazily: Bool {
-        !(Content.self is any SectionPartsProviding.Type)
+        !isSectionType(Content.self)
     }
 }
 
@@ -195,35 +195,74 @@ func isEmptyMember(_ child: ChildView) -> Bool {
 // MARK: - Sections as Members
 
 /// A section's three parts, each a view, and the actions
-/// `.sectionActions(content:)` gave it.
+/// `.sectionActions(content:)` gave it, with the modifiers written on the
+/// section put back round each part — how a modifier written on a section
+/// reaches its parts, as one written on a `Group` reaches its members.
 @MainActor
 package struct SectionParts {
-    let header: any View
-    let content: any View
-    let footer: any View
-    package var actions: (any View)?
+    /// A modifier written on the section, putting a copy of itself back round
+    /// a part, in the scope the section's parts resolve in — where an effect
+    /// written once is keyed (``OnceAcrossMembers``).
+    package typealias PutBack = @MainActor (any View, RenderContext) -> any View
 
-    /// The parts with a view applied to each — how a modifier written on a
-    /// section reaches its parts, as one written on a `Group` reaches its
-    /// members — and to the actions, which it is written over too.
-    func map(_ transform: (any View) -> any View) -> Self {
-        Self(
-            header: transform(header), content: transform(content), footer: transform(footer),
-            actions: actions.map(transform))
+    private let header: any View
+    private let content: any View
+    private let footer: any View
+
+    /// Whether the section has a header: an `EmptyView` one is none, whatever
+    /// is written on the section. (Asked of the header once a modifier was
+    /// round it, it answered that a section under `.padding()` had one, and a
+    /// menu drew it as an empty line.)
+    package let hasHeader: Bool
+
+    /// The modifiers written on the section, innermost first.
+    private var putBacks: [PutBack] = []
+
+    /// The actions, and how many of ``putBacks`` were written inside them —
+    /// those do not reach them; the ones written over them do.
+    private var writtenActions: (view: any View, inside: Int)?
+
+    init(header: any View, content: any View, footer: any View) {
+        self.header = header
+        self.content = content
+        self.footer = footer
+        self.hasHeader = !(header is EmptyView)
     }
 
-    /// Each part with the scope its members resolve in: a step of its own
-    /// under the section, so a header's `Text` and a content `Text` never
-    /// share an identity.
+    /// These parts with `putBack` written round them, and round the actions,
+    /// which it is written over too.
+    package func putting(_ putBack: @escaping PutBack) -> Self {
+        var parts = self
+        parts.putBacks.append(putBack)
+        return parts
+    }
+
+    /// Gives the section `actions`, under the modifiers written on it from
+    /// here on.
+    package mutating func setActions(_ actions: any View) {
+        writtenActions = (actions, putBacks.count)
+    }
+
+    /// The actions `.sectionActions(content:)` gave the section, with the
+    /// modifiers written over them round them, in the section's scope.
+    package func actions(in section: RenderContext) -> (any View)? {
+        guard let writtenActions else { return nil }
+        return putBacks[writtenActions.inside...].reduce(writtenActions.view) { $1($0, section) }
+    }
+
+    /// Each part, with the modifiers written on the section round it, and the
+    /// scope its members resolve in: a step of its own under the section, so a
+    /// header's `Text` and a content `Text` never share an identity.
     func scopedParts(in section: RenderContext) -> [(view: any View, scope: RenderContext)] {
         [header, content, footer].enumerated().map { index, part in
-            (part, section.withChildIdentity(erasedType: type(of: part), index: index))
+            let view = putBacks.reduce(part) { $1($0, section) }
+            return (view, section.withChildIdentity(erasedType: type(of: view), index: index))
         }
     }
 }
 
-/// A view that is a `Section`, or a section with modifiers on it that reach
-/// its parts.
+/// A `Section`: its parts as written. A section under modifiers is one too,
+/// read through them (``isSectionType(_:)``).
 @MainActor
 package protocol SectionPartsProviding {
     /// The section's header, content and footer.
@@ -236,41 +275,9 @@ package protocol SectionPartsProviding {
     }
 }
 
-/// A modified section is still a section, its modifier on each part — the
-/// `GridRowProviding` rule.
-@MainActor extension ModifiedView: SectionPartsProviding where Content: SectionPartsProviding {
-    package var sectionParts: SectionParts {
-        content.sectionParts.map { part in
-            @MainActor
-            func modified<V: View>(_ view: V) -> any View {
-                ModifiedView<V, Modifier>(content: view, modifier: modifier)
-            }
-            return modified(part)
-        }
-    }
-}
-
-extension SectionPartsProviding where Self: ContentRewrapping, WrappedContent: SectionPartsProviding {
-    package var sectionParts: SectionParts {
-        wrappedContent.sectionParts.map { rewrapping($0) }
-    }
-}
-
-/// Body deliberately empty: ``SectionPartsProviding`` has the whole
-/// implementation for a ``ContentRewrapping`` wrapper.
-@MainActor extension _ContainerValueView: SectionPartsProviding where Content: SectionPartsProviding {}
-
-/// Body deliberately empty, as above.
-@MainActor extension EnvironmentModifier: SectionPartsProviding where Content: SectionPartsProviding {}
-
-/// Body deliberately empty, as above.
-@MainActor extension TransformEnvironmentModifier: SectionPartsProviding where Content: SectionPartsProviding {}
-
-/// Body deliberately empty, as above.
-@MainActor extension ObjectEnvironmentModifier: SectionPartsProviding where Content: SectionPartsProviding {}
-
-/// The parts of `child` if it is a section — through `ForEach`'s row memo,
-/// whose TYPE is asked first so only a section row is built.
+/// The parts of `child` if it is a section, through any modifiers on it
+/// (``sectionParts(ofView:)``) — and through `ForEach`'s row memo, whose TYPE
+/// is asked first so only a section row is built.
 ///
 /// The child's type is asked first of all (``typeMayBeSection(_:)``, kept per
 /// type), so a child that is no section costs a table read, not the casts: a
@@ -280,28 +287,39 @@ extension SectionPartsProviding where Self: ContentRewrapping, WrappedContent: S
 package func sectionParts(of child: ChildView) -> SectionParts? {
     let view = child.wrappedView
     guard typeMayBeSection(view) else { return nil }
-    if let provider = view as? SectionPartsProviding { return provider.sectionParts }
+    if let parts = sectionParts(ofView: view) { return parts }
     guard child.identityChildKey != nil, let memo = view as? any _ValueMemoWrapping,
-        memo.memoizedContentType is any SectionPartsProviding.Type,
-        let provider = memo.memoizedContent as? SectionPartsProviding
+        isSectionType(erased: memo.memoizedContentType)
     else { return nil }
-    return provider.sectionParts
+    return sectionParts(ofView: memo.memoizedContent)
+}
+
+/// `child` as the section a `List` reads, if it is one — through any
+/// modifiers on it (``sectionRows(ofView:)``) and `ForEach`'s row memo, as
+/// ``sectionParts(of:)`` reads it.
+@MainActor
+package func sectionRows(of child: ChildView) -> (any SectionRowExtractor)? {
+    let view = child.wrappedView
+    guard typeMayBeSection(view) else { return nil }
+    if let section = sectionRows(ofView: view) { return section }
+    guard let memo = view as? any _ValueMemoWrapping, isSectionType(erased: memo.memoizedContentType)
+    else { return nil }
+    return sectionRows(ofView: memo.memoizedContent)
 }
 
 /// Whether a child of `view`'s type may be a section — what
 /// ``sectionParts(of:)`` finds — answered once per type and kept
-/// (`BodyWitnessMemo.sectionParts`): a type that is a
-/// ``SectionPartsProviding`` (a conformance, which a modifier on a section
-/// has only where its content has it), or `ForEach`'s value memo round a row
-/// of such a type. Both are facts about the type: the memo's
+/// (`BodyWitnessMemo.sectionParts`): a section's type, under any modifiers
+/// (``isSectionType(_:)``), or `ForEach`'s value memo round a row of such a
+/// type. Both are facts about the type: the memo's
 /// ``_ValueMemoWrapping/memoizedContentType`` is its `Content`, whatever the
 /// instance. `false` means `sectionParts(of:)` answers `nil` for any child of
 /// this type.
 @MainActor
 func typeMayBeSection<V: View>(_ view: V) -> Bool {
     unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.sectionParts, for: V.self) {
-        if V.self is any SectionPartsProviding.Type { return true }
+        if isSectionType(V.self) { return true }
         guard let memo = view as? any _ValueMemoWrapping else { return false }
-        return memo.memoizedContentType is any SectionPartsProviding.Type
+        return isSectionType(erased: memo.memoizedContentType)
     }
 }

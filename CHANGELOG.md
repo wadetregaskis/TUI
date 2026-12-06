@@ -23,6 +23,15 @@ the same form drawn whole already did. A scroll still moves nothing, nor do the 
 rows come above them; a row the stack had not drawn before the change is placed directly. Under Reduce Motion, or
 without an animation, rows move at once as before.
 
+**A `Section` with a modifier on it is still a section, whatever the modifier.** `Section("A") { … }.foregroundStyle(.red)`,
+`.tint(_:)`, `.disabled(_:)`, `.opacity(_:)`, `.onAppear(perform:)` and some thirty other modifiers made a section one
+plain view to the containers that read sections: a `List` drew it as one row, its rows losing their selection, tags
+and badges; a menu, a picker and a lazy grid lost its header and separators; `Group(sections:)` and
+`ForEach(sections:)` didn't count it. Only the environment writes, `.padding` and a few others were seen through. As
+in SwiftUI, a modified section is now a section in each of them, under any stack of modifiers and in a `ForEach` of
+sections, the modifier applied to each of its parts: `.disabled(true)` disables each of a menu section's items, and
+`.onAppear` runs once. A section with no header under `.padding` no longer draws an empty header line in a menu.
+
 **Tab brings the focused row into view in a long section of a grouped `Form`.** In a section whose loop passes 256
 rows, once the wheel had scrolled the focus off screen, Tab and Shift-Tab moved the focus to the next row but left the
 form where it was. The section's rows were laid out two cells wider than its box, and the cut back to the box lost

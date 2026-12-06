@@ -65,7 +65,7 @@ package struct ListRow<ID: Hashable> {
 
     /// This row with `transform` applied to its buffer as it renders — a
     /// modifier on its section, which reaches each of the section's rows (see
-    /// `ModifiedView`'s `SectionRowExtractor` conformance). Its id, badge and
+    /// `ModifiedView`'s `SectionWrapping` conformance). Its id, badge and
     /// type-select text are this row's.
     @MainActor
     package func mappingBuffer(_ transform: @escaping (FrameBuffer) -> FrameBuffer) -> Self {
@@ -378,7 +378,7 @@ extension ListRowsPassThrough {
     // and a row of the app's own whose body is a section is one too
     // (`isSectionRowType(_:)`), handed over as that section by the walk.
     package var listRowsAreSections: Bool {
-        Content.self is any SectionRowExtractor.Type || isSectionRowType(Content.self)
+        isSectionType(Content.self) || isSectionRowType(Content.self)
     }
 
     package func makeListRowContent(at index: Int, rowsPerElement: Int, context: RenderContext) -> LazyListRowContent {

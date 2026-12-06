@@ -134,6 +134,11 @@
     /// frame it is drawn.
     package static let sectionParts = unsafe permanentMemo()
 
+    /// The memo for whether a view type is a section under any number of
+    /// modifiers (TUIFoundation's `isSectionType(_:)`): a wrapper's answer,
+    /// through its content's type, as ``listRowBadge`` is.
+    package static let sectionType = unsafe permanentMemo()
+
     private static func permanentMemo() -> UnsafeMutablePointer<Self> {
         let pointer = UnsafeMutablePointer<Self>.allocate(capacity: 1)
         unsafe pointer.initialize(to: Self())
