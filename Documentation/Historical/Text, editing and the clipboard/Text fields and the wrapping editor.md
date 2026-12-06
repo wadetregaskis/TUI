@@ -1019,5 +1019,6 @@ followed. TUI's editor keeps its top line through an app's write too, so the
 first matches; it follows a caret carried off the screen, as it follows the
 caret after anything but the wheel, which `NSTextView` does not. Put to the
 owner as a question (follow it, as now, which keeps a log's tail on screen
-when its caret is at the end; or leave the scroll be, as `NSTextView` does),
-not changed.
+when its caret is at the end; or leave the scroll be, as `NSTextView` does):
+**EDITOR-FOLLOW (a), 2026-12-06**, keep following it, recorded as deviation
+T17.

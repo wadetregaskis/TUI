@@ -155,6 +155,14 @@ import TUIFoundation
 /// selection's numbers, trapping where they no longer fit: a deliberate
 /// deviation, by the owner's ruling O-28 (a) of 2026-11-22.
 ///
+/// The editor keeps its top line through the app's change, and **follows a
+/// caret the change carries off the screen**, as it follows the caret after
+/// anything but the wheel, so a log whose caret sits at its end keeps its tail
+/// in view. An `NSTextView`, and SwiftUI's `TextEditor` over it, never move the
+/// scroll on the app's change (measured, macOS 15.8.3): a deliberate deviation,
+/// by the owner's ruling EDITOR-FOLLOW (a) of 2026-12-06 (Deliberate deviations
+/// from SwiftUI, T17).
+///
 /// ## The selection and the caret where the terminal decides the colours
 ///
 /// A selection is a tint of the palette's accent over the editor's well, and a

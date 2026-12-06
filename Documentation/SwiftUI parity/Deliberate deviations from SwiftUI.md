@@ -1577,6 +1577,24 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   item 67 of [the semantic audit of August
   2026](<../Historical/SwiftUI parity process/The semantic audit of August 2026.md>). **Owner.**
 
+
+### T17. An editor follows a caret the app's change carries off the screen
+
+- **SwiftUI (measured, macOS 15.8.3, 2026-12-06,
+  `Tools/SwiftUIProbes/Editor scroll through an app write (HUNT-EDITOR-WRITES)/`):**
+  an `NSTextView` whose storage the app edits, and SwiftUI's `TextEditor(text:)`
+  over one when the app writes its `@State`, keep the scroll where it was in
+  points: lines put in above push what is on screen down, and a caret the edit
+  carries below the visible rect is not followed.
+- **TUI:** a `TextEditor` keeps its top line through the app's change, as
+  `NSTextView` does, and then scrolls by rows to follow a caret the change
+  carried off the screen, as it follows the caret after anything but the wheel
+  (``TextEditor``'s "Text the app changes").
+- **Why:** a log appended to an editor whose caret sits at its end keeps its
+  tail in view, and the caret, which the next key acts at, stays where the
+  person can see it; the same rule as on a resize (RESIZE-FOCUS (a), the
+  focused caret kept in view).
+- **Decided:** the owner's ruling EDITOR-FOLLOW (a), 2026-12-06. **Owner.**
 ---
 
 ## Colour and drawing
