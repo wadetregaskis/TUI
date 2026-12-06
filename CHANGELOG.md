@@ -84,6 +84,12 @@ key no row answered took about 155 ms. Such a row's words are now read off its v
 row is drawn only where they do not, or for a prefix longer than its first words: about 65 ms. Type select finds the
 rows it found before.
 
+**Type select reads more kinds of list row without drawing it.** A row of an icon and a title (`HStack { Text("▸");
+Text(name) }`, `Label(name, systemImage:)`, an `Image(systemName:)` beside a `Text`), a row of lines (a `VStack`), and
+a row with a `.badge` or `.swipeActions` were still drawn for type select to read their first line: on 10,000 rows of
+an icon, a title and a status, a key no row answered took about 300 ms. Their words are now read off their views
+too, and the key takes about 85 ms. Type select finds the rows it found before.
+
 **Type select reads a list's or table's rows once a typing burst.** What a burst's keys read of the rows is kept for
 its next key, until the rows change or the burst ends, so typing on after a prefix no row starts with reads no row
 again: such a key on 1,000 rows of the app's own took about 14 ms and takes under half of one, and on a 10,000-row

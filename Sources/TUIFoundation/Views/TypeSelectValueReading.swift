@@ -29,12 +29,17 @@ import TUIView
 /// - a `Spacer`, which draws blanks;
 /// - an `HStack` of those, whose children all fit side by side at their
 ///   ideal widths, so none is cut: each is then drawn whole, one beside the
-///   next, in its order;
+///   next, in its order, with the gaps the layout charges between them;
 /// - a view of the app's own with no dynamic property, through its `body`,
-///   evaluated as a render evaluates it (`evaluateCompositeBody(of:context:)`).
+///   evaluated as a render evaluates it (`evaluateCompositeBody(of:context:)`);
+/// - and (TYPESELECT-REST, TypeSelectValueReading+Views.swift) a `Label` of a
+///   `Text` and a symbol in TUI's own label styles, a symbol
+///   (`Image(systemName:)`), a `VStack` of one-line views, whose first line
+///   is its first view's, and a `.badge` or `.swipeActions` row, whose words
+///   are its content's.
 ///
-/// Anything else — a modifier, an image, a `Label`, a stack that does not
-/// fit — is not read, and the row is drawn. What follows a spacer between
+/// Anything else — another modifier, a picture, a stack that does not fit —
+/// is not read, and the row is drawn. What follows a spacer between
 /// words is not known (the spacer's width is the layout's), so such a line
 /// is read as its beginning (``TypeSelectReading/beginning(_:)``), which
 /// decides every prefix that does not reach past it.
@@ -71,6 +76,10 @@ enum TypeSelectLine {
         /// Whether the line takes more width than ``width`` when offered it
         /// (it holds a spacer), as a stack's child that fills.
         var fills: Bool
+        /// Whether the line is a column's first (`_VStackCore`), whose width
+        /// is its widest line's: ``width`` is this line's alone, so a row of
+        /// such a column is drawn, not read.
+        var isColumn = false
     }
 
     /// The line of `pieces`, left to right, as type select reads it drawn:
@@ -98,7 +107,9 @@ enum TypeSelectLine {
 
     /// Whether `piece` draws anything but blanks.
     private static func hasWords(_ piece: Piece) -> Bool {
-        guard case .words(let words) = piece else { return false }
+        // A gap of no cells is empty words, before nearly every row's first
+        // view: answered here, not by Foundation's trimming.
+        guard case .words(let words) = piece, !words.isEmpty else { return false }
         // An ASCII byte other than a space or a tab is a character no
         // trimming of whitespace takes, found without asking Foundation.
         if words.utf8.contains(where: { $0 < 0x80 && $0 != 0x20 && $0 != 0x09 }) { return true }
@@ -122,11 +133,7 @@ func typeSelectLine(
     of view: any View, context: RenderContext, into pieces: inout [TypeSelectLine.Piece]
 ) -> TypeSelectLine.Extent? {
     func read<V: View>(_ view: V) -> TypeSelectLine.Extent? {
-        if let text = view as? Text {
-            guard let line = text.typeSelectLine(width: context.availableWidth, context: context) else { return nil }
-            pieces.append(.words(line.words))
-            return TypeSelectLine.Extent(width: line.width, fills: false)
-        }
+        if let text = view as? Text { return text.typeSelectLine(context: context, into: &pieces) }
         if let reading = view as? any TypeSelectLineReading {
             return reading.typeSelectLine(context: context, into: &pieces)
         }
@@ -144,6 +151,21 @@ func typeSelectLine(
     return read(view)
 }
 
+@MainActor extension Text: TypeSelectLineReading {
+    /// The one line this text draws at `context`'s width
+    /// (``typeSelectLine(width:context:)``), as a piece of a row's line.
+    func typeSelectLine(context: RenderContext, into pieces: inout [TypeSelectLine.Piece]) -> TypeSelectLine.Extent? {
+        guard let line = typeSelectLine(width: context.availableWidth, context: context) else { return nil }
+        pieces.append(.words(line.words))
+        return TypeSelectLine.Extent(width: line.width, fills: false)
+    }
+}
+
+// Not in the `@MainActor` extension above: there `isControl` would be
+// main-actor isolated too, and the predicate made of it checks the executor
+// at every scalar it is asked of (`swift_task_isCurrentExecutor`), which
+// cost the first scan of 10,000 plain rows (Stress `list-typeselect` at
+// scale 10) 66 → 75 ms.
 extension Text {
     /// The words this text draws, and their width, where laid out in `width`
     /// cells it draws them on one line, every character shown — as type
@@ -187,37 +209,76 @@ extension Text {
     /// of them fit side by side at their least widths, with the row's gaps:
     /// then the layout gives each at least its ideal width
     /// (`resolvedLayout`), none is cut, and each is drawn whole beside the
-    /// last. The gaps are blanks of the layout's own width (the row's
-    /// `spacing`, or what each pair asks for).
+    /// last.
+    ///
+    /// The gaps are the layout's (the row's `spacing`, or what each pair asks
+    /// for), charged as the drawing charges them (`StackGapWalk`): before a
+    /// child that draws cells, from the last before it that drew any. So a gap
+    /// is as many spaces as that says where every child between the two is
+    /// known to draw none — `HStack { Text("▸"); Text(title) }` reads as the
+    /// whole `▸ title` (TYPESELECT-REST). Beside a spacer, what is drawn is
+    /// the layout's, and the gap is a blank of unknown width: a line with
+    /// words after one is read as its beginning. A child that fills but is no
+    /// spacer shares the row with its neighbours and may cut them, so a row
+    /// holding one is drawn.
     func typeSelectLine(context: RenderContext, into pieces: inout [TypeSelectLine.Piece]) -> TypeSelectLine.Extent? {
         // A negative spacing overlaps neighbours, the later drawn over the
         // earlier.
         guard overflow == .clip, spacing >= 0 else { return nil }
         let children = resolveChildViews(from: content, context: context)
+        let gaps = gaps(between: children, context: context)
         var widths: [Int] = []
         var fills: [Bool] = []
         widths.reserveCapacity(children.count)
         fills.reserveCapacity(children.count)
-        for child in children {
+        // The last child that drew cells, and whether every child after it
+        // is known to draw none.
+        var lastDrawing: Int?
+        var settled = true
+        for (index, child) in children.enumerated() {
             // A view leaving, drawn where it was, lies over the others.
             guard !child.isDeparting else { return nil }
-            if !widths.isEmpty { pieces.append(.blank) }
+            // The gap before the child, written once its width is known.
+            let gap = pieces.count
+            pieces.append(.blank)
             if child.isSpacer {
                 pieces.append(.blank)
                 widths.append(child.spacerLength(along: .horizontal))
                 fills.append(true)
+                settled = false
                 continue
             }
             guard
                 let line = TUIFoundation.typeSelectLine(
-                    of: child.wrappedView, context: child.renderContext(under: context), into: &pieces)
+                    of: child.wrappedView, context: child.renderContext(under: context), into: &pieces),
+                !line.isColumn
             else { return nil }
+            // A child that fills but is no spacer (a stack holding one) is
+            // dealt an equal share of the row with the others, not set aside
+            // as a spacer is (`distributeLinearSpace`), so a text beside it
+            // may be cut with cells to spare: the corpus's "a filling stack
+            // between" drew `İstanbu` in 24 cells. Drawn, not read.
+            guard !line.fills else { return nil }
             widths.append(line.width)
-            fills.append(line.fills)
+            fills.append(false)
+            guard line.width > 0 else {
+                // No cells, so no gap before it.
+                pieces[gap] = .words("")
+                continue
+            }
+            if settled {
+                // `StackGapWalk.gap(before:extent:)`: none before the first
+                // child that draws.
+                var width = 0
+                if let lastDrawing { width = gaps.between(lastDrawing, index) }
+                guard width >= 0 else { return nil }
+                pieces[gap] = .words(String.spaces(width))
+            }
+            lastDrawing = index
+            settled = true
         }
         // What the row's ideal-width ask adds up, gaps as the layout charges
         // them (`resolvedLayout(_:gaps:availableWidth:asksIdealWidth:context:)`).
-        let gaps = gaps(between: children, context: context)
         var total = 0
         for width in widths { total += width }
         total += max(0, gaps.total(count: widths.count, occupies: { fills[$0] || widths[$0] > 0 }, extent: { widths[$0] }))

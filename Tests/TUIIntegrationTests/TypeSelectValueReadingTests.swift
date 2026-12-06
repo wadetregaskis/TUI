@@ -125,7 +125,72 @@ struct TypeSelectValueReadingTests {
         }),
         ("one text in a stack", { a, _, _ in HStack { Text(verbatim: a) } }),
         ("a column", { a, b, _ in VStack { Text(verbatim: a); Text(verbatim: b) } }),
+        // TYPESELECT-REST: gaps of known width, labels, symbols, columns, and
+        // the modifiers that draw their content's words.
+        ("icon and title", { a, b, _ in HStack(spacing: 1) { Text(verbatim: "▸"); Text(verbatim: a); Text(verbatim: b) } }),
+        ("wide gap", { a, b, _ in HStack(spacing: 3) { Text(verbatim: a); Text(verbatim: b) } }),
+        ("an empty text between", { a, b, _ in HStack(spacing: 2) { Text(verbatim: a); Text(verbatim: ""); Text(verbatim: b) } }),
+        ("an empty text first", { a, b, _ in HStack(spacing: 2) { Text(verbatim: ""); Text(verbatim: a); Text(verbatim: b) } }),
+        ("words, spacer, words", { a, b, c in
+            HStack(spacing: 1) { Text(verbatim: "*"); Text(verbatim: a); Spacer(); Text(verbatim: b); Text(verbatim: c) }
+        }),
+        ("a filling stack between", { a, b, c in
+            HStack(spacing: 1) { Text(verbatim: a); HStack { Spacer(minLength: 0) }; Text(verbatim: b); Text(verbatim: c) }
+        }),
+        ("a filling stack of words between", { a, b, c in
+            HStack(spacing: 1) { Text(verbatim: a); HStack { Text(verbatim: b); Spacer(minLength: 0) }; Text(verbatim: c) }
+        }),
+        ("an arm of an if", { a, b, _ in
+            HStack(spacing: 1) {
+                if a.count.isMultiple(of: 2) { Text(verbatim: " ") } else { Text(verbatim: "*").bold() }
+                Text(verbatim: a); Text(verbatim: "-").foregroundStyle(.secondary); Text(verbatim: b)
+            }
+        }),
+        ("label of a symbol", { a, _, _ in Label(a, systemImage: "folder") }),
+        ("label of no symbol", { a, _, _ in Label(a, systemImage: "no.such.symbol.here") }),
+        ("label of an image", { a, _, _ in Label { Text(verbatim: a) } icon: { Image(systemName: "star") } }),
+        ("label of a text icon", { a, b, _ in Label { Text(verbatim: a) } icon: { Text(verbatim: b) } }),
+        ("symbol and title", { a, _, _ in HStack(spacing: 1) { Image(systemName: "doc"); Text(verbatim: a) } }),
+        ("a symbol alone", { _, _, _ in Image(systemName: "folder") }),
+        ("labels in a row", { a, b, _ in HStack { Label(a, systemImage: "tray"); Spacer(); Label(b, systemImage: "flag") } }),
+        ("a column of rows", { a, b, c in
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 1) { Text(verbatim: "●"); Text(verbatim: a).bold(); Spacer(); Text(verbatim: c) }
+                Text(verbatim: b)
+                Text(verbatim: c).lineLimit(1)
+            }
+        }),
+        ("a trailing column", { a, b, _ in VStack(alignment: .trailing, spacing: 1) { Text(verbatim: a); Text(verbatim: b) } }),
+        ("a column taller than the row", { a, b, c in
+            VStack { Text(verbatim: a); Text(verbatim: b); Text(verbatim: c); Text(verbatim: a); Text(verbatim: b) }
+        }),
+        ("a column with a spacer", { a, b, _ in VStack { Spacer(); Text(verbatim: a); Text(verbatim: b) } }),
+        ("a column in a row", { a, b, c in HStack { VStack { Text(verbatim: a); Text(verbatim: b) }; Text(verbatim: c) } }),
+        ("badged", { a, b, _ in HStack(spacing: 1) { Text(verbatim: "#"); Text(verbatim: a); Text(verbatim: b) }.badge(4) }),
+        ("swiped", { a, _, _ in Text(verbatim: a).swipeActions { Button("Delete") {} } }),
     ]
+
+    /// The environments the corpus is read in: symbols drawn and not, and
+    /// the label styles and spacings of TUI's own.
+    enum Setting: String, CaseIterable, Sendable {
+        case plain, noSymbols, symbols, filledSymbols, titleOnlyLabels, iconOnlyLabels, noLabelGap, wideLabelGap
+        case reservedIconWidth, narrowReservedIconWidth, uppercased
+
+        @MainActor func apply(to environment: inout EnvironmentValues) {
+            if self != .plain { environment.drawsSFSymbols = self != .noSymbols }
+            switch self {
+            case .plain, .noSymbols, .symbols: break
+            case .filledSymbols: environment.symbolVariants = .fill
+            case .titleOnlyLabels: environment.labelStyle = TitleOnlyLabelStyle()
+            case .iconOnlyLabels: environment.labelStyle = IconOnlyLabelStyle()
+            case .noLabelGap: environment.labelIconToTitleSpacing = 0
+            case .wideLabelGap: environment.labelIconToTitleSpacing = 3
+            case .reservedIconWidth: environment.labelReservedIconWidth = 3
+            case .narrowReservedIconWidth: environment.labelReservedIconWidth = 1
+            case .uppercased: environment.textCase = .uppercase
+            }
+        }
+    }
 
     /// The prefixes asked of a row whose drawn text is `drawn`: every
     /// beginning of it and of its words, one character past each, and a few
@@ -156,12 +221,16 @@ struct TypeSelectValueReadingTests {
         LazyListRowContent.typeSelectText(drawnIn: TUIView.renderToBuffer(row, context: context))
     }
 
-    @Test("Every row of the corpus answers every prefix as its drawing does", arguments: [80, 24, 12, 6])
-    func corpusAgreesWithTheDrawing(width: Int) {
+    @Test(
+        "Every row of the corpus answers every prefix as its drawing does",
+        arguments: [80, 24, 12, 6], Setting.allCases)
+    func corpusAgreesWithTheDrawing(width: Int, setting: Setting) {
         var context = makeRenderContext(width: width, height: 4)
         context.isMeasuring = true
+        setting.apply(to: &context.environment)
         var read = (whole: 0, beginnings: 0, drawn: 0)
-        for (name, shape) in Self.shapes {
+        for (shapeName, shape) in Self.shapes {
+            let name = "\(shapeName) (\(setting))"
             for (index, a) in Self.words.enumerated() {
                 let b = Self.words[(index * 7 + 3) % Self.words.count]
                 let c = Self.words[(index * 5 + 1) % Self.words.count]
@@ -221,6 +290,62 @@ struct TypeSelectValueReadingTests {
         #expect(typeSelectReading(ofRowValue: HStack { Text(verbatim: "Alpha"); Spacer() }, context: context) == .whole("Alpha"))
         let long = String(repeating: "word ", count: 12)
         #expect(typeSelectReading(ofRowValue: TitledRow(title: long, detail: "ok"), context: context) == nil)
+    }
+
+    @Test("An icon and a title, a label, a column and a badged or swiped row are read whole (TYPESELECT-REST)")
+    func restIsReadWhole() {
+        var context = makeRenderContext(width: 40, height: 4)
+        context.isMeasuring = true
+        context.environment.drawsSFSymbols = false
+        func reading(_ row: some View) -> TypeSelectReading? { typeSelectReading(ofRowValue: row, context: context) }
+        #expect(reading(HStack(spacing: 1) { Text(verbatim: "▸"); Text(verbatim: "Alpha") }) == .whole("▸ Alpha"))
+        #expect(reading(HStack(spacing: 0) { Text(verbatim: "a"); Text(verbatim: "b") }) == .whole("ab"))
+        #expect(reading(HStack(spacing: 2) { Text(verbatim: "a"); Text(verbatim: ""); Text(verbatim: "b") }) == .whole("a  b"))
+        #expect(
+            reading(HStack(spacing: 1) { Text(verbatim: "▸"); Text(verbatim: "Alpha"); Spacer(); Text(verbatim: "x") })
+                == .beginning("▸ Alpha"))
+        #expect(reading(Label("Alpha", systemImage: "folder")) == .whole("Alpha"))
+        #expect(reading(Label { Text(verbatim: "Alpha") } icon: { Text(verbatim: "★") }) == .whole("★ Alpha"))
+        #expect(reading(VStack(alignment: .leading) { Text(verbatim: "Alpha"); Text(verbatim: "detail") }) == .whole("Alpha"))
+        #expect(reading(Text(verbatim: "Alpha").badge(3)) == .whole("Alpha"))
+        #expect(reading(Text(verbatim: "Alpha").swipeActions { Button("Delete") {} }) == .whole("Alpha"))
+        // A row of a column is drawn: its width is its widest line's.
+        #expect(reading(HStack { VStack { Text(verbatim: "a"); Text(verbatim: "bb") }; Text(verbatim: "c") }) == nil)
+        // So is a row of a stack that fills: it shares the row, and may cut
+        // its neighbours.
+        #expect(reading(HStack { Text(verbatim: "a"); HStack { Text(verbatim: "b"); Spacer() } }) == nil)
+        context.environment.drawsSFSymbols = true
+        guard case .whole(let symbol?) = reading(Label("Alpha", systemImage: "folder")) else {
+            Issue.record("a label of a drawn symbol is not read whole")
+            return
+        }
+        #expect(symbol.hasSuffix(" Alpha") && symbol.unicodeScalars.count == 7, "\(symbol.debugDescription)")
+    }
+
+    @Test(
+        "Rows of an icon and a title read off their views find what the same rows drawn find",
+        arguments: ["n", "na", "name2", "▸", "q", "nq", "name15x", "e"])
+    func readIconRowsFindWhatDrawnRowsFind(keys: String) {
+        func selected(drawn: Bool) -> Int? {
+            let model = TypeSelectNames((0..<200).map { "Name \($0)" })
+            let app = TestApp(width: 40, height: 12) {
+                List(selection: model.binding) {
+                    ForEach(0..<model.names.count, id: \.self) { index in
+                        if drawn {
+                            HStack(spacing: 1) { Text(verbatim: "▸"); Text(verbatim: model.names[index]) }
+                                .foregroundStyle(Color.primary)
+                        } else {
+                            HStack(spacing: 1) { Text(verbatim: "▸"); Text(verbatim: model.names[index]) }
+                        }
+                    }
+                }
+                .selectionFollowsCursor()
+            }
+            app.press(.tab)
+            app.type(keys)
+            return model.selection
+        }
+        #expect(selected(drawn: false) == selected(drawn: true))
     }
 
     @Test(

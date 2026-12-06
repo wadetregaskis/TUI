@@ -273,7 +273,7 @@ private func viewCarriesBadge<V: View>(_ view: V) -> Bool {
 
     /// The context the content is drawn and measured in: `context` with the
     /// badge value in the environment.
-    fileprivate func badgeContext(_ context: RenderContext) -> RenderContext {
+    func badgeContext(_ context: RenderContext) -> RenderContext {
         context.withEnvironment(context.environment.setting(\EnvironmentValues.badgeValue, to: value))
     }
 }
