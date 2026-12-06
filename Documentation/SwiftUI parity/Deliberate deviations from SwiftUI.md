@@ -1982,7 +1982,14 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   or a `ZStack` gives its room back at once and is drawn where it was,
   beneath its siblings unless a `.zIndex` lifts it (`StackGlide`,
   `StackGlideTests`). A lazy stack, a `Grid`, a `List`'s and a `Table`'s rows
-  move their children at once; there, in a `Layout` and where a `nil` is
+  move their children at once, and so do the rows of a container TUI draws
+  as a lazy stack past 256 rows in scroll content (F4): a grouped `Form`'s, a
+  `GroupBox`'s, a `DisclosureGroup`'s, where the same container drawn whole
+  glides them (found by WINDOWED-FIX, 2026-12-06). None of these is a choice
+  against SwiftUI: the FB16 lane stopped at the eager stacks (B-FB16-2), and
+  the owner ruled WINDOWED-GLIDE (b) on 2026-12-06 that rows glide in every
+  windowed container, as SwiftUI's do, which a lane is building; there, in a
+  `Layout` and where a `nil` is
   rendered on its own, a removal keeps its room while it plays and gives it
   back at once after. A container's own size — a border, a background, a
   frame — changes at once, so a border around a stack that has given a
