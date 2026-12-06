@@ -775,7 +775,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
             for: context.environment.focusManager?.currentFocusedID,
             children: children, state: state, context: context)
         let edges = RingEdges(window, state: state, rows: children.dataSignature)
-        if focusedOrdinal != nil || !edges.isEmpty {
+        if focusedOrdinal != nil || !edges.isEmpty || hasBoundFocusToSeek(context: childContext) {
             let anchorY = window.offset - frame.anchor.within
             let covered = Set(placed.map(\.ordinal)).union(grafts.map(\.ordinal))
             for stop in focusRingStops(

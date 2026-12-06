@@ -3197,7 +3197,17 @@ still runs.
   and so are the sections a loop makes, `ForEach(groups) { Section {
   ForEach(group.rows) } }`, as their rows together, or the sections, cross
   256 (the owner's H71-SECTIONS (b), 2026-11-24). Not yet where a section
-  beside the loop may hold a long loop of its own, unpinned.
+  beside the loop may hold a long loop of its own, unpinned. A `@FocusState`
+  binding set to a row not built focuses it and scrolls it into view, as the
+  container drawn whole does and SwiftUI's eager containers and grouped form
+  do (measured, `Tools/SwiftUIProbes/Focus state on rows off screen`): the
+  column looks for the row whose `.focused` binds the value, drawing its rows
+  as Tab's walk does, when a control bound to the same `@FocusState` is drawn
+  in it (`StackBoundFocusSeek.swift`, WINDOWED-FIX, 2026-12-06), so a column
+  holding none of that binding's controls never walks its rows for it.
+  An app's `LazyVStack` does not look, as SwiftUI's does not (the same probe).
+  `.defaultFocus` on a row not built is still not seen; what SwiftUI does
+  there is not measured.
 - **Why:** an app has SwiftUI's remedy for an eager container, the lazy type,
   only where one exists; elsewhere TUI must not make it pay for every row. A
   `GroupBox` of 10,000 rows built every row on every frame (1.5 to 14 s a

@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `@FocusState` set to a row off screen focuses it in a long grouped `Form` or `GroupBox`.** Past 256 rows in a
+scroll view, these containers build only the rows on screen, so the row a binding named, `focus = 300`, had never been
+built, nothing it bound had registered, and the focus stayed where it was. As SwiftUI's grouped form does, and as
+these containers do drawn whole, the row is now found, focused and scrolled into view. A `LazyVStack` still leaves the
+focus where it was, as SwiftUI's does.
+
 **A modifier on a loop or a section in a `Form` applies to each row.** `ForEach(items) { … }.disabled(locked)` or
 `Section { … }.environment(\.locale, locale)` in a form made the loop one plain row, drawn whole: its labelled rows
 weren't laid out as the form's, and a grouped form of more than 256 rows built every row on every frame, every
