@@ -1469,9 +1469,20 @@ extension FrameBuffer {
         minimumTotalWidth: Int = 0,
         overlayIsPainted: Bool = false
     ) -> String {
-        let afterOverlayColumn = split.suffixDropColumns
         let seams = Self.seams(of: split, atColumn: column, minimumTotalWidth: minimumTotalWidth)
 
+        // Build: [prefix + reset] + [overlay] + [reset + base style restore + suffix]
+        var result = seams.head
+        result += overlayPainted(overlay, over: split, overlayIsPainted: overlayIsPainted)
+        result += seams.tail
+        return result
+    }
+
+    /// `overlay` as it goes into the line `split` cut for it: drawn over the
+    /// field under each of its cells, unless the caller has already put every
+    /// field it needs in force (`overlayIsPainted`).
+    static func overlayPainted(_ overlay: String, over split: ANSIOverlaySplit, overlayIsPainted: Bool) -> String {
+        let afterOverlayColumn = split.suffixDropColumns
         // A cell has a glyph AND a field, and an overlay cell that states no
         // background of its own has said nothing about the field — so it keeps
         // the one it lands on. `ZStack { Color.red; Text("hi") }` is the case
@@ -1485,25 +1496,18 @@ extension FrameBuffer {
         // nearly every overlay, and is painted as it always was, from the escape
         // the split already rendered — and nothing is emitted where the base
         // states no background, which is the ordinary case.
-        let overlay =
-            if overlayIsPainted {
-                overlay
-            } else if split.fieldsUnderOverlay.showsTerminalForeground {
-                overlay.paintedOver(
-                    fieldsReversing: split.fieldsUnderOverlay.fields(
-                        over: split.fieldsUnderOverlay.column..<afterOverlayColumn))
-            } else if split.fieldsUnderOverlay.isUniform {
-                overlay.paintedOver(background: split.backgroundUnderOverlay)
-            } else {
-                overlay.paintedOver(
-                    split.fieldsUnderOverlay, atColumn: split.fieldsUnderOverlay.column,
-                    width: afterOverlayColumn - split.fieldsUnderOverlay.column)
-            }
-
-        // Build: [prefix + reset] + [overlay] + [reset + base style restore + suffix]
-        var result = seams.head
-        result += overlay
-        result += seams.tail
-        return result
+        if overlayIsPainted {
+            return overlay
+        } else if split.fieldsUnderOverlay.showsTerminalForeground {
+            return overlay.paintedOver(
+                fieldsReversing: split.fieldsUnderOverlay.fields(
+                    over: split.fieldsUnderOverlay.column..<afterOverlayColumn))
+        } else if split.fieldsUnderOverlay.isUniform {
+            return overlay.paintedOver(background: split.backgroundUnderOverlay)
+        } else {
+            return overlay.paintedOver(
+                split.fieldsUnderOverlay, atColumn: split.fieldsUnderOverlay.column,
+                width: afterOverlayColumn - split.fieldsUnderOverlay.column)
+        }
     }
 }
