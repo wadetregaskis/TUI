@@ -791,18 +791,28 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
     /// ``View/formRowAlignment(_:)`` is framed to.
     ///
     /// A row the form memoises is measured at a place of its own below the
-    /// form's (``rowWidthContext(_:ordinal:walk:context:)``), so that its size
-    /// is kept from one frame to the next as its picture is.
+    /// form's (``rowWidthContext(_:ordinal:place:walk:context:)``), so that its
+    /// size is kept from one frame to the next as its picture is; any other
+    /// row at the place of the first row of its shape (``_FormRowShape``).
     private func contentWidth(
         of elements: [_FormElement], pillar: Int, walk: _FormWalkVersion?, context: RenderContext
     ) -> Int {
         var widest = 0
+        var places: [_FormRowShape: Int] = [:]
         for (ordinal, row) in formRows(of: elements).enumerated() {
             if case .button = row.kind { continue }
+            let place: Int
+            if walk?.memoisesRows == true, row.loopElement != nil {
+                place = ordinal
+            } else {
+                let shape = _FormRowShape(row)
+                place = places[shape] ?? ordinal
+                if place == ordinal { places[shape] = ordinal }
+            }
             let size = measureChild(
                 formRowView(row, pillar: pillar, contentWidth: 0, walk: walk),
                 proposal: ProposedViewSize(width: nil, height: nil),
-                context: rowWidthContext(row, ordinal: ordinal, walk: walk, context: context))
+                context: rowWidthContext(row, ordinal: ordinal, place: place, walk: walk, context: context))
             widest = max(widest, size.width)
         }
         return widest

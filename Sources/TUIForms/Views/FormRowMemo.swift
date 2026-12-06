@@ -130,20 +130,85 @@ func memoizedRowView(_ element: any Equatable, row: _FormRow, pillar: Int, walk:
 }
 
 /// What a form measures a row's width under while it finds its content width:
-/// a place of its own below the form's, by the row's position, so the size
-/// kept for a row it memoises is its own rather than the last row's measured
-/// at the form's one place. Every row, not only those: measured at the form's
-/// place, every row's erased views noted their types at the same places, the
-/// form's own erased body's among them, so each pass's measures flipped the
-/// types there and cleared what was kept below them (HUNT-DEPTH, 2026-12-05).
+/// a place below the form's. A row it memoises has a place of its own, by its
+/// position, so the size kept for it is its own rather than the last row's.
+/// Any other row shares the place of the first row of its shape
+/// (``_FormRowShape``), `place`: its views are of the types that row's are,
+/// so they note the types noted there already, and a part equal to that
+/// row's (a switch, a spacer) is served the size measured for it.
+///
+/// Measured at the form's own place, as every row was, every row's erased
+/// views noted their types where the form's own erased body notes its own,
+/// and rows of two shapes noted two types at one place, so each pass's
+/// measures flipped the types there and cleared what was kept below them
+/// (HUNT-DEPTH, 2026-12-05). Measured each at a place of its own, as every
+/// row was then, no row was served another's measure: a long form's opening
+/// frame measured each one's parts afresh (HUNT-DEPTH-2, 2026-12-05).
 enum _FormRowWidth {}
+
+/// What makes two rows of a form one shape for its width probes
+/// (``_FormLayout/rowWidthContext(_:ordinal:place:walk:context:)``): the
+/// row's kind, and the type each view it erases erases, through every `AnyView`
+/// nested in it, and the type the modifiers written on it erase it as. Two
+/// rows of one shape note the same erased types wherever they are measured.
+struct _FormRowShape: Hashable {
+    private var types: [ObjectIdentifier] = []
+
+    @MainActor
+    init(_ row: _FormRow) {
+        switch row.kind {
+        case .field(let label, let content):
+            note(_FormRowShapeKind.Field.self)
+            note(label)
+            note(content)
+        case .control(let view, let parts):
+            note(_FormRowShapeKind.Control.self)
+            note(view)
+            if let parts {
+                note(parts.label)
+                note(parts.control)
+            }
+        case .button(let view):
+            note(_FormRowShapeKind.Button.self)
+            note(view)
+        case .plain(let view):
+            note(_FormRowShapeKind.Plain.self)
+            note(view)
+        }
+        // The modifiers' erased type is theirs, whatever they are written on.
+        if let rewrap = row.rewrap { note(rewrap(AnyView(EmptyView()))) }
+    }
+
+    private mutating func note(_ type: Any.Type) {
+        types.append(ObjectIdentifier(type))
+    }
+
+    @MainActor
+    private mutating func note(_ view: AnyView) {
+        var erased: any View = view
+        while let inner = erased as? AnyView {
+            erased = inner.erasedView
+            note(type(of: erased))
+        }
+    }
+}
+
+/// The kinds of form row, as types a ``_FormRowShape`` notes.
+private enum _FormRowShapeKind {
+    enum Field {}
+    enum Control {}
+    enum Button {}
+    enum Plain {}
+}
 
 @MainActor extension _FormLayout {
     func rowWidthContext(
-        _ row: _FormRow, ordinal: Int, walk: _FormWalkVersion?, context: RenderContext
+        _ row: _FormRow, ordinal: Int, place: Int, walk: _FormWalkVersion?, context: RenderContext
     ) -> RenderContext {
+        guard walk?.memoisesRows == true, row.loopElement != nil else {
+            return context.withChildIdentity(type: _FormRowWidth.self, index: place)
+        }
         let rowContext = context.withChildIdentity(type: _FormRowWidth.self, index: ordinal)
-        guard walk?.memoisesRows == true, row.loopElement != nil else { return rowContext }
         // A memo's measure marks nothing alive, and the size it keeps here —
         // below the branches the row's views take, not at this place itself —
         // would be swept at the pass's end: kept for as long as the form asks
