@@ -349,7 +349,9 @@ hands the app, and no pointer shapes in either, as TUI assumed), the keys in bot
 kitty protocol too (the survey's "Keys under the kitty protocol": every key as the specification has it; ⌃-, ⌥⇧-, ⌃,,
 ⌃⇧V, ⌃⇧P, ⌃⇧N, ⌃⇧D, ⌃⇧A and ⌃⇧. kept by its own bindings, all measured 2026-11-19), the chords Windows Terminal keeps
 (`TerminalClient.keptChords`: none of them is named where the app names its keys, and one that works is named instead,
-so Settings… shows F2 there, undo and redo ⌃Z and ⌃⇧Z, and the file panel's preview `=`; the owner's rule of 2026-11-19,
+so Settings… shows F2 there, undo and redo ⌃Z and ⌃⇧Z, and the file panel's preview `=`, and a list's deselect all
+(⌃⇧A) is named nowhere, as `RowShortcuts.hint(for:on:)` reads the host from the capabilities since 2026-12-05; the
+owner's rule of 2026-11-19,
 for every terminal, which replaced 2026-11-17's "Just ⌃, for now", with `keyboardShortcutFallback(_:)` for an app to
 name its own other key; the rest of its default bindings that TUI's keys share measured 2026-11-20 by the owner's
 hand, its full screen, scrolling, search, tabs and window kept and listed, a pane's resize and a copy with nothing

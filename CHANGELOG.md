@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A row's or undo's hint names no key the terminal keeps for itself.** `RowShortcuts.hint(for:on:commandKey:)` and
+`UndoShortcuts.hint(for:on:commandKey:)`, given an app's `\.terminalCapabilities`, passed over a key the terminal sends
+as another, but not one it keeps for a binding of its own, as a menu and the status bar do: in Windows Terminal a list's
+deselect all was hinted as ⌃⇧A, which that terminal takes for its own select all. The capabilities now carry the
+terminal TUI identified, and both hints leave out every chord it keeps, so deselect all has no hint there.
+
 **A scroll view of its own in a column comes out at the height it measures.** A scroll view that does not hand its
 content to the scroll view around it, as a grouped `Form` under `.fixedSize` does not, was drawn a line or more taller
 than it measured when its content held a lazy stack of more than 256 rows, and what stood below it moved down with it:
@@ -26,9 +32,10 @@ lines where the form is 599. It is now drawn at its own height.
 `.onExitCommand` or a sheet's dismissal. As in SwiftUI on macOS, Escape now keeps the selection and goes on to them; it
 still ends extend mode (⌃V) first. To deselect from the keyboard, press ⌃A when every selectable row is already
 selected (it selected all before, and still does otherwise), or ⌃⇧A, which arrives as itself under the kitty keyboard
-protocol; elsewhere it arrives as ⌃A. Both are `RowShortcuts` actions (`.selectAll`, `.deselectAll`), rebindable with
-`.rowShortcuts(_:)`. In a file panel ⌃⇧A still goes to Applications. The status bar no longer offers "⎋ clear
-selection", and `LocalizationKey.StatusBar.clearSelection` is gone.
+protocol, but for Windows Terminal, which keeps it for its select all; elsewhere it arrives as ⌃A. Both are
+`RowShortcuts` actions (`.selectAll`, `.deselectAll`), rebindable with `.rowShortcuts(_:)`. In a file panel ⌃⇧A still
+goes to Applications. The status bar no longer offers "⎋ clear selection", and
+`LocalizationKey.StatusBar.clearSelection` is gone.
 
 **A searchable page opened in the focused control's place starts with the focus in its content.** A page that
 replaced the whole of the content the focus was in, as a page opened from an app's menu does, gave the focus to its

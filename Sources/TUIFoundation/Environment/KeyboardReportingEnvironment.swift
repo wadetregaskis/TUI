@@ -83,9 +83,10 @@ package struct KeyboardReporting: Hashable, Sendable {
     /// them for each host. Empty where none is known, as for a terminal not
     /// measured.
     ///
-    /// Not carried by `\.terminalCapabilities`: a TUI record of the host, as
-    /// the quit byte's aliases are, and what TUI names keys by
-    /// (``delivers(_:)``).
+    /// A TUI record of the host, as the quit byte's aliases are, and what TUI
+    /// names keys by (``delivers(_:)``). `\.terminalCapabilities` carries the
+    /// host it was read for (``TerminalCapabilities/host``), so a reporting
+    /// read back from it (``init(_:)``) keeps them too.
     package let keptChords: Set<KeyboardShortcut.Trigger>
 
     /// A terminal speaking only its legacy encodings: none of the above.

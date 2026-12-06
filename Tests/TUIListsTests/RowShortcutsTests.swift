@@ -87,8 +87,8 @@ struct RowShortcutsTests {
     }
 
     /// HE-LISTESC (2026-12-05): ⌃⇧A arrives as itself only under the kitty
-    /// keyboard protocol. (The capabilities carry no kept chords, so Windows
-    /// Terminal's keeping it is not seen here: `KeyboardReporting.init(_:)`.)
+    /// keyboard protocol, and not in Windows Terminal, which keeps it
+    /// (``deselectAllHintPassesOverAKeptChord()``).
     @Test("Deselect-all is named only where Ctrl+Shift+A arrives")
     func deselectAllHint() {
         let ctrlShiftA = KeyboardShortcut("a", modifiers: [.control, .shift])
@@ -99,6 +99,32 @@ struct RowShortcutsTests {
         #expect(RowShortcuts.default.hint(for: .deselectAll, on: kitty) == "⌃⇧A")
         let lookup = RowShortcuts.default.lookup(commandKey: .control)
         #expect(lookup.action(for: KeyEvent(key: .character("A"), ctrl: true, shift: true))?.action == .deselectAll)
+    }
+
+    /// Windows Terminal speaks the kitty keyboard protocol but keeps ⌃⇧A for
+    /// its own select all (`TerminalClient.keptChords`), so the app never
+    /// hears it. The capabilities published there name the host, and a hint
+    /// chosen from them passes over every chord it keeps, as the menus do:
+    /// deselect all has no hint there, and undo with only ⌃- (its font size)
+    /// none either.
+    @Test("In Windows Terminal, no hint names a chord the terminal keeps")
+    func deselectAllHintPassesOverAKeptChord() {
+        let reporting = KeyboardReporting(flags: .requested)
+        func launched(in program: TerminalClient.Program) -> TerminalCapabilities {
+            .atLaunch(
+                features: .none,
+                reporting: KeyboardReporting(flags: .requested, keptChords: TerminalClient.keptChords(program)),
+                environment: [:], program: program)
+        }
+        let windowsTerminal = launched(in: .windowsTerminal)
+        #expect(RowShortcuts.default.hint(for: .deselectAll, on: windowsTerminal) == nil)
+        #expect(RowShortcuts.default.hint(for: .selectAll, on: windowsTerminal) == "⌃A")
+        #expect(RowShortcuts.default.hint(for: .deselectAll, on: launched(in: .ghostty)) == "⌃⇧A")
+        let kept = TerminalCapabilities.keyboard(reporting).hosted(by: .windowsTerminal)
+        #expect(RowShortcuts.default.hint(for: .deselectAll, on: kept) == nil)
+        let fontSize = UndoShortcuts([.undo: .only(KeyboardShortcut("-", modifiers: .control))])
+        #expect(fontSize.hint(for: .undo, on: windowsTerminal) == nil)
+        #expect(fontSize.hint(for: .undo, on: launched(in: .ghostty)) == "⌃-")
     }
 
     /// The arrow keys had no `KeyEquivalent` at all until the nudge needed one,

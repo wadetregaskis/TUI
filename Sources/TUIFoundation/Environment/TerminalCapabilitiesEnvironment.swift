@@ -52,11 +52,15 @@ extension TerminalCapabilities {
 extension KeyboardReporting {
     /// What `capabilities` says the terminal reports: each keyboard feature
     /// it supports `true`, an unsupported or undetermined one `false`, as a
-    /// terminal TUI never asked reads (``legacy``). The way back from
+    /// terminal TUI never asked reads (``legacy``), and the chords the
+    /// terminal it names keeps for itself (``TerminalCapabilities/host``,
+    /// `TerminalClient.keptChords(_:)`). The way back from
     /// ``TerminalCapabilities/keyboard(_:)``, for a public API that takes the
-    /// app's `\.terminalCapabilities`, which carries no kept chords.
+    /// app's `\.terminalCapabilities`: so a hint chosen from them names no
+    /// chord the host keeps, as the menus and the status bar name none
+    /// (Windows Terminal's ⌃⇧A, its select all, for a list's deselect all).
     package init(_ capabilities: TerminalCapabilities) {
-        keptChords = []
+        keptChords = TerminalClient.keptChords(capabilities.host)
         isEnhanced = capabilities.supportsAny(of: TerminalCapabilities.negotiatedKeyboard)
         disambiguatesKeys = capabilities.supports(.disambiguatedKeys)
         reportsShiftedKeys = capabilities.supports(.shiftedKeys)

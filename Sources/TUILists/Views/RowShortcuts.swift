@@ -264,8 +264,9 @@ public struct RowShortcuts: Hashable, Sendable {
     /// feature not known to be supported counts as missing): as
     /// ``hint(for:commandKey:)`` chooses, but among the keys such a terminal
     /// sends as themselves, so a key it would turn into another (⌃⇧T arrives
-    /// as ⌃T in a legacy encoding) is passed over for one that works; `nil`
-    /// where none does. The rest stay bound.
+    /// as ⌃T in a legacy encoding), or one the terminal keeps for a binding
+    /// of its own (Windows Terminal's ⌃⇧A, its select all), is passed over
+    /// for one that works; `nil` where none does. The rest stay bound.
     ///
     /// - Note: TUI-specific, as the table is; undo's is
     ///   `UndoShortcuts.hint(for:on:commandKey:)`.

@@ -21,7 +21,9 @@ extension TerminalCapabilities {
     /// to publish, as it learns whether it shows (``progressAbsence(program:environment:)``
     /// says what its absence means), and Option as Meta the input's.
     ///
-    /// `program` is the terminal TUI identified; a test names one.
+    /// `program` is the terminal TUI identified, which the capabilities name
+    /// (``TerminalCapabilities/host``) for the chords it keeps; a test names
+    /// one.
     @MainActor
     static func atLaunch(
         features: TerminalFeatures, reporting: KeyboardReporting,
@@ -48,6 +50,7 @@ extension TerminalCapabilities {
                             override: TerminalClient.pointerShapeSupport, variable: "TUI_POINTER_SHAPES",
                             in: environment),
                     evidence: pointerShapesEvidence(program)))
+            .hosted(by: program)
     }
 
     /// The graphics ladder (`TerminalClient.graphicsSupported`): an override

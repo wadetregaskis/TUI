@@ -149,7 +149,9 @@ public struct UndoShortcuts: Hashable, Sendable {
     /// chord or not at all; under the kitty keyboard protocol each arrives as
     /// itself, one on a shifted character where the terminal reports shifted
     /// keys. An Option chord counts as deliverable, the terminal sending it
-    /// where Option is Meta, which nothing can ask.
+    /// where Option is Meta, which nothing can ask. A chord the terminal
+    /// keeps for a binding of its own never arrives (Windows Terminal's ⌃-,
+    /// its font size).
     ///
     /// The key the status bar names beside "undo" and "redo", written as a
     /// menu writes it (``KeyboardShortcut/displayString``): `⌃Z`, `⌥_`, and

@@ -63,6 +63,16 @@ public struct TerminalCapabilities: Hashable, Sendable {
     /// the terminal, or turned off by a switch.
     public let unsupported: Feature
 
+    /// The terminal TUI identified, ``TerminalClient/Program/unidentified``
+    /// where it named none: what a key's hint chosen from these capabilities
+    /// reads the chords the host keeps for its own bindings from
+    /// (`TerminalClient.keptChords(_:)`), which never reach the app, so it
+    /// names none of them, as the menus and the status bar name none
+    /// (`KeyboardReporting.init(_:)`). Not a feature: a TUI record of the
+    /// host, fixed for the run, kept here because an app hands its
+    /// `\.terminalCapabilities` to such a hint (`RowShortcuts.hint(for:on:commandKey:)`).
+    package private(set) var host: TerminalClient.Program = .unidentified
+
     /// The features nobody knows about yet: neither ``supported`` nor
     /// ``unsupported``.
     public var undetermined: Feature {
@@ -125,7 +135,7 @@ public struct TerminalCapabilities: Hashable, Sendable {
         case .unsupported: unsupported.formUnion(features)
         case .undetermined: break
         }
-        return Self(supported: supported, unsupported: unsupported)
+        return Self(supported: supported, unsupported: unsupported).hosted(by: host)
     }
 
     /// These capabilities with `other`'s answers for `features` taken in place
@@ -133,7 +143,15 @@ public struct TerminalCapabilities: Hashable, Sendable {
     package func settling(_ features: Feature, from other: Self) -> Self {
         Self(
             supported: supported.subtracting(features).union(other.supported.intersection(features)),
-            unsupported: unsupported.subtracting(features).union(other.unsupported.intersection(features)))
+            unsupported: unsupported.subtracting(features).union(other.unsupported.intersection(features))
+        ).hosted(by: host)
+    }
+
+    /// These capabilities, of a terminal identified as `program` (``host``).
+    package func hosted(by program: TerminalClient.Program) -> Self {
+        var hosted = self
+        hosted.host = program
+        return hosted
     }
 }
 
