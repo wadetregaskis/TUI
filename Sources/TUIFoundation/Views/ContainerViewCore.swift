@@ -1073,27 +1073,6 @@ extension _ContainerViewCore: @preconcurrency Equatable where Content: Equatable
     }
 }
 
-// MARK: - The title in ASCII
-
-extension _ContainerViewCore {
-    /// This container with its title spelled in ASCII, where
-    /// ``RenderContext/textSpelling`` asks and that changes it, so
-    /// the measure and the render both see the title as a ``Text`` would
-    /// draw it; `nil` otherwise. The title is drawn into the border, not by
-    /// a `Text`.
-    ///
-    /// The copy answers `nil` in turn: the transform's output is ASCII, or
-    /// what it had nothing to say about, which it leaves as it is again.
-    fileprivate func spelled(in context: RenderContext) -> Self? {
-        guard let title, context.textSpelling.isASCII || title.mayHoldTerminalControls else { return nil }
-        let spelledTitle = context.spelled(title)
-        guard spelledTitle != title else { return nil }
-        var spelled = self
-        spelled.title = spelledTitle
-        return spelled
-    }
-}
-
 // MARK: - A border colour that changed
 
 extension _ContainerViewCore {
