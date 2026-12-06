@@ -490,6 +490,21 @@ func groupView(branch: String?, spacing: Int, @ViewBuilder _ elements: () -> som
     return stack.erasedID(branch)
 }
 
+/// The cells a grouped form's section box adds to its rows' width: each side,
+/// a cell of padding (`.padding(.horizontal, 1)`), the chrome's blank cell
+/// inside the line (`erasedBorder`, `bordered(…, insetsContent: true)`) and
+/// the line. A form that fills its width frames its rows to the width less
+/// these, so each box is as wide as the form.
+///
+/// It was 4, which left out the chrome's blank cells: every box's rows were
+/// framed two cells wider than the box offered them, and cut back to it. The
+/// cut showed nothing, but it is a clamp, and a clamp drops the regions a
+/// windowed section's lazy stack carries outside its lines for the focused
+/// row off screen (`FrameBuffer.clamped(toWidth:height:)`): so Tab, after the
+/// wheel had taken the focus off screen, moved the focus down a long section
+/// without bringing the row into view (WINDOWED-FOCUS).
+let groupedSectionChromeWidth = 6
+
 /// Grouped layout for one element: a section is a bordered box (its title bold
 /// above it); a bare row renders as-is. Every section box is framed to the same
 /// `contentWidth` (the form's widest row, or the width it fills) so the boxes'
@@ -642,7 +657,7 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         let composition = context.renderCache?.composedOncePerPass(for: self, context: context, read) ?? read()
         // A grouped form fills the width it is laid out at, being a scroll
         // view, and its sections span it, as SwiftUI's do: each box is its
-        // rows' width, a cell of padding and a border each side. Asked for its
+        // rows' width and its chrome (`groupedSectionChromeWidth`). Asked for its
         // ideal width it hugs its widest row, so a parent that sizes to fit
         // lays it out at that.
         let fills = grouped && fillsWidth
@@ -656,7 +671,7 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         let pillar = composition.pillar
         let walk = composition.walk
         var contentWidth = composition.contentWidth
-        if fills { contentWidth = max(contentWidth, context.availableWidth - 4) }
+        if fills { contentWidth = max(contentWidth, context.availableWidth - groupedSectionChromeWidth) }
 
         // A windowed grouped form's sections are a lazy stack's rows too, so
         // the sections off screen are not drawn (`FormGroupedWindowing.swift`).

@@ -255,7 +255,7 @@ extension _FormElement {
     /// at least the widest row's width, so the stack is as wide as the form
     /// drawn whole, whichever rows it samples. `fillsWidth`
     /// is `composedColumn(context:fillsWidth:)`'s: the box width is at least the width the form
-    /// fills, less its boxes' borders and padding.
+    /// fills, less its boxes' chrome (`groupedSectionChromeWidth`).
     func windowedGroupedLoop(context: RenderContext, fillsWidth: Bool) -> AnyView? {
         guard context.scrollContentOriginDepth != 0, !context.environment.drawsContainerRowsWhole,
             let loop = formRowLoop(content), loop.formRowCount > _VStackCore<EmptyView>.anchoredWindowThreshold,
@@ -273,7 +273,7 @@ extension _FormElement {
         }
         let pillar = widths.pillar
         let rowsWidth = widths.contentWidth
-        let contentWidth = fillsWidth ? max(rowsWidth, context.availableWidth - 4) : rowsWidth
+        let contentWidth = fillsWidth ? max(rowsWidth, context.availableWidth - groupedSectionChromeWidth) : rowsWidth
         let rows = ForEach(
             storing: 0..<loop.formRowCount, directID: { loop.formRowID(at: $0) },
             content: { ordinal in
@@ -403,7 +403,7 @@ private func windowedGroupedElementView(_ element: _FormElement, pillar: Int, co
 
 /// A section whose loop was left unread, laid out as `groupedElementView`
 /// lays out a section read whole — its title bold above its box, the box its
-/// rows' width, a cell of padding and a border each side, its footer below —
+/// rows' width and its chrome (`groupedSectionChromeWidth`), its footer below —
 /// with the rows a lazy stack (``groupedLoopRowsView``). A section's loop is
 /// left unread only while the section is open.
 @MainActor

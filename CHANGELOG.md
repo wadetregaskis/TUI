@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Tab brings the focused row into view in a long section of a grouped `Form`.** In a section whose loop passes 256
+rows, once the wheel had scrolled the focus off screen, Tab and Shift-Tab moved the focus to the next row but left the
+form where it was. The section's rows were laid out two cells wider than its box, and the cut back to the box lost
+where the focused row was. They are now laid out at the box's width, and the row comes into view as it does in the
+form drawn whole.
+
 **A `@FocusState` set to a row off screen focuses it in a long grouped `Form` or `GroupBox`.** Past 256 rows in a
 scroll view, these containers build only the rows on screen, so the row a binding named, `focus = 300`, had never been
 built, nothing it bound had registered, and the focus stayed where it was. As SwiftUI's grouped form does, and as
