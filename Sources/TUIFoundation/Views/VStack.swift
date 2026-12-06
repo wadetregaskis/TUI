@@ -910,7 +910,8 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         let topRows = TopRowGeometry(
             count: slots.count, key: { slots[$0].child.identityChildKey }, y: { slots[$0].y })
         let walkedTotal = slots.last.map { $0.y + $0.height } ?? 0
-        let (window, verified) = placingExactWalk(Self.enteringPulledExactWalk(window, total: walkedTotal), slots: slots, rows: topRows, context: context)
+        let (window, verified, heldShift) = placingExactWalk(
+            Self.enteringPulledExactWalk(window, total: walkedTotal), slots: slots, rows: topRows, context: context)
 
         // The offset can be STALE beyond the walked content — the data
         // shrank this frame, and the ScrollView clamps only after this
@@ -1008,9 +1009,10 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // the same coordinates.
         let gradientFrame = context.gradientContentFrame(width: width, height: walkedTotal)
 
-        // A row the change put in fades in; one with a removal of its own
-        // plays it where it was (`WindowedRowFade`).
-        var fade = WindowedRowFade(context: context)
+        // A row the change put in fades in, one it moved glides, and one with
+        // a removal of its own plays it where it was (`WindowedRowFade`) — the
+        // rows the hold kept on screen as they were moving with the window.
+        var fade = WindowedRowFade(context: context, windowShift: heldShift)
         var zOrder = WindowedZOrder()
         var result = FrameBuffer()
         // Pulled, the canvas is the band from the first row drawn to the last,
@@ -1067,8 +1069,11 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         }
         // Drawn again in ascending z-index where a drawn row has one of its own
         // (`WindowedZOrder`).
+        // A pulled walk's canvas starts at its band's first row, not the
+        // stack's top, where the rows were placed from.
         return fade.finish(
             drawingOver: zOrder.finish(result, context: context),
+            shiftedUpBy: band.map { slots[$0.lowerBound].y - slots[$0.lowerBound].spacingBefore } ?? 0,
             isRow: WindowedRow.isAmong(children, under: context.identity))
     }
 }

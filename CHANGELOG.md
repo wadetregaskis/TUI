@@ -15,6 +15,14 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A lazy stack's rows glide to their new places under an animation.** Inside `withAnimation`, a row inserted into or
+removed from a `LazyVStack` or `LazyHStack` moved the rows around it at once, where an eager stack's glide there, as
+SwiftUI's do in every container. They now glide too, in a scroll view or not, the rows below a removal gliding up over
+it while it plays where it was; so do the rows of a grouped `Form` long enough (past 256 rows) to be drawn as one, as
+the same form drawn whole already did. A scroll still moves nothing, nor do the rows a scroll view keeps where they are when
+rows come above them; a row the stack had not drawn before the change is placed directly. Under Reduce Motion, or
+without an animation, rows move at once as before.
+
 **Tab brings the focused row into view in a long section of a grouped `Form`.** In a section whose loop passes 256
 rows, once the wheel had scrolled the focus off screen, Tab and Shift-Tab moved the focus to the next row but left the
 form where it was. The section's rows were laid out two cells wider than its box, and the cut back to the box lost

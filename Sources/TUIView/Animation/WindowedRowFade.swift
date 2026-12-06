@@ -21,12 +21,30 @@ import TUICore
 // drawn then and not now has left only if it is no longer a row; with a
 // transition of its own it plays its removal where it was.
 //
-// What it does not do is glide: the rows around one coming or going move at
-// once (decisions B-FB16-2, B-FB16-5). So a removal is drawn OVER the rows,
-// where the eager stacks draw it beneath its siblings while they glide into its
-// room: here the row below has taken that room on the frame of the change, and
-// beneath it the removal would not show. Over it, only the cells the removal
-// paints are drawn, so the row below shows wherever the removal is blank.
+// A row drawn on both frames that the change moved glides from where it was to
+// where it is now, as an eager stack's child does (`ChildGlide`; owner ruling
+// WINDOWED-GLIDE b, 2026-12-06, after decisions B-FB16-2 and B-FB16-5 had left
+// the windowed containers moving their rows at once) — where the container
+// draws its rows as pictures through ``drawn(_:_:x:y:laidAtX:)``, as a lazy
+// stack does; a `List` and a `Table` compose theirs as lines. Each place is kept in the
+// container's own coordinates — the window's origin plus the row's place in it
+// — so a scroll, which moves the window and not the rows, moves no row, and a
+// scroll is never animated (deviations R1). Nor does a row move that only kept
+// its place on screen while the window moved under it: the top-row hold moves
+// the window by the lines the content above it gained or lost
+// (`StackTopRowHold.swift`), and a row's old place is taken as moved with it
+// (`windowShift`). A row the window did not draw last frame — scrolled in, or
+// brought in by a change above it — has no place to glide from and is placed
+// directly. A gliding row's slot is left blank where the container lays it
+// out, and its picture drawn where its glide has got to, over the rows
+// (``finish(drawingOver:shiftedUpBy:isRow:)``).
+//
+// A removal is drawn where the row was, only where it paints, and the rows
+// below glide up over it, as the eager stacks draw it beneath its siblings
+// while they glide into its room. With the glides held still (Reduce Motion) or
+// nothing animating, the row below has taken that room on the frame of the
+// change, and the removal is drawn over it: only the cells it paints, so the
+// row below shows wherever the removal is blank.
 //
 // A settled frame — nothing animating, nothing fading, nothing leaving —
 // appends each drawn row's identity to an array and keeps it with the data's
@@ -34,6 +52,9 @@ import TUICore
 
 /// The owner a windowed row's presence is keyed by in the ``AnimationStore``.
 private enum WindowedRowPresence {}
+
+/// The owner a windowed row's glide is keyed by in the ``AnimationStore``.
+private enum WindowedRowGlide {}
 
 /// A row a container that windows its rows drew, as its record keeps it.
 package struct WindowedRow {
@@ -124,6 +145,8 @@ package final class WindowedRowRecord {
     var arriving: Set<ViewIdentity> = []
     /// The rows that have gone and are playing a removal of their own.
     var leaving: [(identity: ViewIdentity, type: Any.Type, x: Int, y: Int)] = []
+    /// The rows gliding to their places. Empty, nearly always.
+    var gliding: Set<ViewIdentity> = []
 
     init() {}
 }
@@ -142,13 +165,31 @@ package struct WindowedRowFade {
     /// container's first, whose rows appear rather than arrive.
     private let hasPast: Bool
     private let animation: Animation?
+    /// The animation a change on this frame moves rows with: the frame's,
+    /// unless reduce motion holds still what moves — a glide is motion (owner
+    /// decision A-D3M-1), where a fade is not — as an eager stack's glide.
+    private let glideAnimation: Animation?
+    /// The lines the container moved its window down its rows this frame to
+    /// keep a row on screen where it was (the top-row hold): a row's place
+    /// last frame, moved by these, is where it is on screen still.
+    private let windowShift: Int
     private let nowNanos: Int64
     private var drawn: [(row: WindowedRow, x: Int, y: Int)] = []
-    /// The identities of the rows drawn last frame, made the first time an
+    /// Where each row drawn last frame was drawn, made the first time an
     /// animated change asks.
-    private var wasDrawn: Set<ViewIdentity>?
+    private var wasPlaced: [ViewIdentity: ChildPlacement]?
+    /// The rows drawn on this frame part-way through a glide: each one's
+    /// picture, and where its glide has got to.
+    private var moving: [(picture: FrameBuffer, x: Int, y: Int)] = []
+    /// Whether a glide landed on this frame.
+    private var landed = false
 
-    package init?(context: RenderContext) {
+    /// - Parameter windowShift: The lines the container moved its window down
+    ///   its rows on this frame to hold a row where it is on screen — the
+    ///   top-row hold's shift (`StackTopRowHold.swift`) — and `0` where it
+    ///   moved it for no such reason or not at all: a row that moved by these
+    ///   moved only because the window did, and does not glide.
+    package init?(context: RenderContext, windowShift: Int = 0) {
         guard !context.isMeasuring, let storage = context.stateStorage, storage.animations.scrub == nil else {
             return nil
         }
@@ -169,7 +210,10 @@ package struct WindowedRowFade {
         }
         let frame = context.environment.animationFrame
         nowNanos = frame.nowNanos
-        animation = frame.canAnimate ? context.environment.transaction.effectiveAnimation : nil
+        let animation = frame.canAnimate ? context.environment.transaction.effectiveAnimation : nil
+        self.animation = animation
+        glideAnimation = animation != nil && context.environment.accessibilityReduceMotion ? nil : animation
+        self.windowShift = windowShift
         drawn.reserveCapacity(record.drawn.count)
     }
 
@@ -179,12 +223,85 @@ package struct WindowedRowFade {
             identity: context.identity, owner: ObjectIdentifier(WindowedRowPresence.self), slot: identity.hashValue)
     }
 
+    /// The key the glide of the row at `identity` is kept at.
+    private func glideKey(_ identity: ViewIdentity) -> AnimationStore.Key {
+        AnimationStore.Key(
+            identity: context.identity, owner: ObjectIdentifier(WindowedRowGlide.self), slot: identity.hashValue)
+    }
+
     /// `buffer`, which `row` drew at (`x`, `y`) in the container, faded while
-    /// it arrives (``presence(of:x:y:drawsSomething:)``).
-    package mutating func drawn(_ buffer: FrameBuffer, _ row: WindowedRow, x: Int, y: Int) -> FrameBuffer {
-        guard let presence = presence(of: row, x: x, y: y, drawsSomething: buffer.width > 0 && buffer.height > 0)
-        else { return buffer }
-        return DefaultTransition.faded(buffer, by: presence)
+    /// it arrives (``presence(of:x:y:drawsSomething:key:)``) — or, while it
+    /// glides (``place(of:x:y:)``), a blank of its size, its picture kept to
+    /// be drawn where the glide has got to as the frame ends
+    /// (``finish(drawingOver:shiftedUpBy:isRow:)``). `laidAtX` is the column
+    /// the container lays `buffer` at where that is not the row's own `x`: a
+    /// buffer already aligned across the stack's width.
+    package mutating func drawn(
+        _ buffer: FrameBuffer, _ row: WindowedRow, x: Int, y: Int, laidAtX: Int? = nil
+    ) -> FrameBuffer {
+        var picture = buffer
+        if let presence = presence(of: row, x: x, y: y, drawsSomething: buffer.width > 0 && buffer.height > 0) {
+            picture = DefaultTransition.faded(buffer, by: presence)
+        }
+        guard let place = place(of: row.identity, x: x, y: y) else { return picture }
+        moving.append((picture, (laidAtX ?? x) + place.x - x, place.y))
+        return FrameBuffer(emptyWithWidth: picture.width, height: picture.height)
+    }
+
+    /// Where the row at `identity`, which the container places at (`x`, `y`)
+    /// on this frame, is drawn while it glides there, or `nil` where it is
+    /// drawn at that place: at rest, and for a row the window did not draw
+    /// last frame, which has no place to glide from.
+    ///
+    /// A glide starts on the frame of a change under an animation, from where
+    /// the row was drawn last frame moved by the window's own shift
+    /// (``init(context:windowShift:)``), and runs as an eager stack's child's
+    /// does: its placement an animated value in the ``AnimationStore``, so it
+    /// is interrupted, merged and waited on by a `withAnimation` completion as
+    /// every other is, and held still by reduce motion.
+    package mutating func place(of identity: ViewIdentity, x: Int, y: Int) -> ChildPlacement? {
+        guard hasPast else { return nil }
+        let target = ChildPlacement(x: x, y: y)
+        if !record.gliding.isEmpty, record.gliding.contains(identity) {
+            return gliding(identity, to: target)
+        }
+        guard glideAnimation != nil, var from = placeDrawnLastFrame(of: identity) else { return nil }
+        from.y += windowShift
+        guard from != target else { return nil }
+        storage.animations.settle(glideKey(identity), at: from.animatable, nowNanos: nowNanos)
+        record.gliding.insert(identity)
+        return gliding(identity, to: target)
+    }
+
+    /// Where the row at `identity` was drawn last frame, or `nil` where it was
+    /// not drawn: asked only on the frame of an animated change, which makes
+    /// the table the first time it asks.
+    private mutating func placeDrawnLastFrame(of identity: ViewIdentity) -> ChildPlacement? {
+        if wasPlaced == nil {
+            var placed: [ViewIdentity: ChildPlacement] = [:]
+            placed.reserveCapacity(record.drawn.count)
+            for old in record.drawn where placed[old.row.identity] == nil {
+                placed[old.row.identity] = ChildPlacement(x: old.x, y: old.y)
+            }
+            wasPlaced = placed
+        }
+        return wasPlaced?[identity]
+    }
+
+    /// Where the glide of the row at `identity` to `target` has got to, or
+    /// `nil` once it has landed.
+    private mutating func gliding(_ identity: ViewIdentity, to target: ChildPlacement) -> ChildPlacement? {
+        let key = glideKey(identity)
+        let animations = storage.animations
+        let value = animations.value(
+            for: key, target: target.animatable, animation: glideAnimation, nowNanos: nowNanos, isMeasuring: false)
+        guard animations.isAnimating(at: key, nowNanos: nowNanos) else {
+            record.gliding.remove(identity)
+            landed = true
+            return nil
+        }
+        let place = ChildPlacement(value)
+        return place == target ? nil : place
     }
 
     /// How present `row`, drawn at (`x`, `y`) in the container, is drawn:
@@ -205,8 +322,7 @@ package struct WindowedRowFade {
             return arrival(at: identity)
         }
         guard let animation, drawsSomething, let wasRow = record.isRow else { return nil }
-        if wasDrawn == nil { wasDrawn = Set(record.drawn.map(\.row.identity)) }
-        guard wasDrawn?.contains(identity) == false,
+        guard placeDrawnLastFrame(of: identity) == nil,
             !wasRow(
                 row.key == nil
                     ? WindowedRow(identity: identity, key: rowKey(), type: row.type, ordinal: row.ordinal) : row),
@@ -244,9 +360,19 @@ package struct WindowedRowFade {
         defer {
             record.drawn = drawn
             record.isRow = isRow
-            // A frame that fades or plays a removal is a function of the
-            // clock, which a memo keeping its buffer would freeze.
-            if !record.arriving.isEmpty || !record.leaving.isEmpty {
+            // A row that left the window mid-glide is placed directly if it
+            // comes back: its glide is no longer asked about.
+            if !record.gliding.isEmpty, record.gliding.count > moving.count {
+                let now = Set(drawn.map(\.row.identity))
+                record.gliding = record.gliding.filter(now.contains)
+            }
+            // A frame that fades, glides or plays a removal is a function of
+            // the clock, which a memo keeping its buffer would freeze. So is
+            // the frame a glide lands on: its render asked the store about
+            // what has just landed, which no render after it asks, and a memo
+            // declaring it again would keep a record of where the row landed
+            // past a later change (as `glidingPlacements` says of a stack's).
+            if !record.arriving.isEmpty || !record.leaving.isEmpty || !record.gliding.isEmpty || landed {
                 context.environment.volatileReadTracker?.recordRenderSideEffect()
             }
         }
@@ -278,6 +404,35 @@ package struct WindowedRowFade {
         return pictures
     }
 
+    /// `buffer`, the container's rows, with the removals ``finish(isRow:)``
+    /// answers drawn over it, and over those the rows gliding, each where its
+    /// glide has got to (``drawn(_:_:x:y:laidAtX:)`` left its slot blank):
+    /// the rows below a removal glide up over it, as an eager stack's do. A
+    /// row that lies past the buffer — one gliding up from below a stack a
+    /// removal shortened — is drawn past it, as an eager stack draws a child
+    /// there (``FrameBuffer/splitPlacing(at:inWidth:height:)``). Each is moved
+    /// up by `dy`, the buffer starting `dy` lines into the coordinates the
+    /// rows were placed in.
+    package mutating func finish(
+        drawingOver buffer: FrameBuffer, shiftedUpBy dy: Int = 0,
+        isRow: @escaping @MainActor (WindowedRow) -> Bool
+    ) -> FrameBuffer {
+        let leaving = finish(isRow: isRow)
+        var result = buffer.drawingOver(dy == 0 ? leaving : leaving.map { ($0.picture, $0.x, $0.y - dy) })
+        let (width, height) = (result.width, result.height)
+        for row in moving {
+            let position = (x: row.x, y: row.y - dy)
+            guard !row.picture.fits(at: position, inWidth: width, height: height) else {
+                result.composite(with: row.picture, at: position)
+                continue
+            }
+            let placement = row.picture.splitPlacing(at: position, inWidth: width, height: height)
+            result.overlays.append(contentsOf: placement.overflow)
+            result.composite(with: placement.inside, at: placement.insideOrigin)
+        }
+        return result
+    }
+
     /// Whether two frames drew the same rows in the same order.
     private static func sameRows(
         _ lhs: [(row: WindowedRow, x: Int, y: Int)], _ rhs: [(row: WindowedRow, x: Int, y: Int)]
@@ -307,23 +462,21 @@ extension Optional where Wrapped == WindowedRowFade {
     /// it is where there is none, the row and its place not worked out.
     @MainActor
     package mutating func drawn(
-        _ buffer: FrameBuffer, _ row: @autoclosure () -> WindowedRow, x: @autoclosure () -> Int, y: Int
+        _ buffer: FrameBuffer, _ row: @autoclosure () -> WindowedRow, x: @autoclosure () -> Int, y: Int,
+        laidAtX: Int? = nil
     ) -> FrameBuffer {
         guard self != nil else { return buffer }
-        return self!.drawn(buffer, row(), x: x(), y: y)
+        return self!.drawn(buffer, row(), x: x(), y: y, laidAtX: laidAtX)
     }
 
-    /// `buffer`, the container's rows, with the removals ``WindowedRowFade/finish(isRow:)``
-    /// answers drawn over it, each moved up by `dy` — the container's buffer
-    /// starting `dy` lines into the coordinates its rows were placed in — or
-    /// `buffer` as it is where there is no fade.
+    /// ``WindowedRowFade/finish(drawingOver:shiftedUpBy:isRow:)`` where there
+    /// is a fade — `buffer` as it is where there is none.
     @MainActor
     package mutating func finish(
         drawingOver buffer: FrameBuffer, shiftedUpBy dy: Int = 0,
         isRow: @autoclosure () -> @MainActor (WindowedRow) -> Bool
     ) -> FrameBuffer {
         guard self != nil else { return buffer }
-        let leaving = self!.finish(isRow: isRow())
-        return buffer.drawingOver(dy == 0 ? leaving : leaving.map { ($0.picture, $0.x, $0.y - dy) })
+        return self!.finish(drawingOver: buffer, shiftedUpBy: dy, isRow: isRow())
     }
 }

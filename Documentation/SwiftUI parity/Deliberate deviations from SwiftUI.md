@@ -1999,17 +1999,18 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   in whole cells, rounded half away from zero; a view leaving an eager stack
   or a `ZStack` gives its room back at once and is drawn where it was,
   beneath its siblings unless a `.zIndex` lifts it (`StackGlide`,
-  `StackGlideTests`). A lazy stack, a `Grid`, a `List`'s and a `Table`'s rows
-  move their children at once, and so do the rows of a container TUI draws
-  as a lazy stack past 256 rows in scroll content (F4): a grouped `Form`'s, a
-  `GroupBox`'s, a `DisclosureGroup`'s, where the same container drawn whole
-  glides them (found by WINDOWED-FIX, 2026-12-06). None of these is a choice
-  against SwiftUI: the FB16 lane stopped at the eager stacks (B-FB16-2), and
-  the owner ruled WINDOWED-GLIDE (b) on 2026-12-06 that rows glide in every
-  windowed container, as SwiftUI's do, which a lane is building; there, in a
-  `Layout` and where a `nil` is
-  rendered on its own, a removal keeps its room while it plays and gives it
-  back at once after. A container's own size — a border, a background, a
+  `StackGlideTests`); a `Grid`'s cells glide as one flat list of them
+  (`GridGlideTests`). A lazy stack's rows glide too, on each of the paths it
+  windows them by, the rows below a removal gliding up over it while it
+  plays where it was (`WindowedRowFade`, `WindowedRowGlideTests`; owner
+  ruling WINDOWED-GLIDE b, 2026-12-06). There a row the window did not draw
+  last frame — one scrolled in, or brought in by a change above it — has no
+  place on screen to glide from and is placed directly, where SwiftUI glides
+  it in from past the viewport's edge; and the rows the top-row hold keeps on
+  screen when rows come above them (R13) do not move at all. A `List`'s and a
+  `Table`'s rows move at once. In a `Layout`, where a `nil` is rendered on its own,
+  and for a view leaving a lazy stack by an `if` (a slot among its rows), a removal
+  keeps its room while it plays and gives it back at once after. A container's own size — a border, a background, a
   frame — changes at once, so a border around a stack that has given a
   removal's room back is drawn at its new size while the view leaving is
   drawn past it. A child that comes to draw nothing — a stack whose only
@@ -2023,8 +2024,10 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   past its frame, where SwiftUI draws it beneath (measured, [`Tools/SwiftUIProbes/Transitions/tr1.out`](<../../Tools/SwiftUIProbes/Transitions/tr1.out>) T8);
   one with none goes at once (A10).
 - **Why:** a terminal draws whole cells; a glide is remembered per
-  container (`PlacementStore`), and the containers that window their rows or
-  lay out a lattice have not been given that memory yet. A size that glides
+  container (`PlacementStore`), and a windowed container remembers only the
+  rows it drew, so a row it did not draw has no picture to glide; `List` and
+  `Table` compose their rows as lines and have not been given that memory
+  yet. A size that glides
   would need a presented size for every view that draws around its content.
   Only a container composites a fade against what is beneath it; for two
   fades crossing, over and beneath are the same blend with the weights
@@ -2032,8 +2035,10 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **Decided:** [decisions FB16](<../Historical/Shapes, effects and animation/Inserting and removing views - transitions and the default fade.md>),
   B-FB16-1 to B-FB16-8, B-FB16-13, A-FB16-1;
   [B-TRANSITIONS2-2](<../Historical/Shapes, effects and animation/Inserting and removing views - transitions and the default fade.md#b-transitions2-2-a-conditional-drawn-whole-draws-the-branch-it-leaves-over-the-one-it-takes>).
-  **Owner** for the model (FB16 (a′), 2026-10-18); **Lane** for what stops
-  short of it.
+  **Owner** for the model (FB16 (a′), 2026-10-18), and for the windowed
+  containers' glides (WINDOWED-GLIDE b, 2026-12-06: build the fuller version
+  of B-FB16-2 so the rows on screen glide in every windowed container);
+  **Lane** for what stops short of it.
 
 ### A7. An update can come earlier in the turn than SwiftUI's, and changes made where no walk can run share one
 

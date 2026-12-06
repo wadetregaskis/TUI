@@ -40,6 +40,11 @@ private final class AnchoredWindowFrame {
     let context: RenderContext
 
     private(set) var sawSpacer = false
+    /// The lines the top-row hold moved the offset by on this frame
+    /// (`rebindingAnchor`), which the rows on screen moved by in this walk's
+    /// lines only because the window did: their glides do not play them
+    /// (``WindowedRowFade``).
+    var heldShift = 0
     /// The sample of these rows, which this frame records in and prices by.
     let pitches: RowPitchSampleBox
     private var pitchCache: [Int: Int] = [:]
@@ -525,7 +530,9 @@ extension AnchoredWindowFrame: ScrollFillColumn {
     /// "N more above" keep up with the rows the change put above it — exact
     /// when it is the first row — and the anchor's `derivedOffset` is the remembered
     /// top moved with it, so the walk sees only a scroll made since the last
-    /// frame. Returns that offset, to report, or `nil`.
+    /// frame. Returns that offset, to report, or `nil`; the lines it moved
+    /// the offset by are the frame's `heldShift`, the window's own move, which
+    /// the rows' glides leave out (``WindowedRowFade``).
     private func rebindingAnchor(
         frame: AnchoredWindowFrame, state: StackWindowState, window: inout ScrollContentWindow,
         designatedKey: String?
@@ -549,6 +556,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         }
         frame.anchor.derivedOffset = held.top + followed - window.offset
         guard followed != window.offset else { return nil }
+        frame.heldShift = followed - window.offset
         window.offset = followed
         return followed
     }
@@ -876,10 +884,11 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         let spanRequest = targetSpanRequest(window: window, context: context)
         var placedSpans: [TargetLayoutSpans.Span]? = spanRequest != nil ? [] : nil
         placedSpans?.reserveCapacity(sorted.count)
-        // A row the change put in fades in; one with a removal of its own
-        // plays it where it was (`WindowedRowFade`), kept in the content's
-        // coordinates, which the band's origin does not move.
-        var fade = WindowedRowFade(context: context)
+        // A row the change put in fades in, one it moved glides, and one with
+        // a removal of its own plays it where it was (`WindowedRowFade`), kept
+        // in the content's coordinates, which the band's origin does not move
+        // — the rows the hold kept on screen as they were moving with the window.
+        var fade = WindowedRowFade(context: context, windowShift: frame.heldShift)
         var zOrder = WindowedZOrder()
         for (ordinal, y) in sorted {
             let rowHeight = frame.height(of: ordinal)

@@ -271,19 +271,20 @@ struct RowKeys {
     /// offset to report — the designation's, which wins over the seek's (the
     /// seek chose a row and the designation then held it, so the corrected
     /// offset is the one drawn), the seek's, or the hold's — whether it is the
-    /// hold's (``ScrollContentReply/resolvedOffsetIsHold``), and whether the
-    /// row at the top was found where it was.
+    /// hold's (``ScrollContentReply/resolvedOffsetIsHold``), whether the
+    /// row at the top was found where it was, and the lines the hold moved
+    /// the window by (`0` where it moved nothing).
     func holdingRow(
         after seeking: (window: ScrollContentWindow, resolved: Int?), children: ChildViewCollection,
         state: StackWindowState, rows: TopRowGeometry, rowHeight: Int, totalHeight: Int,
         context: RenderContext
-    ) -> (window: ScrollContentWindow, resolved: Int?, isHold: Bool, verified: Bool) {
+    ) -> (window: ScrollContentWindow, resolved: Int?, isHold: Bool, verified: Bool, shift: Int) {
         var (window, designated) = holdingDesignatedRow(
             in: seeking.window, children: children, state: state, rowY: rows.y, rowHeight: rowHeight,
             totalHeight: totalHeight, context: context)
-        if let resolved = designated ?? seeking.resolved { return (window, resolved, false, false) }
+        if let resolved = designated ?? seeking.resolved { return (window, resolved, false, false, 0) }
         let topRow = holdingTopRow(in: &window, rows: rows, state: state)
-        return (window, topRow.resolved, true, topRow.verified)
+        return (window, topRow.resolved, true, topRow.verified, topRow.shift)
     }
 
     /// The exact walk's placement: a pending seek re-aims the window — exact
@@ -291,11 +292,12 @@ struct RowKeys {
     /// scroll view adopts it this frame; a designated row then keeps its line
     /// as rows come and go around it (`holdDesignatedRow`); with neither, the
     /// row at the top keeps its line, through rows inserted, removed or resized
-    /// above it alike. Returns the window, and whether the row at the top was
-    /// found where it was.
+    /// above it alike. Returns the window, whether the row at the top was
+    /// found where it was, and the lines the hold of that row moved the window
+    /// by (`0` where it moved nothing).
     func placingExactWalk(
         _ window: ScrollContentWindow, slots: [RowSlot], rows: TopRowGeometry, context: RenderContext
-    ) -> (window: ScrollContentWindow, verified: Bool) {
+    ) -> (window: ScrollContentWindow, verified: Bool, shift: Int) {
         var window = window
         var sought = false
         if let seek = window.seek {
@@ -311,11 +313,11 @@ struct RowKeys {
             }
         }
         guard !holdDesignatedRow(slots: slots, window: &window, context: context), !sought else {
-            return (window, false)
+            return (window, false, 0)
         }
         let topRow = holdingTopRow(in: &window, rows: rows, state: uniformWindowState(context: context))
         window.reply?.reportResolvedOffset(topRow.resolved, isHold: true)
-        return (window, topRow.verified)
+        return (window, topRow.verified, topRow.shift)
     }
 
     /// Remembers the anchored walk's anchor — the row at the top, or a
@@ -362,16 +364,18 @@ struct RowKeys {
     ///
     /// `verified` comes back `true` when the remembered row was found where it
     /// was, so ``StackWindowState/rememberTopRow(atOrdinal:in:verified:)``
-    /// need not read it again.
+    /// need not read it again; `shift` is the lines the offset moved by, which
+    /// the rows on screen moved by only because the window did, and which
+    /// their glides do not play (``WindowedRowFade``).
     func holdingTopRow(
         in window: inout ScrollContentWindow, rows: TopRowGeometry, state: StackWindowState
-    ) -> (resolved: Int?, verified: Bool) {
-        guard window.topRowHold != .off else { return (nil, false) }
-        guard let found = state.heldTopRowShift(in: rows) else { return (nil, false) }
+    ) -> (resolved: Int?, verified: Bool, shift: Int) {
+        guard window.topRowHold != .off else { return (nil, false, 0) }
+        guard let found = state.heldTopRowShift(in: rows) else { return (nil, false, 0) }
         guard found.shift != 0, window.topRowHold == .holding else {
-            return (nil, found.inPlace && found.shift == 0)
+            return (nil, found.inPlace && found.shift == 0, 0)
         }
         window.offset += found.shift
-        return (window.offset, false)
+        return (window.offset, false, found.shift)
     }
 }

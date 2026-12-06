@@ -13,7 +13,9 @@ SwiftUI's model, measured in a real app on macOS 15.8: when a container's
 children change, every view whose frame changes glides to its new frame, a
 leaving view keeps its room and is drawn beneath its siblings, and the eager
 stacks, `ZStack` and a `Layout` glide in whole cells; lazy stacks, `Grid`,
-`List` and `Table` change at once. A branch, a case or a row fades in with no
+`List` and `Table` change at once. (Since built: a `Grid`'s cells glide
+(B-FB16-3, 2026-10-28), and a lazy stack's rows (B-FB16-2, 2026-12-06, the
+owner's WINDOWED-GLIDE b).) A branch, a case or a row fades in with no
 `.transition` written; it goes at once, except an `if`'s view, which keeps its
 fade-out. A content change dissolves each text and image.
 `.transitionSpace(.held)` is the TUI-only opt-out. A container's own size still
@@ -433,6 +435,49 @@ pays the scan. The ordinal is only where to look first, so it can cost a scan
 but never give a wrong answer. A list's or a table's `scrollTo` still finds its
 row by a scan once, on the frame that takes the request, as a `scrollTo` of a
 row a lazy stack has not drawn does. `WindowedRowFadeTests`.
+
+**The glides, built 2026-12-06** (the owner's ruling WINDOWED-GLIDE b, the
+fuller version above; WINDOWED-FIX had found the gap in the containers TUI
+draws as lazy stacks past 256 rows, F4). A lazy stack's rows glide as an
+eager stack's children do. The record `WindowedRowFade` keeps already held
+each drawn row's place in the stack's own coordinates on every path — the
+window's origin plus the row's place in it: the append-while-fits walk from
+the stack's top, the viewport window in its full-height canvas or a pulled
+band shifted by its origin, the uniform window at `ordinal × pitch`, the
+anchored window in its lines from the anchor — so a scroll, which moves the
+window and not the rows, changes no row's place, and nothing is moved by it
+(R1). On the frame of a change under an animation, a row drawn on both frames
+at a different place glides from the old one, its placement an animated value
+in the `AnimationStore` as a `ChildGlide` is (interrupted, merged, waited on
+by a completion; held still by Reduce Motion), in whole cells rounded half
+away from zero. Its slot in the window is left blank, so the path lays out
+what it always did, and its picture is drawn where the glide has got to as
+the frame ends, over the removals, which play where they were: the rows below
+glide up over a removal, as an eager stack's do. Two places a row moves
+without gliding:
+
+- **The window moved under it.** The top-row hold moves the offset by the
+  lines the content above the top row gained or lost, so the rows on screen
+  stay where they are (`ScrollWindowHold.topRow`); their places in the stack
+  moved by those lines, and each row's old place is taken as moved with them
+  (`windowShift`: `holdingTopRow`'s shift, or on the anchored window the
+  estimate `rebindingAnchor` moved the offset by, which moves the anchor's
+  lines with it).
+- **The window did not draw it last frame.** A row scrolled in, or brought in
+  by a change above it, has no picture anywhere to glide from and is placed
+  directly. A row the window drew past the viewport — the margin row kept for
+  the focus ring — does glide in across the viewport's edge; one that leaves
+  the band goes with the band.
+
+A row removed from a lazy `ForEach` needed nothing taken out of the slot
+walk: it never had a slot there (it is not among the loop's rows), and plays
+from `WindowedRowFade`'s own record. A view leaving by an `if` among the rows
+still keeps its slot, and so its room, while it plays: taking it out would
+need the measure to skip it too, or the stack's measured and drawn heights
+part. Not built here: a `List`'s and a `Table`'s rows, which compose as lines
+rather than as pictures; and a short `GroupBox` or `DisclosureGroup` in a
+scroll view, whose rows still move at once there while the same container
+past 256 rows now glides them. `WindowedRowGlideTests`.
 
 ### B-FB16-3. A `Grid`'s cells move at once
 

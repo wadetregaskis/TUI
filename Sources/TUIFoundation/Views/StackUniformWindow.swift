@@ -580,7 +580,7 @@ final class StackWindowState {
         // it nor a seek, the row at the top keeps its line as the content
         // above it changes (`StackTopRowHold.swift`).
         let topRows = TopRowGeometry(count: count, key: { children.key(at: $0) }, y: { $0 * pitch })
-        var (window, resolved, resolvedIsHold, verified) = holdingRow(
+        var (window, resolved, resolvedIsHold, verified, heldShift) = holdingRow(
             after: seeking, children: children, state: state, rows: topRows, rowHeight: extent,
             totalHeight: totalHeight, context: context)
         // The offset can lie past the content THIS hypothesis describes: the
@@ -662,7 +662,7 @@ final class StackWindowState {
         let sliceOrigin = window.reply != nil ? (rows.first.map { $0.ordinal * pitch } ?? 0) : 0
         var (cursor, memo) = appendUniformRows(
             rows, into: &result, from: sliceOrigin, children: children,
-            geometry: (extent, pitch, width, window.viewportHeight), rowContext: rowContext, context: context)
+            geometry: (extent, pitch, width, window.viewportHeight, heldShift), rowContext: rowContext, context: context)
         if let reply = window.reply {
             reply.sliceOriginY = sliceOrigin
             reply.sliceTotalHeight = totalHeight
@@ -785,19 +785,22 @@ final class StackWindowState {
 
     /// Lays the band's rows into `result` at their exact arithmetic positions,
     /// with a blank block for each gap, and returns where the walk left the
-    /// cursor plus the key→ordinal memo it built on the way.
+    /// cursor plus the key→ordinal memo it built on the way. The geometry's
+    /// `windowShift` is the lines the top-row hold moved the window by on this
+    /// frame.
     private func appendUniformRows(
         _ rows: [UniformBandRow], into result: inout FrameBuffer,
         from sliceOrigin: Int, children: ChildViewCollection,
-        geometry: (extent: Int, pitch: Int, width: Int, viewportHeight: Int),
+        geometry: (extent: Int, pitch: Int, width: Int, viewportHeight: Int, windowShift: Int),
         rowContext: (Int, Int) -> RenderContext, context: RenderContext
     ) -> (cursor: Int, memo: [String: Int]) {
         var cursor = sliceOrigin
         var memo: [String: Int] = [:]
-        // A row the change put in fades in; one with a removal of its own
-        // plays it where it was (`WindowedRowFade`), kept in the content's
-        // coordinates, which the band's origin does not move.
-        var fade = WindowedRowFade(context: context)
+        // A row the change put in fades in, one it moved glides, and one with
+        // a removal of its own plays it where it was (`WindowedRowFade`), kept
+        // in the content's coordinates, which the band's origin does not move
+        // — the rows the hold kept on screen as they were moving with the window.
+        var fade = WindowedRowFade(context: context, windowShift: geometry.windowShift)
         var zOrder = WindowedZOrder()
         defer {
             // Drawn again in ascending z-index where a drawn row has one of its
@@ -817,7 +820,8 @@ final class StackWindowState {
                 context: rowContext(ordinal, rowWidth))
             slot = fade.drawn(
                 slot, WindowedRow(child, under: context.identity, ordinal: ordinal),
-                x: Self.gradientX(childWidth: rowWidth, extent: geometry.width, alignment: alignment), y: rowY)
+                x: Self.gradientX(childWidth: rowWidth, extent: geometry.width, alignment: alignment), y: rowY,
+                laidAtX: 0)
             zOrder.append(slot, of: child, to: &result, spacing: 0)
             cursor = rowY + geometry.extent
             if let key = children.key(at: ordinal) { memo[key] = ordinal }
