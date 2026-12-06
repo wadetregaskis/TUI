@@ -15,6 +15,14 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A modifier on a loop or a section in a `Form` applies to each row.** `ForEach(items) { … }.disabled(locked)` or
+`Section { … }.environment(\.locale, locale)` in a form made the loop one plain row, drawn whole: its labelled rows
+weren't laid out as the form's, and a grouped form of more than 256 rows built every row on every frame, every
+`onAppear` at once. Each row now carries the modifiers and stays the form's row, as in SwiftUI, and a long loop builds
+only the rows on screen. This covers the modifiers a stack hands each of a loop's rows (environment and style
+modifiers, `.disabled`, `.opacity`, `.tint` and the like); one a stack draws around the loop, such as `.padding`, still
+makes the loop one row.
+
 **A row's or undo's hint names no key the terminal keeps for itself.** `RowShortcuts.hint(for:on:commandKey:)` and
 `UndoShortcuts.hint(for:on:commandKey:)`, given an app's `\.terminalCapabilities`, passed over a key the terminal sends
 as another, but not one it keeps for a binding of its own, as a menu and the status bar do: in Windows Terminal a list's

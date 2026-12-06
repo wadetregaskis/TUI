@@ -51,7 +51,7 @@ private enum FormGroupedStateIndex {
 /// walk (``_FormSectionLoopReading``): read one at a time where a row is
 /// drawn, or all of them where the form is drawn whole after all.
 struct _FormSectionLoop {
-    let loop: any FormRowLoop
+    var loop: any FormRowLoop
     /// Where the walk reached the loop: the context the section drawn whole
     /// reads its rows in.
     let walk: RenderContext
@@ -258,7 +258,7 @@ extension _FormElement {
     /// fills, less its boxes' borders and padding.
     func windowedGroupedLoop(context: RenderContext, fillsWidth: Bool) -> AnyView? {
         guard context.scrollContentOriginDepth != 0, !context.environment.drawsContainerRowsWhole,
-            let loop = content as? any FormRowLoop, loop.formRowCount > _VStackCore<EmptyView>.anchoredWindowThreshold,
+            let loop = formRowLoop(content), loop.formRowCount > _VStackCore<EmptyView>.anchoredWindowThreshold,
             let signature = loop.formRowsSignature
         else { return nil }
         let walk = context.withChildIdentity(type: _FormContentWalk.self)

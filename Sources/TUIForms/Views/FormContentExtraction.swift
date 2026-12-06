@@ -78,6 +78,7 @@ func formElements<V: View>(from view: V, in walk: RenderContext) -> [_FormElemen
     if let row = rewrappedRow(view, in: walk) {
         return [.row(row)]
     }
+    if let elements = rewrappedElements(view, in: walk) { return elements }
     // A view of the app's own whose body is several views, a loop, an `if` or
     // a section — what a stack takes apart (`compositeMembers(of:context:)`,
     // decisions D1S, B-D1S-6) — is read through its body, as SwiftUI's form
@@ -150,7 +151,7 @@ private func row<W: ContentRewrapping>(inside wrapper: W, in walk: RenderContext
 /// environment write such as `.labelsHidden()` — so the row inside is read
 /// in the environment it is drawn in.
 @MainActor
-private func contentWalk<W>(of wrapper: W, _ walk: RenderContext) -> RenderContext {
+func contentWalk<W>(of wrapper: W, _ walk: RenderContext) -> RenderContext {
     (wrapper as? any SingleContentWrapper)?.wrappedContentContext(walk) ?? walk
 }
 
@@ -309,7 +310,7 @@ func formRows(of elements: [_FormElement]) -> [_FormRow] {
         // read each where it is drawn (`FormGroupedWindowing.swift`).
         // A loop whose data cannot be compared is read now, and that read
         // notes it, which draws the form whole.
-        if showsContent, let reading = walk.environment.formSectionLoopReading, let loop = content as? any FormRowLoop,
+        if showsContent, let reading = walk.environment.formSectionLoopReading, let loop = formRowLoop(content),
             let signature = loop.formRowsSignature
         {
             reading.note(signature)
@@ -366,7 +367,7 @@ protocol FormSectionParts {
         func collect<T: View>(_ view: T) {
             let viewWalk = walk.withChildIdentity(erasedType: T.self, index: slot)
             slot += 1
-            if found == nil, let loop = view as? any FormRowLoop, let signature = loop.formRowsSignature {
+            if found == nil, let loop = formRowLoop(view), let signature = loop.formRowsSignature {
                 found = (loop, viewWalk, signature)
                 return
             }
