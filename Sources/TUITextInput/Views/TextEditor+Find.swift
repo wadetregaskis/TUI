@@ -126,6 +126,10 @@ struct _FindBar: View {
     let cache: FindMatchCache
     /// Selects match `index` of the matches given, in the editor.
     let select: (FindMatchSet, Int) -> Void
+    /// Which of the matches given the editor's selection is, if it is one:
+    /// the current match, which ``current`` names only until an edit moves
+    /// it among the others (`TextEditor.selectedMatch(in:)`).
+    let selected: (FindMatchSet) -> Int?
     /// Closes the bar.
     let close: () -> Void
 
@@ -153,7 +157,7 @@ struct _FindBar: View {
                 TextField(string(LocalizationKey.Label.find.rawValue), text: $query)
                     .erasedFocused($isQueryFocused)
                     .onSubmit { step(by: 1, in: matches) }
-                Text(verbatim: Self.counter(current: current, of: matches.count))
+                Text(verbatim: Self.counter(current: currentIndex(in: matches), of: matches.count))
                 Button("‹") { step(by: -1, in: matches) }
                 Button("›") { step(by: 1, in: matches) }
                 Button(string(LocalizationKey.Button.done.rawValue)) { close() }
@@ -217,10 +221,16 @@ struct _FindBar: View {
         }
     }
 
+    /// The current match of `matches`: the one selected in the editor, where
+    /// the selection is one, else the one last stepped to.
+    private func currentIndex(in matches: FindMatchSet) -> Int {
+        selected(matches) ?? current
+    }
+
     /// Moves to the next (`delta` 1) or previous (-1) match, wrapping.
     private func step(by delta: Int, in matches: FindMatchSet) {
         guard !matches.isEmpty else { return }
-        current = FindMatches.index(from: current, by: delta, among: matches.count)
+        current = FindMatches.index(from: currentIndex(in: matches), by: delta, among: matches.count)
         select(matches, current)
     }
 
@@ -241,7 +251,7 @@ struct _FindBar: View {
     /// Replaces the current match, then shows the one that takes its place.
     private func replaceCurrent(in matches: FindMatchSet) {
         guard !matches.isEmpty else { return }
-        let match = matches.utf8[min(current, matches.count - 1)]
+        let match = matches.utf8[min(currentIndex(in: matches), matches.count - 1)]
         replace([match])
         let remaining = found(query, options: options)
         guard !remaining.isEmpty else { return }

@@ -245,7 +245,8 @@ public struct TextEditor {
                         replacement: $findReplacement, current: $findMatch,
                         options: $findOptions, supportsReplace: !find.isReplaceDisabled && !isDisabled,
                         menuTarget: menuTarget, cache: findCache,
-                        select: { selectMatch($1, of: $0) }, close: { setFindPresented(false) })
+                        select: { selectMatch($1, of: $0) }, selected: { selectedMatch(in: $0) },
+                        close: { setFindPresented(false) })
                 }
                 _TextEditorCore(
                     text: text, focusID: focusID, isDisabled: isDisabled,
@@ -359,8 +360,31 @@ extension TextEditor: View {}
     private func stepFind(by delta: Int) {
         let matches = findCache.matches(of: findQuery, options: findOptions, in: searchedText())
         guard !matches.isEmpty else { return }
-        findMatch = FindMatches.index(from: findMatch, by: delta, among: matches.count)
+        findMatch = FindMatches.index(from: selectedMatch(in: matches) ?? findMatch, by: delta, among: matches.count)
         selectMatch(findMatch, of: matches)
+    }
+
+    /// Which of `matches` the editor's selection is, where it is one: the
+    /// current match, wherever an edit has moved it among the others since
+    /// the bar or Ctrl-G stepped to it. The app's write of a line with a match
+    /// above it carries the selection down a match, and the index the bar
+    /// last stepped to then named the match before it: Return selected the
+    /// match already selected again, the count said 2/4 of the third, and
+    /// Replace replaced a match the person had not been shown
+    /// (HUNT-EDITOR-WRITES). Typing a match above it did the same. `nil`
+    /// where the selection is no match, or the editor's layout is of another
+    /// text than the matches', and the index last stepped to stands.
+    private func selectedMatch(in matches: FindMatchSet) -> Int? {
+        guard !matches.isEmpty, let handler = menuTarget.handler as? TextEditorHandler else { return nil }
+        // The app's write carried first, as a key carries it: the bar asks
+        // before the editor's render has.
+        handler.followAppEdit()
+        guard let span = handler.selectionRange else { return nil }
+        let layout = handler.layout()
+        guard TextEdit.sameBytes(layout.text, matches.text) else { return nil }
+        let bytes = layout.utf8Offset(of: span.start)..<layout.utf8Offset(of: span.end)
+        let index = FindMatchSet.firstIndex(in: matches.utf8, startingAtOrAfter: bytes.lowerBound)
+        return index < matches.count && matches.utf8[index] == bytes ? index : nil
     }
 }
 

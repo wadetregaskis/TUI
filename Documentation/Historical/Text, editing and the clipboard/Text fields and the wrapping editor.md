@@ -351,6 +351,17 @@ it free of. An app's own shortcut on ⌘F or ⌘G takes the key from the bar, as
 the editor's other chords give way to one; `TextEditingCommands`' Edit ▸
 Find… and Find Next press the two keys.
 
+**The current match is the one selected** (2026-12-06, HUNT-EDITOR-WRITES). The
+bar kept the index of the match it last stepped to, and an edit that put a
+match above it — the app's write, which carries the editor's selection down
+with its match, or the person's own typing — left that index naming the match
+before: Return and Ctrl-G selected the match already shown again, the count
+named the one before it, and Replace replaced a match the person had not been
+shown. Where the editor's selection is a match, that match is now the current
+one, for the count, the steps and Replace (`TextEditor.selectedMatch(in:)`,
+`FindCurrentMatchTests`); where it is none (the caret moved away), the index
+last stepped to still stands.
+
 ### A-TEXT2-1. A gesture that widens a container's selection to the pane
 
 *#10's opt-out, from the mouse*
