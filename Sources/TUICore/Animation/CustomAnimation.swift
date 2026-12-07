@@ -41,6 +41,7 @@ import Synchronization
 /// `Double` of 1, and the result is taken as the fraction of the change made:
 /// a curve that treats a value's components differently from one another
 /// moves them all alike here. Its context's environment is a default one.
+@preconcurrency
 public protocol CustomAnimation: Hashable, Sendable {
     /// The value at `time` seconds into the animation, of a change of
     /// `value`, or `nil` when the animation has finished.

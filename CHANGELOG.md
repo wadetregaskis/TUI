@@ -84,7 +84,8 @@ are `@preconcurrency @MainActor`, as SwiftUI's are.** They were plain `@MainActo
 only for code built in the Swift 5 language mode: there a conformance or use the compiler couldn't prove was on the
 main actor is now a warning, as with SwiftUI, rather than an error. Nothing changes in the Swift 6 mode, and no app
 needs to change. `NoTerminal` is `Sendable`, so an app's `runWithoutTerminal(_:)` built in the Swift 5 mode isn't
-warned that its argument crosses into the main actor.
+warned that its argument crosses into the main actor. `CustomAnimation` is `@preconcurrency` for the same reason, as
+SwiftUI's is.
 
 **A lazy stack's, a `List`'s and a `Table`'s rows glide to their new places under an animation.** Inside
 `withAnimation`, a row inserted into or removed from a `LazyVStack`, a `LazyHStack`, a `List` or a `Table` moved the

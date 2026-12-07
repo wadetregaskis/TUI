@@ -221,10 +221,10 @@ Character.windowsConsoleCursorAdvance | var windowsConsoleCursorAdvance: Int { g
 Character.windowsConsoleRespelling | var windowsConsoleRespelling: Character? { get }
 Character.windowsTerminalCursorAdvance | var windowsTerminalCursorAdvance: Int { get }
 Character.xtermJSCursorAdvance | var xtermJSCursorAdvance: Int { get }
+CustomAnimation | @preconcurrency protocol CustomAnimation : Hashable, Sendable
 CustomAnimation | conforms to Swift.Equatable
 CustomAnimation | conforms to Swift.Hashable
 CustomAnimation | conforms to Swift.Sendable
-CustomAnimation | protocol CustomAnimation : Hashable, Sendable
 CustomAnimation.animate(value:time:context:) | nonisolated func animate<V>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? where V : VectorArithmetic
 CustomAnimation.shouldMerge(previous:value:time:context:) | func shouldMerge<V>(previous: Animation, value: V, time: TimeInterval, context: inout AnimationContext<V>) -> Bool where V : VectorArithmetic
 CustomAnimation.shouldMerge(previous:value:time:context:) | nonisolated func shouldMerge<V>(previous: Animation, value: V, time: TimeInterval, context: inout AnimationContext<V>) -> Bool where V : VectorArithmetic
