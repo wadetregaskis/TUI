@@ -407,8 +407,7 @@ enum FatalSignalTerminalRestore {
         _ = terminalDescriptor.load(ordering: .relaxed)
         _ = capturedTerminal.load(ordering: .relaxed)
         _ = capturedError.load(ordering: .relaxed)
-        _ = spoolNoticeCount.load(ordering: .relaxed)
-        _ = unsafe spoolNotice
+        unsafe spoolNotice.touch()
         _ = taken.load(ordering: .relaxed)
         unsafe crashDebt.touch()
         unsafe quitDebt.touch()
@@ -685,13 +684,10 @@ enum FatalSignalTerminalRestore {
     private static let capturedError = Atomic<Int32>(-1)
 
     /// What the handler writes about the spool, the file the captured output
-    /// is in: a line naming it. Plain memory, as a debt's bytes are, published
-    /// by ``spoolNoticeCount``.
-    nonisolated(unsafe) private static let spoolNotice =  // swiftlint:disable:this concurrency_escape
-        UnsafeMutablePointer<UInt8>.allocate(capacity: spoolNoticeCapacity)
-
-    /// How many bytes of ``spoolNotice`` are owed: zero for none.
-    private static let spoolNoticeCount = Atomic<Int>(0)
+    /// is in: a line naming it, owed as a crash's bytes are. Armed from the
+    /// drain's thread, not the main actor, but once a file: never a second
+    /// arm while a handler reads the first.
+    private static let spoolNotice = unsafe Debt(capacity: spoolNoticeCapacity)
 
     /// The most bytes the notice is: a longer path is cut.
     static let spoolNoticeCapacity = 4096
@@ -710,12 +706,10 @@ enum FatalSignalTerminalRestore {
     /// a file is noted once, and forgotten after the capture has ended.
     static func noteSpool(path: String?) {
         guard let path else {
-            spoolNoticeCount.store(0, ordering: .releasing)
+            unsafe spoolNotice.clear()
             return
         }
-        let bytes = Array(spoolNoticeText(path: path).utf8.prefix(spoolNoticeCapacity))
-        for (index, byte) in bytes.enumerated() { unsafe spoolNotice[index] = byte }
-        spoolNoticeCount.store(bytes.count, ordering: .releasing)
+        unsafe spoolNotice.arm(Array(spoolNoticeText(path: path).utf8), pop: nil)
     }
 
     /// What the handler says about the spool at `path`.
@@ -736,8 +730,13 @@ enum FatalSignalTerminalRestore {
         _ = dup2(terminal, STDOUT_FILENO)
         let error = capturedError.load(ordering: .relaxed)
         if error >= 0 { _ = dup2(error, STDERR_FILENO) }
-        let count = spoolNoticeCount.exchange(0, ordering: .acquiringAndReleasing)
-        if namingSpool, count > 0 { unsafe writeOwed(spoolNotice, count: count, to: terminal) }
+        // Paid where the debts are: the descriptor TUI draws on, which is
+        // `terminal`, or descriptor 1, pointed back at it just now.
+        if namingSpool {
+            unsafe spoolNotice.pay(leavingOutPop: false)
+        } else {
+            unsafe spoolNotice.clear()
+        }
     }
 
     /// Puts the default action back for `number`. `signal(3)` is

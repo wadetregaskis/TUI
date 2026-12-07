@@ -155,22 +155,18 @@ struct OutputCaptureTests {
                 processExitsWith: .success, observing: [\.standardOutputContent, \.standardErrorContent]
             ) {
                 let code = await MainActor.run { () -> Int32 in
-                    guard let capture = OutputCapture.start(capturesError: true) else { return 10 }
+                    let kept = KeptRecords()
+                    guard let capture = OutputCapture.start(capturesError: true, observer: kept.observer)
+                    else { return 10 }
                     Array("FRAME|".utf8).withUnsafeBytes { bytes in
                         _ = unsafe write(capture.terminalDescriptor, bytes.baseAddress, bytes.count)
                     }
-                    var length = 0
-                    func spooled() -> Bool {
-                        let ok = OutputCaptureTests.waitUntil { capture.spool.length > length }
-                        length = capture.spool.length
-                        return ok
-                    }
                     print("one")
-                    guard spooled() else { return 11 }
+                    guard kept.next() else { return 11 }
                     FileHandle.standardError.write(Data("two\n".utf8))
-                    guard spooled() else { return 12 }
+                    guard kept.next() else { return 12 }
                     print("three")
-                    guard spooled() else { return 13 }
+                    guard kept.next() else { return 13 }
                     var streams: [CapturedStream] = []
                     capture.spool.forEachRecord { stream, _, _ in
                         streams.append(stream)
@@ -194,12 +190,9 @@ struct OutputCaptureTests {
         let size = 2 * 1024 * 1024  // the child's own copy below: an exit test captures nothing
         let result = try #require(
             await #expect(processExitsWith: .success, observing: [\.standardOutputContent]) {
-                // A drain that stopped would block the write for ever: end the
-                // child instead, as a failure.
-                Thread {
-                    Thread.sleep(forTimeInterval: 60)
-                    exit(9)
-                }.start()
+                // A drain that stopped would block the write for ever: the
+                // alarm's signal ends the child instead, as a failure.
+                alarm(60)
                 await MainActor.run {
                     guard let capture = OutputCapture.start(capturesError: false) else { exit(10) }
                     let bytes = (0..<(2 * 1024 * 1024)).map { UInt8(truncatingIfNeeded: $0 % 251) }
@@ -249,12 +242,16 @@ struct OutputCaptureTests {
                 await MainActor.run {
                     let path = OutputSpool.newPath()
                     print("SPOOL \(path)")
-                    guard let capture = OutputCapture.start(spoolPath: path, capturesError: true) else { exit(10) }
+                    let kept = KeptRecords()
+                    guard
+                        let capture = OutputCapture.start(
+                            spoolPath: path, capturesError: true, observer: kept.observer)
+                    else { exit(10) }
                     FatalSignalTerminalRestore.arm(
                         owing: "", onQuit: "RESTORED|", restoring: nil, writingTo: capture.terminalDescriptor)
                     print("one")
                     FileHandle.standardError.write(Data("two\n".utf8))
-                    guard OutputCaptureTests.waitUntil({ capture.spool.length > 0 }) else { exit(11) }
+                    guard kept.next() else { exit(11) }
                     // Held by the C library at the exit: no line feed.
                     print("three", terminator: "")
                 }
@@ -276,9 +273,10 @@ struct OutputCaptureTests {
             await #expect(processExitsWith: .failure, observing: [\.standardOutputContent]) {
                 await MainActor.run {
                     FatalSignalTerminalRestore.arm(owing: "", onQuit: "", restoring: nil)
-                    guard let capture = OutputCapture.start(capturesError: false) else { exit(10) }
+                    let kept = KeptRecords()
+                    guard OutputCapture.start(capturesError: false, observer: kept.observer) != nil else { exit(10) }
                     print("kept before the crash")
-                    guard OutputCaptureTests.waitUntil({ capture.spool.exists }) else { exit(11) }
+                    guard kept.next() else { exit(11) }
                 }
                 abort()
             })
@@ -303,16 +301,24 @@ struct OutputCaptureTests {
     static func temporaryPath() -> String {
         OutputSpool.newPath()
     }
+}
 
-    /// Waits up to ten seconds for `condition`, which the drain's thread makes
-    /// true: whether it came true.
-    static func waitUntil(_ condition: () -> Bool) -> Bool {
-        let deadline = Date().addingTimeInterval(10)
-        while !condition() {
-            guard Date() < deadline else { return false }
-            usleep(1000)
-        }
-        return true
+/// The records the drain keeps, each a signal: a test waits for the next one
+/// where it wants the drain to have kept what was printed, rather than
+/// sleeping and looking.
+private struct KeptRecords {
+    private let semaphore = DispatchSemaphore(value: 0)
+
+    /// The capture's observer, called on the drain's thread once a record is
+    /// in the file.
+    var observer: @Sendable (CapturedStream, UnsafeRawBufferPointer) -> Void {
+        let semaphore = semaphore
+        return { _, _ in semaphore.signal() }
+    }
+
+    /// Waits up to ten seconds for the next record: whether it was kept.
+    func next() -> Bool {
+        semaphore.wait(timeout: .now() + 10) == .success
     }
 }
 
