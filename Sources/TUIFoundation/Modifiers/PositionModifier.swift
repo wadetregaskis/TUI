@@ -156,6 +156,6 @@ extension PositionView: Animatable {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``ContentRewrapping`` wrapper.
 @MainActor extension PositionView: ChildViewProvider where Content: ChildViewProvider {}

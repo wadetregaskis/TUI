@@ -19,7 +19,7 @@ import TUICore
 /// modifier is the padding, and only a conformer can be asked for what is
 /// inside it.
 @MainActor
-public protocol ExplicitIDProviding {
+package protocol ExplicitIDProviding {
     /// The key `View.id(_:)` bound to this view, or `nil` if it bound none.
     var explicitIDKey: String? { get }
 
@@ -36,34 +36,34 @@ public protocol ExplicitIDProviding {
 /// that overlap their children — notably `ZStack` — read this to decide the
 /// order in which children are drawn.
 @MainActor
-public protocol ZIndexProviding {
+package protocol ZIndexProviding {
     /// The z-index of the view. Higher values draw later (on top).
     var zIndexValue: Double { get }
 }
 
 /// Describes a child view within a stack for layout purposes.
-public struct ChildInfo {
+package struct ChildInfo {
     /// The rendered buffer of this child (nil for spacers, computed later).
-    public let buffer: FrameBuffer?
+    package let buffer: FrameBuffer?
 
     /// Whether this child is a Spacer.
-    public let isSpacer: Bool
+    package let isSpacer: Bool
 
     /// The minimum length of this spacer (only relevant if isSpacer is true).
-    public let spacerMinLength: Int?
+    package let spacerMinLength: Int?
 
     /// The size this child needs (from sizeThatFits).
     /// Only available when using two-pass layout.
-    public let size: ViewSize?
+    package let size: ViewSize?
 
     /// The child's explicit z-index (`0` unless set via `View.zIndex(_:)`).
     ///
     /// Overlapping containers like `ZStack` draw children in ascending order
     /// of this value; ties keep their original tree order.
-    public let zIndex: Double
+    package let zIndex: Double
 
     /// Creates a new child info.
-    public init(
+    package init(
         buffer: FrameBuffer?,
         isSpacer: Bool,
         spacerMinLength: Int?,
@@ -83,8 +83,8 @@ public struct ChildInfo {
 /// Internal protocol that allows stack containers to extract individual
 /// child info from their content (which is typically a TupleView).
 @MainActor
-public protocol ChildInfoProvider {
-    /// Returns an array of ``ChildInfo``, one per child view.
+package protocol ChildInfoProvider {
+    /// Returns an array of `ChildInfo`, one per child view.
     ///
     /// - Parameter context: The rendering context for child rendering.
     /// - Returns: An array of child descriptions for layout.
@@ -97,11 +97,11 @@ public protocol ChildInfoProvider {
 ///
 /// This enables measuring children before rendering them with final sizes.
 @MainActor
-public protocol ChildViewProvider {
+package protocol ChildViewProvider {
     /// Returns an array of type-erased child views for two-pass layout.
     ///
     /// - Parameter context: The rendering context (for child identity).
-    /// - Returns: An array of ``ChildView`` wrappers.
+    /// - Returns: An array of `ChildView` wrappers.
     func childViews(context: RenderContext) -> [ChildView]
 
     /// Whether ``childViews(context:)`` is worth remembering for the rest of
@@ -158,13 +158,13 @@ public protocol ChildViewProvider {
 
 extension ChildViewProvider {
     /// Not worth it, unless a provider says otherwise.
-    public var childViewsAreWorthMemoising: Bool { false }
+    package var childViewsAreWorthMemoising: Bool { false }
 
     /// Nothing to distinguish, unless a provider says otherwise.
-    public var identityBranchLabel: String? { nil }
+    package var identityBranchLabel: String? { nil }
 
     /// Taken apart, unless a provider says otherwise.
-    public func staysWhole(in context: RenderContext) -> Bool { false }
+    package func staysWhole(in context: RenderContext) -> Bool { false }
 }
 
 // MARK: - Single-Content Wrappers
@@ -191,13 +191,15 @@ extension ChildViewProvider {
 /// conformance has to spell: it is generic over the new content, so passing an
 /// existential to it opens the existential instead of failing to convert.
 ///
-/// Public because two of the wrappers that must conform are — `FlexibleFrameView`
-/// (`.frame`) and `DisabledModifier` (`.disabled`) — and a public type's
-/// conformance needs public witnesses. It joins ``ChildViewProvider``,
-/// ``ChildInfoProvider``, ``ExplicitIDProviding`` and ``ZIndexProviding`` as
-/// view-resolution infrastructure this module already publishes.
+/// Public, where the rest of the view-resolution plumbing (`ChildViewProvider`,
+/// `ChildInfoProvider`, `ExplicitIDProviding`, `ZIndexProviding`) is `package`,
+/// for the witnesses it supplies: the extension on ``View`` below answers
+/// ``View/_providesAlignmentGuide``, ``View/_providesZIndex`` and the other
+/// static questions for every wrapper, and those answer public requirements of
+/// a public protocol, which an extension constrained to a `package` protocol
+/// could not declare. It is not a protocol for an app's own views to adopt.
 ///
-/// - Important: Conform a wrapper to ``ChildViewProvider`` only when its effect
+/// - Important: Conform a wrapper to `ChildViewProvider` only when its effect
 ///   is one every member should get. That is true of anything cosmetic, spatial
 ///   or environmental, and NOT true of a wrapper that performs an effect or
 ///   registers something: distributing it would multiply the effect by the
@@ -232,7 +234,7 @@ public protocol SingleContentWrapper {
     /// one its measure hands its content: the environment it publishes to its
     /// subtree, the flags it sets. For a walk that reads the content without
     /// laying the wrapper out: the resolution of its content's members
-    /// (``ChildViewProvider`` for a ``ContentRewrapping`` wrapper), which
+    /// (`ChildViewProvider` for a ``ContentRewrapping`` wrapper), which
     /// evaluates the body of a view of the app's own among them, and a guide
     /// query, which lays the content out to ask it.
     ///
@@ -279,7 +281,7 @@ extension SingleContentWrapper {
 /// Whether wrappers of `type` lay their content out where they are laid out
 /// themselves: they say so (``SingleContentWrapper/_keepsContentGeometry``),
 /// or they draw their content unchanged at their own identity
-/// (``DrawsContentUnchanged``), which keeps its geometry a fortiori.
+/// (`DrawsContentUnchanged`), which keeps its geometry a fortiori.
 @MainActor
 package func keepsContentGeometry<W: SingleContentWrapper>(_ type: W.Type) -> Bool {
     W._keepsContentGeometry || type is any DrawsContentUnchanged.Type
@@ -354,7 +356,7 @@ package func throughWrappers<T>(_ view: any View, as type: T.Type = T.self) -> T
 ///   A wrapper that does not change its content's geometry at all forwards
 ///   it unmoved, and says so with the witness for size-neutrality,
 ///   ``SingleContentWrapper/_keepsContentGeometry``, or by drawing its
-///   content unchanged at its own identity (``DrawsContentUnchanged``): a
+///   content unchanged at its own identity (`DrawsContentUnchanged`): a
 ///   list row's separator guide written inside `.onTapGesture` was not found
 ///   without it (decisions B-D6L-3), nor a stack's alignment guide inside
 ///   one. Every other wrapper stops a guide rather than report the wrong
@@ -480,37 +482,37 @@ extension ChildViewProvider where Self: ContentRewrapping, WrappedContent: Child
     /// from above the wrapper.
     ///
     /// - Parameter context: The rendering context.
-    /// - Returns: One ``ChildView`` per member of the content.
-    public func childViews(context: RenderContext) -> [ChildView] {
+    /// - Returns: One `ChildView` per member of the content.
+    package func childViews(context: RenderContext) -> [ChildView] {
         wrappedContent.childViews(context: membersContext(context)).map { $0.rewrapped(by: self) }
     }
 
     /// The content's answer: whether the resolution is worth remembering is a
     /// property of how many children it produces, which the wrapper does not
     /// change.
-    public var childViewsAreWorthMemoising: Bool { wrappedContent.childViewsAreWorthMemoising }
+    package var childViewsAreWorthMemoising: Bool { wrappedContent.childViewsAreWorthMemoising }
 
     /// Forwarded, or a wrapped `if`/`else` would resolve both of its branches
     /// against one identity and the two arms would share a `@State` box — the
-    /// defect ``ChildViewProvider/identityBranchLabel`` exists to prevent, one
+    /// defect `ChildViewProvider/identityBranchLabel` exists to prevent, one
     /// wrapper further out.
-    public var identityBranchLabel: String? { wrappedContent.identityBranchLabel }
+    package var identityBranchLabel: String? { wrappedContent.identityBranchLabel }
 
     /// The content's answer: a `Section` with a style on it is still a
     /// section to a container that keeps sections whole.
-    public func staysWhole(in context: RenderContext) -> Bool { wrappedContent.staysWhole(in: context) }
+    package func staysWhole(in context: RenderContext) -> Bool { wrappedContent.staysWhole(in: context) }
 }
 
 /// Creates a ChildInfo for a single view.
 ///
-/// If the view conforms to ``SpacerProtocol``, the returned info marks it as such
+/// If the view conforms to `SpacerProtocol`, the returned info marks it as such
 /// with its minimum length. Otherwise the view is rendered into a
 /// ``FrameBuffer`` via ``renderToBuffer(_:context:)``.
 ///
 /// - Parameters:
 ///   - view: The child view.
 ///   - context: The rendering context.
-/// - Returns: A ``ChildInfo`` describing the view.
+/// - Returns: A `ChildInfo` describing the view.
 @MainActor
 package func makeChildInfo<V: View>(for view: V, context: RenderContext) -> ChildInfo {
     // Static witnesses gate the rare conformance casts: only a z-index wrapper
@@ -1119,14 +1121,14 @@ package func renderChild<V: View>(_ view: V, width: Int, height: Int, context: R
 
 /// Resolves child infos from a view's content.
 ///
-/// If the content conforms to ``ChildInfoProvider`` (e.g. TupleViews),
+/// If the content conforms to `ChildInfoProvider` (e.g. TupleViews),
 /// it returns individual child infos. Otherwise it returns the content
 /// as a single-element array.
 ///
 /// - Parameters:
 ///   - content: The content view.
 ///   - context: The rendering context.
-/// - Returns: An array of ``ChildInfo``.
+/// - Returns: An array of `ChildInfo`.
 @MainActor
 package func resolveChildInfos<V: View>(from content: V, context: RenderContext) -> [ChildInfo] {
     if let provider = content as? ChildInfoProvider {
@@ -1139,14 +1141,14 @@ package func resolveChildInfos<V: View>(from content: V, context: RenderContext)
 
 /// Resolves child views from a view's content for two-pass layout.
 ///
-/// If the content conforms to ``ChildViewProvider`` (e.g. TupleViews),
+/// If the content conforms to `ChildViewProvider` (e.g. TupleViews),
 /// it returns individual child views. Otherwise it wraps the content
 /// in a single-element array.
 ///
 /// - Parameters:
 ///   - content: The content view.
 ///   - context: The rendering context.
-/// - Returns: An array of ``ChildView``.
+/// - Returns: An array of `ChildView`.
 @MainActor
 package func resolveChildViews<V: View>(from content: V, context: RenderContext) -> [ChildView] {
     guard let provider = content as? ChildViewProvider, !provider.staysWhole(in: context) else {
@@ -1162,7 +1164,7 @@ package func resolveChildViews<V: View>(from content: V, context: RenderContext)
 }
 
 /// Records which arm of the `if`/`else` at `context.identity` a container
-/// taking it apart is drawing — `label`, its ``ChildViewProvider/identityBranchLabel``
+/// taking it apart is drawing — `label`, its `ChildViewProvider/identityBranchLabel`
 /// — and, where that flipped since it was last drawn, drops the arm it left,
 /// the arm's own identity included: what `ConditionalView.renderToBuffer`
 /// does, which a stack or a list taking the conditional apart never calls.
@@ -1189,7 +1191,7 @@ package func noteConditionalArm(_ label: String, in context: RenderContext) {
 }
 
 /// ``resolveChildViews(from:context:)`` for content the caller has already
-/// cast: `provider` is `content`, as a ``ChildViewProvider``.
+/// cast: `provider` is `content`, as a `ChildViewProvider`.
 ///
 /// For a caller that needed the cast for a decision of its own first, so the
 /// conformance is looked up once rather than twice — an optional deciding
@@ -1199,14 +1201,14 @@ package func noteConditionalArm(_ label: String, in context: RenderContext) {
 ///   - content: The content view.
 ///   - provider: `content`, as a provider.
 ///   - context: The rendering context.
-/// - Returns: An array of ``ChildView``.
+/// - Returns: An array of `ChildView`.
 @MainActor
 package func resolveChildViews<V: View>(
     from content: V, as provider: ChildViewProvider, context: RenderContext
 ) -> [ChildView] {
     // An `if`/`else` handed over WHOLE: a container's only content, which
     // `buildBlock` passes through bare, so no tuple splice ran to apply the
-    // branch step (``ChildViewProvider/identityBranchLabel``). Without it both
+    // branch step (`ChildViewProvider/identityBranchLabel`). Without it both
     // branches resolved against the container's context — and a branch that
     // is one plain view came back transparent, rendering at the container's
     // own identity whichever branch it was: `VStack { if a { Row("1") } else

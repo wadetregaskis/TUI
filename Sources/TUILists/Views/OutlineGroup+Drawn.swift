@@ -30,7 +30,7 @@ import TUIView
     /// and its open branches are the same (`OutlineVisibleNodes`), and a
     /// row view is built only when a container asks for that row — so a lazy
     /// stack of a large open tree builds about a screenful.
-    public func childViewCollection(context: RenderContext) -> ChildViewCollection {
+    package func childViewCollection(context: RenderContext) -> ChildViewCollection {
         let expansion = expansion(context: context)
         let nodes = visibleNodes(context: context, expansion: expansion).nodes
         return ChildViewCollection(

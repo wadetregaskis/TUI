@@ -313,7 +313,7 @@ extension View {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``ContentRewrapping`` wrapper.
 @MainActor extension HelpModifier: ChildViewProvider where Content: ChildViewProvider {}
 

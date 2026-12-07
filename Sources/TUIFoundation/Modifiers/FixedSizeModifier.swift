@@ -311,6 +311,6 @@ nonisolated struct _FixedSizeView<Content: View>: View {
     static var _providesLayoutValues: Bool { false }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension _FixedSizeView: ChildViewProvider where Content: ChildViewProvider {}

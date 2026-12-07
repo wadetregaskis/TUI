@@ -144,7 +144,7 @@ public protocol View {
     /// flexible on both, on every measure. `false` for every view but
     /// `ScrollView`.
     ///
-    /// A column reads it (through ``ChildView``) to skip a measure whose
+    /// A column reads it (through `ChildView`) to skip a measure whose
     /// answer it would not use: its only filling child is dealt what the
     /// others leave, whatever that child's own height, and a scroll view's
     /// measure walks all of its content. `true` must hold for the bare type:

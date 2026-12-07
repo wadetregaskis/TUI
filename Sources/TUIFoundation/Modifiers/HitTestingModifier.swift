@@ -252,7 +252,7 @@ extension FrameBuffer {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension _HiddenView: ChildViewProvider where Content: ChildViewProvider {}
 
@@ -273,7 +273,7 @@ extension FrameBuffer {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension _HitTestingView: ChildViewProvider where Content: ChildViewProvider {}
 

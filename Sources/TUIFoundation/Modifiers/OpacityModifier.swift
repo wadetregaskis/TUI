@@ -543,7 +543,7 @@ package enum SGRColorRewrite {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension _OpacityView: ChildViewProvider where Content: ChildViewProvider {}
 

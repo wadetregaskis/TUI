@@ -9,7 +9,7 @@
 //  License: MIT
 
 /// The ids of a stack's children, asked one at a time — see
-/// ``ChildViewCollection/reportedID(at:content:sectionsWhole:)`` for what each
+/// `ChildViewCollection/reportedID(at:content:sectionsWhole:)` for what each
 /// is. A class so that the placement of the looped rows on their loops,
 /// made on the first question about a looped row, serves every later one.
 @MainActor

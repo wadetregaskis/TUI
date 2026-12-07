@@ -149,17 +149,18 @@ package func departingSlot<Content: View>(
 /// Refines ``SingleContentWrapper`` for its ``SingleContentWrapper/WrappedContent``,
 /// the type the look-through steps to.
 ///
-/// Public, as ``SingleContentWrapper`` is, for the one public witness it
-/// supplies: a wrapper that draws its content unchanged is its content's size,
-/// so an alignment guide its content states is the wrapper's at the same
-/// dimensions, and its `View._providesAlignmentGuide` forwards its content's
-/// (see that extension in ChildInfo.swift).
+/// A wrapper that draws its content unchanged is its content's size, so an
+/// alignment guide its content states is the wrapper's at the same dimensions,
+/// and its `View._providesAlignmentGuide` forwards its content's. That answer is
+/// given by `SingleContentWrapper`'s extension, which asks whether the type
+/// conforms here at run time, so this protocol supplies no public witness and
+/// stays `package`.
 @MainActor
-public protocol DrawsContentUnchanged: SingleContentWrapper {}
+package protocol DrawsContentUnchanged: SingleContentWrapper {}
 
 /// The type of view whose parting picture a slot that held a view of `type`
 /// may draw: `type` itself, or the view inside it, through every wrapper that
-/// draws its content unchanged at its own identity — a ``DrawsContentUnchanged``
+/// draws its content unchanged at its own identity — a `DrawsContentUnchanged`
 /// wrapper, and an optional, which hands its view its own identity when it is
 /// rendered directly.
 ///
@@ -271,7 +272,7 @@ extension RenderContext {
     /// left it is `content`, or inside `content` behind wrappers that draw
     /// their content unchanged.
     ///
-    /// The one wrapper that cannot say so by type (``DrawsContentUnchanged``),
+    /// The one wrapper that cannot say so by type (`DrawsContentUnchanged`),
     /// since what it wraps is known only now. A slot that held the `AnyView`
     /// then plays the picture: `if show { AnyView(X.transition(t)) }` snapped,
     /// where `AnyView(X.transition(t).padding())` still must.

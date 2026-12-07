@@ -58,7 +58,7 @@ extension OnceAcrossMembers {
 
 /// Child resolution through an effect wrapper: ``ContentRewrapping``'s, with
 /// the copies anchored (``OnceAcrossMembers``). The other three members of
-/// ``ChildViewProvider`` are ``ContentRewrapping``'s unchanged.
+/// `ChildViewProvider` are ``ContentRewrapping``'s unchanged.
 extension ChildViewProvider where Self: OnceAcrossMembers, WrappedContent: ChildViewProvider {
     /// The content's members, each one back inside a copy of this wrapper
     /// whose effect is keyed to one place for all of them.
@@ -72,7 +72,7 @@ extension ChildViewProvider where Self: OnceAcrossMembers, WrappedContent: Child
 /// takes no cells, as the content would not.
 ///
 /// Not the content itself, nor an `EmptyView`, because each of those is a
-/// ``ChildViewProvider`` — of none — and the wrapper around it would be one
+/// `ChildViewProvider` — of none — and the wrapper around it would be one
 /// too: a walk that took the child apart again would be handed the same child
 /// back. This is a leaf, so the child is one view wherever it goes.
 nonisolated package struct _MemberlessEffectCarrier: View {

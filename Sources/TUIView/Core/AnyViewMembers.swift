@@ -34,7 +34,7 @@
 /// every row to count them would cost a loop of erased rows its row memo and a
 /// lazy stack its window.
 @MainActor extension AnyView: ChildViewProvider {
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         // Whole, for a caller that asks a provider for its children without
         // asking first whether it stays whole.
         guard let provider = erasedView as? ChildViewProvider, !provider.staysWhole(in: context) else {
@@ -48,7 +48,7 @@
             context: contentContext(noting: context, comparing: true, handsOverMembers: true))
     }
 
-    public func staysWhole(in context: RenderContext) -> Bool {
+    package func staysWhole(in context: RenderContext) -> Bool {
         // An `AnyView` of an `AnyView` asks the one it erases, so a chain of
         // them asks down its whole length, a call or two a level. Out of stack,
         // one is whole, and its draw is cut short under the draw's own guard
@@ -86,6 +86,6 @@ private func erasedMembers<V: View>(of view: V, as provider: ChildViewProvider, 
     package static var staticMemberCount: Int? { nil }
 
     /// One, as a `ForEach`'s whole row: the loop places such a row whole, as
-    /// it always has (see the conformance to ``ChildViewProvider``).
+    /// it always has (see the conformance to `ChildViewProvider`).
     package static var staticRowMemberCount: Int? { 1 }
 }

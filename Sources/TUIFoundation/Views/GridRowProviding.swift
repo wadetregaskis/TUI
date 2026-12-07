@@ -33,7 +33,7 @@ package protocol GridRowProviding {
 /// `GridRow`, therefore spans every column" branch that exists for a `Divider`
 /// between rows, and its cells left the grid's columns.
 ///
-/// The companion to `ModifiedView`'s ``ChildViewProvider`` conformance, and the
+/// The companion to `ModifiedView`'s `ChildViewProvider` conformance, and the
 /// same shape: resolve through the wrapper, then put the wrapper back around
 /// each thing that came out.
 @MainActor extension ModifiedView: GridRowProviding where Content: GridRowProviding {
@@ -49,8 +49,8 @@ package protocol GridRowProviding {
 /// wrapper type, not a ``ModifiedView``.
 ///
 /// A ``SingleContentWrapper`` conformance is all a wrapper needs to pick this
-/// up; the body here is the one above with ``ChildView/rewrapped(by:)`` in
-/// place of ``ChildView/modified(by:)``, for the reason
+/// up; the body here is the one above with `ChildView/rewrapped(by:)` in
+/// place of `ChildView/modified(by:)`, for the reason
 /// ``SingleContentWrapper`` states: a wrapper has no modifier VALUE to carry
 /// to each cell, so it re-wraps them with its own initialiser instead.
 extension GridRowProviding where Self: ContentRewrapping, WrappedContent: GridRowProviding {

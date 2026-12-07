@@ -214,7 +214,7 @@ extension RedactionScope: View {}
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension RedactionScope: ChildViewProvider where Content: ChildViewProvider {}
 

@@ -440,7 +440,7 @@ extension EnvironmentValues {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension EnvironmentModifier: ChildViewProvider where Content: ChildViewProvider {}
 
@@ -459,7 +459,7 @@ extension EnvironmentValues {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension TransformEnvironmentModifier: ChildViewProvider where Content: ChildViewProvider {}
 

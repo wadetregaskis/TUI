@@ -15,7 +15,7 @@ import TUICore
 /// This wrapper stores the view and allows measuring without rendering,
 /// then rendering with a specific size allocation.
 @MainActor
-public struct ChildView {
+package struct ChildView {
     /// The wrapped child, stored as an existential so the (often large,
     /// deeply-generic) view value is boxed ONCE here rather than copied into a
     /// pair of measure / render closure contexts. `measureChild` / `renderChild`
@@ -97,15 +97,15 @@ public struct ChildView {
     private let resolvedIdentity: ViewIdentity?
 
     /// Whether this child is a Spacer.
-    public let isSpacer: Bool
+    package let isSpacer: Bool
 
     /// The minimum length of this spacer (only relevant if isSpacer is true).
-    public let spacerMinLength: Int?
+    package let spacerMinLength: Int?
 
     /// The child's explicit z-index (`0` unless set via `View.zIndex(_:)`).
     /// Overlapping containers like `ZStack` draw children in ascending order
     /// of this value; ties keep their original tree order.
-    public let zIndex: Double
+    package let zIndex: Double
 
     /// Whether this child carries an explicit alignment guide (set via
     /// `View.alignmentGuide(_:computeValue:)`).
@@ -114,7 +114,7 @@ public struct ChildView {
     /// child on every frame, and it is `false` for all of them in almost every
     /// tree. Only when it is `true` does a container reach for the guide
     /// itself, through ``wrappedView``.
-    public let providesAlignmentGuide: Bool
+    package let providesAlignmentGuide: Bool
 
     /// Whether this child's type MAY carry a layout value — a
     /// `.layoutPriority(_:)` — read once from the static witness
@@ -223,7 +223,7 @@ public struct ChildView {
     /// every layout pass.
     ///
     /// - Parameter view: The child view to wrap.
-    public init<V: View>(_ view: V) {
+    package init<V: View>(_ view: V) {
         (self.isSpacer, self.spacerMinLength) = Self.spacerInfo(of: view)
         self.zIndex = Self.zIndexInfo(of: view)
         self.providesAlignmentGuide = Self.guideInfo(of: view)
@@ -248,7 +248,7 @@ public struct ChildView {
     /// - Parameters:
     ///   - view: The child view to wrap.
     ///   - childIndex: The positional index used for identity disambiguation.
-    public init<V: View>(_ view: V, childIndex: Int) {
+    package init<V: View>(_ view: V, childIndex: Int) {
         (self.isSpacer, self.spacerMinLength) = Self.spacerInfo(of: view)
         self.zIndex = Self.zIndexInfo(of: view)
         self.providesAlignmentGuide = Self.guideInfo(of: view)
@@ -443,7 +443,7 @@ public struct ChildView {
     /// would answer `false`.
     ///
     /// What a wrapper sets itself is the exception: a z-index wrapper's value
-    /// (``ZIndexProviding``) is the member's z-index now, the outermost one
+    /// (`ZIndexProviding`) is the member's z-index now, the outermost one
     /// winning as it does on a single view, and a layout-value wrapper (a
     /// `.layoutPriority(_:)`) makes the member one that states a layout value,
     /// so `Group { a; b }.zIndex(1)` and `.layoutPriority(1)` reach each
@@ -663,7 +663,7 @@ public struct ChildView {
     ///   - view: The (possibly wrapped) view to measure and render.
     ///   - identityType: The type whose name forms the identity path component.
     ///   - childIndex: The positional index used for identity disambiguation.
-    public init<V: View, IdentityType>(
+    package init<V: View, IdentityType>(
         _ view: V, identityType: IdentityType.Type, childIndex: Int
     ) {
         (self.isSpacer, self.spacerMinLength) = Self.spacerInfo(of: view)
@@ -684,7 +684,7 @@ public struct ChildView {
     /// Creates a child wrapper whose per-child identity is keyed by a stable
     /// string (a `ForEach` element's id) under `identityType`, rather than by
     /// a positional index — see ``ViewIdentity/child(erasedType:key:)``.
-    public init<V: View, IdentityType>(
+    package init<V: View, IdentityType>(
         _ view: V, identityType: IdentityType.Type, key: String
     ) {
         (self.isSpacer, self.spacerMinLength) = Self.spacerInfo(of: view)
@@ -803,7 +803,7 @@ public struct ChildView {
     /// The wrapped child view itself, for containers that need to inspect the
     /// original view value — e.g. `List` peeling a `.badge(_:)` wrapper off a
     /// row — rather than measure or render it.
-    public var wrappedView: any View {
+    package var wrappedView: any View {
         guard isDefaultTransitioned, let wrapper = view as? any DefaultTransitionWrapping else { return view }
         return wrapper.transitionedView
     }
@@ -812,7 +812,7 @@ public struct ChildView {
     /// "Locating things without drawing them" §5a routes by — computed without
     /// building or rendering anything. Identical to the identity the child
     /// receives on the real measure/render paths (same `childContext`).
-    public func identity(under context: RenderContext) -> ViewIdentity {
+    package func identity(under context: RenderContext) -> ViewIdentity {
         renderContext(under: context).identity
     }
 
@@ -835,13 +835,13 @@ public struct ChildView {
     /// so cannot let those apply the step for it — `List` asking a `Section`
     /// child for its rows rather than for a buffer. This is not a variant of
     /// the render context: it is exactly the one those two methods use.
-    public func renderContext(under context: RenderContext) -> RenderContext {
+    package func renderContext(under context: RenderContext) -> RenderContext {
         childContext(context)
     }
 
     /// The stable `ForEach` key this child's identity is disambiguated by,
     /// or `nil` for positionally-identified children.
-    public var identityChildKey: String? { identityKey }
+    package var identityChildKey: String? { identityKey }
 
     /// The key an explicit `View.id(_:)` bound to this child, or `nil` when
     /// nothing in its modifier chain bound one.
@@ -855,7 +855,7 @@ public struct ChildView {
     /// A cast rather than a stored field: this struct's size is load-bearing
     /// (see `providerSlot`), and the only caller is a scroll seek, which
     /// asks on the frames a `scrollTo` request arrives on and on no others.
-    public var explicitIDKey: String? {
+    package var explicitIDKey: String? {
         (wrappedView as? ExplicitIDProviding)?.explicitIDKey
     }
 
@@ -863,7 +863,7 @@ public struct ChildView {
     /// ``explicitIDKey`` is the string of — or `nil`. A cast for the same
     /// reason; asked only by a scroll view reporting the row it shows to a
     /// `.scrollPosition(id:)` binding.
-    public var explicitID: AnyHashable? {
+    package var explicitID: AnyHashable? {
         (wrappedView as? ExplicitIDProviding)?.explicitID
     }
 
@@ -886,7 +886,7 @@ public struct ChildView {
     /// gives the row its `List` SELECTION value, overriding the element's
     /// `id`. It does not give the row an address — identity is still the `id`,
     /// which is what this matcher and every window resolve from.
-    public func matchesSeekKey(_ key: String) -> Bool {
+    package func matchesSeekKey(_ key: String) -> Bool {
         if let identityKey { return identityKey == key }
         return explicitIDKey == key
     }
@@ -894,17 +894,17 @@ public struct ChildView {
     /// The positional index this child's identity is disambiguated by, or
     /// `nil` when the child is keyed or descends transparently under the
     /// parent identity.
-    public var identityChildIndex: Int? {
+    package var identityChildIndex: Int? {
         (identityType == nil || identityKey != nil) ? nil : childIndex
     }
 
     /// Measures this child view without rendering.
-    public func measure(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func measure(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(view, proposal: proposal, context: childContext(context))
     }
 
     /// Renders this child view with the given size allocation.
-    public func render(width: Int, height: Int, context: RenderContext) -> FrameBuffer {
+    package func render(width: Int, height: Int, context: RenderContext) -> FrameBuffer {
         // A drawing made to place a `scrollTo` key marks the view the key
         // names (`ScrollKeyLocate`); every other drawing pays one test.
         if let search = ScrollKeyLocate.search(in: context), search.marksTarget, matchesSeekKey(search.key) {

@@ -15,7 +15,7 @@
 /// `Subview` is the conformer. Its TYPE is the same for every member it can
 /// stand for, so the static witnesses ``View/_isSpacer``,
 /// ``View/_providesZIndex`` and ``View/_providesAlignmentGuide`` can only say
-/// that it MAY be a spacer or carry the others; ``ChildView`` then asks the
+/// that it MAY be a spacer or carry the others; `ChildView` then asks the
 /// instance, here, when it is built — once, into the fields it stores. So a
 /// stack reading those fields on every frame costs what it always did, and a
 /// child that is no proxy never reaches the cast that finds one: its witnesses

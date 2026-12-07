@@ -217,11 +217,11 @@ nonisolated public struct SubviewsCollection: View {
 }
 
 @MainActor extension SubviewsCollection: ChildViewProvider, LazyChildViewProvider {
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         members.children(0..<members.count)
     }
 
-    public func childViewCollection(context: RenderContext) -> ChildViewCollection {
+    package func childViewCollection(context: RenderContext) -> ChildViewCollection {
         members.childViewCollection(0..<members.count)
     }
 }
@@ -264,11 +264,11 @@ nonisolated public struct SubviewsCollectionSlice: View {
 }
 
 @MainActor extension SubviewsCollectionSlice: ChildViewProvider, LazyChildViewProvider {
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         members.children(bounds)
     }
 
-    public func childViewCollection(context: RenderContext) -> ChildViewCollection {
+    package func childViewCollection(context: RenderContext) -> ChildViewCollection {
         members.childViewCollection(bounds)
     }
 }

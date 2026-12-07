@@ -44,7 +44,7 @@ package enum ListRowElements {
     case listed([Int], elementCount: Int)
 
     /// The elements a loop's rows draw, from the rows' keys: each element in
-    /// turn owns the run of rows carrying its key (``ChildView/keyedAsMember``
+    /// turn owns the run of rows carrying its key (`ChildView/keyedAsMember`
     /// keys every view of a row of several by its element) — or `nil` when a
     /// row carries no element's key in that order, and so cannot be attributed.
     @MainActor

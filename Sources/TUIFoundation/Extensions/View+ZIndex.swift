@@ -18,7 +18,7 @@
 nonisolated struct _ZIndexView<Content: View>: View {
     /// The z-index value. Higher values draw later (on top).
     ///
-    /// Public because it witnesses the `public` ``ZIndexProviding`` requirement.
+    /// Public because it witnesses the `public` `ZIndexProviding` requirement.
     let zIndexValue: Double
 
     /// The wrapped content view.
@@ -107,7 +107,7 @@ extension View {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``ContentRewrapping`` wrapper.
 @MainActor extension _ZIndexView: ChildViewProvider where Content: ChildViewProvider {}
 

@@ -86,7 +86,7 @@ package protocol KeyedLoop {
 /// wrappers that pass a provider's members through by ``ContentRewrapping`` or
 /// as a `ModifiedView` need no conformance: ``appendKeyedRowRuns(of:to:)``
 /// looks through every ``SingleContentWrapper`` that is also a
-/// ``ChildViewProvider``, which is exactly when the splice does.
+/// `ChildViewProvider`, which is exactly when the splice does.
 @MainActor
 package protocol KeyedRowProvider {
     /// Appends the runs of keyed rows this view flattens, in order — with each

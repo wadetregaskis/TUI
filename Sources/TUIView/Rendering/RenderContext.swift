@@ -514,7 +514,7 @@ public struct RenderContext {
     /// Which `Section`s the provider walk this context is handed to hands its
     /// container WHOLE, as one child, rather than taking them apart into their
     /// header's, content's and footer's views
-    /// (``ChildViewProvider/staysWhole(in:)``) — see ``SectionWholeness``.
+    /// (`ChildViewProvider/staysWhole(in:)`) — see ``SectionWholeness``.
     ///
     /// A `Section` is its parts in every container, as SwiftUI's is, except
     /// those that read sections as sections: a `List`, and the section APIs

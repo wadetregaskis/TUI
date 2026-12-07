@@ -49,6 +49,14 @@ measured but not modelled, and any terminal that answered XTVERSION. Never Apple
 nor through tmux or another session keeper. `TerminalClientQuirks` shows what it said; TUI sends the same either way,
 since a terminal's own answer has been measured wrong. A terminal that sends the question back is not asked again.
 
+**The machinery a container uses to resolve its children is no longer public API.** `ChildView`,
+`ChildViewCollection`, `ChildInfo`, `ChildViewProvider`, `LazyChildViewProvider`, `ChildInfoProvider`,
+`ExplicitIDProviding`, `ZIndexProviding`, `SpacerProtocol` and `DrawsContentUnchanged` are internal to TUI's own
+modules now, with the `childViews(context:)`, `childInfos(context:)` and `childViewCollection(context:)` members that
+`ForEach`, `Group`, `Section`, `TupleView` and the other content views had because of them. None of them is SwiftUI
+API, and nothing an app writes, a `Renderable` view of its own included, needed them; they were public only because
+public views conform.
+
 **`Layout` is nonisolated, `Sendable` and `Animatable`, as SwiftUI's is.** A layout was main-actor isolated, so one
 written for TUI that read main-actor state wouldn't move to SwiftUI, and a layout couldn't be used from nonisolated
 code. Now a layout is a `Sendable` value, and `LayoutSubviews` and `LayoutSubview` are `Sendable`, as in SwiftUI; a

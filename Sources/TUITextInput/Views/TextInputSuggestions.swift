@@ -456,7 +456,7 @@ nonisolated package struct _TextSuggestionsReader<Content: View, Suggestions: Vi
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension _TextSuggestionsReader: ChildViewProvider where Content: ChildViewProvider {}
 

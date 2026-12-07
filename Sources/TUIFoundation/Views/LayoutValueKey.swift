@@ -149,7 +149,7 @@ extension LayoutSubview {
 /// read through every single-content wrapper written after it, as SwiftUI
 /// keeps it, and through a member's proxy to the member.
 ///
-/// The child's stored flag (``ChildView/providesLayoutValues``, the static
+/// The child's stored flag (`ChildView/providesLayoutValues`, the static
 /// witness ``View/_providesLayoutValues`` read when the child was made) gates
 /// the walk, so a child whose type sets no layout value — almost every child
 /// of almost every stack — costs one load, where asking the witness here,
@@ -357,7 +357,7 @@ func layoutPriorities(of children: [ChildView]) -> [Double]? {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``ContentRewrapping`` wrapper.
 @MainActor extension _LayoutValueView: ChildViewProvider where Content: ChildViewProvider {}
 

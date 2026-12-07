@@ -307,7 +307,7 @@ nonisolated public struct AnyView: View {
 /// a ``ModifiedView``), as a `nil` already was. Drawn on its own — a sheet's
 /// whole content, say — it is still a view that draws nothing.
 @MainActor extension EmptyView: ChildViewProvider {
-    public func childViews(context: RenderContext) -> [ChildView] { [] }
+    package func childViews(context: RenderContext) -> [ChildView] { [] }
 
     /// It hands its container its members — none — so a view of the app's own
     /// whose body is an `EmptyView` is none too, as SwiftUI counts it.
@@ -334,7 +334,7 @@ nonisolated public struct AnyView: View {
 /// bare-`ForEach` render path, which is deliberately empty (`ForEach` has no
 /// standalone rendering), and the rows silently vanished.
 @MainActor extension ConditionalView: ChildViewProvider {
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         switch self {
         case .trueContent(let content):
             resolveChildViews(from: content, context: context)
@@ -347,7 +347,7 @@ nonisolated public struct AnyView: View {
     /// FLATTENING path — which is the one a stack takes, and which had no way
     /// to tell the branches apart. The labels match that method's exactly, or
     /// an identity built by one would not equal an identity built by the other.
-    public var identityBranchLabel: String? {
+    package var identityBranchLabel: String? {
         switch self {
         case .trueContent: "true"
         case .falseContent: "false"
@@ -421,7 +421,7 @@ nonisolated public struct AnyView: View {
 /// present view records the members it hands over, and the `nil` keeps a slot
 /// for each still leaving (`StateStorage.departingTransitionedMembers(at:context:)`).
 extension Optional: ChildViewProvider where Wrapped: View {
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         switch self {
         case .some(let wrapped):
             guard let provider = wrapped as? ChildViewProvider, !provider.staysWhole(in: context) else {
@@ -561,7 +561,7 @@ extension Optional: ChildViewProvider where Wrapped: View {
         FrameBuffer(verticallyStacking: childInfos(context: context).compactMap(\.buffer))
     }
 
-    public func childInfos(context: RenderContext) -> [ChildInfo] {
+    package func childInfos(context: RenderContext) -> [ChildInfo] {
         elements.enumerated().map { index, element in
             makeChildInfo(
                 for: element,

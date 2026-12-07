@@ -141,7 +141,7 @@ struct PinnedSectionScope: Equatable {
 ///
 /// Everywhere else a `Section` is its header's, content's and footer's views,
 /// the container's own children (decisions B16). A pinned stack keeps its own
-/// sections whole (``ChildViewProvider/staysWhole(in:)``) because pinning is
+/// sections whole (`ChildViewProvider/staysWhole(in:)`) because pinning is
 /// done BY the section — it knows where its header, content and footer are,
 /// which a flattened row cannot say — and the section lays its views out as the
 /// stack would have: along the stack's axis, `spacing` apart, each aligned
@@ -182,7 +182,7 @@ extension EnvironmentValues {
 // MARK: - Whether a Section Stays Whole
 
 /// Whether a `Section` resolved in `context` is handed to its container whole
-/// (``ChildViewProvider/staysWhole(in:)``): in a walk that keeps sections whole
+/// (`ChildViewProvider/staysWhole(in:)`): in a walk that keeps sections whole
 /// (`RenderContext.keepsSectionsWhole`) — a `List`'s, the section APIs', and a
 /// pinned lazy stack's, whose own sections pin their headers and footers
 /// themselves.

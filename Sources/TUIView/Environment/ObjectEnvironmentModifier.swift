@@ -94,7 +94,7 @@ nonisolated package struct ObjectEnvironmentModifier<Content: View, T: Observabl
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension ObjectEnvironmentModifier: ChildViewProvider where Content: ChildViewProvider {}
 

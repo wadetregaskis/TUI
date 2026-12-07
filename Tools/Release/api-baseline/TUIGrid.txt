@@ -42,15 +42,11 @@ GridLayout.sizeThatFits(proposal:subviews:cache:) | func sizeThatFits(proposal: 
 GridLayout.spacing(subviews:cache:) | func spacing(subviews: GridLayout.Subviews, cache: inout GridLayout.Cache) -> ViewSpacing
 GridLayout.updateCache(_:subviews:) | func updateCache(_ cache: inout GridLayout.Cache, subviews: GridLayout.Subviews)
 GridLayout.verticalSpacing | var verticalSpacing: Int?
-GridRow | conforms to ChildInfoProvider [where Content : View]
-GridRow | conforms to ChildViewProvider [where Content : View]
 GridRow | conforms to View
 GridRow | nonisolated struct GridRow<Content> where Content : View
 GridRow._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get }
 GridRow.alignment | let alignment: VerticalAlignment?
 GridRow.body | @MainActor var body: some View { get }
-GridRow.childInfos(context:) | @MainActor func childInfos(context: RenderContext) -> [ChildInfo] [extension where Content : View]
-GridRow.childViews(context:) | @MainActor func childViews(context: RenderContext) -> [ChildView] [extension where Content : View]
 GridRow.content | let content: Content
 GridRow.init(alignment:content:) | init(alignment: VerticalAlignment? = nil, @ViewBuilder content: () -> Content)
 LazyHGrid | conforms to View

@@ -5,7 +5,7 @@
 //  its style. SwiftUI gives each configuration a type of its own for it, and a
 //  style writes `HStack { configuration.content }` expecting the content's
 //  views to lay out side by side — which an `AnyView` would not do, being one
-//  child to the stack. This type is a ``ChildViewProvider``: it hands the stack
+//  child to the stack. This type is a `ChildViewProvider`: it hands the stack
 //  the views it holds, resolved at the type they were written as.
 //
 //  Created by Wade Tregaskis
@@ -31,7 +31,7 @@ nonisolated public struct _StyledContent: View, ChildViewProvider {
         content
     }
 
-    @MainActor public func childViews(context: RenderContext) -> [ChildView] {
+    @MainActor package func childViews(context: RenderContext) -> [ChildView] {
         // Opens `underlying`, so its views resolve at their concrete type, which
         // `content`'s erasure would have lost.
         resolveChildViews(from: underlying, context: context)

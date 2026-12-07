@@ -12,7 +12,7 @@
 ///
 /// The concrete `Spacer` view conforms to this protocol.
 @MainActor
-public protocol SpacerProtocol {
+package protocol SpacerProtocol {
     /// The minimum length of the spacer, in cells: SwiftUI's
     /// `Spacer.minLength`, which `Spacer` satisfies this with.
     ///

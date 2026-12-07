@@ -151,7 +151,7 @@ extension OffsetView: Animatable {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension OffsetView: ChildViewProvider where Content: ChildViewProvider {}
 

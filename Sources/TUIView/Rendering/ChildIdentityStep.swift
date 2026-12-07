@@ -11,7 +11,7 @@ import TUICore
 /// and to work out a child's identity under the container when that is asked.
 ///
 /// For a container's memory of where it put its children (``PlacementStore``).
-/// Kept instead of the ``ChildView``, which holds the view value and everything
+/// Kept instead of the `ChildView`, which holds the view value and everything
 /// that value holds — a model, a closure — alive for as long as it is kept; and
 /// instead of the identity, which is a node allocated per child, where this is
 /// a few words copied out of the child.
@@ -31,7 +31,7 @@ package struct ChildIdentityStep: Hashable {
     let resolved: ViewIdentity?
 
     /// The child's identity under the container at `parent` — exactly the one
-    /// it measures and renders at (``ChildView/identity(under:)``).
+    /// it measures and renders at (`ChildView/identity(under:)`).
     package func identity(under parent: ViewIdentity) -> ViewIdentity {
         if let resolved { return resolved }
         guard let type else { return parent }

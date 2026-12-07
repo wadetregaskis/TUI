@@ -15,19 +15,10 @@ How TUI draws, and the lower-level types for custom rendering and for talking to
 
 - ``FrameBuffer``
 - ``RenderContext``
-- ``ChildInfoProvider``
-- ``ChildViewProvider``
 - ``ContentRewrapping``
-- ``ExplicitIDProviding``
 - ``Layoutable``
-- ``LazyChildViewProvider``
 - ``Renderable``
 - ``SingleContentWrapper``
-- ``SpacerProtocol``
-- ``ZIndexProviding``
-- ``ChildInfo``
-- ``ChildView``
-- ``ChildViewCollection``
 - ``ViewArray``
 - ``ViewIdentity``
 - ``renderToBuffer(_:context:)``
@@ -58,7 +49,6 @@ How TUI draws, and the lower-level types for custom rendering and for talking to
 
 ### Animation Internals
 
-- ``DrawsContentUnchanged``
 - ``AnimatedColor``
 - ``AnimatedRunAlpha``
 

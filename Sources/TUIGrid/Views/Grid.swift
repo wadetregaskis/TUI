@@ -140,7 +140,7 @@ nonisolated public struct GridRow<Content: View>: View {
 /// rows are flattened into one list of children. Plain values, the same on
 /// every walk, so they never defeat a cell's memo.
 @MainActor extension GridRow: ChildViewProvider {
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         resolveChildViews(from: content, context: context).enumerated().map { index, cell in
             cell.rewrapped(
                 by: _GridRowMarkView(
@@ -151,7 +151,7 @@ nonisolated public struct GridRow<Content: View>: View {
 }
 
 @MainActor extension GridRow: ChildInfoProvider {
-    public func childInfos(context: RenderContext) -> [ChildInfo] {
+    package func childInfos(context: RenderContext) -> [ChildInfo] {
         resolveChildInfos(from: content, context: context)
     }
 }

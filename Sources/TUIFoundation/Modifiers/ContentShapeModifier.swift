@@ -156,7 +156,7 @@ nonisolated struct _ContentShapeView<Content: View, S: Shape>: View {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension _ContentShapeView: ChildViewProvider where Content: ChildViewProvider {}
 

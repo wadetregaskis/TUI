@@ -15,7 +15,7 @@ import Foundation
 /// ## Rendering
 ///
 /// Inside a container, `ForEach` is transparent: `resolveChildViews` asks it
-/// for one ``ChildView`` per element — each of the views of a row of several
+/// for one `ChildView` per element — each of the views of a row of several
 /// — and the stack lays those out as its own siblings, so a `ForEach` in a
 /// `VStack` is indistinguishable from writing the rows out by hand.
 ///
@@ -254,7 +254,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
 // MARK: - ForEach as a ChildViewProvider
 
 @MainActor extension ForEach: ChildViewProvider where Content: View {
-    /// Emits one ``ChildView`` per element so containers (HStack/VStack/ZStack)
+    /// Emits one `ChildView` per element so containers (HStack/VStack/ZStack)
     /// can lay each iteration out as its own sibling.
     ///
     /// Without this conformance `resolveChildViews(from:context:)` falls
@@ -271,7 +271,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// A row of several views hands over each of them, as SwiftUI's does
     /// (`rowMembers(of:context:)`, decisions B15); a row of one view —
     /// nearly every row — is one child, built as it always was.
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         let data = data(in: context)
         switch rowShape(sectionWholeness: context.sectionWholeness) {
         case .single: return data.map { makeChild(for: $0, context: context) }
@@ -282,7 +282,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
 
     /// Worth remembering for the pass from sixteen rows: below that the
     /// memo's hash and lookup cost about what building the rows does.
-    public var childViewsAreWorthMemoising: Bool { data.count >= 16 }
+    package var childViewsAreWorthMemoising: Bool { data.count >= 16 }
 
     /// One element's `ChildView` — the single constructor behind both the
     /// eager array and the lazy collection, so the two cannot drift.
@@ -392,7 +392,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// stays as lazy: its count is the elements' times that number, and a
     /// child's element is its ordinal divided by it. One whose rows vary
     /// builds every row to count them (decisions B15).
-    public func childViewCollection(context: RenderContext) -> ChildViewCollection {
+    package func childViewCollection(context: RenderContext) -> ChildViewCollection {
         let data = self.data(in: context)
         let loop = self
         switch rowShape(sectionWholeness: context.sectionWholeness) {

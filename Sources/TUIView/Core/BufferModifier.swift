@@ -137,7 +137,7 @@ public protocol BufferModifier {
     var _explicitIDKey: String? { get }
 
     /// The id value `View.id(_:)` bound, of which ``_explicitIDKey`` is the
-    /// string — see ``ExplicitIDProviding/explicitID``. Not to be implemented
+    /// string — see `ExplicitIDProviding/explicitID`. Not to be implemented
     /// by hand outside `View.id(_:)`.
     var _explicitID: AnyHashable? { get }
 
@@ -396,11 +396,11 @@ nonisolated public struct ModifiedView<Content: View, Modifier: BufferModifier>:
 }
 
 @MainActor extension ModifiedView: ExplicitIDProviding {
-    public var explicitIDKey: String? {
+    package var explicitIDKey: String? {
         modifier._explicitIDKey ?? (content as? ExplicitIDProviding)?.explicitIDKey
     }
 
-    public var explicitID: AnyHashable? {
+    package var explicitID: AnyHashable? {
         modifier._explicitID ?? (content as? ExplicitIDProviding)?.explicitID
     }
 }
@@ -426,7 +426,7 @@ nonisolated public struct ModifiedView<Content: View, Modifier: BufferModifier>:
 ///   stay scoped to the collection, which is SwiftUI's `DynamicViewContent`
 ///   rule.
 @MainActor extension ModifiedView: ChildViewProvider where Content: ChildViewProvider {
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         let children = content.childViews(context: context)
         // A `nil` under `.id`, whose view drew a step below where a `nil` asks. Only
         // a key: a modifier that moves its content or draws has a picture of its own.
@@ -441,17 +441,17 @@ nonisolated public struct ModifiedView<Content: View, Modifier: BufferModifier>:
     /// The content's answer: whether the resolution is worth remembering is a
     /// property of how many children it produces, which the wrapper does not
     /// change.
-    public var childViewsAreWorthMemoising: Bool { content.childViewsAreWorthMemoising }
+    package var childViewsAreWorthMemoising: Bool { content.childViewsAreWorthMemoising }
 
     /// Forwarded, or a modified `if`/`else` would resolve both of its branches
     /// against one identity and the two arms would share a `@State` box — the
-    /// defect ``ChildViewProvider/identityBranchLabel`` exists to prevent, one
+    /// defect `ChildViewProvider/identityBranchLabel` exists to prevent, one
     /// wrapper further out.
-    public var identityBranchLabel: String? { content.identityBranchLabel }
+    package var identityBranchLabel: String? { content.identityBranchLabel }
 
     /// The content's answer: a modified `Section` is still a section to a
     /// container that keeps sections whole.
-    public func staysWhole(in context: RenderContext) -> Bool { content.staysWhole(in: context) }
+    package func staysWhole(in context: RenderContext) -> Bool { content.staysWhole(in: context) }
 }
 
 // MARK: - Layoutable

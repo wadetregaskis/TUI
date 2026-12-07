@@ -94,7 +94,7 @@ enum ForEachRowShape: Equatable {
 
     /// The children `element`'s row hands its container: its members, each
     /// pinned under the identity the row takes as one child, and keyed by the
-    /// element (``ChildView/keyedAsMember(ofRowKeyed:)``), so a seek for the
+    /// element (`ChildView/keyedAsMember(ofRowKeyed:)`), so a seek for the
     /// element finds the row's first, and the row's `@State` follows the
     /// element as a one-view row's does. A row that stays whole here — a
     /// section, in a walk that keeps them — is the one child it always was.

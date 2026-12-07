@@ -398,7 +398,7 @@ extension _ColorEffect {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension _ColorEffectView: ChildViewProvider where Content: ChildViewProvider {}
 

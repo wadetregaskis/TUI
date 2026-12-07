@@ -154,7 +154,7 @@ nonisolated struct _TextSelectionScope<Content: View>: View, Renderable, Layouta
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension _TextSelectionScope: ChildViewProvider where Content: ChildViewProvider {}
 

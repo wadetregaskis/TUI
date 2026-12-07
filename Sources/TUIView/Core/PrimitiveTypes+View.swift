@@ -117,7 +117,7 @@ extension Optional: Layoutable where Wrapped: View {
 ///
 /// An eager stack lays the slot out nowhere — the room goes at once, as in
 /// SwiftUI — and draws it where the view last was (`StackGlide`,
-/// ``ChildView/isDeparting``); a container that knows nothing of that lays
+/// `ChildView/isDeparting`); a container that knows nothing of that lays
 /// it out at the size it reports here, holding the room until the removal
 /// has played.
 ///

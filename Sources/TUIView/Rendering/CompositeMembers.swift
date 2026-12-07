@@ -40,7 +40,7 @@ extension Optional where Wrapped: View {
 
 @MainActor extension ModifiedView {
     /// A modifier on views that hand over several hands over each of them,
-    /// modified (`ModifiedView`'s ``ChildViewProvider`` conformance) — so a
+    /// modified (`ModifiedView`'s `ChildViewProvider` conformance) — so a
     /// view whose body is `Group { a; b }.padding()` is `a` and `b`, each
     /// padded, as SwiftUI's is (``View/_handsOverChildren``).
     public static var _handsOverChildren: Bool { Content._handsOverChildren }

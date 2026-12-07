@@ -65,7 +65,7 @@ nonisolated public struct GroupSectionsOfContent<Sections: View, Content: View>:
     /// The views `transform` builds, as the enclosing container's children —
     /// with the sections and the result in scopes of their own, for the reason
     /// ``GroupElementsOfContent`` gives.
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         let sections = SectionCollection(
             resolving: base, in: context.withChildIdentity(type: Sections.self, index: 0))
         let resultScope = context.withChildIdentity(type: Content.self, index: 1)
@@ -80,7 +80,7 @@ nonisolated public struct GroupSectionsOfContent<Sections: View, Content: View>:
     }
 
     /// Remembered for the pass, as ``GroupElementsOfContent``'s are.
-    public var childViewsAreWorthMemoising: Bool { true }
+    package var childViewsAreWorthMemoising: Bool { true }
 }
 
 /// The transform's views stacked vertically, for where nothing above lays them

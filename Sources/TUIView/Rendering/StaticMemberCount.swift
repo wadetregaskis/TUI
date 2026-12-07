@@ -47,7 +47,7 @@ extension StaticMemberCounting {
 /// An `EmptyView` contributes none, as SwiftUI counts it, and so does one
 /// under wrappers that draw nothing of their own (`EmptyView().padding()`),
 /// which the walks drop the same way (`isEmptyMember`). A view that is no
-/// ``ChildViewProvider`` — almost every view — is one child.
+/// `ChildViewProvider` — almost every view — is one child.
 @MainActor
 package func staticMemberCount<V: View>(_ type: V.Type) -> Int? {
     if let counting = type as? any StaticMemberCounting.Type { return counting.staticMemberCount }

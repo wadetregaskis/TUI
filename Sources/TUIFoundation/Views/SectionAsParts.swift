@@ -29,7 +29,7 @@ import TUIView
 /// pin their own headers and footers. A `Form` and a `Table` read their
 /// sections through walks of their own, which never ask.
 @MainActor extension Section: ChildViewProvider where Parent: View, Content: View, Footer: View {
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         // Whole, for a caller that asks a provider for its children without
         // asking first whether it stays whole.
         guard !staysWhole(in: context) else { return [ChildView(self)] }
@@ -48,7 +48,7 @@ import TUIView
     /// (`_SectionCore.pulledPartsColumn`). Whatever the loop's count when the
     /// section is written out in the stack's content, so its parts keep their
     /// identities as the loop crosses the threshold (the owner's O-14 (c)).
-    public func staysWhole(in context: RenderContext) -> Bool {
+    package func staysWhole(in context: RenderContext) -> Bool {
         guard !sectionStaysWhole(in: context) else { return true }
         guard context.sectionWholeness == .loopRows, showsContent, viewMayBeLoop(Content.self) else { return false }
         let scope = context.environment.pinnedSectionScope

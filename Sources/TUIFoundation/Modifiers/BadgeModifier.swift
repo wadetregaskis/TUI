@@ -311,7 +311,7 @@ private func viewCarriesBadge<V: View>(_ view: V) -> Bool {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``ContentRewrapping`` wrapper.
 @MainActor extension BadgeModifier: ChildViewProvider where Content: ChildViewProvider {}
 

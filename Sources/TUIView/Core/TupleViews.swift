@@ -94,7 +94,7 @@ extension TupleView: @MainActor Equatable where repeat each V: Equatable {
         FrameBuffer(verticallyStacking: childInfos(context: context).compactMap(\.buffer))
     }
 
-    public func childInfos(context: RenderContext) -> [ChildInfo] {
+    package func childInfos(context: RenderContext) -> [ChildInfo] {
         var infos: [ChildInfo] = []
         var slot = 0
         repeat Self.appendChildInfos(
@@ -167,7 +167,7 @@ extension TupleView: @MainActor Equatable where repeat each V: Equatable {
 // MARK: - TupleView Two-Pass Layout Support
 
 @MainActor extension TupleView: ChildViewProvider {
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         var views: [ChildView] = []
         var slot = 0
         repeat Self.appendChildViews(
@@ -264,7 +264,7 @@ extension TupleView: @MainActor Equatable where repeat each V: Equatable {
         // step, not beside it. Handing it the stack's context instead makes
         // every removal transition inside an `if` stop playing.
         var providerContext = context.withChildIdentity(erasedType: C.self, index: slot)
-        // A provider that stays whole here (``ChildViewProvider/staysWhole(in:)``
+        // A provider that stays whole here (`ChildViewProvider/staysWhole(in:)`
         // — a `Section` in a `List`) is one child, addressed as any other
         // view is. Asked in its own step, where its children would have
         // resolved: a pinned stack's own section is one sibling step down.
@@ -274,7 +274,7 @@ extension TupleView: @MainActor Equatable where repeat each V: Equatable {
         }
         // An `if`/`else` offers one branch or the other from the same slot,
         // and the two must not share an identity — see
-        // ``ChildViewProvider/identityBranchLabel``. The same step
+        // `ChildViewProvider/identityBranchLabel`. The same step
         // `ConditionalView.renderToBuffer` applies, so the flattened path
         // and the whole-view path agree on where a branch's children live.
         let branch = provider.identityBranchLabel

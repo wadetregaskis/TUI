@@ -17,7 +17,7 @@
 struct StackChildren {
     /// The children the stack lays out, in declaration order.
     var laidOut: [ChildView]
-    /// The slots of views still leaving (``ChildView/isDeparting``), in
+    /// The slots of views still leaving (`ChildView/isDeparting`), in
     /// declaration order: laid out nowhere, drawn where each view last was.
     var departing: [ChildView]
 }

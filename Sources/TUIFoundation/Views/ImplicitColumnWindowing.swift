@@ -588,7 +588,7 @@ extension View {
     /// Nor, in a section's column of its parts, where the lazy stack would
     /// draw every row (`ImplicitColumnRowLayout.takesFewApart`): the column
     /// takes the rows as its own, under the same identities.
-    public func staysWhole(in context: RenderContext) -> Bool {
+    package func staysWhole(in context: RenderContext) -> Bool {
         guard context.scrollContentOriginDepth != 0, Self.isAmongColumnOfSeveral(context.identity),
             context.environment.implicitColumnDrawnAt != context.identity
         else { return false }

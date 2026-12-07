@@ -195,7 +195,7 @@ extension View {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``ContentRewrapping`` wrapper — each member comes back inside a copy
 /// of this one, carrying the value.
 @MainActor extension _ContainerValueView: ChildViewProvider where Content: ChildViewProvider {}

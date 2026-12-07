@@ -81,7 +81,7 @@ extension RenderContext {
     ///   - buffers: What each of them drew, `nil` for a spacer.
     ///   - targets: Where the layout put each of them, in this container's
     ///     cells.
-    ///   - departing: The slots of views still leaving (``ChildView/isDeparting``).
+    ///   - departing: The slots of views still leaving (`ChildView/isDeparting`).
     @MainActor
     package func glidingPlacements(
         of children: [ChildView], drawing buffers: [FrameBuffer?], at targets: [ChildPlacement],

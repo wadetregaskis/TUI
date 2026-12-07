@@ -481,7 +481,7 @@ extension Color {
 /// to the content as a unit — so the members stay the enclosing container's own
 /// children and it goes on laying them out as it would have unstyled.
 ///
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension _StyleEnvironmentView: ChildViewProvider where Content: ChildViewProvider {}
 

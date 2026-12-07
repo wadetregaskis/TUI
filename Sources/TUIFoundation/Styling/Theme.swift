@@ -390,7 +390,7 @@ extension View {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension ThemeModifier: ChildViewProvider where Content: ChildViewProvider {}
 

@@ -119,7 +119,7 @@ nonisolated struct _AnimationValueModifier<Content: View, V: Equatable>: View {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension _AnimationValueModifier: ChildViewProvider where Content: ChildViewProvider {}
 

@@ -33,7 +33,7 @@ public struct MenuStyleConfiguration {
         package let content: AnyView
 
         /// The items as separate children of whatever stack a style puts this
-        /// in — see the ``ChildViewProvider`` conformance below. Captured in
+        /// in — see the `ChildViewProvider` conformance below. Captured in
         /// ``Menu`` where the items' concrete type is still known.
         package let children: @MainActor (RenderContext) -> [ChildView]
 
@@ -79,7 +79,7 @@ public struct MenuStyleConfiguration {
 /// items' concrete type is still known: by the time they are here they have
 /// been erased, and `AnyView` is not itself a child-view provider.
 @MainActor extension MenuStyleConfiguration.Content: ChildViewProvider {
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         children(context)
     }
 }

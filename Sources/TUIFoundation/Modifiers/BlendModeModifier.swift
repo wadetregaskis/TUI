@@ -113,7 +113,7 @@ nonisolated package struct _BlendModeView<Content: View>: View {
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension _BlendModeView: ChildViewProvider where Content: ChildViewProvider {}
 

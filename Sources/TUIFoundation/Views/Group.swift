@@ -91,7 +91,7 @@ extension Group: Equatable where Content: View & Equatable {
 // no layout of its own.
 
 extension Group: ChildViewProvider where Content: View {
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         resolveChildViews(from: content, context: context)
     }
 }
@@ -113,7 +113,7 @@ extension Group: StaticViewListCounting where Content: View {
 }
 
 extension Group: ChildInfoProvider where Content: View {
-    public func childInfos(context: RenderContext) -> [ChildInfo] {
+    package func childInfos(context: RenderContext) -> [ChildInfo] {
         resolveChildInfos(from: content, context: context)
     }
 }

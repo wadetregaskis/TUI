@@ -408,7 +408,7 @@ struct OutlineNode<Element, ID: Hashable> {
     ///
     /// Taken apart by a list's own walk, among the list's other rows, each is
     /// one of the list's rows (`listedRowsWalk(in:)`, OUTLINE-MIXED).
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         let expansion = expansion(context: context)
         let branchesUnder = listedRowsWalk(in: context)
         return visibleNodes(context: context, expansion: expansion).nodes.map {

@@ -1656,9 +1656,7 @@ FontWeight.regular | case regular
 FontWeight.semibold | case semibold
 FontWeight.thin | case thin
 FontWeight.ultraLight | case ultraLight
-ForEach | conforms to ChildViewProvider [where Data : RandomAccessCollection, ID : Hashable, Content : View]
 ForEach | conforms to Layoutable [where Data : RandomAccessCollection, ID : Hashable, Content : View]
-ForEach | conforms to LazyChildViewProvider [where Data : RandomAccessCollection, ID : Hashable, Content : View]
 ForEach | conforms to Renderable [where Data : RandomAccessCollection, ID : Hashable, Content : View]
 ForEach | conforms to View [where Data : RandomAccessCollection, ID : Hashable, Content : View]
 ForEach | nonisolated struct ForEach<Data, ID, Content> where Data : RandomAccessCollection, ID : Hashable
@@ -1666,9 +1664,6 @@ ForEach._handsOverChildren | @MainActor static var _handsOverChildren: Bool { ge
 ForEach._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
 ForEach._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
 ForEach.body | @MainActor var body: Never { get } [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
-ForEach.childViewCollection(context:) | @MainActor func childViewCollection(context: RenderContext) -> ChildViewCollection [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
-ForEach.childViews(context:) | @MainActor func childViews(context: RenderContext) -> [ChildView] [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
-ForEach.childViewsAreWorthMemoising | @MainActor var childViewsAreWorthMemoising: Bool { get } [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
 ForEach.content | var content: (Data.Element) -> Content
 ForEach.data | var data: Data
 ForEach.dropDestination(for:action:) | func dropDestination<Payload>(for payloadType: Payload.Type = Payload.self, action: @escaping ([Payload], Int) -> Void) -> ForEach<Data, ID, Content> [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
@@ -1682,7 +1677,6 @@ ForEach.onDelete(perform:) | func onDelete(perform action: ((IndexSet) -> Void)?
 ForEach.onMove(perform:) | func onMove(perform action: ((IndexSet, Int) -> Void)?) -> ForEach<Data, ID, Content> [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
 ForEach.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
 ForEach.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
-ForEach.staysWhole(in:) | @MainActor func staysWhole(in context: RenderContext) -> Bool [extension where Data : RandomAccessCollection, ID : Hashable, Content : View]
 ForEachSubviewCollection | @MainActor struct ForEachSubviewCollection<Content> where Content : View
 ForEachSubviewCollection | conforms to Swift.BidirectionalCollection [where Content : View]
 ForEachSubviewCollection | conforms to Swift.Collection [where Content : View]
@@ -2066,8 +2060,6 @@ GraphicsContext.stroke(_:with:style:) | func stroke(_ path: Path, with shading: 
 GraphicsContext.textAttributes | var textAttributes: TextCellAttributes
 GraphicsContext.transform | var transform: CGAffineTransform
 GraphicsContext.translateBy(x:y:) | mutating func translateBy(x: CGFloat, y: CGFloat)
-Group | conforms to ChildInfoProvider [where Content : View]
-Group | conforms to ChildViewProvider [where Content : View]
 Group | conforms to Swift.Equatable [where Content : Equatable, Content : View]
 Group | conforms to View [where Content : View]
 Group | struct Group<Content>
@@ -2076,23 +2068,15 @@ Group._handsOverChildren | @MainActor static var _handsOverChildren: Bool { get 
 Group._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
 Group._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View]
 Group.body | @MainActor var body: some View { get } [extension where Content : View]
-Group.childInfos(context:) | @MainActor func childInfos(context: RenderContext) -> [ChildInfo] [extension where Content : View]
-Group.childViews(context:) | @MainActor func childViews(context: RenderContext) -> [ChildView] [extension where Content : View]
 Group.init(content:) | init(@ViewBuilder content: () -> Content) [extension where Content : View]
 Group.init(sections:transform:) | @MainActor init<Base, Result>(sections view: Base, @ViewBuilder transform: @escaping (SectionCollection) -> Result) where Content == GroupSectionsOfContent<Base, Result>, Base : View, Result : View
 Group.init(subviews:transform:) | @MainActor init<Base, Result>(subviews view: Base, @ViewBuilder transform: @escaping (SubviewsCollection) -> Result) where Content == GroupElementsOfContent<Base, Result>, Base : View, Result : View
-GroupElementsOfContent | conforms to ChildViewProvider [where Subviews : View, Content : View]
 GroupElementsOfContent | conforms to View
 GroupElementsOfContent | nonisolated struct GroupElementsOfContent<Subviews, Content> where Subviews : View, Content : View
 GroupElementsOfContent.body | @MainActor var body: some View { get }
-GroupElementsOfContent.childViews(context:) | @MainActor func childViews(context: RenderContext) -> [ChildView] [extension where Subviews : View, Content : View]
-GroupElementsOfContent.childViewsAreWorthMemoising | @MainActor var childViewsAreWorthMemoising: Bool { get } [extension where Subviews : View, Content : View]
-GroupSectionsOfContent | conforms to ChildViewProvider [where Sections : View, Content : View]
 GroupSectionsOfContent | conforms to View
 GroupSectionsOfContent | nonisolated struct GroupSectionsOfContent<Sections, Content> where Sections : View, Content : View
 GroupSectionsOfContent.body | @MainActor var body: some View { get }
-GroupSectionsOfContent.childViews(context:) | @MainActor func childViews(context: RenderContext) -> [ChildView] [extension where Sections : View, Content : View]
-GroupSectionsOfContent.childViewsAreWorthMemoising | @MainActor var childViewsAreWorthMemoising: Bool { get } [extension where Sections : View, Content : View]
 HStack | conforms to Swift.Equatable [where Content : Equatable, Content : View]
 HStack | conforms to View
 HStack | nonisolated struct HStack<Content> where Content : View
@@ -2776,11 +2760,9 @@ MenuStyle.Body | associatedtype Body : View
 MenuStyle.Configuration | typealias Configuration = MenuStyleConfiguration
 MenuStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
 MenuStyleConfiguration | struct MenuStyleConfiguration
-MenuStyleConfiguration.Content | conforms to ChildViewProvider
 MenuStyleConfiguration.Content | conforms to View
 MenuStyleConfiguration.Content | nonisolated struct Content
 MenuStyleConfiguration.Content.body | @MainActor var body: some View { get }
-MenuStyleConfiguration.Content.childViews(context:) | @MainActor func childViews(context: RenderContext) -> [ChildView]
 MenuStyleConfiguration.Label | conforms to View
 MenuStyleConfiguration.Label | nonisolated struct Label
 MenuStyleConfiguration.Label.body | @MainActor var body: some View { get }
@@ -3814,15 +3796,11 @@ SearchUnavailableContent.Description.body | @MainActor var body: some View { get
 SearchUnavailableContent.Label | conforms to View
 SearchUnavailableContent.Label | struct Label
 SearchUnavailableContent.Label.body | @MainActor @ViewBuilder var body: some View { get }
-Section | conforms to ChildInfoProvider [where Parent : View, Content : View, Footer : View]
-Section | conforms to ChildViewProvider [where Parent : View, Content : View, Footer : View]
 Section | conforms to View [where Parent : View, Content : View, Footer : View]
 Section | nonisolated struct Section<Parent, Content, Footer>
 Section._handsOverChildren | @MainActor static var _handsOverChildren: Bool { get } [extension where Parent : View, Content : View, Footer : View]
 Section._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Parent : View, Content : View, Footer : View]
 Section.body | @MainActor var body: some View { get } [extension where Parent : View, Content : View, Footer : View]
-Section.childInfos(context:) | @MainActor func childInfos(context: RenderContext) -> [ChildInfo] [extension where Parent : View, Content : View, Footer : View]
-Section.childViews(context:) | @MainActor func childViews(context: RenderContext) -> [ChildView] [extension where Parent : View, Content : View, Footer : View]
 Section.init(_:content:) | init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) [extension where Parent == Text, Content : View, Footer == EmptyView]
 Section.init(_:content:) | init<S>(_ title: S, @ViewBuilder content: () -> Content) where S : StringProtocol [extension where Parent == Text, Content : View, Footer == EmptyView]
 Section.init(_:isExpanded:content:) | init(_ titleKey: LocalizedStringKey, isExpanded: Binding<Bool>, @ViewBuilder content: () -> Content) [extension where Parent == Text, Content : View, Footer == EmptyView]
@@ -3832,7 +3810,6 @@ Section.init(content:footer:) | init(@ViewBuilder content: () -> Content, @ViewB
 Section.init(content:header:) | init(@ViewBuilder content: () -> Content, @ViewBuilder header: () -> Parent) [extension where Parent : View, Content : View, Footer == EmptyView]
 Section.init(content:header:footer:) | init(@ViewBuilder content: () -> Content, @ViewBuilder header: () -> Parent, @ViewBuilder footer: () -> Footer) [extension where Parent : View, Content : View, Footer : View]
 Section.init(isExpanded:content:header:) | init(isExpanded: Binding<Bool>, @ViewBuilder content: () -> Content, @ViewBuilder header: () -> Parent) [extension where Parent : View, Content : View, Footer == EmptyView]
-Section.staysWhole(in:) | @MainActor func staysWhole(in context: RenderContext) -> Bool [extension where Parent : View, Content : View, Footer : View]
 SectionCollection | conforms to Swift.BidirectionalCollection
 SectionCollection | conforms to Swift.Collection
 SectionCollection | conforms to Swift.RandomAccessCollection
@@ -4152,7 +4129,6 @@ SizeDependentTextVariant | conforms to TextVariantPreference
 SizeDependentTextVariant | struct SizeDependentTextVariant
 Spacer | conforms to Layoutable
 Spacer | conforms to Renderable
-Spacer | conforms to SpacerProtocol
 Spacer | conforms to Swift.Equatable
 Spacer | conforms to Swift.Sendable
 Spacer | conforms to View
@@ -4455,8 +4431,6 @@ Subview._statesSpacingPreference | @MainActor static var _statesSpacingPreferenc
 Subview.body | @MainActor var body: some View { get }
 Subview.containerValues | @MainActor var containerValues: ContainerValues { get }
 Subview.id | @MainActor var id: Subview.ID { get }
-SubviewsCollection | conforms to ChildViewProvider
-SubviewsCollection | conforms to LazyChildViewProvider
 SubviewsCollection | conforms to Swift.BidirectionalCollection
 SubviewsCollection | conforms to Swift.Collection
 SubviewsCollection | conforms to Swift.RandomAccessCollection
@@ -4469,16 +4443,12 @@ SubviewsCollection.Indices | typealias Indices = Range<Int>
 SubviewsCollection.SubSequence | typealias SubSequence = SubviewsCollectionSlice
 SubviewsCollection._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get }
 SubviewsCollection.body | @MainActor var body: some View { get }
-SubviewsCollection.childViewCollection(context:) | @MainActor func childViewCollection(context: RenderContext) -> ChildViewCollection
-SubviewsCollection.childViews(context:) | @MainActor func childViews(context: RenderContext) -> [ChildView]
 SubviewsCollection.endIndex | @MainActor var endIndex: Int { get }
 SubviewsCollection.index(after:) | @MainActor func index(after i: Int) -> Int
 SubviewsCollection.index(before:) | @MainActor func index(before i: Int) -> Int
 SubviewsCollection.startIndex | @MainActor var startIndex: Int { get }
 SubviewsCollection.subscript(_:) | @MainActor subscript(bounds: Range<Int>) -> SubviewsCollectionSlice { get }
 SubviewsCollection.subscript(_:) | @MainActor subscript(position: Int) -> Subview { get }
-SubviewsCollectionSlice | conforms to ChildViewProvider
-SubviewsCollectionSlice | conforms to LazyChildViewProvider
 SubviewsCollectionSlice | conforms to Swift.BidirectionalCollection
 SubviewsCollectionSlice | conforms to Swift.Collection
 SubviewsCollectionSlice | conforms to Swift.RandomAccessCollection
@@ -4491,8 +4461,6 @@ SubviewsCollectionSlice.Indices | typealias Indices = Range<Int>
 SubviewsCollectionSlice.SubSequence | typealias SubSequence = SubviewsCollectionSlice
 SubviewsCollectionSlice._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get }
 SubviewsCollectionSlice.body | @MainActor var body: some View { get }
-SubviewsCollectionSlice.childViewCollection(context:) | @MainActor func childViewCollection(context: RenderContext) -> ChildViewCollection
-SubviewsCollectionSlice.childViews(context:) | @MainActor func childViews(context: RenderContext) -> [ChildView]
 SubviewsCollectionSlice.endIndex | @MainActor var endIndex: Int { get }
 SubviewsCollectionSlice.startIndex | @MainActor var startIndex: Int { get }
 SubviewsCollectionSlice.subscript(_:) | @MainActor subscript(bounds: Range<Int>) -> SubviewsCollectionSlice { get }
@@ -5697,11 +5665,9 @@ _ShapeView.fillStyle | var fillStyle: FillStyle
 _ShapeView.init(shape:style:fillStyle:) | init(shape: Content, style: Style, fillStyle: FillStyle = FillStyle())
 _ShapeView.shape | var shape: Content
 _ShapeView.style | var style: Style
-_StyledContent | conforms to ChildViewProvider
 _StyledContent | conforms to View
 _StyledContent | nonisolated struct _StyledContent
 _StyledContent.body | @MainActor var body: some View { get }
-_StyledContent.childViews(context:) | @MainActor func childViews(context: RenderContext) -> [ChildView]
 _SymbolIcon | conforms to View
 _SymbolIcon | struct _SymbolIcon
 _SymbolIcon.body | @MainActor var body: some View { get }

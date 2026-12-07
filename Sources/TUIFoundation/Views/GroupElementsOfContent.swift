@@ -99,7 +99,7 @@ nonisolated public struct GroupElementsOfContent<Subviews: View, Content: View>:
     /// both became the first `Text` here and shared one `@State` box. The
     /// result's children are pinned too, or each would take its identity from
     /// whichever container ends up drawing it.
-    public func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         let subviews = SubviewsCollection(
             members: SubviewMembers(
                 resolving: base, in: context.withChildIdentity(type: Subviews.self, index: 0)))
@@ -117,7 +117,7 @@ nonisolated public struct GroupElementsOfContent<Subviews: View, Content: View>:
     /// Remembered for the pass: a stack measures and renders its children
     /// several times a frame, and each would otherwise resolve the members
     /// and run the transform again.
-    public var childViewsAreWorthMemoising: Bool { true }
+    package var childViewsAreWorthMemoising: Bool { true }
 }
 
 /// The transform's views stacked vertically, for where nothing above lays them

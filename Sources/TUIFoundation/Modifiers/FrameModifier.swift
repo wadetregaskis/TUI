@@ -865,7 +865,7 @@ extension FlexibleFrameView: Animatable {
     public static var _providesLayoutValues: Bool { false }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension FlexibleFrameView: ChildViewProvider where Content: ChildViewProvider {}
 

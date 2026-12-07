@@ -26,18 +26,18 @@
 /// - **Eager** (`init(eager:)`): wraps an existing `[ChildView]`, so every
 ///   provider that hasn't opted into laziness participates unchanged.
 @MainActor
-public struct ChildViewCollection {
+package struct ChildViewCollection {
     /// The number of children. O(1) for both backings.
-    public let count: Int
+    package let count: Int
 
     /// Whether there are no children.
-    public var isEmpty: Bool { count < 1 }
+    package var isEmpty: Bool { count < 1 }
 
     /// Whether EVERY child is identified by a stable key (a homogeneous
     /// keyed provider — `ForEach`). When `true`, a positional-index routing
     /// query can answer `nil` without building a single child: keyed
     /// children never match an index step.
-    public let isUniformlyKeyed: Bool
+    package let isUniformlyKeyed: Bool
 
     /// The provider's DATA, boxed for comparison, when it can be compared at
     /// all — what a cross-frame aggregate over the rows checks its kept answer
@@ -75,7 +75,7 @@ public struct ChildViewCollection {
     }
 
     /// An eager collection wrapping already-built children.
-    public init(eager children: [ChildView]) {
+    package init(eager children: [ChildView]) {
         self.count = children.count
         self.isUniformlyKeyed = false
         self.build = { children[$0] }
@@ -86,14 +86,14 @@ public struct ChildViewCollection {
     }
 
     /// The child at `ordinal`, built on demand for lazy backings.
-    public subscript(ordinal: Int) -> ChildView {
+    package subscript(ordinal: Int) -> ChildView {
         build(ordinal)
     }
 
     /// The stable identity key of the child at `ordinal`, or `nil` for
     /// positionally-identified children. Never builds a row for a lazy
     /// backing; reads the already-built child for an eager one.
-    public func key(at ordinal: Int) -> String? {
+    package func key(at ordinal: Int) -> String? {
         if let keyAt { return keyAt(ordinal) }
         return build(ordinal).identityChildKey
     }
@@ -107,7 +107,7 @@ public struct ChildViewCollection {
     /// one back to a `Binding<ID?>`, which needs the value itself. Hence this
     /// parallel accessor, and hence it is optional: only a provider that
     /// actually has ids (`ForEach`) can answer.
-    public func anyID(at ordinal: Int) -> AnyHashable? {
+    package func anyID(at ordinal: Int) -> AnyHashable? {
         anyIDAt?(ordinal)
     }
 
@@ -117,7 +117,7 @@ public struct ChildViewCollection {
     /// id→ordinal cost of deferred identity (design doc §12) — but it
     /// touches only keys, never building a row when the provider supplies
     /// them.
-    public func firstOrdinal(forKey key: String) -> Int? {
+    package func firstOrdinal(forKey key: String) -> Int? {
         for ordinal in 0..<count where self.key(at: ordinal) == key {
             return ordinal
         }
@@ -139,12 +139,12 @@ public struct ChildViewCollection {
     /// The wrapped eager array, or `nil` for a lazy collection — for a
     /// question asked of each child that a lazy collection answers from its
     /// provider instead (``anyID(at:)``), and must not build every row for.
-    public var eagerChildViews: [ChildView]? { eagerChildren }
+    package var eagerChildViews: [ChildView]? { eagerChildren }
 
     /// The wrapped eager array when this collection has one, else builds
     /// every child — the bridge for call sites not yet converted to
     /// per-ordinal access. Named to make the cost visible at the call site.
-    public func buildingAll() -> [ChildView] {
+    package func buildingAll() -> [ChildView] {
         if let eagerChildren { return eagerChildren }
         return (0..<count).map(build)
     }
@@ -156,7 +156,7 @@ public struct ChildViewCollection {
 /// them all. `ForEach` is the conformer that matters: its count and keys
 /// come straight from the data collection.
 @MainActor
-public protocol LazyChildViewProvider {
+package protocol LazyChildViewProvider {
     /// The provider's children as an on-demand collection.
     ///
     /// - Parameter context: The rendering context (for child identity).

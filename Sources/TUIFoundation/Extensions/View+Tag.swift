@@ -300,7 +300,7 @@ package func resolveTag<Value: Hashable>(
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``ContentRewrapping`` wrapper — each member comes back tagged.
 @MainActor extension _TaggedView: ChildViewProvider where Content: ChildViewProvider {}
 

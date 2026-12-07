@@ -728,7 +728,7 @@ package struct SectionHeaderActions {
 // MARK: - Section as ChildInfoProvider
 
 @MainActor extension Section: ChildInfoProvider where Parent: View, Content: View, Footer: View {
-    public func childInfos(context: RenderContext) -> [ChildInfo] {
+    package func childInfos(context: RenderContext) -> [ChildInfo] {
         // For stack layouts, render Section as a single unit
         let buffer = TUIView.renderToBuffer(self, context: context)
         return [ChildInfo(buffer: buffer, isSpacer: false, spacerMinLength: nil, size: nil)]

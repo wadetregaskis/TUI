@@ -158,7 +158,7 @@ nonisolated struct _ValueScopedTransactionView<Content: View, V: Equatable>: Vie
     }
 }
 
-/// Body deliberately empty: ``ChildViewProvider`` has the whole implementation
+/// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension _ValueScopedTransactionView: ChildViewProvider where Content: ChildViewProvider {}
 
