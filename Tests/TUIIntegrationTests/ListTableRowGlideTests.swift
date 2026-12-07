@@ -209,6 +209,48 @@ struct ListTableRowGlideTests {
         #expect(line(of: 5, in: end) == scrolled + 3, "arrived: \(end)")
     }
 
+    /// A scroll under an animation moves the window, not the rows: on every
+    /// frame of it, whether it moves a row or a page, the rows on screen are
+    /// the rows in order, one after another (deviations R1; the frames an
+    /// animated scroll asks on, which skip the per-row lookup). Every frame is
+    /// drawn under the animation, as an app stating one over its rows does.
+    @Test("An animated scroll moves every row with the window", arguments: LineGlideShape.allCases)
+    func animatedScrollGlidesNothing(shape: LineGlideShape) throws {
+        let frames = Frames()
+        let box = ProxyBox()
+        let view = GlidingRows(ids: Array(1...40), shape: shape, box: box)
+        _ = frames.draw(view, atMillis: 0)
+        for (step, target) in [2, 3, 4, 12, 11, 30, 1].enumerated() {
+            box.proxy?.scrollTo(target, anchor: .top)
+            for millis in [0, 50, 150, 300, 600] {
+                let at = 1000 * (step + 1) + millis
+                let lines = frames.draw(view, atMillis: at, changed: true)
+                let rows = lines.indices.compactMap { y in (1...40).first { lines[y].contains(name($0)) }.map { (y, $0) } }
+                let first = try #require(rows.first, "\(at) ms: \(lines)")
+                for (y, id) in rows {
+                    #expect(id - first.1 == y - first.0, "\(at) ms, row \(id) out of step: \(lines)")
+                }
+            }
+        }
+    }
+
+    /// A row moved from the bottom to the top starts where it was, and so do
+    /// the rows it passed: the order changed, which no scroll does.
+    @Test("A row moved to the top glides there", arguments: LineGlideShape.allCases)
+    func reorderGlides(shape: LineGlideShape) throws {
+        let frames = Frames()
+        let before = frames.draw(GlidingRows(ids: [1, 2, 3, 4, 5, 6], shape: shape), atMillis: 0)
+        let six = try #require(line(of: 6, in: before))
+        let one = try #require(line(of: 1, in: before))
+        let after = GlidingRows(ids: [6, 1, 2, 3, 4, 5], shape: shape)
+        let start = frames.draw(after, atMillis: 1000, changed: true)
+        #expect(line(of: 6, in: start) == six, "row 6 starts where it was: \(start)")
+        #expect(line(of: 1, in: start) == one, "row 1 too: \(start)")
+        let end = frames.draw(after, atMillis: 2000)
+        #expect(line(of: 6, in: end) == one, "arrived at the top: \(end)")
+        #expect(line(of: 1, in: end) == one + 1, "\(end)")
+    }
+
     /// A gliding row's lines leave its own blank: no row is drawn twice.
     @Test("A gliding row is drawn once", arguments: LineGlideShape.allCases)
     func glidingRowDrawnOnce(shape: LineGlideShape) throws {

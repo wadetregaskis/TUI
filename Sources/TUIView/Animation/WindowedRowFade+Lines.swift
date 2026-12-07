@@ -40,6 +40,9 @@ extension WindowedRowFade {
         guard !rows.isEmpty else { return nil }
         keepLines(of: rows)
         guard hasPast, glideAnimation != nil || !record.gliding.isEmpty else { return nil }
+        // An animated scroll: every frame of it animates, and nothing moves
+        // among the rows.
+        if record.gliding.isEmpty, movedOnlyWithWindow(rows) { return nil }
         let shift = lineWindowShift(rows)
         let glides = rows.map { lineGlide(of: $0.identity, top: $0.top, windowShift: shift) }
         return glides.contains { $0 != 0 } ? glides : nil
@@ -68,13 +71,59 @@ extension WindowedRowFade {
         }
     }
 
+    /// Whether every one of `rows` drawn last frame too moved by just what the
+    /// window did (``lineWindowShift(_:)``), so none glides: the frames of an
+    /// animated scroll, which ask on every frame. Answered without a table of
+    /// last frame's places — the rows drawn on both frames are one run of each
+    /// frame's rows, in the same order, and the few outside it new — and
+    /// `false`, for the full answer, wherever they are not.
+    private func movedOnlyWithWindow(_ rows: [(identity: ViewIdentity, top: Int)]) -> Bool {
+        let old = record.drawn
+        guard !old.isEmpty, !rows.isEmpty else { return old.isEmpty }
+        // Where the run starts: the first row drawn now among the old rows'
+        // first few, or the first old row among the first few drawn now.
+        var start: (now: Int, was: Int)?
+        if let was = old.prefix(rows.count).firstIndex(where: { $0.row.identity == rows[0].identity }) {
+            start = (0, was)
+        } else if let now = rows.prefix(old.count).firstIndex(where: { $0.identity == old[0].row.identity }) {
+            start = (now, 0)
+        }
+        // On a scroll one end of the rows always stays: past that, the full answer.
+        guard let start else { return false }
+        let moved = rows[start.now].top - old[start.was].y
+        guard moved == (windowStayed(rows) ? 0 : moved) else { return false }
+        var now = start.now
+        var was = start.was
+        while now < rows.count, was < old.count {
+            guard rows[now].identity == old[was].row.identity, rows[now].top - old[was].y == moved else {
+                return false
+            }
+            now += 1
+            was += 1
+        }
+        // The rows drawn now outside the run came in at its ends — unless one
+        // was drawn last frame too, somewhere else: a few at most on a scroll,
+        // each looked for among the old rows.
+        guard start.now + (rows.count - now) <= 8 else { return false }
+        func wasDrawn(_ row: (identity: ViewIdentity, top: Int)) -> Bool {
+            old.contains { $0.row.identity == row.identity }
+        }
+        return !rows[..<start.now].contains(where: wasDrawn) && !rows[now...].contains(where: wasDrawn)
+    }
+
+    /// Whether the window is at the top on both frames, or kept the same
+    /// first row at the same line: moved by nothing (``lineWindowShift(_:)``).
+    private func windowStayed(_ rows: [(identity: ViewIdentity, top: Int)]) -> Bool {
+        guard let was = record.drawn.first, let first = rows.first else { return true }
+        let atTop = first.top == 0 && drawn.first { $0.row.identity == first.identity }?.row.ordinal == 0
+        if atTop, was.row.ordinal == 0, was.y == 0 { return true }
+        return first.identity == was.row.identity && first.top == was.y
+    }
+
     /// How far the rows on screen moved on this frame only because the window
     /// did (``lineGlides(of:)``).
     private mutating func lineWindowShift(_ rows: [(identity: ViewIdentity, top: Int)]) -> Int {
-        guard let was = record.drawn.first, let first = rows.first else { return 0 }
-        let atTop = first.top == 0 && drawn.first { $0.row.identity == first.identity }?.row.ordinal == 0
-        if atTop, was.row.ordinal == 0, was.y == 0 { return 0 }
-        if first.identity == was.row.identity, first.top == was.y { return 0 }
+        if windowStayed(rows) { return 0 }
         for row in rows {
             if let place = placeDrawnLastFrame(of: row.identity) { return row.top - place.y }
         }
