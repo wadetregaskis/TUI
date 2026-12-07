@@ -72,17 +72,17 @@ user moves the focus. `priority: .userInitiated` does the same, as it did in
 SwiftUI on macOS 15, measured (`Tools/SwiftUIProbes/Default focus priority
 (H-70)/`): no later render takes the focus back from where Tab, a click or a
 `@FocusState` write put it. Of two defaults that want the initial focus, a
-`.userInitiated` one wins (the owner's ruling O-13 (a), 2026-11-21). A default
-naming a row far down a long grouped `Form` or `GroupBox` focuses that row and
-scrolls it into view, however long the container; in a `LazyVStack`, whose rows
-off screen have not been made, the first control takes the focus instead.
+`.userInitiated` one wins. A default naming a row far down a long grouped
+`Form` or `GroupBox` focuses that row and scrolls it into view, however long
+the container; in a `LazyVStack`, whose rows off screen have not been made, the
+first control takes the focus instead.
 
 Writing to `field` moves focus; reading it tells you where focus is. A `Bool`
 `@FocusState` binds a single control the same way, via `focused($isEditing)`.
 Setting it to `nil` (a `Bool` one to `false`) while one of its controls has the
 focus resigns it, as in SwiftUI: nothing is focused until Tab, an arrow or a
 click puts the focus somewhere, and the first control does not take it back by
-itself (the owner's ruling O-12 (a), 2026-11-21).
+itself.
 
 Three more modifiers shape the order that Tab follows:
 
@@ -281,7 +281,7 @@ clock, in the same colour as every other focus on screen. It is TUI's rendering
 of the focus ring SwiftUI draws round a focused focusable view on macOS. A ring
 needs a cell on every side of the view, which a terminal layout has no spare
 cells for, so the focus goes behind the view instead and its size stays as it
-is (the owner's ruling A-FOCUSABLE-1, 2026-11-20).
+is. Differs from SwiftUI, which draws a ring round the view.
 
 It shows only where the view leaves a cell's background unset. A cell that
 paints its own, such as a filled `Canvas`, a `.background(_:)` or a bordered
@@ -613,7 +613,7 @@ The focus system handles a key in Layer 3 of the key event pipeline (see <doc:Ap
 2. Layer 0: text input, when `focusManager.hasTextInputFocus` — mutually exclusive with Layer 3
 3. Layer 1 (status bar) gets first chance at everything else. A presented alert or modal publishes its own `⎋ dismiss` item here, which is what stops a page's `⎋ back` from firing underneath it
 4. Layer 2: `KeyEventDispatcher` dispatches `.onKeyEvent` handlers (deepest view first); then an open pop-up menu's type select is asked (Layer 2.5), the menu holding the keyboard without the focus
-5. Layer 3: `FocusManager` delegates to the focused view's `handleKeyEvent(_:)`, then handles ⇥/⇧⇥ and arrow key fallback; an arrow an app `.keyboardShortcut` is on, bare or with any modifier, goes on to Layer 3.5 instead (the owner's ruling O-11 (a), 2026-11-21)
+5. Layer 3: `FocusManager` delegates to the focused view's `handleKeyEvent(_:)`, then handles ⇥/⇧⇥ and arrow key fallback; an arrow an app `.keyboardShortcut` is on, bare or with any modifier, goes on to Layer 3.5 instead
 6. Layer 3.5: the app's `.keyboardShortcut`s, `.defaultAction` (Return) and `.cancelAction` (Escape) among them — so a default button fires only once the focused control has let the key through
 7. Layer 4 (default bindings) handles quit, theme cycling, etc.
 
