@@ -194,7 +194,7 @@ extension ChildViewProvider {
 /// Public, where the rest of the view-resolution plumbing (`ChildViewProvider`,
 /// `ChildInfoProvider`, `ExplicitIDProviding`, `ZIndexProviding`) is `package`,
 /// for the witnesses it supplies: the extension on ``View`` below answers
-/// ``View/_providesAlignmentGuide``, ``View/_providesZIndex`` and the other
+/// `View._providesAlignmentGuide`, `View._providesZIndex` and the other
 /// static questions for every wrapper, and those answer public requirements of
 /// a public protocol, which an extension constrained to a `package` protocol
 /// could not declare. It is not a protocol for an app's own views to adopt.
@@ -507,7 +507,7 @@ extension ChildViewProvider where Self: ContentRewrapping, WrappedContent: Child
 ///
 /// If the view conforms to `SpacerProtocol`, the returned info marks it as such
 /// with its minimum length. Otherwise the view is rendered into a
-/// ``FrameBuffer`` via `renderToBuffer(_:context:)`.
+/// ``FrameBuffer`` via ``renderToBuffer(_:context:)``.
 ///
 /// - Parameters:
 ///   - view: The child view.

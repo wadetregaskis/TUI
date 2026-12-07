@@ -210,7 +210,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// Stacks the elements vertically, for the case where nothing above has
     /// resolved them into siblings of their own.
     ///
-    /// A container asks ``childViews(context:)`` first
+    /// A container asks `childViews(context:)` first
     /// (`resolveChildViews(from:context:)` tries `ChildViewProvider` before
     /// anything else), so this path is not how a `ForEach` inside a stack
     /// draws. It is how one draws when it is a view's ENTIRE body —

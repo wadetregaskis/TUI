@@ -191,7 +191,7 @@ nonisolated public struct OutlineGroup<Data: RandomAccessCollection, ID: Hashabl
     /// The rows, stacked, for where nothing lays them out
     /// (`OutlineGroup+Drawn.swift`). A container that does — a stack, a
     /// `List`, a `Section` — takes the outline apart into its rows instead
-    /// (``childViews(context:)``, `extractListRows(context:)`) and never
+    /// (`childViews(context:)`, `extractListRows(context:)`) and never
     /// asks for this.
     public var body: some View {
         _OutlineGroupCore(outline: self)
