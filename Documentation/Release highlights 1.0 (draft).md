@@ -100,20 +100,21 @@ about a slow screen.
 
 ## Platforms and requirements
 
-- **Swift 6.2 or later** (`swift-tools-version: 6.2`). CI builds with Swift 6.2, 6.3 and 6.4.
+- **Swift 6.2 or later** on macOS and Linux (`swift-tools-version: 6.2`), and **Swift 6.4 or later** on Windows. CI
+  builds with Swift 6.2, 6.3 and 6.4 on macOS and Linux, and with 6.4 on Windows.
 - **macOS 15 or later** (`.macOS(.v15)`), built with Xcode 26 or later. CI covers macOS 15 and 26 with Xcode 26, and
   macOS 27 with Xcode 27.
-- **Linux**, with no platform declaration needed. CI runs the three released Swift versions in Ubuntu containers on x86_64,
-  and 6.3 on arm64.
+- **Linux**, with no platform declaration needed. CI runs the three released Swift versions in Ubuntu containers on
+  arm64, and 6.4 on x86_64 too.
 - **WebAssembly** (`wasm32-unknown-wasip1`): the Example app runs in a browser [demo](https://swift-tui.com/demo/), and your
   own app can be published the same way. It needs a swift.org toolchain (not Xcode's) of 6.3 or later, with the matching
   WebAssembly SDK. See
   [Running your app in a browser](https://swift-tui.com/docs/documentation/tui/runninginabrowser).
 - **Windows**, on arm64 and x86_64, in Windows Terminal (the kitty keyboard protocol from 1.25, pictures through Sixel)
-  and the classic console. It needs a swift.org toolchain of 6.2 or later and Developer Mode, for the symbolic links in
-  a dependency's checkout. Measured on Windows 11 with Swift 6.2, 6.3 and 6.4: the whole package builds with no warning in
-  its code, and the suite passes. CI's Windows jobs build it in Windows Server containers with the three released Swift
-  versions; those for the console layer, the tests and the smoke check are advisory until they have passed there. What
+  and the classic console. It needs a swift.org toolchain of 6.4 or later and Developer Mode, for the symbolic links in
+  a dependency's checkout. Measured on Windows 11: the whole package builds with no warning in its code, and the suite
+  passes. CI's Windows jobs build it with Swift 6.4 on Windows Server 2025 (x86_64) and Windows 11 (arm64); those for
+  the console layer, the tests and the smoke check are advisory until they have passed there. What
   differs (keys Windows Terminal keeps, no suspending, Ctrl-Break, the Swift runtime's DLLs to ship) is in
   [Running your app on Windows](https://swift-tui.com/docs/documentation/tui/runningonwindows).
 

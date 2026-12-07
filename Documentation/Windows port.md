@@ -8,6 +8,10 @@ docs say so: what an app's author needs to know is the Running on Windows articl
 (`Sources/TUI/TUI.docc/Articles/RunningOnWindows.md`). What is left is "Still to do": CI's Windows jobs made
 binding, which waits for them to pass there (the owner, 2026-11-20: not binding yet).
 
+**Windows needs Swift 6.4** (the owner, 2026-12-06). It is the only Swift CI tests there (since 2026-11-16), so it is
+the minimum, for now. The 6.2.4 and 6.3.3 measurements below are a record of what was seen, not a promise; any
+release may lower a minimum (`API stability policy.md`, decision 6), so 6.2 can return once CI tests it.
+
 ## Where it stands (2026-11-20, on the VM)
 
 - **The whole package builds on Windows** with Swift 6.2.4, 6.3.3 and 6.4.2, every library, tool and test target,
@@ -31,7 +35,8 @@ binding, which waits for them to pass there (the owner, 2026-11-20: not binding 
 
 ## What "fully supported" means here
 
-The same bar as macOS and Linux: the whole package builds with zero warnings on Swift 6.2, 6.3 and 6.4; the test
+The same bar as macOS and Linux: the whole package builds with zero warnings on every Swift it supports (6.4, on
+Windows); the test
 suite passes; the Example runs in Windows Terminal (and the classic console host, conhost, at least degraded
 gracefully); CI's Windows jobs build and test everything with no `continue-on-error` left; and the docs say so.
 

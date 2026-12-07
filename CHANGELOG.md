@@ -2402,7 +2402,7 @@ there as SwiftUI would draw it, where before it fitted the space it was offered;
 the app runs on. Windows Terminal doesn't say how big its cell is, so there it still fits. An APNG still shows its
 first image.
 
-**Windows is supported.** An app builds with Swift 6.2, 6.3 and 6.4 from swift.org, on arm64 and x86_64, and runs in
+**Windows is supported.** An app builds with Swift 6.4 or later from swift.org, on arm64 and x86_64, and runs in
 Windows Terminal and in the classic Windows console, with nothing of its own to port. Building needs Developer Mode,
 for the symbolic links in a dependency's checkout, and a shipped program needs the Swift runtime's DLLs beside it.
 What differs from macOS and Linux, such as the keys Windows Terminal keeps for itself, Control-Break for a hung app,

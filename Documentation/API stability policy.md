@@ -98,14 +98,15 @@ promised: TUI is a source package built with the app, without library evolution,
 macOS 15 and later, Linux, WebAssembly and Windows, all four fully supported from 1.0 (owner, 2026-11-09; the
 draft recommended WebAssembly as best effort and Windows later). As of this writing CI is behind the code for two of
 them: WebAssembly builds and runs, but CI builds it without running the test suite there; and Windows is supported
-(since 2026-11-20: the whole package builds with no warnings and its suite passes on Swift 6.2, 6.3 and 6.4, measured on
-Windows 11, `Windows port.md`), but CI's Windows jobs for the console layer and the tests are advisory until they have
+(since 2026-11-20: the whole package builds with no warnings and its suite passes on Swift 6.4, measured on Windows 11,
+`Windows port.md`), but CI's Windows jobs for the console layer and the tests are advisory until they have
 passed there. Both are 1.0 work.
 
 ## Minimum Swift and macOS
 
-Today: `swift-tools-version: 6.2` and macOS 15, with Linux and Windows supported (Windows since 2026-11-20,
-with Swift 6.2, 6.3 and 6.4). Raising either minimum stops some apps building, so the policy has to say which release may do it.
+Today: `swift-tools-version: 6.2` and macOS 15, with Linux supported on the same Swift 6.2. Windows (supported since
+2026-11-20) needs Swift 6.4 (owner, 2026-12-06): 6.4 is the only Swift CI tests there, so it is Windows's minimum for
+now, and since any release may lower a minimum (below), 6.2 or 6.3 can join it later. Raising either minimum stops some apps building, so the policy has to say which release may do it.
 The two notes in `Documentation/Swift language` (raising the floor to macOS 26, raising the minimum Swift to 6.4)
 are the evidence for the next such raise. What keeping today's floors costs is kept in a running ledger beside them, [Cost of supporting
 Swift 6.2 and macOS 15](<Swift language/Cost of supporting Swift 6.2 and macOS 15.md>).
@@ -166,6 +167,6 @@ Answered by the owner on 2026-11-09, in chat, and point 5 on 2026-11-15 and 2026
 | 6 | Raising the minimum Swift or macOS | B: only a major release raises one; any release may lower one |
 | 7 | Deprecation | A: deprecate in a minor, remove in the next major. SwiftUI's deprecations followed case by case |
 | 8 | Read compatibility of persisted settings | Both ways within a major; kept across majors where it can be |
-| 9 | Supported platforms at 1.0 | macOS, Linux, WebAssembly and Windows, all fully supported |
+| 9 | Supported platforms at 1.0 | macOS, Linux, WebAssembly and Windows, all fully supported; Windows needs Swift 6.4 (2026-12-06) |
 | 10 | `api_baseline.py --check` in CI | Yes, from 2026-11-09, on the macOS lane whose toolchain matches the baseline's stamp |
 | 11 | The defaults 1.0 freezes that are still open: SCROLL-REGIONS, SCROLLBAR-PLACEMENT, and the terminal probes in [Open owner decisions](<Open owner decisions.md>) | **Open** |

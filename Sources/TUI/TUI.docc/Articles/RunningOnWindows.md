@@ -4,7 +4,7 @@ Build and run your app on Windows, in Windows Terminal or the classic console, a
 
 ## Overview
 
-Windows is supported as macOS and Linux are: the same code builds with Swift 6.2, 6.3 and 6.4, on arm64 and x86_64,
+Windows is supported as macOS and Linux are: the same code builds with Swift 6.4 or later, on arm64 and x86_64,
 and runs in Windows Terminal and in the classic Windows console (conhost). The whole of TUI works there, the menu bar,
 mouse, pictures, the clipboard and the file panels included, and your app needs no `#if os(Windows)` for TUI's sake.
 
@@ -13,7 +13,7 @@ of the two Windows terminals can do. This page is about the rest.
 
 ## What You Need
 
-- **A swift.org toolchain for Windows**, 6.2 or later, and the Visual Studio Build Tools its installer asks for:
+- **A swift.org toolchain for Windows**, 6.4 or later, and the Visual Studio Build Tools its installer asks for:
   `winget install Swift.Toolchain`, or the installer from [swift.org](https://www.swift.org/install/windows/).
 - **Developer Mode**, in Settings → System → For developers. SwiftPM checks out one of TUI's dependencies,
   `swift-docc-plugin`, with symbolic links in it, and Windows lets a program make one only in Developer Mode or as an

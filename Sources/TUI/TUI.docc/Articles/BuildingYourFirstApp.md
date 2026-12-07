@@ -10,7 +10,7 @@ The code uses SwiftUI's ideas: views, `@State`, bindings and modifiers. If those
 
 Every step ends with something you can run. If you get stuck, <doc:Troubleshooting> covers the usual problems.
 
-You need Swift 6.2 or later, and a real terminal: Apple's Terminal, iTerm2, Ghostty, Windows Terminal, or whatever you use on Linux. An IDE's output pane won't do, because it can't take key presses or draw a screen.
+You need Swift 6.2 or later (6.4 or later on Windows), and a real terminal: Apple's Terminal, iTerm2, Ghostty, Windows Terminal, or whatever you use on Linux. An IDE's output pane won't do, because it can't take key presses or draw a screen.
 
 ## Step 1: Show a list
 
