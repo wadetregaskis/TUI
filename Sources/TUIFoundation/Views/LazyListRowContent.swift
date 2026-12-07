@@ -167,6 +167,7 @@ package final class LazyListRowContent {
     private var _rowIndex = 0
     private var _typeSelectProbe: ((_ readsValue: Bool) -> TypeSelectReading)?
     private var _refusalProbe: (() -> Void)?
+    private var _tagProbe: ((String) -> Bool)?
 
     /// `buffer` with blank lines above and below to make ``minimumHeight``,
     /// the content in the middle; `buffer` itself when it is tall enough.
@@ -336,6 +337,13 @@ package final class LazyListRowContent {
     /// over already drawn, which reported as it drew.
     package var refusalProbe: (() -> Void)? { get { _refusalProbe } set { _refusalProbe = newValue } }
 
+    /// Whether the row's view carries a key as a `.id(_:)` tag, on its own view
+    /// or anywhere inside it: the row's view built and measured for a
+    /// `scrollTo` search (`ScrollKeyLocate`), which draws nothing and registers
+    /// nothing. What a `scrollTo` whose key no row's id matches asks each row.
+    /// `nil` for a row handed over already drawn.
+    package var tagProbe: ((String) -> Bool)? { get { _tagProbe } set { _tagProbe = newValue } }
+
     /// Whether the row has rendered in this box — so, a box living for one
     /// frame's rows, whether it drew this frame and reported what it refuses.
     package var hasRendered: Bool { cached != nil }
@@ -440,6 +448,7 @@ package final class LazyListRowContent {
         }
         mapped.typeSelectProbe = typeSelectProbe
         mapped.refusalProbe = refusalProbe
+        mapped.tagProbe = tagProbe
         return mapped
     }
 

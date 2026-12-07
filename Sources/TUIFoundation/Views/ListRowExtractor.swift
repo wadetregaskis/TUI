@@ -545,6 +545,9 @@ extension ListRowsPassThrough {
                 _ = TUIView.renderToBuffer(content(element), context: probe)
             }
         }
+        // Whether a `scrollTo` key is a tag on or in the row, asked only when
+        // no row's id is the key.
+        box.tagProbe = { [content] key in NestedSeek.holds(key, in: content(element), context: rowContext) }
         return box
     }
 

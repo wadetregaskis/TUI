@@ -662,18 +662,15 @@ struct ScrollViewReaderTests {
         #expect(settled == landed, "…and is not a standing intent: \(settled)")
     }
 
-    @Test("A .id(_:) inside a ForEach row is not a second address for it")
-    func idInsideForEachRowIsNotAnAddress() {
-        // Deliberate, and the reason the matcher asks a keyed child for its
-        // key and nothing else: a row is identified by its element's `id`, and
-        // the seek paths that serve a whole-ForEach stack resolve from the
-        // data's keys without building a row view — so a tag written inside
-        // one could only ever work on some paths. `.tag(_:)` parted from this
-        // rule on 2026-09-20 and is the contrast worth keeping in view: it now
-        // gives a `ForEach` row its `List` SELECTION value, overriding the
-        // element's `id`. Identity is untouched, which is why that is not an
-        // address and this test still holds. Pinned at both sizes: 50 rows
-        // takes the exact walk, 5,000 the uniform/anchored ladder.
+    @Test("A .id(_:) on a ForEach row's view is a second address for it")
+    func idOnForEachRowIsAnAddress() {
+        // SwiftUI's LazyVStack finds a tag on a row's own view (probed, LAZY-1206
+        // E), so TUI does too: the element's `id` is still the row's identity,
+        // and the tag is found by measuring the rows before it, once, only for a
+        // key no element's id matches. It replaced the 2026-09-20 rule that a
+        // tag inside a row is no address, whose reason was that the seek paths
+        // resolving from the data's keys could not see it. Pinned at both
+        // sizes: 50 rows takes the exact walk, 5,000 the uniform/anchored ladder.
         for rows in [50, 5_000] {
             let tuiContext = TUIContext()
             let focusManager = FocusManager()
@@ -692,11 +689,12 @@ struct ScrollViewReaderTests {
             box.proxy?.scrollTo("tag30", anchor: .top)
             let tagged = renderFrame(view, tuiContext: tuiContext, focusManager: focusManager)
             #expect(
-                liveHandler(focusManager)?.scrollOffset == 0,
-                "\(rows) rows: the inner tag is no address: \(tagged)")
+                liveHandler(focusManager)?.scrollOffset == 29,
+                "\(rows) rows: the tag on the row's view reaches it: \(tagged)")
 
-            // …and the element id it IS addressed by still works, so the
-            // no-op above is the rule and not a broken seek.
+            // …and the element id it is identified by still does, from the top.
+            box.proxy?.scrollTo(0, anchor: .top)
+            renderFrame(view, tuiContext: tuiContext, focusManager: focusManager)
             box.proxy?.scrollTo(30, anchor: .top)
             let byElement = renderFrame(view, tuiContext: tuiContext, focusManager: focusManager)
             #expect(

@@ -47,8 +47,17 @@ nonisolated private struct _IDModifier<ID: Hashable>: BufferModifier {
         return buffer
     }
 
+    /// Re-keys the content's identity. And where a `scrollTo` search
+    /// measures the rows of a container (`ScrollKeyLocate`), a tag that is
+    /// the key sought says the search found it: a tag on a `ForEach` row's own
+    /// view, or anywhere inside one, which no container's own children carry.
+    /// One test in every other measure and drawing: ordinary ones have a
+    /// render cache, and a search's have none.
     @MainActor func adjustContext(_ context: RenderContext) -> RenderContext {
-        context.withChildIdentity(erasedType: Self.self, key: key)
+        if let search = ScrollKeyLocate.search(in: context), !search.marksTarget, search.key == key {
+            search.found = true
+        }
+        return context.withChildIdentity(erasedType: Self.self, key: key)
     }
 }
 

@@ -72,6 +72,30 @@ enum NestedSeek {
         return nil
     }
 
+    /// Whether `key` lies in `row`, a list's row: the row measured once for a
+    /// search at every depth there is, as wide as `context` offers — a `.id(_:)`
+    /// on the row's own view or anywhere inside it answers
+    /// (``ScrollKeyLocate``).
+    static func holds(_ key: String, in row: ChildView, context: RenderContext) -> Bool {
+        let search = ScrollKeyLocate(key: key)
+        search.depth = ScrollKeyLocate.maximumDepth
+        _ = row.measure(
+            proposal: ProposedViewSize(width: context.availableWidth, height: nil),
+            context: searchContext(context, search: search))
+        return search.found
+    }
+
+    /// ``holds(_:in:context:)`` for a row's view, measured at `context`'s
+    /// identity.
+    static func holds<Row: View>(_ key: String, in row: Row, context: RenderContext) -> Bool {
+        let search = ScrollKeyLocate(key: key)
+        search.depth = ScrollKeyLocate.maximumDepth
+        _ = measureChild(
+            row, proposal: ProposedViewSize(width: context.availableWidth, height: nil),
+            context: searchContext(context, search: search))
+        return search.found
+    }
+
     /// Where `key` lies in `row` drawn whole, `height` lines tall at `width`:
     /// the row drawn for the search, the view the key names marking itself
     /// (``ScrollKeyLocate/marksTarget``). `nil` when the drawing marked none —

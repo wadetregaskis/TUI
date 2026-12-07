@@ -118,6 +118,13 @@ confirmation dialog and a navigation destination still draw the group as one vie
 members on and presents once; so do `.popover`, `.toolbar { … }`, `.sensoryFeedback` and the others whose copy per
 member would show twice what was written once (SwiftUI shows such a popover twice).
 
+**`scrollTo` finds a tag written on or inside a `ForEach` row.** `proxy.scrollTo(_:anchor:)` found a row of a
+`ForEach` by its element's id only, so `.id("intro")` on a row's view, or on a `Text` inside it, was not scrolled to
+in a `VStack`, a `LazyVStack` or a `List`. Now a key no row's id matches is looked for inside the rows, which are built and measured
+in order until one holds it, once per call; a scroll to an element's id builds no row to look, as before. SwiftUI finds
+a tag on a row's own view, as TUI now does, but not one inside the row of a `LazyVStack` or a `List`, where TUI finds it
+too.
+
 **Tab from a row of a `LazyVStack` goes on past any number of rows with nothing to focus.** Tab and Shift-Tab looked
 no more than 64 rows on from the focused row for the next with something to focus, so past a longer run of text, or
 of disabled controls, the focus went back to the start of the stack, or left it, and the rows beyond were out of reach

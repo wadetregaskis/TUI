@@ -341,7 +341,7 @@ extension _ListCore {
     func answerSearch(_ search: ScrollKeyLocate, context: RenderContext) {
         let rowContext = Self.publishingRowsContainer(
             context, width: context.availableWidth, listHeight: context.availableHeight, noting: false)
-        if extractRows(from: content, context: rowContext).index(ofScrollKey: search.key) != nil {
+        if extractRows(from: content, context: rowContext).index(ofScrollTarget: search.key) != nil {
             search.found = true
         }
     }

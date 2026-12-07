@@ -29,13 +29,15 @@ public struct ScrollViewProxy {
     ///
     /// `id` is an identity within the scroll view's content: a `ForEach`
     /// element's — `proxy.scrollTo(item.id)` for a data-driven list, or the
-    /// element value itself for `ForEach(0..<n, id: \.self)` — or the tag a
-    /// ``View/id(_:)`` bound to one of the content stack's own children, the
-    /// spelling SwiftUI's own `ScrollViewReader` example is built out of — at
-    /// any depth: a row of a lazy stack under a title, in a box or in the rows
-    /// of an outer lazy stack is found too, rows never built included, by
-    /// measuring the rows before it once per call. An unknown id is a no-op,
-    /// as in SwiftUI.
+    /// element value itself for `ForEach(0..<n, id: \.self)` — or a tag
+    /// ``View/id(_:)`` bound: to one of the content stack's own children, the
+    /// spelling SwiftUI's own `ScrollViewReader` example is built out of, to a
+    /// `ForEach` row's view, or to a view inside a row. And at any depth: a
+    /// row of a lazy stack under a title, in a box or in the rows of an outer
+    /// lazy stack is found too. A tag no row's own id matches is looked for
+    /// by building the rows before it, rows never drawn included, once per
+    /// call; an id a row has is found without building any. An unknown id is
+    /// a no-op, as in SwiftUI.
     ///
     /// - Parameters:
     ///   - id: The identity of the row to scroll to.
@@ -48,15 +50,12 @@ public struct ScrollViewProxy {
     /// `HStack` or `LazyHStack` that is its content, and the anchor's `x`
     /// places it: `.leading`, `.center`, `.trailing`, or `nil` for minimal
     /// movement.
-    ///
-    /// > Note: A deviation from SwiftUI, from the terminal scroll model: a
-    ///   `.id(_:)` tag is read off the
-    ///   content stack's own children, never from inside a `ForEach` row: a
-    ///   row's identity is its element's `id`, which is the rule `.tag(_:)`
-    ///   follows too. Decided in one place, so every seek path gives the same
-    ///   answer — the ones serving a whole-`ForEach` stack resolve from the
-    ///   data's keys and never build a row view to look inside.
     public func scrollTo<ID: Hashable>(_ id: ID, anchor: UnitPoint? = nil) {
+        // A tag inside a row of a `LazyVStack` or a `List` is found too, where
+        // SwiftUI's finds only one on the row's own view (probed:
+        // Tools/SwiftUIProbes/Scroll targets inside ForEach rows (LAZY-1206)).
+        // LAZY-1206 E: approved by the owner 2026-12-08, SCROLLTO-TAG-IN-ROW (a)
+        // (deviations doc, R18).
         // The SAME stringification ForEach derives its identity keys with,
         // so the key comparison in the seek paths is exact.
         // An anchor of the call's own wins; without one, a `withTransaction`

@@ -87,6 +87,9 @@ package func deferredListRow(
             _ = child.render(width: context.availableWidth, height: context.availableHeight, context: probe)
         }
     }
+    // Whether a `scrollTo` key is a tag on or in the row, asked only when no
+    // row's id is the key.
+    box.tagProbe = { key in NestedSeek.holds(key, in: child, context: context) }
     return box
 }
 

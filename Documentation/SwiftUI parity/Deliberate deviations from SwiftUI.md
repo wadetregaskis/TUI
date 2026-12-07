@@ -2759,6 +2759,30 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   terminal is back.
 - **Decided:** RESIZE-FOCUS (a). **Owner** (2026-12-01).
 
+### R18. `scrollTo` finds a tag inside a lazy stack's or a `List`'s row
+
+- **SwiftUI (measured, macOS 15.8.3,
+  `Tools/SwiftUIProbes/Scroll targets inside ForEach rows (LAZY-1206)`):**
+  `ScrollViewProxy.scrollTo` finds a row of `ForEach(0..<100, id: \.self)`
+  by its element's id, and by an `.id(_:)` written on the row's own view, in
+  an eager `VStack`, a `LazyVStack` and a `List`. An `.id(_:)` on a `Text`
+  inside the row's `HStack` it finds only in the eager `VStack`: in the
+  `LazyVStack` and the `List` the call does nothing (the lazy stack made rows
+  13 to 99 and stayed at the top).
+- **TUI:** finds the inner tag in all three. A key no row's element id
+  matches is looked for inside the rows: an eager stack's and a lazy stack's
+  rows are measured to find it, as they already were to find a tag on a
+  nested stack's child, and a `List` builds and measures its rows, in order,
+  until one holds it. A scroll to an element's id builds no row to look; a
+  tag found inside a row, or a key nobody has, costs a pass over the rows
+  before it (every row, for an absent key), once per call.
+- **Why:** the owner's principle for the lazy containers: find it if it is
+  cheap. The cost falls only on a call whose key no row's id matches, which
+  SwiftUI answers by doing nothing, and a program written for SwiftUI makes
+  no such call on purpose. `ScrollToTagInRowTests` pins the nine cases; the
+  `scroll-tag-*` stress sessions price them.
+- **Decided:** Owner 2026-12-08: APPROVED (SCROLLTO-TAG-IN-ROW a).
+
 ---
 
 ## Lists, tables and controls
@@ -3474,6 +3498,7 @@ on. Each waits on the work, or on the ruling, its State names.
 |---|---|---|
 | Size classes, `\.displayScale`, `\.dynamicTypeSize` and `\.isLuminanceReduced` are settable; the size classes are read by `.viewAligned`, and a `.compact` — written, or since 2026-12-07 a small terminal's ([E6](#e6-the-size-classes-follow-the-terminals-size)) — makes a popover a sheet (a tab's too, since 2026-10-24), collapses a `NavigationSplitView` (A21; one collapses too, whatever the class, where its width has no room for its columns side by side, the size class left as it is), shows a `Table`'s first column alone and a `.sidebarAdaptable` tab view's strip (a `.bordered` or `.grouped` one's too, under `tabBarMinimizeBehavior`'s `.automatic`, since 2026-10-24), while nothing reads the other three. On macOS SwiftUI's own text ignores the last three too (measured), so this is a planned extension past macOS, not a difference from it | [B3](<../Historical/Layout and geometry/Safe areas, size classes and layout direction.md#b3-size-classes-are-settable-and-nothing-tui-draws-reads-them>) | Owner 2026-10-12: follow a written `.compact` where possible (popover to sheet, split-view collapse, compact `Table` and sidebar tab view); keep the defaults. All four shipped 2026-10-13. The defaults follow the terminal's size since the owner's ruling of 2026-12-07 ([E6](#e6-the-size-classes-follow-the-terminals-size)). The collapse where the width has no room: owner 2026-11-15, [SPLIT-STACK](<../Historical/Presentation and windows/Compact size classes - popovers, split views and the tab popover.md#split-stack-a-split-view-too-narrow-for-its-columns-stack-or-hide>) (a), keep the stack, as SwiftUI's split collapses at compact width; a terminal can't widen its window to bring a hidden sidebar back |
 | A lazy stack finds the row a `@FocusState` or `.defaultFocus` names, built or not, where SwiftUI's does not (I13) | [I13](#i13-a-lazy-stack-focuses-a-row-it-has-not-built-when-a-focusstate-or-defaultfocus-names-it) | Owner 2026-12-07: APPROVED; a deliberate deviation now, not slated to change |
+| `ScrollViewProxy.scrollTo` finds a `.id(_:)` written inside a lazy stack's or a `List`'s `ForEach` row, where SwiftUI's does nothing (R18) | [R18](#r18-scrollto-finds-a-tag-inside-a-lazy-stacks-or-a-lists-row) | Owner 2026-12-08: APPROVED (SCROLLTO-TAG-IN-ROW a); a deliberate deviation now, not slated to change |
 | `KeyboardShortcut.Localization` does not mirror under right-to-left | [B8](<../Historical/Input, keys and gestures/How keys are named - shortcut symbols and spellings.md#b8-keyboardshortcutlocalization-is-recorded-and-every-strategy-behaves-as-custom>) | Owner 2026-10-12: mirror once right-to-left lands |
 | In a `List` and a `Table`, a row with a `.transition(_:)` goes at once, where SwiftUI's plays it on the way out; their rows, a lazy stack's and a `Grid`'s fade in under an animation, and a lazy stack's row plays its own removal, since 2026-11-08 (a `Grid`'s since 2026-10-28) | [WindowedRowFade.swift](../../Sources/TUIView/Animation/WindowedRowFade.swift), [B-FB16-5](<../Historical/Shapes, effects and animation/Inserting and removing views - transitions and the default fade.md#b-fb16-5-list-and-table-rows-change-at-once>) | Lane: the rows are composed as lines, past where a picture could be drawn over them; the fuller version is priced with the rows' glides (B-FB16-2, B-FB16-5) |
 | A `Tab` with a symbol or a picture draws its title key's Markdown words but not its styles, and a `TableColumn` header too narrow for its styled title draws its words cut, plain; a header that fits and a tab with no icon draw the styles (since 2026-11-08), as every other control's title key does | [B-PARITYMISC-3](<../Historical/Text, editing and the clipboard/Links, Markdown and attributed text.md#b-paritymisc-3-a-column-header-and-a-tab-title-draw-their-keys-markdown-words-not-its-styles>) | Lane: an icon's tab is drawn by the strip as words beside a glyph |

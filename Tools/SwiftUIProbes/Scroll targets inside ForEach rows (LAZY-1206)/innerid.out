@@ -1,0 +1,12 @@
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+eager element: before y=0, after y=1280, rows made since the scroll -...- (0) active=true key=true
+eager row: before y=0, after y=1280, rows made since the scroll -...- (0) active=true key=true
+eager inner: before y=0, after y=1280, rows made since the scroll -...- (0) active=true key=true
+lazy element: before y=0, after y=1280, rows made since the scroll 13...92 (80) active=true key=true
+lazy row: before y=0, after y=1280, rows made since the scroll 13...92 (80) active=true key=true
+lazy inner: before y=0, after y=0, rows made since the scroll 13...99 (87) active=true key=true
+list element: before y=0, after y=1930, rows made since the scroll -...- (0) active=true key=true
+list row: before y=0, after y=1930, rows made since the scroll -...- (0) active=true key=true
+list inner: before y=0, after y=0, rows made since the scroll -...- (0) active=true key=true

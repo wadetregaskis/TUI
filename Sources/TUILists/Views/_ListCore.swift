@@ -268,6 +268,16 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
         (0..<count).first { scrollKey(at: $0) == key }
     }
 
+    /// ``index(ofScrollKey:)``, and where no row's id is the key, the first
+    /// row whose view carries it as a `.id(_:)` tag, on its own view or inside
+    /// it (``LazyListRowContent/tagProbe``): every row's view before it built
+    /// and measured, and none of them kept — once, for a request, and only
+    /// for a key no row's id matches.
+    func index(ofScrollTarget key: String) -> Int? {
+        if let index = index(ofScrollKey: key) { return index }
+        return (0..<count).first { typeSelectContent(at: $0).tagProbe?(key) == true }
+    }
+
     /// The key ``index(ofScrollKey:)`` finds the row at `index` by, or `nil`
     /// for a section's header or footer and past the rows: its own id
     /// (``ownID(at:)``) where the rows are known by theirs, else its row id.
@@ -2508,7 +2518,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             // A glide in flight, then the request, then a bound position —
             // each gliding when made inside an animation.
             handler.resolveScrollRequests(
-                rowIndex: { source.index(ofScrollKey: $0) }, rowKey: { source.scrollKey(at: $0) }, context: context)
+                rowIndex: { source.index(ofScrollTarget: $0) }, rowKey: { source.scrollKey(at: $0) }, context: context)
         }
         // Clamp, snap off the resting duplicate, apply the anchor — one sequence,
         // shared with `Table`'s two paths, along with the render-pass guard that
