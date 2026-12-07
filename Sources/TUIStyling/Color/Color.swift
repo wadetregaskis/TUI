@@ -4,6 +4,16 @@
 //  Created by LAYERED.work
 //  License: MIT
 
+import Foundation  // `String(format:)` / `trimmingCharacters` — stated, not borrowed from a sibling file (SE-0444)
+
+// `@frozen`, as its value is: `Text` keeps a colour in an enum of TUI's
+// own (`StatedColor`) that the per-pass memos' value hash reads whole, which
+// is sound only because every byte of it is written — and that holds only
+// where the enum's layout, so this struct's, is known. In a build without
+// library evolution, which is how TUI is built, it always is, and this
+// changes nothing; with it, TUI would see this struct resiliently and
+// build a `StatedColor` with no colour through the runtime's inject witness,
+// which leaves the colour's bytes as they were.
 /// A color for use in TUI views.
 ///
 /// `Color` states a colour as RGB, as one of the terminal's own sixteen slots,
@@ -33,16 +43,6 @@
 /// ```swift
 /// Text("Custom").foregroundStyle(.rgb(255, 128, 0))
 /// ```
-import Foundation  // `String(format:)` / `trimmingCharacters` — stated, not borrowed from a sibling file (SE-0444)
-
-// `@frozen`, as its value is: `Text` keeps a colour in an enum of TUI's
-// own (`StatedColor`) that the per-pass memos' value hash reads whole, which
-// is sound only because every byte of it is written — and that holds only
-// where the enum's layout, so this struct's, is known. In a build without
-// library evolution, which is how TUI is built, it always is, and this
-// changes nothing; with it, TUI would see this struct resiliently and
-// build a `StatedColor` with no colour through the runtime's inject witness,
-// which leaves the colour's bytes as they were.
 @frozen
 public struct Color: Sendable, Hashable {
     /// The internal color value.
