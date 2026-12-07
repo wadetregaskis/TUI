@@ -5,11 +5,11 @@ ANSICellSpan.column | let column: Int
 ANSICellSpan.content | let content: String
 ANSIRowCells.diff(replacing:mergingGapsUpTo:continuing:) | func diff(replacing previous: ANSIRowCells, mergingGapsUpTo gap: Int, continuing emitted: inout SGRState?) -> ANSICellDiff
 ANSIRowCells.init(decomposing:width:) | init?(decomposing line: String, width: Int)
-Animatable | @MainActor protocol Animatable
+Animatable | protocol Animatable
 Animatable.AnimatableData | associatedtype AnimatableData : VectorArithmetic
-Animatable.animatableData | @MainActor var animatableData: EmptyAnimatableData { get set } [extension where Self.AnimatableData == EmptyAnimatableData]
-Animatable.animatableData | @MainActor var animatableData: Self { get set } [extension where Self == Self.AnimatableData]
-Animatable.animatableData | @MainActor var animatableData: Self.AnimatableData { get set }
+Animatable.animatableData | var animatableData: EmptyAnimatableData { get set } [extension where Self.AnimatableData == EmptyAnimatableData]
+Animatable.animatableData | var animatableData: Self { get set } [extension where Self == Self.AnimatableData]
+Animatable.animatableData | var animatableData: Self.AnimatableData { get set }
 AnimatablePair | conforms to Swift.AdditiveArithmetic
 AnimatablePair | conforms to Swift.Equatable [where First : VectorArithmetic, Second : VectorArithmetic]
 AnimatablePair | conforms to Swift.Sendable [where First : Sendable, First : VectorArithmetic, Second : Sendable, Second : VectorArithmetic]

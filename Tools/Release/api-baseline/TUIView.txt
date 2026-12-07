@@ -234,8 +234,8 @@ ContentRewrapping.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> a
 ContiguousArray.extends(_:) | func extends(_ previous: Any) -> Bool [extension where Element : Equatable]
 CubicKeyframe | conforms to KeyframeTrackContent
 CubicKeyframe | nonisolated struct CubicKeyframe<Value> where Value : Animatable
-CubicKeyframe._resolve(into:) | @MainActor func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>)
-CubicKeyframe.body | @MainActor var body: CubicKeyframe<Value> { get }
+CubicKeyframe._resolve(into:) | func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>)
+CubicKeyframe.body | var body: CubicKeyframe<Value> { get }
 CubicKeyframe.init(_:duration:startVelocity:endVelocity:) | init(_ to: Value, duration: TimeInterval, startVelocity: Value? = nil, endVelocity: Value? = nil)
 DepartureStore.Departure | struct Departure
 DepartureStore.Departure.explicitAnimation | let explicitAnimation: Animation??
@@ -336,28 +336,28 @@ ExplicitIDProviding.explicitID | @MainActor var explicitID: AnyHashable? { get }
 ExplicitIDProviding.explicitIDKey | @MainActor var explicitIDKey: String? { get }
 KeyframeTimeline | struct KeyframeTimeline<Value>
 KeyframeTimeline.duration | var duration: TimeInterval { get }
-KeyframeTimeline.init(initialValue:content:) | @MainActor init(initialValue: Value, @KeyframesBuilder<Value> content: () -> some Keyframes<Value>)
-KeyframeTimeline.value(progress:) | @MainActor func value(progress: Double) -> Value
-KeyframeTimeline.value(time:) | @MainActor func value(time: Double) -> Value
+KeyframeTimeline.init(initialValue:content:) | init(initialValue: Value, @KeyframesBuilder<Value> content: () -> some Keyframes<Value>)
+KeyframeTimeline.value(progress:) | func value(progress: Double) -> Value
+KeyframeTimeline.value(time:) | func value(time: Double) -> Value
 KeyframeTrack | conforms to Keyframes
 KeyframeTrack | nonisolated struct KeyframeTrack<Root, Value, Content> where Value == Content.Value, Content : KeyframeTrackContent
 KeyframeTrack.Body | typealias Body = Never
-KeyframeTrack._resolve(into:initialValue:initialVelocity:) | @MainActor func _resolve(into resolved: inout _ResolvedKeyframes<Root>, initialValue: Root, initialVelocity: Root?)
-KeyframeTrack.body | @MainActor var body: Never { get }
+KeyframeTrack._resolve(into:initialValue:initialVelocity:) | func _resolve(into resolved: inout _ResolvedKeyframes<Root>, initialValue: Root, initialVelocity: Root?)
+KeyframeTrack.body | var body: Never { get }
 KeyframeTrack.init(_:content:) | init(_ keyPath: WritableKeyPath<Root, Value>, @KeyframeTrackContentBuilder<Value> content: () -> Content)
 KeyframeTrack.init(content:) | init(@KeyframeTrackContentBuilder<Root> content: () -> Content) where Root == Value
-KeyframeTrackContent | @MainActor protocol KeyframeTrackContent<Value>
+KeyframeTrackContent | protocol KeyframeTrackContent<Value>
 KeyframeTrackContent.Body | associatedtype Body : KeyframeTrackContent
 KeyframeTrackContent.Value | associatedtype Value : Animatable = Self.Body.Value
-KeyframeTrackContent._resolve(into:) | @MainActor func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Self.Value>)
-KeyframeTrackContent._resolve(into:) | @MainActor func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Self.Value>) [extension where Self.Value == Self.Body.Value]
-KeyframeTrackContent.body | @KeyframeTrackContentBuilder<Self.Value> @MainActor var body: Self.Body { get }
+KeyframeTrackContent._resolve(into:) | func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Self.Value>)
+KeyframeTrackContent._resolve(into:) | func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Self.Value>) [extension where Self.Value == Self.Body.Value]
+KeyframeTrackContent.body | @KeyframeTrackContentBuilder<Self.Value> var body: Self.Body { get }
 KeyframeTrackContentBuilder | @resultBuilder struct KeyframeTrackContentBuilder<Value> where Value : Animatable
 KeyframeTrackContentBuilder.Conditional | conforms to KeyframeTrackContent
 KeyframeTrackContentBuilder.Conditional | nonisolated struct Conditional<ConditionalValue, First, Second> where ConditionalValue == First.Value, First : KeyframeTrackContent, Second : KeyframeTrackContent, First.Value == Second.Value [extension where Value : Animatable]
 KeyframeTrackContentBuilder.Conditional.Value | typealias Value = ConditionalValue
-KeyframeTrackContentBuilder.Conditional._resolve(into:) | @MainActor func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<ConditionalValue>)
-KeyframeTrackContentBuilder.Conditional.body | @MainActor var body: KeyframeTrackContentBuilder<Value>.Conditional<ConditionalValue, First, Second> { get }
+KeyframeTrackContentBuilder.Conditional._resolve(into:) | func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<ConditionalValue>)
+KeyframeTrackContentBuilder.Conditional.body | var body: KeyframeTrackContentBuilder<Value>.Conditional<ConditionalValue, First, Second> { get }
 KeyframeTrackContentBuilder.buildArray(_:) | static func buildArray(_ components: [some KeyframeTrackContent<Value>]) -> some KeyframeTrackContent<Value>
 KeyframeTrackContentBuilder.buildBlock() | static func buildBlock() -> some KeyframeTrackContent<Value>
 KeyframeTrackContentBuilder.buildEither(first:) | static func buildEither<First, Second>(first component: First) -> KeyframeTrackContentBuilder<Value>.Conditional<Value, First, Second> where Value == First.Value, First : KeyframeTrackContent, Second : KeyframeTrackContent, First.Value == Second.Value
@@ -365,12 +365,12 @@ KeyframeTrackContentBuilder.buildEither(second:) | static func buildEither<First
 KeyframeTrackContentBuilder.buildExpression(_:) | static func buildExpression<K>(_ expression: K) -> K where Value == K.Value, K : KeyframeTrackContent
 KeyframeTrackContentBuilder.buildPartialBlock(accumulated:next:) | static func buildPartialBlock(accumulated: some KeyframeTrackContent<Value>, next: some KeyframeTrackContent<Value>) -> some KeyframeTrackContent<Value>
 KeyframeTrackContentBuilder.buildPartialBlock(first:) | static func buildPartialBlock<K>(first: K) -> K where Value == K.Value, K : KeyframeTrackContent
-Keyframes | @MainActor protocol Keyframes<Value>
+Keyframes | protocol Keyframes<Value>
 Keyframes.Body | associatedtype Body : Keyframes
 Keyframes.Value | associatedtype Value = Self.Body.Value
-Keyframes._resolve(into:initialValue:initialVelocity:) | @MainActor func _resolve(into resolved: inout _ResolvedKeyframes<Self.Value>, initialValue: Self.Value, initialVelocity: Self.Value?)
-Keyframes._resolve(into:initialValue:initialVelocity:) | @MainActor func _resolve(into resolved: inout _ResolvedKeyframes<Self.Value>, initialValue: Self.Value, initialVelocity: Self.Value?) [extension where Self.Value == Self.Body.Value]
-Keyframes.body | @KeyframesBuilder<Self.Value> @MainActor var body: Self.Body { get }
+Keyframes._resolve(into:initialValue:initialVelocity:) | func _resolve(into resolved: inout _ResolvedKeyframes<Self.Value>, initialValue: Self.Value, initialVelocity: Self.Value?)
+Keyframes._resolve(into:initialValue:initialVelocity:) | func _resolve(into resolved: inout _ResolvedKeyframes<Self.Value>, initialValue: Self.Value, initialVelocity: Self.Value?) [extension where Self.Value == Self.Body.Value]
+Keyframes.body | @KeyframesBuilder<Self.Value> var body: Self.Body { get }
 KeyframesBuilder | @resultBuilder struct KeyframesBuilder<Value>
 KeyframesBuilder.buildArray(_:) | static func buildArray(_ components: [some KeyframeTrackContent<Value>]) -> some KeyframeTrackContent<Value>
 KeyframesBuilder.buildBlock() | static func buildBlock() -> some KeyframeTrackContent<Value> where Value : Animatable
@@ -394,8 +394,8 @@ LazyChildViewProvider | @MainActor protocol LazyChildViewProvider
 LazyChildViewProvider.childViewCollection(context:) | @MainActor func childViewCollection(context: RenderContext) -> ChildViewCollection
 LinearKeyframe | conforms to KeyframeTrackContent
 LinearKeyframe | nonisolated struct LinearKeyframe<Value> where Value : Animatable
-LinearKeyframe._resolve(into:) | @MainActor func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>)
-LinearKeyframe.body | @MainActor var body: LinearKeyframe<Value> { get }
+LinearKeyframe._resolve(into:) | func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>)
+LinearKeyframe.body | var body: LinearKeyframe<Value> { get }
 LinearKeyframe.init(_:duration:timingCurve:) | init(_ to: Value, duration: TimeInterval, timingCurve: UnitCurve = .linear)
 ModifiedContent | conforms to Animatable [where Content : Animatable, Modifier : Animatable]
 ModifiedContent | conforms to Swift.Equatable [where Content : Equatable, Modifier : Equatable]
@@ -407,7 +407,7 @@ ModifiedContent._animated(_:context:isMeasuring:) | @MainActor static func _anim
 ModifiedContent._isAnimatable | @MainActor static var _isAnimatable: Bool { get } [extension where Content : View, Modifier : ViewModifier]
 ModifiedContent._measureSelf(_:proposal:context:) | @MainActor static func _measureSelf(_ view: ModifiedContent<Content, Modifier>, proposal: ProposedViewSize, context: RenderContext) -> ViewSize? [extension where Content : View, Modifier : ViewModifier]
 ModifiedContent._renderSelf(_:context:) | @MainActor static func _renderSelf(_ view: ModifiedContent<Content, Modifier>, context: RenderContext) -> FrameBuffer? [extension where Content : View, Modifier : ViewModifier]
-ModifiedContent.animatableData | @MainActor var animatableData: ModifiedContent<Content, Modifier>.AnimatableData { get set } [extension where Content : Animatable, Modifier : Animatable]
+ModifiedContent.animatableData | var animatableData: ModifiedContent<Content, Modifier>.AnimatableData { get set } [extension where Content : Animatable, Modifier : Animatable]
 ModifiedContent.body | @MainActor var body: some View { get } [extension where Content : View, Modifier : ViewModifier]
 ModifiedContent.body(content:) | @MainActor func body(content: _ViewModifier_Content<ModifiedContent<Content, Modifier>>) -> some View [extension where Content : ViewModifier, Modifier : ViewModifier]
 ModifiedContent.content | var content: Content
@@ -427,7 +427,7 @@ ModifiedView._isAnimatable | @MainActor static var _isAnimatable: Bool { get } [
 ModifiedView._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get } [extension where Content : View, Modifier : BufferModifier]
 ModifiedView._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View, Modifier : BufferModifier]
 ModifiedView._providesLayoutValues | @MainActor static var _providesLayoutValues: Bool { get } [extension where Content : View, Modifier : BufferModifier]
-ModifiedView.animatableData | @MainActor var animatableData: Modifier.AnimatableData { get set } [extension where Content : View, Modifier : Animatable, Modifier : BufferModifier]
+ModifiedView.animatableData | var animatableData: Modifier.AnimatableData { get set } [extension where Content : View, Modifier : Animatable, Modifier : BufferModifier]
 ModifiedView.body | @MainActor var body: Never { get }
 ModifiedView.childViews(context:) | @MainActor func childViews(context: RenderContext) -> [ChildView] [extension where Content : ChildViewProvider, Content : View, Modifier : BufferModifier]
 ModifiedView.childViewsAreWorthMemoising | @MainActor var childViewsAreWorthMemoising: Bool { get } [extension where Content : ChildViewProvider, Content : View, Modifier : BufferModifier]
@@ -443,17 +443,17 @@ ModifiedView.staysWhole(in:) | @MainActor func staysWhole(in context: RenderCont
 ModifiedView.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View, Modifier : BufferModifier]
 MoveKeyframe | conforms to KeyframeTrackContent
 MoveKeyframe | nonisolated struct MoveKeyframe<Value> where Value : Animatable
-MoveKeyframe._resolve(into:) | @MainActor func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>)
-MoveKeyframe.body | @MainActor var body: MoveKeyframe<Value> { get }
+MoveKeyframe._resolve(into:) | func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>)
+MoveKeyframe.body | var body: MoveKeyframe<Value> { get }
 MoveKeyframe.init(_:) | init(_ to: Value)
 Never | conforms to Keyframes
 Never | conforms to View
 Never.Value | typealias Value = Never
 Never._handsOverChildren | @MainActor static var _handsOverChildren: Bool { get }
 Never._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get }
-Never._resolve(into:initialValue:initialVelocity:) | @MainActor func _resolve(into resolved: inout _ResolvedKeyframes<Never>, initialValue: Never, initialVelocity: Never?)
+Never._resolve(into:initialValue:initialVelocity:) | func _resolve(into resolved: inout _ResolvedKeyframes<Never>, initialValue: Never, initialVelocity: Never?)
 Never._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get }
-Never.body | @MainActor var body: Never { get }
+Never.body | nonisolated var body: Never { get }
 ObjectEnvironmentModifier.body | @MainActor var body: some View { get }
 ObjectEnvironmentModifier.content | let content: Content
 ObjectEnvironmentModifier.init(content:object:) | init(content: Content, object: T?)
@@ -653,8 +653,8 @@ SpacerProtocol | @MainActor protocol SpacerProtocol
 SpacerProtocol.minLength | @MainActor var minLength: Int? { get }
 SpringKeyframe | conforms to KeyframeTrackContent
 SpringKeyframe | nonisolated struct SpringKeyframe<Value> where Value : Animatable
-SpringKeyframe._resolve(into:) | @MainActor func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>)
-SpringKeyframe.body | @MainActor var body: SpringKeyframe<Value> { get }
+SpringKeyframe._resolve(into:) | func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>)
+SpringKeyframe.body | var body: SpringKeyframe<Value> { get }
 SpringKeyframe.init(_:duration:spring:startVelocity:) | init(_ to: Value, duration: TimeInterval? = nil, spring: Spring = Spring(), startVelocity: Value? = nil)
 State | @propertyWrapper struct State<Value>
 State | conforms to DynamicProperty [where Value : Copyable, Value : Escapable]

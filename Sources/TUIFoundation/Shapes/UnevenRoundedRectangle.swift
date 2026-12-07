@@ -72,7 +72,7 @@ extension UnevenRoundedRectangle: Animatable {
     public typealias AnimatableData = RectangleCornerRadii.AnimatableData
 
     /// The four radii, animated together.
-    @MainActor public var animatableData: RectangleCornerRadii.AnimatableData {
+    nonisolated public var animatableData: RectangleCornerRadii.AnimatableData {
         get { cornerRadii.animatableData }
         set { cornerRadii.animatableData = newValue }
     }

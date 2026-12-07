@@ -164,7 +164,7 @@ struct AnimatableModifierTests {
         struct Indent: BufferModifier, Animatable {
             var columns: Int
 
-            var animatableData: Double {
+            nonisolated var animatableData: Double {
                 get { Double(columns) }
                 set { columns = Int(newValue.rounded()) }
             }

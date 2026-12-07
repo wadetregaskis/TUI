@@ -586,7 +586,7 @@ nonisolated public struct ModifiedView<Content: View, Modifier: BufferModifier>:
 
 // MARK: - Animating a modifier
 
-@MainActor extension ModifiedView: Animatable where Modifier: Animatable {
+extension ModifiedView: Animatable where Modifier: Animatable {
     /// A modified view's animatable data is its modifier's.
     ///
     /// The general route by which a *modifier* animates — `.padding`,

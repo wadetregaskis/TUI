@@ -249,7 +249,7 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
     public static var _definesExplicitAlignment: Bool { false }
 }
 
-@MainActor extension GridLayout: Animatable {
+extension GridLayout: Animatable {
     /// A grid layout animates nothing of its own.
     public typealias AnimatableData = EmptyAnimatableData
 }

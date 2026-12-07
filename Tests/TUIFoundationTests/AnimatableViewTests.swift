@@ -21,7 +21,7 @@ import Testing
 private struct Bar: View, Animatable {
     var fraction: Double
 
-    var animatableData: Double {
+    nonisolated var animatableData: Double {
         get { fraction }
         set { fraction = newValue }
     }
@@ -252,7 +252,7 @@ private struct SplitConformanceBar: View {
 }
 
 extension SplitConformanceBar: Animatable {
-    var animatableData: Double {
+    nonisolated var animatableData: Double {
         get { fraction }
         set { fraction = newValue }
     }

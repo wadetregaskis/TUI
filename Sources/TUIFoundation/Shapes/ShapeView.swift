@@ -147,7 +147,7 @@ extension _ShapeView: ShapeView {}
 extension _ShapeView: Animatable {
     /// The shape's own animatable data, so a corner radius or a trim changed
     /// inside `withAnimation` moves.
-    @MainActor public var animatableData: Content.AnimatableData {
+    nonisolated public var animatableData: Content.AnimatableData {
         get { shape.animatableData }
         set { shape.animatableData = newValue }
     }

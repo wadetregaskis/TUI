@@ -784,7 +784,7 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
 
 // MARK: - Animating a fixed frame
 
-@MainActor extension FlexibleFrameView: Animatable {
+extension FlexibleFrameView: Animatable {
     /// A **fixed** frame's width and height — what `.frame(width:height:)`
     /// pins — so growing or shrinking a box inside ``withAnimation(_:_:)``
     /// is a resize rather than a jump — except where

@@ -88,7 +88,7 @@ struct AnimatorsDemo: View {
 private struct CountingText: ViewModifier, Animatable {
     var value: Double
 
-    var animatableData: Double {
+    nonisolated var animatableData: Double {
         get { value }
         set { value = newValue }
     }

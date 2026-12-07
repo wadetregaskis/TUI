@@ -45,7 +45,7 @@ private struct Probe: BufferModifier {
 
 /// An animatable modifier that reports the values it is drawn at.
 private struct Report: BufferModifier, Animatable {
-    var animatableData: Double
+    nonisolated var animatableData: Double
     let seen: Seen
 
     func modify(buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {

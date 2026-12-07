@@ -48,7 +48,7 @@ extension TransformedShape {
     public typealias AnimatableData = Content.AnimatableData
 
     /// The shape's own data.
-    @MainActor public var animatableData: AnimatableData {
+    nonisolated public var animatableData: AnimatableData {
         get { shape.animatableData }
         set { shape.animatableData = newValue }
     }

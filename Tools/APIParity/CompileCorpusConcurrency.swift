@@ -189,3 +189,49 @@ struct CorpusStylesWithAModel: View {
         }
     }
 }
+
+// MARK: - Animatable and keyframes
+
+/// `Animatable` is nonisolated, as SwiftUI's is: arithmetic over animatable
+/// data needs no actor.
+nonisolated func corpusDoubled<A: Animatable>(_ value: A) -> A.AnimatableData {
+    value.animatableData + value.animatableData
+}
+
+/// A view that animates a value of its own. Its `animatableData` is
+/// `nonisolated`, as SwiftUI's must be in the Swift 6 language mode: the
+/// view is main-actor isolated and the requirement is not.
+struct CorpusAnimatedBar: View, Animatable {
+    var fraction: Double
+
+    nonisolated var animatableData: Double {
+        get { fraction }
+        set { fraction = newValue }
+    }
+
+    var body: some View {
+        Text(String(repeating: "#", count: Int(fraction * 10)))
+    }
+}
+
+/// Or the conformance can be the main actor's: `@MainActor Animatable`.
+struct CorpusMainActorAnimatedBar: View, @MainActor Animatable {
+    var fraction: Double
+
+    var animatableData: Double {
+        get { fraction }
+        set { fraction = newValue }
+    }
+
+    var body: some View {
+        Text(String(repeating: "=", count: Int(fraction * 10)))
+    }
+}
+
+/// Keyframes built in nonisolated code.
+nonisolated func corpusTrack() -> some Keyframes<Double> {
+    KeyframeTrack {
+        LinearKeyframe(1.0, duration: 0.2)
+        CubicKeyframe(0.5, duration: 0.3)
+    }
+}

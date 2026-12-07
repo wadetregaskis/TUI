@@ -96,7 +96,7 @@ nonisolated package struct _OpacityView<Content: View>: View {
     }
 }
 
-@MainActor extension _OpacityView: Animatable {
+extension _OpacityView: Animatable {
     /// Opacity is the one continuous thing about this view, so a change to it
     /// inside ``withAnimation(_:_:)`` is a fade rather than a jump.
     ///

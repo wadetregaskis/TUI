@@ -100,7 +100,7 @@ nonisolated public struct AnyLayout: Layout {
 /// nothing to forward from the erased layout. (SwiftUI's is an erased type
 /// that carries the wrapped layout's data; it becomes that the day a `Layout`
 /// can animate.)
-@MainActor extension AnyLayout: Animatable {
+extension AnyLayout: Animatable {
     public typealias AnimatableData = EmptyAnimatableData
 }
 

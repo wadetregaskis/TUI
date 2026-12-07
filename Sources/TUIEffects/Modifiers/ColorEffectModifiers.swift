@@ -186,7 +186,7 @@ nonisolated struct _ColorEffectView<Content: View>: View {
     }
 }
 
-@MainActor extension _ColorEffectView: Animatable {
+extension _ColorEffectView: Animatable {
     /// The amount is the one continuous thing, so `withAnimation` ramps the
     /// effect rather than switching it.
     var animatableData: Double {

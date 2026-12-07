@@ -69,7 +69,7 @@ nonisolated package struct PositionView<Content: View>: View {
     }
 }
 
-@MainActor extension PositionView: Animatable {
+extension PositionView: Animatable {
     /// The point is what moves, so a change to it inside
     /// ``withAnimation(_:_:)`` glides rather than jumps — except where
     /// ``EnvironmentValues/accessibilityReduceMotion`` is on, where it jumps:

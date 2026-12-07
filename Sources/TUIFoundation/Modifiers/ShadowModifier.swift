@@ -70,7 +70,7 @@ private enum AnimationSlot {
 /// `.offset` beside it does, and a change of the radius still grows the
 /// shadow, with the offset at its end meanwhile (owner decision A-D3M-1).
 extension ShadowModifier: PartlySpatialAnimatable {
-    var animatableData: AnimatablePair<Double, AnimatablePair<Double, Double>> {
+    nonisolated var animatableData: AnimatablePair<Double, AnimatablePair<Double, Double>> {
         get { AnimatablePair(Double(style.radius), AnimatablePair(Double(style.x), Double(style.y))) }
         set {
             style.radius = max(0, Self.cells(newValue.first))
@@ -80,7 +80,7 @@ extension ShadowModifier: PartlySpatialAnimatable {
     }
 
     /// This shadow with its offset at `target`'s and its radius as it is.
-    func holdingMotion(at target: Self) -> Self {
+    nonisolated func holdingMotion(at target: Self) -> Self {
         var held = self
         held.style.x = target.style.x
         held.style.y = target.style.y
@@ -99,7 +99,7 @@ extension ShadowModifier: PartlySpatialAnimatable {
     /// `value` rounded to whole cells, held to ±2^30 (`Int(cells:)`) — past
     /// every screen, and inside `Int` — so a frame between two outlandish
     /// values cannot trap the conversion; NaN is no cells.
-    private static func cells(_ value: Double) -> Int {
+    nonisolated private static func cells(_ value: Double) -> Int {
         Int(cells: value.rounded())
     }
 }

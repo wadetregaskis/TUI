@@ -48,7 +48,7 @@ extension OffsetShape {
     public typealias AnimatableData = AnimatablePair<Content.AnimatableData, AnimatablePair<CGFloat, CGFloat>>
 
     /// The shape and its offset, animated together.
-    @MainActor public var animatableData: AnimatableData {
+    nonisolated public var animatableData: AnimatableData {
         get { AnimatablePair(shape.animatableData, AnimatablePair(offset.width, offset.height)) }
         set {
             shape.animatableData = newValue.first

@@ -104,7 +104,7 @@ struct _StrikethroughSweep: ViewModifier, Animatable {
     var progress: Double
     let line: Text.LineStyle
 
-    var animatableData: Double {
+    nonisolated var animatableData: Double {
         get { progress }
         set { progress = newValue }
     }

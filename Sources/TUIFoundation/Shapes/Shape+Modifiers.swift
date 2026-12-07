@@ -160,7 +160,7 @@ nonisolated struct _TrimmedShape<Content: Shape>: Shape {
 
     static var role: ShapeRole { Content.role }
 
-    @MainActor var animatableData: AnimatablePair<Content.AnimatableData, AnimatablePair<CGFloat, CGFloat>> {
+    nonisolated var animatableData: AnimatablePair<Content.AnimatableData, AnimatablePair<CGFloat, CGFloat>> {
         get { AnimatablePair(shape.animatableData, AnimatablePair(startFraction, endFraction)) }
         set {
             shape.animatableData = newValue.first
@@ -185,7 +185,7 @@ nonisolated struct _SizedShape<Content: Shape>: Shape {
 
     static var role: ShapeRole { Content.role }
 
-    @MainActor var animatableData: AnimatablePair<Content.AnimatableData, AnimatablePair<CGFloat, CGFloat>> {
+    nonisolated var animatableData: AnimatablePair<Content.AnimatableData, AnimatablePair<CGFloat, CGFloat>> {
         get { AnimatablePair(shape.animatableData, AnimatablePair(size.width, size.height)) }
         set {
             shape.animatableData = newValue.first
@@ -217,7 +217,7 @@ nonisolated struct _StrokedShape<Content: Shape>: Shape {
 
     static var role: ShapeRole { .stroke }
 
-    @MainActor var animatableData: AnimatablePair<Content.AnimatableData, StrokeStyle.AnimatableData> {
+    nonisolated var animatableData: AnimatablePair<Content.AnimatableData, StrokeStyle.AnimatableData> {
         get { AnimatablePair(shape.animatableData, style.animatableData) }
         set {
             shape.animatableData = newValue.first

@@ -19,7 +19,7 @@
 ///
 ///     // The one continuous thing about this view. Everything else — the
 ///     // width, the glyphs, the colour — is a function of it.
-///     var animatableData: Double {
+///     nonisolated var animatableData: Double {
 ///         get { fraction }
 ///         set { fraction = newValue }
 ///     }
@@ -49,13 +49,15 @@
 ///   written back to your state. `progress` is 1 the instant the closure
 ///   returns, and every event handler sees 1. Only the picture lags.
 ///
-/// `@MainActor` because everything that conforms is a view, and `View` is —
-/// so `struct Bar: View, Animatable` needs no isolation ceremony at the
-/// declaration. SwiftUI reaches the same place from the other side, with a
-/// `@preconcurrency` `View`; TUI's is plain `@MainActor`, so the isolation
-/// has to be stated here instead. The animatable *data* stays nonisolated: it
-/// is arithmetic, and belongs to nobody.
-@MainActor
+/// ## Isolation
+///
+/// Nonisolated, as SwiftUI's is: animatable data is arithmetic and belongs to
+/// no actor, so code generic over `Animatable` (a layout, a shape, a keyframe
+/// track) needs none. A view is main-actor isolated, so a view that is also
+/// `Animatable` says where its ``animatableData`` runs. `nonisolated`, as
+/// above, suits one that only reads and writes its own stored values; a
+/// conformance written `@MainActor Animatable` keeps the property on the main
+/// actor, where the framework always reads it.
 public protocol Animatable {
     /// The type defining the data to animate.
     associatedtype AnimatableData: VectorArithmetic

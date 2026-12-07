@@ -14,10 +14,6 @@ import TUICore
 // MARK: - Keyframes
 
 /// A type that defines changes to a value over time.
-///
-/// Main-actor isolated, as TUI's ``Animatable`` is: resolving keyframes
-/// reads and writes their values' `animatableData`.
-@MainActor
 public protocol Keyframes<Value> {
     /// The type of value animated by this keyframes type.
     associatedtype Value = Body.Value
@@ -59,7 +55,7 @@ public struct _ResolvedKeyframes<Value> {
     /// One track: how long it runs, and how it writes its part of the value.
     struct Track {
         let duration: TimeInterval
-        let apply: @MainActor (inout Value, TimeInterval) -> Void
+        let apply: (inout Value, TimeInterval) -> Void
     }
 
     var tracks: [Track] = []
@@ -79,9 +75,9 @@ where First.Value == Second.Value {
 
     // An explicit return keeps this out of the inferred `@KeyframesBuilder`.
     // swiftlint:disable:next implicit_return
-    @MainActor var body: Never { return fatalError("_KeyframesSequence resolves itself") }
+    var body: Never { return fatalError("_KeyframesSequence resolves itself") }
 
-    @MainActor func _resolve(into resolved: inout _ResolvedKeyframes<Value>, initialValue: Value, initialVelocity: Value?) {
+    func _resolve(into resolved: inout _ResolvedKeyframes<Value>, initialValue: Value, initialVelocity: Value?) {
         first._resolve(into: &resolved, initialValue: initialValue, initialVelocity: initialVelocity)
         second._resolve(into: &resolved, initialValue: initialValue, initialVelocity: initialVelocity)
     }
@@ -134,11 +130,11 @@ where Value == Content.Value, Content: KeyframeTrackContent {
 
     /// Never called: a track resolves itself. (The explicit `return` keeps
     /// this out of the inferred `@KeyframesBuilder`.)
-    @MainActor public var body: Never { return fatalError("KeyframeTrack resolves itself") }  // swiftlint:disable:this implicit_return
+    public var body: Never { return fatalError("KeyframeTrack resolves itself") }  // swiftlint:disable:this implicit_return
 
     /// Adds this track: its keyframes, from where the initial value has the
     /// property, writing the property.
-    @MainActor public func _resolve(
+    public func _resolve(
         into resolved: inout _ResolvedKeyframes<Root>, initialValue: Root, initialVelocity: Root?
     ) {
         var keyframes = _ResolvedKeyframeTrackContent<Value>()
@@ -156,7 +152,6 @@ where Value == Content.Value, Content: KeyframeTrackContent {
 
 /// A group of keyframes that define an interpolation curve of an animatable
 /// value.
-@MainActor
 public protocol KeyframeTrackContent<Value> {
     /// The animatable value the keyframes move.
     associatedtype Value: Animatable = Body.Value
@@ -233,7 +228,6 @@ public struct KeyframeTimeline<Value> {
 
     /// Creates a new instance using the initial value and content that you
     /// provide.
-    @MainActor
     public init(initialValue: Value, @KeyframesBuilder<Value> content: () -> some Keyframes<Value>) {
         self.initialValue = initialValue
         var resolved = _ResolvedKeyframes<Value>()
@@ -245,7 +239,6 @@ public struct KeyframeTimeline<Value> {
     public var duration: TimeInterval { resolved.duration }
 
     /// Returns the interpolated value at the given time.
-    @MainActor
     public func value(time: Double) -> Value {
         var value = initialValue
         for track in resolved.tracks { track.apply(&value, time) }
@@ -254,7 +247,6 @@ public struct KeyframeTimeline<Value> {
 
     /// Returns the interpolated value at the given progress in the range zero
     /// to one.
-    @MainActor
     public func value(progress: Double) -> Value {
         value(time: progress * duration)
     }

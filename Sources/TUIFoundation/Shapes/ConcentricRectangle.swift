@@ -166,7 +166,7 @@ extension ConcentricRectangle: Animatable {
     }
 
     /// The corners' radii, animated.
-    @MainActor public var animatableData: AnimatableData {
+    nonisolated public var animatableData: AnimatableData {
         get { AnimatableData(corners: corners.animatableData) }
         set { corners.animatableData = newValue.corners }
     }

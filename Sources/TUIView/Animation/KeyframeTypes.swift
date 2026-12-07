@@ -26,10 +26,10 @@ nonisolated public struct LinearKeyframe<Value: Animatable>: KeyframeTrackConten
     }
 
     /// The keyframe itself.
-    @MainActor public var body: Self { self }
+    public var body: Self { self }
 
     /// Adds this keyframe.
-    @MainActor public func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>) {
+    public func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>) {
         resolved.keyframes.append(keyframe)
     }
 }
@@ -70,10 +70,10 @@ nonisolated public struct CubicKeyframe<Value: Animatable>: KeyframeTrackContent
     }
 
     /// The keyframe itself.
-    @MainActor public var body: Self { self }
+    public var body: Self { self }
 
     /// Adds this keyframe.
-    @MainActor public func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>) {
+    public func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>) {
         resolved.keyframes.append(keyframe)
     }
 }
@@ -102,10 +102,10 @@ nonisolated public struct SpringKeyframe<Value: Animatable>: KeyframeTrackConten
     }
 
     /// The keyframe itself.
-    @MainActor public var body: Self { self }
+    public var body: Self { self }
 
     /// Adds this keyframe.
-    @MainActor public func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>) {
+    public func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>) {
         resolved.keyframes.append(keyframe)
     }
 }
@@ -123,10 +123,10 @@ nonisolated public struct MoveKeyframe<Value: Animatable>: KeyframeTrackContent 
     }
 
     /// The keyframe itself.
-    @MainActor public var body: Self { self }
+    public var body: Self { self }
 
     /// Adds this keyframe.
-    @MainActor public func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>) {
+    public func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>) {
         resolved.keyframes.append(keyframe)
     }
 }
@@ -142,9 +142,9 @@ where First.Value == Second.Value {
     let first: First
     let second: Second
 
-    @MainActor var body: Self { self }
+    var body: Self { self }
 
-    @MainActor func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>) {
+    func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>) {
         first._resolve(into: &resolved)
         second._resolve(into: &resolved)
     }
@@ -156,9 +156,9 @@ nonisolated struct _KeyframeTrackArray<Element: KeyframeTrackContent>: KeyframeT
 
     let elements: [Element]
 
-    @MainActor var body: Self { self }
+    var body: Self { self }
 
-    @MainActor func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>) {
+    func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>) {
         for element in elements { element._resolve(into: &resolved) }
     }
 }
@@ -237,10 +237,10 @@ extension KeyframeTrackContentBuilder {
         public typealias Value = ConditionalValue
 
         /// The content itself.
-        @MainActor public var body: Self { self }
+        public var body: Self { self }
 
         /// Adds the keyframes of the branch that was taken.
-        @MainActor public func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<ConditionalValue>) {
+        public func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<ConditionalValue>) {
             switch storage {
             case .first(let first): first._resolve(into: &resolved)
             case .second(let second): second._resolve(into: &resolved)

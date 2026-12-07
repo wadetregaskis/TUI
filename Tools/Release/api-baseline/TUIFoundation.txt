@@ -76,7 +76,7 @@ Angle | conforms to Swift.Sendable
 Angle | struct Angle
 Angle.<(_:_:) | static func < (lhs: Angle, rhs: Angle) -> Bool
 Angle.AnimatableData | typealias AnimatableData = Double
-Angle.animatableData | @MainActor var animatableData: Angle.AnimatableData { get set }
+Angle.animatableData | var animatableData: Angle.AnimatableData { get set }
 Angle.degrees | var degrees: Double { get set }
 Angle.degrees(_:) | static func degrees(_ degrees: Double) -> Angle
 Angle.init() | init()
@@ -400,7 +400,7 @@ ButtonBorderShape._Inset | conforms to Shape
 ButtonBorderShape._Inset | conforms to Swift.Sendable
 ButtonBorderShape._Inset | conforms to View
 ButtonBorderShape._Inset | struct _Inset
-ButtonBorderShape._Inset.animatableData | @MainActor var animatableData: CGFloat { get set }
+ButtonBorderShape._Inset.animatableData | var animatableData: CGFloat { get set }
 ButtonBorderShape._Inset.inset(by:) | func inset(by amount: CGFloat) -> ButtonBorderShape._Inset
 ButtonBorderShape._Inset.path(in:) | func path(in rect: CGRect) -> Path
 ButtonBorderShape.automatic | static let automatic: ButtonBorderShape
@@ -519,7 +519,7 @@ CellRect | conforms to Swift.Equatable
 CellRect | conforms to Swift.Hashable
 CellRect | conforms to Swift.Sendable
 CellRect | struct CellRect
-CellRect.animatableData | @MainActor var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> { get set }
+CellRect.animatableData | var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> { get set }
 CellRect.height | var height: Int
 CellRect.init(x:y:width:height:) | init(x: Int, y: Int, width: Int, height: Int)
 CellRect.maxX | var maxX: Int { get }
@@ -536,7 +536,7 @@ CellSize | conforms to Swift.Equatable
 CellSize | conforms to Swift.Hashable
 CellSize | conforms to Swift.Sendable
 CellSize | struct CellSize
-CellSize.animatableData | @MainActor var animatableData: AnimatablePair<Double, Double> { get set }
+CellSize.animatableData | var animatableData: AnimatablePair<Double, Double> { get set }
 CellSize.height | var height: Int
 CellSize.init(_:) | init(_ size: CGSize)
 CellSize.init(_:) | init(_ size: ViewSize)
@@ -593,7 +593,7 @@ Circle.path(in:) | func path(in rect: CGRect) -> Path
 Circle.sizeThatFits(_:) | func sizeThatFits(_ proposal: ProposedViewSize) -> ViewSize
 Color.Resolved.AnimatableData | typealias AnimatableData = AnimatablePair<Float, AnimatablePair<Float, AnimatablePair<Float, Float>>>
 Color.Resolved.Resolved | typealias Resolved = Never
-Color.Resolved.animatableData | @MainActor var animatableData: Color.Resolved.AnimatableData { get set }
+Color.Resolved.animatableData | var animatableData: Color.Resolved.AnimatableData { get set }
 Color.Resolved.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 Color.gradient | var gradient: AnyGradient { get }
 Color.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
@@ -659,7 +659,7 @@ ConcentricRectangle.AnimatableData.-(_:_:) | static func - (lhs: ConcentricRecta
 ConcentricRectangle.AnimatableData.magnitudeSquared | var magnitudeSquared: Double { get }
 ConcentricRectangle.AnimatableData.scale(by:) | mutating func scale(by rhs: Double)
 ConcentricRectangle.AnimatableData.zero | static var zero: ConcentricRectangle.AnimatableData { get }
-ConcentricRectangle.animatableData | @MainActor var animatableData: ConcentricRectangle.AnimatableData { get set }
+ConcentricRectangle.animatableData | nonisolated var animatableData: ConcentricRectangle.AnimatableData { get set }
 ConcentricRectangle.init() | init()
 ConcentricRectangle.init(corners:isUniform:) | init(corners: Edge.Corner.Style, isUniform: Bool = false)
 ConcentricRectangle.init(topLeadingCorner:topTrailingCorner:bottomLeadingCorner:bottomTrailingCorner:) | init(topLeadingCorner: Edge.Corner.Style = .concentric, topTrailingCorner: Edge.Corner.Style = .concentric, bottomLeadingCorner: Edge.Corner.Style = .concentric, bottomTrailingCorner: Edge.Corner.Style = .concentric)
@@ -1179,7 +1179,7 @@ Edge.Corner.Style.AnimatableData.scale(by:) | mutating func scale(by rhs: Double
 Edge.Corner.Style.AnimatableData.zero | static var zero: Edge.Corner.Style.AnimatableData { get }
 Edge.Corner.Style.FloatLiteralType | typealias FloatLiteralType = Float
 Edge.Corner.Style.IntegerLiteralType | typealias IntegerLiteralType = Int
-Edge.Corner.Style.animatableData | @MainActor var animatableData: Edge.Corner.Style.AnimatableData { get set }
+Edge.Corner.Style.animatableData | var animatableData: Edge.Corner.Style.AnimatableData { get set }
 Edge.Corner.Style.concentric | static var concentric: Edge.Corner.Style { get }
 Edge.Corner.Style.concentric(minimum:) | static func concentric(minimum: Edge.Corner.Style? = nil) -> Edge.Corner.Style
 Edge.Corner.Style.fixed(_:) | static func fixed(_ radius: CGFloat) -> Edge.Corner.Style
@@ -1218,7 +1218,7 @@ EdgeInsets | conforms to Swift.Equatable
 EdgeInsets | conforms to Swift.Sendable
 EdgeInsets | struct EdgeInsets
 EdgeInsets.AnimatableData | typealias AnimatableData = AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>>
-EdgeInsets.animatableData | @MainActor var animatableData: EdgeInsets.AnimatableData { get set }
+EdgeInsets.animatableData | var animatableData: EdgeInsets.AnimatableData { get set }
 EdgeInsets.bottom | var bottom: Int
 EdgeInsets.init(all:) | init(all value: Int)
 EdgeInsets.init(horizontal:vertical:) | init(horizontal: Int = 0, vertical: Int = 0)
@@ -1449,7 +1449,7 @@ FillShapeView | conforms to Animatable [where Content : Shape, Style : ShapeStyl
 FillShapeView | conforms to ShapeView
 FillShapeView | conforms to View
 FillShapeView | nonisolated struct FillShapeView<Content, Style, Background> where Content : Shape, Style : ShapeStyle, Background : View
-FillShapeView.animatableData | @MainActor var animatableData: Content.AnimatableData { get set } [extension where Content : Shape, Style : ShapeStyle, Background : View]
+FillShapeView.animatableData | nonisolated var animatableData: Content.AnimatableData { get set } [extension where Content : Shape, Style : ShapeStyle, Background : View]
 FillShapeView.background | var background: Background
 FillShapeView.body | @MainActor var body: some View { get }
 FillShapeView.fillStyle | var fillStyle: FillStyle
@@ -1467,7 +1467,7 @@ FixedTextVariant | conforms to TextVariantPreference
 FixedTextVariant | struct FixedTextVariant
 FlexibleFrameView._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
 FlexibleFrameView._providesLayoutValues | @MainActor static var _providesLayoutValues: Bool { get } [extension where Content : View]
-FlexibleFrameView.animatableData | @MainActor var animatableData: AnimatablePair<Double, Double> { get set } [extension where Content : View]
+FlexibleFrameView.animatableData | var animatableData: AnimatablePair<Double, Double> { get set } [extension where Content : View]
 FlexibleFrameView.body | @MainActor var body: Never { get }
 FlexibleFrameView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
 FlexibleFrameView.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View]
@@ -1483,7 +1483,7 @@ FlowLayout | conforms to Swift.Sendable
 FlowLayout | nonisolated struct FlowLayout
 FlowLayout.AnimatableData | typealias AnimatableData = EmptyAnimatableData
 FlowLayout.Cache | typealias Cache = Void
-FlowLayout._definesExplicitAlignment | @MainActor static var _definesExplicitAlignment: Bool { get }
+FlowLayout._definesExplicitAlignment | static var _definesExplicitAlignment: Bool { get }
 FlowLayout.alignment | var alignment: Alignment
 FlowLayout.init(alignment:spacing:lineSpacing:) | init(alignment: Alignment = .topLeading, spacing: Int? = nil, lineSpacing: Int? = nil)
 FlowLayout.lineSpacing | var lineSpacing: Int?
@@ -2920,7 +2920,7 @@ OffsetShape | conforms to View [where Content : InsettableShape]
 OffsetShape | nonisolated struct OffsetShape<Content> where Content : Shape
 OffsetShape.AnimatableData | typealias AnimatableData = AnimatablePair<Content.AnimatableData, AnimatablePair<CGFloat, CGFloat>> [extension where Content : Shape]
 OffsetShape.InsetShape | typealias InsetShape = OffsetShape<Content.InsetShape> [extension where Content : InsettableShape]
-OffsetShape.animatableData | @MainActor var animatableData: OffsetShape<Content>.AnimatableData { get set } [extension where Content : Shape]
+OffsetShape.animatableData | nonisolated var animatableData: OffsetShape<Content>.AnimatableData { get set } [extension where Content : Shape]
 OffsetShape.init(shape:offset:) | init(shape: Content, offset: CGSize)
 OffsetShape.inset(by:) | func inset(by amount: CGFloat) -> OffsetShape<Content.InsetShape> [extension where Content : InsettableShape]
 OffsetShape.offset | var offset: CGSize
@@ -2928,7 +2928,7 @@ OffsetShape.path(in:) | func path(in rect: CGRect) -> Path
 OffsetShape.role | static var role: ShapeRole { get }
 OffsetShape.shape | var shape: Content
 OffsetView._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
-OffsetView.animatableData | @MainActor var animatableData: AnimatablePair<Double, Double> { get set } [extension where Content : View]
+OffsetView.animatableData | var animatableData: AnimatablePair<Double, Double> { get set } [extension where Content : View]
 OffsetView.body | @MainActor var body: Never { get }
 OffsetView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
 OffsetView.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View]
@@ -2997,7 +2997,7 @@ PaddingModifier._contentOverhang | @MainActor var _contentOverhang: (width: Int,
 PaddingModifier._naturalHeightInset | @MainActor var _naturalHeightInset: Int? { get }
 PaddingModifier._translatesAlignmentGuides | @MainActor static var _translatesAlignmentGuides: Bool { get }
 PaddingModifier.adjustContext(_:) | @MainActor func adjustContext(_ context: RenderContext) -> RenderContext
-PaddingModifier.animatableData | @MainActor var animatableData: EdgeInsets.AnimatableData { get set }
+PaddingModifier.animatableData | var animatableData: EdgeInsets.AnimatableData { get set }
 PaddingModifier.modify(buffer:context:) | @MainActor func modify(buffer: FrameBuffer, context: RenderContext) -> FrameBuffer
 PagingScrollTargetBehavior | conforms to ScrollTargetBehavior
 PagingScrollTargetBehavior | conforms to Swift.Equatable
@@ -3154,7 +3154,7 @@ PopoverAttachmentAnchor.point(_:) | case point(UnitPoint)
 PopoverAttachmentAnchor.rect(_:) | case rect(Anchor<CellRect>.Source)
 PositionView._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
 PositionView._providesLayoutValues | @MainActor static var _providesLayoutValues: Bool { get } [extension where Content : View]
-PositionView.animatableData | @MainActor var animatableData: AnimatablePair<Double, Double> { get set } [extension where Content : View]
+PositionView.animatableData | var animatableData: AnimatablePair<Double, Double> { get set } [extension where Content : View]
 PositionView.body | @MainActor var body: Never { get }
 PositionView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
 PositionView.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View]
@@ -3253,7 +3253,7 @@ RectangleCornerRadii | conforms to Swift.Equatable
 RectangleCornerRadii | conforms to Swift.Sendable
 RectangleCornerRadii | struct RectangleCornerRadii
 RectangleCornerRadii.AnimatableData | typealias AnimatableData = AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<CGFloat, CGFloat>>
-RectangleCornerRadii.animatableData | @MainActor var animatableData: RectangleCornerRadii.AnimatableData { get set }
+RectangleCornerRadii.animatableData | var animatableData: RectangleCornerRadii.AnimatableData { get set }
 RectangleCornerRadii.bottomLeading | var bottomLeading: CGFloat
 RectangleCornerRadii.bottomTrailing | var bottomTrailing: CGFloat
 RectangleCornerRadii.init(topLeading:bottomLeading:bottomTrailing:topTrailing:) | init(topLeading: CGFloat = 0, bottomLeading: CGFloat = 0, bottomTrailing: CGFloat = 0, topTrailing: CGFloat = 0)
@@ -3337,7 +3337,7 @@ RotatedShape.AnimatableData | typealias AnimatableData = AnimatablePair<Content.
 RotatedShape.InsetShape | typealias InsetShape = RotatedShape<Content.InsetShape> [extension where Content : InsettableShape]
 RotatedShape.anchor | var anchor: UnitPoint
 RotatedShape.angle | var angle: Angle
-RotatedShape.animatableData | @MainActor var animatableData: RotatedShape<Content>.AnimatableData { get set } [extension where Content : Shape]
+RotatedShape.animatableData | nonisolated var animatableData: RotatedShape<Content>.AnimatableData { get set } [extension where Content : Shape]
 RotatedShape.init(shape:angle:anchor:) | init(shape: Content, angle: Angle, anchor: UnitPoint = .center)
 RotatedShape.inset(by:) | func inset(by amount: CGFloat) -> RotatedShape<Content.InsetShape> [extension where Content : InsettableShape]
 RotatedShape.path(in:) | func path(in rect: CGRect) -> Path
@@ -3389,7 +3389,7 @@ RoundedRectangularShapeCorners.AnimatableData.-(_:_:) | static func - (lhs: Roun
 RoundedRectangularShapeCorners.AnimatableData.magnitudeSquared | var magnitudeSquared: Double { get }
 RoundedRectangularShapeCorners.AnimatableData.scale(by:) | mutating func scale(by rhs: Double)
 RoundedRectangularShapeCorners.AnimatableData.zero | static var zero: RoundedRectangularShapeCorners.AnimatableData { get }
-RoundedRectangularShapeCorners.animatableData | @MainActor var animatableData: RoundedRectangularShapeCorners.AnimatableData { get set }
+RoundedRectangularShapeCorners.animatableData | var animatableData: RoundedRectangularShapeCorners.AnimatableData { get set }
 RoundedRectangularShapeCorners.bottomLeading | var bottomLeading: Edge.Corner.Style
 RoundedRectangularShapeCorners.bottomTrailing | var bottomTrailing: Edge.Corner.Style
 RoundedRectangularShapeCorners.concentric | static var concentric: RoundedRectangularShapeCorners { get }
@@ -3412,7 +3412,7 @@ ScaledShape | conforms to View
 ScaledShape | nonisolated struct ScaledShape<Content> where Content : Shape
 ScaledShape.AnimatableData | typealias AnimatableData = AnimatablePair<Content.AnimatableData, AnimatablePair<AnimatablePair<CGFloat, CGFloat>, UnitPoint.AnimatableData>> [extension where Content : Shape]
 ScaledShape.anchor | var anchor: UnitPoint
-ScaledShape.animatableData | @MainActor var animatableData: ScaledShape<Content>.AnimatableData { get set } [extension where Content : Shape]
+ScaledShape.animatableData | nonisolated var animatableData: ScaledShape<Content>.AnimatableData { get set } [extension where Content : Shape]
 ScaledShape.init(shape:scale:anchor:) | init(shape: Content, scale: CGSize, anchor: UnitPoint = .center)
 ScaledShape.path(in:) | func path(in rect: CGRect) -> Path
 ScaledShape.role | static var role: ShapeRole { get }
@@ -4326,7 +4326,7 @@ StrokeBorderShapeView | conforms to Animatable [where Content : InsettableShape,
 StrokeBorderShapeView | conforms to ShapeView
 StrokeBorderShapeView | conforms to View
 StrokeBorderShapeView | nonisolated struct StrokeBorderShapeView<Content, Style, Background> where Content : InsettableShape, Style : ShapeStyle, Background : View
-StrokeBorderShapeView.animatableData | @MainActor var animatableData: Content.AnimatableData { get set } [extension where Content : InsettableShape, Style : ShapeStyle, Background : View]
+StrokeBorderShapeView.animatableData | nonisolated var animatableData: Content.AnimatableData { get set } [extension where Content : InsettableShape, Style : ShapeStyle, Background : View]
 StrokeBorderShapeView.background | var background: Background
 StrokeBorderShapeView.body | @MainActor var body: some View { get }
 StrokeBorderShapeView.init(shape:style:strokeStyle:isAntialiased:background:) | init(shape: Content, style: Style, strokeStyle: StrokeStyle, isAntialiased: Bool, background: Background)
@@ -4338,7 +4338,7 @@ StrokeShapeView | conforms to Animatable [where Content : Shape, Style : ShapeSt
 StrokeShapeView | conforms to ShapeView
 StrokeShapeView | conforms to View
 StrokeShapeView | nonisolated struct StrokeShapeView<Content, Style, Background> where Content : Shape, Style : ShapeStyle, Background : View
-StrokeShapeView.animatableData | @MainActor var animatableData: Content.AnimatableData { get set } [extension where Content : Shape, Style : ShapeStyle, Background : View]
+StrokeShapeView.animatableData | nonisolated var animatableData: Content.AnimatableData { get set } [extension where Content : Shape, Style : ShapeStyle, Background : View]
 StrokeShapeView.background | var background: Background
 StrokeShapeView.body | @MainActor var body: some View { get }
 StrokeShapeView.init(shape:style:strokeStyle:isAntialiased:background:) | init(shape: Content, style: Style, strokeStyle: StrokeStyle, isAntialiased: Bool, background: Background)
@@ -4351,7 +4351,7 @@ StrokeStyle | conforms to Swift.Equatable
 StrokeStyle | conforms to Swift.Sendable
 StrokeStyle | struct StrokeStyle
 StrokeStyle.AnimatableData | typealias AnimatableData = AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>>
-StrokeStyle.animatableData | @MainActor var animatableData: StrokeStyle.AnimatableData { get set }
+StrokeStyle.animatableData | var animatableData: StrokeStyle.AnimatableData { get set }
 StrokeStyle.dash | var dash: [CGFloat]
 StrokeStyle.dashPhase | var dashPhase: CGFloat
 StrokeStyle.init(lineWidth:lineCap:lineJoin:miterLimit:dash:dashPhase:) | init(lineWidth: CGFloat = 1, lineCap: CGLineCap = .butt, lineJoin: CGLineJoin = .miter, miterLimit: CGFloat = 10, dash: [CGFloat] = [CGFloat](), dashPhase: CGFloat = 0)
@@ -4780,13 +4780,13 @@ TextFieldStyle.fieldBorder | var fieldBorder: BorderStyle? { get }
 TextFieldStyle.fieldBorder | var fieldBorder: BorderStyle? { get }
 TextProxy | struct TextProxy
 TextProxy.sizeThatFits(_:) | func sizeThatFits(_ proposal: ProposedViewSize) -> ViewSize
-TextRenderer | @MainActor protocol TextRenderer : Animatable
 TextRenderer | conforms to Animatable
-TextRenderer.displayPadding | @MainActor var displayPadding: EdgeInsets { get }
-TextRenderer.displayPadding | @MainActor var displayPadding: EdgeInsets { get }
-TextRenderer.draw(layout:in:) | @MainActor func draw(layout: Text.Layout, in ctx: inout GraphicsContext)
-TextRenderer.sizeThatFits(proposal:text:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, text: TextProxy) -> ViewSize
-TextRenderer.sizeThatFits(proposal:text:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, text: TextProxy) -> ViewSize
+TextRenderer | protocol TextRenderer : Animatable
+TextRenderer.displayPadding | var displayPadding: EdgeInsets { get }
+TextRenderer.displayPadding | var displayPadding: EdgeInsets { get }
+TextRenderer.draw(layout:in:) | func draw(layout: Text.Layout, in ctx: inout GraphicsContext)
+TextRenderer.sizeThatFits(proposal:text:) | func sizeThatFits(proposal: ProposedViewSize, text: TextProxy) -> ViewSize
+TextRenderer.sizeThatFits(proposal:text:) | func sizeThatFits(proposal: ProposedViewSize, text: TextProxy) -> ViewSize
 TextSelectability | protocol TextSelectability
 TextSelectability.allowsSelection | static var allowsSelection: Bool { get }
 TextSelectability.disabled | static var disabled: DisabledTextSelectability { get } [extension where Self == DisabledTextSelectability]
@@ -5013,7 +5013,7 @@ TransformedShape | conforms to Swift.Sendable
 TransformedShape | conforms to View
 TransformedShape | nonisolated struct TransformedShape<Content> where Content : Shape
 TransformedShape.AnimatableData | typealias AnimatableData = Content.AnimatableData [extension where Content : Shape]
-TransformedShape.animatableData | @MainActor var animatableData: TransformedShape<Content>.AnimatableData { get set } [extension where Content : Shape]
+TransformedShape.animatableData | nonisolated var animatableData: TransformedShape<Content>.AnimatableData { get set } [extension where Content : Shape]
 TransformedShape.init(shape:transform:) | init(shape: Content, transform: CGAffineTransform)
 TransformedShape.path(in:) | func path(in rect: CGRect) -> Path
 TransformedShape.role | static var role: ShapeRole { get }
@@ -5074,7 +5074,7 @@ UnevenRoundedRectangle | conforms to View
 UnevenRoundedRectangle | nonisolated struct UnevenRoundedRectangle
 UnevenRoundedRectangle.AnimatableData | typealias AnimatableData = RectangleCornerRadii.AnimatableData
 UnevenRoundedRectangle.InsetShape | typealias InsetShape = UnevenRoundedRectangle
-UnevenRoundedRectangle.animatableData | @MainActor var animatableData: RectangleCornerRadii.AnimatableData { get set }
+UnevenRoundedRectangle.animatableData | nonisolated var animatableData: RectangleCornerRadii.AnimatableData { get set }
 UnevenRoundedRectangle.cornerRadii | var cornerRadii: RectangleCornerRadii
 UnevenRoundedRectangle.corners(in:) | func corners(in size: CGSize?) -> UnevenRoundedRectangle.Corners?
 UnevenRoundedRectangle.init(cornerRadii:style:) | init(cornerRadii: RectangleCornerRadii, style: RoundedCornerStyle = .continuous)
@@ -5091,7 +5091,7 @@ UnitPoint | conforms to Swift.Hashable
 UnitPoint | conforms to Swift.Sendable
 UnitPoint | struct UnitPoint
 UnitPoint.AnimatableData | typealias AnimatableData = AnimatablePair<Double, Double>
-UnitPoint.animatableData | @MainActor var animatableData: UnitPoint.AnimatableData { get set }
+UnitPoint.animatableData | var animatableData: UnitPoint.AnimatableData { get set }
 UnitPoint.bottom | static let bottom: UnitPoint
 UnitPoint.bottomLeading | static let bottomLeading: UnitPoint
 UnitPoint.bottomTrailing | static let bottomTrailing: UnitPoint
@@ -5686,7 +5686,7 @@ _ShapeView | conforms to ShapeView [where Content : Shape, Style : ShapeStyle]
 _ShapeView | conforms to View
 _ShapeView | conforms to View [where Content : Shape, Style : ShapeStyle]
 _ShapeView | nonisolated struct _ShapeView<Content, Style> where Content : Shape, Style : ShapeStyle
-_ShapeView.animatableData | @MainActor var animatableData: Content.AnimatableData { get set } [extension where Content : Shape, Style : ShapeStyle]
+_ShapeView.animatableData | nonisolated var animatableData: Content.AnimatableData { get set } [extension where Content : Shape, Style : ShapeStyle]
 _ShapeView.body | @MainActor var body: some View { get }
 _ShapeView.fillStyle | var fillStyle: FillStyle
 _ShapeView.init(shape:style:fillStyle:) | init(shape: Content, style: Style, fillStyle: FillStyle = FillStyle())

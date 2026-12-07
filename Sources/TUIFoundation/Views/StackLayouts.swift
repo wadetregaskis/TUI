@@ -450,21 +450,21 @@ nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
 // cache is `Void` — a stack recomputes from its subviews — and the animatable
 // data is empty, as SwiftUI's is.
 
-@MainActor extension VStackLayout: Animatable {
+extension VStackLayout: Animatable {
     /// A stack layout recomputes from its subviews and caches nothing.
     public typealias Cache = Void
     /// A stack layout animates nothing of its own.
     public typealias AnimatableData = EmptyAnimatableData
 }
 
-@MainActor extension HStackLayout: Animatable {
+extension HStackLayout: Animatable {
     /// A stack layout recomputes from its subviews and caches nothing.
     public typealias Cache = Void
     /// A stack layout animates nothing of its own.
     public typealias AnimatableData = EmptyAnimatableData
 }
 
-@MainActor extension ZStackLayout: Animatable {
+extension ZStackLayout: Animatable {
     /// A stack layout recomputes from its subviews and caches nothing.
     public typealias Cache = Void
     /// A stack layout animates nothing of its own.

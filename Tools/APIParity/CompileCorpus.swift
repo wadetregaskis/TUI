@@ -1965,7 +1965,9 @@ private struct AnimatableValuesShapes: View, Animatable {
     var y: Double
     var fade: Double
 
-    var animatableData: AnimatableValues<Double, Double, Double> {
+    // `nonisolated`, as SwiftUI needs too: the view is on the main actor and
+    // `Animatable` is not.
+    nonisolated var animatableData: AnimatableValues<Double, Double, Double> {
         get { AnimatableValues(x, y, fade) }
         set { (x, y, fade) = newValue.value }
     }

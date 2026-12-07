@@ -59,7 +59,7 @@ extension RotatedShape {
     >
 
     /// The shape, its angle and its anchor, animated together.
-    @MainActor public var animatableData: AnimatableData {
+    nonisolated public var animatableData: AnimatableData {
         get { AnimatablePair(shape.animatableData, AnimatablePair(angle.animatableData, anchor.animatableData)) }
         set {
             shape.animatableData = newValue.first

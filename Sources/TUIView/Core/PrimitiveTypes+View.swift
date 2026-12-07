@@ -14,7 +14,9 @@ import TUICore
 /// body of their own - they are rendered directly. This extension allows
 /// using `Never` as the body type.
 extension Never: View {
-    public var body: Never {
+    // `nonisolated`, so it also witnesses `body` for the protocols that are not
+    // main-actor isolated, `Keyframes` among them: it never runs.
+    nonisolated public var body: Never {
         fatalError("Never.body should never be called")
     }
 

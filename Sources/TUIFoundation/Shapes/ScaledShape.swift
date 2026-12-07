@@ -58,7 +58,7 @@ extension ScaledShape {
     >
 
     /// The shape, its scale and its anchor, animated together.
-    @MainActor public var animatableData: AnimatableData {
+    nonisolated public var animatableData: AnimatableData {
         get {
             AnimatablePair(
                 shape.animatableData, AnimatablePair(AnimatablePair(scale.width, scale.height), anchor.animatableData))

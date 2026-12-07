@@ -45,7 +45,7 @@ import TUIView
 public protocol VisualEffect: Sendable, Animatable {
     /// `buffer` — the view as drawn — with this effect applied. Not to be
     /// implemented by hand: effects are made by the modifier functions.
-    func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer
+    @MainActor func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer
 
     /// This effect part-way through an animation, with its motion — every
     /// offset in it — at `target`'s instead, and the rest as it is: what it
@@ -70,7 +70,7 @@ public struct EmptyVisualEffect: VisualEffect {
     public typealias AnimatableData = EmptyAnimatableData
 
     /// The view, unchanged.
-    public func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
+    @MainActor public func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
         buffer
     }
 }
@@ -324,7 +324,7 @@ struct _OffsetEffect<Base: VisualEffect>: VisualEffect {
         Self(base: base._holdingMotion(at: target.base), x: target.x, y: target.y)
     }
 
-    func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
+    @MainActor func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
         let inner = base._applied(to: buffer, context: context)
         // `Int(cells:)` as well as the hold where the effect is made: between
         // two frames the value is the animation's, and a custom curve can
@@ -353,7 +353,7 @@ struct _OpacityEffect<Base: VisualEffect>: VisualEffect {
         Self(base: base._holdingMotion(at: target.base), opacity: opacity)
     }
 
-    func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
+    @MainActor func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
         drawEffect(
             BufferView(buffer: base._applied(to: buffer, context: context)).opacity(opacity),
             owner: Self.self, context: context)
@@ -375,7 +375,7 @@ struct _BlendModeEffect<Base: VisualEffect>: VisualEffect {
         Self(base: base._holdingMotion(at: target.base), mode: mode)
     }
 
-    func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
+    @MainActor func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
         drawEffect(
             BufferView(buffer: base._applied(to: buffer, context: context)).blendMode(mode),
             owner: Self.self, context: context)
@@ -408,7 +408,7 @@ struct _ColorVisualEffect<Base: VisualEffect>: VisualEffect {
         Self(base: base._holdingMotion(at: target.base), kind: kind, amount: amount)
     }
 
-    func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
+    @MainActor func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
         let inner = BufferView(buffer: base._applied(to: buffer, context: context))
         return switch kind {
         case .brightness: drawEffect(inner.brightness(amount), owner: Self.self, context: context)

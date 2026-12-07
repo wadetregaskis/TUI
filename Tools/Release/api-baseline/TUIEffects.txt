@@ -46,13 +46,13 @@ ContentTransition.numericText(value:) | static func numericText(value: Double) -
 ContentTransition.opacity | static let opacity: ContentTransition
 ContentTransition.symbolEffect | static var symbolEffect: ContentTransition { get }
 ContentTransition.symbolEffect(_:options:) | static func symbolEffect<T>(_ effect: T, options: SymbolEffectOptions = .default) -> ContentTransition where T : ContentTransitionSymbolEffect, T : SymbolEffect
-EmptyVisualEffect | @MainActor struct EmptyVisualEffect
 EmptyVisualEffect | conforms to Animatable
 EmptyVisualEffect | conforms to Swift.Sendable
 EmptyVisualEffect | conforms to VisualEffect
+EmptyVisualEffect | struct EmptyVisualEffect
 EmptyVisualEffect.AnimatableData | typealias AnimatableData = EmptyAnimatableData
 EmptyVisualEffect._applied(to:context:) | @MainActor func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer
-EmptyVisualEffect.init() | @MainActor init()
+EmptyVisualEffect.init() | init()
 EnvironmentValues.contentTransition | var contentTransition: ContentTransition { get set }
 EnvironmentValues.contentTransitionAddsDrawingGroup | var contentTransitionAddsDrawingGroup: Bool { get set }
 IdentityTransition | conforms to Transition
@@ -213,18 +213,18 @@ View.symbolEffectsRemoved(_:) | nonisolated func symbolEffectsRemoved(_ isEnable
 View.transition(_:) | @MainActor func transition<T>(_ transition: T) -> some View where T : Transition
 View.transition(_:) | nonisolated func transition(_ transition: AnyTransition) -> some View
 View.visualEffect(_:) | nonisolated func visualEffect<Effect>(_ effect: @escaping @MainActor (EmptyVisualEffect, GeometryProxy) -> Effect) -> some View where Effect : VisualEffect
-VisualEffect | @MainActor protocol VisualEffect : Sendable, Animatable
 VisualEffect | conforms to Animatable
 VisualEffect | conforms to Swift.Sendable
+VisualEffect | protocol VisualEffect : Sendable, Animatable
 VisualEffect._applied(to:context:) | @MainActor func _applied(to buffer: FrameBuffer, context: RenderContext) -> FrameBuffer
-VisualEffect._holdingMotion(at:) | @MainActor func _holdingMotion(at target: Self) -> Self
-VisualEffect._holdingMotion(at:) | @MainActor func _holdingMotion(at target: Self) -> Self
-VisualEffect.blendMode(_:) | @MainActor func blendMode(_ mode: BlendMode) -> some VisualEffect
-VisualEffect.brightness(_:) | @MainActor func brightness(_ amount: Double) -> some VisualEffect
-VisualEffect.contrast(_:) | @MainActor func contrast(_ amount: Double) -> some VisualEffect
-VisualEffect.grayscale(_:) | @MainActor func grayscale(_ amount: Double) -> some VisualEffect
-VisualEffect.hueRotation(_:) | @MainActor func hueRotation(_ angle: Angle) -> some VisualEffect
-VisualEffect.offset(_:) | @MainActor func offset(_ offset: CellSize) -> some VisualEffect
-VisualEffect.offset(x:y:) | @MainActor func offset(x: Int = 0, y: Int = 0) -> some VisualEffect
-VisualEffect.opacity(_:) | @MainActor func opacity(_ opacity: Double) -> some VisualEffect
-VisualEffect.saturation(_:) | @MainActor func saturation(_ amount: Double) -> some VisualEffect
+VisualEffect._holdingMotion(at:) | func _holdingMotion(at target: Self) -> Self
+VisualEffect._holdingMotion(at:) | func _holdingMotion(at target: Self) -> Self
+VisualEffect.blendMode(_:) | func blendMode(_ mode: BlendMode) -> some VisualEffect
+VisualEffect.brightness(_:) | func brightness(_ amount: Double) -> some VisualEffect
+VisualEffect.contrast(_:) | func contrast(_ amount: Double) -> some VisualEffect
+VisualEffect.grayscale(_:) | func grayscale(_ amount: Double) -> some VisualEffect
+VisualEffect.hueRotation(_:) | func hueRotation(_ angle: Angle) -> some VisualEffect
+VisualEffect.offset(_:) | func offset(_ offset: CellSize) -> some VisualEffect
+VisualEffect.offset(x:y:) | func offset(x: Int = 0, y: Int = 0) -> some VisualEffect
+VisualEffect.opacity(_:) | func opacity(_ opacity: Double) -> some VisualEffect
+VisualEffect.saturation(_:) | func saturation(_ amount: Double) -> some VisualEffect

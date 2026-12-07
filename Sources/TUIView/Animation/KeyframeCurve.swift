@@ -26,7 +26,6 @@ import TUICore
 ///   0.0001 of its target — and hands on the value and velocity it reached,
 ///   which need not be the target.
 /// - A **move** keyframe jumps, and leaves the value at rest.
-@MainActor
 struct KeyframeCurve<Value: Animatable> {
     typealias Data = Value.AnimatableData
 

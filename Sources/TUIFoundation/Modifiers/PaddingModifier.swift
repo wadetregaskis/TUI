@@ -136,7 +136,7 @@ nonisolated package struct PaddingModifier: BufferModifier {
     /// edge, the content is offered as many more, and it is drawn at its full
     /// size, past the frame there (``overhanging(_:placement:context:)``). A spring that
     /// overshoots zero draws the same, for as long as it is below.
-    @MainActor var insets: EdgeInsets {
+    nonisolated var insets: EdgeInsets {
         get { heldInsets }
         set { heldInsets = Self.held(newValue) }
     }
@@ -515,7 +515,7 @@ nonisolated package struct PaddingModifier: BufferModifier {
 
 // MARK: - Animating padding
 
-@MainActor extension PaddingModifier: Animatable {
+extension PaddingModifier: Animatable {
     /// The insets are what moves, so a change to them inside
     /// ``withAnimation(_:_:)`` opens or closes the gap rather than jumping it
     /// — except where ``EnvironmentValues/accessibilityReduceMotion`` is on,

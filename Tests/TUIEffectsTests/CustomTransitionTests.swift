@@ -19,7 +19,7 @@ private final class Drawn {
 /// An animatable modifier that reports every value it is DRAWN at — not
 /// measured at — and draws nothing of its own.
 private struct Report: BufferModifier, Animatable {
-    var animatableData: Double
+    nonisolated var animatableData: Double
     let drawn: Drawn
 
     func modify(buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
@@ -370,7 +370,7 @@ struct CustomTransitionTests {
     @Test("A transition between two modifiers interpolates the modifier's data, and only once")
     func modifierTransition() {
         struct Indenting: ViewModifier, Animatable {
-            var animatableData: Double
+            nonisolated var animatableData: Double
             func body(content: Content) -> some View {
                 content.padding(.leading, Int(animatableData.rounded()))
             }

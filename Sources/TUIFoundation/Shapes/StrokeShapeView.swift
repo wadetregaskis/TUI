@@ -64,7 +64,7 @@ nonisolated public struct StrokeShapeView<Content: Shape, Style: ShapeStyle, Bac
 
 extension StrokeShapeView: Animatable {
     /// The shape's own animatable data.
-    @MainActor public var animatableData: Content.AnimatableData {
+    nonisolated public var animatableData: Content.AnimatableData {
         get { shape.animatableData }
         set { shape.animatableData = newValue }
     }

@@ -35,6 +35,15 @@ measured but not modelled, and any terminal that answered XTVERSION. Never Apple
 nor through tmux or another session keeper. `TerminalClientQuirks` shows what it said; TUI sends the same either way,
 since a terminal's own answer has been measured wrong. A terminal that sends the question back is not asked again.
 
+**`Animatable`, `Keyframes` and `KeyframeTrackContent` are nonisolated, as SwiftUI's are.** They were main-actor
+protocols, so code generic over them had to be on the main actor too; now a shape's arithmetic or a keyframe track
+can use them from anywhere. A view of the app's own that is also `Animatable` now says where its `animatableData` runs, as
+it must in SwiftUI in the Swift 6 language mode: write `nonisolated var animatableData` (the usual choice, when it only
+reads and writes the view's stored values), or state the conformance `@MainActor Animatable`. Without either, the
+Swift 6 mode reports that the conformance "crosses into main actor-isolated code". `@Animatable` writes a
+`nonisolated` property for you. `TextRenderer`, `VisualEffect` and `KeyframeTimeline`, which refine or use them, are
+nonisolated too, as SwiftUI's are; a text renderer or keyframe track of the app's own needs no change.
+
 **The style protocols are main-actor protocols and no longer require `Sendable`, as SwiftUI's are.** `ButtonStyle`,
 `PrimitiveButtonStyle`, `ToggleStyle`, `LabelStyle`, `ProgressViewStyle`, `MenuStyle`, `GaugeStyle`, `FormStyle`,
 `GroupBoxStyle`, `ControlGroupStyle`, `DatePickerStyle`, `DisclosureGroupStyle`, `LabeledContentStyle`,

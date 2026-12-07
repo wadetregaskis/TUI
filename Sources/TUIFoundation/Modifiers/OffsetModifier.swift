@@ -116,7 +116,7 @@ extension View {
 
 // MARK: - Animating the offset
 
-@MainActor extension OffsetView: Animatable {
+extension OffsetView: Animatable {
     /// The displacement is what moves, so a change to it inside
     /// ``withAnimation(_:_:)`` slides rather than jumps — except where
     /// ``EnvironmentValues/accessibilityReduceMotion`` is on, where it jumps:

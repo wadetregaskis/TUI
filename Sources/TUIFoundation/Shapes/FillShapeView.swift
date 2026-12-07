@@ -54,7 +54,7 @@ nonisolated public struct FillShapeView<Content: Shape, Style: ShapeStyle, Backg
 
 extension FillShapeView: Animatable {
     /// The shape's own animatable data.
-    @MainActor public var animatableData: Content.AnimatableData {
+    nonisolated public var animatableData: Content.AnimatableData {
         get { shape.animatableData }
         set { shape.animatableData = newValue }
     }

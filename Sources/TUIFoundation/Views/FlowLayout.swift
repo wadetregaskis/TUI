@@ -195,7 +195,7 @@ nonisolated public struct FlowLayout: Layout, Sendable, Equatable {
 
 // MARK: - Associated types and statics, as the stacks spell them
 
-@MainActor extension FlowLayout: Animatable {
+extension FlowLayout: Animatable {
     /// A flow layout recomputes from its subviews and caches nothing.
     public typealias Cache = Void
     /// A flow layout animates nothing of its own.

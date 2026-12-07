@@ -49,12 +49,12 @@ public struct AnimatableMacro: MemberMacro, ExtensionMacro {
             properties.count == 1
             ? "\(properties[0].name).animatableData = newValue.value"
             : "(\(reads)) = newValue.value"
-        // `@MainActor` because TUI's `Animatable` is: the properties' own
-        // `animatableData` are main-actor members, and a nonisolated getter
-        // could not read them.
+        // `nonisolated` because `Animatable` is, and a view, whose members
+        // are the main actor's, could not satisfy it otherwise: the getter and
+        // setter only read and write the type's own stored values.
         return [
             """
-            @MainActor \(raw: access)var animatableData: TUICore.AnimatableValues<\(raw: types)> {
+            nonisolated \(raw: access)var animatableData: TUICore.AnimatableValues<\(raw: types)> {
                 get { TUICore.AnimatableValues(\(raw: reads)) }
                 set { \(raw: writes) }
             }

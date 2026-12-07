@@ -18,7 +18,7 @@ private final class Drawn {
 
 /// An animatable modifier that reports every value it is drawn at.
 private struct Report: BufferModifier, Animatable {
-    var animatableData: Double
+    nonisolated var animatableData: Double
     let drawn: Drawn
 
     func modify(buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {

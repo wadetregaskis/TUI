@@ -452,7 +452,7 @@ private struct AnimatedBar: View, Animatable {
     var fraction: Double
     let width: Int
 
-    var animatableData: Double {
+    nonisolated var animatableData: Double {
         get { fraction }
         set { fraction = newValue }
     }
