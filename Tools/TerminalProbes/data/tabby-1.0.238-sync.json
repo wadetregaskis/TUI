@@ -1,0 +1,31 @@
+{
+ "stamp": {
+  "probe": "sync_probe",
+  "measured": "2026-12-06T21:30:56-08:00",
+  "screen": "primary",
+  "os": "macOS 15.8.3",
+  "machine": "arm64",
+  "env": {
+   "TERM": "xterm-256color",
+   "TERM_PROGRAM": "Tabby",
+   "COLORTERM": "truecolor",
+   "__CFBundleIdentifier": "org.tabby"
+  },
+  "mode_2027_grapheme_clustering": "not recognised",
+  "method": "DSR cursor report — confirm any disagreement with visual_card.py"
+ },
+ "leak": {
+  "before": [
+   2,
+   1
+  ],
+  "after": [
+   2,
+   1
+  ],
+  "clean": true
+ },
+ "xtversion": null,
+ "decrqm_2026": "not asked (Apple Terminal, or a host that did not identify itself, may print DECRQM's final byte)",
+ "tmux": null
+}

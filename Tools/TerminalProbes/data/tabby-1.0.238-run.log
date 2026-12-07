@@ -1,0 +1,162 @@
+== identity 21:30:55
+TERM_PROGRAM = Tabby    TERM = xterm-256color    over ssh: no
+  DA1           <ESC>[?62;4;9;22c
+                (Primary Device Attributes — ESC[?…c)
+  DA2           <ESC>[>0;276;0c
+                (Secondary Device Attributes — ESC[>…c)
+  DA3           <silent>
+                (Tertiary Device Attributes — DCS!|…ST)
+  XTVERSION     <silent>
+                (Terminal name and version — DCS>|…ST)
+  XTGETTCAP_TN  <silent>
+                (terminfo 'TN' (terminal name) — DCS…ST)
+  DSR5          <ESC>[0n
+                (Device status — ESC[0n; TUI's exchange fence)
+  XTVERSION+DSR5 <ESC>[0n
+                (XTVERSION's reply (if any), THEN ESC[0n)
+
+written to /private/tmp/claude-501/s/633135858068/scratchpad/onboard/out/tabby-1.0.238-identity.json
+   exit 0
+== advance 21:30:55
+[2Ka[2K中[2K🖥️[2K🛡️[2K☎️[2K✏️[2K❤️[2K〰️[2K〽️[2K✏[2K❤[2K🖥[2K☝[2K👍[2K✊[2K⌚[2K⌛[2K⏩[2K⏰[2K👍🏽[2K✊🏻[2K☝🏽[2K☝️🏽[2K🏽[2K👩‍🚀[2K👩🏽‍🚀[2K🇺🇸[2K1️⃣[2K⬛︎[2K⬜︎[2K██[2K▐▌[2K─[2K▒[2K■[2K􀀸[2Ké[2K🛡[2K🕹[2K🕷[2K🎞[2K🏙[2K🛡️[2K🕹️[2K🁠[2K🂡[2K🇦[2K#️⃣[2K*️⃣[2K0️⃣[2K1⃣[2K􁡧[2K􂑆[2K❤️‍🔥[2K☂️[2K✔️[2K⚙️[2K⚙[2K✂️[2K⚒️[2K⚠️[2K⣿[2K[2K✌️🏼[2K🏋️🏽[2K🏋🏽[2K🪉[2K🪏[2K🪾[2K🫆[2K🫜[2K🫟[2K🫩[2K🪈[2Kक्ष[2Kस्त्र[2Kष्ट्र[2Kस्त्री[2Kক্ষ[2Kక్ష[2Kஸ்[2Kಕ್[2Kក្[2Kकि[2Kको[2Kकौ[2Kकिं[2Kரா[2Kកា[2Kक़[2Kड़[2Kൻ[2Kന്‍[2Kก่[2Kกิ้[2Kกำ[2Kກີ່[2Kཀྐ[2Kཀྐུ[2Kﻻ[2Kبَ[2Kبَّ[2Kבִ[2Kבָּ[2K한[2K하[2Ka‍[2Ka‌[2K‎[2K‏[2K⁠[2K⁡[2K⁢[2K⁣[2K⁤[2K᠎[2K​[2K﻿[2K­[2Ḱ[2Ka​b[2KＡ[2Kȩ́̈[2K⎋[2K↵[2K⏎[2K⇥[2K⇤[2K⌫[2K⌦[2K␣[2K↑[2K↓[2K←[2K→[2K⇧[2K⌃[2K⌥[2K⌘[2K↩[2K↖[2K↘[2K⇞[2K⇟[2K◀[2K▶[2K▼[2K▲[2K●[2K◯[2K◌[2K█[2K▌[2K▐[2K▒[2K─[2K│[2K↗[2K⊘[2K▕[2K▏[2K▄[2K▀[2K▗[2K▖[2K▝[2K▘[2K▙[2K▛[2K▜[2K▟[2K⠉[2K⠛[2K⠿[2K⣀[2K⣤[2K⣶[2K⡇[2K⢸[2K⡏[2K⢹[2K⣇[2K⣸[2K⣿[2K✗[2K↰[2K○[2K⦗[2K⦘[2Kℹ️[2K✅[2K⚠️[2K❌[2K   exit 0
+== alternate 21:30:56
+[?1049h[2J[H[2Ka[2K中[2K🖥️[2K🛡️[2K☎️[2K✏️[2K❤️[2K〰️[2K〽️[2K✏[2K❤[2K🖥[2K☝[2K👍[2K✊[2K⌚[2K⌛[2K⏩[2K⏰[2K👍🏽[2K✊🏻[2K☝🏽[2K☝️🏽[2K🏽[2K👩‍🚀[2K👩🏽‍🚀[2K🇺🇸[2K1️⃣[2K⬛︎[2K⬜︎[2K██[2K▐▌[2K─[2K▒[2K■[2K􀀸[2Ké[2K🛡[2K🕹[2K🕷[2K🎞[2K🏙[2K🛡️[2K🕹️[2K🁠[2K🂡[2K🇦[2K#️⃣[2K*️⃣[2K0️⃣[2K1⃣[2K􁡧[2K􂑆[2K❤️‍🔥[2K☂️[2K✔️[2K⚙️[2K⚙[2K✂️[2K⚒️[2K⚠️[2K⣿[2K[2K✌️🏼[2K🏋️🏽[2K🏋🏽[2K🪉[2K🪏[2K🪾[2K🫆[2K🫜[2K🫟[2K🫩[2K🪈[2Kक्ष[2Kस्त्र[2Kष्ट्र[2Kस्त्री[2Kক্ষ[2Kక్ష[2Kஸ்[2Kಕ್[2Kក្[2Kकि[2Kको[2Kकौ[2Kकिं[2Kரா[2Kកា[2Kक़[2Kड़[2Kൻ[2Kന്‍[2Kก่[2Kกิ้[2Kกำ[2Kກີ່[2Kཀྐ[2Kཀྐུ[2Kﻻ[2Kبَ[2Kبَّ[2Kבִ[2Kבָּ[2K한[2K하[2Ka‍[2Ka‌[2K‎[2K‏[2K⁠[2K⁡[2K⁢[2K⁣[2K⁤[2K᠎[2K​[2K﻿[2K­[2Ḱ[2Ka​b[2KＡ[2Kȩ́̈[2K⎋[2K↵[2K⏎[2K⇥[2K⇤[2K⌫[2K⌦[2K␣[2K↑[2K↓[2K←[2K→[2K⇧[2K⌃[2K⌥[2K⌘[2K↩[2K↖[2K↘[2K⇞[2K⇟[2K◀[2K▶[2K▼[2K▲[2K●[2K◯[2K◌[2K█[2K▌[2K▐[2K▒[2K─[2K│[2K↗[2K⊘[2K▕[2K▏[2K▄[2K▀[2K▗[2K▖[2K▝[2K▘[2K▙[2K▛[2K▜[2K▟[2K⠉[2K⠛[2K⠿[2K⣀[2K⣤[2K⣶[2K⡇[2K⢸[2K⡏[2K⢹[2K⣇[2K⣸[2K⣿[2K✗[2K↰[2K○[2K⦗[2K⦘[2Kℹ️[2K✅[2K⚠️[2K❌[2K[?1049l   exit 0
+== modes 21:30:56
+?1     reset              DECCKM application cursor keys
+?7     set                DECAWM autowrap
+?25    set                DECTCEM cursor visible
+?1000  reset              mouse: press and release
+?1002  reset              mouse: button motion
+?1003  reset              mouse: any motion
+?1004  reset              focus reports
+?1006  reset              SGR mouse encoding
+?1016  reset              SGR-Pixels mouse encoding
+?1049  reset              alternate screen
+?2004  reset              bracketed paste
+?2026  not recognised     synchronized output
+?2027  not recognised     grapheme clustering
+?2031  not recognised     colour-palette update notifications
+?2048  not recognised     in-band resize reports
+?9001  not recognised     win32-input-mode
+kitty_keyboard: ''
+xtversion: ''
+   exit 0
+== sync 21:30:56
+Tabby  on the primary screen
+  ?2026h ?2026l printed nothing: True (cursor (2, 1) -> (2, 1))
+  XTVERSION: (silent)
+  DECRQM ?2026: not asked (Apple Terminal, or a host that did not identify itself, may print DECRQM's final byte)
+  written to /private/tmp/claude-501/s/633135858068/scratchpad/onboard/out/tabby-1.0.238-sync.json
+   exit 0
+== colours 21:30:56
+
+  2026-12-06T21:30:56-08:00  TERM_PROGRAM=Tabby 
+elapsed 1.96s, hard limit hit: False, fence timeouts {'6n': 0, '5n': 0}, printing events 0
+pair              ST  6n  fence 3.044ms: rgb [4, 4, 4] ST [202, 202, 202] 2.69ms before; rgb [4, 4, 4] ST [23, 23, 23] 2.95ms before
+pair              ST  5n  fence 0.902ms: rgb [4, 4, 4] ST [202, 202, 202] 0.70ms before; rgb [4, 4, 4] ST [23, 23, 23] 0.81ms before
+batch-native      5n  fence 3.356ms: 18 of 18 answered
+batch-multi-pair  5n  fence 0.693ms: 3 of 3 answered
+osc11             ST  6n  fence 0.59ms: rgb [4, 4, 4] ST [23, 23, 23] 0.49ms before
+osc11             ST  5n  fence 0.568ms: rgb [4, 4, 4] ST [23, 23, 23] 0.47ms before
+osc11             BEL 6n  fence 0.553ms: rgb [4, 4, 4] ST [23, 23, 23] 0.45ms before
+osc11             BEL 5n  fence 0.456ms: rgb [4, 4, 4] ST [23, 23, 23] 0.39ms before
+osc10             ST  6n  fence 0.462ms: rgb [4, 4, 4] ST [202, 202, 202] 0.39ms before
+osc10             ST  5n  fence 0.592ms: rgb [4, 4, 4] ST [202, 202, 202] 0.44ms before
+osc10             BEL 6n  fence 0.553ms: rgb [4, 4, 4] ST [202, 202, 202] 0.46ms before
+osc10             BEL 5n  fence 0.574ms: rgb [4, 4, 4] ST [202, 202, 202] 0.51ms before
+csi?996n          -   6n  fence 0.505ms: silent
+csi?996n          -   5n  fence 0.813ms: silent
+osc4;0  answered 4 of 4, rgb8 [(0, 0, 0)], terminators ['ST'], fence median 0.684ms
+osc4;1  answered 4 of 4, rgb8 [(255, 97, 90)], terminators ['ST'], fence median 0.644ms
+osc4;2  answered 4 of 4, rgb8 [(177, 233, 105)], terminators ['ST'], fence median 0.897ms
+osc4;3  answered 4 of 4, rgb8 [(235, 217, 156)], terminators ['ST'], fence median 0.615ms
+osc4;4  answered 4 of 4, rgb8 [(93, 169, 246)], terminators ['ST'], fence median 0.536ms
+osc4;5  answered 4 of 4, rgb8 [(232, 106, 255)], terminators ['ST'], fence median 0.495ms
+osc4;6  answered 4 of 4, rgb8 [(130, 255, 247)], terminators ['ST'], fence median 1.385ms
+osc4;7  answered 4 of 4, rgb8 [(222, 218, 207)], terminators ['ST'], fence median 0.606ms
+osc4;8  answered 4 of 4, rgb8 [(49, 49, 49)], terminators ['ST'], fence median 0.497ms
+osc4;9  answered 4 of 4, rgb8 [(245, 140, 128)], terminators ['ST'], fence median 0.549ms
+osc4;10 answered 4 of 4, rgb8 [(221, 248, 143)], terminators ['ST'], fence median 0.501ms
+osc4;11 answered 4 of 4, rgb8 [(238, 229, 178)], terminators ['ST'], fence median 0.551ms
+osc4;12 answered 4 of 4, rgb8 [(165, 199, 255)], terminators ['ST'], fence median 0.449ms
+osc4;13 answered 4 of 4, rgb8 [(221, 170, 255)], terminators ['ST'], fence median 0.487ms
+osc4;14 answered 4 of 4, rgb8 [(183, 255, 249)], terminators ['ST'], fence median 0.483ms
+osc4;15 answered 4 of 4, rgb8 [(255, 255, 255)], terminators ['ST'], fence median 0.457ms
+written to /private/tmp/claude-501/s/633135858068/scratchpad/onboard/out/tabby-1.0.238-colours.json
+   exit 0
+== hyperlinks 21:30:58
+
+  primary screen
+  spelling        column  verdict
+  control              5  swallowed
+  bel                  5  swallowed
+  st                   5  swallowed
+  st_id                5  swallowed
+  close_only           5  swallowed
+  unknown_osc          5  swallowed
+
+  alternate screen
+  spelling        column  verdict
+  control              5  swallowed
+  bel                  5  swallowed
+  st                   5  swallowed
+  st_id                5  swallowed
+  close_only           5  swallowed
+  unknown_osc          5  swallowed
+
+  OSC 8 hyperlink card — what the terminal does with a real link
+
+    BEL-terminated   ]8;;https://example.com/tuikit[4;34mexample.com/tuikit[0m]8;;
+    ST-terminated    ]8;;https://example.com/tuikit\[4;34mexample.com/tuikit[0m]8;;\
+
+    with an id=      ]8;id=tuikit-card;https://example.com/tuikit\[4;34msplit across[0m]8;;\  …and  ]8;id=tuikit-card;https://example.com/tuikit\[4;34mtwo runs[0m]8;;\   (one link if honoured: hovering either should light both)
+
+    file:/// (no host)   ]8;;file:///private/tmp/claude-501/s/633135858068/scratchpad/onboard/hyperlink_probe.py\[4;34mhyperlink_probe.py[0m]8;;\
+    file://<hostname>    ]8;;file://sequoia-2c.shared/private/tmp/claude-501/s/633135858068/scratchpad/onboard/hyperlink_probe.py\[4;34mhyperlink_probe.py[0m]8;;\
+    file://localhost     ]8;;file://localhost/private/tmp/claude-501/s/633135858068/scratchpad/onboard/hyperlink_probe.py\[4;34mhyperlink_probe.py[0m]8;;\
+
+  Five things to answer by looking, none of which a query reports:
+
+    1. Is the URL VISIBLE as text anywhere above? If so this host has no OSC
+       parser and TUI must never emit the sequence here.
+    2. Does hovering a label show the URL? That is "honoured", and it is the
+       half that does not depend on anything the application is doing.
+    3. Do the two `id=` runs highlight TOGETHER on hover? That is the id
+       parameter working, which is what lets one link survive a line break.
+    4. Which gesture OPENS one — plain click, ⌘-click, shift-click? Then ask
+       the same question again inside a running TUI app, where mouse
+       reporting is on: the answers can differ, because a terminal that
+       forwards the modified click to the application cannot also act on it.
+       That second answer is the one that matters and the one still open.
+    5. Which of the three file links opens, or shows its destination? Ghostty
+       documents refusing the first; TUI sends the second.
+
+  written to /private/tmp/claude-501/s/633135858068/scratchpad/onboard/out/tabby-1.0.238-hyperlinks.json
+   exit 0
+== title 21:30:58
+
+  primary screen
+  osc2_st    swallowed
+  osc2_bel   swallowed
+  push       swallowed
+  pop        swallowed
+  report     swallowed
+  pop_empty  swallowed
+
+  alternate screen
+  osc2_st    swallowed
+  osc2_bel   swallowed
+  push       swallowed
+  pop        swallowed
+  report     swallowed
+
+  reports:
+  before               None
+  after_set            None
+  after_push_and_set   None
+  after_pop            None
+  after_final_pop      None
+
+  verdict: {'reports_title': False, 'takes_osc2': None, 'keeps_stack': None, 'restores_own': None}
+   exit 0
+== DONE 21:30:58

@@ -1,0 +1,70 @@
+{
+  "stamp": {
+    "probe": "identity_probe",
+    "measured": "2026-12-06T21:34:55-08:00",
+    "screen": "primary",
+    "os": "macOS 15.8.3",
+    "machine": "arm64",
+    "env": {
+      "TERM": "contour",
+      "TERM_PROGRAM": "contour",
+      "TERM_PROGRAM_VERSION": "0.8.0.9335",
+      "COLORTERM": "truecolor",
+      "TERMINFO_DIRS": "/Applications/contour.app/Contents/Resources/terminfo",
+      "__CFBundleIdentifier": "org.contourterminal.Contour"
+    },
+    "mode_2027_grapheme_clustering": "set",
+    "method": "DSR cursor report — confirm any disagreement with visual_card.py"
+  },
+  "environment": {
+    "TERM": "contour",
+    "TERM_PROGRAM": "contour",
+    "TERM_PROGRAM_VERSION": "0.8.0.9335",
+    "COLORTERM": "truecolor",
+    "__CFBundleIdentifier": "org.contourterminal.Contour"
+  },
+  "answers": {
+    "DA1": {
+      "query": "<ESC>[c",
+      "reply": "<ESC>[?65;1;3;4;7;9;18;21;22;29;52;314c",
+      "raw": "\u001b[?65;1;3;4;7;9;18;21;22;29;52;314c",
+      "what": "Primary Device Attributes — ESC[?…c"
+    },
+    "DA2": {
+      "query": "<ESC>[>c",
+      "reply": "<ESC>[>65;800;0c",
+      "raw": "\u001b[>65;800;0c",
+      "what": "Secondary Device Attributes — ESC[>…c"
+    },
+    "DA3": {
+      "query": "<ESC>[=c",
+      "reply": "<ESC>P!|C0000000<ESC>\\",
+      "raw": "\u001bP!|C0000000\u001b\\",
+      "what": "Tertiary Device Attributes — DCS!|…ST"
+    },
+    "XTVERSION": {
+      "query": "<ESC>[>0q",
+      "reply": "<ESC>P>|contour 0.8.0.9335<ESC>\\",
+      "raw": "\u001bP>|contour 0.8.0.9335\u001b\\",
+      "what": "Terminal name and version — DCS>|…ST"
+    },
+    "XTGETTCAP_TN": {
+      "query": "<ESC>P+q544e<ESC>\\",
+      "reply": "<ESC>P1+r544E=787465726D2D323536636F6C6F72<ESC>\\",
+      "raw": "\u001bP1+r544E=787465726D2D323536636F6C6F72\u001b\\",
+      "what": "terminfo 'TN' (terminal name) — DCS…ST"
+    },
+    "DSR5": {
+      "query": "<ESC>[5n",
+      "reply": "<ESC>[0n",
+      "raw": "\u001b[0n",
+      "what": "Device status — ESC[0n; TUI's exchange fence"
+    },
+    "XTVERSION+DSR5": {
+      "query": "<ESC>[>0q<ESC>[5n",
+      "reply": "<ESC>P>|contour 0.8.0.9335<ESC>\\<ESC>[0n",
+      "raw": "\u001bP>|contour 0.8.0.9335\u001b\\\u001b[0n",
+      "what": "XTVERSION's reply (if any), THEN ESC[0n"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+ "stamp": {
+  "probe": "sync_probe",
+  "measured": "2026-12-06T21:34:56-08:00",
+  "screen": "primary",
+  "os": "macOS 15.8.3",
+  "machine": "arm64",
+  "env": {
+   "TERM": "contour",
+   "TERM_PROGRAM": "contour",
+   "TERM_PROGRAM_VERSION": "0.8.0.9335",
+   "COLORTERM": "truecolor",
+   "TERMINFO_DIRS": "/Applications/contour.app/Contents/Resources/terminfo",
+   "__CFBundleIdentifier": "org.contourterminal.Contour"
+  },
+  "mode_2027_grapheme_clustering": "set",
+  "method": "DSR cursor report — confirm any disagreement with visual_card.py"
+ },
+ "leak": {
+  "before": [
+   2,
+   1
+  ],
+  "after": [
+   2,
+   1
+  ],
+  "clean": true
+ },
+ "xtversion": "contour 0.8.0.9335",
+ "decrqm_2026": "reset",
+ "tmux": null
+}

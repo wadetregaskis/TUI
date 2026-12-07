@@ -400,6 +400,42 @@ Both, 2026-11-17: `IdleProbe` with `IDLE_PROBE_MODE=crash` (a `fatalError`, 6.3.
 leaving the frame on the alternate screen as POSIX does. Unmeasured: other key modifiers, scroll regions, a cell's size in
 points.
 
+## Measured, not modelled: Contour, Rio, Tabby, WezTerm
+
+The core probe set (`identity_probe.py`, `advance_probe.py` on both screens, `decrqm_probe.py`, `sync_probe.py`,
+`osc_colour_probe.py`, `hyperlink_probe.py`, `title_probe.py`), run in each terminal's own window on macOS 15.8.3, arm64,
+default settings, 2026-12-06. WezTerm ran with `front_end = "WebGpu"`: its OpenGL front end fails on this VM. Records
+`data/<terminal>-<version>-<kind>.json`, and each run's log as `data/<terminal>-<version>-run.log`.
+
+| | Contour 0.8.0.9335 | Rio 0.5.32 | Tabby 1.0.238 | WezTerm 20240203-110809-5046fc22 |
+|---|---|---|---|---|
+| `TERM_PROGRAM`, `TERM` | `contour`, `contour` | `rio`, `rio` | `Tabby`, `xterm-256color` | `WezTerm`, `xterm-256color` (+ `WEZTERM_PANE`) |
+| XTVERSION | `contour 0.8.0.9335` | `Rio 0.5.32` | silent | `WezTerm 20240203-110809-5046fc22` |
+| DA1 | `?65;1;3;4;7;9;18;21;22;29;52;314c` | `?62;4;6;22;52c` | `?62;4;9;22c` | `?65;4;6;18;22c` |
+| DA2 | `>65;800;0c` | `>0;532;1c` | `>0;276;0c` | `>1;277;0c` |
+| DA3 | `C0000000` | silent | silent | `00000000` |
+| DECRQM 2004 / 2026 / 2027 | reset / reset / set | reset / reset / set | reset / — / — | reset / reset / permanently set |
+| DECRQM 2031 / 2048 / 1049 | reset / reset / reset | — / — / reset | — / — / reset | — / — / **—** |
+| kitty keyboard `CSI ? u` | `?0u` | `?0u` | silent | silent |
+| OSC 10 / 11 / 4 | answered / answered / 64 of 64 | answered / answered / 64 of 64 | answered / answered / 64 of 64 | answered / answered / 64 of 64 |
+| `CSI ? 996 n` | `?997;1n` | silent | silent | silent |
+| OSC 8, both screens | swallowed | swallowed | swallowed | swallowed |
+| Title: OSC 2, XTWINOPS 22/23 | reported; stack kept | not reported | not reported | not reported |
+
+— = DECRQM answered 0, not recognised. No query printed anything, and mode 2026 set and reset left no byte behind.
+
+- **Tabby is xterm.js inside.** Its DA2 is xterm.js's (`>0;276;0c`), but its DA1 is not xterm.js 6.0's `?1;2c`, so
+  `TerminalHost.nameFromDeviceAttributes` does not name it xterm.js, and nothing here says it paints as xterm.js does.
+- **WezTerm answers DECRQM 1049 with 0** although it has the alternate screen (`advance_probe.py` ran there). A mode a
+  terminal does not report is not proof it lacks it.
+- **WezTerm's kitty keyboard is off by default** (`enable_kitty_keyboard`), so its silence is a setting, not a verdict;
+  TUI asks at run time either way.
+- **OSC 8 is swallowed, not shown to be honoured**: `hyperlink_probe.py` measures parsing; whether a link opens is a
+  person's check, not done. `TerminalClient.honoursHyperlinks` stays off for all four.
+- **Advance and paint.** Both screens' DSR advances are recorded and read by nothing: a cursor report says how far the
+  terminal advanced, not what it painted, and none of these four has a pixel record. No width repair is made for any
+  of them, and none has a `TerminalClient.Program` model.
+
 ## Measured advance table (divergences and key rows)
 
 DSR on the alternate screen (`advance_probe.py`, `PROBE_ALT=1`); ASCII, box drawing, NFD, CJK, `██` and a lone 🏽 match

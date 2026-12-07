@@ -1,0 +1,32 @@
+{
+ "stamp": {
+  "probe": "sync_probe",
+  "measured": "2026-12-06T21:34:20-08:00",
+  "screen": "primary",
+  "os": "macOS 15.8.3",
+  "machine": "arm64",
+  "env": {
+   "TERM": "rio",
+   "TERM_PROGRAM": "rio",
+   "TERM_PROGRAM_VERSION": "0.5.32",
+   "COLORTERM": "truecolor",
+   "__CFBundleIdentifier": "com.raphaelamorim.rio"
+  },
+  "mode_2027_grapheme_clustering": "set",
+  "method": "DSR cursor report — confirm any disagreement with visual_card.py"
+ },
+ "leak": {
+  "before": [
+   2,
+   1
+  ],
+  "after": [
+   2,
+   1
+  ],
+  "clean": true
+ },
+ "xtversion": "Rio 0.5.32",
+ "decrqm_2026": "reset",
+ "tmux": null
+}

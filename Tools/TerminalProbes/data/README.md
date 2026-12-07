@@ -3,7 +3,7 @@
 Written by a probe and never by hand. These are the evidence behind the
 tables in `Documentation/Terminals/Terminal compatibility survey.md`. The doc explains what
 the numbers *mean*; these say who measured what, when, and under which
-conditions. Twenty-one kinds of file live here:
+conditions. Twenty-two kinds of file live here:
 
 - **`width-corpus.json`** — the shared cluster corpus: every cluster the
   probes measure and the Swift tests ask about, one id per row, duplicated
@@ -75,7 +75,8 @@ conditions. Twenty-one kinds of file live here:
   reports (`CSI 21 t`, or tmux's `#{pane_title}`) after a set, a push and a
   set, and a pop. The machine's name is recorded as `<hostname>`. Five so
   far: Apple Terminal 455.1, iTerm2 3.7.6 and Warp (none answers the report),
-  tmux 3.7c, and GNOME Terminal 3.56.2.
+  tmux 3.7c, and GNOME Terminal 3.56.2; and from 2026-12-06 Contour 0.8.0.9335
+  (which answers it), Rio 0.5.32, Tabby 1.0.238 and WezTerm 20240203.
 - **`<terminal>-<version>-clipboard.json`** — OSC 52 records
   (`clipboard_probe.py`): whether the write printed anything (the cursor
   before and after), the host's DA1 and whether it lists `52`, whether each
@@ -102,7 +103,14 @@ conditions. Twenty-one kinds of file live here:
   replies to an XTVERSION with the status report behind it, in the order
   they arrived. Five
   so far: Apple Terminal 455.1, iTerm2 3.7.6, Warp, Ghostty
-  1.3.1, and GNOME Terminal 3.56.2.
+  1.3.1, and GNOME Terminal 3.56.2; and from 2026-12-06 Contour 0.8.0.9335,
+  Rio 0.5.32, Tabby 1.0.238 and WezTerm 20240203, whose DA and XTVERSION
+  replies are the fingerprints `Tools/TerminalProfiles/generate.py` reads.
+- **`<terminal>-<version>-run.log`** — the console of one run of the core
+  probe set (identity, advance on both screens, modes, sync, colours,
+  hyperlinks, title) in one terminal, each probe's output and exit status in
+  order: what the JSON records beside it were written by. Four so far, all
+  2026-12-06: Contour, Rio, Tabby and WezTerm.
 - **`<terminal>-<version>-m3m7.json`** — MODE 2031 and SGR 7 records
   (`osc_colour_probe.py` with `PROBE_SUITE=m3m7`): each step's request, the
   cursor before and after it, and every reply, DECRQM's and DECRQSS's

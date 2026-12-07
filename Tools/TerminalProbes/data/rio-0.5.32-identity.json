@@ -1,0 +1,69 @@
+{
+  "stamp": {
+    "probe": "identity_probe",
+    "measured": "2026-12-06T21:34:07-08:00",
+    "screen": "primary",
+    "os": "macOS 15.8.3",
+    "machine": "arm64",
+    "env": {
+      "TERM": "rio",
+      "TERM_PROGRAM": "rio",
+      "TERM_PROGRAM_VERSION": "0.5.32",
+      "COLORTERM": "truecolor",
+      "__CFBundleIdentifier": "com.raphaelamorim.rio"
+    },
+    "mode_2027_grapheme_clustering": "set",
+    "method": "DSR cursor report — confirm any disagreement with visual_card.py"
+  },
+  "environment": {
+    "TERM": "rio",
+    "TERM_PROGRAM": "rio",
+    "TERM_PROGRAM_VERSION": "0.5.32",
+    "COLORTERM": "truecolor",
+    "__CFBundleIdentifier": "com.raphaelamorim.rio"
+  },
+  "answers": {
+    "DA1": {
+      "query": "<ESC>[c",
+      "reply": "<ESC>[?62;4;6;22;52c",
+      "raw": "\u001b[?62;4;6;22;52c",
+      "what": "Primary Device Attributes — ESC[?…c"
+    },
+    "DA2": {
+      "query": "<ESC>[>c",
+      "reply": "<ESC>[>0;532;1c",
+      "raw": "\u001b[>0;532;1c",
+      "what": "Secondary Device Attributes — ESC[>…c"
+    },
+    "DA3": {
+      "query": "<ESC>[=c",
+      "reply": "<silent>",
+      "raw": "",
+      "what": "Tertiary Device Attributes — DCS!|…ST"
+    },
+    "XTVERSION": {
+      "query": "<ESC>[>0q",
+      "reply": "<ESC>P>|Rio 0.5.32<ESC>\\",
+      "raw": "\u001bP>|Rio 0.5.32\u001b\\",
+      "what": "Terminal name and version — DCS>|…ST"
+    },
+    "XTGETTCAP_TN": {
+      "query": "<ESC>P+q544e<ESC>\\",
+      "reply": "<ESC>P1+r544E=72696F<ESC>\\",
+      "raw": "\u001bP1+r544E=72696F\u001b\\",
+      "what": "terminfo 'TN' (terminal name) — DCS…ST"
+    },
+    "DSR5": {
+      "query": "<ESC>[5n",
+      "reply": "<ESC>[0n",
+      "raw": "\u001b[0n",
+      "what": "Device status — ESC[0n; TUI's exchange fence"
+    },
+    "XTVERSION+DSR5": {
+      "query": "<ESC>[>0q<ESC>[5n",
+      "reply": "<ESC>P>|Rio 0.5.32<ESC>\\<ESC>[0n",
+      "raw": "\u001bP>|Rio 0.5.32\u001b\\\u001b[0n",
+      "what": "XTVERSION's reply (if any), THEN ESC[0n"
+    }
+  }
+}

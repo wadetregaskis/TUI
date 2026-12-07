@@ -1,0 +1,106 @@
+{
+  "probe": "title_probe",
+  "measured": "2026-12-06T21:34:57-08:00",
+  "screen": "primary",
+  "os": "macOS 15.8.3",
+  "machine": "arm64",
+  "env": {
+    "TERM": "contour",
+    "TERM_PROGRAM": "contour",
+    "TERM_PROGRAM_VERSION": "0.8.0.9335",
+    "COLORTERM": "truecolor",
+    "TERMINFO_DIRS": "/Applications/contour.app/Contents/Resources/terminfo",
+    "__CFBundleIdentifier": "org.contourterminal.Contour"
+  },
+  "mode_2027_grapheme_clustering": "set",
+  "method": "DSR cursor report — confirm any disagreement with visual_card.py",
+  "leaks": {
+    "primary": {
+      "osc2_st": {
+        "what": "OSC 2 ended by ST, as TUI sends it",
+        "measured_column": 3,
+        "swallowed": true,
+        "bytes": "<ESC>]2;tuikit-leak<ESC>\\"
+      },
+      "osc2_bel": {
+        "what": "OSC 2 ended by BEL",
+        "measured_column": 3,
+        "swallowed": true,
+        "bytes": "<ESC>]2;tuikit-leak<BEL>"
+      },
+      "push": {
+        "what": "XTWINOPS 22;2: push the window title",
+        "measured_column": 3,
+        "swallowed": true,
+        "bytes": "<ESC>[22;2t"
+      },
+      "pop": {
+        "what": "XTWINOPS 23;2: pop it",
+        "measured_column": 3,
+        "swallowed": true,
+        "bytes": "<ESC>[23;2t"
+      },
+      "report": {
+        "what": "XTWINOPS 21: report the title (its answer read and dropped)",
+        "measured_column": 3,
+        "swallowed": true,
+        "bytes": "<ESC>[21t"
+      },
+      "pop_empty": {
+        "what": "a pop with nothing pushed",
+        "measured_column": 3,
+        "swallowed": true,
+        "bytes": "<ESC>[23;2t"
+      }
+    },
+    "alternate": {
+      "osc2_st": {
+        "what": "OSC 2 ended by ST, as TUI sends it",
+        "measured_column": 3,
+        "swallowed": true,
+        "bytes": "<ESC>]2;tuikit-leak<ESC>\\"
+      },
+      "osc2_bel": {
+        "what": "OSC 2 ended by BEL",
+        "measured_column": 3,
+        "swallowed": true,
+        "bytes": "<ESC>]2;tuikit-leak<BEL>"
+      },
+      "push": {
+        "what": "XTWINOPS 22;2: push the window title",
+        "measured_column": 3,
+        "swallowed": true,
+        "bytes": "<ESC>[22;2t"
+      },
+      "pop": {
+        "what": "XTWINOPS 23;2: pop it",
+        "measured_column": 3,
+        "swallowed": true,
+        "bytes": "<ESC>[23;2t"
+      },
+      "report": {
+        "what": "XTWINOPS 21: report the title (its answer read and dropped)",
+        "measured_column": 3,
+        "swallowed": true,
+        "bytes": "<ESC>[21t"
+      }
+    }
+  },
+  "titles": {
+    "first": "tuikit-probe-A-25521-1796621697",
+    "second": "tuikit-probe-B-25521-1796621697"
+  },
+  "steps": {
+    "before": "",
+    "after_set": "tuikit-probe-A-25521-1796621697",
+    "after_push_and_set": "tuikit-probe-B-25521-1796621697",
+    "after_pop": "tuikit-probe-A-25521-1796621697",
+    "after_final_pop": ""
+  },
+  "verdict": {
+    "reports_title": true,
+    "takes_osc2": true,
+    "keeps_stack": true,
+    "restores_own": true
+  }
+}
