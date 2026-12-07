@@ -528,8 +528,14 @@ extension AppRunner {
         // this Mac's font where the user is provably at it (owner ruling
         // O-16), asked once, as inside tmux the locality asks tmux.
         loop.drawsSFSymbols = TerminalClient.drawsSFSymbolsAtLaunch()
-        loop.progressAbsence = TerminalCapabilities.progressAbsence(
-            program: TerminalHost.program, environment: ProcessInfo.processInfo.environment)
+        loop.progressEvidence = ProgressEvidence(
+            absence: TerminalCapabilities.progressAbsence(
+                program: TerminalHost.program, environment: ProcessInfo.processInfo.environment),
+            presence: TerminalCapabilities.progressPresence(
+                program: TerminalHost.program, environment: ProcessInfo.processInfo.environment))
+        // The line styles a terminal known only second hand draws, by its
+        // sources; for a measured one, the table's row the loop starts with.
+        loop.lineStyleSupport = TerminalHost.lineStyles
         loop.scenes.quitPrompt = quitPrompt
         loop.scenes.shortcutOverlay = shortcutOverlay
         loop.scenes.settingsPanel = settingsPanel

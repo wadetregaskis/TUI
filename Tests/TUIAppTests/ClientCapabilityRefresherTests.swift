@@ -362,7 +362,7 @@ struct EnvironmentSnapshotTests {
     func terminalCapabilitiesChangeChangesSnapshot() {
         var environment = EnvironmentValues()
         let before = EnvironmentSnapshot(from: environment)
-        environment.terminalCapabilities = TerminalCapabilities.nothingKnown.settling(.optionAsMeta, as: .supported)
+        environment.terminalCapabilities = TerminalCapabilities.nothingKnown.settling(.optionAsMeta, as: .supported, by: .queried)
         let after = EnvironmentSnapshot(from: environment)
         #expect(before != after, "a feature learnt must clear the render cache")
     }

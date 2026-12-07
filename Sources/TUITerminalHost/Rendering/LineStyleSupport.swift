@@ -104,6 +104,20 @@ extension TerminalHost {
     }
 
     package static var lineStyles: LineStyleSupport {
-        lineStyles(for: program)
+        lineStyles(for: profile)
+    }
+
+    /// The styles the terminal `profile` names draws: the measured table's
+    /// row for a measured program; for one known only second hand, what its
+    /// sources settle (`TerminalCapabilities.secondHand(_:)`) — patterned
+    /// underlines where all three are drawn, an underline colour where it
+    /// is, and never a double underline or a strikethrough's colour, which
+    /// no second-hand source may settle.
+    package static func lineStyles(for profile: TerminalClient.Profile) -> LineStyleSupport {
+        guard profile.isSecondHand else { return lineStyles(for: profile.program) }
+        let sources = TerminalCapabilities.secondHand(profile)
+        return LineStyleSupport(
+            doubleUnderline: false, patternedUnderlines: sources.supports(.patternedUnderline),
+            underlineColour: sources.supports(.underlineColor), strikethroughColour: false)
     }
 }

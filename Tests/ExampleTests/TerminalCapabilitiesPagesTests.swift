@@ -66,7 +66,7 @@ struct TerminalCapabilitiesPagesTests {
         app.press(.character("x"), modifiers: .option)
         #expect(meta().contains("page.terminal.yes"), "\(app.screen)")
 
-        set(app.headless.terminalCapabilities.settling(.pictures, as: .unsupported), on: app)
+        set(app.headless.terminalCapabilities.settling(.pictures, as: .unsupported, by: .configured), on: app)
         #expect(app.screen.line(containing: "page.terminal.feature.pictures")?.contains("page.terminal.no") == true)
     }
 }

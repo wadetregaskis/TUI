@@ -86,14 +86,16 @@ extension RenderLoop {
     ///
     /// And the same answer to `\.terminalCapabilities`, as
     /// ``TerminalCapabilities/Feature/progressReports``: supported where the
-    /// bar shows, else what ``progressAbsence`` says its absence means. Two
+    /// bar shows, else what ``progressEvidence`` says its absence means. Two
     /// bit tests a frame, and a write only on a change.
     func publishTerminalFeatures(_ capabilities: ClientCapabilities) {
         let showsProgress = sendsProgressReports && (!isTmux || capabilities.drawsProgressBars)
-        let progressStatus: TerminalCapabilities.Status = showsProgress ? .supported : progressAbsence
+        let progress =
+            showsProgress
+            ? TerminalCapabilities.Answer(.supported, by: progressEvidence.presence) : progressEvidence.absence
         let known = tuiContext.terminalCapabilities
-        if known.status(of: .progressReports) != progressStatus {
-            tuiContext.terminalCapabilities = known.settling(.progressReports, as: progressStatus)
+        if known.status(of: .progressReports) != progress.status {
+            tuiContext.terminalCapabilities = known.settling(.progressReports, to: progress)
         }
         let features = tuiContext.terminalFeatures
         guard features.showsProgress != showsProgress else { return }
@@ -155,4 +157,18 @@ extension RenderLoop {
     func handBackHostState() -> String {
         terminal.hostState.restore()
     }
+}
+
+// MARK: - What the progress bar says
+
+/// What a progress bar that shows, or does not, says of the terminal
+/// (``TerminalCapabilities/Feature/progressReports``).
+struct ProgressEvidence {
+    /// What its absence means: `TerminalCapabilities.progressAbsence(program:environment:)`.
+    var absence = TerminalCapabilities.Answer.undetermined
+
+    /// Where its showing is known from: `TerminalCapabilities.progressPresence(program:environment:)`,
+    /// and the terminal's answer where nothing set it, as a loop shows the
+    /// bar only where something said it draws.
+    var presence = TerminalCapabilities.Provenance.queried
 }

@@ -43,21 +43,21 @@ struct TerminalCapabilitiesTests {
     @Test("A feature settles from undetermined, and can settle again")
     func settlingMovesAFeature() {
         let start = TerminalCapabilities.nothingKnown
-        let supported = start.settling(.keyReleases, as: .supported)
+        let supported = start.settling(.keyReleases, as: .supported, by: .configured)
         #expect(supported.status(of: .keyReleases) == .supported)
         #expect(supported.status(of: .keyRepeats) == .undetermined, "the rest kept")
-        let unsupported = supported.settling(.keyReleases, as: .unsupported)
+        let unsupported = supported.settling(.keyReleases, as: .unsupported, by: .configured)
         #expect(unsupported.status(of: .keyReleases) == .unsupported)
         #expect(!unsupported.supported.contains(.keyReleases))
-        let unsettled = unsupported.settling(.keyReleases, as: .undetermined)
+        let unsettled = unsupported.settling(.keyReleases, as: .undetermined, by: .configured)
         #expect(unsettled == start)
     }
 
     @Test("One source's answers are taken for its own features alone")
     func settlingFromAnother() {
-        let mine = TerminalCapabilities.nothingKnown.settling(.hyperlinks, as: .supported)
+        let mine = TerminalCapabilities.nothingKnown.settling(.hyperlinks, as: .supported, by: .configured)
         let theirs = TerminalCapabilities.nothingKnown
-            .settling([.keyReleases, .hyperlinks], as: .unsupported)
+            .settling([.keyReleases, .hyperlinks], as: .unsupported, by: .configured)
         let merged = mine.settling(.keyReleases, from: theirs)
         #expect(merged.status(of: .keyReleases) == .unsupported)
         #expect(merged.status(of: .hyperlinks) == .supported)
@@ -91,21 +91,21 @@ struct TerminalCapabilitiesTests {
 
     @Test("A group's status is its members' when they agree, and undetermined when they do not")
     func groupStatus() {
-        let all = TerminalCapabilities.nothingKnown.settling(.patternedUnderline, as: .supported)
+        let all = TerminalCapabilities.nothingKnown.settling(.patternedUnderline, as: .supported, by: .configured)
         #expect(all.status(of: .patternedUnderline) == .supported)
-        let none = TerminalCapabilities.nothingKnown.settling(.patternedUnderline, as: .unsupported)
+        let none = TerminalCapabilities.nothingKnown.settling(.patternedUnderline, as: .unsupported, by: .configured)
         #expect(none.status(of: .patternedUnderline) == .unsupported)
-        let mixed = all.settling(.dashedUnderline, as: .unsupported)
+        let mixed = all.settling(.dashedUnderline, as: .unsupported, by: .configured)
         #expect(mixed.status(of: .patternedUnderline) == .undetermined)
-        let partial = TerminalCapabilities.nothingKnown.settling(.curlyUnderline, as: .supported)
+        let partial = TerminalCapabilities.nothingKnown.settling(.curlyUnderline, as: .supported, by: .configured)
         #expect(partial.status(of: .patternedUnderline) == .undetermined)
     }
 
     @Test("supports(_:) wants every member supported; supportsAny(of:) one")
     func supportsAndSupportsAny() {
         let known = TerminalCapabilities.nothingKnown
-            .settling([.curlyUnderline, .dottedUnderline], as: .supported)
-            .settling(.dashedUnderline, as: .unsupported)
+            .settling([.curlyUnderline, .dottedUnderline], as: .supported, by: .configured)
+            .settling(.dashedUnderline, as: .unsupported, by: .configured)
         #expect(known.supports(.curlyUnderline))
         #expect(known.supports([.curlyUnderline, .dottedUnderline]))
         #expect(!known.supports(.patternedUnderline), "one member unsupported")
@@ -163,8 +163,8 @@ struct TerminalCapabilitiesTests {
             (true, true, .unidentified, .supported),
             (false, true, .unidentified, .unsupported),
             (false, true, .unknown, .unsupported),
-            (true, false, .known, .supported),
-            (false, false, .known, .unsupported),
+            (true, false, .known(by: .queried), .supported),
+            (false, false, .known(by: .queried), .unsupported),
             (true, false, .unknown, .undetermined),
             (false, false, .unknown, .undetermined),
             (true, false, .unidentified, .supported),
@@ -173,7 +173,7 @@ struct TerminalCapabilitiesTests {
     func ladderStatus(
         uses: Bool, forced: Bool, evidence: TerminalCapabilities.HostEvidence, status: TerminalCapabilities.Status
     ) {
-        #expect(TerminalCapabilities.status(uses: uses, forced: forced, evidence: evidence) == status)
+        #expect(TerminalCapabilities.answer(uses: uses, forced: forced, evidence: evidence).status == status)
     }
 
     @Test("An app's override or a TUI_ switch of 1 or 0 forces a feature; anything else does not")

@@ -24,7 +24,9 @@ import TUICore
 /// applying one to a terminal that has no such defect would break output that
 /// was fine. An unidentified client therefore gets ``Program/unidentified`` and
 /// none of its output is repaired — which is a deliberate answer, not a
-/// failure.
+/// failure. So does a terminal TUI knows only second hand, from another
+/// project's table (``profile``, ``Profile/isSecondHand``): naming a
+/// terminal never switches a repair on by itself.
 ///
 /// The one thing still emitted for an unidentified host is the chrome-overhang
 /// push (`ChromeOverhang.swift`), and it is not an exception to that rule: it
@@ -40,7 +42,10 @@ import TUICore
 /// ```
 public struct TerminalClient: Sendable, Equatable {
 
-    /// A terminal TUI has measured and can compensate for.
+    /// A terminal TUI has measured and can compensate for: the closed set of
+    /// TUI's models, which grows only when TUI measures another terminal.
+    /// One known only second hand is ``unidentified`` here and named by
+    /// ``TerminalClient/profile`` instead.
     public enum Program: String, Sendable, Equatable, CaseIterable {
         /// macOS Terminal.app.
         case appleTerminal
@@ -136,6 +141,12 @@ public struct TerminalClient: Sendable, Equatable {
     /// when read through ``effective``.
     public internal(set) var program: Program
 
+    /// Which terminal TUI named, and how it knows it: the measured
+    /// ``program``'s profile, or, where that is ``Program/unidentified``, a
+    /// terminal known only second hand (``Profile/isSecondHand``, unverified
+    /// by TUI), or no terminal at all.
+    public internal(set) var profile: Profile
+
     /// What named it.
     public let namedBy: Signal
 
@@ -216,6 +227,7 @@ public struct TerminalClient: Sendable, Equatable {
 
         return Self(
             program: program,
+            profile: TerminalHost.detectProfile(environment: environment),
             namedBy: signal,
             name: program.termProgramName ?? (keeperHidesNames ? nil : environment["TERM_PROGRAM"])
                 ?? environment["TUI_TERM_PROGRAM"],
@@ -305,6 +317,7 @@ public struct TerminalClient: Sendable, Equatable {
         guard let simulated else { return current }
         var client = current
         client.program = simulated
+        client.profile = .measured(simulated)
         return client
     }
 

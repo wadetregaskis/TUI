@@ -71,6 +71,12 @@ unidentified, full redraw), then `TERM_PROGRAM`, `LC_TERMINAL`, VTE variables, `
 Attributes. Generic termtypes (`xterm-256color`, `tmux-256color`, `screen-256color`) are ignored; VTE variables are
 skipped when `TERM` or `KITTY_WINDOW_ID`, `ALACRITTY_WINDOW_ID`, `KONSOLE_VERSION`, `WEZTERM_PANE`, `XTERM_VERSION` name
 another terminal (they are inherited by nested terminals and panes).
+- **Terminals known second hand** (`TerminalClient.Profile`, `TerminalHost.detectProfile`): where nothing names a
+  measured host, a terminal another project's table describes is named by its fingerprint — its own name
+  (`TERM_PROGRAM`, `TUI_TERM_PROGRAM`, its XTVERSION reply) over its `TERM` over a variable of its own; two equally
+  strong, or a session keeper's inherited environment, name nothing. Its `program` stays `.unidentified`, so nothing is
+  repaired, and it is shown as second hand wherever it is shown. What its sources may settle:
+  [Second-hand terminal sources](Second-hand%20terminal%20sources.md).
 - GNU screen 4.00.03 sets `TERM=screen`, `STY`, passes the outer `TERM_PROGRAM`, `LC_TERMINAL`, `VTE_VERSION` through, and
   answers DA itself (DA1 `?1;2c`, DA2 `>83;40003;0c`). Open: its advance model; zellij; screen inside tmux reads as tmux.
 

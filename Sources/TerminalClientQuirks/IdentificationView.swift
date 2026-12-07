@@ -50,15 +50,32 @@ struct IdentificationView: View {
                     Text(name)
                 }
             }
+            if client.profile.isSecondHand { secondHand }
             Text(
-                client.program == .unidentified
-                    ? "Nothing is being compensated. A terminal TUI cannot name is assumed to render correctly."
-                    : "This terminal's measured quirks are being compensated for."
+                client.program != .unidentified
+                    ? "This terminal's measured quirks are being compensated for."
+                    : client.profile.isSecondHand
+                        ? "Nothing is being compensated: TUI knows this terminal only second hand, and repairs "
+                            + "nothing it has not measured."
+                        : "Nothing is being compensated. A terminal TUI cannot name is assumed to render correctly."
             )
             .foregroundStyle(.palette.foregroundSecondary)
         }
         .padding(1)
         .border(.palette.border)
+    }
+
+    /// The terminal TUI named from another project's table: never shown as
+    /// identified, and always with its source, as TUI has verified nothing
+    /// about it.
+    private var secondHand: some View {
+        HStack(spacing: 1) {
+            Text("Known second hand:").foregroundStyle(.palette.foregroundSecondary)
+            Text(client.profile.name).foregroundStyle(.palette.warning)
+            if case .secondHand(let record) = client.profile.identification {
+                Text("(\(record.source), unverified by TUI)").foregroundStyle(.palette.foregroundTertiary)
+            }
+        }
     }
 
     // MARK: - Signals

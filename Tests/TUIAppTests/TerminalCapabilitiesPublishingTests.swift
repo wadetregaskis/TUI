@@ -72,11 +72,11 @@ struct TerminalCapabilitiesPublishingTests {
         frame(app)
         #expect(Self.shows(app, "links unknown"), "nothing known outside a run")
 
-        app.headless.terminalCapabilities = TerminalCapabilities.nothingKnown.settling(.hyperlinks, as: .supported)
+        app.headless.terminalCapabilities = TerminalCapabilities.nothingKnown.settling(.hyperlinks, as: .supported, by: .configured)
         frame(app)
         #expect(Self.shows(app, "links yes"))
 
-        app.headless.terminalCapabilities = app.headless.terminalCapabilities.settling(.hyperlinks, as: .unsupported)
+        app.headless.terminalCapabilities = app.headless.terminalCapabilities.settling(.hyperlinks, as: .unsupported, by: .configured)
         frame(app)
         #expect(Self.shows(app, "links no"))
     }
@@ -124,11 +124,11 @@ struct TerminalCapabilitiesPublishingTests {
         let loop = harness.loop(
             CapabilitiesApp(), isTmux: isTmux, clientCapabilities: Self.clients(drawProgressBars: clientsDrawIt))
         loop.sendsProgressReports = sends
-        loop.progressAbsence = absence
+        loop.progressEvidence.absence = TerminalCapabilities.Answer(absence, by: .configured)
         _ = loop.render()
         #expect(harness.tuiContext.terminalCapabilities.status(of: .progressReports) == status)
         #expect(
-            harness.tuiContext.terminalCapabilities.settling(.progressReports, as: .undetermined) == .nothingKnown,
+            harness.tuiContext.terminalCapabilities.settling(.progressReports, as: .undetermined, by: .configured) == .nothingKnown,
             "nothing else settled")
     }
 
@@ -164,13 +164,13 @@ struct TerminalCapabilitiesPublishingTests {
     @Test("A bar that does not show says nothing of a terminal TUI did not identify, or of xterm.js, unless switched off")
     func progressAbsence() {
         for program: TerminalClient.Program in [.unidentified, .xtermJS] {
-            #expect(TerminalCapabilities.progressAbsence(program: program, environment: [:]) == .undetermined)
+            #expect(TerminalCapabilities.progressAbsence(program: program, environment: [:]).status == .undetermined)
             #expect(
-                TerminalCapabilities.progressAbsence(program: program, environment: ["TUI_PROGRESS": "0"])
+                TerminalCapabilities.progressAbsence(program: program, environment: ["TUI_PROGRESS": "0"]).status
                     == .unsupported)
         }
         for program in TerminalClient.Program.allCases where program != .unidentified && program != .xtermJS {
-            #expect(TerminalCapabilities.progressAbsence(program: program, environment: [:]) == .unsupported)
+            #expect(TerminalCapabilities.progressAbsence(program: program, environment: [:]).status == .unsupported)
         }
     }
 
@@ -190,16 +190,16 @@ struct TerminalCapabilitiesPublishingTests {
         #expect(known.status(of: .notifications) == .unsupported)
 
         #expect(
-            TerminalCapabilities.clipboardWritesStatus(program: .xtermJS, writes: .unsupported, forced: false)
+            TerminalCapabilities.clipboardWritesAnswer(program: .xtermJS, writes: .unsupported, forced: false).status
                 == .undetermined)
         #expect(
-            TerminalCapabilities.clipboardWritesStatus(program: .xtermJS, writes: .unsupported, forced: true)
+            TerminalCapabilities.clipboardWritesAnswer(program: .xtermJS, writes: .unsupported, forced: true).status
                 == .unsupported)
         #expect(
-            TerminalCapabilities.clipboardWritesStatus(program: .appleTerminal, writes: .unsupported, forced: false)
+            TerminalCapabilities.clipboardWritesAnswer(program: .appleTerminal, writes: .unsupported, forced: false).status
                 == .unsupported)
         #expect(
-            TerminalCapabilities.clipboardWritesStatus(program: .unidentified, writes: .unsupported, forced: false)
+            TerminalCapabilities.clipboardWritesAnswer(program: .unidentified, writes: .unsupported, forced: false).status
                 == .undetermined)
     }
 }

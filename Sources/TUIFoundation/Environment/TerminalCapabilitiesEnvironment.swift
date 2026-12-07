@@ -31,16 +31,17 @@ extension TerminalCapabilities {
     /// The keyboard features the kitty keyboard protocol's negotiation decided
     /// (``Feature/disambiguatedKeys`` to ``Feature/numericPad``): each
     /// supported where `reporting` says the terminal reports it, else
-    /// unsupported. Every other feature undetermined.
-    package static func keyboard(_ reporting: KeyboardReporting) -> Self {
+    /// unsupported, known `by` what `provenance` says (the terminal's answer,
+    /// where it was asked). Every other feature undetermined.
+    package static func keyboard(_ reporting: KeyboardReporting, by provenance: Provenance = .queried) -> Self {
         nothingKnown
-            .settling(.disambiguatedKeys, drawn: reporting.disambiguatesKeys)
-            .settling(.shiftedKeys, drawn: reporting.reportsShiftedKeys)
-            .settling(.keyRepeats, drawn: reporting.reportsRepeats)
-            .settling(.keyReleases, drawn: reporting.reportsReleases)
-            .settling(.modifierKeys, drawn: reporting.reportsModifierKeys)
-            .settling(.capsLock, drawn: reporting.reportsLockStates)
-            .settling(.numericPad, drawn: reporting.reportsNumericPad)
+            .settling(.disambiguatedKeys, drawn: reporting.disambiguatesKeys, by: provenance)
+            .settling(.shiftedKeys, drawn: reporting.reportsShiftedKeys, by: provenance)
+            .settling(.keyRepeats, drawn: reporting.reportsRepeats, by: provenance)
+            .settling(.keyReleases, drawn: reporting.reportsReleases, by: provenance)
+            .settling(.modifierKeys, drawn: reporting.reportsModifierKeys, by: provenance)
+            .settling(.capsLock, drawn: reporting.reportsLockStates, by: provenance)
+            .settling(.numericPad, drawn: reporting.reportsNumericPad, by: provenance)
     }
 
     /// The features ``keyboard(_:)`` settles.

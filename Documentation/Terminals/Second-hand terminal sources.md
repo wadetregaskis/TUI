@@ -8,7 +8,11 @@ first-hand measurement.
 **The owner's ruling (TERM-ONBOARD-1 and -3, 2026-12-06).** Second-hand data may be used, conservatively. Ask the
 terminal itself wherever a question exists; where none does, be cautious about Unicode repairs and anything else that
 can be mismeasured, and judge each source by its methodology. A second-hand fact is unverified by TUI and is always
-marked so wherever TUI shows or acts on it.
+marked so wherever TUI shows or acts on it: `TerminalCapabilities.provenance(of:)` answers `.secondHand(record)`, and a
+terminal named only by a second-hand table is a `TerminalClient.Profile` whose `isSecondHand` is true and whose
+`program` is `.unidentified`. The features a second-hand source may settle are
+`TerminalCapabilities.Feature.secondHandSettled`, the "Settles" rows below; the "Supported only" rows are not yet acted
+on.
 
 **The standing rule it sits under** (`TerminalClient`): absent explicit evidence, a terminal renders correctly. A
 repair applied to a terminal without the defect breaks good output, so a source that can be wrong about a defect can

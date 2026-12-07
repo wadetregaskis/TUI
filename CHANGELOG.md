@@ -25,6 +25,25 @@ length. A scroll still moves nothing, nor do the rows a scroll view keeps where 
 row the container had not drawn before the change is placed directly. Under Reduce Motion, or without an animation, rows
 move at once as before.
 
+**TUI says where each answer about the terminal came from, and can name a terminal it knows only second hand.**
+`TerminalCapabilities.provenance(of:)` answers `configured` (the app, a test or a `TUI_*` switch), `queried` (the
+terminal said so this session), `measured` (TUI's own record, with the terminal's version and the date where it has
+them), `secondHand` (another project's table, or the terminal's own documentation: unverified by TUI) or `unknown`.
+`TerminalClient.profile` names the terminal: a measured program's profile, or one TUI knows only from another
+project's table (`TerminalClient.Profile.isSecondHand`), which keeps `program` `.unidentified`, so nothing is repaired
+there, and which `TerminalClientQuirks` shows as second hand with its source. Such a terminal's sources may settle
+only the text decorations their method was judged sound for, and TUI then draws those; see
+`Documentation/Terminals/Second-hand terminal sources.md`. `TerminalCapabilities.supported` and `unsupported` are
+read-only properties now rather than constants, which changes no call site.
+
+**A lazy stack's rows glide to their new places under an animation.** Inside `withAnimation`, a row inserted into or
+removed from a `LazyVStack` or `LazyHStack` moved the rows around it at once, where an eager stack's glide there, as
+SwiftUI's do in every container. They now glide too, in a scroll view or not, the rows below a removal gliding up over
+it while it plays where it was; so do the rows of a grouped `Form` long enough (past 256 rows) to be drawn as one, as
+the same form drawn whole already did. A scroll still moves nothing, nor do the rows a scroll view keeps where they are when
+rows come above them; a row the stack had not drawn before the change is placed directly. Under Reduce Motion, or
+without an animation, rows move at once as before.
+
 **A `Section` with a modifier on it is still a section, whatever the modifier.** `Section("A") { … }.foregroundStyle(.red)`,
 `.tint(_:)`, `.disabled(_:)`, `.opacity(_:)`, `.onAppear(perform:)` and some thirty other modifiers made a section one
 plain view to the containers that read sections: a `List` drew it as one row, its rows losing their selection, tags

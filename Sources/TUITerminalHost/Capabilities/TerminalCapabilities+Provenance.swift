@@ -1,0 +1,127 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  TerminalCapabilities+Provenance.swift
+//
+//  Where each answer about the terminal came from, and so how far it can be
+//  trusted (owner rulings TERM-ONBOARD-1 and -3, 2026-12-06).
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+// MARK: - Provenance
+
+extension TerminalCapabilities {
+    /// Where TUI's answer about a feature came from, and so how far it can be
+    /// trusted: ``provenance(of:)``.
+    ///
+    /// From the most trusted to the least: ``configured``, ``queried``,
+    /// ``measured(_:)``, ``secondHand(_:)``, ``unknown``. A first-hand answer
+    /// — one the app or the person gave, the terminal gave, or TUI measured —
+    /// always outranks a second-hand one.
+    ///
+    /// **Second-hand means unverified by TUI.** It is what someone else says
+    /// the terminal does: another project's table of terminals (terminfo.dev,
+    /// say), or the terminal's own documentation. TUI uses such a fact only
+    /// where it has judged the source's method sound for that feature (see
+    /// `Documentation/Terminals/Second-hand terminal sources.md`), and never to
+    /// repair how wide a character is drawn. An app that tells the person
+    /// what their terminal can do may want to say so more softly here.
+    public enum Provenance: Hashable, Sendable {
+        /// The app, a test, or the person (a `TUI_*` switch) said so; or TUI
+        /// turned the feature off itself, and does not send it.
+        case configured
+        /// The terminal said so this session: its answer to a question TUI
+        /// asked, or a key it sent that showed it.
+        case queried
+        /// TUI's own record of this terminal, measured by its probes: which
+        /// terminal, at which version, and when, as far as the record says.
+        case measured(Record)
+        /// Someone other than TUI says so, and TUI has not verified it: which
+        /// source, at which revision, about which version of the terminal.
+        case secondHand(Record)
+        /// Nobody knows: the feature is undetermined.
+        case unknown
+
+        /// Whether TUI has this first hand: from the app or the person, the
+        /// terminal, or its own measurement.
+        public var isFirstHand: Bool {
+            switch self {
+            case .configured, .queried, .measured: true
+            case .secondHand, .unknown: false
+            }
+        }
+
+        /// How far this is trusted, higher more: what orders the cases.
+        package var trust: Int {
+            switch self {
+            case .configured: 4
+            case .queried: 3
+            case .measured: 2
+            case .secondHand: 1
+            case .unknown: 0
+            }
+        }
+    }
+
+    /// Who said what a terminal does, about which version of it, and when.
+    ///
+    /// Every field but ``source`` is `nil` where the record does not say.
+    public struct Record: Hashable, Sendable {
+        /// Who said it: one of TUI's probes, another project's table, or a
+        /// terminal's documentation.
+        public let source: String
+
+        /// The source's revision it was read at — a commit — for another
+        /// project's table.
+        public let revision: String?
+
+        /// The terminal it is about, by name.
+        public let terminal: String?
+
+        /// The version of that terminal it holds for.
+        public let terminalVersion: String?
+
+        /// When it was measured or published, as an ISO 8601 date.
+        public let date: String?
+
+        package init(
+            source: String, revision: String? = nil, terminal: String? = nil, terminalVersion: String? = nil,
+            date: String? = nil
+        ) {
+            self.source = source
+            self.revision = revision
+            self.terminal = terminal
+            self.terminalVersion = terminalVersion
+            self.date = date
+        }
+    }
+
+    /// Where the answer about `feature` came from (``Provenance``):
+    /// ``Provenance/unknown`` where it is undetermined.
+    ///
+    /// For a group such as ``Feature/patternedUnderline``, the least trusted
+    /// of its members': an answer is only as good as its weakest part.
+    public func provenance(of feature: Feature) -> Provenance {
+        var weakest: Provenance?
+        for member in feature.members {
+            let provenance = provenances[member.rawValue] ?? .unknown
+            if weakest.map({ provenance.trust < $0.trust }) ?? true { weakest = provenance }
+        }
+        return weakest ?? .unknown
+    }
+}
+
+// MARK: - Members
+
+extension TerminalCapabilities.Feature {
+    /// Each feature in this set on its own, lowest bit first.
+    package var members: [Self] {
+        var remaining = rawValue
+        var members: [Self] = []
+        while remaining != 0 {
+            let lowest = remaining & (~remaining &+ 1)
+            members.append(Self(rawValue: lowest))
+            remaining &= remaining &- 1
+        }
+        return members
+    }
+}

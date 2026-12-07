@@ -35,8 +35,9 @@ import TUICore
 /// tell a person "your terminal can't" about an undetermined feature. TUI
 /// itself plays safe there (a plain underline, no link), as it always has.
 ///
-/// The answers are the ones TUI acts on, from three sources, which each
-/// feature's documentation names:
+/// The answers are the ones TUI acts on, from the sources each feature's
+/// documentation names, and ``provenance(of:)`` says which one each answer
+/// came from (``Provenance``):
 /// - **Its tables of terminals**, measured or documented, by which terminal
 ///   it identified at launch. See `Documentation/Terminals/Terminal
 ///   compatibility survey.md`.
@@ -45,6 +46,11 @@ import TUICore
 ///   back before the first frame is drawn.
 /// - **What the person's input shows**, for what only a keypress can tell:
 ///   an Option chord that arrives as one shows that Option is sent as Meta.
+/// - **What others say of a terminal TUI has not measured**, second hand
+///   and unverified by TUI, for a few features where the source's method
+///   was judged sound (`Documentation/Terminals/Second-hand terminal
+///   sources.md`): the text decorations of a terminal TUI names only from
+///   another project's table (``TerminalClient/Profile``).
 ///
 /// So a feature can settle while the app runs: from undetermined to supported
 /// when a keypress shows it, and under tmux back and forth as terminals
@@ -57,11 +63,11 @@ import TUICore
 /// `ColorDepth`, which `colorDepth` passes through.
 public struct TerminalCapabilities: Hashable, Sendable {
     /// The features known to work in this terminal.
-    public let supported: Feature
+    public private(set) var supported: Feature
 
     /// The features known not to work in this terminal: measured, told by
     /// the terminal, or turned off by a switch.
-    public let unsupported: Feature
+    public private(set) var unsupported: Feature
 
     /// The terminal TUI identified, ``TerminalClient/Program/unidentified``
     /// where it named none: what a key's hint chosen from these capabilities
@@ -72,6 +78,10 @@ public struct TerminalCapabilities: Hashable, Sendable {
     /// host, fixed for the run, kept here because an app hands its
     /// `\.terminalCapabilities` to such a hint (`RowShortcuts.hint(for:on:commandKey:)`).
     package private(set) var host: TerminalClient.Program = .unidentified
+
+    /// Where each settled single feature's answer came from, by its raw
+    /// value: ``provenance(of:)``. An undetermined feature has none.
+    package private(set) var provenances: [UInt64: Provenance] = [:]
 
     /// The features nobody knows about yet: neither ``supported`` nor
     /// ``unsupported``.
@@ -86,6 +96,8 @@ public struct TerminalCapabilities: Hashable, Sendable {
 
     /// The capabilities with `supported` and `unsupported` known, and
     /// everything else undetermined. A feature in both is taken as supported.
+    /// Every one known is ``Provenance/configured``: whoever made these said
+    /// so.
     ///
     /// An app reads its terminal's from `\.terminalCapabilities` and never
     /// makes one; this is for a test or a preview that plays a terminal, such
@@ -97,6 +109,9 @@ public struct TerminalCapabilities: Hashable, Sendable {
     public init(supported: Feature, unsupported: Feature) {
         self.supported = supported
         self.unsupported = unsupported.subtracting(supported)
+        for member in supported.union(unsupported).members {
+            provenances[member.rawValue] = .configured
+        }
     }
 
     /// Whether `feature` works in this terminal.
@@ -125,26 +140,40 @@ public struct TerminalCapabilities: Hashable, Sendable {
         !supported.isDisjoint(with: features)
     }
 
-    /// These capabilities with `features` settled as `status`, the rest kept:
-    /// how each source of answers publishes its own.
-    package func settling(_ features: Feature, as status: Status) -> Self {
-        var supported = supported.subtracting(features)
-        var unsupported = unsupported.subtracting(features)
+    /// These capabilities with `features` settled as `status`, known `by`
+    /// what `provenance` says, the rest kept: how each source of answers
+    /// publishes its own. An undetermined feature keeps no provenance.
+    package func settling(_ features: Feature, as status: Status, by provenance: Provenance) -> Self {
+        var settled = self
+        settled.supported = supported.subtracting(features)
+        settled.unsupported = unsupported.subtracting(features)
         switch status {
-        case .supported: supported.formUnion(features)
-        case .unsupported: unsupported.formUnion(features)
+        case .supported: settled.supported.formUnion(features)
+        case .unsupported: settled.unsupported.formUnion(features)
         case .undetermined: break
         }
-        return Self(supported: supported, unsupported: unsupported).hosted(by: host)
+        for member in features.members {
+            settled.provenances[member.rawValue] = status == .undetermined ? nil : provenance
+        }
+        return settled
     }
 
-    /// These capabilities with `other`'s answers for `features` taken in place
-    /// of their own.
+    /// These capabilities with an answer, its status and its provenance,
+    /// for `features`.
+    package func settling(_ features: Feature, to answer: Answer) -> Self {
+        settling(features, as: answer.status, by: answer.provenance)
+    }
+
+    /// These capabilities with `other`'s answers for `features`, and where
+    /// they came from, taken in place of their own.
     package func settling(_ features: Feature, from other: Self) -> Self {
-        Self(
-            supported: supported.subtracting(features).union(other.supported.intersection(features)),
-            unsupported: unsupported.subtracting(features).union(other.unsupported.intersection(features))
-        ).hosted(by: host)
+        var settled = self
+        settled.supported = supported.subtracting(features).union(other.supported.intersection(features))
+        settled.unsupported = unsupported.subtracting(features).union(other.unsupported.intersection(features))
+        for member in features.members {
+            settled.provenances[member.rawValue] = other.provenances[member.rawValue]
+        }
+        return settled
     }
 
     /// These capabilities, of a terminal identified as `program` (``host``).
@@ -184,7 +213,7 @@ extension TerminalCapabilities {
     /// supported: an Option chord on a printable key arrived as a chord.
     package func observing(_ event: KeyEvent) -> Self? {
         guard !supported.contains(.optionAsMeta), Self.showsOptionAsMeta(event) else { return nil }
-        return settling(.optionAsMeta, as: .supported)
+        return settling(.optionAsMeta, as: .supported, by: .queried)
     }
 
     /// Whether `event` is an Option chord on a printable key that no
@@ -201,5 +230,23 @@ extension TerminalCapabilities {
             (0x21..<0x7F).contains(scalar.value)
         else { return false }
         return !"bdf".unicodeScalars.contains(scalar)
+    }
+}
+
+// MARK: - Answer
+
+extension TerminalCapabilities {
+    /// One answer about a feature: its status, and where that came from.
+    package struct Answer: Hashable, Sendable {
+        package var status: Status
+        package var provenance: Provenance
+
+        package init(_ status: Status, by provenance: Provenance) {
+            self.status = status
+            self.provenance = status == .undetermined ? .unknown : provenance
+        }
+
+        /// Nobody knows.
+        package static let undetermined = Self(.undetermined, by: .unknown)
     }
 }
