@@ -200,6 +200,7 @@ These have no meaning in a grid of cells, or aren't built yet, so using them is 
 | `.defaultSize`, `.windowResizability` | None. Leave them out: a window is the size of the terminal. |
 | `@Entry` | Add `import TUIMacros`, and the `TUIMacros` product to your target (<doc:ChoosingProducts>). It's a product of its own because it builds swift-syntax. |
 | `.background(view)`, `.overlay(view)` | `.background { view }`, `.overlay { view }`. `.overlay(.red)` and `.background(.red)` take a style as they do in SwiftUI. |
+| `#Preview`, `PreviewProvider` | None: to see a view, run the app. Delete them, or, in a file you share with a SwiftUI app, wrap them in `#if !canImport(TUI)` (see "Sharing code with a SwiftUI app" below). |
 
 ## Accessibility
 
@@ -235,7 +236,17 @@ struct Row: View {
         }
     }
 }
+
+#if !canImport(TUI)
+#Preview {
+    Row()
+}
+#endif
 ```
+
+The `#Preview` is wrapped so that only the SwiftUI build sees it. TUI has no previews, and a `#Preview` it can see stops the build with "no macro named 'Preview'". Don't reach for `#if canImport(SwiftUI)` instead: on a Mac, SwiftUI can be imported in a TUI build too, so the preview stays in and the build stops all the same.
+
+`canImport` asks whether a module can be found, not whether your target uses it. SwiftPM puts every module of a package where all its targets can find them, so a SwiftUI target in the same package as your TUI app can see TUI once it's built. Keep the SwiftUI app in a project or package of its own, and the test is a fair one.
 
 ## See Also
 

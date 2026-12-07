@@ -79,6 +79,12 @@ Swift treats a file called `main.swift` as the app's entry point, so it can't be
 
 The second message means that two types are marked `@main`. `swift package init` may already have made a file with one, so delete that file or merge it with yours.
 
+## The build fails: "no macro named 'Preview'"
+
+**`error: no macro named 'Preview'`, on a `#Preview { … }` block.**
+
+Xcode ends each new SwiftUI view file with a `#Preview`, and TUI has no previews: a terminal app is seen by running it. Delete the block. If the file is shared with a SwiftUI app, wrap it in `#if !canImport(TUI)` … `#endif` instead, so the SwiftUI build keeps it. `#if canImport(SwiftUI)` doesn't help, because on a Mac SwiftUI can be imported in a TUI build too. <doc:ComingFromSwiftUI> has the details, under "Sharing code with a SwiftUI app".
+
 ## The first build seems stuck
 
 **`swift run` sits at "Fetching" or "Compiling" for minutes.**
