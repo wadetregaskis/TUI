@@ -22,8 +22,10 @@ import TUIFoundation
 /// Select All, a Shift span and a key that selects the cursor row first draw
 /// any row they take that no frame has drawn, as a measure, so it can report;
 /// Up/Down, Page Up/Page Down and Home/End route around a
-/// `.selectionDisabled()` row once it has drawn
-/// (`ItemListHandler.moveFocus(by:wrap:)`, `firstLandableRow(orElse:)`).
+/// `.selectionDisabled()` row drawn or not, asking each row they would land
+/// on that no frame has drawn and the list keeps nothing about the same way
+/// (owner ruling, 2026-12-06; `ItemListHandler.moveFocus(by:wrap:)`,
+/// `firstLandableRow(orElse:)`, `LandingAsk`).
 ///
 /// ## Usage
 ///

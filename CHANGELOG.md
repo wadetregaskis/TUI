@@ -29,6 +29,13 @@ confirmation dialog and a navigation destination still draw the group as one vie
 members on and presents once; so do `.popover`, `.toolbar { … }`, `.sensoryFeedback` and the others whose copy per
 member would show twice what was written once (SwiftUI shows such a popover twice).
 
+**The arrow and page keys never land on a `.selectionDisabled()` row out of sight.** A `List` routed Up, Down, Page
+Up and Page Down around such a row only once it had been drawn, so with the cursor at the window's edge, or the wheel
+having scrolled it away, a key could land on a row out of sight that may not be chosen. The keys now look at the rows
+they would land on that no frame has drawn, building them without drawing them, and walk on past every one that
+refuses, to the next row that may be chosen; where every row to the end refuses, the cursor stays. What they learn is
+kept, so pressing the key again over the same rows builds nothing, and a key over drawn rows builds nothing as before.
+
 **A `.defaultFocus` naming a row off screen focuses it in a long grouped `Form` or `GroupBox`.** Past 256 rows in a
 scroll view, these containers build only the rows on screen, so the row a default named, `.defaultFocus($focus, 300)`,
 had not been built when the default was applied, and the first control took the focus instead. As these containers do
@@ -1682,8 +1689,7 @@ cursor row away, Delete deleted a `.deleteDisabled()` row and Ctrl+Down moved a 
 selection carried a pinned row that was off screen, and Select All or Shift+End selected the `.selectionDisabled()`
 rows off screen. A list now remembers what each row refused by its id until the row draws without it or leaves the
 data, and the keys that act on rows it has never drawn (Delete, the move keys, Select All, a Shift range) look at those
-rows first, without drawing anything. Select All over a long list pays for that once, on the key. Up/Down still pass
-over a `.selectionDisabled()` row only once it has been drawn.
+rows first, without drawing anything. Select All over a long list pays for that once, on the key.
 
 **A link in a `Text` read in a subtree's language opens what it says and breathes when focused.** A key-made `Text`
 with a link, under `.environment(\.locale, …)` naming another language, routed its links by the runs of the app's

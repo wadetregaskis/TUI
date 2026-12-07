@@ -174,6 +174,14 @@ so a row drawn and scrolled away was unknown again.
 - Not asked of rows no frame has drawn: plain navigation. Up/Down and the
   page keys route around a `.selectionDisabled()` row once it has drawn;
   asking every row they pass would cost a build on every arrow key.
+  *Lifted 2026-12-06 (owner ruling on lazy-limits #6, LAZY-1206 A):* the
+  arrow and page keys never land on such a row, drawn or not. Where the row
+  they would land on is one no frame has drawn and the memory does not hold,
+  they ask it and the rows past it the same way, in stretches that double
+  from one row to 64 (`LandingAsk`), until a row that may be chosen or the
+  end; a refusal is kept, so a second press over the same run builds nothing.
+  A key over drawn rows builds nothing, as before. A `Table` needs none of
+  this: it reads every row's traits when it builds its rows.
 
 **Measured (2026-11-21, debug build):** Ctrl+A over 10,000 rows of
 `HStack { Text; Text }`, ten of them disabled, at the top of a fresh list so

@@ -358,9 +358,11 @@ extension ItemListHandler {
 
         // If selectableIndices is populated (or may be — see
         // `landingSetMayRestrict`), or a row has reported
-        // `.selectionDisabled()` this frame, skip past whichever this lands on.
-        if landingSetMayRestrict || !selectionDisabledRows.isEmpty {
+        // `.selectionDisabled()`, or a row no frame has drawn may (a `List`'s,
+        // asked as the walk reaches it), skip past whichever this lands on.
+        if landingSetMayRestrict || !selectionDisabledRows.isEmpty || asksUndrawnRowsBeforeLanding {
             let step = delta > 0 ? 1 : -1
+            var ask = LandingAsk()
             let maxAttempts = itemCount + 1
             var attempts = 0
 
@@ -380,19 +382,20 @@ extension ItemListHandler {
                     // passed over like any other unlandable row; with none
                     // landable the cursor stays put.
                     if newIndex < 0 {
-                        guard let row = firstLandableRow(orElse: 0) else { return }
+                        guard let row = firstLandableRow(orElse: 0, asking: &ask) else { return }
                         newIndex = row
                         break
                     }
                     if newIndex >= itemCount {
-                        guard let row = lastLandableRow(orElse: itemCount - 1) else { return }
+                        guard let row = lastLandableRow(orElse: itemCount - 1, asking: &ask) else { return }
                         newIndex = row
                         break
                     }
                 }
 
-                // Check if this index can be landed on
-                if isLandable(newIndex) {
+                // Check if this index can be landed on, asking the row first
+                // where no frame has drawn it (`LandingAsk`).
+                if isLandable(newIndex, asking: &ask, step: step) {
                     break
                 }
 
@@ -424,11 +427,10 @@ extension ItemListHandler {
     /// (the header/footer exclusion `List`'s `Section` path builds), AND not a
     /// row a `.selectionDisabled()` reported as it drew, this frame or an
     /// earlier one (see
-    /// ``ItemListHandler/selectionDisabledRows``). Consulted by
-    /// `moveFocus(by:wrap:)`, by Home/End and the Page clamp (through
-    /// ``firstLandableRow(orElse:)`` / ``lastLandableRow(orElse:)``), and by
-    /// the cursor's landing after a delete
-    /// (``ItemListHandler/deleteFocusedRow()``).
+    /// ``ItemListHandler/selectionDisabledRows``). Asks nothing: the cursor
+    /// keys ask through ``isLandable(_:asking:step:)``, which asks a row no
+    /// frame has drawn first. Consulted by the cursor's landing after a delete
+    /// (``ItemListHandler/deleteFocusedRow()``), a click and type select.
     func isLandable(_ index: Int) -> Bool {
         isInLandingSet(index) && !selectionDisabledRows.contains(index)
     }
@@ -456,21 +458,41 @@ extension ItemListHandler {
     /// them. `nil` when no row from there on is landable, so the caller leaves
     /// the cursor where it is rather than parking it on a refused row.
     ///
-    /// The walk runs only when a row has reported itself disabled this frame;
+    /// The walk runs only when a row has reported itself disabled, or a row
+    /// no frame has drawn may have to be asked (a `List`'s: `LandingAsk`);
     /// otherwise this is exactly `firstLandingRow(orElse:)`, so the windowed
     /// path's unsettled answers are not settled by it.
     func firstLandableRow(orElse fallback: Int) -> Int? {
-        let first = firstLandingRow(orElse: fallback)
-        guard !selectionDisabledRows.isEmpty else { return first }
-        return stride(from: max(0, first), to: itemCount, by: 1).first(where: isLandable)
+        var ask = LandingAsk()
+        return firstLandableRow(orElse: fallback, asking: &ask)
     }
 
     /// The last row the cursor may land on (End, and the Page clamp at the
     /// bottom) — see ``firstLandableRow(orElse:)``, walked backward.
     func lastLandableRow(orElse fallback: Int) -> Int? {
+        var ask = LandingAsk()
+        return lastLandableRow(orElse: fallback, asking: &ask)
+    }
+
+    /// ``firstLandableRow(orElse:)`` for a key that has asked rows already.
+    private func firstLandableRow(orElse fallback: Int, asking ask: inout LandingAsk) -> Int? {
+        let first = firstLandingRow(orElse: fallback)
+        guard !selectionDisabledRows.isEmpty || asksUndrawnRowsBeforeLanding else { return first }
+        for row in max(0, first)..<max(max(0, first), itemCount) where isLandable(row, asking: &ask, step: 1) {
+            return row
+        }
+        return nil
+    }
+
+    /// ``lastLandableRow(orElse:)`` for a key that has asked rows already.
+    private func lastLandableRow(orElse fallback: Int, asking ask: inout LandingAsk) -> Int? {
         let last = lastLandingRow(orElse: fallback)
-        guard !selectionDisabledRows.isEmpty else { return last }
-        return stride(from: min(last, itemCount - 1), through: 0, by: -1).first(where: isLandable)
+        guard !selectionDisabledRows.isEmpty || asksUndrawnRowsBeforeLanding else { return last }
+        for row in stride(from: min(last, itemCount - 1), through: 0, by: -1)
+        where isLandable(row, asking: &ask, step: -1) {
+            return row
+        }
+        return nil
     }
 
     /// The extent that `ScrollableOffsetState` measures

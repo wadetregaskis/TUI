@@ -901,8 +901,10 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// better, and the next Up/Down finds a row if one appears.
     ///
     /// Through ``ItemListHandler/isLandable(_:)``, deliberately, so this asks
-    /// exactly what `moveFocus(by:wrap:)` asks: a `.selectionDisabled()` row is
-    /// walked past here too, not merely a header or a footer. Narrowing it to
+    /// what `moveFocus(by:wrap:)` asks of the rows the list knows about: a
+    /// `.selectionDisabled()` row is walked past here too, not merely a header
+    /// or a footer. (It asks no row no frame has drawn, as the cursor keys
+    /// do: the rows it is numbered in are the old frame's, about to change.) Narrowing it to
     /// ``selectableIndices`` alone is the plausible simplification, and
     /// `ListEditingCursorLandingTests` pins it against precisely that.
     private func nearestLandableRow(afterDeleting deleted: Int) -> Int {
@@ -977,10 +979,12 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// key that selects the cursor row asks that row. Unlike the other two,
     /// this restriction also governs navigation: ``moveFocus(by:wrap:)`` will
     /// not land the cursor on a row named here, so a `.selectionDisabled()`
-    /// row that has drawn is skipped by Up/Down/Page Up/Page Down, in addition
+    /// row is skipped by Up/Down/Page Up/Page Down and Home/End, in addition
     /// to refusing Enter/Space and a click (``toggleSelectionAtFocusedIndex()``).
-    /// Navigation does not ask a row no frame has drawn: it would cost a build
-    /// on every arrow key.
+    /// Those keys ask a row no frame has drawn before they land on it, the
+    /// same way (owner ruling, 2026-12-06, which lifted the exemption for
+    /// navigation): a build for a key whose row is off screen, and none for a
+    /// row the memory keeps (``LandingAsk``).
     package var selectionDisabledRows: Set<Int> { get { _selectionDisabledRows } set { _selectionDisabledRows = newValue } }
 
     /// ``selectionDisabledRows``'s storage: private, under the `package` accessor

@@ -22,9 +22,8 @@ import TUIView
 /// the keys that act on rows out of sight first draw them as a measure that
 /// reports here and registers nothing (``probingRefusals(ofRow:_:)``): Delete
 /// and the move keys their cursor row and held rows, Select All and a Shift
-/// span every row they take. Plain navigation does not, so Up/Down route
-/// around a `.selectionDisabled()` row once it has drawn; see
-/// ``ItemListHandler/selectionDisabledRows``.
+/// span every row they take, and the arrow and page keys the rows they would
+/// land on; see ``ItemListHandler/selectionDisabledRows``.
 /// `@usableFromInline`: the type of an `@inlinable` environment accessor (module split step A3).
 @MainActor
 @usableFromInline

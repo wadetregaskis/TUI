@@ -117,6 +117,28 @@ struct TableRowModifiersTests {
         #expect(selection.value == 2)
     }
 
+    @Test("Page Down steps over a run of disabled rows past the window, which no frame has drawn")
+    func pageDownStepsOverRunOffScreen() {
+        let (tui, context) = harness()
+        let selection = Box<Int?>(nil)
+        let items = (0..<60).map { Item(id: $0, name: "item\($0)") }
+        // A table flattens its rows as it is built, so it knows every row's
+        // refusal without drawing it: the run past the window is stepped over.
+        let view = Table(of: Item.self, selection: selection.binding) {
+            TableColumn("Name", value: \Item.name)
+        } rows: {
+            ForEach(items) { item in
+                TableRow(item).selectionDisabled((5..<40).contains(item.id))
+            }
+        }
+        .frame(height: 8)
+        frame(view, tui: tui, context: context)
+        press(.pageDown, context)
+        frame(view, tui: tui, context: context)
+        press(.space, context)
+        #expect(selection.value == 40)
+    }
+
     @Test("The modifier nearest the row wins")
     func nearestWins() {
         let (tui, context) = harness()

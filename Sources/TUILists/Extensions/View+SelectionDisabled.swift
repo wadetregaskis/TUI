@@ -19,12 +19,12 @@ extension View {
     /// Applied to a list row, this row cannot become the `List`'s selection —
     /// Enter/Space and a click on it do nothing — and it renders with a
     /// dimmed foreground to show it, and Select All and a Shift range leave it
-    /// out. Up/Down, Page Up/Page Down and Home/End also route around it once
-    /// it has drawn: like ``View/deleteDisabled(_:)`` /
+    /// out. Up/Down, Page Up/Page Down and Home/End route around it, on
+    /// screen or off: like ``View/deleteDisabled(_:)`` /
     /// ``View/moveDisabled(_:)``, the refusal is reported to the enclosing
     /// `List` as the row draws, and the list remembers it while the row is
     /// out of sight. A row the list has never drawn is drawn as a measure,
-    /// unseen, by a key that would select it, but not by navigation.
+    /// unseen, by a key that would select it or land the cursor on it.
     ///
     /// # Example
     ///
