@@ -1,0 +1,79 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  TerminalModeClaimTests.swift
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+import Foundation
+import Testing
+
+@testable import TUIApp
+@testable import TUIAppTestSupport
+@testable import TUIFoundation
+@testable import TUITerminalHost
+@testable import TUITestSupport
+
+/// What a terminal's word about each mode TUI asks at startup changes of
+/// what TUI sends (`Terminal.applyModeVerdicts`), with a scripted terminal
+/// whose output is captured.
+@MainActor
+@Suite("What a terminal's answer about a mode changes")
+struct TerminalModeClaimTests {
+
+    private static func claimed(_ mode: Int, _ value: Int) -> [Int: TerminalClient.ModeVerdict] {
+        TerminalClient.modeVerdicts(answers: [mode: value], profileID: "contour", version: nil)
+    }
+
+    /// One frame that writes two rows.
+    private func frame(on terminal: Terminal) {
+        terminal.beginFrame()
+        terminal.beginSynchronizedUpdate()
+        terminal.moveCursor(toRow: 1, column: 1)
+        terminal.write("x")
+        terminal.moveCursor(toRow: 2, column: 1)
+        terminal.write("y")
+        terminal.endFrame()
+    }
+
+    // MARK: - Synchronized output (2026)
+
+    @Test(
+        "Frames are held unless the terminal says synchronized output does nothing here",
+        arguments: [(0, false), (1, true), (2, true), (3, true), (4, false)])
+    func synchronizedOutput(value: Int, held: Bool) {
+        let (terminal, output) = ScriptedTerminalOutput.terminal()
+        terminal.applyModeVerdicts(Self.claimed(2026, value), environment: [:])
+        frame(on: terminal)
+        #expect(output.bytes.contains(Terminal.synchronizedUpdateBegin) == held)
+        #expect(terminal.outputModesOff.contains(Terminal.synchronizedUpdateEnd) == held)
+    }
+
+    @Test("TUI_SYNCHRONIZED_OUTPUT=1 holds frames whatever the terminal says")
+    func synchronizedOutputForced() {
+        let environment = ["TUI_SYNCHRONIZED_OUTPUT": "1"]
+        let (terminal, output) = ScriptedTerminalOutput.terminal(environment: environment)
+        terminal.applyModeVerdicts(Self.claimed(2026, 0), environment: environment)
+        frame(on: terminal)
+        #expect(output.bytes.contains(Terminal.synchronizedUpdateBegin))
+    }
+
+    @Test("A measured record beats the claim: a terminal recorded to hold frames is held though it says not")
+    func synchronizedOutputOverride() {
+        let record = TerminalCapabilities.Record(source: "a probe", terminal: "Contour")
+        let verdicts = TerminalClient.modeVerdicts(
+            answers: [2026: 0], profileID: "contour", version: nil,
+            overrides: [.init(terminal: "contour", mode: 2026, supported: true, record: record)])
+        let (terminal, output) = ScriptedTerminalOutput.terminal()
+        terminal.applyModeVerdicts(verdicts, environment: [:])
+        frame(on: terminal)
+        #expect(output.bytes.contains(Terminal.synchronizedUpdateBegin))
+    }
+
+    @Test("A terminal that was not asked, or did not answer, is held as before")
+    func synchronizedOutputUnasked() {
+        let (terminal, output) = ScriptedTerminalOutput.terminal()
+        terminal.applyModeVerdicts([:], environment: [:])
+        frame(on: terminal)
+        #expect(output.bytes.contains(Terminal.synchronizedUpdateBegin))
+    }
+}

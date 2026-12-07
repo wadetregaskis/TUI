@@ -578,9 +578,10 @@ final class Terminal: HostStateKeeping {
 
     /// Whether a frame that writes a row holds the terminal's
     /// display while it is drawn (DEC mode 2026, synchronized output): yes,
-    /// unless `TUI_SYNCHRONIZED_OUTPUT=0`. See
-    /// ``beginSynchronizedUpdate()``.
-    let synchronizesOutput: Bool
+    /// unless `TUI_SYNCHRONIZED_OUTPUT=0`, or the terminal said at startup
+    /// that the mode does nothing here (``applyModeVerdicts(_:environment:)``).
+    /// See ``beginSynchronizedUpdate()``.
+    var synchronizesOutput: Bool
 
     /// Where this frame's begin marker sits in ``frameBuffer``, or `nil` when
     /// the frame has none: before ``beginSynchronizedUpdate()``, with
@@ -1335,11 +1336,13 @@ extension Terminal {
     /// without the mode ignores it: `CSI ? Pm h` has a `?` and no intermediate
     /// byte, the shape measured clean on Apple Terminal, iTerm2, Ghostty and
     /// Warp (`Documentation/Terminals/Terminal compatibility survey.md`, "Asking the terminal —
-    /// Device Attributes"). Nothing is asked first: its DECRQM query is the
-    /// one shape Apple Terminal prints, and setting the mode needs no answer.
-    /// `TUI_SYNCHRONIZED_OUTPUT=0` turns it off, should a terminal take it
-    /// badly, and `1` turns it on under tmux; see "Synchronized output (mode
-    /// 2026)" there.
+    /// Device Attributes"). Not sent to a terminal that said at startup the
+    /// mode does nothing here (DECRQM `0` or `4`, taken at its word:
+    /// ``applyModeVerdicts(_:environment:)``); one that was not asked, Apple
+    /// Terminal among them, is sent it. `TUI_SYNCHRONIZED_OUTPUT=0` turns it
+    /// off, should a terminal take it badly, and `1` turns it on under tmux
+    /// and whatever the terminal said; see "Synchronized output (mode 2026)"
+    /// there.
     ///
     /// Does nothing outside a frame, a second time in one, or when turned off.
     func beginSynchronizedUpdate() {

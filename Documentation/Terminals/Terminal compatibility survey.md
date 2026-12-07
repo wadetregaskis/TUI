@@ -792,6 +792,7 @@ order-of-magnitude.
   every `0` (GNOME Terminal 3.56.2 for 2026; conhost 26300 and Tabby 1.0.238 for 2026, 2027, 2031 and 2048; Rio,
   WezTerm and Windows Terminal for 2031 and 2048) is of a mode no record shows the terminal having, and every `1`–`3`
   of one no record shows it lacking. What each verdict changes:
+  - 2026: `0` or `4` holds no frame (below, "Synchronized output").
 - Asked again on resize, resume, tmux client or theme change, focus regained and a `997` report; late replies are merged
   by `TerminalColorRefresher` (`Tools/Smoke/colour_query_smoke.py`).
 
@@ -1016,8 +1017,11 @@ leaves 1004 on.
 ## Synchronized output (mode 2026)
 
 TUI holds each frame that writes a row (one write, image deletes inside the hold); teardown sends the end marker first.
-Asked at startup only to be shown (`TerminalModeReport`): the hold is sent whatever the answer. **Not under tmux**
-(`TUI_SYNCHRONIZED_OUTPUT=1` forces it). `SynchronizedOutputTests`.
+Asked at startup (`TerminalModeReport`): a terminal that answers `0` or `4` has no frame held
+(`Terminal.applyModeVerdicts`), so GNOME Terminal 3.56.2, conhost and Tabby 1.0.238 are sent no hold; one not asked,
+Apple Terminal among them, is sent it as before. **Not under tmux**
+(`TUI_SYNCHRONIZED_OUTPUT=1` forces it, whatever the terminal said). `SynchronizedOutputTests`,
+`TerminalModeClaimTests`.
 
 | Host | Implements | DECRQM `?2026` | Unended hold |
 |---|---|---|---|
@@ -1029,6 +1033,8 @@ Asked at startup only to be shown (`TerminalModeReport`): the hold is sent whate
 | GNOME Terminal 3.56.2 | no | `0` | — |
 | Windows Terminal | recognised | `reset` | unknown |
 | conhost | no | not recognised | — |
+| Contour 0.8.0.9335, Rio 0.5.32, WezTerm 20240203 | not measured | `reset` | unknown |
+| Tabby 1.0.238 | not measured | not recognised | — |
 | kitty | hypothesis yes | UNMEASURED | unknown |
 
 - The pair prints nothing (iTerm2 3.7.3, Ghostty 1.3.1). Ghostty painted an erased row mid-frame for unheld one-row frames

@@ -526,6 +526,9 @@ extension AppRunner {
         // And whole rows only, where the startup probe found ambiguous
         // characters drawn wide (`TerminalAmbiguousWidthQuery`).
         loop.diffWriter.writesSpans = terminal.drawsAmbiguousWide != true
+        // And frames held only where the terminal did not say the mode does
+        // nothing (`Terminal.applyModeVerdicts`), which the scroll levels read.
+        loop.diffWriter.framesAreHeld = terminal.synchronizesOutput
         loop.statedByVariables[.focusFollowsPointer] = TerminalClient.focusFollowsPointerRequested
         // And the one that keeps TUI's settings: this program's in the store
         // an `@AppStorage` that names none uses, and the person's for all

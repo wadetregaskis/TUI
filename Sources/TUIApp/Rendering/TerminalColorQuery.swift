@@ -563,6 +563,7 @@ extension TerminalClient {
         modeVerdicts = modeVerdicts(
             answers: answeredModes, profileID: TerminalHost.profile.id,
             version: TerminalHost.startupIdentity?.version)
+        terminal.applyModeVerdicts(modeVerdicts, environment: environment)
         guard let report = report.map(TerminalColorQuery.withClassicConsoleColors),
             let colors = TerminalColorQuery.colorsToPublish(report, environment: environment)
         else { return }

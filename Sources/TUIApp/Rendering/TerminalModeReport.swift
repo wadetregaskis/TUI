@@ -51,8 +51,22 @@ import TUIFoundation
 /// (`Terminal.echoesModeQueries`), and in either case what it sent is a
 /// reply, not a key.
 enum TerminalModeReport {
+    /// DEC mode 2004, bracketed paste.
+    static let bracketedPaste = 2004
+
+    /// DEC mode 2026, synchronized output.
+    static let synchronizedOutput = 2026
+
+    /// DEC mode 2031, colour-scheme change reports.
+    static let colorSchemeReports = 2031
+
+    /// DEC mode 2048, in-band resize reports.
+    static let inBandResize = 2048
+
     /// The modes asked, in the order asked.
-    static let modes = [2004, 2026, 2027, 2031, 2048]
+    static let modes = [
+        bracketedPaste, synchronizedOutput, TerminalModeQuery.graphemeClustering, colorSchemeReports, inBandResize,
+    ]
 
     /// One DECRQM per mode, back to back; the colour exchange's fence ends
     /// the read.
