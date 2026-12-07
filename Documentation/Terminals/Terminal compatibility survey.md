@@ -10,6 +10,9 @@ emoji, glyph ink, colour, OSC features, graphics) and identification — with th
   `…CursorAdvance` models, `FrameDiffWriter` compensation, `ToggleCharacterSet.automatic`). tmux is a cursor-advance
   model of its own, not "unknown".
 - Keep entries to the current state: version, behaviour, TUI's adaptation, evidence; no histories (git keeps them).
+- Nothing second-hand is recorded here as measured. Other projects' tables (ucs-detect, terminfo.dev, tmux, chafa,
+  notcurses, the hand lists) are audited in [Second-hand terminal sources](Second-hand%20terminal%20sources.md), with
+  how far TUI may trust each, feature by feature.
 - Advance models state raw-cluster truth, ungated; only the walks and claims are gated on `TerminalWidthTraits`
   (`TerminalLedgerConformanceTests`). Every emission nets the cursor to the claim (`CursorAdvanceConservationTests`);
   every model value traces to a record under `Tools/TerminalProbes/data/`.
