@@ -64,7 +64,8 @@
 ///   the compiler builds for it and never has to ask whether an environment
 ///   value changed; TUI re-runs `body` and compares values, so here the
 ///   question must be answerable.
-public protocol FormStyle: Sendable {
+@preconcurrency @MainActor
+public protocol FormStyle {
     /// A view representing the form's body.
     associatedtype Body: View = EmptyView
 

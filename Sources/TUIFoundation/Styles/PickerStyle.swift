@@ -59,7 +59,7 @@
 ///   graph the compiler builds for it and never has to ask whether an
 ///   environment value changed; TUI re-runs `body` and compares values, so
 ///   here the question must be answerable.
-public protocol PickerStyle: Sendable {}
+public protocol PickerStyle {}
 
 // MARK: - Built-in Picker Styles
 
@@ -71,7 +71,7 @@ public protocol PickerStyle: Sendable {}
 ///
 /// `Equatable` for the reason given under ``PickerStyle``: a memo below a value
 /// the render cache cannot compare declines to cache.
-public struct DefaultPickerStyle: PickerStyle, Equatable {
+public struct DefaultPickerStyle: PickerStyle, Equatable, Sendable {
     /// Creates a default picker style.
     public init() {}
 }
@@ -80,7 +80,7 @@ public struct DefaultPickerStyle: PickerStyle, Equatable {
 
 /// Environment key for the picker style.
 private struct PickerStyleKey: EnvironmentKey {
-    static let defaultValue: any PickerStyle = DefaultPickerStyle()
+    static var defaultValue: any PickerStyle { DefaultPickerStyle() }
 }
 
 extension EnvironmentValues {

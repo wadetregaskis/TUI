@@ -22,7 +22,7 @@ import TUIFoundation
 /// A `Divider` among the options sets the groups either side apart with a
 /// heavier rule, `▐ S │ M ┃ L ▌`, where a menu would draw a separator: the
 /// settings panel's strip parts the app's tabs from TUI's so.
-public struct SegmentedPickerStyle: PickerStyle, Equatable {
+public struct SegmentedPickerStyle: PickerStyle, Equatable, Sendable {
     /// Creates a segmented picker style.
     public init() {}
 }
@@ -31,7 +31,7 @@ public struct SegmentedPickerStyle: PickerStyle, Equatable {
 ///
 /// Drawn and keyed as the segmented style is, with the selected option marked
 /// as ``View/paletteSelectionEffect(_:)`` says.
-public struct PalettePickerStyle: PickerStyle, Equatable {
+public struct PalettePickerStyle: PickerStyle, Equatable, Sendable {
     /// Creates a palette picker style.
     public init() {}
 }

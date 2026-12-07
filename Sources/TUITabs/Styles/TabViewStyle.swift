@@ -51,16 +51,13 @@ import TUIFoundation
 /// The built-in styles are `Equatable` for the reason ``PickerStyle``'s are:
 /// ``View/tabViewStyle(_:)`` puts the style in the environment, and a value the
 /// render cache cannot compare turns memoization off beneath it.
-///
-/// - Note: `Sendable`, where SwiftUI's is main-actor isolated, as TUI's
-///   other styles are: the environment holds the style, and an environment
-///   default has to be one.
-public protocol TabViewStyle: Sendable {}
+@preconcurrency @MainActor
+public protocol TabViewStyle {}
 
 /// The default tab view style: in TUI, ``CompactTabViewStyle``.
 ///
 /// `Equatable` for the reason given under ``TabViewStyle``.
-public struct DefaultTabViewStyle: TabViewStyle, Equatable {
+nonisolated public struct DefaultTabViewStyle: TabViewStyle, Equatable, Sendable {
     /// Creates the default tab view style.
     public init() {}
 }
@@ -69,7 +66,7 @@ public struct DefaultTabViewStyle: TabViewStyle, Equatable {
 /// chip rather than box-drawing chrome. The most space-efficient style.
 ///
 /// TUI-specific. `Equatable` for the reason given under ``TabViewStyle``.
-public struct CompactTabViewStyle: TabViewStyle, Equatable {
+nonisolated public struct CompactTabViewStyle: TabViewStyle, Equatable, Sendable {
     /// Creates a compact tab view style.
     public init() {}
 }
@@ -78,7 +75,7 @@ public struct CompactTabViewStyle: TabViewStyle, Equatable {
 /// content — more decorative, and two lines taller than ``CompactTabViewStyle``.
 ///
 /// TUI-specific. `Equatable` for the reason given under ``TabViewStyle``.
-public struct BorderedTabViewStyle: TabViewStyle, Equatable {
+nonisolated public struct BorderedTabViewStyle: TabViewStyle, Equatable, Sendable {
     /// Creates a bordered tab view style.
     public init() {}
 }
@@ -87,7 +84,7 @@ public struct BorderedTabViewStyle: TabViewStyle, Equatable {
 /// compact strip, which macOS draws this style the same as the default.
 ///
 /// `Equatable` for the reason given under ``TabViewStyle``.
-public struct TabBarOnlyTabViewStyle: TabViewStyle, Equatable {
+nonisolated public struct TabBarOnlyTabViewStyle: TabViewStyle, Equatable, Sendable {
     /// Creates a tab-bar-only tab view style.
     public init() {}
 }
@@ -97,7 +94,7 @@ public struct TabBarOnlyTabViewStyle: TabViewStyle, Equatable {
 /// folder strip (macOS draws an `NSTabView`).
 ///
 /// `Equatable` for the reason given under ``TabViewStyle``.
-public struct GroupedTabViewStyle: TabViewStyle, Equatable {
+nonisolated public struct GroupedTabViewStyle: TabViewStyle, Equatable, Sendable {
     /// Creates a grouped tab view style.
     public init() {}
 }
@@ -120,7 +117,7 @@ public struct GroupedTabViewStyle: TabViewStyle, Equatable {
 /// writes `.compact` into `\.horizontalSizeClass`.
 ///
 /// `Equatable` for the reason given under ``TabViewStyle``.
-public struct SidebarAdaptableTabViewStyle: TabViewStyle, Equatable {
+nonisolated public struct SidebarAdaptableTabViewStyle: TabViewStyle, Equatable, Sendable {
     /// Creates a sidebar-adaptable tab view style.
     public init() {}
 }
@@ -170,7 +167,7 @@ enum _TabStripLook: Equatable {
 extension TabViewStyle {
     /// How this style draws the strip. A style of the app's own draws as the
     /// default does.
-    var stripLook: _TabStripLook {
+    nonisolated var stripLook: _TabStripLook {
         switch self {
         case is BorderedTabViewStyle, is GroupedTabViewStyle: .bordered
         case is SidebarAdaptableTabViewStyle: .sidebar
@@ -200,7 +197,7 @@ extension EnvironmentValues {
 
 /// Environment key for the tab view style.
 private struct TabViewStyleKey: EnvironmentKey {
-    static let defaultValue: any TabViewStyle = DefaultTabViewStyle()
+    static var defaultValue: any TabViewStyle { DefaultTabViewStyle() }
 }
 
 extension EnvironmentValues {

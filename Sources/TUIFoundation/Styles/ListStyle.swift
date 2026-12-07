@@ -62,7 +62,7 @@
 ///   the compiler builds for it and never has to ask whether an environment
 ///   value changed; TUI re-runs `body` and compares values, so here the
 ///   question must be answerable.
-public protocol ListStyle: Sendable {
+public protocol ListStyle {
     /// Whether the list should display borders around the container.
     var showsBorder: Bool { get }
 

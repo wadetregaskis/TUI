@@ -77,7 +77,8 @@ public struct LabelStyleConfiguration {
 ///   graph the compiler builds for it and never has to ask whether an
 ///   environment value changed; TUI re-runs `body` and compares values, so
 ///   here the question must be answerable.
-public protocol LabelStyle: Sendable {
+@preconcurrency @MainActor
+public protocol LabelStyle {
     /// A view that represents the body of a label.
     associatedtype Body: View
 
@@ -117,11 +118,11 @@ extension LabelStyle {
 /// `Equatable` for the reason given under ``LabelStyle``: a memo below a value
 /// the render cache cannot compare declines to cache. It holds nothing, so
 /// every instance arranges a label identically.
-public struct DefaultLabelStyle: LabelStyle, Equatable {
+nonisolated public struct DefaultLabelStyle: LabelStyle, Equatable, Sendable {
     /// Creates the default label style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _IconAndTitle(configuration: configuration)
     }
 }
@@ -215,11 +216,11 @@ private struct _IconAndTitle: View {
 /// type earns it: a frame that swaps this for ``IconOnlyLabelStyle`` draws
 /// something with no character in common, and the comparison's downcast is what
 /// says so.
-public struct TitleOnlyLabelStyle: LabelStyle, Equatable {
+nonisolated public struct TitleOnlyLabelStyle: LabelStyle, Equatable, Sendable {
     /// Creates a title-only label style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         configuration.title
     }
 }
@@ -237,11 +238,11 @@ public struct TitleOnlyLabelStyle: LabelStyle, Equatable {
 ///   symbol always rendering; a terminal cannot, and a label that silently
 ///   disappears is a worse outcome than one that is wider than asked for. Both
 ///   ``Label`` and this style agree on that fallback.
-public struct IconOnlyLabelStyle: LabelStyle, Equatable {
+nonisolated public struct IconOnlyLabelStyle: LabelStyle, Equatable, Sendable {
     /// Creates an icon-only label style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         if configuration.iconIsVisible {
             configuration.icon
         } else {
@@ -257,11 +258,11 @@ public struct IconOnlyLabelStyle: LabelStyle, Equatable {
 /// ``DefaultLabelStyle`` draws while being a different type, so a comparison
 /// across the two answers "changed" and drops a cache entry that would have been
 /// good — a missed hit, never a stale serve.
-public struct TitleAndIconLabelStyle: LabelStyle, Equatable {
+nonisolated public struct TitleAndIconLabelStyle: LabelStyle, Equatable, Sendable {
     /// Creates a title-and-icon label style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         DefaultLabelStyle().makeBody(configuration: configuration)
     }
 }

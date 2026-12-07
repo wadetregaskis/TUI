@@ -3,13 +3,13 @@
 AccessoryBarActionButtonStyle | conforms to PrimitiveButtonStyle
 AccessoryBarActionButtonStyle | conforms to Swift.Equatable
 AccessoryBarActionButtonStyle | conforms to Swift.Sendable
-AccessoryBarActionButtonStyle | struct AccessoryBarActionButtonStyle
+AccessoryBarActionButtonStyle | nonisolated struct AccessoryBarActionButtonStyle
 AccessoryBarActionButtonStyle.init() | init()
 AccessoryBarActionButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AccessoryBarActionButtonStyle.Configuration) -> some View
 AccessoryBarButtonStyle | conforms to PrimitiveButtonStyle
 AccessoryBarButtonStyle | conforms to Swift.Equatable
 AccessoryBarButtonStyle | conforms to Swift.Sendable
-AccessoryBarButtonStyle | struct AccessoryBarButtonStyle
+AccessoryBarButtonStyle | nonisolated struct AccessoryBarButtonStyle
 AccessoryBarButtonStyle.init() | init()
 AccessoryBarButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AccessoryBarButtonStyle.Configuration) -> some View
 Alignment | conforms to Swift.Equatable
@@ -268,13 +268,13 @@ AutoRepeatTimer.stop() | @MainActor func stop()
 AutomaticDisclosureGroupStyle | conforms to DisclosureGroupStyle
 AutomaticDisclosureGroupStyle | conforms to Swift.Equatable
 AutomaticDisclosureGroupStyle | conforms to Swift.Sendable
-AutomaticDisclosureGroupStyle | struct AutomaticDisclosureGroupStyle
+AutomaticDisclosureGroupStyle | nonisolated struct AutomaticDisclosureGroupStyle
 AutomaticDisclosureGroupStyle.init() | init()
 AutomaticDisclosureGroupStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AutomaticDisclosureGroupStyle.Configuration) -> some View
 AutomaticNavigationSplitViewStyle | conforms to NavigationSplitViewStyle
 AutomaticNavigationSplitViewStyle | conforms to Swift.Equatable
 AutomaticNavigationSplitViewStyle | conforms to Swift.Sendable
-AutomaticNavigationSplitViewStyle | struct AutomaticNavigationSplitViewStyle
+AutomaticNavigationSplitViewStyle | nonisolated struct AutomaticNavigationSplitViewStyle
 AutomaticNavigationSplitViewStyle.init() | init()
 AutomaticNavigationSplitViewStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AutomaticNavigationSplitViewStyle.Configuration) -> some View
 AutomaticNavigationSplitViewStyle.sidebarProportion | var sidebarProportion: Double { get }
@@ -344,19 +344,19 @@ BadgeValue.string(_:) | case string(String?)
 BorderedButtonStyle | conforms to PrimitiveButtonStyle
 BorderedButtonStyle | conforms to Swift.Equatable
 BorderedButtonStyle | conforms to Swift.Sendable
-BorderedButtonStyle | struct BorderedButtonStyle
+BorderedButtonStyle | nonisolated struct BorderedButtonStyle
 BorderedButtonStyle.init() | init()
 BorderedButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: BorderedButtonStyle.Configuration) -> some View
 BorderedProminentButtonStyle | conforms to PrimitiveButtonStyle
 BorderedProminentButtonStyle | conforms to Swift.Equatable
 BorderedProminentButtonStyle | conforms to Swift.Sendable
-BorderedProminentButtonStyle | struct BorderedProminentButtonStyle
+BorderedProminentButtonStyle | nonisolated struct BorderedProminentButtonStyle
 BorderedProminentButtonStyle.init() | init()
 BorderedProminentButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: BorderedProminentButtonStyle.Configuration) -> some View
 BorderlessButtonStyle | conforms to PrimitiveButtonStyle
 BorderlessButtonStyle | conforms to Swift.Equatable
 BorderlessButtonStyle | conforms to Swift.Sendable
-BorderlessButtonStyle | struct BorderlessButtonStyle
+BorderlessButtonStyle | nonisolated struct BorderlessButtonStyle
 BorderlessButtonStyle.init() | init()
 BorderlessButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: BorderlessButtonStyle.Configuration) -> some View
 Button | conforms to View
@@ -437,19 +437,18 @@ ButtonSizing | struct ButtonSizing
 ButtonSizing.automatic | static var automatic: ButtonSizing { get }
 ButtonSizing.fitted | static var fitted: ButtonSizing { get }
 ButtonSizing.flexible | static var flexible: ButtonSizing { get }
-ButtonStyle | conforms to Swift.Sendable
-ButtonStyle | protocol ButtonStyle : Sendable
+ButtonStyle | @MainActor @preconcurrency protocol ButtonStyle
 ButtonStyle.Body | associatedtype Body : View
 ButtonStyle.Configuration | typealias Configuration = ButtonStyleConfiguration
-ButtonStyle.automatic | static var automatic: _AppearanceButtonStyle { get } [extension where Self == _AppearanceButtonStyle]
-ButtonStyle.bordered | static var bordered: _AppearanceButtonStyle { get } [extension where Self == _AppearanceButtonStyle]
-ButtonStyle.borderedProminent | static var borderedProminent: _AppearanceButtonStyle { get } [extension where Self == _AppearanceButtonStyle]
-ButtonStyle.borderless | static var borderless: _AppearanceButtonStyle { get } [extension where Self == _AppearanceButtonStyle]
-ButtonStyle.destructive | static var destructive: DestructiveButtonStyle { get } [extension where Self == DestructiveButtonStyle]
-ButtonStyle.link | static var link: _AppearanceButtonStyle { get } [extension where Self == _AppearanceButtonStyle]
+ButtonStyle.automatic | @MainActor static var automatic: _AppearanceButtonStyle { get } [extension where Self == _AppearanceButtonStyle]
+ButtonStyle.bordered | @MainActor static var bordered: _AppearanceButtonStyle { get } [extension where Self == _AppearanceButtonStyle]
+ButtonStyle.borderedProminent | @MainActor static var borderedProminent: _AppearanceButtonStyle { get } [extension where Self == _AppearanceButtonStyle]
+ButtonStyle.borderless | @MainActor static var borderless: _AppearanceButtonStyle { get } [extension where Self == _AppearanceButtonStyle]
+ButtonStyle.destructive | @MainActor static var destructive: DestructiveButtonStyle { get } [extension where Self == DestructiveButtonStyle]
+ButtonStyle.link | @MainActor static var link: _AppearanceButtonStyle { get } [extension where Self == _AppearanceButtonStyle]
 ButtonStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
-ButtonStyle.plain | static var plain: _AppearanceButtonStyle { get } [extension where Self == _AppearanceButtonStyle]
-ButtonStyle.success | static var success: SuccessButtonStyle { get } [extension where Self == SuccessButtonStyle]
+ButtonStyle.plain | @MainActor static var plain: _AppearanceButtonStyle { get } [extension where Self == _AppearanceButtonStyle]
+ButtonStyle.success | @MainActor static var success: SuccessButtonStyle { get } [extension where Self == SuccessButtonStyle]
 ButtonStyleConfiguration | struct ButtonStyleConfiguration
 ButtonStyleConfiguration.Label | conforms to View
 ButtonStyleConfiguration.Label | nonisolated struct Label
@@ -466,7 +465,7 @@ ButtonStyleConfiguration.title | let title: String
 ButtonToggleStyle | conforms to Swift.Equatable
 ButtonToggleStyle | conforms to Swift.Sendable
 ButtonToggleStyle | conforms to ToggleStyle
-ButtonToggleStyle | struct ButtonToggleStyle
+ButtonToggleStyle | nonisolated struct ButtonToggleStyle
 ButtonToggleStyle.init() | init()
 ButtonToggleStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: ButtonToggleStyle.Configuration) -> some View
 CGFloat | conforms to _FormatSpecifiable
@@ -555,7 +554,7 @@ CellVector.zero | static let zero: CellVector
 CheckboxToggleStyle | conforms to Swift.Equatable
 CheckboxToggleStyle | conforms to Swift.Sendable
 CheckboxToggleStyle | conforms to ToggleStyle
-CheckboxToggleStyle | struct CheckboxToggleStyle
+CheckboxToggleStyle | nonisolated struct CheckboxToggleStyle
 CheckboxToggleStyle.init() | init()
 CheckboxToggleStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: CheckboxToggleStyle.Configuration) -> some View
 ChromeRole | conforms to Swift.Equatable
@@ -796,7 +795,7 @@ DefaultButtonLabel.body | @MainActor var body: some View { get }
 DefaultButtonStyle | conforms to PrimitiveButtonStyle
 DefaultButtonStyle | conforms to Swift.Equatable
 DefaultButtonStyle | conforms to Swift.Sendable
-DefaultButtonStyle | struct DefaultButtonStyle
+DefaultButtonStyle | nonisolated struct DefaultButtonStyle
 DefaultButtonStyle.init() | init()
 DefaultButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: DefaultButtonStyle.Configuration) -> some View
 DefaultFocusEvaluationPriority | conforms to Swift.Equatable
@@ -818,7 +817,7 @@ DefaultGlassEffectShape.sizeThatFits(_:) | func sizeThatFits(_ proposal: Propose
 DefaultLabelStyle | conforms to LabelStyle
 DefaultLabelStyle | conforms to Swift.Equatable
 DefaultLabelStyle | conforms to Swift.Sendable
-DefaultLabelStyle | struct DefaultLabelStyle
+DefaultLabelStyle | nonisolated struct DefaultLabelStyle
 DefaultLabelStyle.init() | init()
 DefaultLabelStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: DefaultLabelStyle.Configuration) -> some View
 DefaultListStyle | conforms to ListStyle
@@ -840,13 +839,13 @@ DefaultSettingsLinkLabel.body | @MainActor var body: some View { get }
 DefaultToggleStyle | conforms to Swift.Equatable
 DefaultToggleStyle | conforms to Swift.Sendable
 DefaultToggleStyle | conforms to ToggleStyle
-DefaultToggleStyle | struct DefaultToggleStyle
+DefaultToggleStyle | nonisolated struct DefaultToggleStyle
 DefaultToggleStyle.init() | init()
 DefaultToggleStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: DefaultToggleStyle.Configuration) -> some View
 DestructiveButtonStyle | conforms to ButtonStyle
 DestructiveButtonStyle | conforms to Swift.Equatable
 DestructiveButtonStyle | conforms to Swift.Sendable
-DestructiveButtonStyle | struct DestructiveButtonStyle
+DestructiveButtonStyle | nonisolated struct DestructiveButtonStyle
 DestructiveButtonStyle.init() | init()
 DestructiveButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: DestructiveButtonStyle.Configuration) -> some View
 DimmedModifier._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get } [extension where Content : View]
@@ -877,11 +876,10 @@ DisclosureGroup.init(_:isExpanded:content:) | init(_ titleKey: LocalizedStringKe
 DisclosureGroup.init(_:isExpanded:content:) | init<S>(_ label: S, isExpanded: Binding<Bool>, @ViewBuilder content: @escaping () -> Content) where S : StringProtocol [extension where Label == Text, Content : View]
 DisclosureGroup.init(content:label:) | init(@ViewBuilder content: @escaping () -> Content, @ViewBuilder label: () -> Label)
 DisclosureGroup.init(isExpanded:content:label:) | init(isExpanded: Binding<Bool>, @ViewBuilder content: @escaping () -> Content, @ViewBuilder label: () -> Label)
-DisclosureGroupStyle | conforms to Swift.Sendable
-DisclosureGroupStyle | protocol DisclosureGroupStyle : Sendable
+DisclosureGroupStyle | @MainActor @preconcurrency protocol DisclosureGroupStyle
 DisclosureGroupStyle.Body | associatedtype Body : View
 DisclosureGroupStyle.Configuration | typealias Configuration = DisclosureGroupStyleConfiguration
-DisclosureGroupStyle.automatic | static var automatic: AutomaticDisclosureGroupStyle { get } [extension where Self == AutomaticDisclosureGroupStyle]
+DisclosureGroupStyle.automatic | @MainActor static var automatic: AutomaticDisclosureGroupStyle { get } [extension where Self == AutomaticDisclosureGroupStyle]
 DisclosureGroupStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
 DisclosureGroupStyleConfiguration | struct DisclosureGroupStyleConfiguration
 DisclosureGroupStyleConfiguration.Content | conforms to View
@@ -1703,8 +1701,7 @@ ForegroundStyle | struct ForegroundStyle
 ForegroundStyle.Resolved | typealias Resolved = Never
 ForegroundStyle.init() | init()
 ForegroundStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
-FormStyle | conforms to Swift.Sendable
-FormStyle | protocol FormStyle : Sendable
+FormStyle | @MainActor @preconcurrency protocol FormStyle
 FormStyle.Body | associatedtype Body : View = EmptyView
 FormStyle.Configuration | typealias Configuration = FormStyleConfiguration
 FormStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
@@ -1762,8 +1759,7 @@ FrameResizePosition.top | case top
 FrameResizePosition.topLeading | case topLeading
 FrameResizePosition.topTrailing | case topTrailing
 FrameResizePosition.trailing | case trailing
-GaugeStyle | conforms to Swift.Sendable
-GaugeStyle | protocol GaugeStyle : Sendable
+GaugeStyle | @MainActor @preconcurrency protocol GaugeStyle
 GaugeStyle.Body | associatedtype Body : View = EmptyView
 GaugeStyle.Configuration | typealias Configuration = GaugeStyleConfiguration
 GaugeStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
@@ -1852,7 +1848,7 @@ Glass.tint(_:) | func tint(_ color: Color?) -> Glass
 GlassButtonStyle | conforms to PrimitiveButtonStyle
 GlassButtonStyle | conforms to Swift.Equatable
 GlassButtonStyle | conforms to Swift.Sendable
-GlassButtonStyle | struct GlassButtonStyle
+GlassButtonStyle | nonisolated struct GlassButtonStyle
 GlassButtonStyle.init() | init()
 GlassButtonStyle.init(_:) | init(_ glass: Glass)
 GlassButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: GlassButtonStyle.Configuration) -> some View
@@ -1869,7 +1865,7 @@ GlassEffectTransition.materialize | static var materialize: GlassEffectTransitio
 GlassProminentButtonStyle | conforms to PrimitiveButtonStyle
 GlassProminentButtonStyle | conforms to Swift.Equatable
 GlassProminentButtonStyle | conforms to Swift.Sendable
-GlassProminentButtonStyle | struct GlassProminentButtonStyle
+GlassProminentButtonStyle | nonisolated struct GlassProminentButtonStyle
 GlassProminentButtonStyle.init() | init()
 GlassProminentButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: GlassProminentButtonStyle.Configuration) -> some View
 GlobalCoordinateSpace | conforms to CoordinateSpaceProtocol
@@ -2236,7 +2232,7 @@ HoverPhase.ended | case ended
 IconOnlyLabelStyle | conforms to LabelStyle
 IconOnlyLabelStyle | conforms to Swift.Equatable
 IconOnlyLabelStyle | conforms to Swift.Sendable
-IconOnlyLabelStyle | struct IconOnlyLabelStyle
+IconOnlyLabelStyle | nonisolated struct IconOnlyLabelStyle
 IconOnlyLabelStyle.init() | init()
 IconOnlyLabelStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: IconOnlyLabelStyle.Configuration) -> some View
 Image | conforms to Swift.Equatable
@@ -2486,15 +2482,14 @@ Label.init(_:) | init(_ configuration: LabelStyleConfiguration) [extension where
 Label.init(_:systemImage:) | init(_ titleKey: LocalizedStringKey, systemImage: String) [extension where Title == Text, Icon == _SymbolIcon]
 Label.init(_:systemImage:) | init<S>(_ title: S, systemImage: String) where S : StringProtocol [extension where Title == Text, Icon == _SymbolIcon]
 Label.init(title:icon:) | init(@ViewBuilder title: () -> Title, @ViewBuilder icon: () -> Icon)
-LabelStyle | conforms to Swift.Sendable
-LabelStyle | protocol LabelStyle : Sendable
+LabelStyle | @MainActor @preconcurrency protocol LabelStyle
 LabelStyle.Body | associatedtype Body : View
 LabelStyle.Configuration | typealias Configuration = LabelStyleConfiguration
-LabelStyle.automatic | static var automatic: DefaultLabelStyle { get } [extension where Self == DefaultLabelStyle]
-LabelStyle.iconOnly | static var iconOnly: IconOnlyLabelStyle { get } [extension where Self == IconOnlyLabelStyle]
+LabelStyle.automatic | @MainActor static var automatic: DefaultLabelStyle { get } [extension where Self == DefaultLabelStyle]
+LabelStyle.iconOnly | @MainActor static var iconOnly: IconOnlyLabelStyle { get } [extension where Self == IconOnlyLabelStyle]
 LabelStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
-LabelStyle.titleAndIcon | static var titleAndIcon: TitleAndIconLabelStyle { get } [extension where Self == TitleAndIconLabelStyle]
-LabelStyle.titleOnly | static var titleOnly: TitleOnlyLabelStyle { get } [extension where Self == TitleOnlyLabelStyle]
+LabelStyle.titleAndIcon | @MainActor static var titleAndIcon: TitleAndIconLabelStyle { get } [extension where Self == TitleAndIconLabelStyle]
+LabelStyle.titleOnly | @MainActor static var titleOnly: TitleOnlyLabelStyle { get } [extension where Self == TitleOnlyLabelStyle]
 LabelStyleConfiguration | struct LabelStyleConfiguration
 LabelStyleConfiguration.Icon | typealias Icon = AnyView
 LabelStyleConfiguration.Title | typealias Title = AnyView
@@ -2629,7 +2624,7 @@ LinkActivation.open | case open
 LinkButtonStyle | conforms to PrimitiveButtonStyle
 LinkButtonStyle | conforms to Swift.Equatable
 LinkButtonStyle | conforms to Swift.Sendable
-LinkButtonStyle | struct LinkButtonStyle
+LinkButtonStyle | nonisolated struct LinkButtonStyle
 LinkButtonStyle.init() | init()
 LinkButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: LinkButtonStyle.Configuration) -> some View
 LinkDisplay | conforms to Swift.CaseIterable
@@ -2660,8 +2655,7 @@ ListItemTint | struct ListItemTint
 ListItemTint.fixed(_:) | static func fixed(_ tint: Color) -> ListItemTint
 ListItemTint.monochrome | static let monochrome: ListItemTint
 ListItemTint.preferred(_:) | static func preferred(_ tint: Color) -> ListItemTint
-ListStyle | conforms to Swift.Sendable
-ListStyle | protocol ListStyle : Sendable
+ListStyle | protocol ListStyle
 ListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
 ListStyle.rowPadding | var rowPadding: EdgeInsets { get }
 ListStyle.showsBorder | var showsBorder: Bool { get }
@@ -2772,8 +2766,7 @@ MenuActionDismissBehavior | struct MenuActionDismissBehavior
 MenuActionDismissBehavior.automatic | static let automatic: MenuActionDismissBehavior
 MenuActionDismissBehavior.disabled | static let disabled: MenuActionDismissBehavior
 MenuActionDismissBehavior.enabled | static let enabled: MenuActionDismissBehavior
-MenuStyle | conforms to Swift.Sendable
-MenuStyle | protocol MenuStyle : Sendable
+MenuStyle | @MainActor @preconcurrency protocol MenuStyle
 MenuStyle.Body | associatedtype Body : View
 MenuStyle.Configuration | typealias Configuration = MenuStyleConfiguration
 MenuStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
@@ -2895,18 +2888,17 @@ Namespace.wrappedValue | var wrappedValue: Namespace.ID { get }
 NavigationBackButtonHiddenKey | conforms to PreferenceKey
 NavigationBackButtonHiddenKey | struct NavigationBackButtonHiddenKey
 NavigationBackButtonHiddenKey.defaultValue | static let defaultValue: Bool
-NavigationSplitViewStyle | conforms to Swift.Sendable
-NavigationSplitViewStyle | protocol NavigationSplitViewStyle : Sendable
+NavigationSplitViewStyle | @MainActor @preconcurrency protocol NavigationSplitViewStyle
 NavigationSplitViewStyle.Body | associatedtype Body : View
 NavigationSplitViewStyle.Configuration | typealias Configuration = NavigationSplitViewStyleConfiguration
 NavigationSplitViewStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
 NavigationSplitViewStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: Self.Configuration) -> some View
-NavigationSplitViewStyle.sidebarProportion | var sidebarProportion: Double { get }
-NavigationSplitViewStyle.sidebarProportion | var sidebarProportion: Double { get }
-NavigationSplitViewStyle.sizesToFit | var sizesToFit: Bool { get }
-NavigationSplitViewStyle.sizesToFit | var sizesToFit: Bool { get }
-NavigationSplitViewStyle.threeColumnProportions | var threeColumnProportions: (sidebar: Double, content: Double, detail: Double) { get }
-NavigationSplitViewStyle.threeColumnProportions | var threeColumnProportions: (sidebar: Double, content: Double, detail: Double) { get }
+NavigationSplitViewStyle.sidebarProportion | @MainActor var sidebarProportion: Double { get }
+NavigationSplitViewStyle.sidebarProportion | @MainActor var sidebarProportion: Double { get }
+NavigationSplitViewStyle.sizesToFit | @MainActor var sizesToFit: Bool { get }
+NavigationSplitViewStyle.sizesToFit | @MainActor var sizesToFit: Bool { get }
+NavigationSplitViewStyle.threeColumnProportions | @MainActor var threeColumnProportions: (sidebar: Double, content: Double, detail: Double) { get }
+NavigationSplitViewStyle.threeColumnProportions | @MainActor var threeColumnProportions: (sidebar: Double, content: Double, detail: Double) { get }
 NavigationSplitViewStyleConfiguration | struct NavigationSplitViewStyleConfiguration
 NavigationTitleKey | conforms to PreferenceKey
 NavigationTitleKey | struct NavigationTitleKey
@@ -3104,8 +3096,7 @@ PeriodicTimelineSchedule.Entries | struct Entries
 PeriodicTimelineSchedule.Entries.next() | mutating func next() -> Date?
 PeriodicTimelineSchedule.entries(from:mode:) | func entries(from startDate: Date, mode: TimelineScheduleMode) -> PeriodicTimelineSchedule.Entries
 PeriodicTimelineSchedule.init(from:by:) | init(from startDate: Date, by interval: TimeInterval)
-PickerStyle | conforms to Swift.Sendable
-PickerStyle | protocol PickerStyle : Sendable
+PickerStyle | protocol PickerStyle
 PinnedScrollableViews | conforms to Swift.Equatable
 PinnedScrollableViews | conforms to Swift.ExpressibleByArrayLiteral
 PinnedScrollableViews | conforms to Swift.OptionSet
@@ -3127,7 +3118,7 @@ PlaceholderTextShapeStyle.paint(in:) | func paint(in environment: EnvironmentVal
 PlainButtonStyle | conforms to PrimitiveButtonStyle
 PlainButtonStyle | conforms to Swift.Equatable
 PlainButtonStyle | conforms to Swift.Sendable
-PlainButtonStyle | struct PlainButtonStyle
+PlainButtonStyle | nonisolated struct PlainButtonStyle
 PlainButtonStyle.init() | init()
 PlainButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: PlainButtonStyle.Configuration) -> some View
 PointerStyle | conforms to Swift.Equatable
@@ -3171,22 +3162,21 @@ PositionView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(prop
 PositionView.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
 PostKeyEventAction | struct PostKeyEventAction
 PostKeyEventAction.callAsFunction(_:) | @MainActor func callAsFunction(_ event: KeyEvent)
-PrimitiveButtonStyle | conforms to Swift.Sendable
-PrimitiveButtonStyle | protocol PrimitiveButtonStyle : Sendable
+PrimitiveButtonStyle | @MainActor @preconcurrency protocol PrimitiveButtonStyle
 PrimitiveButtonStyle.Body | associatedtype Body : View
 PrimitiveButtonStyle.Configuration | typealias Configuration = PrimitiveButtonStyleConfiguration
-PrimitiveButtonStyle.accessoryBar | static var accessoryBar: AccessoryBarButtonStyle { get } [extension where Self == AccessoryBarButtonStyle]
-PrimitiveButtonStyle.accessoryBarAction | static var accessoryBarAction: AccessoryBarActionButtonStyle { get } [extension where Self == AccessoryBarActionButtonStyle]
-PrimitiveButtonStyle.automatic | static var automatic: DefaultButtonStyle { get } [extension where Self == DefaultButtonStyle]
-PrimitiveButtonStyle.bordered | static var bordered: BorderedButtonStyle { get } [extension where Self == BorderedButtonStyle]
-PrimitiveButtonStyle.borderedProminent | static var borderedProminent: BorderedProminentButtonStyle { get } [extension where Self == BorderedProminentButtonStyle]
-PrimitiveButtonStyle.borderless | static var borderless: BorderlessButtonStyle { get } [extension where Self == BorderlessButtonStyle]
-PrimitiveButtonStyle.glass | static var glass: GlassButtonStyle { get } [extension where Self == GlassButtonStyle]
-PrimitiveButtonStyle.glass(_:) | static func glass(_ glass: Glass) -> Self [extension where Self == GlassButtonStyle]
-PrimitiveButtonStyle.glassProminent | static var glassProminent: GlassProminentButtonStyle { get } [extension where Self == GlassProminentButtonStyle]
-PrimitiveButtonStyle.link | static var link: LinkButtonStyle { get } [extension where Self == LinkButtonStyle]
+PrimitiveButtonStyle.accessoryBar | @MainActor static var accessoryBar: AccessoryBarButtonStyle { get } [extension where Self == AccessoryBarButtonStyle]
+PrimitiveButtonStyle.accessoryBarAction | @MainActor static var accessoryBarAction: AccessoryBarActionButtonStyle { get } [extension where Self == AccessoryBarActionButtonStyle]
+PrimitiveButtonStyle.automatic | @MainActor static var automatic: DefaultButtonStyle { get } [extension where Self == DefaultButtonStyle]
+PrimitiveButtonStyle.bordered | @MainActor static var bordered: BorderedButtonStyle { get } [extension where Self == BorderedButtonStyle]
+PrimitiveButtonStyle.borderedProminent | @MainActor static var borderedProminent: BorderedProminentButtonStyle { get } [extension where Self == BorderedProminentButtonStyle]
+PrimitiveButtonStyle.borderless | @MainActor static var borderless: BorderlessButtonStyle { get } [extension where Self == BorderlessButtonStyle]
+PrimitiveButtonStyle.glass | @MainActor static var glass: GlassButtonStyle { get } [extension where Self == GlassButtonStyle]
+PrimitiveButtonStyle.glass(_:) | @MainActor static func glass(_ glass: Glass) -> Self [extension where Self == GlassButtonStyle]
+PrimitiveButtonStyle.glassProminent | @MainActor static var glassProminent: GlassProminentButtonStyle { get } [extension where Self == GlassProminentButtonStyle]
+PrimitiveButtonStyle.link | @MainActor static var link: LinkButtonStyle { get } [extension where Self == LinkButtonStyle]
 PrimitiveButtonStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
-PrimitiveButtonStyle.plain | static var plain: PlainButtonStyle { get } [extension where Self == PlainButtonStyle]
+PrimitiveButtonStyle.plain | @MainActor static var plain: PlainButtonStyle { get } [extension where Self == PlainButtonStyle]
 PrimitiveButtonStyleConfiguration | struct PrimitiveButtonStyleConfiguration
 PrimitiveButtonStyleConfiguration.Label | typealias Label = ButtonStyleConfiguration.Label
 PrimitiveButtonStyleConfiguration.label | let label: PrimitiveButtonStyleConfiguration.Label
@@ -4505,13 +4495,13 @@ SubviewsCollectionSlice.subscript(_:) | @MainActor subscript(position: Int) -> S
 SuccessButtonStyle | conforms to ButtonStyle
 SuccessButtonStyle | conforms to Swift.Equatable
 SuccessButtonStyle | conforms to Swift.Sendable
-SuccessButtonStyle | struct SuccessButtonStyle
+SuccessButtonStyle | nonisolated struct SuccessButtonStyle
 SuccessButtonStyle.init() | init()
 SuccessButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: SuccessButtonStyle.Configuration) -> some View
 SwitchToggleStyle | conforms to Swift.Equatable
 SwitchToggleStyle | conforms to Swift.Sendable
 SwitchToggleStyle | conforms to ToggleStyle
-SwitchToggleStyle | struct SwitchToggleStyle
+SwitchToggleStyle | nonisolated struct SwitchToggleStyle
 SwitchToggleStyle.init() | init()
 SwitchToggleStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: SwitchToggleStyle.Configuration) -> some View
 SymbolVariants | conforms to Swift.Equatable
@@ -4784,8 +4774,7 @@ TextCellAttributes.inverse | var inverse: Bool?
 TextCellAttributes.italic | var italic: Bool?
 TextCellAttributes.strikethrough | var strikethrough: Bool?
 TextCellAttributes.underline | var underline: Bool?
-TextFieldStyle | conforms to Swift.Sendable
-TextFieldStyle | protocol TextFieldStyle : Sendable
+TextFieldStyle | protocol TextFieldStyle
 TextFieldStyle.drawsFieldSurface | var drawsFieldSurface: Bool { get }
 TextFieldStyle.fieldBorder | var fieldBorder: BorderStyle? { get }
 TextFieldStyle.fieldBorder | var fieldBorder: BorderStyle? { get }
@@ -4834,7 +4823,6 @@ TextSelectionScope.pane | case pane
 TextVariantPreference | protocol TextVariantPreference
 TextVariantPreference.fixed | static var fixed: FixedTextVariant { get } [extension where Self == FixedTextVariant]
 TextVariantPreference.sizeDependent | static var sizeDependent: SizeDependentTextVariant { get } [extension where Self == SizeDependentTextVariant]
-Theme | conforms to Swift.Sendable
 Theme | struct Theme
 Theme.appearance | var appearance: Appearance
 Theme.buttonStyle | var buttonStyle: (any ButtonStyle)?
@@ -4913,13 +4901,13 @@ TintShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Pai
 TitleAndIconLabelStyle | conforms to LabelStyle
 TitleAndIconLabelStyle | conforms to Swift.Equatable
 TitleAndIconLabelStyle | conforms to Swift.Sendable
-TitleAndIconLabelStyle | struct TitleAndIconLabelStyle
+TitleAndIconLabelStyle | nonisolated struct TitleAndIconLabelStyle
 TitleAndIconLabelStyle.init() | init()
 TitleAndIconLabelStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: TitleAndIconLabelStyle.Configuration) -> some View
 TitleOnlyLabelStyle | conforms to LabelStyle
 TitleOnlyLabelStyle | conforms to Swift.Equatable
 TitleOnlyLabelStyle | conforms to Swift.Sendable
-TitleOnlyLabelStyle | struct TitleOnlyLabelStyle
+TitleOnlyLabelStyle | nonisolated struct TitleOnlyLabelStyle
 TitleOnlyLabelStyle.init() | init()
 TitleOnlyLabelStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: TitleOnlyLabelStyle.Configuration) -> some View
 Toggle | conforms to View
@@ -4952,16 +4940,15 @@ ToggleCharacterSet.offMark | let offMark: String
 ToggleCharacterSet.onMark | let onMark: String
 ToggleCharacterSet.openBracket | let openBracket: String
 ToggleCharacterSet.unicode | static let unicode: ToggleCharacterSet
-ToggleStyle | conforms to Swift.Sendable
-ToggleStyle | protocol ToggleStyle : Sendable
+ToggleStyle | @MainActor @preconcurrency protocol ToggleStyle
 ToggleStyle.Body | associatedtype Body : View = EmptyView
 ToggleStyle.Configuration | typealias Configuration = ToggleStyleConfiguration
-ToggleStyle.automatic | static var automatic: DefaultToggleStyle { get } [extension where Self == DefaultToggleStyle]
-ToggleStyle.button | static var button: ButtonToggleStyle { get } [extension where Self == ButtonToggleStyle]
-ToggleStyle.checkbox | static var checkbox: CheckboxToggleStyle { get } [extension where Self == CheckboxToggleStyle]
+ToggleStyle.automatic | @MainActor static var automatic: DefaultToggleStyle { get } [extension where Self == DefaultToggleStyle]
+ToggleStyle.button | @MainActor static var button: ButtonToggleStyle { get } [extension where Self == ButtonToggleStyle]
+ToggleStyle.checkbox | @MainActor static var checkbox: CheckboxToggleStyle { get } [extension where Self == CheckboxToggleStyle]
 ToggleStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
 ToggleStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: Self.Configuration) -> EmptyView
-ToggleStyle.switch | static var `switch`: SwitchToggleStyle { get } [extension where Self == SwitchToggleStyle]
+ToggleStyle.switch | @MainActor static var `switch`: SwitchToggleStyle { get } [extension where Self == SwitchToggleStyle]
 ToggleStyleConfiguration | struct ToggleStyleConfiguration
 ToggleStyleConfiguration.Label | typealias Label = AnyView
 ToggleStyleConfiguration.isEnabled | let isEnabled: Bool
@@ -5663,7 +5650,7 @@ ZStackLayout.sizeThatFits(proposal:subviews:cache:) | @MainActor func sizeThatFi
 _AppearanceButtonStyle | conforms to ButtonStyle
 _AppearanceButtonStyle | conforms to Swift.Equatable
 _AppearanceButtonStyle | conforms to Swift.Sendable
-_AppearanceButtonStyle | struct _AppearanceButtonStyle
+_AppearanceButtonStyle | nonisolated struct _AppearanceButtonStyle
 _AppearanceButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: _AppearanceButtonStyle.Configuration) -> some View
 _ChangedGesture | conforms to Gesture
 _ChangedGesture | nonisolated struct _ChangedGesture<Content> where Content : Gesture, Content.Value : Equatable

@@ -27,11 +27,11 @@ extension FormStyle {
 ///
 /// `Equatable` for the reason given under ``FormStyle``: a memo below a value the
 /// render cache cannot compare declines to cache.
-public struct AutomaticFormStyle: FormStyle, Equatable {
+nonisolated public struct AutomaticFormStyle: FormStyle, Equatable, Sendable {
     /// The form, laid out in this style — what a style composing this one
     /// draws. ``Form`` lays a built-in style out itself, reading the rows out
     /// of the content, which it can do through the configuration's erasure.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Form(configuration).formStyle(self)
     }
 
@@ -45,11 +45,11 @@ public struct AutomaticFormStyle: FormStyle, Equatable {
 ///
 /// `Equatable` on the same terms as ``AutomaticFormStyle``. Laying out identically
 /// to it does not make it compare equal to it — see ``FormStyle``.
-public struct ColumnsFormStyle: FormStyle, Equatable {
+nonisolated public struct ColumnsFormStyle: FormStyle, Equatable, Sendable {
     /// The form, laid out in this style — what a style composing this one
     /// draws. ``Form`` lays a built-in style out itself, reading the rows out
     /// of the content, which it can do through the configuration's erasure.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Form(configuration).formStyle(self)
     }
 
@@ -70,11 +70,11 @@ public struct ColumnsFormStyle: FormStyle, Equatable {
 /// `Equatable` on the same terms as ``AutomaticFormStyle``, and this is the half
 /// that earns the cross-type comparison: replacing it with either of the others
 /// takes the section borders away.
-public struct GroupedFormStyle: FormStyle, Equatable {
+nonisolated public struct GroupedFormStyle: FormStyle, Equatable, Sendable {
     /// The form, laid out in this style — what a style composing this one
     /// draws. ``Form`` lays a built-in style out itself, reading the rows out
     /// of the content, which it can do through the configuration's erasure.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Form(configuration).formStyle(self)
     }
 

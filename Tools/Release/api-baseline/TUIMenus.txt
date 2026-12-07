@@ -3,18 +3,18 @@
 AutomaticControlGroupStyle | conforms to ControlGroupStyle
 AutomaticControlGroupStyle | conforms to Swift.Equatable
 AutomaticControlGroupStyle | conforms to Swift.Sendable
-AutomaticControlGroupStyle | struct AutomaticControlGroupStyle
+AutomaticControlGroupStyle | nonisolated struct AutomaticControlGroupStyle
 AutomaticControlGroupStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AutomaticControlGroupStyle.Configuration) -> some View
 ButtonMenuStyle | conforms to MenuStyle
 ButtonMenuStyle | conforms to Swift.Equatable
 ButtonMenuStyle | conforms to Swift.Sendable
-ButtonMenuStyle | struct ButtonMenuStyle
+ButtonMenuStyle | nonisolated struct ButtonMenuStyle
 ButtonMenuStyle.init() | init()
 ButtonMenuStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: ButtonMenuStyle.Configuration) -> some View
 CompactMenuControlGroupStyle | conforms to ControlGroupStyle
 CompactMenuControlGroupStyle | conforms to Swift.Equatable
 CompactMenuControlGroupStyle | conforms to Swift.Sendable
-CompactMenuControlGroupStyle | struct CompactMenuControlGroupStyle
+CompactMenuControlGroupStyle | nonisolated struct CompactMenuControlGroupStyle
 CompactMenuControlGroupStyle.init() | init()
 CompactMenuControlGroupStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: CompactMenuControlGroupStyle.Configuration) -> some View
 ControlGroup | conforms to View
@@ -27,16 +27,15 @@ ControlGroup.init(_:systemImage:content:) | init<C, S>(_ title: S, systemImage: 
 ControlGroup.init(_:systemImage:content:) | init<C>(_ titleKey: LocalizedStringKey, systemImage: String, @ViewBuilder content: () -> C) where Content == LabeledControlGroupContent<C, Label<Text, _SymbolIcon>>, C : View [extension where Content : View]
 ControlGroup.init(content:) | init(@ViewBuilder content: () -> Content)
 ControlGroup.init(content:label:) | init<C, L>(@ViewBuilder content: () -> C, @ViewBuilder label: () -> L) where Content == LabeledControlGroupContent<C, L>, C : View, L : View [extension where Content : View]
-ControlGroupStyle | conforms to Swift.Sendable
-ControlGroupStyle | protocol ControlGroupStyle : Sendable
+ControlGroupStyle | @MainActor @preconcurrency protocol ControlGroupStyle
 ControlGroupStyle.Body | associatedtype Body : View
 ControlGroupStyle.Configuration | typealias Configuration = ControlGroupStyleConfiguration
-ControlGroupStyle.automatic | static var automatic: AutomaticControlGroupStyle { get } [extension where Self == AutomaticControlGroupStyle]
-ControlGroupStyle.compactMenu | static var compactMenu: CompactMenuControlGroupStyle { get } [extension where Self == CompactMenuControlGroupStyle]
+ControlGroupStyle.automatic | @MainActor static var automatic: AutomaticControlGroupStyle { get } [extension where Self == AutomaticControlGroupStyle]
+ControlGroupStyle.compactMenu | @MainActor static var compactMenu: CompactMenuControlGroupStyle { get } [extension where Self == CompactMenuControlGroupStyle]
 ControlGroupStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
-ControlGroupStyle.menu | static var menu: MenuControlGroupStyle { get } [extension where Self == MenuControlGroupStyle]
-ControlGroupStyle.navigation | static var navigation: NavigationControlGroupStyle { get } [extension where Self == NavigationControlGroupStyle]
-ControlGroupStyle.palette | static var palette: PaletteControlGroupStyle { get } [extension where Self == PaletteControlGroupStyle]
+ControlGroupStyle.menu | @MainActor static var menu: MenuControlGroupStyle { get } [extension where Self == MenuControlGroupStyle]
+ControlGroupStyle.navigation | @MainActor static var navigation: NavigationControlGroupStyle { get } [extension where Self == NavigationControlGroupStyle]
+ControlGroupStyle.palette | @MainActor static var palette: PaletteControlGroupStyle { get } [extension where Self == PaletteControlGroupStyle]
 ControlGroupStyleConfiguration | struct ControlGroupStyleConfiguration
 ControlGroupStyleConfiguration.Content | typealias Content = _StyledContent
 ControlGroupStyleConfiguration.Label | typealias Label = AnyView
@@ -45,7 +44,7 @@ ControlGroupStyleConfiguration.label | let label: ControlGroupStyleConfiguration
 DefaultMenuStyle | conforms to MenuStyle
 DefaultMenuStyle | conforms to Swift.Equatable
 DefaultMenuStyle | conforms to Swift.Sendable
-DefaultMenuStyle | struct DefaultMenuStyle
+DefaultMenuStyle | nonisolated struct DefaultMenuStyle
 DefaultMenuStyle.init() | init()
 DefaultMenuStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: DefaultMenuStyle.Configuration) -> some View
 EnvironmentValues.menuIndicatorVisibility | var menuIndicatorVisibility: Visibility { get set }
@@ -54,7 +53,7 @@ EnvironmentValues.menuStyle | var menuStyle: any MenuStyle { get set }
 InlineMenuStyle | conforms to MenuStyle
 InlineMenuStyle | conforms to Swift.Equatable
 InlineMenuStyle | conforms to Swift.Sendable
-InlineMenuStyle | struct InlineMenuStyle
+InlineMenuStyle | nonisolated struct InlineMenuStyle
 InlineMenuStyle.init() | init()
 InlineMenuStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: InlineMenuStyle.Configuration) -> some View
 LabeledControlGroupContent | conforms to View
@@ -76,7 +75,7 @@ Menu.init(content:label:primaryAction:) | init(@ViewBuilder content: () -> Conte
 MenuControlGroupStyle | conforms to ControlGroupStyle
 MenuControlGroupStyle | conforms to Swift.Equatable
 MenuControlGroupStyle | conforms to Swift.Sendable
-MenuControlGroupStyle | struct MenuControlGroupStyle
+MenuControlGroupStyle | nonisolated struct MenuControlGroupStyle
 MenuControlGroupStyle.init() | init()
 MenuControlGroupStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: MenuControlGroupStyle.Configuration) -> some View
 MenuOrder | conforms to Swift.Equatable
@@ -85,19 +84,19 @@ MenuOrder | conforms to Swift.Sendable
 MenuOrder | struct MenuOrder
 MenuOrder.automatic | static let automatic: MenuOrder
 MenuOrder.fixed | static let fixed: MenuOrder
-MenuStyle.automatic | static var automatic: DefaultMenuStyle { get } [extension where Self == DefaultMenuStyle]
-MenuStyle.button | static var button: ButtonMenuStyle { get } [extension where Self == ButtonMenuStyle]
-MenuStyle.inline | static var inline: InlineMenuStyle { get } [extension where Self == InlineMenuStyle]
+MenuStyle.automatic | @MainActor static var automatic: DefaultMenuStyle { get } [extension where Self == DefaultMenuStyle]
+MenuStyle.button | @MainActor static var button: ButtonMenuStyle { get } [extension where Self == ButtonMenuStyle]
+MenuStyle.inline | @MainActor static var inline: InlineMenuStyle { get } [extension where Self == InlineMenuStyle]
 NavigationControlGroupStyle | conforms to ControlGroupStyle
 NavigationControlGroupStyle | conforms to Swift.Equatable
 NavigationControlGroupStyle | conforms to Swift.Sendable
-NavigationControlGroupStyle | struct NavigationControlGroupStyle
+NavigationControlGroupStyle | nonisolated struct NavigationControlGroupStyle
 NavigationControlGroupStyle.init() | init()
 NavigationControlGroupStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: NavigationControlGroupStyle.Configuration) -> some View
 PaletteControlGroupStyle | conforms to ControlGroupStyle
 PaletteControlGroupStyle | conforms to Swift.Equatable
 PaletteControlGroupStyle | conforms to Swift.Sendable
-PaletteControlGroupStyle | struct PaletteControlGroupStyle
+PaletteControlGroupStyle | nonisolated struct PaletteControlGroupStyle
 PaletteControlGroupStyle.init() | init()
 PaletteControlGroupStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: PaletteControlGroupStyle.Configuration) -> some View
 View.contextMenu(menuItems:) | nonisolated func contextMenu<MenuItems>(@ViewBuilder menuItems: () -> MenuItems) -> some View where MenuItems : View

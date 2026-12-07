@@ -224,7 +224,11 @@ inserts the same space. Three things would, in increasing order of cost:
    SwiftUI source that TUI refuses, each line stating the error it must get, under
    the compiler's `-verify` mode. Those errors come from the stubs in the files
    named `*+SwiftUIUnavailable.swift`, which this tool never sees, because it
-   drops what is unavailable.
+   drops what is unavailable. `CompileCorpusConcurrency.swift` checks what
+   the symbol diff cannot see at all, the isolation and `Sendable` shape of the
+   protocols an app conforms to (a style holding a non-`Sendable` model, say),
+   in the Swift 6 language mode, where a mismatch is an error, and again with
+   `-default-isolation MainActor`.
 2. **Differential rendering.** Compile the *same* snippet against both, render
    SwiftUI headlessly (`NSHostingView` + `cacheDisplay`, which
    `Documentation/SwiftUI parity/SwiftUI compatibility guide.md` already cites for label metrics) and

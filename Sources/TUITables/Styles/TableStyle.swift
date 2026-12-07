@@ -53,11 +53,8 @@ import TUIFoundation
 /// ``View/tableStyle(_:)`` puts the style in the environment, and a value the
 /// render cache cannot compare turns memoization off beneath it. A custom style
 /// that is not `Equatable` costs render time, never correctness.
-///
-/// - Note: `Sendable`, where SwiftUI's is main-actor isolated, as TUI's
-///   other styles are: the environment holds the style, and an environment
-///   default has to be one.
-public protocol TableStyle: Sendable {
+@preconcurrency @MainActor
+public protocol TableStyle {
     /// A view that represents the body of a table.
     associatedtype Body: View
 
@@ -133,9 +130,9 @@ extension TableStyle {
 /// The default table style in the current context: **bordered** in TUI.
 ///
 /// `Equatable` for the reason given under ``TableStyle``.
-public struct AutomaticTableStyle: TableStyle, Equatable {
+nonisolated public struct AutomaticTableStyle: TableStyle, Equatable, Sendable {
     /// The table, drawn in this style.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         configuration.table.tableStyle(self)
     }
 }
@@ -145,13 +142,13 @@ public struct AutomaticTableStyle: TableStyle, Equatable {
 /// header and rows a cell in from either side.
 ///
 /// `Equatable` for the reason given under ``TableStyle``.
-public struct InsetTableStyle: TableStyle, Equatable {
+nonisolated public struct InsetTableStyle: TableStyle, Equatable, Sendable {
     /// Creates a default inset table style, with alternating row backgrounds
     /// as `.alternatingRowBackgrounds(_:)` says.
     public init() {}
 
     /// The table, drawn in this style.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         configuration.table.tableStyle(self)
     }
 }
@@ -161,13 +158,13 @@ public struct InsetTableStyle: TableStyle, Equatable {
 /// by a border: TUI's rounded box.
 ///
 /// `Equatable` for the reason given under ``TableStyle``.
-public struct BorderedTableStyle: TableStyle, Equatable {
+nonisolated public struct BorderedTableStyle: TableStyle, Equatable, Sendable {
     /// Creates a default bordered table style, with alternating row
     /// backgrounds as `.alternatingRowBackgrounds(_:)` says.
     public init() {}
 
     /// The table, drawn in this style.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         configuration.table.tableStyle(self)
     }
 }
@@ -189,12 +186,12 @@ public struct BorderedTableStyle: TableStyle, Equatable {
 /// D6L decisions); the name may change, or go, when it is answered.
 ///
 /// `Equatable` for the reason given under ``TableStyle``.
-public struct SurfaceTableStyle: TableStyle, Equatable {
+nonisolated public struct SurfaceTableStyle: TableStyle, Equatable, Sendable {
     /// Creates a surface table style.
     public init() {}
 
     /// The table, drawn in this style.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         configuration.table.tableStyle(self)
     }
 }
@@ -227,7 +224,7 @@ extension TableStyle where Self == SurfaceTableStyle {
 
 /// Environment key for the table style.
 private struct TableStyleKey: EnvironmentKey {
-    static let defaultValue: any TableStyle = AutomaticTableStyle()
+    static var defaultValue: any TableStyle { AutomaticTableStyle() }
 }
 
 extension EnvironmentValues {

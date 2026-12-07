@@ -33,7 +33,7 @@ extension ListStyle {
 /// the render cache cannot compare declines to cache. It holds nothing, and its
 /// three answers are literal constants, so every instance styles a list
 /// identically.
-public struct PlainListStyle: ListStyle, Equatable {
+public struct PlainListStyle: ListStyle, Equatable, Sendable {
     /// Creates a plain list style.
     public init() {}
 
@@ -68,7 +68,7 @@ public struct PlainListStyle: ListStyle, Equatable {
 /// the environment key is an instance of this type, but a default is only read
 /// out of the environment, never injected into it, so it is the explicit
 /// modifier that the cache has to be able to compare.
-public struct InsetGroupedListStyle: ListStyle, Equatable {
+public struct InsetGroupedListStyle: ListStyle, Equatable, Sendable {
     /// Creates an inset grouped list style.
     public init() {}
 

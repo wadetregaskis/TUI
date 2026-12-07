@@ -45,7 +45,8 @@ public struct LabeledContentStyleConfiguration {
 ///
 /// Applied inside a ``Form`` too: a form lays its labelled rows out in a column
 /// of right-aligned labels itself, and a custom style takes that row over.
-public protocol LabeledContentStyle: Sendable {
+@preconcurrency @MainActor
+public protocol LabeledContentStyle {
     /// A view that represents the appearance and behavior of labeled content.
     associatedtype Body: View
 
@@ -116,10 +117,10 @@ extension LabeledContentStyle {
 /// is drawn somewhere else, and leads its lines as it would anywhere (found by
 /// the BUGS13 lane's second review, when this style still wrote
 /// `.multilineTextAlignment(.trailing)` on the content).
-public struct AutomaticLabeledContentStyle: LabeledContentStyle, Equatable {
+nonisolated public struct AutomaticLabeledContentStyle: LabeledContentStyle, Equatable, Sendable {
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _AutomaticLabeledContent(configuration: configuration)
     }
 }

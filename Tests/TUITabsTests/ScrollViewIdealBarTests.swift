@@ -297,8 +297,11 @@ struct ScrollViewIdealBarTests {
     /// "row 10").
     @Test(
         "A scroll view in a TabView keeps its rows whole",
-        arguments: [CompactTabViewStyle() as any TabViewStyle, BorderedTabViewStyle()])
-    func tabViewKeepsTheRowsWhole(style: any TabViewStyle) {
+        arguments: [false, true])
+    func tabViewKeepsTheRowsWhole(bordered: Bool) {
+        // The style by a flag: a style is not `Sendable`, which a test's
+        // arguments must be.
+        let style: any TabViewStyle = bordered ? BorderedTabViewStyle() : CompactTabViewStyle()
         let lines = render(
             TabView(selection: .constant(0)) {
                 Tab("A", value: 0) { rows(from: 10, count: 50) }

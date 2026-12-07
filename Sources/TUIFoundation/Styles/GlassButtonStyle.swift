@@ -33,7 +33,7 @@
 /// memoization off below it (see ``ButtonStyle``).
 ///
 /// You can also use ``PrimitiveButtonStyle/glass`` to construct this style.
-public struct GlassButtonStyle: PrimitiveButtonStyle, Equatable {
+nonisolated public struct GlassButtonStyle: PrimitiveButtonStyle, Equatable, Sendable {
     /// The glass the button sits on.
     let glass: Glass
 
@@ -54,7 +54,7 @@ public struct GlassButtonStyle: PrimitiveButtonStyle, Equatable {
     /// with the glass appearance, on its glass.
     ///
     /// - Parameter configuration: The properties of the button.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Button(configuration)
             .environment(\.installedButtonAppearance, _AppearanceButtonStyle(appearance: .glass(glass)))
             .glassEffect(glass, in: .buttonBorder)
@@ -71,7 +71,7 @@ public struct GlassButtonStyle: PrimitiveButtonStyle, Equatable {
 ///
 /// You can also use ``PrimitiveButtonStyle/glassProminent`` to construct this
 /// style.
-public struct GlassProminentButtonStyle: PrimitiveButtonStyle, Equatable {
+nonisolated public struct GlassProminentButtonStyle: PrimitiveButtonStyle, Equatable, Sendable {
     /// Creates a prominent glass button style.
     public init() {}
 
@@ -82,7 +82,7 @@ public struct GlassProminentButtonStyle: PrimitiveButtonStyle, Equatable {
     /// with the prominent glass appearance, on accent-tinted glass.
     ///
     /// - Parameter configuration: The properties of the button.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Button(configuration)
             .environment(\.installedButtonAppearance, _AppearanceButtonStyle(appearance: .glassProminent(glass)))
             .glassEffect(glass, in: .buttonBorder)

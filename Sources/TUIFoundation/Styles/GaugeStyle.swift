@@ -94,7 +94,8 @@
 ///   graph the compiler builds for it and never has to ask whether an
 ///   environment value changed; TUI re-runs `body` and compares values, so
 ///   here the question must be answerable.
-public protocol GaugeStyle: Sendable {
+@preconcurrency @MainActor
+public protocol GaugeStyle {
     /// A view representing the gauge's appearance.
     associatedtype Body: View = EmptyView
 

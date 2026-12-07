@@ -185,6 +185,12 @@ public struct ButtonStyleConfiguration {
 /// memoization off below itself, which costs render time rather than
 /// correctness.
 ///
+/// A style of your own is on the main actor, as the protocol is, so the `==`
+/// the compiler would write for it is too, and in the Swift 6 language mode
+/// that is an error: `Equatable` asks for one that runs anywhere. Write it
+/// yourself as `nonisolated static func ==`, comparing what the style holds
+/// (by identity, for a model object), as in SwiftUI.
+///
 /// - Note: SwiftUI's `DefaultButtonStyle` declares no such conformance, and
 ///   this is one of the places a terminal renderer has to differ. SwiftUI diffs
 ///   the view graph the compiler builds for it and never has to ask whether an
@@ -196,7 +202,8 @@ public struct ButtonStyleConfiguration {
 ///   Custom styles compose ordinary TUI views and modifiers, which is
 ///   enough for colour and weight changes but cannot reproduce those
 ///   procedural effects.
-public protocol ButtonStyle: Sendable {
+@preconcurrency @MainActor
+public protocol ButtonStyle {
     /// A view that represents the body of a button.
     associatedtype Body: View
 
@@ -277,7 +284,7 @@ extension ButtonStyle {
 /// macOS.
 ///
 /// Access this style with ``PrimitiveButtonStyle/automatic``.
-public struct DefaultButtonStyle: BuiltInButtonStyle, Equatable {
+nonisolated public struct DefaultButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
     /// Creates a default button style.
     public init() {}
 
@@ -287,7 +294,7 @@ public struct DefaultButtonStyle: BuiltInButtonStyle, Equatable {
     /// with this style.
     ///
     /// - Parameter configuration: The properties of the button.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         builtInBody(configuration: configuration)
     }
 }
@@ -296,7 +303,7 @@ public struct DefaultButtonStyle: BuiltInButtonStyle, Equatable {
 /// context: the half-block caps around an accent-tinted face, `▐ Label ▌`.
 ///
 /// Access this style with ``PrimitiveButtonStyle/bordered``.
-public struct BorderedButtonStyle: BuiltInButtonStyle, Equatable {
+nonisolated public struct BorderedButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
     /// Creates a bordered button style.
     public init() {}
 
@@ -306,7 +313,7 @@ public struct BorderedButtonStyle: BuiltInButtonStyle, Equatable {
     /// with this style.
     ///
     /// - Parameter configuration: The properties of the button.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         builtInBody(configuration: configuration)
     }
 }
@@ -315,7 +322,7 @@ public struct BorderedButtonStyle: BuiltInButtonStyle, Equatable {
 /// button, bold and in the accent colour.
 ///
 /// Access this style with ``PrimitiveButtonStyle/borderedProminent``.
-public struct BorderedProminentButtonStyle: BuiltInButtonStyle, Equatable {
+nonisolated public struct BorderedProminentButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
     /// Creates a bordered prominent button style.
     public init() {}
 
@@ -325,7 +332,7 @@ public struct BorderedProminentButtonStyle: BuiltInButtonStyle, Equatable {
     /// with this style.
     ///
     /// - Parameter configuration: The properties of the button.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         builtInBody(configuration: configuration)
     }
 }
@@ -334,7 +341,7 @@ public struct BorderedProminentButtonStyle: BuiltInButtonStyle, Equatable {
 /// colour, behind the plain button's focus marker.
 ///
 /// Access this style with ``PrimitiveButtonStyle/borderless``.
-public struct BorderlessButtonStyle: BuiltInButtonStyle, Equatable {
+nonisolated public struct BorderlessButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
     /// Creates a borderless button style.
     public init() {}
 
@@ -344,7 +351,7 @@ public struct BorderlessButtonStyle: BuiltInButtonStyle, Equatable {
     /// with this style.
     ///
     /// - Parameter configuration: The properties of the button.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         builtInBody(configuration: configuration)
     }
 }
@@ -354,7 +361,7 @@ public struct BorderlessButtonStyle: BuiltInButtonStyle, Equatable {
 /// of the button: here, a focus marker in front of the label.
 ///
 /// Access this style with ``PrimitiveButtonStyle/plain``.
-public struct PlainButtonStyle: BuiltInButtonStyle, Equatable {
+nonisolated public struct PlainButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
     /// Creates a plain button style.
     public init() {}
 
@@ -364,7 +371,7 @@ public struct PlainButtonStyle: BuiltInButtonStyle, Equatable {
     /// with this style.
     ///
     /// - Parameter configuration: The properties of the button.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         builtInBody(configuration: configuration)
     }
 }
@@ -374,7 +381,7 @@ public struct PlainButtonStyle: BuiltInButtonStyle, Equatable {
 /// than in front of them.
 ///
 /// Access this style with ``PrimitiveButtonStyle/link``.
-public struct LinkButtonStyle: BuiltInButtonStyle, Equatable {
+nonisolated public struct LinkButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
     /// Creates a link button style.
     public init() {}
 
@@ -384,7 +391,7 @@ public struct LinkButtonStyle: BuiltInButtonStyle, Equatable {
     /// with this style.
     ///
     /// - Parameter configuration: The properties of the button.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         builtInBody(configuration: configuration)
     }
 }
@@ -395,7 +402,7 @@ public struct LinkButtonStyle: BuiltInButtonStyle, Equatable {
 /// button takes anywhere: unbordered, as a scope bar's are.
 ///
 /// Access this style with ``PrimitiveButtonStyle/accessoryBar``.
-public struct AccessoryBarButtonStyle: BuiltInButtonStyle, Equatable {
+nonisolated public struct AccessoryBarButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
     /// Creates an accessory bar button style.
     public init() {}
 
@@ -405,7 +412,7 @@ public struct AccessoryBarButtonStyle: BuiltInButtonStyle, Equatable {
     /// with this style.
     ///
     /// - Parameter configuration: The properties of the button.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         builtInBody(configuration: configuration)
     }
 }
@@ -413,7 +420,7 @@ public struct AccessoryBarButtonStyle: BuiltInButtonStyle, Equatable {
 /// A button style for an accessory bar's action button: the bordered button.
 ///
 /// Access this style with ``PrimitiveButtonStyle/accessoryBarAction``.
-public struct AccessoryBarActionButtonStyle: BuiltInButtonStyle, Equatable {
+nonisolated public struct AccessoryBarActionButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
     /// Creates an accessory bar action button style.
     public init() {}
 
@@ -423,7 +430,7 @@ public struct AccessoryBarActionButtonStyle: BuiltInButtonStyle, Equatable {
     /// with this style.
     ///
     /// - Parameter configuration: The properties of the button.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         builtInBody(configuration: configuration)
     }
 }
@@ -432,11 +439,11 @@ public struct AccessoryBarActionButtonStyle: BuiltInButtonStyle, Equatable {
 /// destructive action.
 ///
 /// TUI-specific. Access this style with ``ButtonStyle/destructive``.
-public struct DestructiveButtonStyle: ButtonStyle, Equatable {
+nonisolated public struct DestructiveButtonStyle: ButtonStyle, Equatable, Sendable {
     /// Creates a destructive button style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _ButtonStyleBody(configuration: configuration, appearance: .destructive)
     }
 }
@@ -444,11 +451,11 @@ public struct DestructiveButtonStyle: ButtonStyle, Equatable {
 /// A button style that uses the palette's success colour.
 ///
 /// TUI-specific. Access this style with ``ButtonStyle/success``.
-public struct SuccessButtonStyle: ButtonStyle, Equatable {
+nonisolated public struct SuccessButtonStyle: ButtonStyle, Equatable, Sendable {
     /// Creates a success button style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _ButtonStyleBody(configuration: configuration, appearance: .success)
     }
 }
@@ -510,10 +517,10 @@ extension PrimitiveButtonStyle where Self == AccessoryBarActionButtonStyle {
 /// ``PrimitiveButtonStyle`` installs when it is applied, and what the
 /// `ButtonStyle` statics of the same names return — so a ``Theme`` can name
 /// one, `Theme(buttonStyle: .plain)`.
-public struct _AppearanceButtonStyle: ButtonStyle, Equatable {
+nonisolated public struct _AppearanceButtonStyle: ButtonStyle, Equatable, Sendable {
     let appearance: _ButtonAppearance
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _ButtonStyleBody(
             configuration: appearance == .link ? Self.linkLabel(configuration) : configuration,
             appearance: appearance)
@@ -585,13 +592,13 @@ extension ButtonStyle where Self == SuccessButtonStyle {
 /// whatever ``View/linkFocusIndicator(_:)`` is in force, so two frames can
 /// genuinely hand down different values, and the synthesized `==` is what tells
 /// the cache to drop the link it drew with the other affordance.
-struct _LinkButtonStyle: ButtonStyle, Equatable {
+nonisolated struct _LinkButtonStyle: ButtonStyle, Equatable {
     /// Which affordance the app asked for. Carried as a value rather than read
     /// from the environment inside the style, so the choice is made once, in
     /// `_Link`'s body, where the environment is legitimately readable.
     let indicator: LinkFocusIndicator
 
-    func makeBody(configuration: Configuration) -> some View {
+    @MainActor func makeBody(configuration: Configuration) -> some View {
         // In the accent either way: the bullet's affordance is the borderless
         // button's, the colour still the link's.
         var appearance = indicator == .bullet ? _ButtonAppearance.borderless : .link
@@ -761,7 +768,7 @@ struct _ButtonAppearance: Equatable {
 
 /// Environment key for the button style.
 private struct ButtonStyleKey: EnvironmentKey {
-    static let defaultValue: any ButtonStyle = _AppearanceButtonStyle.automatic
+    static var defaultValue: any ButtonStyle { _AppearanceButtonStyle(appearance: .default) }
 }
 
 extension EnvironmentValues {

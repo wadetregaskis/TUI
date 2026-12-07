@@ -6,7 +6,7 @@ AutomaticNavigationTransition.automatic | static var automatic: AutomaticNavigat
 BalancedNavigationSplitViewStyle | conforms to NavigationSplitViewStyle
 BalancedNavigationSplitViewStyle | conforms to Swift.Equatable
 BalancedNavigationSplitViewStyle | conforms to Swift.Sendable
-BalancedNavigationSplitViewStyle | struct BalancedNavigationSplitViewStyle
+BalancedNavigationSplitViewStyle | nonisolated struct BalancedNavigationSplitViewStyle
 BalancedNavigationSplitViewStyle.init() | init()
 BalancedNavigationSplitViewStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: BalancedNavigationSplitViewStyle.Configuration) -> some View
 BalancedNavigationSplitViewStyle.sidebarProportion | var sidebarProportion: Double { get }
@@ -73,10 +73,10 @@ NavigationSplitViewColumn | struct NavigationSplitViewColumn
 NavigationSplitViewColumn.content | static var content: NavigationSplitViewColumn { get }
 NavigationSplitViewColumn.detail | static var detail: NavigationSplitViewColumn { get }
 NavigationSplitViewColumn.sidebar | static var sidebar: NavigationSplitViewColumn { get }
-NavigationSplitViewStyle.automatic | static var automatic: AutomaticNavigationSplitViewStyle { get } [extension where Self == AutomaticNavigationSplitViewStyle]
-NavigationSplitViewStyle.balanced | static var balanced: BalancedNavigationSplitViewStyle { get } [extension where Self == BalancedNavigationSplitViewStyle]
-NavigationSplitViewStyle.prominentDetail | static var prominentDetail: ProminentDetailNavigationSplitViewStyle { get } [extension where Self == ProminentDetailNavigationSplitViewStyle]
-NavigationSplitViewStyle.sizeToFitFromLeft | static var sizeToFitFromLeft: SizeToFitFromLeftNavigationSplitViewStyle { get } [extension where Self == SizeToFitFromLeftNavigationSplitViewStyle]
+NavigationSplitViewStyle.automatic | @MainActor static var automatic: AutomaticNavigationSplitViewStyle { get } [extension where Self == AutomaticNavigationSplitViewStyle]
+NavigationSplitViewStyle.balanced | @MainActor static var balanced: BalancedNavigationSplitViewStyle { get } [extension where Self == BalancedNavigationSplitViewStyle]
+NavigationSplitViewStyle.prominentDetail | @MainActor static var prominentDetail: ProminentDetailNavigationSplitViewStyle { get } [extension where Self == ProminentDetailNavigationSplitViewStyle]
+NavigationSplitViewStyle.sizeToFitFromLeft | @MainActor static var sizeToFitFromLeft: SizeToFitFromLeftNavigationSplitViewStyle { get } [extension where Self == SizeToFitFromLeftNavigationSplitViewStyle]
 NavigationSplitViewVisibility | conforms to Swift.Decodable
 NavigationSplitViewVisibility | conforms to Swift.Encodable
 NavigationSplitViewVisibility | conforms to Swift.Equatable
@@ -100,7 +100,7 @@ NavigationTransition.zoom(sourceID:in:) | static func zoom(sourceID: some Hashab
 ProminentDetailNavigationSplitViewStyle | conforms to NavigationSplitViewStyle
 ProminentDetailNavigationSplitViewStyle | conforms to Swift.Equatable
 ProminentDetailNavigationSplitViewStyle | conforms to Swift.Sendable
-ProminentDetailNavigationSplitViewStyle | struct ProminentDetailNavigationSplitViewStyle
+ProminentDetailNavigationSplitViewStyle | nonisolated struct ProminentDetailNavigationSplitViewStyle
 ProminentDetailNavigationSplitViewStyle.init() | init()
 ProminentDetailNavigationSplitViewStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: ProminentDetailNavigationSplitViewStyle.Configuration) -> some View
 ProminentDetailNavigationSplitViewStyle.sidebarProportion | var sidebarProportion: Double { get }
@@ -108,7 +108,7 @@ ProminentDetailNavigationSplitViewStyle.threeColumnProportions | var threeColumn
 SizeToFitFromLeftNavigationSplitViewStyle | conforms to NavigationSplitViewStyle
 SizeToFitFromLeftNavigationSplitViewStyle | conforms to Swift.Equatable
 SizeToFitFromLeftNavigationSplitViewStyle | conforms to Swift.Sendable
-SizeToFitFromLeftNavigationSplitViewStyle | struct SizeToFitFromLeftNavigationSplitViewStyle
+SizeToFitFromLeftNavigationSplitViewStyle | nonisolated struct SizeToFitFromLeftNavigationSplitViewStyle
 SizeToFitFromLeftNavigationSplitViewStyle.init() | init()
 SizeToFitFromLeftNavigationSplitViewStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: SizeToFitFromLeftNavigationSplitViewStyle.Configuration) -> some View
 SizeToFitFromLeftNavigationSplitViewStyle.sidebarProportion | var sidebarProportion: Double { get }

@@ -57,7 +57,8 @@ public struct DisclosureGroupStyleConfiguration {
 ///     }
 /// }
 /// ```
-public protocol DisclosureGroupStyle: Sendable {
+@preconcurrency @MainActor
+public protocol DisclosureGroupStyle {
     /// A view that represents the body of a disclosure group.
     associatedtype Body: View
 
@@ -87,11 +88,11 @@ extension DisclosureGroupStyle {
 ///
 /// The header is one button: Return, Space or a click toggles it, Right opens
 /// and Left closes — as an outline row does everywhere else in this framework.
-public struct AutomaticDisclosureGroupStyle: DisclosureGroupStyle, Equatable {
+nonisolated public struct AutomaticDisclosureGroupStyle: DisclosureGroupStyle, Equatable, Sendable {
     /// Creates an automatic disclosure group style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         // Captured once: the closures below run on a later key or click, long
         // after this body returned, and must write through the same binding
         // this frame read. A `Binding` is a pair of closures, so this is a copy
@@ -153,7 +154,7 @@ extension DisclosureGroupStyle where Self == AutomaticDisclosureGroupStyle {
 // MARK: - Environment
 
 private struct DisclosureGroupStyleKey: EnvironmentKey {
-    static let defaultValue: any DisclosureGroupStyle = AutomaticDisclosureGroupStyle()
+    static var defaultValue: any DisclosureGroupStyle { AutomaticDisclosureGroupStyle() }
 }
 
 extension EnvironmentValues {

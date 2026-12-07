@@ -25,8 +25,8 @@
 /// compared, no subtree inside a menu could be stored or served however
 /// comparable everything else in force was. It holds nothing, so every instance
 /// styles a row identically — see ``MenuStyle``.
-struct _MenuItemButtonStyle: ButtonStyle, Equatable {
-    func makeBody(configuration: Configuration) -> some View {
+nonisolated struct _MenuItemButtonStyle: ButtonStyle, Equatable {
+    @MainActor func makeBody(configuration: Configuration) -> some View {
         _MenuItemRowBar(configuration: configuration)
     }
 }

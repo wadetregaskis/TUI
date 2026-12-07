@@ -192,7 +192,7 @@ struct ResidualButtonStyle: ButtonStyle, Equatable {
         Text(verbatim: ResidualText.button(configuration.title, angled: palette.angled, focused: configuration.isFocused))
     }
 
-    static func == (lhs: Self, rhs: Self) -> Bool { lhs.palette === rhs.palette }
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.palette === rhs.palette }
 }
 
 // MARK: - What the rows say

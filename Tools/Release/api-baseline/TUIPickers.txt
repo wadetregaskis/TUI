@@ -3,7 +3,7 @@
 CompactDatePickerStyle | conforms to DatePickerStyle
 CompactDatePickerStyle | conforms to Swift.Equatable
 CompactDatePickerStyle | conforms to Swift.Sendable
-CompactDatePickerStyle | struct CompactDatePickerStyle
+CompactDatePickerStyle | nonisolated struct CompactDatePickerStyle
 CompactDatePickerStyle.init() | init()
 CompactDatePickerStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: CompactDatePickerStyle.Configuration) -> some View
 DatePicker | conforms to View [where Label : View]
@@ -35,16 +35,15 @@ DatePickerComponents.date | static let date: DatePickerComponents
 DatePickerComponents.hourAndMinute | static let hourAndMinute: DatePickerComponents
 DatePickerComponents.init(rawValue:) | init(rawValue: UInt)
 DatePickerComponents.rawValue | let rawValue: UInt
-DatePickerStyle | conforms to Swift.Sendable
-DatePickerStyle | protocol DatePickerStyle : Sendable
+DatePickerStyle | @MainActor @preconcurrency protocol DatePickerStyle
 DatePickerStyle.Body | associatedtype Body : View
 DatePickerStyle.Configuration | typealias Configuration = DatePickerStyleConfiguration
-DatePickerStyle.automatic | static var automatic: DefaultDatePickerStyle { get } [extension where Self == DefaultDatePickerStyle]
-DatePickerStyle.compact | static var compact: CompactDatePickerStyle { get } [extension where Self == CompactDatePickerStyle]
-DatePickerStyle.field | static var field: FieldDatePickerStyle { get } [extension where Self == FieldDatePickerStyle]
-DatePickerStyle.graphical | static var graphical: GraphicalDatePickerStyle { get } [extension where Self == GraphicalDatePickerStyle]
+DatePickerStyle.automatic | @MainActor static var automatic: DefaultDatePickerStyle { get } [extension where Self == DefaultDatePickerStyle]
+DatePickerStyle.compact | @MainActor static var compact: CompactDatePickerStyle { get } [extension where Self == CompactDatePickerStyle]
+DatePickerStyle.field | @MainActor static var field: FieldDatePickerStyle { get } [extension where Self == FieldDatePickerStyle]
+DatePickerStyle.graphical | @MainActor static var graphical: GraphicalDatePickerStyle { get } [extension where Self == GraphicalDatePickerStyle]
 DatePickerStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
-DatePickerStyle.stepperField | static var stepperField: StepperFieldDatePickerStyle { get } [extension where Self == StepperFieldDatePickerStyle]
+DatePickerStyle.stepperField | @MainActor static var stepperField: StepperFieldDatePickerStyle { get } [extension where Self == StepperFieldDatePickerStyle]
 DatePickerStyleConfiguration | struct DatePickerStyleConfiguration
 DatePickerStyleConfiguration.Label | conforms to View
 DatePickerStyleConfiguration.Label | nonisolated struct Label
@@ -57,7 +56,7 @@ DatePickerStyleConfiguration.selection | @Binding var selection: Date { get nonm
 DefaultDatePickerStyle | conforms to DatePickerStyle
 DefaultDatePickerStyle | conforms to Swift.Equatable
 DefaultDatePickerStyle | conforms to Swift.Sendable
-DefaultDatePickerStyle | struct DefaultDatePickerStyle
+DefaultDatePickerStyle | nonisolated struct DefaultDatePickerStyle
 DefaultDatePickerStyle.init() | init()
 DefaultDatePickerStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: DefaultDatePickerStyle.Configuration) -> some View
 EnvironmentValues.datePickerDistinguishesPastDays | var datePickerDistinguishesPastDays: Bool { get set }
@@ -67,13 +66,13 @@ EnvironmentValues.radioButtonGroupEdgeBehavior | var radioButtonGroupEdgeBehavio
 FieldDatePickerStyle | conforms to DatePickerStyle
 FieldDatePickerStyle | conforms to Swift.Equatable
 FieldDatePickerStyle | conforms to Swift.Sendable
-FieldDatePickerStyle | struct FieldDatePickerStyle
+FieldDatePickerStyle | nonisolated struct FieldDatePickerStyle
 FieldDatePickerStyle.init() | init()
 FieldDatePickerStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: FieldDatePickerStyle.Configuration) -> some View
 GraphicalDatePickerStyle | conforms to DatePickerStyle
 GraphicalDatePickerStyle | conforms to Swift.Equatable
 GraphicalDatePickerStyle | conforms to Swift.Sendable
-GraphicalDatePickerStyle | struct GraphicalDatePickerStyle
+GraphicalDatePickerStyle | nonisolated struct GraphicalDatePickerStyle
 GraphicalDatePickerStyle.init() | init()
 GraphicalDatePickerStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: GraphicalDatePickerStyle.Configuration) -> some View
 InlinePickerStyle | conforms to PickerStyle
@@ -176,7 +175,7 @@ SegmentedPickerStyle.init() | init()
 StepperFieldDatePickerStyle | conforms to DatePickerStyle
 StepperFieldDatePickerStyle | conforms to Swift.Equatable
 StepperFieldDatePickerStyle | conforms to Swift.Sendable
-StepperFieldDatePickerStyle | struct StepperFieldDatePickerStyle
+StepperFieldDatePickerStyle | nonisolated struct StepperFieldDatePickerStyle
 StepperFieldDatePickerStyle.init() | init()
 StepperFieldDatePickerStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: StepperFieldDatePickerStyle.Configuration) -> some View
 View.datePickerDistinguishesPastDays(_:) | nonisolated func datePickerDistinguishesPastDays(_ distinguishes: Bool = true) -> some View

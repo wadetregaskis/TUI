@@ -47,7 +47,8 @@ public struct DatePickerStyleConfiguration {
 
 /// A type that specifies the appearance and interaction of all date pickers
 /// within a view hierarchy.
-public protocol DatePickerStyle: Sendable {
+@preconcurrency @MainActor
+public protocol DatePickerStyle {
     /// A view representing the appearance and interaction of a date picker.
     associatedtype Body: View
 
@@ -72,7 +73,7 @@ extension DatePickerStyle {
 
 /// A built-in style the date picker draws itself, with its focus id and
 /// disabled state, rather than through a body.
-protocol BuiltInDatePickerStyle: DatePickerStyle {}
+nonisolated protocol BuiltInDatePickerStyle: DatePickerStyle {}
 
 /// The label and the editable field — what every field-shaped built-in draws.
 struct _DatePickerField: View {
@@ -108,11 +109,11 @@ struct _DatePickerField: View {
 // MARK: - Built-in styles
 
 /// The default style for date pickers: the editable field.
-public struct DefaultDatePickerStyle: BuiltInDatePickerStyle, Equatable {
+nonisolated public struct DefaultDatePickerStyle: BuiltInDatePickerStyle, Equatable, Sendable {
     /// Creates the default date picker style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _DatePickerField(configuration: configuration)
     }
 }
@@ -121,11 +122,11 @@ public struct DefaultDatePickerStyle: BuiltInDatePickerStyle, Equatable {
 ///
 /// Left and Right choose a component, Up and Down step it, and the mouse wheel
 /// steps the component under the pointer.
-public struct FieldDatePickerStyle: BuiltInDatePickerStyle, Equatable {
+nonisolated public struct FieldDatePickerStyle: BuiltInDatePickerStyle, Equatable, Sendable {
     /// Creates a field date picker style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _DatePickerField(configuration: configuration)
     }
 }
@@ -137,11 +138,11 @@ public struct FieldDatePickerStyle: BuiltInDatePickerStyle, Equatable {
 /// component under the pointer, which is the stepper's job. The stepper itself
 /// — `▲▼` after the field, each a click target — is drawn only where
 /// ``View/datePickerShowsStepper(_:)`` asks for it: it costs three columns.
-public struct StepperFieldDatePickerStyle: BuiltInDatePickerStyle, Equatable {
+nonisolated public struct StepperFieldDatePickerStyle: BuiltInDatePickerStyle, Equatable, Sendable {
     /// Creates a stepper field date picker style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _DatePickerField(configuration: configuration, isStepperField: true)
     }
 }
@@ -156,11 +157,11 @@ public struct StepperFieldDatePickerStyle: BuiltInDatePickerStyle, Equatable {
 /// click on the time chooses that component and opens nothing, as macOS's
 /// separate time field does; a picker that shows only the time has no
 /// calendar to open.
-public struct CompactDatePickerStyle: BuiltInDatePickerStyle, Equatable {
+nonisolated public struct CompactDatePickerStyle: BuiltInDatePickerStyle, Equatable, Sendable {
     /// Creates a compact date picker style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _CompactDatePicker(configuration: configuration)
     }
 }
@@ -222,7 +223,7 @@ extension DatePickerStyle where Self == CompactDatePickerStyle {
 // MARK: - Environment
 
 private struct DatePickerStyleKey: EnvironmentKey {
-    static let defaultValue: any DatePickerStyle = DefaultDatePickerStyle()
+    static var defaultValue: any DatePickerStyle { DefaultDatePickerStyle() }
 }
 
 extension EnvironmentValues {

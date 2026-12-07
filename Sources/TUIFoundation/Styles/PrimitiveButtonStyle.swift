@@ -80,7 +80,8 @@ public struct PrimitiveButtonStyleConfiguration {
 /// body is the whole of the control. `Button(configuration)` keeps the focus,
 /// the keys and the click a button has, and the button's own TUI settings: its
 /// ``Button/focusID(_:)`` and, as a pop-up menu's trigger, opening on the press.
-public protocol PrimitiveButtonStyle: Sendable {
+@preconcurrency @MainActor
+public protocol PrimitiveButtonStyle {
     /// A view that represents the body of a button.
     associatedtype Body: View
 
@@ -98,7 +99,7 @@ public protocol PrimitiveButtonStyle: Sendable {
 /// ``ButtonStyle`` appearance it stands for, rather than through a body. That
 /// is what keeps `.buttonStyle(.bordered)` as cheap as it has always been — no
 /// extra view between the button and its drawing.
-protocol BuiltInButtonStyle: PrimitiveButtonStyle {
+nonisolated protocol BuiltInButtonStyle: PrimitiveButtonStyle {
     /// The appearance this style draws a button with.
     var appearance: any ButtonStyle { get }
 }

@@ -20,7 +20,7 @@ import TUIFoundation
 /// standard border: a box around the rows, which run its full width.
 ///
 /// `Equatable` for the reason given under ``ListStyle``.
-public struct BorderedListStyle: ListStyle, Equatable {
+public struct BorderedListStyle: ListStyle, Equatable, Sendable {
     /// Creates a bordered list style.
     public init() {}
 
@@ -37,7 +37,7 @@ public struct BorderedListStyle: ListStyle, Equatable {
 /// the row.
 ///
 /// `Equatable` for the reason given under ``ListStyle``.
-public struct InsetListStyle: ListStyle, Equatable {
+public struct InsetListStyle: ListStyle, Equatable, Sendable {
     /// Creates an inset list style.
     public init() {}
 
@@ -54,7 +54,7 @@ public struct InsetListStyle: ListStyle, Equatable {
 /// a macOS sidebar draws it.
 ///
 /// `Equatable` for the reason given under ``ListStyle``.
-public struct SidebarListStyle: ListStyle, Equatable {
+public struct SidebarListStyle: ListStyle, Equatable, Sendable {
     /// Creates a sidebar list style.
     public init() {}
 
@@ -77,7 +77,7 @@ public struct SidebarListStyle: ListStyle, Equatable {
 /// D6L decisions); the name may change, or go, when it is answered.
 ///
 /// `Equatable` for the reason given under ``ListStyle``.
-public struct SurfaceListStyle: ListStyle, Equatable {
+public struct SurfaceListStyle: ListStyle, Equatable, Sendable {
     /// Creates a surface list style.
     public init() {}
 

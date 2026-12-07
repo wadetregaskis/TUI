@@ -26,11 +26,11 @@ import TUIFoundation
 /// selection keeps its time of day and stays within the picker's range, whose
 /// days outside it are dimmed. A picker that shows the time has the hour and
 /// minute field under the calendar; SwiftUI draws a clock there.
-public struct GraphicalDatePickerStyle: BuiltInDatePickerStyle, Equatable {
+nonisolated public struct GraphicalDatePickerStyle: BuiltInDatePickerStyle, Equatable, Sendable {
     /// Creates a graphical date picker style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _GraphicalDatePicker(configuration: configuration)
     }
 }

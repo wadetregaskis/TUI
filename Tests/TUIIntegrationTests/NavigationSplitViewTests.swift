@@ -96,6 +96,7 @@ struct NavigationSplitViewColumnTests {
 // MARK: - NavigationSplitViewStyle Tests
 
 @Suite("NavigationSplitViewStyle Tests")
+@MainActor
 struct NavigationSplitViewStyleTests {
     @Test("AutomaticNavigationSplitViewStyle has correct sidebar proportion")
     func automaticStyleSidebarProportion() {

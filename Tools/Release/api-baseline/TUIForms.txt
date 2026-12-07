@@ -3,13 +3,13 @@
 AutomaticFormStyle | conforms to FormStyle
 AutomaticFormStyle | conforms to Swift.Equatable
 AutomaticFormStyle | conforms to Swift.Sendable
-AutomaticFormStyle | struct AutomaticFormStyle
+AutomaticFormStyle | nonisolated struct AutomaticFormStyle
 AutomaticFormStyle.init() | init()
 AutomaticFormStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AutomaticFormStyle.Configuration) -> some View
 AutomaticLabeledContentStyle | conforms to LabeledContentStyle
 AutomaticLabeledContentStyle | conforms to Swift.Equatable
 AutomaticLabeledContentStyle | conforms to Swift.Sendable
-AutomaticLabeledContentStyle | struct AutomaticLabeledContentStyle
+AutomaticLabeledContentStyle | nonisolated struct AutomaticLabeledContentStyle
 AutomaticLabeledContentStyle.init() | init()
 AutomaticLabeledContentStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AutomaticLabeledContentStyle.Configuration) -> some View
 Card | conforms to Swift.Equatable [where Content : Equatable, Content : View, Footer : Equatable, Footer : View]
@@ -27,13 +27,13 @@ Card.init(title:borderStyle:borderColor:titleColor:backgroundColor:padding:showF
 ColumnsFormStyle | conforms to FormStyle
 ColumnsFormStyle | conforms to Swift.Equatable
 ColumnsFormStyle | conforms to Swift.Sendable
-ColumnsFormStyle | struct ColumnsFormStyle
+ColumnsFormStyle | nonisolated struct ColumnsFormStyle
 ColumnsFormStyle.init() | init()
 ColumnsFormStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: ColumnsFormStyle.Configuration) -> some View
 DefaultGroupBoxStyle | conforms to GroupBoxStyle
 DefaultGroupBoxStyle | conforms to Swift.Equatable
 DefaultGroupBoxStyle | conforms to Swift.Sendable
-DefaultGroupBoxStyle | struct DefaultGroupBoxStyle
+DefaultGroupBoxStyle | nonisolated struct DefaultGroupBoxStyle
 DefaultGroupBoxStyle.init() | init()
 DefaultGroupBoxStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: DefaultGroupBoxStyle.Configuration) -> some View
 EnvironmentValues.formStyle | var formStyle: any FormStyle { get set }
@@ -42,9 +42,9 @@ Form | nonisolated struct Form<Content> where Content : View
 Form.body | @MainActor var body: some View { get }
 Form.init(_:) | init(_ configuration: FormStyleConfiguration) [extension where Content == AnyView]
 Form.init(content:) | init(@ViewBuilder content: () -> Content)
-FormStyle.automatic | static var automatic: AutomaticFormStyle { get } [extension where Self == AutomaticFormStyle]
-FormStyle.columns | static var columns: ColumnsFormStyle { get } [extension where Self == ColumnsFormStyle]
-FormStyle.grouped | static var grouped: GroupedFormStyle { get } [extension where Self == GroupedFormStyle]
+FormStyle.automatic | @MainActor static var automatic: AutomaticFormStyle { get } [extension where Self == AutomaticFormStyle]
+FormStyle.columns | @MainActor static var columns: ColumnsFormStyle { get } [extension where Self == ColumnsFormStyle]
+FormStyle.grouped | @MainActor static var grouped: GroupedFormStyle { get } [extension where Self == GroupedFormStyle]
 GroupBox | conforms to View
 GroupBox | nonisolated struct GroupBox<Label, Content> where Label : View, Content : View
 GroupBox.body | @MainActor var body: some View { get }
@@ -53,11 +53,10 @@ GroupBox.init(_:content:) | init(_ titleKey: LocalizedStringKey, @ViewBuilder co
 GroupBox.init(_:content:) | init<S>(_ title: S, @ViewBuilder content: () -> Content) where S : StringProtocol [extension where Label == Text, Content : View]
 GroupBox.init(content:) | init(@ViewBuilder content: () -> Content) [extension where Label == EmptyView, Content : View]
 GroupBox.init(content:label:) | init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label)
-GroupBoxStyle | conforms to Swift.Sendable
-GroupBoxStyle | protocol GroupBoxStyle : Sendable
+GroupBoxStyle | @MainActor @preconcurrency protocol GroupBoxStyle
 GroupBoxStyle.Body | associatedtype Body : View
 GroupBoxStyle.Configuration | typealias Configuration = GroupBoxStyleConfiguration
-GroupBoxStyle.automatic | static var automatic: DefaultGroupBoxStyle { get } [extension where Self == DefaultGroupBoxStyle]
+GroupBoxStyle.automatic | @MainActor static var automatic: DefaultGroupBoxStyle { get } [extension where Self == DefaultGroupBoxStyle]
 GroupBoxStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
 GroupBoxStyleConfiguration | struct GroupBoxStyleConfiguration
 GroupBoxStyleConfiguration.Content | typealias Content = _StyledContent
@@ -67,7 +66,7 @@ GroupBoxStyleConfiguration.label | let label: GroupBoxStyleConfiguration.Label
 GroupedFormStyle | conforms to FormStyle
 GroupedFormStyle | conforms to Swift.Equatable
 GroupedFormStyle | conforms to Swift.Sendable
-GroupedFormStyle | struct GroupedFormStyle
+GroupedFormStyle | nonisolated struct GroupedFormStyle
 GroupedFormStyle.init() | init()
 GroupedFormStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: GroupedFormStyle.Configuration) -> some View
 LabeledContent | conforms to View
@@ -81,11 +80,10 @@ LabeledContent.init(_:value:) | init<S>(_ titleKey: LocalizedStringKey, value: S
 LabeledContent.init(_:value:format:) | init<F>(_ titleKey: LocalizedStringKey, value: F.FormatInput, format: F) where F : FormatStyle, F.FormatInput : Equatable, F.FormatOutput == String [extension where Label == Text, Content == Text]
 LabeledContent.init(_:value:format:) | init<S, F>(_ title: S, value: F.FormatInput, format: F) where S : StringProtocol, F : FormatStyle, F.FormatInput : Equatable, F.FormatOutput == String [extension where Label == Text, Content == Text]
 LabeledContent.init(content:label:) | init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label)
-LabeledContentStyle | conforms to Swift.Sendable
-LabeledContentStyle | protocol LabeledContentStyle : Sendable
+LabeledContentStyle | @MainActor @preconcurrency protocol LabeledContentStyle
 LabeledContentStyle.Body | associatedtype Body : View
 LabeledContentStyle.Configuration | typealias Configuration = LabeledContentStyleConfiguration
-LabeledContentStyle.automatic | static var automatic: AutomaticLabeledContentStyle { get } [extension where Self == AutomaticLabeledContentStyle]
+LabeledContentStyle.automatic | @MainActor static var automatic: AutomaticLabeledContentStyle { get } [extension where Self == AutomaticLabeledContentStyle]
 LabeledContentStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
 LabeledContentStyleConfiguration | struct LabeledContentStyleConfiguration
 LabeledContentStyleConfiguration.Content | typealias Content = AnyView

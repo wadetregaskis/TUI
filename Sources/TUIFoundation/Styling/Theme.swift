@@ -24,7 +24,11 @@ import TUIView
 /// // …or just one slice deeper:
 /// DangerZone().tint(.red)
 /// ```
-public struct Theme: Sendable {
+///
+/// A theme is not `Sendable`: the button, list and picker styles it holds need
+/// not be, as a style may hold the app's model. Make one where it is applied,
+/// or keep it in a main-actor property.
+public struct Theme {
     /// The base palette.
     public var palette: any Palette
     /// The border appearance.
@@ -52,6 +56,8 @@ public struct Theme: Sendable {
     /// closer to the content still wins.
     public var indicatorAnimationSpeeds: [IndicatorAnimationSpeeds.Entry]
 
+    /// Makes a theme from a palette, a border appearance, and whichever of the
+    /// optional settings it changes; an optional one left out changes nothing.
     public init(
         palette: any Palette,
         appearance: Appearance = .rounded,
@@ -122,17 +128,18 @@ nonisolated package struct ThemeModifier<Content: View>: View {
     /// which was never true of `_LinkButtonStyle` or `_ColorSwatchButtonStyle`
     /// and says nothing at all about an app's own.
     ///
-    /// `Sendable` because ``note(_:_:)`` asks it of what it notes (it says why),
-    /// and what this holds is: its initialisers take a `ButtonStyle`, a
-    /// `ListStyle` or a `PickerStyle`, and each of those protocols refines
-    /// `Sendable`.
+    /// `Sendable` because ``note(_:_:)`` asks it of what it notes (it says why).
+    /// The styles it holds are not, so it is main-actor isolated, which makes a
+    /// value type `Sendable` whatever it holds, and its `==` and
+    /// ``isComparable`` assert the main actor, which is where the render cache
+    /// that asks them always runs.
     ///
     /// `==` converts the property to the `Any` that `isEqual(to:)` takes, a copy
     /// the release build keeps (31 more instructions across `==` and its closure
     /// on Xcode's 6.2.4, measured 2026-10-08): this runs once for each style a
     /// theme modifier sets, once for each theme modifier a walk reaches.
-    private struct ComparableStyle: Equatable, PartiallyComparable {
-        /// `any Sendable` rather than a generic parameter bound to
+    @MainActor private struct ComparableStyle: Equatable, PartiallyComparable {
+        /// `Any` rather than a generic parameter bound to
         /// `any ButtonStyle`, and that is load-bearing rather than laziness:
         /// inside a generic whose parameter is an existential, `type(of:)`
         /// answers the EXISTENTIAL metatype — `(any ButtonStyle).self` for every
@@ -142,7 +149,7 @@ nonisolated package struct ThemeModifier<Content: View>: View {
         /// `styleToken(_:)` took before it and why it took it.
         /// (`ThemeStyleMemoTests` swaps two styles that cannot be compared by
         /// value, which is the arm where only the type answers.)
-        let style: (any Sendable)?
+        let style: Any?
 
         // The same store from each: one existential conversion, the one the
         // call sites made themselves when this took `Any?`, and the spelling is what keeps it that cheap. An initialiser's parameter is
@@ -160,26 +167,30 @@ nonisolated package struct ThemeModifier<Content: View>: View {
         @inline(__always) init(_ style: borrowing (any ListStyle)?) { self.style = copy style }
         @inline(__always) init(_ style: borrowing (any PickerStyle)?) { self.style = copy style }
 
-        static func == (lhs: Self, rhs: Self) -> Bool {
-            switch (lhs.style, rhs.style) {
-            case (nil, nil):
-                true
-            case (let lhs?, let rhs?):
-                // `isEqual(to:)` opens the first existential so `Self` is
-                // concrete and downcasts the second to it — the type check is
-                // therefore already inside it, and stands alone only for the
-                // style that cannot be compared at all.
-                type(of: lhs) == type(of: rhs)
-                    && ((lhs as? any Equatable).map { $0.isEqual(to: rhs) } ?? false)
-            default:
-                false
+        nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+            MainActor.assumeIsolated {
+                switch (lhs.style, rhs.style) {
+                case (nil, nil):
+                    true
+                case (let lhs?, let rhs?):
+                    // `isEqual(to:)` opens the first existential so `Self` is
+                    // concrete and downcasts the second to it — the type check is
+                    // therefore already inside it, and stands alone only for the
+                    // style that cannot be compared at all.
+                    type(of: lhs) == type(of: rhs)
+                        && ((lhs as? any Equatable).map { $0.isEqual(to: rhs) } ?? false)
+                default:
+                    false
+                }
             }
         }
 
         /// No style, or one that can be compared by value.
-        var isComparable: Bool {
-            guard let style else { return true }
-            return style is any Equatable
+        nonisolated var isComparable: Bool {
+            MainActor.assumeIsolated {
+                guard let style else { return true }
+                return style is any Equatable
+            }
         }
     }
 
@@ -235,7 +246,7 @@ nonisolated package struct ThemeModifier<Content: View>: View {
         // `noteAppliedEnvironment` takes, and fails the release build with
         // "sending 'value' risks causing data races". A `Sendable` value is
         // not region-tracked, so the clone has nothing to report; every value
-        // noted here is part of a `Sendable` `Theme`, and `Sendable` is a
+        // noted here is `Sendable` (a style through `ComparableStyle`), and `Sendable` is a
         // marker protocol, so the generated code is the same.
         var incomparable = false
         if let cache = context.renderCache {

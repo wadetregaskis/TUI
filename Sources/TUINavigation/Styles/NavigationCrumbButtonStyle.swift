@@ -33,8 +33,8 @@ import TUIStyling
 /// for as long as the screen is. It holds nothing — all of a crumb's state
 /// reaches `_NavigationCrumbLabel` through the configuration — so every
 /// instance styles a crumb identically.
-struct _NavigationCrumbButtonStyle: ButtonStyle, Equatable {
-    func makeBody(configuration: Configuration) -> some View {
+nonisolated struct _NavigationCrumbButtonStyle: ButtonStyle, Equatable {
+    @MainActor func makeBody(configuration: Configuration) -> some View {
         _NavigationCrumbLabel(configuration: configuration)
     }
 }

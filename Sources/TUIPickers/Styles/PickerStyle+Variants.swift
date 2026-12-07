@@ -12,7 +12,7 @@ import TUIFoundation
 /// `Equatable` on the same terms as ``DefaultPickerStyle``, and this is the
 /// half that earns the cross-type comparison: replacing it with an inline style
 /// turns one line into a row per option, so the swap must read as a change.
-public struct MenuPickerStyle: PickerStyle, Equatable {
+public struct MenuPickerStyle: PickerStyle, Equatable, Sendable {
     /// Creates a menu picker style.
     public init() {}
 }
@@ -24,7 +24,7 @@ public struct MenuPickerStyle: PickerStyle, Equatable {
 /// `Equatable` on the same terms as ``DefaultPickerStyle``. Note that the
 /// identical rendering does not make it compare equal to
 /// ``RadioGroupPickerStyle`` — see ``PickerStyle``.
-public struct InlinePickerStyle: PickerStyle, Equatable {
+public struct InlinePickerStyle: PickerStyle, Equatable, Sendable {
     /// Creates an inline picker style.
     public init() {}
 }
@@ -32,7 +32,7 @@ public struct InlinePickerStyle: PickerStyle, Equatable {
 /// A picker style that presents the options as a radio-button group.
 ///
 /// `Equatable` on the same terms as ``DefaultPickerStyle``.
-public struct RadioGroupPickerStyle: PickerStyle, Equatable {
+public struct RadioGroupPickerStyle: PickerStyle, Equatable, Sendable {
     /// Creates a radio-group picker style.
     public init() {}
 }

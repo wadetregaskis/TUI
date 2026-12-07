@@ -51,11 +51,11 @@ extension MenuStyle {
 /// menu, dismissed by Escape, by choosing an item, or by clicking outside.
 ///
 /// Access this style with the ``MenuStyle/automatic`` static property.
-public struct DefaultMenuStyle: MenuStyle, Equatable {
+nonisolated public struct DefaultMenuStyle: MenuStyle, Equatable, Sendable {
     /// Creates a default menu style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _MenuPopupCore(
             label: configuration.label, content: configuration.content,
             primaryAction: configuration.primaryAction)
@@ -71,11 +71,11 @@ public struct DefaultMenuStyle: MenuStyle, Equatable {
 /// style in force draws it.
 ///
 /// Access this style with the ``MenuStyle/button`` static property.
-public struct ButtonMenuStyle: MenuStyle, Equatable {
+nonisolated public struct ButtonMenuStyle: MenuStyle, Equatable, Sendable {
     /// Creates a button menu style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         DefaultMenuStyle().makeBody(configuration: configuration)
     }
 }
@@ -90,11 +90,11 @@ public struct ButtonMenuStyle: MenuStyle, Equatable {
 ///   the user open the only thing on the page. Rendering it inline keeps that
 ///   screen a `Menu` — one API, one look, one set of keyboard shortcuts —
 ///   rather than a hand-built column of buttons.
-public struct InlineMenuStyle: MenuStyle, Equatable {
+nonisolated public struct InlineMenuStyle: MenuStyle, Equatable, Sendable {
     /// Creates an inline menu style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _InlineMenuCore(label: configuration.label, content: configuration.content)
     }
 }

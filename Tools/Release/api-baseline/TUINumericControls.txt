@@ -3,37 +3,37 @@
 AccessoryCircularCapacityGaugeStyle | conforms to GaugeStyle
 AccessoryCircularCapacityGaugeStyle | conforms to Swift.Equatable
 AccessoryCircularCapacityGaugeStyle | conforms to Swift.Sendable
-AccessoryCircularCapacityGaugeStyle | struct AccessoryCircularCapacityGaugeStyle
+AccessoryCircularCapacityGaugeStyle | nonisolated struct AccessoryCircularCapacityGaugeStyle
 AccessoryCircularCapacityGaugeStyle.init() | init()
 AccessoryCircularCapacityGaugeStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AccessoryCircularCapacityGaugeStyle.Configuration) -> some View
 AccessoryCircularGaugeStyle | conforms to GaugeStyle
 AccessoryCircularGaugeStyle | conforms to Swift.Equatable
 AccessoryCircularGaugeStyle | conforms to Swift.Sendable
-AccessoryCircularGaugeStyle | struct AccessoryCircularGaugeStyle
+AccessoryCircularGaugeStyle | nonisolated struct AccessoryCircularGaugeStyle
 AccessoryCircularGaugeStyle.init() | init()
 AccessoryCircularGaugeStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AccessoryCircularGaugeStyle.Configuration) -> some View
 AccessoryCircularTinyGaugeStyle | conforms to GaugeStyle
 AccessoryCircularTinyGaugeStyle | conforms to Swift.Equatable
 AccessoryCircularTinyGaugeStyle | conforms to Swift.Sendable
-AccessoryCircularTinyGaugeStyle | struct AccessoryCircularTinyGaugeStyle
+AccessoryCircularTinyGaugeStyle | nonisolated struct AccessoryCircularTinyGaugeStyle
 AccessoryCircularTinyGaugeStyle.init() | init()
 AccessoryCircularTinyGaugeStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AccessoryCircularTinyGaugeStyle.Configuration) -> some View
 AccessoryLinearCapacityGaugeStyle | conforms to GaugeStyle
 AccessoryLinearCapacityGaugeStyle | conforms to Swift.Equatable
 AccessoryLinearCapacityGaugeStyle | conforms to Swift.Sendable
-AccessoryLinearCapacityGaugeStyle | struct AccessoryLinearCapacityGaugeStyle
+AccessoryLinearCapacityGaugeStyle | nonisolated struct AccessoryLinearCapacityGaugeStyle
 AccessoryLinearCapacityGaugeStyle.init() | init()
 AccessoryLinearCapacityGaugeStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AccessoryLinearCapacityGaugeStyle.Configuration) -> some View
 AccessoryLinearGaugeStyle | conforms to GaugeStyle
 AccessoryLinearGaugeStyle | conforms to Swift.Equatable
 AccessoryLinearGaugeStyle | conforms to Swift.Sendable
-AccessoryLinearGaugeStyle | struct AccessoryLinearGaugeStyle
+AccessoryLinearGaugeStyle | nonisolated struct AccessoryLinearGaugeStyle
 AccessoryLinearGaugeStyle.init() | init()
 AccessoryLinearGaugeStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AccessoryLinearGaugeStyle.Configuration) -> some View
 CircularProgressViewStyle | conforms to ProgressViewStyle
 CircularProgressViewStyle | conforms to Swift.Equatable
 CircularProgressViewStyle | conforms to Swift.Sendable
-CircularProgressViewStyle | struct CircularProgressViewStyle
+CircularProgressViewStyle | nonisolated struct CircularProgressViewStyle
 CircularProgressViewStyle.init() | init()
 CircularProgressViewStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: CircularProgressViewStyle.Configuration) -> some View
 DefaultDateProgressLabel | conforms to View
@@ -42,13 +42,13 @@ DefaultDateProgressLabel.body | @MainActor var body: some View { get }
 DefaultGaugeStyle | conforms to GaugeStyle
 DefaultGaugeStyle | conforms to Swift.Equatable
 DefaultGaugeStyle | conforms to Swift.Sendable
-DefaultGaugeStyle | struct DefaultGaugeStyle
+DefaultGaugeStyle | nonisolated struct DefaultGaugeStyle
 DefaultGaugeStyle.init() | init()
 DefaultGaugeStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: DefaultGaugeStyle.Configuration) -> some View
 DefaultProgressViewStyle | conforms to ProgressViewStyle
 DefaultProgressViewStyle | conforms to Swift.Equatable
 DefaultProgressViewStyle | conforms to Swift.Sendable
-DefaultProgressViewStyle | struct DefaultProgressViewStyle
+DefaultProgressViewStyle | nonisolated struct DefaultProgressViewStyle
 DefaultProgressViewStyle.init() | init()
 DefaultProgressViewStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: DefaultProgressViewStyle.Configuration) -> some View
 EnvironmentValues.gaugeStyle | var gaugeStyle: any GaugeStyle { get set }
@@ -67,13 +67,13 @@ Gauge.init(value:in:label:currentValueLabel:) | init<V>(value: V, in bounds: Clo
 Gauge.init(value:in:label:currentValueLabel:markedValueLabels:) | init<V>(value: V, in bounds: ClosedRange<V> = 0...1, @ViewBuilder label: () -> Label, @ViewBuilder currentValueLabel: () -> CurrentValueLabel, @ViewBuilder markedValueLabels: () -> MarkedValueLabels) where V : BinaryFloatingPoint [extension where Label : View, CurrentValueLabel : View, BoundsLabel == EmptyView, MarkedValueLabels : View]
 Gauge.init(value:in:label:currentValueLabel:minimumValueLabel:maximumValueLabel:) | init<V>(value: V, in bounds: ClosedRange<V> = 0...1, @ViewBuilder label: () -> Label, @ViewBuilder currentValueLabel: () -> CurrentValueLabel, @ViewBuilder minimumValueLabel: () -> BoundsLabel, @ViewBuilder maximumValueLabel: () -> BoundsLabel) where V : BinaryFloatingPoint [extension where Label : View, CurrentValueLabel : View, BoundsLabel : View, MarkedValueLabels == EmptyView]
 Gauge.init(value:in:label:currentValueLabel:minimumValueLabel:maximumValueLabel:markedValueLabels:) | init<V>(value: V, in bounds: ClosedRange<V> = 0...1, @ViewBuilder label: () -> Label, @ViewBuilder currentValueLabel: () -> CurrentValueLabel, @ViewBuilder minimumValueLabel: () -> BoundsLabel, @ViewBuilder maximumValueLabel: () -> BoundsLabel, @ViewBuilder markedValueLabels: () -> MarkedValueLabels) where V : BinaryFloatingPoint [extension where Label : View, CurrentValueLabel : View, BoundsLabel : View, MarkedValueLabels : View]
-GaugeStyle.accessoryCircular | static var accessoryCircular: AccessoryCircularGaugeStyle { get } [extension where Self == AccessoryCircularGaugeStyle]
-GaugeStyle.accessoryCircularCapacity | static var accessoryCircularCapacity: AccessoryCircularCapacityGaugeStyle { get } [extension where Self == AccessoryCircularCapacityGaugeStyle]
-GaugeStyle.accessoryCircularTiny | static var accessoryCircularTiny: AccessoryCircularTinyGaugeStyle { get } [extension where Self == AccessoryCircularTinyGaugeStyle]
-GaugeStyle.accessoryLinear | static var accessoryLinear: AccessoryLinearGaugeStyle { get } [extension where Self == AccessoryLinearGaugeStyle]
-GaugeStyle.accessoryLinearCapacity | static var accessoryLinearCapacity: AccessoryLinearCapacityGaugeStyle { get } [extension where Self == AccessoryLinearCapacityGaugeStyle]
-GaugeStyle.automatic | static var automatic: DefaultGaugeStyle { get } [extension where Self == DefaultGaugeStyle]
-GaugeStyle.linearCapacity | static var linearCapacity: LinearCapacityGaugeStyle { get } [extension where Self == LinearCapacityGaugeStyle]
+GaugeStyle.accessoryCircular | @MainActor static var accessoryCircular: AccessoryCircularGaugeStyle { get } [extension where Self == AccessoryCircularGaugeStyle]
+GaugeStyle.accessoryCircularCapacity | @MainActor static var accessoryCircularCapacity: AccessoryCircularCapacityGaugeStyle { get } [extension where Self == AccessoryCircularCapacityGaugeStyle]
+GaugeStyle.accessoryCircularTiny | @MainActor static var accessoryCircularTiny: AccessoryCircularTinyGaugeStyle { get } [extension where Self == AccessoryCircularTinyGaugeStyle]
+GaugeStyle.accessoryLinear | @MainActor static var accessoryLinear: AccessoryLinearGaugeStyle { get } [extension where Self == AccessoryLinearGaugeStyle]
+GaugeStyle.accessoryLinearCapacity | @MainActor static var accessoryLinearCapacity: AccessoryLinearCapacityGaugeStyle { get } [extension where Self == AccessoryLinearCapacityGaugeStyle]
+GaugeStyle.automatic | @MainActor static var automatic: DefaultGaugeStyle { get } [extension where Self == DefaultGaugeStyle]
+GaugeStyle.linearCapacity | @MainActor static var linearCapacity: LinearCapacityGaugeStyle { get } [extension where Self == LinearCapacityGaugeStyle]
 IndeterminateConfiguration | conforms to Swift.Equatable
 IndeterminateConfiguration | conforms to Swift.Sendable
 IndeterminateConfiguration | struct IndeterminateConfiguration
@@ -114,13 +114,13 @@ IndeterminateStyle.sweep | case sweep
 LinearCapacityGaugeStyle | conforms to GaugeStyle
 LinearCapacityGaugeStyle | conforms to Swift.Equatable
 LinearCapacityGaugeStyle | conforms to Swift.Sendable
-LinearCapacityGaugeStyle | struct LinearCapacityGaugeStyle
+LinearCapacityGaugeStyle | nonisolated struct LinearCapacityGaugeStyle
 LinearCapacityGaugeStyle.init() | init()
 LinearCapacityGaugeStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: LinearCapacityGaugeStyle.Configuration) -> some View
 LinearProgressViewStyle | conforms to ProgressViewStyle
 LinearProgressViewStyle | conforms to Swift.Equatable
 LinearProgressViewStyle | conforms to Swift.Sendable
-LinearProgressViewStyle | struct LinearProgressViewStyle
+LinearProgressViewStyle | nonisolated struct LinearProgressViewStyle
 LinearProgressViewStyle.init() | init()
 LinearProgressViewStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: LinearProgressViewStyle.Configuration) -> some View
 Optional | conforms to SliderTickContent [where Wrapped : SliderTickContent]
@@ -147,13 +147,12 @@ ProgressView.init(value:total:) | init<V>(value: V?, total: V = 1.0) where V : B
 ProgressView.init(value:total:label:) | init<V>(value: V?, total: V = 1.0, @ViewBuilder label: () -> Label) where V : BinaryFloatingPoint [extension where Label : View, CurrentValueLabel == EmptyView]
 ProgressView.init(value:total:label:currentValueLabel:) | init<V>(value: V?, total: V = 1.0, @ViewBuilder label: () -> Label, @ViewBuilder currentValueLabel: () -> CurrentValueLabel) where V : BinaryFloatingPoint [extension where Label : View, CurrentValueLabel : View]
 ProgressView.trackStyle(_:) | func trackStyle(_ style: TrackStyle) -> ProgressView<Label, CurrentValueLabel> [extension where Label : View, CurrentValueLabel : View]
-ProgressViewStyle | conforms to Swift.Sendable
-ProgressViewStyle | protocol ProgressViewStyle : Sendable
+ProgressViewStyle | @MainActor @preconcurrency protocol ProgressViewStyle
 ProgressViewStyle.Body | associatedtype Body : View
 ProgressViewStyle.Configuration | typealias Configuration = ProgressViewStyleConfiguration
-ProgressViewStyle.automatic | static var automatic: DefaultProgressViewStyle { get } [extension where Self == DefaultProgressViewStyle]
-ProgressViewStyle.circular | static var circular: CircularProgressViewStyle { get } [extension where Self == CircularProgressViewStyle]
-ProgressViewStyle.linear | static var linear: LinearProgressViewStyle { get } [extension where Self == LinearProgressViewStyle]
+ProgressViewStyle.automatic | @MainActor static var automatic: DefaultProgressViewStyle { get } [extension where Self == DefaultProgressViewStyle]
+ProgressViewStyle.circular | @MainActor static var circular: CircularProgressViewStyle { get } [extension where Self == CircularProgressViewStyle]
+ProgressViewStyle.linear | @MainActor static var linear: LinearProgressViewStyle { get } [extension where Self == LinearProgressViewStyle]
 ProgressViewStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
 ProgressViewStyleConfiguration | struct ProgressViewStyleConfiguration
 ProgressViewStyleConfiguration.CurrentValueLabel | conforms to View

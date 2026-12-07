@@ -16,7 +16,8 @@ import TUIFoundation
 public struct TextEditorStyleConfiguration {}
 
 /// A specification for the appearance and interaction of a text editor.
-public protocol TextEditorStyle: Sendable {
+@preconcurrency @MainActor
+public protocol TextEditorStyle {
     /// A view that represents the body of a text editor.
     associatedtype Body: View
 
@@ -41,24 +42,24 @@ extension TextEditorStyle {
 
 /// The default text editor style: the editor on the palette's field surface,
 /// so it reads as a place to type.
-public struct AutomaticTextEditorStyle: TextEditorStyle, Equatable {
+nonisolated public struct AutomaticTextEditorStyle: TextEditorStyle, Equatable, Sendable {
     /// Creates the automatic text editor style.
     public init() {}
 
     /// Drawn by the editor itself; a built-in style's body is never asked for.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         EmptyView()
     }
 }
 
 /// A text editor style with no decoration: the text on whatever is behind the
 /// editor, with no field surface of its own.
-public struct PlainTextEditorStyle: TextEditorStyle, Equatable {
+nonisolated public struct PlainTextEditorStyle: TextEditorStyle, Equatable, Sendable {
     /// Creates the plain text editor style.
     public init() {}
 
     /// Drawn by the editor itself; a built-in style's body is never asked for.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         EmptyView()
     }
 }
@@ -74,7 +75,7 @@ extension TextEditorStyle where Self == PlainTextEditorStyle {
 }
 
 private struct TextEditorStyleKey: EnvironmentKey {
-    static let defaultValue: any TextEditorStyle = AutomaticTextEditorStyle()
+    static var defaultValue: any TextEditorStyle { AutomaticTextEditorStyle() }
 }
 
 extension EnvironmentValues {

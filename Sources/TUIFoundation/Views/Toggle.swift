@@ -68,7 +68,8 @@
 ///   graph the compiler builds for it and never has to ask whether an
 ///   environment value changed; TUI re-runs `body` and compares values, so
 ///   here the question must be answerable.
-public protocol ToggleStyle: Sendable {
+@preconcurrency @MainActor
+public protocol ToggleStyle {
     /// A view representing the toggle's appearance.
     associatedtype Body: View = EmptyView
 
@@ -173,11 +174,11 @@ struct ToggleProxy: OptionSet, Sendable {
 /// `Equatable` for the reason given under ``ToggleStyle``: a memo below a value
 /// the render cache cannot compare declines to cache. It holds nothing, so
 /// every instance styles a toggle identically.
-public struct DefaultToggleStyle: ToggleStyle, Equatable {
+nonisolated public struct DefaultToggleStyle: ToggleStyle, Equatable, Sendable {
     public init() {}
 
     /// The toggle in this style — what a style composing this one draws.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Toggle(configuration).toggleStyle(self)
     }
 }
@@ -195,11 +196,11 @@ public struct DefaultToggleStyle: ToggleStyle, Equatable {
 /// `Equatable` on the same terms as ``DefaultToggleStyle``, and the two draw the
 /// same checkbox, so the worst a comparison between them can do is drop a cache
 /// entry that would have been good.
-public struct CheckboxToggleStyle: ToggleStyle, Equatable {
+nonisolated public struct CheckboxToggleStyle: ToggleStyle, Equatable, Sendable {
     public init() {}
 
     /// The toggle in this style — what a style composing this one draws.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Toggle(configuration).toggleStyle(self)
     }
 }
@@ -226,22 +227,22 @@ public struct CheckboxToggleStyle: ToggleStyle, Equatable {
 /// whose type changes what gets drawn: `_ToggleCore` picks the track over the
 /// checkbox on `is SwitchToggleStyle` alone. A frame that swaps a checkbox style
 /// for this one is a change, and the comparison's downcast is what says so.
-public struct SwitchToggleStyle: ToggleStyle, Equatable {
+nonisolated public struct SwitchToggleStyle: ToggleStyle, Equatable, Sendable {
     public init() {}
 
     /// The toggle in this style — what a style composing this one draws.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Toggle(configuration).toggleStyle(self)
     }
 }
 
 /// A toggle style that displays as a button with its label as the title: the
 /// bracketed button, drawn bold and in the accent colour while the toggle is on.
-public struct ButtonToggleStyle: ToggleStyle, Equatable {
+nonisolated public struct ButtonToggleStyle: ToggleStyle, Equatable, Sendable {
     /// Creates a button toggle style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         // Bold as well as accented while on: a view label takes the colour of
         // the prominent appearance but not its weight, and colour alone is a
         // faint way to say a button is pressed in.

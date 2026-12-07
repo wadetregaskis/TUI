@@ -70,7 +70,7 @@
 ///   graph the compiler builds for it and never has to ask whether an
 ///   environment value changed; TUI re-runs `body` and compares values, so
 ///   here the question must be answerable.
-public protocol TextFieldStyle: Sendable {
+public protocol TextFieldStyle {
     /// Whether the field paints its own surface: the field-background colour
     /// behind the text, and the caps at either end.
     ///

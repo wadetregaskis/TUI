@@ -95,7 +95,7 @@ private struct AccumulateButtonStyle: ButtonStyle, Equatable {
         Text(verbatim: "[\(configuration.title) \(model.never)]")
     }
 
-    static func == (lhs: Self, rhs: Self) -> Bool { lhs.model === rhs.model }
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.model === rhs.model }
 }
 
 // MARK: - The script

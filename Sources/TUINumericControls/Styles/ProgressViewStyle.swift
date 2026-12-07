@@ -60,7 +60,8 @@ public struct ProgressViewStyleConfiguration {
 ///     }
 /// }
 /// ```
-public protocol ProgressViewStyle: Sendable {
+@preconcurrency @MainActor
+public protocol ProgressViewStyle {
     /// A view representing the body of a progress view.
     associatedtype Body: View
 
@@ -86,7 +87,7 @@ extension ProgressViewStyle {
 
 /// A built-in style the progress view draws itself, procedurally, as a bar
 /// with its track — rather than through a body.
-protocol LinearProgressViewStyleKind: ProgressViewStyle {}
+nonisolated protocol LinearProgressViewStyleKind: ProgressViewStyle {}
 
 /// The bar a built-in linear style draws for `configuration`.
 @MainActor
@@ -100,22 +101,22 @@ private func linearBar(_ configuration: ProgressViewStyleConfiguration) -> some 
 
 /// The default progress view style in the current context of the view being
 /// styled: the linear bar, as on macOS.
-public struct DefaultProgressViewStyle: LinearProgressViewStyleKind, Equatable {
+nonisolated public struct DefaultProgressViewStyle: LinearProgressViewStyleKind, Equatable, Sendable {
     /// Creates a default progress view style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         linearBar(configuration)
     }
 }
 
 /// A progress view that visually indicates its progress using a horizontal
 /// bar.
-public struct LinearProgressViewStyle: LinearProgressViewStyleKind, Equatable {
+nonisolated public struct LinearProgressViewStyle: LinearProgressViewStyleKind, Equatable, Sendable {
     /// Creates a linear progress view style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         linearBar(configuration)
     }
 }
@@ -126,11 +127,11 @@ public struct LinearProgressViewStyle: LinearProgressViewStyleKind, Equatable {
 /// Determinate, a ring that fills (the ``Gauge``'s circular capacity style,
 /// three rows tall); indeterminate, a ``Spinner`` — SwiftUI's own fallback
 /// where no determinate circle is available.
-public struct CircularProgressViewStyle: ProgressViewStyle, Equatable {
+nonisolated public struct CircularProgressViewStyle: ProgressViewStyle, Equatable, Sendable {
     /// Creates a circular progress view style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         if let fraction = configuration.fractionCompleted {
             Gauge(value: fraction) {
                 configuration.label

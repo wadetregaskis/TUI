@@ -45,9 +45,9 @@ extension GaugeStyle {
 /// `Equatable` for the reason given under ``GaugeStyle``: a memo below a value
 /// the render cache cannot compare declines to cache. It holds nothing, so every
 /// instance draws the same gauge.
-public struct DefaultGaugeStyle: GaugeStyle, Equatable {
+nonisolated public struct DefaultGaugeStyle: GaugeStyle, Equatable, Sendable {
     /// A gauge in this style — what a style composing this one draws.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Gauge(configuration).gaugeStyle(self)
     }
 
@@ -65,9 +65,9 @@ public struct DefaultGaugeStyle: GaugeStyle, Equatable {
 /// `Equatable` on the same terms as ``DefaultGaugeStyle``, and the two draw the
 /// same meter, so the worst a comparison between them can do is drop a cache
 /// entry that would have been good.
-public struct LinearCapacityGaugeStyle: GaugeStyle, Equatable {
+nonisolated public struct LinearCapacityGaugeStyle: GaugeStyle, Equatable, Sendable {
     /// A gauge in this style — what a style composing this one draws.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Gauge(configuration).gaugeStyle(self)
     }
 
@@ -79,9 +79,9 @@ public struct LinearCapacityGaugeStyle: GaugeStyle, Equatable {
 /// value's position (`─────●─────`) — no fill.
 ///
 /// `Equatable` on the same terms as ``DefaultGaugeStyle``.
-public struct AccessoryLinearGaugeStyle: GaugeStyle, Equatable {
+nonisolated public struct AccessoryLinearGaugeStyle: GaugeStyle, Equatable, Sendable {
     /// A gauge in this style — what a style composing this one draws.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Gauge(configuration).gaugeStyle(self)
     }
 
@@ -93,9 +93,9 @@ public struct AccessoryLinearGaugeStyle: GaugeStyle, Equatable {
 /// current value, with sub-cell precision.
 ///
 /// `Equatable` on the same terms as ``DefaultGaugeStyle``.
-public struct AccessoryLinearCapacityGaugeStyle: GaugeStyle, Equatable {
+nonisolated public struct AccessoryLinearCapacityGaugeStyle: GaugeStyle, Equatable, Sendable {
     /// A gauge in this style — what a style composing this one draws.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Gauge(configuration).gaugeStyle(self)
     }
 
@@ -110,9 +110,9 @@ public struct AccessoryLinearCapacityGaugeStyle: GaugeStyle, Equatable {
 /// types that earns the cross-type comparison: a ring is three rows where a bar
 /// is one, so a swap between them changes the gauge's height and must read as a
 /// change.
-public struct AccessoryCircularGaugeStyle: GaugeStyle, Equatable {
+nonisolated public struct AccessoryCircularGaugeStyle: GaugeStyle, Equatable, Sendable {
     /// A gauge in this style — what a style composing this one draws.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Gauge(configuration).gaugeStyle(self)
     }
 
@@ -124,9 +124,9 @@ public struct AccessoryCircularGaugeStyle: GaugeStyle, Equatable {
 /// current value.
 ///
 /// `Equatable` on the same terms as ``AccessoryCircularGaugeStyle``.
-public struct AccessoryCircularCapacityGaugeStyle: GaugeStyle, Equatable {
+nonisolated public struct AccessoryCircularCapacityGaugeStyle: GaugeStyle, Equatable, Sendable {
     /// A gauge in this style — what a style composing this one draws.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Gauge(configuration).gaugeStyle(self)
     }
 
@@ -144,9 +144,9 @@ public struct AccessoryCircularCapacityGaugeStyle: GaugeStyle, Equatable {
 /// or a status line has one.
 ///
 /// `Equatable` on the same terms as ``DefaultGaugeStyle``.
-public struct AccessoryCircularTinyGaugeStyle: GaugeStyle, Equatable {
+nonisolated public struct AccessoryCircularTinyGaugeStyle: GaugeStyle, Equatable, Sendable {
     /// A gauge in this style — what a style composing this one draws.
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Gauge(configuration).gaugeStyle(self)
     }
 
@@ -245,7 +245,7 @@ extension GaugeStyle {
 
 /// Environment key for the gauge style.
 private struct GaugeStyleKey: EnvironmentKey {
-    static let defaultValue: any GaugeStyle = DefaultGaugeStyle()
+    static var defaultValue: any GaugeStyle { DefaultGaugeStyle() }
 }
 
 extension EnvironmentValues {

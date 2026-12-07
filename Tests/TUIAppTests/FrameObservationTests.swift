@@ -39,7 +39,7 @@ private enum FrameReadModels {
 
 private struct ReadingButtonStyle: ButtonStyle, Equatable {
     let model: FrameReadModel
-    static func == (lhs: Self, rhs: Self) -> Bool { lhs.model === rhs.model }
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.model === rhs.model }
     func makeBody(configuration: Configuration) -> some View {
         Text(verbatim: "[\(model.label)]")
     }

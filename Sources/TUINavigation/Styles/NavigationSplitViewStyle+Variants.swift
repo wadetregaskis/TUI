@@ -50,7 +50,7 @@ struct _NavigationSplitViewStyleHost<Columns: View>: View {
 /// this style.
 ///
 /// `Equatable` on the same terms as ``AutomaticNavigationSplitViewStyle``.
-public struct BalancedNavigationSplitViewStyle: NavigationSplitViewStyle, Equatable {
+nonisolated public struct BalancedNavigationSplitViewStyle: NavigationSplitViewStyle, Equatable, Sendable {
     /// Creates a balanced navigation split view style.
     public init() {}
 
@@ -73,7 +73,7 @@ public struct BalancedNavigationSplitViewStyle: NavigationSplitViewStyle, Equata
 /// access this style.
 ///
 /// `Equatable` on the same terms as ``AutomaticNavigationSplitViewStyle``.
-public struct ProminentDetailNavigationSplitViewStyle: NavigationSplitViewStyle, Equatable {
+nonisolated public struct ProminentDetailNavigationSplitViewStyle: NavigationSplitViewStyle, Equatable, Sendable {
     /// Creates a prominent detail navigation split view style.
     public init() {}
 
@@ -102,7 +102,7 @@ public struct ProminentDetailNavigationSplitViewStyle: NavigationSplitViewStyle,
 /// this is the one that earns the per-type comparison: its proportions are that
 /// style's exactly, so only the type tells them apart — see
 /// ``NavigationSplitViewStyle``.
-public struct SizeToFitFromLeftNavigationSplitViewStyle: NavigationSplitViewStyle, Equatable {
+nonisolated public struct SizeToFitFromLeftNavigationSplitViewStyle: NavigationSplitViewStyle, Equatable, Sendable {
     /// Creates a size-to-fit-from-left navigation split view style.
     public init() {}
 

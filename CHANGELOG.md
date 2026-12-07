@@ -35,6 +35,19 @@ measured but not modelled, and any terminal that answered XTVERSION. Never Apple
 nor through tmux or another session keeper. `TerminalClientQuirks` shows what it said; TUI sends the same either way,
 since a terminal's own answer has been measured wrong. A terminal that sends the question back is not asked again.
 
+**The style protocols are main-actor protocols and no longer require `Sendable`, as SwiftUI's are.** `ButtonStyle`,
+`PrimitiveButtonStyle`, `ToggleStyle`, `LabelStyle`, `ProgressViewStyle`, `MenuStyle`, `GaugeStyle`, `FormStyle`,
+`GroupBoxStyle`, `ControlGroupStyle`, `DatePickerStyle`, `DisclosureGroupStyle`, `LabeledContentStyle`,
+`NavigationSplitViewStyle`, `TabViewStyle`, `TableStyle` and `TextEditorStyle` are `@preconcurrency @MainActor`;
+`ListStyle`, `PickerStyle` and `TextFieldStyle` are plain protocols. Each refined `Sendable` before, so a SwiftUI style
+that holds the app's model, a class, or a closure did not compile here; it does now. A style of the app's own that
+relied on being `Sendable` itself, sending one to another actor say, needs to state `Sendable` on its own declaration.
+TUI's own styles (`.bordered`, `.plain`, ...) are still `Sendable`, where SwiftUI's are not. A style of the app's own that is `Equatable` (as
+`ButtonStyle`'s documentation suggests, so memoization stays on beneath it) writes its `==` as `nonisolated static
+func ==`: the one the compiler would write is on the main actor, which the Swift 6 mode refuses, as in SwiftUI.
+`Theme` is no longer `Sendable`, because it holds a button, list and picker style; a `Theme` kept in a global or a
+static now needs `@MainActor` on that declaration.
+
 **`View`, `ViewModifier`, `App`, `Scene`, `TabContent`, `DropDelegate`, `TableRowContent` and `TableColumnContent`
 are `@preconcurrency @MainActor`, as SwiftUI's are.** They were plain `@MainActor`, which was stricter than SwiftUI
 only for code built in the Swift 5 language mode: there a conformance or use the compiler couldn't prove was on the

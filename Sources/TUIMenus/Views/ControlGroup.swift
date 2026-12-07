@@ -173,7 +173,8 @@ public struct ControlGroupStyleConfiguration {
 }
 
 /// Defines the implementation of all control groups within a view hierarchy.
-public protocol ControlGroupStyle: Sendable {
+@preconcurrency @MainActor
+public protocol ControlGroupStyle {
     /// A view representing the body of a control group.
     associatedtype Body: View
 
@@ -228,19 +229,19 @@ private struct _ControlStrip: View {
 
 /// The default control group style: the controls as one segmented face, as a
 /// segmented control.
-public struct AutomaticControlGroupStyle: ControlGroupStyle, Equatable {
-    public func makeBody(configuration: Configuration) -> some View {
+nonisolated public struct AutomaticControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _ControlStrip(content: configuration.content)
     }
 }
 
 /// A control group style that presents its content as a menu, which the
 /// group's label opens.
-public struct MenuControlGroupStyle: ControlGroupStyle, Equatable {
+nonisolated public struct MenuControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
     /// Creates a menu control group style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         Menu {
             configuration.content
         } label: {
@@ -251,33 +252,33 @@ public struct MenuControlGroupStyle: ControlGroupStyle, Equatable {
 
 /// A control group style that presents its content as a compact menu: the same
 /// menu here, where a menu is already as compact as it gets.
-public struct CompactMenuControlGroupStyle: ControlGroupStyle, Equatable {
+nonisolated public struct CompactMenuControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
     /// Creates a compact menu control group style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         MenuControlGroupStyle().makeBody(configuration: configuration)
     }
 }
 
 /// The navigation control group style, for back/forward and similar pairs: the
 /// controls as one segmented face.
-public struct NavigationControlGroupStyle: ControlGroupStyle, Equatable {
+nonisolated public struct NavigationControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
     /// Creates a navigation control group style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _ControlStrip(content: configuration.content)
     }
 }
 
 /// A control group style that presents its content as a palette — outside a
 /// menu, as a segmented control, which is how SwiftUI renders it there too.
-public struct PaletteControlGroupStyle: ControlGroupStyle, Equatable {
+nonisolated public struct PaletteControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
     /// Creates a palette control group style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         _ControlStrip(content: configuration.content)
     }
 }

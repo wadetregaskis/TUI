@@ -4,12 +4,12 @@ AppStorage.init(wrappedValue:_:store:) | init<RowValue>(wrappedValue: Value = Ta
 AutomaticTableStyle | conforms to Swift.Equatable
 AutomaticTableStyle | conforms to Swift.Sendable
 AutomaticTableStyle | conforms to TableStyle
-AutomaticTableStyle | struct AutomaticTableStyle
+AutomaticTableStyle | nonisolated struct AutomaticTableStyle
 AutomaticTableStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AutomaticTableStyle.Configuration) -> some View
 BorderedTableStyle | conforms to Swift.Equatable
 BorderedTableStyle | conforms to Swift.Sendable
 BorderedTableStyle | conforms to TableStyle
-BorderedTableStyle | struct BorderedTableStyle
+BorderedTableStyle | nonisolated struct BorderedTableStyle
 BorderedTableStyle.init() | init()
 BorderedTableStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: BorderedTableStyle.Configuration) -> some View
 ColumnWidth | conforms to Swift.Equatable
@@ -64,7 +64,7 @@ Group.tableRowBody | @MainActor var tableRowBody: Never { get } [extension where
 InsetTableStyle | conforms to Swift.Equatable
 InsetTableStyle | conforms to Swift.Sendable
 InsetTableStyle | conforms to TableStyle
-InsetTableStyle | struct InsetTableStyle
+InsetTableStyle | nonisolated struct InsetTableStyle
 InsetTableStyle.init() | init()
 InsetTableStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: InsetTableStyle.Configuration) -> some View
 ItemProviderTableRowModifier | @MainActor struct ItemProviderTableRowModifier
@@ -128,7 +128,7 @@ Section.tableRowBody | @MainActor var tableRowBody: Never { get } [extension whe
 SurfaceTableStyle | conforms to Swift.Equatable
 SurfaceTableStyle | conforms to Swift.Sendable
 SurfaceTableStyle | conforms to TableStyle
-SurfaceTableStyle | struct SurfaceTableStyle
+SurfaceTableStyle | nonisolated struct SurfaceTableStyle
 SurfaceTableStyle.init() | init()
 SurfaceTableStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: SurfaceTableStyle.Configuration) -> some View
 Table | @MainActor struct Table<Value> where Value : Identifiable
@@ -380,15 +380,14 @@ TableRowHeights | enum TableRowHeights
 TableRowHeights.automatic | case automatic
 TableRowHeights.automaticExceptText | case automaticExceptText
 TableRowHeights.lineLimited | case lineLimited
-TableStyle | conforms to Swift.Sendable
-TableStyle | protocol TableStyle : Sendable
+TableStyle | @MainActor @preconcurrency protocol TableStyle
 TableStyle.Body | associatedtype Body : View
 TableStyle.Configuration | typealias Configuration = TableStyleConfiguration
-TableStyle.automatic | static var automatic: AutomaticTableStyle { get } [extension where Self == AutomaticTableStyle]
-TableStyle.bordered | static var bordered: BorderedTableStyle { get } [extension where Self == BorderedTableStyle]
-TableStyle.inset | static var inset: InsetTableStyle { get } [extension where Self == InsetTableStyle]
+TableStyle.automatic | @MainActor static var automatic: AutomaticTableStyle { get } [extension where Self == AutomaticTableStyle]
+TableStyle.bordered | @MainActor static var bordered: BorderedTableStyle { get } [extension where Self == BorderedTableStyle]
+TableStyle.inset | @MainActor static var inset: InsetTableStyle { get } [extension where Self == InsetTableStyle]
 TableStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
-TableStyle.surface | static var surface: SurfaceTableStyle { get } [extension where Self == SurfaceTableStyle]
+TableStyle.surface | @MainActor static var surface: SurfaceTableStyle { get } [extension where Self == SurfaceTableStyle]
 TableStyleConfiguration | struct TableStyleConfiguration
 TupleTableColumnContent | @MainActor struct TupleTableColumnContent<RowValue, Sort, T> where RowValue : Identifiable, Sort : SortComparator
 TupleTableColumnContent | conforms to Swift.Sendable

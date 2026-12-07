@@ -126,7 +126,8 @@ public struct MenuStyleConfiguration {
 ///   view graph the compiler builds for it and never has to ask whether an
 ///   environment value changed; TUI re-runs `body` and compares values, so
 ///   here the question must be answerable.
-public protocol MenuStyle: Sendable {
+@preconcurrency @MainActor
+public protocol MenuStyle {
     /// A view that represents the body of a menu.
     associatedtype Body: View
 

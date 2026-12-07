@@ -114,7 +114,8 @@ public struct GroupBoxStyleConfiguration {
 
 /// A type that specifies the appearance and interaction of all group boxes
 /// within a view hierarchy.
-public protocol GroupBoxStyle: Sendable {
+@preconcurrency @MainActor
+public protocol GroupBoxStyle {
     /// A view that represents the body of a group box.
     associatedtype Body: View
 
@@ -140,11 +141,11 @@ extension GroupBoxStyle {
 
 /// The default style for group box views: the label, then the content in a
 /// box with the appearance's border.
-public struct DefaultGroupBoxStyle: GroupBoxStyle, Equatable {
+nonisolated public struct DefaultGroupBoxStyle: GroupBoxStyle, Equatable, Sendable {
     /// Creates the default group box style.
     public init() {}
 
-    public func makeBody(configuration: Configuration) -> some View {
+    @MainActor public func makeBody(configuration: Configuration) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             configuration.label
             // Its rows past the lazy stack's threshold are built only while

@@ -47,6 +47,12 @@ $swiftc -typecheck -I "$modules" $c_includes "$here/CompileCorpusTUIOnly.swift"
 # file's own imports bring: what `import TUI` re-exports.
 $swiftc -typecheck -I "$modules" $c_includes -enable-upcoming-feature MemberImportVisibility \
     "$here/CompileCorpusMemberImportVisibility.swift"
+# The protocols' isolation and `Sendable` shape: in the Swift 6 language mode,
+# where a mismatch is an error rather than a warning, and again with main-actor
+# default isolation, the setting a new Xcode project starts with.
+$swiftc -typecheck -I "$modules" $c_includes -swift-version 6 "$here/CompileCorpusConcurrency.swift"
+$swiftc -typecheck -I "$modules" $c_includes -swift-version 6 -default-isolation MainActor \
+    "$here/CompileCorpusConcurrency.swift"
 echo "compile corpus: every SwiftUI snippet type-checks against TUI"
 # The other way round: SwiftUI code that TUI refuses, each line stating the error
 # it must get. `-verify` fails on a missing error, an extra one, or a wrong message.

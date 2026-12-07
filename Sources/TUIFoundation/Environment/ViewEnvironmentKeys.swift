@@ -106,7 +106,7 @@ extension EnvironmentValues {
 /// `@inlinable` accessor reads it (module split step A3).
 @usableFromInline
 struct ListStyleKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: any ListStyle = DefaultListStyle()
+    @usableFromInline static var defaultValue: any ListStyle { DefaultListStyle() }
 }
 
 extension EnvironmentValues {

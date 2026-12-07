@@ -18,7 +18,7 @@ import TUIFoundation
 /// `Equatable` for the reason given under ``TextFieldStyle``: a memo below a
 /// value the render cache cannot compare declines to cache. It holds nothing, so
 /// every instance draws a field identically.
-public struct DefaultTextFieldStyle: TextFieldStyle, Equatable {
+public struct DefaultTextFieldStyle: TextFieldStyle, Equatable, Sendable {
     /// Creates the default text field style.
     public init() {}
 
@@ -38,7 +38,7 @@ public struct DefaultTextFieldStyle: TextFieldStyle, Equatable {
 /// the field's width as well as its surface, so the downcast answering "changed"
 /// is what keeps a two-cell measurement from being served to a field that no
 /// longer has caps.
-public struct PlainTextFieldStyle: TextFieldStyle, Equatable {
+public struct PlainTextFieldStyle: TextFieldStyle, Equatable, Sendable {
     /// Creates the plain text field style.
     public init() {}
 
@@ -75,7 +75,7 @@ extension TextFieldStyle where Self == PlainTextFieldStyle {
 /// `╭╮╰╯`, three rows tall.
 ///
 /// Matches SwiftUI's `.roundedBorder`.
-public struct RoundedBorderTextFieldStyle: TextFieldStyle, Equatable {
+public struct RoundedBorderTextFieldStyle: TextFieldStyle, Equatable, Sendable {
     /// Creates a rounded border text field style.
     public init() {}
 
@@ -88,7 +88,7 @@ public struct RoundedBorderTextFieldStyle: TextFieldStyle, Equatable {
 /// `┌┐└┘`, three rows tall.
 ///
 /// Matches SwiftUI's `.squareBorder`.
-public struct SquareBorderTextFieldStyle: TextFieldStyle, Equatable {
+public struct SquareBorderTextFieldStyle: TextFieldStyle, Equatable, Sendable {
     /// Creates a square border text field style.
     public init() {}
 
@@ -171,7 +171,7 @@ struct _StyledFieldFrame<Content: View & Renderable & Layoutable>: View, Rendera
 }
 
 private struct TextFieldStyleKey: EnvironmentKey {
-    static let defaultValue: any TextFieldStyle = DefaultTextFieldStyle()
+    static var defaultValue: any TextFieldStyle { DefaultTextFieldStyle() }
 }
 
 extension EnvironmentValues {

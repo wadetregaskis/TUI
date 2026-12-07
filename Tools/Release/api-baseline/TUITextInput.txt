@@ -29,7 +29,7 @@ AttributedTextSelection.typingAttributes(in:) | func typingAttributes(in text: A
 AutomaticTextEditorStyle | conforms to Swift.Equatable
 AutomaticTextEditorStyle | conforms to Swift.Sendable
 AutomaticTextEditorStyle | conforms to TextEditorStyle
-AutomaticTextEditorStyle | struct AutomaticTextEditorStyle
+AutomaticTextEditorStyle | nonisolated struct AutomaticTextEditorStyle
 AutomaticTextEditorStyle.init() | init()
 AutomaticTextEditorStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: AutomaticTextEditorStyle.Configuration) -> some View
 DefaultTextFieldStyle | conforms to Swift.Equatable
@@ -48,7 +48,7 @@ FindContext.supportsReplace | var supportsReplace: Bool
 PlainTextEditorStyle | conforms to Swift.Equatable
 PlainTextEditorStyle | conforms to Swift.Sendable
 PlainTextEditorStyle | conforms to TextEditorStyle
-PlainTextEditorStyle | struct PlainTextEditorStyle
+PlainTextEditorStyle | nonisolated struct PlainTextEditorStyle
 PlainTextEditorStyle.init() | init()
 PlainTextEditorStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: PlainTextEditorStyle.Configuration) -> some View
 PlainTextFieldStyle | conforms to Swift.Equatable
@@ -103,13 +103,12 @@ TextEditorMark | struct TextEditorMark
 TextEditorMark.attributes | var attributes: AttributeContainer
 TextEditorMark.init(_:attributes:) | init(_ range: Range<String.Index>, attributes: AttributeContainer)
 TextEditorMark.range | var range: Range<String.Index>
-TextEditorStyle | conforms to Swift.Sendable
-TextEditorStyle | protocol TextEditorStyle : Sendable
+TextEditorStyle | @MainActor @preconcurrency protocol TextEditorStyle
 TextEditorStyle.Body | associatedtype Body : View
 TextEditorStyle.Configuration | typealias Configuration = TextEditorStyleConfiguration
-TextEditorStyle.automatic | static var automatic: AutomaticTextEditorStyle { get } [extension where Self == AutomaticTextEditorStyle]
+TextEditorStyle.automatic | @MainActor static var automatic: AutomaticTextEditorStyle { get } [extension where Self == AutomaticTextEditorStyle]
 TextEditorStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(configuration: Self.Configuration) -> Self.Body
-TextEditorStyle.plain | static var plain: PlainTextEditorStyle { get } [extension where Self == PlainTextEditorStyle]
+TextEditorStyle.plain | @MainActor static var plain: PlainTextEditorStyle { get } [extension where Self == PlainTextEditorStyle]
 TextEditorStyleConfiguration | struct TextEditorStyleConfiguration
 TextField | conforms to View [where Label : View]
 TextField | struct TextField<Label> where Label : View

@@ -68,13 +68,15 @@ struct TabViewTabMeasureHeightTests {
     @Test(
         "A scroll view a strip's height short of fitting in a TabView keeps its rows whole",
         arguments: [
-            (CompactTabViewStyle() as any TabViewStyle, 12),
+            (false, 12),
             // Bordered: twelve rows less four of chrome and the default inset's
             // two leaves six, so seven to ten rows fitted the measure and not
             // the box.
-            (BorderedTabViewStyle(), 7), (BorderedTabViewStyle(), 10),
+            (true, 7), (true, 10),
         ])
-    func stripBandKeepsTheRowsWhole(style: any TabViewStyle, rowCount: Int) {
+    func stripBandKeepsTheRowsWhole(bordered: Bool, rowCount: Int) {
+        // A flag, as a style is not `Sendable`, which a test's arguments must be.
+        let style: any TabViewStyle = bordered ? BorderedTabViewStyle() : CompactTabViewStyle()
         let lines = renderFrames(
             TabView(selection: .constant(0)) {
                 Tab("A", value: 0) { rows(from: 10, count: rowCount) }
@@ -120,8 +122,10 @@ struct TabViewFillingTabTests {
     /// ideal width to centre it — which cut the bar off, on every frame.
     @Test(
         "A scroll view in a TabView keeps its scrollbar",
-        arguments: [CompactTabViewStyle() as any TabViewStyle, BorderedTabViewStyle()])
-    func scrollViewKeepsItsBar(style: any TabViewStyle) {
+        arguments: [false, true])
+    func scrollViewKeepsItsBar(bordered: Bool) {
+        // A flag, as a style is not `Sendable`, which a test's arguments must be.
+        let style: any TabViewStyle = bordered ? BorderedTabViewStyle() : CompactTabViewStyle()
         let lines = renderFrames(
             TabView(selection: .constant(0)) {
                 Tab("Scrolling rows", value: 0) { rows(from: 0, count: 50) }
@@ -141,8 +145,10 @@ struct TabViewFillingTabTests {
     /// drawn and then cut away.
     @Test(
         "A column with a Divider keeps its text in a wider panel",
-        arguments: [CompactTabViewStyle() as any TabViewStyle, BorderedTabViewStyle()])
-    func dividerColumnKeepsItsText(style: any TabViewStyle) {
+        arguments: [false, true])
+    func dividerColumnKeepsItsText(bordered: Bool) {
+        // A flag, as a style is not `Sendable`, which a test's arguments must be.
+        let style: any TabViewStyle = bordered ? BorderedTabViewStyle() : CompactTabViewStyle()
         let lines = renderFrames(
             TabView(selection: .constant(0)) {
                 Tab("One", value: 0) { VStack { Text("Title"); Divider(); Text("body text") } }

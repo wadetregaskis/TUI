@@ -55,7 +55,8 @@
 ///   diffs the view graph the compiler builds for it and never has to ask
 ///   whether an environment value changed; TUI re-runs `body` and compares
 ///   values, so here the question must be answerable.
-public protocol NavigationSplitViewStyle: Sendable {
+@preconcurrency @MainActor
+public protocol NavigationSplitViewStyle {
     /// A view that represents the body of a navigation split view.
     associatedtype Body: View
 
@@ -168,7 +169,7 @@ package protocol BuiltInNavigationSplitViewStyle {}
 ///
 /// `Equatable` for the reason given under ``NavigationSplitViewStyle``: a memo
 /// below a value the render cache cannot compare declines to cache.
-public struct AutomaticNavigationSplitViewStyle: NavigationSplitViewStyle, Equatable {
+nonisolated public struct AutomaticNavigationSplitViewStyle: NavigationSplitViewStyle, Equatable, Sendable {
     /// Creates an automatic navigation split view style.
     public init() {}
 
@@ -197,7 +198,7 @@ extension AutomaticNavigationSplitViewStyle: BuiltInNavigationSplitViewStyle {
 
 /// Environment key for the navigation split view style.
 private struct NavigationSplitViewStyleKey: EnvironmentKey {
-    static let defaultValue: any NavigationSplitViewStyle = AutomaticNavigationSplitViewStyle()
+    static var defaultValue: any NavigationSplitViewStyle { AutomaticNavigationSplitViewStyle() }
 }
 
 extension EnvironmentValues {

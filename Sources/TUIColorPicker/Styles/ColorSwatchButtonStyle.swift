@@ -35,7 +35,7 @@ import TUIFoundation
 ///
 /// `package`: the tone-curve editor, which draws its stop chips with it, is
 /// TUICurveEditors' (C9b moved it out of this module).
-package struct _ColorSwatchButtonStyle: ButtonStyle, Equatable {
+nonisolated package struct _ColorSwatchButtonStyle: ButtonStyle, Equatable {
     /// The colour on show — the swatch fill and the bullet's backdrop.
     let color: Color
 
@@ -48,7 +48,7 @@ package struct _ColorSwatchButtonStyle: ButtonStyle, Equatable {
         self.isSelected = isSelected
     }
 
-    package func makeBody(configuration: Configuration) -> some View {
+    @MainActor package func makeBody(configuration: Configuration) -> some View {
         _ColorSwatchCells(
             color: color,
             isSelected: isSelected,
