@@ -234,6 +234,12 @@ final class StackWindowState {
         /// signature.
         var edgeStopsByVersion: [VerticalEdge: (version: DataVersion.Token, count: Int, stop: Int)] = [:]
 
+        /// The last walk of an app's lazy stack, for each store, that found no
+        /// row binding a waiting value (`StackBoundFocusSeek.swift`), so a
+        /// stale value written again and again is walked for once while it,
+        /// the rows and the window's place stay the same.
+        var boundFocusMisses: [String: LazyFocusMiss] = [:]
+
         /// Where a walk into a pulled column's children begins: the child,
         /// and the edge it comes in by.
         struct EntryWalkStart: Hashable {
@@ -610,10 +616,10 @@ final class StackWindowState {
         // the ring, trapping Tab inside the band) — probe for the nearest
         // focusable in each direction and render it too.
         let continuations = focusRingStops(
-            focusedOrdinal: targetOrdinal(
-                for: context.environment.focusManager?.currentFocusedID,
+            focusedOrdinal: targetOrdinal(for: context.environment.focusManager?.currentFocusedID,
                 children: children, state: state, context: context),
             edges: RingEdges(window, state: state, rows: children.dataSignature), count: count, child: { children[$0] },
+            lazy: lazyFocusSeek(children: children, state: state, around: candidates.band.first ?? 0),
             width: width, viewportHeight: window.viewportHeight, context: childContext)
         let offBand = Set(candidates.offBand).union(continuations.filter { !candidates.band.contains($0) }).sorted()
         // The stops drawn off the band only for the ring, which nobody sees

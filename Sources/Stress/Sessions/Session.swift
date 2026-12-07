@@ -392,6 +392,7 @@ enum Sessions {
             LongLinesSession.descriptor,
         ]
         pages += FocusPage.allCases.map { FocusPageSession.descriptor($0) }
+        pages += LazyFocusTarget.allCases.map { LazyFocusSession.descriptor($0) }
         pages.append(StillFilePanelSession.descriptor)
         // Last: every perf case, `case:<id>`, its script looped.
         return apps + inboxes + logs + pages + CaseSession.descriptors

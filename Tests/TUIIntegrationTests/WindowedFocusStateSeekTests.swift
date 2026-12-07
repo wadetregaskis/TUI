@@ -4,8 +4,9 @@
 //  WINDOWED-FIX (4): a `@FocusState` binding set to a row a windowed column
 //  has not built, in a grouped `Form` or a `GroupBox` past 256 rows in scroll
 //  content, focuses the row and scrolls it into view, as the same container
-//  drawn whole does and SwiftUI's grouped form does; an app's `LazyVStack`
-//  leaves the focus where it was, as SwiftUI's does.
+//  drawn whole does and SwiftUI's grouped form does. An app's `LazyVStack`
+//  does too (LAZY-1206 B), where SwiftUI's leaves the focus where it was: a
+//  deliberate deviation the owner approved (`LazyStackFocusSeekTests`).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -104,26 +105,20 @@ struct WindowedFocusStateSeekTests {
     /// `Tools/SwiftUIProbes/Focus state on rows off screen`), as TUI's drawn
     /// whole does. Windowed, the row was never built, so nothing it bound
     /// registered, and the focus stayed where it was. A `GroupBox`, which
-    /// SwiftUI draws whole, does as its rows drawn whole do. A lazy stack
-    /// keeps the focus where it was, as SwiftUI's does (the same probe): its
-    /// row is not made.
+    /// SwiftUI draws whole, does as its rows drawn whole do. So does an app's
+    /// lazy stack, where SwiftUI's keeps the focus where it was (the same
+    /// probe), its row not made: a deliberate deviation the owner approved.
     @Test("A @FocusState binding set to a row far off screen focuses it and shows it", arguments: BoundShape.allCases)
     func boundRowFocused(shape: BoundShape) {
         for whole in [false, true] where !(shape == .lazyStack && whole) {
             let model = BoundRow()
             let app = Self.boundApp(shape, model: model, whole: whole)
-            let before = app.focusedID
             model.target = 300
             app.advance(by: .milliseconds(30))
             _ = app.screen
             app.advance(by: .milliseconds(30))
-            if shape == .lazyStack {
-                #expect(app.focusedID == before, "\(shape): \(app.focusedID ?? "nil")")
-                #expect(!Self.shows(app, "b300"), "\(shape)\n\(app.screen)")
-            } else {
-                #expect(app.focusedID == "b300", "\(shape) whole \(whole): \(app.focusedID ?? "nil")")
-                #expect(Self.shows(app, "b300"), "\(shape) whole \(whole)\n\(app.screen)")
-            }
+            #expect(app.focusedID == "b300", "\(shape) whole \(whole): \(app.focusedID ?? "nil")")
+            #expect(Self.shows(app, "b300"), "\(shape) whole \(whole)\n\(app.screen)")
         }
     }
 }

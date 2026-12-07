@@ -71,10 +71,18 @@ The default focus is applied once, when the scope appears, and from then on the
 user moves the focus. `priority: .userInitiated` does the same, as it does in
 SwiftUI on macOS 15: no later render takes the focus back from where Tab, a click or a
 `@FocusState` write put it. Of two defaults that want the initial focus, a
-`.userInitiated` one wins. A default naming a row far down a long grouped
-`Form` or `GroupBox` focuses that row and scrolls it into view, however long
-the container; in a `LazyVStack`, whose rows off screen have not been made, the
-first control takes the focus instead.
+`.userInitiated` one wins. A default
+naming a row far down a long grouped `Form`, a `GroupBox` or a `LazyVStack`
+focuses that row and scrolls it into view, however long the container, as does
+a `@FocusState` set to it. A lazy stack, whose rows off screen have not been
+built, first builds the row whose `ForEach` id is the value, and looks through
+the rows one by one only where that row does not bind it, at most 256 of them
+out from the screen for each write, and not again for the same value while the
+rows and the screen stay put, so a row bound by some other value outside the
+256 rows nearest the screen is not found; a default whose
+control has not been drawn yet waits a frame, with nothing focused, so that only
+the stack holding its control looks. SwiftUI's lazy stack does not find the row,
+and leaves the focus where it was, or to the first control.
 
 Writing to `field` moves focus; reading it tells you where focus is. A `Bool`
 `@FocusState` binds a single control the same way, via `focused($isEditing)`.

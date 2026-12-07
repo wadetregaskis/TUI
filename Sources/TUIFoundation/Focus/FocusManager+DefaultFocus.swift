@@ -40,6 +40,22 @@ extension FocusManager {
         focusDefaultValues.filter { !appliedDefaultFocus.contains($0.key) }.mapValues(\.value)
     }
 
+    /// Keeps `store`'s default unspent through this pass's end, for one more
+    /// pass, if its control has not registered by then: an app's lazy stack
+    /// asks it on the pass a default is declared, where no control bound to
+    /// the store has registered yet, so where the store's controls are is not
+    /// known and walking its rows for the default may be for nothing (a
+    /// default on a search field beside a long log). By the next pass the
+    /// controls drawn on this one say which column holds the store, and only
+    /// that one walks (`StackBoundFocusSeek.swift`). Once per declaration: a
+    /// second ask is refused, so a default naming no row is still spent.
+    /// Returns whether it holds the default.
+    func holdDefaultFocus(ofStore store: String) -> Bool {
+        guard defaultFocusHolds.given.insert(store).inserted else { return false }
+        defaultFocusHolds.held.insert(store)
+        return true
+    }
+
     // Owner's ruling O-13 (a), 2026-11-21: re-apply neither priority on a render (until then
     // `.userInitiated` re-applied its default on every pass). Probe:
     // Tools/SwiftUIProbes/Default focus priority (H-70)/. Far rows: DEFAULTFOCUS-FAR.
@@ -78,9 +94,22 @@ extension FocusManager {
     /// including the ones that did not win: that is the one-shot rule above, and
     /// leaving a shot unspent would let it fire later and yank focus off the
     /// user's own choice.
-    func resolvePendingDefaultFocus() {
+    ///
+    /// The one exception: a default an app's lazy stack asked to hold
+    /// (``holdDefaultFocus(ofStore:)``) whose control has not registered is
+    /// kept for the next pass, once, and with it every default after it in
+    /// that order, so the order still decides which wins. Returns whether it
+    /// kept one: the first control then waits too, so the focus goes straight
+    /// to the default's row a pass later, with no frame on another control.
+    func resolvePendingDefaultFocus() -> Bool {
         var applied = false
+        defer { defaultFocusHolds.held.removeAll() }
         for (store, declaration) in focusDefaultValues.sorted(by: DefaultFocusDeclaration.precedes) {
+            if !applied, !appliedDefaultFocus.contains(store), defaultFocusHolds.held.contains(store),
+                focusBindings[store]?[declaration.value] == nil
+            {
+                return true
+            }
             guard appliedDefaultFocus.insert(store).inserted else { continue }
             guard !applied, let binding = focusBindings[store]?[declaration.value] else { continue }
             // `focus(id:)` fires the old element's onFocusLost and the new one's
@@ -88,5 +117,6 @@ extension FocusManager {
             focus(id: binding.focusID)
             applied = true
         }
+        return false
     }
 }

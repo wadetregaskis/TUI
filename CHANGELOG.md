@@ -118,6 +118,19 @@ confirmation dialog and a navigation destination still draw the group as one vie
 members on and presents once; so do `.popover`, `.toolbar { … }`, `.sensoryFeedback` and the others whose copy per
 member would show twice what was written once (SwiftUI shows such a popover twice).
 
+**A `@FocusState` or a `.defaultFocus` naming a row a `LazyVStack` has not built focuses it.** A lazy stack builds only
+the rows on screen, so writing `focus = 300`, or a default naming that row, left the focus where it was, or gave it to
+the first control, because nothing in row 300 had registered. The stack now looks for the row as an eager stack's rows
+are found: first the row whose `ForEach` id is the value, the usual `.focused($focus, equals: item.id)`, built alone
+without the rows before it, and only where that row does not bind the value, the rows one by one. The row is focused
+and scrolled into view. The rows are looked at 256 at most for each write, on one frame, outward from the screen, and not
+again for the same value while the rows and the screen stay put, so a value no row binds costs one frame those rows,
+once, however often it is written; the price is that a row bound by a value that is not its id, outside the 256 rows
+nearest the screen, is not found.
+A default whose control has not been drawn anywhere yet waits one frame, so a default on a field beside a long lazy
+stack walks none of its rows; that frame shows nothing focused, rather than the first control. SwiftUI's lazy stack
+does neither, as it does not make the row: this is a deliberate difference.
+
 **The arrow and page keys never land on a `.selectionDisabled()` row out of sight.** A `List` routed Up, Down, Page
 Up and Page Down around such a row only once it had been drawn, so with the cursor at the window's edge, or the wheel
 having scrolled it away, a key could land on a row out of sight that may not be chosen. The keys now look at the rows
@@ -144,7 +157,7 @@ too.
 scroll view, these containers build only the rows on screen, so the row a default named, `.defaultFocus($focus, 300)`,
 had not been built when the default was applied, and the first control took the focus instead. As these containers do
 drawn whole, the row is now found, focused and scrolled into view, and the first control is not focused on the way. A
-`LazyVStack` still gives the focus to its first control, as SwiftUI's lazy stack does not make the row.
+`LazyVStack` now does the same (above).
 
 **The tone curve and channel curves panels have their titles in the app's language.** `ToneCurveEditorPanel` and
 `ChannelCurveEditorPanel` given no title were titled "Tone curve" and "Channel curves" in every language. They are TUI's
@@ -281,8 +294,7 @@ form drawn whole.
 **A `@FocusState` set to a row off screen focuses it in a long grouped `Form` or `GroupBox`.** Past 256 rows in a
 scroll view, these containers build only the rows on screen, so the row a binding named, `focus = 300`, had never been
 built, nothing it bound had registered, and the focus stayed where it was. As SwiftUI's grouped form does, and as
-these containers do drawn whole, the row is now found, focused and scrolled into view. A `LazyVStack` still leaves the
-focus where it was, as SwiftUI's does.
+these containers do drawn whole, the row is now found, focused and scrolled into view. So is a `LazyVStack`'s (above).
 
 **A modifier on a loop or a section in a `Form` applies to each row.** `ForEach(items) { … }.disabled(locked)` or
 `Section { … }.environment(\.locale, locale)` in a form made the loop one plain row, drawn whole: its labelled rows

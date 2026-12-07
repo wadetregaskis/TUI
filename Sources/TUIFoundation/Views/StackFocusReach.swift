@@ -156,9 +156,13 @@ import TUIView
     /// (``ScrollContentWindow/focusBeyond``) or from outside the scroll view
     /// (``ScrollContentWindow/focusEntry``) alike, by the one walk
     /// (``edgeFocusStop(_:count:child:width:viewportHeight:state:rows:context:)``).
+    ///
+    /// `lazy` is what an app's lazy stack looks for a waiting value's row
+    /// with (``boundFocusRows(count:child:lazy:width:viewportHeight:context:)``).
     func focusRingStops(
         focusedOrdinal: Int?, edges: RingEdges,
-        count: Int, child: (Int) -> ChildView, width: Int, viewportHeight: Int, context: RenderContext
+        count: Int, child: (Int) -> ChildView, lazy: LazyFocusSeek?, width: Int, viewportHeight: Int,
+        context: RenderContext
     ) -> [Int] {
         var stops = focusRingContinuations(
             focusedOrdinal: focusedOrdinal, count: count, child: child, width: width,
@@ -192,7 +196,8 @@ import TUIView
         // `.defaultFocus` not yet applied, binds (`StackBoundFocusSeek.swift`),
         // so its control registers and the value focuses it.
         stops += boundFocusRows(
-            count: count, child: child, width: width, viewportHeight: viewportHeight, context: context)
+            count: count, child: child, lazy: lazy, width: width, viewportHeight: viewportHeight,
+            context: context)
         return Set(stops).sorted()
     }
 }
@@ -243,8 +248,8 @@ struct RingEdges {
         for stop in focusRingStops(
             focusedOrdinal: rowIndex(addressedBy: focusedID, slots: slots, context: childContext),
             edges: RingEdges(window, state: uniformWindowState(context: context), rows: nil),
-            count: slots.count, child: { slots[$0].child }, width: width, viewportHeight: window.viewportHeight,
-            context: childContext)
+            count: slots.count, child: { slots[$0].child }, lazy: nil, width: width,
+            viewportHeight: window.viewportHeight, context: childContext)
         where !rendersRow[stop] {
             rendersRow[stop] = true
             unseen.insert(stop)

@@ -791,7 +791,8 @@ extension AnchoredWindowFrame: ScrollFillColumn {
             let covered = Set(placed.map(\.ordinal)).union(grafts.map(\.ordinal))
             for stop in focusRingStops(
                 focusedOrdinal: focusedOrdinal, edges: edges,
-                count: children.count, child: { frame.child(at: $0) }, width: width,
+                count: children.count, child: { frame.child(at: $0) },
+                lazy: lazyFocusSeek(children: children, state: state, around: frame.anchor.ordinal), width: width,
                 viewportHeight: window.viewportHeight, context: childContext)
             where !covered.contains(stop) {
                 let estimatedY = anchorY.saturatingAdding(

@@ -111,6 +111,10 @@ package struct ChildViewCollection {
         anyIDAt?(ordinal)
     }
 
+    /// Whether ``key(at:)`` answers without building a row: the provider
+    /// supplies keys, or the children are built already.
+    package var readsKeysWithoutBuilding: Bool { keyAt != nil || eagerChildren != nil }
+
     // Deferred identity's cost: the design doc's §12 ("Locating things without
     // drawing them", the identity tax).
     /// The first ordinal whose stable key matches, or `nil`.

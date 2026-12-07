@@ -4,9 +4,10 @@
 //  DEFAULTFOCUS-FAR: a `.defaultFocus` naming a row a windowed column has not
 //  built, in a grouped `Form` or a `GroupBox` past 256 rows in scroll content,
 //  focuses the row and scrolls it into view, as the same container drawn
-//  whole does, with no other control focused on the way; an app's
-//  `LazyVStack` leaves the focus to the first control, as SwiftUI's lazy
-//  stack does not make the row.
+//  whole does, with no other control focused on the way. So does an app's
+//  `LazyVStack` (LAZY-1206 B), where SwiftUI's lazy stack does not make the
+//  row and leaves the focus to the first control: a deliberate deviation,
+//  the owner approved (`LazyStackFocusSeekTests`).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -160,8 +161,9 @@ struct WindowedDefaultFocusSeekTests {
     /// scrolls it into view; windowed, the row was never built, nothing it
     /// bound registered, and the first control took the focus. As SwiftUI's
     /// grouped form, `GroupBox` and eager stack land on the default's row off
-    /// screen where its lazy stack, which has not made the row, does not
-    /// (measured, `Tools/SwiftUIProbes/Default focus on rows off screen`).
+    /// screen (measured, `Tools/SwiftUIProbes/Default focus on rows off
+    /// screen`). So does an app's lazy stack, where SwiftUI's, which has not
+    /// made the row, does not: a deliberate deviation, pending the owner.
     /// The focus goes straight to the row: the first control is never focused
     /// on the way.
     @Test("A default naming a row far off screen focuses it and shows it", arguments: Shape.allCases)
@@ -174,15 +176,9 @@ struct WindowedDefaultFocusSeekTests {
             app.advance(by: .milliseconds(30))
             _ = app.screen
             app.advance(by: .milliseconds(30))
-            if shape == .lazyStack {
-                #expect(app.focusedID == "b0", "\(shape): \(app.focusedID ?? "nil")")
-                #expect(!Self.shows(app.screen, "b300"), "\(shape)\n\(app.screen)")
-                #expect(log.values == [0], "\(shape): \(log.values)")
-            } else {
-                #expect(app.focusedID == "b300", "\(shape) whole \(whole): \(app.focusedID ?? "nil")")
-                #expect(Self.shows(app.screen, "b300"), "\(shape) whole \(whole)\n\(app.screen)")
-                #expect(log.values == [300], "\(shape) whole \(whole): \(log.values)")
-            }
+            #expect(app.focusedID == "b300", "\(shape) whole \(whole): \(app.focusedID ?? "nil")")
+            #expect(Self.shows(app.screen, "b300"), "\(shape) whole \(whole)\n\(app.screen)")
+            #expect(log.values == [300], "\(shape) whole \(whole): \(log.values)")
         }
     }
 

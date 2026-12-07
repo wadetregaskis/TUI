@@ -663,7 +663,8 @@ private enum PulledPlace {
             // (`StackBoundFocusSeek.swift`): drawn, its own column draws the
             // row, or the child is the row.
             ordinals += boundFocusRows(
-                count: frame.rowCount, child: { frame.child(at: $0) }, width: width,
+                count: frame.rowCount, child: { frame.child(at: $0) },
+                lazy: lazyFocusSeek(children: frame.children, state: frame.state, around: first.ordinal), width: width,
                 viewportHeight: window.viewportHeight, context: context)
             // And the children beside the focus, for the focusable nearest it.
             ordinals = Array(Set(ordinals + frame.focusBeyond.keys + frame.focusEntry.keys)).filter {

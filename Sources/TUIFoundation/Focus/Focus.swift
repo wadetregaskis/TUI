@@ -464,6 +464,12 @@ public final class FocusManager {
     /// re-presented scope re-applies its default.
     var appliedDefaultFocus: Set<String> = []
 
+    /// Stores whose default an app's lazy stack asked to keep unspent for one
+    /// more pass (``holdDefaultFocus(ofStore:)``): `held`, this pass's asks,
+    /// and `given`, every store held while its declaration lives, so a
+    /// default is held at most once.
+    var defaultFocusHolds: (held: Set<String>, given: Set<String>) = ([], [])
+
     /// Monotonic per-render-pass counter, bumped in ``beginRenderPass()``, used
     /// to age out `@FocusState` registry entries whose control stopped rendering.
     private(set) var focusRenderGeneration: UInt64 = 0
@@ -831,6 +837,7 @@ extension FocusManager {
         focusBindings.removeAll()
         focusDefaultValues.removeAll()
         appliedDefaultFocus.removeAll()
+        defaultFocusHolds = ([], [])
         focusHandoffs.removeAll()
         // After `focusedID` went, not before: clearing the focus drops the
         // cached renders of the control that held it, and it needs this map to
@@ -990,6 +997,7 @@ extension FocusManager {
         where declaration.generation != focusRenderGeneration {
             focusDefaultValues[store] = nil
             appliedDefaultFocus.remove(store)
+            defaultFocusHolds.given.remove(store)
         }
         // Where controls drew, on the same rule: one that did not render this
         // pass has no cached buffers left to drop either, the cache having
@@ -1641,7 +1649,7 @@ extension FocusManager {
         // never via a transient focus on the wrong control). `register` holds
         // off auto-focusing while a default is unresolved, so `focusedID` is
         // still nil here on that first frame.
-        resolvePendingDefaultFocus()
+        let holdsDefault = resolvePendingDefaultFocus()
 
         // Then a `.prefersDefaultFocus` whose scope appeared this pass, if
         // nothing holds the focus but what the manager chose for itself.
@@ -1661,7 +1669,8 @@ extension FocusManager {
         // ``AutomaticFocusDeclining``), and one that declines it only where there
         // is nothing else to focus. Not in a section the app resigned the focus
         // of (``resignedSectionID``).
-        if focusedID == nil, let section = activeSection,
+        // Not while a default is kept for the next pass, where its row is.
+        if focusedID == nil, !holdsDefault, let section = activeSection,
             !optionalFocusSectionIDs.contains(section.id), section.id != resignedSectionID,
             let target = recovery?.element
                 ?? section.focusables.first(where: { $0.canBeFocused && $0.takesAutomaticFocus })
