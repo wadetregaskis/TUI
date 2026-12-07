@@ -33,9 +33,6 @@ Alignment.trailing | static let trailing: Alignment
 Alignment.trailingFirstTextBaseline | static let trailingFirstTextBaseline: Alignment
 Alignment.trailingLastTextBaseline | static let trailingLastTextBaseline: Alignment
 Alignment.vertical | var vertical: VerticalAlignment
-AlignmentGuideProviding | @MainActor protocol AlignmentGuideProviding
-AlignmentGuideProviding.explicitAlignmentGuide(for:in:) | @MainActor func explicitAlignmentGuide(for key: AlignmentKey, in dimensions: ViewDimensions) -> Double?
-AlignmentGuideProviding.explicitAlignmentGuideKeys | @MainActor var explicitAlignmentGuideKeys: [AlignmentKey] { get }
 AlignmentID | conforms to Swift.Sendable
 AlignmentID | protocol AlignmentID : Sendable
 AlignmentID.defaultValue(in:) | static func defaultValue(in context: ViewDimensions) -> Double
@@ -182,7 +179,6 @@ AnyShapeStyle.init(_:) | init<S>(_ style: S) where S : ShapeStyle
 AnyShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 AppStorage | @propertyWrapper struct AppStorage<Value>
 AppStorage | conforms to DynamicProperty [where Value : Copyable, Value : Escapable]
-AppStorage | conforms to EnvironmentResolvable [where Value : Copyable, Value : Escapable]
 AppStorage | conforms to Swift.Sendable [where Value : Copyable, Value : Escapable, Value : Sendable]
 AppStorage.init(_:store:) | init<R>(_ key: String, store storage: (any StorageBackend)? = nil) where Value == R?, R : RawRepresentable, R.RawValue : Decodable, R.RawValue : Encodable
 AppStorage.init(_:store:) | init<R>(_ key: String, store: UserDefaults?) where Value == R?, R : RawRepresentable, R.RawValue : Decodable, R.RawValue : Encodable
@@ -195,7 +191,6 @@ AppStorage.init(wrappedValue:_:store:) | init(wrappedValue: Value, _ key: String
 AppStorage.init(wrappedValue:_:store:) | init(wrappedValue: Value, _ key: String, store: UserDefaults?) [extension where Value : Decodable, Value : Encodable]
 AppStorage.init(wrappedValue:_:store:) | init(wrappedValue: Value, _ key: String, store: UserDefaults?) [extension where Value : RawRepresentable, Value.RawValue : Decodable, Value.RawValue : Encodable]
 AppStorage.projectedValue | var projectedValue: Binding<Value> { get }
-AppStorage.resolveEnvironment(_:) | func resolveEnvironment(_ environment: EnvironmentValues)
 AppStorage.wrappedValue | var wrappedValue: Value { get nonmutating set }
 Appearance.localizedName | var localizedName: String { get }
 AttributeDynamicLookup.subscript(dynamicMember:) | subscript(dynamicMember keyPath: KeyPath<AttributeScopes.SwiftUIAttributes, AttributeScopes.CoreTextAttributes.LineHeightAttribute>) -> AttributeScopes.CoreTextAttributes.LineHeightAttribute { get } [introduced: iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, watchOS 26.0]
@@ -1532,7 +1527,6 @@ FocusReference.isFocused | var isFocused: Bool { get }
 FocusReference.requestFocus() | func requestFocus()
 FocusState | @propertyWrapper struct FocusState<Value> where Value : Hashable
 FocusState | conforms to DynamicProperty [where Value : Hashable]
-FocusState | conforms to EnvironmentResolvable [where Value : Hashable]
 FocusState.Binding | @propertyWrapper struct Binding
 FocusState.Binding.projectedValue | var projectedValue: FocusState<Value>.Binding { get }
 FocusState.Binding.wrappedValue | var wrappedValue: Value { get nonmutating set }
@@ -1540,9 +1534,7 @@ FocusState.bindRenderIdentity(path:propertyIndex:) | func bindRenderIdentity(pat
 FocusState.init() | init() where Value == Bool
 FocusState.init() | init<T>() where Value == T?, T : Hashable
 FocusState.projectedValue | var projectedValue: FocusState<Value>.Binding { get }
-FocusState.resolveEnvironment(_:) | func resolveEnvironment(_ environment: EnvironmentValues) [extension where Value : Hashable]
 FocusState.wrappedValue | var wrappedValue: Value { get nonmutating set }
-FocusStateStore | final class FocusStateStore<Value> where Value : Hashable
 Focusable | protocol Focusable : AnyObject
 Focusable.canBeFocused | var canBeFocused: Bool { get }
 Focusable.canBeFocused | var canBeFocused: Bool { get }
@@ -1555,18 +1547,14 @@ Focusable.onFocusReceived() | func onFocusReceived()
 FocusedBinding | @propertyWrapper struct FocusedBinding<Value>
 FocusedBinding | conforms to DynamicProperty
 FocusedBinding | conforms to DynamicProperty [where Value : Copyable, Value : Escapable]
-FocusedBinding | conforms to EnvironmentResolvable [where Value : Copyable, Value : Escapable]
 FocusedBinding.init(_:) | init(_ keyPath: KeyPath<FocusedValues, Binding<Value>?>)
 FocusedBinding.projectedValue | var projectedValue: Binding<Value?> { get }
-FocusedBinding.resolveEnvironment(_:) | func resolveEnvironment(_ environment: EnvironmentValues)
 FocusedBinding.wrappedValue | var wrappedValue: Value? { get nonmutating set }
 FocusedValue | @propertyWrapper struct FocusedValue<Value>
 FocusedValue | conforms to DynamicProperty
 FocusedValue | conforms to DynamicProperty [where Value : Copyable, Value : Escapable]
-FocusedValue | conforms to EnvironmentResolvable [where Value : Copyable, Value : Escapable]
 FocusedValue.init(_:) | init(_ keyPath: KeyPath<FocusedValues, Value?>)
 FocusedValue.init(_:) | init(_ objectType: Value.Type) where Value : AnyObject, Value : Observable
-FocusedValue.resolveEnvironment(_:) | func resolveEnvironment(_ environment: EnvironmentValues)
 FocusedValue.wrappedValue | var wrappedValue: Value? { get }
 FocusedValueKey | protocol FocusedValueKey
 FocusedValueKey.Value | associatedtype Value
@@ -3419,7 +3407,6 @@ ScenePhase.background | case background
 ScenePhase.inactive | case inactive
 SceneStorage | @propertyWrapper struct SceneStorage<Value>
 SceneStorage | conforms to DynamicProperty [where Value : Copyable, Value : Escapable]
-SceneStorage | conforms to EnvironmentResolvable [where Value : Copyable, Value : Escapable]
 SceneStorage | conforms to Swift.Sendable [where Value : Copyable, Value : Escapable, Value : Sendable]
 SceneStorage.init(_:) | init<R>(_ key: String) where Value == R?, R : RawRepresentable, R.RawValue : Decodable, R.RawValue : Encodable
 SceneStorage.init(_:) | init<Wrapped>(_ key: String) where Value == Wrapped?, Wrapped : Decodable, Wrapped : Encodable [extension where Value : Decodable, Value : Encodable]
@@ -3428,7 +3415,6 @@ SceneStorage.init(wrappedValue:_:) | init(wrappedValue: Value, _ key: String) [e
 SceneStorage.init(wrappedValue:_:store:) | init(wrappedValue: Value, _ key: String, store storage: any StorageBackend) [extension where Value : Decodable, Value : Encodable]
 SceneStorage.init(wrappedValue:_:store:) | init(wrappedValue: Value, _ key: String, store storage: any StorageBackend) [extension where Value : RawRepresentable, Value.RawValue : Decodable, Value.RawValue : Encodable]
 SceneStorage.projectedValue | var projectedValue: Binding<Value> { get }
-SceneStorage.resolveEnvironment(_:) | func resolveEnvironment(_ environment: EnvironmentValues)
 SceneStorage.wrappedValue | var wrappedValue: Value { get nonmutating set }
 ScrollAnchor | conforms to Swift.Equatable
 ScrollAnchor | enum ScrollAnchor<ID> where ID : Hashable
@@ -3443,26 +3429,6 @@ ScrollAnchorRole | struct ScrollAnchorRole
 ScrollAnchorRole.alignment | static let alignment: ScrollAnchorRole
 ScrollAnchorRole.initialOffset | static let initialOffset: ScrollAnchorRole
 ScrollAnchorRole.sizeChanges | static let sizeChanges: ScrollAnchorRole
-ScrollAxis | conforms to ScrollableOffsetState
-ScrollAxis | final class ScrollAxis
-ScrollAxis.acrossScrollOffset | var acrossScrollOffset: Int { get }
-ScrollAxis.anchorPositionBinding | var anchorPositionBinding: Binding<ScrollAnchor<AnyHashable>?>?
-ScrollAxis.declaredEdgeAnchor | var declaredEdgeAnchor: ScrollAnchor<AnyHashable>? { get }
-ScrollAxis.extent | var extent: Int
-ScrollAxis.glide | var glide: ScrollGlide?
-ScrollAxis.hoveredBarCell | var hoveredBarCell: Int?
-ScrollAxis.init() | init()
-ScrollAxis.isAutoScrolling | var isAutoScrolling: Bool
-ScrollAxis.isScrollEnabled | var isScrollEnabled: Bool
-ScrollAxis.noteUserScroll() | func noteUserScroll()
-ScrollAxis.overscrollState | var overscrollState: ScrollOverscrollState
-ScrollAxis.scrollOffset | var scrollOffset: Int
-ScrollAxis.scrollbarDragGrab | var scrollbarDragGrab: Int?
-ScrollAxis.scrollbarRepeat | var scrollbarRepeat: ScrollbarRepeat?
-ScrollAxis.settleUserScroll() | func settleUserScroll()
-ScrollAxis.userScrollStep(_:) | func userScrollStep(_ delta: Int) -> Int
-ScrollAxis.viewportHeight | var viewportHeight: Int
-ScrollAxis.wheelEdgeHold | var wheelEdgeHold: WheelEdgeHold
 ScrollBounceBehavior | conforms to Swift.Equatable
 ScrollBounceBehavior | conforms to Swift.Hashable
 ScrollBounceBehavior | conforms to Swift.Sendable
@@ -3527,8 +3493,6 @@ ScrollGeometry.contentSize | var contentSize: CellSize
 ScrollGeometry.debugDescription | var debugDescription: String { get }
 ScrollGeometry.init(contentOffset:contentSize:contentInsets:containerSize:) | init(contentOffset: CellPoint, contentSize: CellSize, contentInsets: EdgeInsets, containerSize: CellSize)
 ScrollGeometry.visibleRect | var visibleRect: CellRect { get }
-ScrollGlide | conforms to Swift.Sendable
-ScrollGlide | struct ScrollGlide
 ScrollGranularity | conforms to Swift.Equatable
 ScrollGranularity | conforms to Swift.Hashable
 ScrollGranularity | conforms to Swift.Sendable
@@ -3564,11 +3528,6 @@ ScrollOverscroll | enum ScrollOverscroll
 ScrollOverscroll.none | case none
 ScrollOverscroll.rows(_:) | case rows(Int)
 ScrollOverscroll.viewport(minus:) | case viewport(minus: Int)
-ScrollOverscrollState | conforms to Swift.Equatable
-ScrollOverscrollState | conforms to Swift.Sendable
-ScrollOverscrollState | struct ScrollOverscrollState
-ScrollOverscrollState.excursion | var excursion: Int { get }
-ScrollOverscrollState.init() | init()
 ScrollPhase | @frozen enum ScrollPhase
 ScrollPhase | conforms to Swift.BitwiseCopyable
 ScrollPhase | conforms to Swift.CustomDebugStringConvertible
@@ -3652,38 +3611,6 @@ ScrollView.disabled(_:) | nonisolated func disabled(_ disabled: Bool = true) -> 
 ScrollView.focusID(_:) | nonisolated func focusID(_ id: String) -> ScrollView<Content> [extension where Content : View]
 ScrollView.init(_:content:) | init(_ axes: Axis.Set = .vertical, @ViewBuilder content: () -> Content)
 ScrollView.showsIndicators | var showsIndicators: Bool
-ScrollViewHandler | conforms to Focusable
-ScrollViewHandler | conforms to ScrollableOffsetState
-ScrollViewHandler | final class ScrollViewHandler
-ScrollViewHandler.acrossScrollOffset | var acrossScrollOffset: Int { get }
-ScrollViewHandler.anchorPositionBinding | var anchorPositionBinding: Binding<ScrollAnchor<AnyHashable>?>?
-ScrollViewHandler.canBeFocused | var canBeFocused: Bool
-ScrollViewHandler.contentHeight | var contentHeight: Int { get set }
-ScrollViewHandler.declaredEdgeAnchor | var declaredEdgeAnchor: ScrollAnchor<AnyHashable>? { get }
-ScrollViewHandler.extent | var extent: Int { get }
-ScrollViewHandler.focusID | var focusID: String
-ScrollViewHandler.glide | var glide: ScrollGlide? { get set }
-ScrollViewHandler.handleKeyEvent(_:) | func handleKeyEvent(_ event: KeyEvent) -> Bool
-ScrollViewHandler.horizontal | let horizontal: ScrollAxis
-ScrollViewHandler.hoveredBarCell | var hoveredBarCell: Int?
-ScrollViewHandler.init(focusID:canBeFocused:) | init(focusID: String, canBeFocused: Bool = true)
-ScrollViewHandler.isAutoScrolling | var isAutoScrolling: Bool
-ScrollViewHandler.isScrollEnabled | var isScrollEnabled: Bool
-ScrollViewHandler.noteUserScroll() | func noteUserScroll()
-ScrollViewHandler.overscrollState | var overscrollState: ScrollOverscrollState
-ScrollViewHandler.pageDistance | var pageDistance: Int { get }
-ScrollViewHandler.scrollOffset | var scrollOffset: Int
-ScrollViewHandler.scrollToBottom() | func scrollToBottom()
-ScrollViewHandler.scrollToTop() | func scrollToTop()
-ScrollViewHandler.scrollbarDragGrab | var scrollbarDragGrab: Int?
-ScrollViewHandler.scrollbarRepeat | var scrollbarRepeat: ScrollbarRepeat?
-ScrollViewHandler.settleUserScroll() | func settleUserScroll()
-ScrollViewHandler.shiftStepMultiplier | var shiftStepMultiplier: Int
-ScrollViewHandler.userScrollStep(_:) | func userScrollStep(_ delta: Int) -> Int
-ScrollViewHandler.userScrollToBottom() | func userScrollToBottom()
-ScrollViewHandler.userScrollToTop() | func userScrollToTop()
-ScrollViewHandler.viewportHeight | var viewportHeight: Int
-ScrollViewHandler.wheelEdgeHold | var wheelEdgeHold: WheelEdgeHold
 ScrollViewProxy | @MainActor struct ScrollViewProxy
 ScrollViewProxy | conforms to Swift.Sendable
 ScrollViewProxy.scrollTo(_:anchor:) | @MainActor func scrollTo<ID>(_ id: ID, anchor: UnitPoint? = nil) where ID : Hashable
@@ -3698,58 +3625,6 @@ ScrollWindowHold | conforms to Swift.Sendable
 ScrollWindowHold | enum ScrollWindowHold
 ScrollWindowHold.offset | case offset
 ScrollWindowHold.topRow | case topRow
-ScrollableOffsetState | protocol ScrollableOffsetState : AnyObject
-ScrollableOffsetState.acrossScrollOffset | var acrossScrollOffset: Int { get }
-ScrollableOffsetState.acrossScrollOffset | var acrossScrollOffset: Int { get }
-ScrollableOffsetState.anchorPositionBinding | var anchorPositionBinding: Binding<ScrollAnchor<AnyHashable>?>? { get set }
-ScrollableOffsetState.canScrollForward | var canScrollForward: Bool { get }
-ScrollableOffsetState.clampScrollOffset() | func clampScrollOffset()
-ScrollableOffsetState.declaredEdgeAnchor | var declaredEdgeAnchor: ScrollAnchor<AnyHashable>? { get }
-ScrollableOffsetState.drawnOffset | var drawnOffset: Int { get }
-ScrollableOffsetState.drawnOffset | var drawnOffset: Int { get }
-ScrollableOffsetState.extent | var extent: Int { get }
-ScrollableOffsetState.glide | var glide: ScrollGlide? { get set }
-ScrollableOffsetState.handleHorizontalWheelEvent(_:columnsPerTick:) | func handleHorizontalWheelEvent(_ event: MouseEvent, columnsPerTick: Int = ViewConstants.mouseWheelScrollLines) -> Bool
-ScrollableOffsetState.handleWheelEvent(_:linesPerTick:) | @discardableResult func handleWheelEvent(_ event: MouseEvent, linesPerTick: Int = ViewConstants.mouseWheelScrollLines) -> Bool
-ScrollableOffsetState.hasContentAbove | var hasContentAbove: Bool { get }
-ScrollableOffsetState.hasContentBelow | var hasContentBelow: Bool { get }
-ScrollableOffsetState.hoveredBarCell | var hoveredBarCell: Int? { get set }
-ScrollableOffsetState.isAutoScrolling | var isAutoScrolling: Bool { get set }
-ScrollableOffsetState.isScrollEnabled | var isScrollEnabled: Bool { get set }
-ScrollableOffsetState.maxOffset | var maxOffset: Int { get }
-ScrollableOffsetState.maxOffset | var maxOffset: Int { get }
-ScrollableOffsetState.noteUserScroll() | func noteUserScroll()
-ScrollableOffsetState.noteUserScroll() | func noteUserScroll()
-ScrollableOffsetState.overscrollState | var overscrollState: ScrollOverscrollState { get set }
-ScrollableOffsetState.pageDelta(_:) | func pageDelta(_ delta: Int) -> Int
-ScrollableOffsetState.pageDistance | var pageDistance: Int { get }
-ScrollableOffsetState.pageDistance | var pageDistance: Int { get }
-ScrollableOffsetState.releaseAnchorOnUserScroll() | func releaseAnchorOnUserScroll()
-ScrollableOffsetState.resolvedMaxOffset(reaching:) | func resolvedMaxOffset(reaching offset: Int) -> Int
-ScrollableOffsetState.resolvedMaxOffset(reaching:) | func resolvedMaxOffset(reaching offset: Int) -> Int
-ScrollableOffsetState.rowsAbove | var rowsAbove: Int { get }
-ScrollableOffsetState.rowsBelow | var rowsBelow: Int { get }
-ScrollableOffsetState.scroll(by:) | func scroll(by delta: Int)
-ScrollableOffsetState.scrollFine(by:) | @discardableResult func scrollFine(by delta: Int) -> Bool
-ScrollableOffsetState.scrollFine(by:) | @discardableResult func scrollFine(by delta: Int) -> Bool
-ScrollableOffsetState.scrollOffset | var scrollOffset: Int { get set }
-ScrollableOffsetState.scrollToOffset(_:) | func scrollToOffset(_ offset: Int)
-ScrollableOffsetState.scrollToOffset(_:) | func scrollToOffset(_ offset: Int)
-ScrollableOffsetState.scrollbarDragGrab | var scrollbarDragGrab: Int? { get set }
-ScrollableOffsetState.scrollbarRepeat | var scrollbarRepeat: ScrollbarRepeat? { get set }
-ScrollableOffsetState.settleUserScroll() | func settleUserScroll()
-ScrollableOffsetState.settleUserScroll() | func settleUserScroll()
-ScrollableOffsetState.settledMaxOffset | var settledMaxOffset: Int { get }
-ScrollableOffsetState.userScrollFine(by:) | @discardableResult func userScrollFine(by delta: Int) -> Bool
-ScrollableOffsetState.userScrollStep(_:) | func userScrollStep(_ delta: Int) -> Int
-ScrollableOffsetState.userScrollStep(_:) | func userScrollStep(_ delta: Int) -> Int
-ScrollableOffsetState.userScrollToBottom() | func userScrollToBottom()
-ScrollableOffsetState.userScrollToBottom() | func userScrollToBottom()
-ScrollableOffsetState.userScrollToTop() | func userScrollToTop()
-ScrollableOffsetState.userScrollToTop() | func userScrollToTop()
-ScrollableOffsetState.viewportHeight | var viewportHeight: Int { get }
-ScrollableOffsetState.visibleRange | var visibleRange: Range<Int> { get }
-ScrollableOffsetState.wheelEdgeHold | var wheelEdgeHold: WheelEdgeHold { get set }
 ScrollbarArrows | conforms to Swift.CaseIterable
 ScrollbarArrows | conforms to Swift.Equatable
 ScrollbarArrows | conforms to Swift.Hashable
@@ -3778,13 +3653,6 @@ ScrollbarEdges.leading | static let leading: ScrollbarEdges
 ScrollbarEdges.rawValue | let rawValue: Int
 ScrollbarEdges.top | static let top: ScrollbarEdges
 ScrollbarEdges.trailing | static let trailing: ScrollbarEdges
-ScrollbarRepeat | conforms to Swift.Equatable
-ScrollbarRepeat | conforms to Swift.Sendable
-ScrollbarRepeat | struct ScrollbarRepeat
-ScrollbarRepeat.delta | var delta: Int
-ScrollbarRepeat.init(delta:stopAtOffset:nextFireNanos:) | init(delta: Int, stopAtOffset: Int? = nil, nextFireNanos: Int64 = 0)
-ScrollbarRepeat.nextFireNanos | var nextFireNanos: Int64
-ScrollbarRepeat.stopAtOffset | var stopAtOffset: Int?
 SearchUnavailableContent | conforms to Swift.Sendable
 SearchUnavailableContent | struct SearchUnavailableContent
 SearchUnavailableContent.Actions | conforms to View
@@ -5583,8 +5451,6 @@ Visibility | enum Visibility
 Visibility.automatic | case automatic
 Visibility.hidden | case hidden
 Visibility.visible | case visible
-WheelEdgeHold | struct WheelEdgeHold
-WheelEdgeHold.init() | init()
 WindowBackgroundShapeStyle | conforms to ShapeStyle
 WindowBackgroundShapeStyle | conforms to Swift.Equatable
 WindowBackgroundShapeStyle | conforms to Swift.Sendable

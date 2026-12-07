@@ -507,7 +507,7 @@ extension ChildViewProvider where Self: ContentRewrapping, WrappedContent: Child
 ///
 /// If the view conforms to `SpacerProtocol`, the returned info marks it as such
 /// with its minimum length. Otherwise the view is rendered into a
-/// ``FrameBuffer`` via ``renderToBuffer(_:context:)``.
+/// ``FrameBuffer`` via `renderToBuffer(_:context:)`.
 ///
 /// - Parameters:
 ///   - view: The child view.

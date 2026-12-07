@@ -404,7 +404,7 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
         }
     }
 
-    /// Hydrates the persistent ``ScrollViewHandler`` for this scroll view and
+    /// Hydrates the persistent `ScrollViewHandler` for this scroll view and
     /// re-syncs every render-captured field (Shift acceleration, wheel-chaining
     /// delays — captured at render so event-time code can read them when the
     /// environment is no longer reachable).
@@ -898,7 +898,7 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
     /// which describe the content's position rather than sitting in it. And it
     /// is a post-hoc slide rather than an adjusted window origin precisely so
     /// that no windowing or data-indexing arithmetic has to admit an
-    /// out-of-range offset (see ``ScrollOverscrollState``).
+    /// out-of-range offset (see `ScrollOverscrollState`).
     ///
     /// `replacingLines` carries the hit-test regions and overlays along by the
     /// same shift, so a control pushed down the screen is still clickable where
@@ -1296,7 +1296,7 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
     ///   round measures at the content window the render will publish — the
     ///   viewport less the bar's row AND the two lines `.visible` reserves.
     /// - Parameter lastContentHeight: The content's height as
-    ///   ``ScrollViewHandler/contentHeight`` holds it — NOT a record of what was
+    ///   `ScrollViewHandler/contentHeight` holds it — NOT a record of what was
     ///   last drawn: every render of this view writes it, a measuring render
     ///   (`context.isMeasuring`) as well as the drawn one, so it is what the
     ///   view's latest render found, at whatever size that render was offered.

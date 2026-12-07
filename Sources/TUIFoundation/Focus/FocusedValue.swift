@@ -142,7 +142,7 @@ public struct FocusedValue<Value>: DynamicProperty {
 }
 
 extension FocusedValue: EnvironmentResolvable {
-    public func resolveEnvironment(_ environment: EnvironmentValues) {
+    package func resolveEnvironment(_ environment: EnvironmentValues) {
         reader.resolve(environment)
     }
 }
@@ -217,7 +217,7 @@ public struct FocusedBinding<Value>: DynamicProperty {
 }
 
 extension FocusedBinding: EnvironmentResolvable {
-    public func resolveEnvironment(_ environment: EnvironmentValues) {
+    package func resolveEnvironment(_ environment: EnvironmentValues) {
         reader.resolve(environment)
     }
 }

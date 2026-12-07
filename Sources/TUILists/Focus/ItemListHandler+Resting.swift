@@ -75,7 +75,7 @@ extension ItemListHandler {
         // pick a side: the indicators count from `drawnOffset` and a page is
         // measured from it, while steps stay on `scrollOffset` — which is what
         // makes them able to leave the duplicate at all. See
-        // ``ScrollableOffsetState/drawnOffset``.
+        // `ScrollableOffsetState/drawnOffset`.
         // Nor while a glide moves the viewport (decisions B27-ANIMATING): it
         // passes offset 1 on its way, and lands where it lands.
         guard overflowing, drawsTextIndicators, scrollOffset == 1,
@@ -254,7 +254,7 @@ extension ItemListHandler {
     /// `List` twin meant "viewport lines minus n".
     ///
     /// A render pass also springs a `.always` bounce back once the user's
-    /// steps have stopped (``ScrollableOffsetState/settleOverscroll(viewportHeight:allowances:context:)``).
+    /// steps have stopped (`ScrollableOffsetState/settleOverscroll(viewportHeight:allowances:context:)`).
     ///
     /// - Parameters:
     ///   - context: This frame's context, for the two allowances and the

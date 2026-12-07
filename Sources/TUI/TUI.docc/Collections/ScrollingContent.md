@@ -22,15 +22,10 @@ Scroll content, control where it stops, and style its scroll bars.
 - ``ScrollFollowMargin``
 - ``ScrollGranularity``
 - ``ScrollOverscroll``
-- ``ScrollAxis``
-- ``ScrollViewHandler``
-- ``ScrollableOffsetState``
 - ``PinnedScrollableViews``
 - ``ScrollAnchorRole``
 - ``ScrollBounceBehavior``
 - ``ScrollContentOffsetAdjustmentBehavior``
-- ``ScrollGlide``
-- ``WheelEdgeHold``
 - ``ScrollExtentPrecision``
 
 ### Scroll Targets
@@ -51,13 +46,11 @@ Scroll content, control where it stops, and style its scroll bars.
 - ``ScrollbarArrows``
 - ``ScrollbarEdges``
 - ``ScrollbarClickBehavior``
-- ``ScrollbarRepeat``
 
 ### Scroll Geometry and Phases
 
 - ``ScrollEdgeEffectStyle``
 - ``ScrollGeometry``
-- ``ScrollOverscrollState``
 - ``ScrollPhaseChangeContext``
 - ``ScrollIndicatorPlacement``
 - ``ScrollPhase``

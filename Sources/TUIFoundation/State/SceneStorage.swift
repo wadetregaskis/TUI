@@ -270,7 +270,7 @@ extension SceneStorage: EnvironmentResolvable {
     /// Hands the property the namespace of the window its view is drawn in,
     /// the terminal session and the store `defaultAppStorage(_:)` set there,
     /// before the view's body runs.
-    public func resolveEnvironment(_ environment: EnvironmentValues) {
+    package func resolveEnvironment(_ environment: EnvironmentValues) {
         let found = SceneStorageScope(
             namespace: environment.sceneStorageNamespace,
             session: environment.sceneStorageSession,

@@ -33,7 +33,7 @@ import TUICore
 ///
 /// Not `Sendable`, like the stores it serves: the compiler keeps it on the
 /// render path that holds it, which is on the main actor.
-public final class AnimationCompletionTracker {
+package final class AnimationCompletionTracker {
     private struct Batch {
         var completions: [AnimationCompletion]
         /// The values the pass started animating.
@@ -54,7 +54,7 @@ public final class AnimationCompletionTracker {
     private var waiting: [Batch] = []
 
     /// Creates a tracker with nothing to place.
-    public init() {}
+    package init() {}
 
     /// Whether a pass is collecting the animations it starts — the one check
     /// a store makes before reporting, so a pass without completions pays a

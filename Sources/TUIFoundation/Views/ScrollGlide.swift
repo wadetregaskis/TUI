@@ -35,8 +35,8 @@ import TUIView
 /// which its line changes (the design note, §1).
 ///
 /// Opaque outside the framework: the requirement it fills on
-/// ``ScrollableOffsetState`` is public because the protocol is.
-public struct ScrollGlide: Sendable {
+/// `ScrollableOffsetState` is public because the protocol is.
+package struct ScrollGlide: Sendable {
     /// What a glide applies once more when it lands, without animation: the
     /// request it was started by.
     package enum Landing: Sendable, Hashable {
@@ -332,7 +332,7 @@ extension ScrollableOffsetState {
     /// The key moves the view as it always has — the scroll target behaviour,
     /// the edge anchors and the tail seek all applied — and the offset is then
     /// put back where the view is drawn and the distance kept, for the next
-    /// frame to start gliding (``ScrollGlide/awaitsFirstFrame``). A key's glide
+    /// frame to start gliding (`ScrollGlide/awaitsFirstFrame`). A key's glide
     /// in flight lands first, so the key counts from its target and N presses
     /// move exactly N pages. A key that moved nothing, or pushed into an
     /// overscroll allowance — a line or two, shown at once — does not glide.

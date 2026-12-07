@@ -148,7 +148,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// Callers set this to the number of rows that are *actually*
     /// shown at the current ``scrollOffset`` — i.e. the content
     /// area minus a line for each scroll indicator that is present
-    /// (see ``contentHeight``). Every ``ScrollableOffsetState``
+    /// (see ``contentHeight``). Every `ScrollableOffsetState`
     /// predicate (``hasContentBelow``, ``visibleRange``,
     /// ``rowsBelow``, ``maxOffset``) is derived from it, so keeping
     /// it equal to the rows on screen is what makes the indicators
@@ -1295,7 +1295,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
         set { scrollTargeting.unit = newValue }
     }
 
-    /// Grab point within the thumb during a scrollbar drag (``ScrollableOffsetState``).
+    /// Grab point within the thumb during a scrollbar drag (`ScrollableOffsetState`).
     package var scrollbarDragGrab: Int? { get { _scrollbarDragGrab } set { _scrollbarDragGrab = newValue } }
 
     /// The extent a scrollbar drag grabbed the thumb at (`ScrollbarDragExtentHolding`).
@@ -1305,21 +1305,21 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _scrollbarDragGrab: Int?
 
-    /// Held arrow/track auto-repeat action (``ScrollableOffsetState``).
+    /// Held arrow/track auto-repeat action (`ScrollableOffsetState`).
     package var scrollbarRepeat: ScrollbarRepeat? { get { _scrollbarRepeat } set { _scrollbarRepeat = newValue } }
 
     /// ``scrollbarRepeat``'s storage: private, under the `package` accessor
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _scrollbarRepeat: ScrollbarRepeat?
 
-    /// Wheel-chaining grace state (``ScrollableOffsetState``).
+    /// Wheel-chaining grace state (`ScrollableOffsetState`).
     package var wheelEdgeHold: WheelEdgeHold { get { _wheelEdgeHold } set { _wheelEdgeHold = newValue } }
 
     /// ``wheelEdgeHold``'s storage: private, under the `package` accessor
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _wheelEdgeHold = WheelEdgeHold()
 
-    /// Overscroll excursion + allowance (``ScrollableOffsetState``), resolved
+    /// Overscroll excursion + allowance (`ScrollableOffsetState`), resolved
     /// from the environment each render.
     package var overscrollState: ScrollOverscrollState { get { _overscrollState } set { _overscrollState = newValue } }
 
@@ -1327,7 +1327,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _overscrollState = ScrollOverscrollState()
 
-    /// The glide in flight (``ScrollableOffsetState``): a `scrollTo` or a
+    /// The glide in flight (`ScrollableOffsetState`): a `scrollTo` or a
     /// bound `.scrollPosition` request made inside `withAnimation`, a row at a
     /// time (`ItemListHandler+Glide.swift`).
     package var glide: ScrollGlide? { get { _glide } set { _glide = newValue } }
@@ -1379,7 +1379,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _phaseNow: () -> UInt64 = { MonotonicClock.nowNanoseconds }
 
-    /// Drag auto-scroll drive flag (``ScrollableOffsetState``).
+    /// Drag auto-scroll drive flag (`ScrollableOffsetState`).
     package var isAutoScrolling: Bool { get { _isAutoScrolling } set { _isAutoScrolling = newValue } }
 
     /// ``isAutoScrolling``'s storage: private, under the `package` accessor
@@ -1521,7 +1521,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// preview down without waiting for the release that ends the gesture.
     weak var dragSession: DragAndDropSession?
 
-    /// Whether the user may scroll (``ScrollableOffsetState``), synced from
+    /// Whether the user may scroll (`ScrollableOffsetState`), synced from
     /// `environment.isScrollEnabled` each render. Selection movement is NOT
     /// gated by it — moving a cursor is not adjusting a scroll position, and the
     /// reveal that keeps the cursor on screen is a framework guarantee.
@@ -1531,7 +1531,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _isScrollEnabled = true
 
-    /// The scrollbar cell under the pointer (``ScrollableOffsetState``).
+    /// The scrollbar cell under the pointer (`ScrollableOffsetState`).
     package var hoveredBarCell: Int? { get { _hoveredBarCell } set { _hoveredBarCell = newValue } }
 
     /// ``hoveredBarCell``'s storage: private, under the `package` accessor
@@ -1578,7 +1578,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     var hasOpened = false
 
     /// The declared anchor as an EDGE, for the shared user-scroll path
-    /// (``ScrollableOffsetState/declaredEdgeAnchor``). Row and Window name no
+    /// (`ScrollableOffsetState/declaredEdgeAnchor`). Row and Window name no
     /// edge, so they answer `nil`.
     package var declaredEdgeAnchor: ScrollAnchor<AnyHashable>? {
         switch declaredAnchorMode {

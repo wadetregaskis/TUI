@@ -108,7 +108,7 @@ extension _ScrollViewCore {
         let focusJustChanged = currentFocusedID != lastFocusedBox.value.value
         let interactionJustFired = currentInteractionGen != lastInteractionBox.value.value
 
-        // The pursuit (see ``ScrollViewHandler/revealPursuitOffset``): a snap toward an off-band row
+        // The pursuit (see `ScrollViewHandler/revealPursuitOffset`): a snap toward an off-band row
         // scrolls to an ESTIMATED position and can land short, and with focus
         // unchanged nothing used to re-check — the viewport parked one band
         // away. Pursue while the last snap's own write is still the offset
@@ -442,7 +442,7 @@ extension _ScrollViewCore {
     /// Called after ``coverSnappedViewport``, the tail re-glue, and a final
     /// clamp — everything that legitimately adjusts the offset within the
     /// frame — so that next frame's "did anyone else scroll?" comparison sees
-    /// the number that will actually still be there. See ``ScrollViewHandler/revealPursuitOffset``.
+    /// the number that will actually still be there. See `ScrollViewHandler/revealPursuitOffset`.
     func settleRevealPursuit(armed: Bool, handler: ScrollViewHandler, context: RenderContext) {
         guard !context.isMeasuring else { return }
         guard armed else {

@@ -791,7 +791,7 @@ struct OptionalRawValueStorageCodec<Wrapped: RawRepresentable>: StorageCodec whe
 extension AppStorage: EnvironmentResolvable {
     /// Hands a property that names no store the one `defaultAppStorage(_:)`
     /// set where its view is, before the view's body runs.
-    public func resolveEnvironment(_ environment: EnvironmentValues) {
+    package func resolveEnvironment(_ environment: EnvironmentValues) {
         guard let environmentStore else { return }
         let store = environment.defaultAppStorage?.store
         environmentStore.withLock { $0 = store }

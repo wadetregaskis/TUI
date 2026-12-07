@@ -370,8 +370,8 @@ import TUICore
     public let placements = PlacementStore()
 
     /// The completions waiting on the animations a change started. See
-    /// ``AnimationCompletionTracker``.
-    public let animationCompletions = AnimationCompletionTracker()
+    /// `AnimationCompletionTracker`.
+    package let animationCompletions = AnimationCompletionTracker()
 
     /// The side effects of drawings the walk may still discard, held until
     /// each is kept. See ``EffectStage``.

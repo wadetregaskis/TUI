@@ -1,8 +1,6 @@
 # TUIView public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
 AnimatedBufferCycle.runs(phases:offsetY:clock:) | static func runs(phases: [[String]], offsetY: Int = 0, clock: AnimationClock = .cursor) -> [AnimatedCellRun]?
-AnimationCompletionTracker | final class AnimationCompletionTracker
-AnimationCompletionTracker.init() | init()
 AnimationCycle.clock | let clock: AnimationClock
 AnimationCycle.current | var current: Value { get }
 AnimationCycle.currentIndex | let currentIndex: Int
@@ -221,11 +219,9 @@ EmptyView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: Ren
 EmptyView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize
 Environment | @propertyWrapper struct Environment<Value>
 Environment | conforms to DynamicProperty [where Value : Copyable, Value : Escapable]
-Environment | conforms to EnvironmentResolvable [where Value : Copyable, Value : Escapable]
 Environment.init(_:) | init(_ keyPath: KeyPath<EnvironmentValues, Value>)
 Environment.init(_:) | init(_ type: Value.Type) where Value : Observable
 Environment.init(_:) | init<T>(_ objectType: T.Type) where Value == T?, T : Observable
-Environment.resolveEnvironment(_:) | func resolveEnvironment(_ environment: EnvironmentValues)
 Environment.wrappedValue | var wrappedValue: Value { get }
 EnvironmentModifier.body | @MainActor var body: some View { get }
 EnvironmentModifier.content | let content: Content
@@ -237,8 +233,6 @@ EnvironmentModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFi
 EnvironmentModifier.value | let value: V
 EnvironmentModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
 EnvironmentModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
-EnvironmentResolvable | protocol EnvironmentResolvable
-EnvironmentResolvable.resolveEnvironment(_:) | func resolveEnvironment(_ environment: EnvironmentValues)
 EnvironmentValues.accessibilityReduceMotion | var accessibilityReduceMotion: Bool { get set }
 EnvironmentValues.animationStep | var animationStep: Int { get set }
 EnvironmentValues.canAnimate | var canAnimate: Bool { get set }
@@ -594,7 +588,6 @@ StateStorage.StateKey.hash(into:) | func hash(into hasher: inout Hasher)
 StateStorage.StateKey.identity | let identity: ViewIdentity
 StateStorage.StateKey.init(identity:propertyIndex:) | init(identity: ViewIdentity, propertyIndex: Int)
 StateStorage.StateKey.propertyIndex | let propertyIndex: Int
-StateStorage.animationCompletions | let animationCompletions: AnimationCompletionTracker
 StateStorage.animations | let animations: AnimationStore
 StateStorage.beginRenderPass() | func beginRenderPass()
 StateStorage.beginRewalk() | func beginRewalk()

@@ -42,7 +42,7 @@ extension _ScrollViewCore {
     /// holding a row, nor for one placed this frame — a seek, a request, a
     /// glide: their rules place the frame, and the offset they leave is
     /// chosen. At the width it was chosen at, the offset comes back exactly and
-    /// places the frame (``ScrollViewHandler/placedByChosenPosition``): neither
+    /// places the frame (`ScrollViewHandler/placedByChosenPosition`): neither
     /// the top-row hold nor the reflow of drawn-whole content moves it. At
     /// another width the content's height there is not known until it is
     /// drawn, so the offset comes back scaled by the height the last frame drew

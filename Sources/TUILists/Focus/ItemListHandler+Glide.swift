@@ -153,7 +153,7 @@ extension ItemListHandler {
     /// under `scrollKeyboardAnimation(_:)`, glides the viewport to where the
     /// move's reveal put it rather than jump there: the cursor moves at once,
     /// the offset is put back where the list is drawn, and the next frame
-    /// starts the glide (``ScrollGlide/awaitsFirstFrame``). Event time.
+    /// starts the glide (`ScrollGlide/awaitsFirstFrame`). Event time.
     ///
     /// A page key's glide in flight lands first, so the key counts from where
     /// it was going and N presses move exactly N pages; a programmatic glide

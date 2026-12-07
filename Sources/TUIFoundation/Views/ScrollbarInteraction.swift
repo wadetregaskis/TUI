@@ -48,23 +48,23 @@ extension View {
 /// A scroll action that repeats while a scrollbar arrow (or a `.page`-mode track)
 /// is held down. Terminals send no key/button auto-repeat, so the bar's owner
 /// drives it from the render loop (see `ScrollbarRenderer.driveAutoRepeat`).
-public struct ScrollbarRepeat: Sendable, Equatable {
+package struct ScrollbarRepeat: Sendable, Equatable {
     /// The offset delta applied on each repeat tick (±1 for an arrow, ±viewport
     /// for a page-track hold). Its **sign is the fixed direction** of the hold —
     /// a page hold never reverses, even if the mouse later moves the other way.
-    public var delta: Int
+    package var delta: Int
     /// For a `.page`-track hold, the offset at which paging stops — where the thumb
     /// reaches the held mouse position. Paging ticks only move *toward* it (never
     /// past, never reversed); once reached the hold idles until the mouse moves
     /// further in the same direction (which updates this). `nil` for an arrow hold,
     /// which repeats unconditionally while held.
-    public var stopAtOffset: Int?
+    package var stopAtOffset: Int?
     /// The absolute time of the next tick, in nanoseconds (`environment.frameNowNanos`
     /// scale). `0` means "not yet scheduled" — the driver seeds it with the initial
     /// delay the first frame it sees the hold.
-    public var nextFireNanos: Int64
+    package var nextFireNanos: Int64
 
-    public init(delta: Int, stopAtOffset: Int? = nil, nextFireNanos: Int64 = 0) {
+    package init(delta: Int, stopAtOffset: Int? = nil, nextFireNanos: Int64 = 0) {
         self.delta = delta
         self.stopAtOffset = stopAtOffset
         self.nextFireNanos = nextFireNanos

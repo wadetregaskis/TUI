@@ -62,6 +62,13 @@ bookkeeping, for its state, its caches and its animations; a view that draws its
 from the context, never its identity. `RenderContext(availableWidth:availableHeight:environment:)` is still public; the
 initialiser that also took an `identity:` is not.
 
+**The scroll, environment and focus bookkeeping behind TUI's views is no longer public API.**
+`ScrollViewHandler`, `ScrollAxis`, `ScrollableOffsetState`, `ScrollGlide`, `WheelEdgeHold`, `ScrollbarRepeat` and
+`ScrollOverscrollState` (a scroll view's position and motion), `EnvironmentResolvable` (how `@Environment`,
+`@AppStorage`, `@FocusState` and the other wrappers are handed the environment), `AlignmentGuideProviding`,
+`FocusStateStore` and `AnimationCompletionTracker` are internal to TUI's modules now. None of them is SwiftUI API. A
+scroll view is driven through `ScrollViewReader`, `ScrollPosition` and the scroll modifiers, as in SwiftUI.
+
 **`Layout` is nonisolated, `Sendable` and `Animatable`, as SwiftUI's is.** A layout was main-actor isolated, so one
 written for TUI that read main-actor state wouldn't move to SwiftUI, and a layout couldn't be used from nonisolated
 code. Now a layout is a `Sendable` value, and `LayoutSubviews` and `LayoutSubview` are `Sendable`, as in SwiftUI; a

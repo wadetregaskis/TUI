@@ -19,7 +19,7 @@ extension RenderIdentityBindable {
 }
 
 extension EnvironmentResolvable {
-    /// ``EnvironmentResolvable/resolveEnvironment(_:)`` on the property at
+    /// `EnvironmentResolvable/resolveEnvironment(_:)` on the property at
     /// `address`.
     static func resolveEnvironment(at address: UnsafeMutableRawPointer, _ environment: EnvironmentValues) {
         unsafe address.assumingMemoryBound(to: Self.self).pointee.resolveEnvironment(environment)

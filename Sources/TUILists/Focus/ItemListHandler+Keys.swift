@@ -473,7 +473,7 @@ extension ItemListHandler {
         return stride(from: min(last, itemCount - 1), through: 0, by: -1).first(where: isLandable)
     }
 
-    /// The extent that ``ScrollableOffsetState`` measures
+    /// The extent that `ScrollableOffsetState` measures
     /// against. For ``ItemListHandler`` that is everything
     /// DRAWABLE, in rows: ``itemCount``, plus the row a
     /// hovering drag borrows so a drop can reach past the last
@@ -481,7 +481,7 @@ extension ItemListHandler {
     /// see ``hasContentBelow`` immediately below.)
     ///
     /// (``scroll(by:)`` and ``clampScrollOffset()`` are
-    /// supplied by the ``ScrollableOffsetState`` extension
+    /// supplied by the `ScrollableOffsetState` extension
     /// using this extent. Wheel-scroll routing is similarly
     /// handled by the protocol's ``handleWheelEvent(_:
     /// linesPerTick:)``. See the protocol comment for why
@@ -588,7 +588,7 @@ extension ItemListHandler {
     /// one of them by counting a row the user could plainly see.
     ///
     /// The indicators are not the only consumer: a PAGE is also measured from
-    /// here, via ``ScrollableOffsetState/pageDelta(_:)``, so that one Page Down
+    /// here, via `ScrollableOffsetState/pageDelta(_:)`, so that one Page Down
     /// from two identical-looking screens goes to the same place. Steps are
     /// not, and must not be — see that method.
     package var drawnOffset: Int {
@@ -620,7 +620,7 @@ extension ItemListHandler {
         return start..<min(itemCount, start + max(0, viewportHeight))
     }
 
-    /// The wheel/arrow step (``ScrollableOffsetState`` requirement). Under
+    /// The wheel/arrow step (`ScrollableOffsetState` requirement). Under
     /// line steps (``ScrollStepUnit/line``) with multi-line rows, each step moves one
     /// terminal LINE: the top clip advances within the top row and rolls into
     /// ``scrollOffset`` at row boundaries, so a five-line row scrolls in five
@@ -680,7 +680,7 @@ extension ItemListHandler {
     }
 
     /// The step a user scroll of `delta` takes under the scroll target
-    /// behaviour (``ScrollableOffsetState`` requirement): a page under
+    /// behaviour (`ScrollableOffsetState` requirement): a page under
     /// `.paging`, measured from what is drawn as Page Down's is; under
     /// `.viewAligned`, as many rows as its limit allows — a step is already
     /// rows there (``scrollFine(by:)``); and `delta` otherwise, a behaviour of
@@ -698,14 +698,14 @@ extension ItemListHandler {
     }
 
     /// Settles a released scrollbar thumb or page track
-    /// (``ScrollableOffsetState`` requirement): under whole-row steps the top
+    /// (`ScrollableOffsetState` requirement): under whole-row steps the top
     /// row is shown whole, as a step would leave it.
     package func settleUserScroll() {
         guard scrollTargeting.unit == .row, scrollTopClipLines > 0 else { return }
         scrollTopClipLines = 0
     }
 
-    /// An absolute jump lands row-aligned (``ScrollableOffsetState``
+    /// An absolute jump lands row-aligned (`ScrollableOffsetState`
     /// requirement — its doc promises a sub-row-unit conformer discards the
     /// clip too). Without this override a generic caller's Home — the focus
     /// system's section scroll, a mid-drag navigator — jumped the OFFSET to 0
@@ -718,7 +718,7 @@ extension ItemListHandler {
 
     /// Clamps ``scrollTopClipLines`` to its valid range for the current rows:
     /// zero at the bottom (``maxOffset``), and always inside the top row's
-    /// height. Called alongside ``ScrollableOffsetState/clampScrollOffset()``
+    /// height. Called alongside `ScrollableOffsetState/clampScrollOffset()`
     /// on the render pass.
     ///
     /// Deliberately NOT conditioned on ``scrollStepUnit``. The step unit is
@@ -1086,7 +1086,7 @@ extension ItemListHandler {
 
 // (``hasContentAbove``, ``rowsAbove``, ``scroll(by:)``,
 //  ``clampScrollOffset()`` and the wheel routing are provided by the
-//  ``ScrollableOffsetState`` extension and read the ``extent`` defined
+//  `ScrollableOffsetState` extension and read the ``extent`` defined
 //  above. What this class answers for itself splits two ways, and the
 //  split decides who sees the answer: ``maxOffset`` and
 //  ``scrollFine(by:)`` are protocol REQUIREMENTS, so every caller
@@ -1099,7 +1099,7 @@ extension ItemListHandler {
 //  got the arithmetic, which happens to be what a drag wants because it
 //  counts the borrowed drop slot — and which also carried the mixed-unit
 //  subtraction, so the drag could not reach a straddling last row. It
-//  asks ``ScrollableOffsetState/canScrollForward`` now, which goes
+//  asks `ScrollableOffsetState/canScrollForward` now, which goes
 //  through the ``resolvedMaxOffset(reaching:)`` REQUIREMENT and reaches
 //  this class. Nothing outside this file depends on the shadowing any
 //  more, which is what makes promoting one of the three to a requirement

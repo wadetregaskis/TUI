@@ -58,7 +58,7 @@ extension ItemListHandler {
 // MARK: - A bound scroll position
 
 extension ItemListHandler {
-    /// Records that the user scrolled the list (``ScrollableOffsetState``),
+    /// Records that the user scrolled the list (`ScrollableOffsetState`),
     /// for a bound `.scrollPosition` to hear at the next render and for
     /// `onScrollPhaseChange`, which reports it `.interacting`. It stops a
     /// programmatic glide where it stands, as a `ScrollView`'s does.

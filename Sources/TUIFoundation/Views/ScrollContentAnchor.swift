@@ -16,7 +16,7 @@ import TUICore
 /// above the viewport's top — with the dead reckoning that keeps the scroll
 /// view's offset in lines in step with it.
 ///
-/// The scroll view holds it (``ScrollViewHandler/contentAnchor``): the anchor
+/// The scroll view holds it (`ScrollViewHandler/contentAnchor`): the anchor
 /// is the scroll view's position, as SCROLL-FIT's pull needs it to be, and the
 /// absolute offset it keeps is the reading the anchor is walked to and derived
 /// against. The column that draws the rows writes it — a windowed lazy stack

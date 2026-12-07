@@ -25,7 +25,6 @@ Keep your data, pass it through your views, and save it between runs.
 - ``EnvironmentKey``
 - ``DismissAction``
 - ``RefreshAction``
-- ``EnvironmentResolvable``
 
 ### Preferences
 

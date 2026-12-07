@@ -26,7 +26,7 @@ struct ScrollViewTargeting {
     /// The width a view that does not scroll across shows its content at, as
     /// the last frame drew it — its container's width and its content's both.
     /// A view that does scroll across reads its horizontal axis instead
-    /// (``ScrollViewHandler/targetedOffsets(proposedX:proposedY:velocity:)``),
+    /// (`ScrollViewHandler/targetedOffsets(proposedX:proposedY:velocity:)`),
     /// which the render syncs before anything consults the behaviour, so a
     /// resize settles to the new width rather than the last frame's.
     var width = 0
@@ -40,7 +40,7 @@ struct ScrollViewTargeting {
     /// The content margins the content is drawn inside (zero for a view with
     /// none): a behaviour sees the content without them, through the window
     /// less them, as SwiftUI's does
-    /// (``ScrollViewHandler/targetedOffsets(proposedX:proposedY:velocity:)``).
+    /// (`ScrollViewHandler/targetedOffsets(proposedX:proposedY:velocity:)`).
     var margins = EdgeInsets()
     /// How many of the window's lines the "N more" pair draws over the content
     /// — two where it comes and goes under `.paging` (its pages vary, owner
@@ -113,13 +113,13 @@ extension ScrollViewHandler {
     }
 
     /// The vertical step a user scroll of `delta` lines takes
-    /// (``ScrollableOffsetState`` requirement). A behaviour that also moved the
+    /// (`ScrollableOffsetState` requirement). A behaviour that also moved the
     /// target across moves the horizontal axis with it, which the step's caller
     /// sees (``acrossScrollOffset``).
     ///
     /// A view that does not scroll down asks no behaviour, so a vertical tick
     /// over a horizontal pager settles nothing and passes on.
-    public func userScrollStep(_ delta: Int) -> Int {
+    package func userScrollStep(_ delta: Int) -> Int {
         guard delta != 0, scrollTargeting?.axes.contains(.vertical) == true,
             let landed = targetedOffsets(
                 proposedX: horizontal.scrollOffset, proposedY: scrollOffset + delta,
@@ -130,7 +130,7 @@ extension ScrollViewHandler {
     }
 
     /// The horizontal step a user scroll of `delta` columns takes — what the
-    /// horizontal axis asks (``ScrollAxis/stepTargeting``). A behaviour that
+    /// horizontal axis asks (`ScrollAxis/stepTargeting`). A behaviour that
     /// also moved the target down moves the vertical axis with it, and that is
     /// the user scrolling the rows: a bound anchor is released, as by any
     /// user scroll (``releaseAnchorOnUserScroll()``). Left alone, the binding
@@ -151,9 +151,9 @@ extension ScrollViewHandler {
         return landed.x - horizontal.scrollOffset
     }
 
-    /// Settles a gesture that ended where it is (``ScrollableOffsetState``
+    /// Settles a gesture that ended where it is (`ScrollableOffsetState`
     /// requirement): both axes go where the behaviour puts the visible area.
-    public func settleUserScroll() {
+    package func settleUserScroll() {
         settle([.horizontal, .vertical])
     }
 
@@ -173,8 +173,8 @@ extension ScrollViewHandler {
 
 extension ScrollViewHandler {
     /// The horizontal offset, for a vertical step to tell whether a behaviour
-    /// moved it (``ScrollableOffsetState`` requirement).
-    public var acrossScrollOffset: Int { horizontal.scrollOffset }
+    /// moved it (`ScrollableOffsetState` requirement).
+    package var acrossScrollOffset: Int { horizontal.scrollOffset }
 }
 
 // MARK: - The scroll view's side

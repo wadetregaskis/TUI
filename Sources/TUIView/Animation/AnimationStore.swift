@@ -21,7 +21,7 @@ import TUICore
 ///
 /// ## What it is keyed by
 ///
-/// A ``ViewIdentity`` (the view's structural position, as `@State` uses), plus
+/// A `ViewIdentity` (the view's structural position, as `@State` uses), plus
 /// the *type* that owns the animation and a slot within it. The type is needed
 /// because modifiers do not descend the identity — `.opacity(x)` renders at its
 /// content's identity — so two different animatable modifiers wrapping the same
@@ -433,7 +433,7 @@ package final class AnimationStore {
     package var scrub: TransitionScrub?
 
     /// Where the animations a pass starts are reported, for the completions
-    /// waiting on them — see ``AnimationCompletionTracker``. Wired by the
+    /// waiting on them — see `AnimationCompletionTracker`. Wired by the
     /// ``StateStorage`` that owns both.
     package var completionTracker: AnimationCompletionTracker?
 

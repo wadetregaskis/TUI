@@ -19,7 +19,7 @@
 /// they never fall through to whatever sits behind the open menu.
 ///
 /// The caller owns the control-specific state (highlight ordinal, open flag,
-/// a ``ScrollAxis`` for the window) and attaches the returned buffer as an
+/// a `ScrollAxis` for the window) and attaches the returned buffer as an
 /// ``OverlayLayer`` anchored beneath its collapsed control.
 @MainActor
 package enum DropdownMenu {

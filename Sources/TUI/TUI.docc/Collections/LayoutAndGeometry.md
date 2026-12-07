@@ -45,7 +45,6 @@ Arrange views with stacks, grids and containers, and read where they ended up.
 - ``HorizontalAlignment``
 - ``VerticalAlignment``
 - ``Alignment``
-- ``AlignmentGuideProviding``
 - ``AlignmentID``
 - ``AlignmentKey``
 - ``Anchor``

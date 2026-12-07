@@ -24,7 +24,7 @@ import TUICore
 /// whole, either way. A scroll view writes it as each frame it draws ends, and
 /// reads it once, as it is made.
 final class ScrollPositionKeeper {
-    /// What a scroll view left as its last frame ended (``ScrollViewHandler``'s
+    /// What a scroll view left as its last frame ended (`ScrollViewHandler`'s
     /// position and what its resize memory makes of it), with the focus's
     /// moves as they stood: a move of the focus or a key taken since, while no
     /// scroll view was there, chose again, and nothing is handed on.

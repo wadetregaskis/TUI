@@ -67,7 +67,7 @@ package struct RowReorder: Equatable {
 /// A control that can hold a row reorder — ``List`` and ``Table``, through
 /// `ItemListHandler`.
 ///
-/// Non-generic deliberately, on the same terms as ``ScrollableOffsetState``:
+/// Non-generic deliberately, on the same terms as `ScrollableOffsetState`:
 /// ``DragAndDropSession`` resolves a gesture against whichever control is on
 /// screen at the moment of the event, and `ItemListHandler` is generic over its
 /// selection value. Everything asked here is about rows — offsets and lines —

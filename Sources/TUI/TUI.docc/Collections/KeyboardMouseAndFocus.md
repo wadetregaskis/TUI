@@ -41,7 +41,6 @@ Respond to keys, clicks, drags and gestures, and decide where the focus goes.
 - ``FocusReference``
 - ``Focusable``
 - ``FocusManager``
-- ``FocusStateStore``
 - ``FocusedValueKey``
 - ``FocusedBinding``
 - ``FocusedValue``

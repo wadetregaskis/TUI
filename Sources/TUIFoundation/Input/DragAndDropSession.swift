@@ -493,7 +493,7 @@ package final class DragAndDropSession {
     /// first tick fires (see ``driveAutoScroll(nowNanos:delayNanos:)``).
     var autoScrollNextFireNanos: UInt64 = 0
 
-    /// The scrollable currently flagged ``ScrollableOffsetState/isAutoScrolling``.
+    /// The scrollable currently flagged `ScrollableOffsetState/isAutoScrolling`.
     var autoScrollDriven: (any ScrollableOffsetState)?
 
     /// The scrollable this gesture belongs to, when it named one — see
@@ -1250,7 +1250,7 @@ package final class DragAndDropSession {
         releaseAutoScrollFlags()
     }
 
-    /// Clears ``ScrollableOffsetState/isAutoScrolling`` on whatever this session
+    /// Clears `ScrollableOffsetState/isAutoScrolling` on whatever this session
     /// last drove. Held as a reference rather than re-derived, because the zone
     /// that engaged may already be gone (a scrollable can leave the tree
     /// mid-drag, taking its registration and its id with it) — and a scrollable

@@ -377,7 +377,7 @@ extension _ScrollViewCore {
     ///   made at, which places the content for its readers (the vertical one
     ///   is `verticalScrollOffset`).
     /// - Parameter contentAnchor: The scroll view's position as a place in its
-    ///   content (``ScrollViewHandler/contentAnchor``), which a windowed stack
+    ///   content (`ScrollViewHandler/contentAnchor`), which a windowed stack
     ///   at the content's origin walks and moves. Required, not defaulted
     ///   with `handler`: the redrawings pass no handler, and a drawing without
     ///   the anchor would walk another.

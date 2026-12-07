@@ -36,7 +36,7 @@
 ///   nonisolated class conforms cleanly to the nonisolated
 ///   `Focusable` protocol without crossing an isolation
 ///   boundary.
-public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState, ScrollbarDragExtentHolding {
+package final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState, ScrollbarDragExtentHolding {
 
     /// The offset the reveal's last snap SETTLED on, or `nil` when no reveal
     /// pursuit is in flight.
@@ -88,7 +88,7 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
     }
 
     /// The unique focus identifier for this scroll view.
-    public var focusID: String
+    package var focusID: String
 
     /// ``PersistedFocusable``: answers to `focusID` from now on.
     package func repoint(focusID: String) { self.focusID = focusID }
@@ -98,12 +98,12 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
     /// Disabled scroll views still scroll on wheel input (clicks
     /// reach them via the hit-test region), but cannot become
     /// the keyboard focus.
-    public var canBeFocused: Bool
+    package var canBeFocused: Bool
 
     /// The current scroll position, measured in lines from the
     /// top of the content. Always in `0...max(0, contentHeight -
     /// viewportHeight)`.
-    public var scrollOffset: Int = 0
+    package var scrollOffset: Int = 0
 
     /// The scroll position as a place in the content: the row at the
     /// viewport's top and the lines of it above the top, which a windowed
@@ -178,35 +178,35 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
     /// and ended interacting, unless the machine was slow.
     package var phaseNow: () -> UInt64 = { MonotonicClock.nowNanoseconds }
 
-    /// One screenful of READABLE lines (``ScrollableOffsetState``
+    /// One screenful of READABLE lines (`ScrollableOffsetState`
     /// requirement). Under the text indicators the viewport's first and last
     /// line are chrome — "▲ N more" / "▼ N more" — so the protocol's
     /// full-height default skipped the two content lines hidden beneath them
     /// at every boundary: two lines of the document never shown at any point
     /// while paging through it. Where only one indicator happens to show,
     /// this overlaps by a line instead, which is the safe direction.
-    public var pageDistance: Int { max(1, viewportHeight - 2 * textIndicatorInset) }
+    package var pageDistance: Int { max(1, viewportHeight - 2 * textIndicatorInset) }
 
-    /// Grab point within the thumb during a scrollbar drag (``ScrollableOffsetState``).
-    public var scrollbarDragGrab: Int?
+    /// Grab point within the thumb during a scrollbar drag (`ScrollableOffsetState`).
+    package var scrollbarDragGrab: Int?
 
     /// The extent a scrollbar drag grabbed the thumb at (``ScrollbarDragExtentHolding``).
     package var scrollbarDragExtent: Int?
 
-    /// Held arrow/track auto-repeat action (``ScrollableOffsetState``).
-    public var scrollbarRepeat: ScrollbarRepeat?
+    /// Held arrow/track auto-repeat action (`ScrollableOffsetState`).
+    package var scrollbarRepeat: ScrollbarRepeat?
 
-    /// Wheel-chaining grace state (``ScrollableOffsetState``).
-    public var wheelEdgeHold = WheelEdgeHold()
+    /// Wheel-chaining grace state (`ScrollableOffsetState`).
+    package var wheelEdgeHold = WheelEdgeHold()
 
-    /// Overscroll excursion + allowance (``ScrollableOffsetState``), resolved
+    /// Overscroll excursion + allowance (`ScrollableOffsetState`), resolved
     /// from the environment each render.
-    public var overscrollState = ScrollOverscrollState()
+    package var overscrollState = ScrollOverscrollState()
 
-    /// The programmatic scroll gliding this view's rows (``ScrollableOffsetState``),
+    /// The programmatic scroll gliding this view's rows (`ScrollableOffsetState`),
     /// started by a `scrollTo` or a ``ScrollPosition`` request made inside an
-    /// animation and stepped by each render — see ``ScrollGlide``.
-    public var glide: ScrollGlide? {
+    /// animation and stepped by each render — see `ScrollGlide`.
+    package var glide: ScrollGlide? {
         get { _glide }
         set { _glide = newValue }
     }
@@ -220,19 +220,19 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
     /// has no environment — `nil` under reduce motion and with no scheduler.
     var keyboardAnimation: Animation?
 
-    /// Drag auto-scroll drive flag (``ScrollableOffsetState``).
-    public var isAutoScrolling = false
+    /// Drag auto-scroll drive flag (`ScrollableOffsetState`).
+    package var isAutoScrolling = false
 
-    /// Whether the user may scroll (``ScrollableOffsetState``), synced from
+    /// Whether the user may scroll (`ScrollableOffsetState`), synced from
     /// `environment.isScrollEnabled` each render.
-    public var isScrollEnabled = true
+    package var isScrollEnabled = true
 
-    /// The scrollbar cell under the pointer (``ScrollableOffsetState``).
-    public var hoveredBarCell: Int?
+    /// The scrollbar cell under the pointer (`ScrollableOffsetState`).
+    package var hoveredBarCell: Int?
     /// Bound `.anchorPosition` override, captured each render so a USER scroll
     /// can release it to `.window` at event time. See
     /// `ScrollableOffsetState.releaseAnchorOnUserScroll()`.
-    public var anchorPositionBinding: Binding<ScrollAnchor<AnyHashable>?>?
+    package var anchorPositionBinding: Binding<ScrollAnchor<AnyHashable>?>?
 
     /// The anchor the view DECLARED (`defaultScrollAnchor`), synced each render
     /// so Home / End can tell "restored the declaration" (write `nil`) from
@@ -277,9 +277,9 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
     var lastWindowHold = ScrollWindowHold.offset
 
     /// The declared anchor as an EDGE, for the shared user-scroll path
-    /// (``ScrollableOffsetState/declaredEdgeAnchor``). Row and Window name no
+    /// (`ScrollableOffsetState/declaredEdgeAnchor`). Row and Window name no
     /// edge, so they answer `nil`.
-    public var declaredEdgeAnchor: ScrollAnchor<AnyHashable>? {
+    package var declaredEdgeAnchor: ScrollAnchor<AnyHashable>? {
         switch declaredAnchorMode {
         case .top: return .top
         case .bottom: return .bottom
@@ -299,7 +299,7 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
     /// `.horizontal`. The handler itself is the vertical axis; this carries the
     /// horizontal offset, content width, and viewport width (plus its own drag /
     /// repeat state) so the same scrollbar machinery serves both axes.
-    public let horizontal = ScrollAxis()
+    package let horizontal = ScrollAxis()
 
     /// Whether the pointer is over the view: its indicators are drawn over the
     /// content while it is, under `.scrollIndicatorPlacement(.overContent)`,
@@ -329,7 +329,7 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _pendingScrollTo: ScrollToRequest?
 
-    /// Whether ``pendingScrollTo`` is a glide's landing (``ScrollGlide/Landing/seek(_:)``)
+    /// Whether ``pendingScrollTo`` is a glide's landing (`ScrollGlide/Landing/seek(_:)`)
     /// rather than a request: sought again to correct where the glide ended,
     /// and so jumped to whatever the frame's transaction says. One-shot, spent
     /// by the frame that consumes the request.
@@ -343,7 +343,7 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
     /// any pass (the full ``clampScrollOffset()`` is render-gated because its
     /// `maxOffset` depends on the offered viewport). Mirrors
     /// `ItemListHandler.itemCount`.
-    public var contentHeight: Int = 0 {
+    package var contentHeight: Int = 0 {
         didSet {
             let bound = max(0, contentHeight - 1)
             if scrollOffset > bound {
@@ -353,7 +353,7 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
     }
 
     /// The visible height of the scroll view's viewport.
-    public var viewportHeight: Int = 0
+    package var viewportHeight: Int = 0
 
     /// Whether ``contentHeight`` came from ESTIMATED geometry (a windowed
     /// stack's unmeasured remainder). The "N more above/below" indicators
@@ -398,14 +398,14 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
     /// How many lines/columns a Shift-accelerated arrow press scrolls. Set from
     /// `environment.shiftStepMultiplier` during render (default 5); a plain arrow
     /// always scrolls one. See ``View/shiftStepMultiplier(_:)``.
-    public var shiftStepMultiplier: Int = 5
+    package var shiftStepMultiplier: Int = 5
 
     /// Creates a scroll-view handler.
     ///
     /// - Parameters:
     ///   - focusID: The unique focus identifier.
     ///   - canBeFocused: Whether the handler can receive focus.
-    public init(focusID: String, canBeFocused: Bool = true) {
+    package init(focusID: String, canBeFocused: Bool = true) {
         self.focusID = focusID
         self.canBeFocused = canBeFocused
         // The horizontal axis is a scrollable of its own (its scrollbar and
@@ -418,7 +418,7 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
         horizontal.acrossOffset = { [weak self] in self?.scrollOffset ?? 0 }
     }
 
-    /// Records that the user scrolled this view (``ScrollableOffsetState``).
+    /// Records that the user scrolled this view (`ScrollableOffsetState`).
     ///
     /// A user's scroll stops a programmatic glide where it stands, as a
     /// gesture interrupts an animated scroll in SwiftUI: the wheel, a key, the
@@ -426,7 +426,7 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
     /// on, and the phase goes from ``ScrollPhase/animating`` straight to
     /// ``ScrollPhase/interacting``. Both axes' glides: a scroll of either is
     /// the user taking the view over.
-    public func noteUserScroll() {
+    package func noteUserScroll() {
         userScrolledSinceRender = true
         glide = nil
         horizontal.glide = nil
@@ -439,10 +439,10 @@ public final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState,
 
 extension ScrollViewHandler {
 
-    /// The extent that ``ScrollableOffsetState`` measures
-    /// against. For ``ScrollViewHandler`` that's
+    /// The extent that `ScrollableOffsetState` measures
+    /// against. For `ScrollViewHandler` that's
     /// ``contentHeight`` — total natural lines.
-    public var extent: Int { contentHeight }
+    package var extent: Int { contentHeight }
 }
 
 // MARK: - Convenience
@@ -456,14 +456,14 @@ extension ScrollViewHandler {
     /// than to wherever the tail happened to be — but the flag outlived the
     /// intent: a Home straight after an End set the offset to 0 and the seek,
     /// still armed, pulled it back to the bottom on the next frame.
-    public func scrollToTop() {
+    package func scrollToTop() {
         scrollOffset = 0
         seekingTail = false
         clearOverscroll()
     }
 
     /// Jumps to the bottom of the content.
-    public func scrollToBottom() {
+    package func scrollToBottom() {
         scrollOffset = maxOffset
         seekingTail = true
         clearOverscroll()
@@ -485,7 +485,7 @@ extension ScrollViewHandler {
     /// The protocol's user End jump, interposed to keep `seekingTail`: an End
     /// pressed while content is still streaming in must pin to the tail, not
     /// to the offset the tail happened to be at.
-    public func userScrollToBottom() {
+    package func userScrollToBottom() {
         engageEdgeAnchor(.bottom)
         scrollToBottom()
     }
@@ -493,7 +493,7 @@ extension ScrollViewHandler {
     /// The protocol's user Home jump, interposed for the same reason its
     /// bottom twin is: the edge anchor has to be engaged deliberately, and the
     /// tail seek cancelled, before the offset moves.
-    public func userScrollToTop() {
+    package func userScrollToTop() {
         engageEdgeAnchor(.top)
         scrollToTop()
     }
@@ -514,7 +514,7 @@ extension ScrollViewHandler {
     ///
     /// - Parameter event: The incoming key event.
     /// - Returns: `true` if the key was a scroll command.
-    public func handleKeyEvent(_ event: KeyEvent) -> Bool {
+    package func handleKeyEvent(_ event: KeyEvent) -> Bool {
         guard isScrollEnabled else { return false }
         // A plain arrow steps one line/column; Shift accelerates by the
         // (env-configured) multiplier. Page/Home/End are already large jumps and

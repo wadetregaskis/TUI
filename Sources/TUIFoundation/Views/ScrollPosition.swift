@@ -442,7 +442,7 @@ extension View {
 /// every body evaluation, so it can carry no memory. The freshness that keeps
 /// a standing target from re-applying every frame — which request token was
 /// acted on, which id was last written back — lives on the persistent
-/// ``ScrollViewHandler`` instead; kept here it reset every frame, and a
+/// `ScrollViewHandler` instead; kept here it reset every frame, and a
 /// standing `scrollTo` undid the user's scroll on the very next render.
 nonisolated package final class ScrollPositionBinding {
     let binding: Binding<ScrollPosition>

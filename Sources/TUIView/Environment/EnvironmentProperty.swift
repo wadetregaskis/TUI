@@ -306,7 +306,7 @@ extension Environment: PlaceResolvedEnvironment {
 ///
 /// Existential over the wrapper's `Value` so the renderer can populate every
 /// `@Environment` on a view without knowing each one's type.
-public protocol EnvironmentResolvable {
+package protocol EnvironmentResolvable {
     /// Hands this property wrapper the environment to read from.
     ///
     /// Called by the renderer on every `@Environment` it finds on a view,
@@ -337,7 +337,7 @@ package protocol UnkeyedEnvironmentReader: EnvironmentResolvable {
 }
 
 extension Environment: EnvironmentResolvable {
-    public func resolveEnvironment(_ environment: EnvironmentValues) {
+    package func resolveEnvironment(_ environment: EnvironmentValues) {
         box.environment = environment
     }
 }

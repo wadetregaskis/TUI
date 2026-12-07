@@ -18,7 +18,7 @@ import TUIView
 /// it to learn where a child wants its guide, instead of assuming the guide's
 /// default position.
 @MainActor
-public protocol AlignmentGuideProviding {
+package protocol AlignmentGuideProviding {
     /// The explicit value this view sets for `key`, evaluated against the size
     /// the view laid out at — or `nil` when it sets no value for that guide.
     func explicitAlignmentGuide(for key: AlignmentKey, in dimensions: ViewDimensions) -> Double?
@@ -306,7 +306,7 @@ package enum AlignmentGuideQuery {
 /// laid out: a guide wrapper, a container that works its children's guides out
 /// through their placements, a padded view.
 ///
-/// The context is what the context-free ``AlignmentGuideProviding`` lacks. A
+/// The context is what the context-free `AlignmentGuideProviding` lacks. A
 /// container cannot find its children's guides without resolving and measuring
 /// them, and that needs the context it is laid out in.
 @MainActor
@@ -327,7 +327,7 @@ package protocol AlignmentGuideQuerying {
 /// edge or centre guide, one whose type keeps every guide it holds inside a
 /// stack of several views (``mayReportEdgeOrCentreGuide(_:)``). Past it, a
 /// view answers itself (``AlignmentGuideQuerying``, or the public
-/// ``AlignmentGuideProviding``), or — a framework composite such as `VStack`,
+/// `AlignmentGuideProviding`), or — a framework composite such as `VStack`,
 /// whose witness forwards its content's, or a view of the app's own, whose
 /// witness is its body's — its `body` is asked, at the identity its body
 /// renders at.

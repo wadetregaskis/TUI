@@ -86,7 +86,7 @@ struct ScrollContentWindow: Hashable {
     var reply: ScrollContentReply?
 
     /// The scroll view's position as a place in its content
-    /// (``ScrollViewHandler/contentAnchor``), for the windowed stack at the
+    /// (`ScrollViewHandler/contentAnchor`), for the windowed stack at the
     /// content's origin to walk and move on its anchored path. `nil` (tests,
     /// direct injection) leaves the stack an anchor of its own.
     ///
@@ -541,7 +541,7 @@ final class ScrollContentReply: Hashable {
 /// One programmatic scroll request: the target row's stable identity key
 /// (a `ForEach` element id, stringified exactly as identity keys are) and
 /// the SwiftUI-parity anchor. Created by ``ScrollViewProxy/scrollTo(_:anchor:)``,
-/// parked on the ``ScrollViewHandler`` until the next render pass, then
+/// parked on the `ScrollViewHandler` until the next render pass, then
 /// carried down inside ``ScrollContentWindow``.
 package struct ScrollToRequest: Sendable, Hashable {
     /// The target row's stable identity key.

@@ -173,7 +173,7 @@ package final class DepartureStore {
     private var loggingDepth = 0
 
     /// Where a removal starting is reported, for the completions waiting on
-    /// the change that removed the view — see ``AnimationCompletionTracker``.
+    /// the change that removed the view — see `AnimationCompletionTracker`.
     /// Wired by the ``StateStorage`` that owns both.
     package var completionTracker: AnimationCompletionTracker?
 

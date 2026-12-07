@@ -178,7 +178,7 @@ extension AppState {
     /// Takes the completions every change since the last frame was made
     /// under, clearing them. Called by the run loop with
     /// ``consumePendingTransaction()``: the pass that renders the change
-    /// places them (``AnimationCompletionTracker``).
+    /// places them (`AnimationCompletionTracker`).
     public func consumePendingCompletions() -> [AnimationCompletion] {
         lock.withLock { state in
             defer { state.pendingCompletions = [] }
@@ -1152,7 +1152,7 @@ enum BackingBinding: UInt8 {
 // MARK: - Render-time binding
 
 /// A `@State` property that can be bound to storage at render time (mirrors
-/// ``EnvironmentResolvable``).
+/// `EnvironmentResolvable`).
 protocol StateBindable {
     /// Binds the property at `address`, a value of this type, to the storage
     /// `storage` keeps under `key`, created with the property's default if

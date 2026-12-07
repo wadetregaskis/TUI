@@ -11,7 +11,7 @@ extension FocusManager {
     /// Scrolls the active section's enclosing scroll container for a
     /// page/home/end key the focused element didn't consume.
     ///
-    /// Scrolls the viewport directly through ``ScrollableOffsetState`` (so it
+    /// Scrolls the viewport directly through `ScrollableOffsetState` (so it
     /// never disturbs a list's selection — it is a viewport move, not a focus
     /// move), and only when the active section has exactly one scroller that can
     /// currently move. That one-scroller guard keeps it unambiguous (the common

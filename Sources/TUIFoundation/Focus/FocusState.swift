@@ -150,7 +150,7 @@ extension EnvironmentValues {
 /// `emptyValue` (the value meaning "nothing focused" — `false` for a `Bool`
 /// binding, `nil` for an optional one); the value↔focusID mappings themselves
 /// live on the ``FocusManager``.
-public final class FocusStateStore<Value: Hashable> {
+package final class FocusStateStore<Value: Hashable> {
     /// Stable id derived from the owning view's render identity (set in
     /// ``FocusState/bindRenderIdentity(path:propertyIndex:)``). Empty until
     /// bound — a `@FocusState` never read or written before its view renders.
@@ -582,7 +582,7 @@ extension FocusState: EnvironmentResolvable {
     /// `.focused` / `.defaultFocus` modifiers rely on is unchanged: a
     /// modifier-wired manager still wins, which is what lets
     /// `isolatedForBackground()` hand a modal backdrop a different one.
-    public func resolveEnvironment(_ environment: EnvironmentValues) {
+    package func resolveEnvironment(_ environment: EnvironmentValues) {
         store.environmentManager = environment.focusManager
     }
 }
@@ -639,7 +639,7 @@ extension FocusState: FrameworkDynamicProperty {}
 /// Bound for each place a view value is drawn at, as `@Namespace` is: a copy
 /// at a second place in one pass takes a store of its own, keyed by that
 /// place, so a closure made in the first place's body moves the first
-/// place's focus. Resolved after it (``EnvironmentResolvable``), into the
+/// place's focus. Resolved after it (`EnvironmentResolvable`), into the
 /// store the copy now holds.
 extension FocusState: PlaceBoundIdentity {
     package static func bindRenderIdentity(

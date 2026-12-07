@@ -52,12 +52,12 @@ public enum ScrollOverscroll: Sendable, Hashable {
 /// the "N more" indicators ignore the excursion for free (they read the offset),
 /// and the sticky-edge detector reads the excursion directly instead of
 /// inferring a push from a clamped offset.
-public struct ScrollOverscrollState: Sendable, Equatable {
+package struct ScrollOverscrollState: Sendable, Equatable {
     /// Rows/lines past an edge: **negative** past the top (blank space above the
     /// content), **positive** past the bottom. Zero whenever the content sits
     /// against its edges, which is always unless an allowance is configured or
     /// `.scrollBounceBehavior(.always)` gives one.
-    public internal(set) var excursion: Int = 0
+    package internal(set) var excursion: Int = 0
 
     /// The resolved allowance above the content, in rows/lines.
     var top: Int = 0
@@ -86,7 +86,7 @@ public struct ScrollOverscrollState: Sendable, Equatable {
     /// `nil` while none is pushed.
     var springStepAtNanos: Int64?
 
-    public init() {}
+    package init() {}
 
     /// Re-resolves the allowance for the current viewport, and pulls an existing
     /// excursion back inside it (the terminal may have shrunk under a

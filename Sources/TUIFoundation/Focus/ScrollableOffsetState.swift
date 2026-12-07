@@ -7,13 +7,13 @@
 // MARK: - ScrollableOffsetState
 
 /// The scroll-position arithmetic shared by
-/// ``ScrollViewHandler`` and `ItemListHandler`.
+/// `ScrollViewHandler` and `ItemListHandler`.
 ///
 /// The two handlers track the same shape of state — a scroll
 /// offset, a viewport size, an extent that the offset is
 /// clamped against — but measure that extent differently:
 ///
-/// - ``ScrollViewHandler`` counts lines (`contentHeight`).
+/// - `ScrollViewHandler` counts lines (`contentHeight`).
 /// - `ItemListHandler` counts rows (`itemCount`).
 ///
 /// This protocol abstracts over the difference by asking each
@@ -28,7 +28,7 @@
 /// ``Focusable``); the protocol inherits `AnyObject` so the
 /// mutating default methods can write through `self` without
 /// needing `mutating`.
-public protocol ScrollableOffsetState: AnyObject {
+package protocol ScrollableOffsetState: AnyObject {
     /// The first visible row (`ItemListHandler`) or line
     /// (`ScrollViewHandler`). Always in `0...maxOffset` after
     /// any of the helpers below have run.
@@ -98,7 +98,7 @@ public protocol ScrollableOffsetState: AnyObject {
 
     /// The total extent: row count for
     /// `ItemListHandler`, line count for
-    /// ``ScrollViewHandler``. Read by every predicate below.
+    /// `ScrollViewHandler`. Read by every predicate below.
     var extent: Int { get }
 
     /// While a scrollbar thumb is being dragged, the offset (in cells) of the grab
@@ -113,7 +113,7 @@ public protocol ScrollableOffsetState: AnyObject {
     var scrollbarRepeat: ScrollbarRepeat? { get set }
 
     /// Grace-period state for wheel chaining at this scroller's edges — see
-    /// ``WheelEdgeHold`` and ``handleWheelEvent(_:linesPerTick:)``.
+    /// `WheelEdgeHold` and ``handleWheelEvent(_:linesPerTick:)``.
     var wheelEdgeHold: WheelEdgeHold { get set }
 
     /// How far past an edge this viewport is currently pushed, and the allowance
@@ -124,7 +124,7 @@ public protocol ScrollableOffsetState: AnyObject {
 
     /// The programmatic scroll this viewport is gliding through, or `nil` —
     /// always, unless a request was made inside an animation. A distance
-    /// beside the offset, never a second offset: see ``ScrollGlide``. Stepped
+    /// beside the offset, never a second offset: see `ScrollGlide`. Stepped
     /// once a frame by the render (`advanceGlide(viewport:context:)`), as the
     /// overscroll spring-back is.
     var glide: ScrollGlide? { get set }
@@ -228,7 +228,7 @@ public protocol ScrollableOffsetState: AnyObject {
     /// sit at it) and drops any overscroll excursion.
     ///
     /// A requirement (with the obvious default) so a conformer with extra
-    /// tail state — ``ScrollViewHandler``'s `seekingTail` — can interpose,
+    /// tail state — `ScrollViewHandler`'s `seekingTail` — can interpose,
     /// and so it dispatches through `any ScrollableOffsetState`.
     func userScrollToTop()
 
@@ -281,33 +281,33 @@ public protocol ScrollableOffsetState: AnyObject {
 // MARK: - Generic single-axis scroll state
 
 /// A plain one-axis scroll position, used for the *horizontal* axis of a
-/// ``ScrollView`` (vertical scrolling lives on ``ScrollViewHandler`` itself).
+/// ``ScrollView`` (vertical scrolling lives on `ScrollViewHandler` itself).
 ///
 /// `ScrollableOffsetState`'s vocabulary is vertical-leaning (`viewportHeight`,
 /// `scrollOffset`) but axis-agnostic: for a horizontal axis read `viewportHeight`
 /// as the viewport *width* and `extent` as the content *width*, both in columns.
 /// Conforming gives the scrollbar renderer, the mouse interaction, and auto-repeat
 /// to this axis for free.
-public final class ScrollAxis: ScrollableOffsetState, ScrollbarDragExtentHolding {
-    public var scrollOffset: Int = 0
+package final class ScrollAxis: ScrollableOffsetState, ScrollbarDragExtentHolding {
+    package var scrollOffset: Int = 0
     /// The viewport size along this axis (columns, for a horizontal axis).
-    public var viewportHeight: Int = 0
+    package var viewportHeight: Int = 0
     /// The content size along this axis (columns, for a horizontal axis).
-    public var extent: Int = 0
-    public var scrollbarDragGrab: Int?
+    package var extent: Int = 0
+    package var scrollbarDragGrab: Int?
     package var scrollbarDragExtent: Int?
-    public var scrollbarRepeat: ScrollbarRepeat?
-    public var wheelEdgeHold = WheelEdgeHold()
-    /// Overscroll excursion + allowance (``ScrollableOffsetState``).
-    public var overscrollState = ScrollOverscrollState()
-    /// The glide in flight (``ScrollableOffsetState``): a column `scrollTo`,
+    package var scrollbarRepeat: ScrollbarRepeat?
+    package var wheelEdgeHold = WheelEdgeHold()
+    /// Overscroll excursion + allowance (`ScrollableOffsetState`).
+    package var overscrollState = ScrollOverscrollState()
+    /// The glide in flight (`ScrollableOffsetState`): a column `scrollTo`,
     /// or a ``ScrollPosition``'s `x` or leading or trailing edge, made inside
     /// an animation. Stepped by the owning scroll view's render.
-    public var glide: ScrollGlide?
-    /// Drag auto-scroll drive flag (``ScrollableOffsetState``).
-    public var isAutoScrolling = false
-    /// Whether the user may scroll this axis (``ScrollableOffsetState``).
-    public var isScrollEnabled = true
+    package var glide: ScrollGlide?
+    /// Drag auto-scroll drive flag (`ScrollableOffsetState`).
+    package var isAutoScrolling = false
+    /// Whether the user may scroll this axis (`ScrollableOffsetState`).
+    package var isScrollEnabled = true
 
     /// The first row a pop-up menu showed where the person left it, kept apart
     /// from the row a smaller window forced while following the highlight, so
@@ -316,21 +316,21 @@ public final class ScrollAxis: ScrollableOffsetState, ScrollbarDragExtentHolding
     /// on a scroll view's horizontal axis.
     package var chosenRows = ChosenPosition<HighlightedRowsChoice, Int>()
 
-    /// The scrollbar cell under the pointer (``ScrollableOffsetState``).
-    public var hoveredBarCell: Int?
+    /// The scrollbar cell under the pointer (`ScrollableOffsetState`).
+    package var hoveredBarCell: Int?
     /// A horizontal axis is never anchored (anchoring is a vertical, row-wise
     /// notion), so this stays `nil`.
-    public var anchorPositionBinding: Binding<ScrollAnchor<AnyHashable>?>?
+    package var anchorPositionBinding: Binding<ScrollAnchor<AnyHashable>?>?
     /// …and it therefore declares no edge either.
-    public var declaredEdgeAnchor: ScrollAnchor<AnyHashable>? { nil }
+    package var declaredEdgeAnchor: ScrollAnchor<AnyHashable>? { nil }
 
-    /// Who hears this axis's user scrolls: the owning ``ScrollViewHandler``,
+    /// Who hears this axis's user scrolls: the owning `ScrollViewHandler`,
     /// whose own user-scroll record (``noteUserScroll()``) covers both of its
     /// axes. Weakly held by the closure the handler installs.
     var onUserScroll: (() -> Void)?
 
     /// Passes a user scroll of this axis on to the owning handler.
-    public func noteUserScroll() { onUserScroll?() }
+    package func noteUserScroll() { onUserScroll?() }
 
     /// Asks the owning handler, which holds the scroll target behaviour for
     /// both of its axes, where a step of this axis lands. Weakly held by the
@@ -340,24 +340,24 @@ public final class ScrollAxis: ScrollableOffsetState, ScrollbarDragExtentHolding
     /// Asks the owning handler to settle both axes — see ``stepTargeting``.
     var settleTargeting: (() -> Void)?
 
-    /// The step a user scroll of this axis takes (``ScrollableOffsetState``).
-    public func userScrollStep(_ delta: Int) -> Int { stepTargeting?(delta) ?? delta }
+    /// The step a user scroll of this axis takes (`ScrollableOffsetState`).
+    package func userScrollStep(_ delta: Int) -> Int { stepTargeting?(delta) ?? delta }
 
-    /// Settles a user scroll of this axis (``ScrollableOffsetState``).
-    public func settleUserScroll() { settleTargeting?() }
+    /// Settles a user scroll of this axis (`ScrollableOffsetState`).
+    package func settleUserScroll() { settleTargeting?() }
 
     /// Reads the owning handler's vertical offset — see ``stepTargeting``.
     var acrossOffset: (() -> Int)?
 
-    /// The owning handler's vertical offset (``ScrollableOffsetState``).
-    public var acrossScrollOffset: Int { acrossOffset?() ?? 0 }
+    /// The owning handler's vertical offset (`ScrollableOffsetState`).
+    package var acrossScrollOffset: Int { acrossOffset?() ?? 0 }
 
     /// A fresh axis: parked at offset 0, with no measurements yet.
     ///
     /// Every extent here is filled in by the owning ``ScrollView`` as it
     /// renders — a newly-made axis reports content that fits, so nothing
     /// scrolls and no bar is drawn until the first real measurement arrives.
-    public init() {}
+    package init() {}
 }
 
 // MARK: - Wheel edge grace period
@@ -373,7 +373,7 @@ public final class ScrollAxis: ScrollableOffsetState, ScrollbarDragExtentHolding
 /// they chain to the enclosing scroller. Any successful scroll re-arms the
 /// grace for the next edge hit. A scroller with nothing to scroll never
 /// traps the wheel at all.
-public struct WheelEdgeHold {
+package struct WheelEdgeHold {
     /// When the current run of blocked-at-edge wheel ticks began, or `nil`
     /// when the last wheel event moved the viewport.
     var arrivalNanos: UInt64?
@@ -391,7 +391,7 @@ public struct WheelEdgeHold {
     /// The owning view overwrites the grace period from
     /// ``View/scrollChainingDelay(_:)`` on every frame, so this initial value
     /// only governs a scroller rendered before any environment reaches it.
-    public init() {}
+    package init() {}
 
     /// Takes this frame's grace period from ``View/scrollChainingDelay(_:)``,
     /// and the clock to time it on from the app's mouse event dispatcher: the
@@ -412,37 +412,37 @@ extension ScrollableOffsetState {
 
     /// The default ``maxOffset``: uniform units (rows-and-rows, or
     /// lines-and-lines). Zero when the content already fits entirely.
-    public var maxOffset: Int {
+    package var maxOffset: Int {
         max(0, extent - viewportHeight)
     }
 
     /// The default ``resolvedMaxOffset(reaching:)``: the bound is arithmetic,
     /// so where the caller is headed makes no difference to it.
-    public func resolvedMaxOffset(reaching offset: Int) -> Int { maxOffset }
+    package func resolvedMaxOffset(reaching offset: Int) -> Int { maxOffset }
 
     /// No one to tell: see the requirement.
-    public func noteUserScroll() {}
+    package func noteUserScroll() {}
 
     /// No behaviour: a step lands where it would. See the requirement.
-    public func userScrollStep(_ delta: Int) -> Int { delta }
+    package func userScrollStep(_ delta: Int) -> Int { delta }
 
     /// No behaviour: nothing to settle. See the requirement.
-    public func settleUserScroll() {}
+    package func settleUserScroll() {}
 
     /// One axis: nothing across it to move. See the requirement.
-    public var acrossScrollOffset: Int { 0 }
+    package var acrossScrollOffset: Int { 0 }
 
     /// ``maxOffset``, resolved exactly — the bottom, whatever it costs to find.
     ///
     /// What "scroll to the end" means, and the value to clamp against when a
     /// mover has no particular target short of the tail. On every conformer but
     /// `ItemListHandler` this is just ``maxOffset``.
-    public var settledMaxOffset: Int { resolvedMaxOffset(reaching: .max) }
+    package var settledMaxOffset: Int { resolvedMaxOffset(reaching: .max) }
 
     /// Whether there is content above the visible viewport —
     /// equivalent to "is the up-arrow indicator warranted right
     /// now?".
-    public var hasContentAbove: Bool {
+    package var hasContentAbove: Bool {
         scrollOffset > 0
     }
 
@@ -453,7 +453,7 @@ extension ScrollableOffsetState {
     /// rather than the line a hovering drag borrowed. To ask whether the
     /// viewport may still MOVE, ask ``canScrollForward`` — the two are the same
     /// number only where every row is one unit tall.
-    public var hasContentBelow: Bool {
+    package var hasContentBelow: Bool {
         scrollOffset + viewportHeight < extent
     }
 
@@ -477,22 +477,22 @@ extension ScrollableOffsetState {
     /// For every conformer but `ItemListHandler` the two expressions are
     /// literally equal (`maxOffset` is `extent - viewportHeight`), which is why
     /// this went unnoticed.
-    public var canScrollForward: Bool { scrollOffset < maxOffset }
+    package var canScrollForward: Bool { scrollOffset < maxOffset }
 
     /// The number of rows / lines above the visible viewport.
     /// Zero when ``hasContentAbove`` is `false`. Used to
     /// populate the count in the "N more above" indicator.
-    public var rowsAbove: Int { scrollOffset }
+    package var rowsAbove: Int { scrollOffset }
 
     /// The number of rows / lines below the visible viewport.
     /// Zero when ``hasContentBelow`` is `false`. Used to
     /// populate the count in the "N more below" indicator.
-    public var rowsBelow: Int {
+    package var rowsBelow: Int {
         max(0, extent - (scrollOffset + viewportHeight))
     }
 
     /// The half-open range of indices currently visible — rows
-    /// for `ItemListHandler`, lines for ``ScrollViewHandler``.
+    /// for `ItemListHandler`, lines for `ScrollViewHandler`.
     ///
     /// Total for ANY state, not just clamped state: the persistent
     /// ``scrollOffset`` outlives the data it was clamped against (rows can be
@@ -501,7 +501,7 @@ extension ScrollableOffsetState {
     /// `scrollOffset < extent`. A stale offset is bounded to the last
     /// row/line here — building `scrollOffset..<min(extent, …)` raw would
     /// construct an inverted range (e.g. `1300..<2`) and trap.
-    public var visibleRange: Range<Int> {
+    package var visibleRange: Range<Int> {
         guard extent > 0 else { return 0..<0 }
         let start = max(0, min(scrollOffset, extent - 1))
         let end = min(extent, start + max(0, viewportHeight))
@@ -515,12 +515,12 @@ extension ScrollableOffsetState {
     /// One screenful, in this conformer's own stepping unit. See the protocol
     /// requirement — overriding is for viewports that change size as they
     /// scroll, or that step lines rather than rows.
-    public var pageDistance: Int { max(1, viewportHeight) }
+    package var pageDistance: Int { max(1, viewportHeight) }
 
     /// The offset the rows were drawn from — ``scrollOffset`` unless the
     /// conformer overrides it. See the protocol requirement for why they can
     /// differ.
-    public var drawnOffset: Int { scrollOffset }
+    package var drawnOffset: Int { scrollOffset }
 
     /// Re-bases a **page-sized** delta on ``drawnOffset``, so a page moves the
     /// PICTURE by a page rather than the offset by a page.
@@ -540,7 +540,7 @@ extension ScrollableOffsetState {
     /// is precisely the stall that keeping 1 reachable exists to avoid. Home
     /// and End need it no more than steps do — they name absolute positions, so
     /// there is no departure point to re-base.
-    public func pageDelta(_ delta: Int) -> Int {
+    package func pageDelta(_ delta: Int) -> Int {
         let rebased = delta + (drawnOffset - scrollOffset)
         // Never re-base a jump into a no-op or a reversal. In a viewport with
         // room for one row the page IS one, and subtracting the absorbed row
@@ -585,7 +585,7 @@ extension ScrollableOffsetState {
     /// already materialised.
     ///
     /// - Parameter delta: Lines to move by.
-    public func scroll(by delta: Int) {
+    package func scroll(by delta: Int) {
         guard delta != 0,
               viewportHeight > 0,
               maxOffset > 0
@@ -599,7 +599,7 @@ extension ScrollableOffsetState {
 
     /// Jumps to an absolute offset, clamped to the valid range. A conformer
     /// with a sub-row scroll unit overrides this to discard it too.
-    public func scrollToOffset(_ offset: Int) {
+    package func scrollToOffset(_ offset: Int) {
         scrollOffset = max(0, min(resolvedMaxOffset(reaching: offset), offset))
     }
 
@@ -612,13 +612,13 @@ extension ScrollableOffsetState {
     /// a bounds check, not a focus-tracking clamp — see
     /// `ItemListHandler.ensureFocusedItemVisible()` for the
     /// focus-driven variant.
-    public func clampScrollOffset() {
+    package func clampScrollOffset() {
         scrollOffset = max(0, min(maxOffset, scrollOffset))
     }
 
     /// The default fine step: one offset unit, via ``scroll(by:)``.
     @discardableResult
-    public func scrollFine(by delta: Int) -> Bool {
+    package func scrollFine(by delta: Int) -> Bool {
         let before = scrollOffset
         scroll(by: delta)
         return scrollOffset != before
@@ -662,7 +662,7 @@ extension ScrollableOffsetState {
     ///   rather than blocked at an edge, which is what lets the wheel chain to
     ///   an enclosing scroller.
     @discardableResult
-    public func userScrollFine(by delta: Int) -> Bool {
+    package func userScrollFine(by delta: Int) -> Bool {
         guard delta != 0 else { return false }
         let excursion = overscrollState.excursion
 
@@ -728,14 +728,14 @@ extension ScrollableOffsetState {
 
     /// The default user Home jump: engage, land row-aligned at the top, drop
     /// any excursion. See the requirement's doc.
-    public func userScrollToTop() {
+    package func userScrollToTop() {
         engageEdgeAnchor(.top)
         scrollToOffset(0)
         clearOverscroll()
     }
 
     /// The default user End jump — the bottom-edge counterpart.
-    public func userScrollToBottom() {
+    package func userScrollToBottom() {
         engageEdgeAnchor(.bottom)
         scrollToOffset(settledMaxOffset)
         clearOverscroll()
@@ -776,14 +776,14 @@ extension ScrollableOffsetState {
     /// wheel in whichever scroller the cursor happened to be over,
     /// making the parent's lower content unreachable by wheel.
     /// A wheel tick that hits the scroller's edge does not chain immediately:
-    /// see ``WheelEdgeHold`` for the grace-period model.
+    /// see `WheelEdgeHold` for the grace-period model.
     ///
     /// Under ``TUI/View/scrollDisabled(_:)`` a tick is *not consumed*, so it
     /// chains straight to the enclosing scroller — a pinned inner pane must not
     /// trap the wheel over the page behind it, which is the same reasoning that
     /// makes a scroller with nothing to scroll pass ticks through.
     @discardableResult
-    public func handleWheelEvent(
+    package func handleWheelEvent(
         _ event: MouseEvent,
         linesPerTick: Int = ViewConstants.mouseWheelScrollLines
     ) -> Bool {
@@ -813,7 +813,7 @@ extension ScrollableOffsetState {
     /// "released" distinguishable from "never departed" — see
     /// ``TUI/View/anchorPosition(_:)``. Idempotent: a second release while
     /// already `.window` writes nothing, so a held wheel doesn't churn `@State`.
-    public func releaseAnchorOnUserScroll() {
+    package func releaseAnchorOnUserScroll() {
         noteUserScroll()
         guard let binding = anchorPositionBinding, binding.wrappedValue != .window else {
             return
@@ -870,9 +870,9 @@ extension ScrollableOffsetState {
 
     /// Like ``handleWheelEvent(_:linesPerTick:)`` but for a *horizontal* axis:
     /// responds to `.scrollLeft` / `.scrollRight` wheel events. Call it on a
-    /// horizontal ``ScrollAxis`` (a native horizontal wheel, or a shift+wheel the
+    /// horizontal `ScrollAxis` (a native horizontal wheel, or a shift+wheel the
     /// caller has translated, drives it).
-    public func handleHorizontalWheelEvent(
+    package func handleHorizontalWheelEvent(
         _ event: MouseEvent,
         columnsPerTick: Int = ViewConstants.mouseWheelScrollLines
     ) -> Bool {
@@ -994,11 +994,11 @@ extension Duration {
 }
 
 /// A scroll state that holds, while its scrollbar's thumb is dragged, the
-/// ``ScrollableOffsetState/extent`` the drag grabbed it at: the drag maps the
+/// `ScrollableOffsetState/extent` the drag grabbed it at: the drag maps the
 /// pointer through it until release, so a total that an estimate refines
 /// under the drag (rows of varying height a pulled stack has not measured,
 /// SCROLL-FIT design 2b) does not move the row under the pointer back and
-/// forth. Apart from ``ScrollableOffsetState`` so that the public protocol
+/// forth. Apart from `ScrollableOffsetState` so that the public protocol
 /// gains no requirement for it.
 package protocol ScrollbarDragExtentHolding: AnyObject {
     /// The extent the drag in progress grabbed the thumb at, or `nil`.
