@@ -783,8 +783,15 @@ order-of-magnitude.
 - Riding the same write, ahead of the colours and so ahead of the fence: DECRQM for 2004, 2026, 2027, 2031 and 2048
   (`TerminalModeReport`, 45 bytes), of a host DECRQM is safe for (above, "Asking the terminal — Device Attributes"). No
   round trip of its own. The answers (`TerminalClient.answeredModes`, `0` and `4` both "unsupported") are first hand
-  and shown in `TerminalClientQuirks`, and **change nothing sent**: DECRQM has been measured wrong both ways (iTerm2
-  3.7.6 `4` for a working 1016; WezTerm 20240203 `0` for a working 1049). `TerminalColorStartupTests`.
+  and shown in `TerminalClientQuirks`. `TerminalColorStartupTests`.
+- **Taken at the terminal's word** (`TerminalClient.modeVerdicts`, provenance `queried`), unless TUI has measured that
+  terminal answering that mode wrongly: then the measurement wins (`TerminalClient.modeOverrides`, provenance
+  `measured`, each with its record; `TerminalModeTrustTests`). The overrides on record: iTerm2 `4` for SGR-Pixels mouse
+  (1016), which works (3.7.6, `pixel_mouse_probe.py`); WezTerm `0` for the alternate screen (1049), which it has
+  (20240203, core probe set). Neither mode is asked at startup. Of the five that are, no measured answer is a lie:
+  every `0` (GNOME Terminal 3.56.2 for 2026; conhost 26300 and Tabby 1.0.238 for 2026, 2027, 2031 and 2048; Rio,
+  WezTerm and Windows Terminal for 2031 and 2048) is of a mode no record shows the terminal having, and every `1`–`3`
+  of one no record shows it lacking. What each verdict changes:
 - Asked again on resize, resume, tmux client or theme change, focus regained and a `997` report; late replies are merged
   by `TerminalColorRefresher` (`Tools/Smoke/colour_query_smoke.py`).
 

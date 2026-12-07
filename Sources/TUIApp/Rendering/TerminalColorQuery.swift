@@ -460,7 +460,8 @@ extension Terminal {
     ///
     /// And DECRQM for the modes TUI sets, of a terminal identification has
     /// shown safe to ask (`askingModes`, ``TerminalModeReport``): answers in
-    /// ``modeAnswers``, shown and not acted on.
+    /// ``modeAnswers``, taken at the terminal's word unless TUI has measured
+    /// it answering wrongly (`TerminalClient.modeVerdicts`).
     ///
     /// And who the terminal is (`askingIdentity`), where the environment named
     /// one TUI has no model of and the graphics handshake did not already ask:
@@ -558,6 +559,10 @@ extension TerminalClient {
         if askingIdentity { TerminalHost.startupIdentity = terminal.riddenIdentity }
         answeredModes = (terminal.modeAnswers ?? [:]).mapValues(\.rawValue)
         echoedModeQuestions = terminal.echoesModeQueries
+        // Taken at its word, unless TUI has measured it answering wrongly.
+        modeVerdicts = modeVerdicts(
+            answers: answeredModes, profileID: TerminalHost.profile.id,
+            version: TerminalHost.startupIdentity?.version)
         guard let report = report.map(TerminalColorQuery.withClassicConsoleColors),
             let colors = TerminalColorQuery.colorsToPublish(report, environment: environment)
         else { return }

@@ -210,8 +210,8 @@ struct IdentificationView: View {
     // MARK: - Modes
 
     /// What the terminal said, this session, of the DEC private modes TUI
-    /// sets (DECRQM on the startup colour exchange): first hand, and changing
-    /// nothing TUI sends, since a DECRQM answer has been measured wrong.
+    /// sets (DECRQM on the startup colour exchange), and what TUI took it to
+    /// mean: its word, unless TUI has measured it answering wrongly.
     private var modes: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Modes it says it recognises (DECRQM)").bold()
@@ -226,10 +226,17 @@ struct IdentificationView: View {
                 .foregroundStyle(.palette.foregroundTertiary)
             } else {
                 ForEach(Self.modeNames, id: \.mode) { entry in
-                    reply("\(entry.mode) \(entry.name)", TerminalClient.answeredModes[entry.mode].map(Self.describeMode))
+                    HStack(spacing: 1) {
+                        reply("\(entry.mode) \(entry.name)", TerminalClient.answeredModes[entry.mode].map(Self.describeMode))
+                        if let verdict = TerminalClient.modeVerdicts[entry.mode] {
+                            Text(Self.describe(verdict)).foregroundStyle(.palette.foregroundTertiary)
+                        }
+                    }
                 }
-                Text("Asked this session, and shown only: TUI sends the same either way.")
-                    .foregroundStyle(.palette.foregroundTertiary)
+                Text(
+                    "Taken at its word, unless TUI has measured this terminal answering that mode wrongly."
+                )
+                .foregroundStyle(.palette.foregroundTertiary)
             }
         }
     }
@@ -244,6 +251,15 @@ struct IdentificationView: View {
         ModeName(mode: 2027, name: "graphemes"), ModeName(mode: 2031, name: "scheme"),
         ModeName(mode: 2048, name: "resize"),
     ]
+
+    /// What TUI took an answer to mean, and on whose word.
+    private static func describe(_ verdict: TerminalClient.ModeVerdict) -> String {
+        let what = verdict.supported ? "works" : "does nothing"
+        if case .measured(let record) = verdict.provenance {
+            return "→ \(what): measured, overriding it (\(record.source), \(record.terminalVersion ?? "?"))"
+        }
+        return "→ \(what), on its word"
+    }
 
     /// A DECRPM value in words; `0` and `4` both mean the mode does nothing.
     private static func describeMode(_ value: Int) -> String {

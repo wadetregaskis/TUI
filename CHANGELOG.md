@@ -82,8 +82,9 @@ colour exchange every app already makes (so no extra round trip), a terminal ide
 DECRQM for bracketed paste, synchronized output, grapheme clustering, colour-scheme reports and in-band resize:
 iTerm2, Ghostty, Warp, GNOME Terminal, xterm.js, Windows Terminal and the classic console, the terminals TUI has
 measured but not modelled, and any terminal that answered XTVERSION. Never Apple Terminal, which prints the question,
-nor through tmux or another session keeper. `TerminalClientQuirks` shows what it said; TUI sends the same either way,
-since a terminal's own answer has been measured wrong. A terminal that sends the question back is not asked again.
+nor through tmux or another session keeper. TUI takes the terminal at its word, unless it has measured that terminal
+answering that mode wrongly, and `TerminalClientQuirks` shows what it said and what TUI made of it. A terminal that
+sends the question back is not asked again.
 
 **A terminal named by its environment but not modelled by TUI is asked who it is too.** XTVERSION and its Device
 Attributes ride the first exchange it is already sent, so no extra round trip: its reply makes it safe to ask about its

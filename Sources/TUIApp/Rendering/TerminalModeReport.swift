@@ -20,11 +20,15 @@ import TUIFoundation
 /// in-band resize (2048): the modes TUI sets or reads. The answers are kept
 /// (``TerminalClient/answeredModes``) and shown in diagnostics as what this
 /// terminal said this session; `0` and `4` both read as "not supported"
-/// (``TerminalModeQuery/State/isSupported``). Nothing is switched on or off
-/// by them: a DECRQM answer has been measured wrong in both directions'
-/// worth of cases (iTerm2 3.7.6 answers `4` for mode 1016 and draws it;
-/// WezTerm 20240203 answers `0` for 1049 and has the alternate screen), so
-/// it is evidence to show, not a verdict to act on.
+/// (``TerminalModeQuery/State/isSupported``).
+///
+/// The terminal is taken at its word (``TerminalClient/modeVerdicts``):
+/// asking is how TUI finds out what it can do. Where TUI has measured a
+/// terminal answering a mode wrongly, that measurement beats the answer
+/// (``TerminalClient/modeOverrides``: iTerm2 3.7.6 answers `4` for mode
+/// 1016 and draws it; WezTerm 20240203 answers `0` for 1049 and has the
+/// alternate screen). What each mode's verdict changes is that feature's
+/// own to say.
 ///
 /// ## Of whom
 ///

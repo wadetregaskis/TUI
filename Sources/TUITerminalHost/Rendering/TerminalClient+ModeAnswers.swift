@@ -2,7 +2,8 @@
 //  TerminalClient+ModeAnswers.swift
 //
 //  What the hosting terminal answered, this session, when asked which DEC
-//  private modes it recognises: first-hand evidence, shown, not acted on.
+//  private modes it recognises: first-hand evidence, taken at its word unless
+//  TUI has measured it answering wrongly (TerminalClient+ModeTrust.swift).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -15,10 +16,11 @@ extension TerminalClient {
     /// or nothing was answered.
     ///
     /// Queried, the strongest provenance there is short of the person's own
-    /// configuration, and still not acted on: a terminal's DECRQM answer has
-    /// been measured wrong (iTerm2 3.7.6 answers `4` for mode 1016 and draws
-    /// it), so it is shown in diagnostics (`TerminalClientQuirks`) and changes
-    /// nothing TUI sends. Written once, by the app's startup colour exchange.
+    /// configuration: what TUI makes of it is ``modeVerdicts``, the answer
+    /// itself unless TUI has measured this terminal answering that mode
+    /// wrongly (``modeOverrides``). Shown in diagnostics
+    /// (`TerminalClientQuirks`). Written once, by the app's startup colour
+    /// exchange.
     @MainActor package static var answeredModes: [Int: Int] = [:]
 
     /// Whether the terminal sent a DECRQM question back as input at startup:
