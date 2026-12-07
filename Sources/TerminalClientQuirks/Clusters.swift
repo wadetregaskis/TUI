@@ -91,6 +91,15 @@ enum Clusters {
         all.map { $0.character.terminalWidth }.max() ?? 2
     }
 
+    /// The ruler above a strip: bars at the field's two edges, which every
+    /// row's bars should meet. One line, for both screens that draw a strip.
+    /// Built in typed steps: as one `+` chain inside `Text(…)` it was too slow
+    /// to type-check (the guard's solver threshold).
+    static var ruler: String {
+        let rule = String(repeating: "─", count: field)
+        return "│\(rule)│  (target)"
+    }
+
     /// Every corpus cluster, in corpus order.
     static let all: [Cluster] = TerminalWidthCorpus.all.map { entry in
         Cluster(

@@ -46,7 +46,7 @@ struct AlignmentCheckView: View {
     }
 
     private var ruler: some View {
-        Text("│" + String(repeating: "─", count: Clusters.field) + "│  (target)")
+        Text(Clusters.ruler)
             .foregroundStyle(.palette.foregroundTertiary)
     }
 

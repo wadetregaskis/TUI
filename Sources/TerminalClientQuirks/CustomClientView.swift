@@ -206,7 +206,7 @@ struct CustomClientView: View {
     private var strip: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Does it line up?").bold()
-            Text("│" + String(repeating: "─", count: Clusters.field) + "│  (target)")
+            Text(Clusters.ruler)
                 .foregroundStyle(.palette.foregroundTertiary)
             ForEach(Clusters.all.filter(\.isContentious)) { cluster in
                 Text(cluster.card)
