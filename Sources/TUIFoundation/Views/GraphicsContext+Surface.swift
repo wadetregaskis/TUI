@@ -367,8 +367,13 @@ extension GraphicsContext {
         /// written in stays `base`'s, and a glyph with no field of its own takes
         /// the one beneath it (``FrameBuffer/composited(with:at:)``).
         ///
-        /// Each run is composited in place (``FrameBuffer/composite(with:at:)``),
-        /// which rewrites only the run's own row. Not the copying
+        /// The runs are laid in place, a row at a time
+        /// (``FrameBuffer/composite(rowOverlays:)``), which draws what one
+        /// in-place composite a run (``FrameBuffer/composite(with:at:)``) drew
+        /// but reads each row's line once for all its runs, and punches the
+        /// claims under them once: one composite a run read the row from its
+        /// start and copied every claim the canvas made, for each of a
+        /// treemap's names (CANVAS-PERF). Not the copying
         /// `composited(with:at:)`, which gives the same buffer but rebuilds,
         /// pads and re-measures every row of it per call: over a canvas of pixel
         /// cells, whose rows are long runs of escapes, a treemap's few dozen
@@ -377,7 +382,7 @@ extension GraphicsContext {
         /// ``ShapeCells/buffer()`` and a picture's rows say they are; a base
         /// that does not say so is composited by copying, as before.
         func glyphs(over base: FrameBuffer, origin: (x: Int, y: Int) = (0, 0)) -> FrameBuffer {
-            var result = base
+            var runs: [FrameBuffer.RowOverlay] = []
             for (row, cells) in rows.sorted(by: { $0.key < $1.key }) {
                 var column = cells.keys.min() ?? 0
                 let last = cells.keys.max() ?? -1
@@ -389,12 +394,17 @@ extension GraphicsContext {
                     var end = column
                     while let cell = cells[end] { end += cell.width }
                     let run = line(row: row, from: column, to: end)
-                    var overlay = FrameBuffer(lines: [run.text], width: end - column, lineWidths: [end - column])
-                    overlay.opacityRegions = run.claims
-                    result.composite(with: overlay, at: (x: column - origin.x, y: row - origin.y))
+                    runs.append(
+                        FrameBuffer.RowOverlay(
+                            row: row - origin.y, column: column - origin.x, line: run.text, width: end - column,
+                            opacityRegions: run.claims))
                     column = end
                 }
             }
+            // Laid as one composite a run would lay each, a row's line read
+            // once for all its runs (`FrameBuffer.composite(rowOverlays:)`).
+            var result = base
+            result.composite(rowOverlays: runs)
             return result
         }
 

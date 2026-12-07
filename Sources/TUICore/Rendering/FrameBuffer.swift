@@ -1242,6 +1242,22 @@ extension FrameBuffer {
         opacityRegions.append(
             contentsOf: overlay.shiftedOpacityRegions(byX: position.x, y: position.y))
     }
+
+    /// Writes each of `rows` in place, each line as wide as the buffer, as
+    /// ``composite(with:at:)`` writes the rows it lays an overlay into: the
+    /// width kept, every line that width, and no per-line widths carried.
+    /// For ``composite(rowOverlays:)``, which has checked the widths.
+    mutating func replaceRowsKeepingWidth(_ rows: [(row: Int, line: String)]) {
+        guard !rows.isEmpty else { return }
+        for (row, line) in rows {
+            assert(
+                line.strippedLength == width,
+                "a row laid over a buffer one width is \(line.strippedLength) cells, not \(width)")
+            storage[row] = line
+        }
+        linesAreUniformWidth = true
+        lineWidths = nil
+    }
 }
 
 // MARK: - Private Helpers
