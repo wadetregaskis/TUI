@@ -1,0 +1,91 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  FocusManager+DefaultFocus.swift
+//
+//  The focus manager's side of `.defaultFocus`: a store's declared initial
+//  value, and applying it once, at the end of the pass its controls register.
+//  Moved out of Focus.swift whole (the file's length).
+//
+//  Created by LAYERED.work
+//  License: MIT
+
+extension FocusManager {
+    /// Declares a store's initial-focus value (from `.defaultFocus`), stamped
+    /// with the current render generation.
+    func setDefaultFocusValue(
+        _ value: AnyHashable, priority: DefaultFocusEvaluationPriority, forStore store: String
+    ) {
+        // First-write-wins: a store that re-declares every frame keeps the
+        // sequence it was first given, so the order two defaults resolve in is
+        // the order they appear in the TREE rather than the order this frame
+        // happened to reach them.
+        if focusDefaultValues[store] == nil { defaultFocusSequence += 1 }
+        let sequence = focusDefaultValues[store]?.sequence ?? defaultFocusSequence
+        focusDefaultValues[store] = DefaultFocusDeclaration(
+            value: value, priority: priority, sequence: sequence,
+            generation: focusRenderGeneration)
+    }
+
+    /// Whether a store has a default focus that still wants to steal the initial
+    /// focus this pass, so ``register(_:inSection:)`` can hold off the automatic
+    /// first-focusable choice and let the default land directly (no transient
+    /// focus on the wrong control).
+    var hasUnresolvedDefaultFocus: Bool { focusDefaultValues.keys.contains { !appliedDefaultFocus.contains($0) } }
+
+    /// The value each store's `.defaultFocus` names, for the stores whose
+    /// default has not had its one shot yet (``hasUnresolvedDefaultFocus``):
+    /// what a column the framework windows looks for among the rows it has not
+    /// drawn (`StackBoundFocusSeek.swift`), so the control bound to it has
+    /// registered by the time ``resolvePendingDefaultFocus()`` looks.
+    var unresolvedDefaultFocusValues: [String: AnyHashable] {
+        focusDefaultValues.filter { !appliedDefaultFocus.contains($0.key) }.mapValues(\.value)
+    }
+
+    /// Applies each store's declared default focus — the initial focus, after
+    /// which the user is in control, at either priority. Called from
+    /// ``endRenderPass()`` once every `.focused` binding for the frame has
+    /// registered.
+    ///
+    /// `.userInitiated` re-applied its default on every pass until the owner's
+    /// ruling O-13 (a), 2026-11-21: SwiftUI, measured on macOS 15, re-applies
+    /// neither priority on a render, and Tab, a click or a `@FocusState` write
+    /// keeps the focus where it put it (`Tools/SwiftUIProbes/Default focus
+    /// priority (H-70)/`).
+    ///
+    /// A default is a ONE-SHOT: it is consumed on the first pass
+    /// it is declared, whether or not its target has a bound control yet. If the
+    /// target is present it takes focus; if it is not (a conditionally-shown
+    /// control, or a row an app's lazy stack has not made) the shot is spent and
+    /// the automatic first-focusable stands — so the default never lies in wait
+    /// to yank focus off the user's later choice. A row a column the framework
+    /// windows has not drawn is present: on that pass the column looks for the
+    /// row bound to the default's value and draws it
+    /// (`StackBoundFocusSeek.swift`, DEFAULTFOCUS-FAR), as the column drawn
+    /// whole would have drawn it.
+    /// **Two live declarations resolve to ONE focus, in a defined order.** There
+    /// is a single `focusedID` for the app, so applying every declaration meant
+    /// the last one applied simply won — and the loop walked a `Dictionary`,
+    /// whose order over `String` keys is seeded per process, so *which* one won
+    /// changed from launch to launch. The losers were not merely ignored either:
+    /// each was focused and then unfocused in turn, firing a spurious
+    /// `onFocusReceived`/`onFocusLost` pair on a control the user never reached.
+    ///
+    /// The order is `.userInitiated` before `.automatic` (that is what the
+    /// priority means), then declaration order — so of two ordinary defaults the
+    /// one earlier in the tree wins, every run.
+    ///
+    /// Every declaration still SPENDS its shot on the pass it is seen,
+    /// including the ones that did not win: that is the one-shot rule above, and
+    /// leaving a shot unspent would let it fire later and yank focus off the
+    /// user's own choice.
+    func resolvePendingDefaultFocus() {
+        var applied = false
+        for (store, declaration) in focusDefaultValues.sorted(by: DefaultFocusDeclaration.precedes) {
+            guard appliedDefaultFocus.insert(store).inserted else { continue }
+            guard !applied, let binding = focusBindings[store]?[declaration.value] else { continue }
+            // `focus(id:)` fires the old element's onFocusLost and the new one's
+            // onFocusReceived (and no-ops if it is already focused).
+            focus(id: binding.focusID)
+            applied = true
+        }
+    }
+}
