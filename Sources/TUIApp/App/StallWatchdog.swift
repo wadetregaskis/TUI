@@ -275,7 +275,8 @@ final class StallWatchdog {
     ///   - gate: The lock the terminal's writes take, and the state shared
     ///     with the main loop.
     ///   - input: Standard input, unless a test drives a pipe.
-    ///   - output: Standard output, unless a test reads a pipe.
+    ///   - output: The terminal's descriptor (`Terminal.outputDescriptor`):
+    ///     standard output, unless a test reads a pipe.
     ///   - grace: How long input may wait unread before the flags are popped.
     ///   - clock: The time the thread reads and waits on: the machine's,
     ///     unless a test steps its own.

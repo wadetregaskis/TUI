@@ -73,9 +73,9 @@ extension Terminal {
             var windowSize = winsize()
 
             #if canImport(Glibc) || canImport(Musl)
-                let result = unsafe ioctl(STDOUT_FILENO, UInt(TIOCGWINSZ), &windowSize)
+                let result = unsafe ioctl(outputDescriptor, UInt(TIOCGWINSZ), &windowSize)
             #else
-                let result = unsafe ioctl(STDOUT_FILENO, TIOCGWINSZ, &windowSize)
+                let result = unsafe ioctl(outputDescriptor, TIOCGWINSZ, &windowSize)
             #endif
 
             guard result == 0 && windowSize.ws_col > 0 && windowSize.ws_row > 0 else { return nil }
@@ -139,9 +139,9 @@ extension Terminal {
         #else
         var windowSize = winsize()
         #if canImport(Glibc) || canImport(Musl)
-            let result = unsafe ioctl(STDOUT_FILENO, UInt(TIOCGWINSZ), &windowSize)
+            let result = unsafe ioctl(outputDescriptor, UInt(TIOCGWINSZ), &windowSize)
         #else
-            let result = unsafe ioctl(STDOUT_FILENO, TIOCGWINSZ, &windowSize)
+            let result = unsafe ioctl(outputDescriptor, TIOCGWINSZ, &windowSize)
         #endif
         guard result == 0,
             windowSize.ws_col > 0, windowSize.ws_row > 0,

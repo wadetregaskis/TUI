@@ -920,7 +920,7 @@ extension AppRunner {
         #if canImport(WASILibc) || os(Windows)
             return {}
         #else
-            let watchdog = StallWatchdog(gate: terminal.writeGate)
+            let watchdog = StallWatchdog(gate: terminal.writeGate, output: terminal.outputDescriptor)
             watchdog.start()
             let quitKeyWatch = terminal.quitKeyWatch
             quitKeyWatch.start { [weak stdinArrival] in

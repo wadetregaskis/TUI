@@ -266,11 +266,12 @@ enum FatalSignalTerminalRestore {
                 ? popInSlot0.load(ordering: .relaxed) : popInSlot1.load(ordering: .relaxed)
             let start = unsafe packedPop / (capacity + 1)
             let end = unsafe packedPop % (capacity + 1)
+            let terminal = FatalSignalTerminalRestore.terminalDescriptor.load(ordering: .relaxed)
             if leavingOutPop, end > 0, end <= count {
-                unsafe writeOwed(base, count: start)
-                unsafe writeOwed(base + end, count: count - end)
+                unsafe writeOwed(base, count: start, to: terminal)
+                unsafe writeOwed(base + end, count: count - end, to: terminal)
             } else {
-                unsafe writeOwed(base, count: count)
+                unsafe writeOwed(base, count: count, to: terminal)
             }
         }
     }
@@ -298,6 +299,11 @@ enum FatalSignalTerminalRestore {
         poppedByWatchdog.store(popped, ordering: .relaxed)
     }
 
+    /// The descriptor the debt is written to: the terminal's, which is standard
+    /// output's until TUI draws through a descriptor of its own
+    /// (`Terminal.outputDescriptor`). Set with each arm, read by the handler.
+    private static let terminalDescriptor = Atomic<Int32>(STDOUT_FILENO)
+
     /// The termios the shell had, put back by the handler: two slots, as a
     /// ``Debt`` has, and ``owedTermios`` says which is owed.
     nonisolated(unsafe) private static let savedTermios = UnsafeMutablePointer<termios>.allocate(capacity: 2)  // swiftlint:disable:this concurrency_escape
@@ -323,9 +329,14 @@ enum FatalSignalTerminalRestore {
 
     /// Owes the terminal `sequence`, or `quitSequence` for a `SIGQUIT`, and
     /// `termios` if there is one, should the process die of a signal,
-    /// installing the handlers the first time.
+    /// installing the handlers the first time. The debt is written to
+    /// `descriptor`, the terminal's.
     @MainActor
-    static func arm(owing sequence: String, onQuit quitSequence: String, restoring termios: termios?) {
+    static func arm(
+        owing sequence: String, onQuit quitSequence: String, restoring termios: termios?,
+        writingTo descriptor: Int32 = STDOUT_FILENO
+    ) {
+        terminalDescriptor.store(descriptor, ordering: .relaxed)
         let bytes = Array(sequence.utf8.prefix(capacity))
         let quitBytes = Array(quitSequence.utf8.prefix(quitCapacity))
         unsafe crashDebt.arm(bytes, pop: popRange(in: bytes))
@@ -375,6 +386,7 @@ enum FatalSignalTerminalRestore {
         _ = poppedByWatchdog.load(ordering: .relaxed)
         _ = unsafe savedTermios
         _ = owedTermios.load(ordering: .relaxed)
+        _ = terminalDescriptor.load(ordering: .relaxed)
         _ = taken.load(ordering: .relaxed)
         unsafe crashDebt.touch()
         unsafe quitDebt.touch()
