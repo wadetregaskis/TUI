@@ -187,14 +187,11 @@ import TUIView
                     edge, row: child(stop).identity(under: context).path, stackPath: context.identity.path)
             }
         }
-        // And the row a `@FocusState` value set to a row not drawn binds
-        // (`StackBoundFocusSeek.swift`), so its control registers and the
-        // value focuses it.
-        if let bound = boundFocusRow(
+        // And the rows a `@FocusState` value set to a row not drawn, or a
+        // `.defaultFocus` not yet applied, binds (`StackBoundFocusSeek.swift`),
+        // so its control registers and the value focuses it.
+        stops += boundFocusRows(
             count: count, child: child, width: width, viewportHeight: viewportHeight, context: context)
-        {
-            stops.append(bound)
-        }
         return Set(stops).sorted()
     }
 }

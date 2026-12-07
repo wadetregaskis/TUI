@@ -980,8 +980,15 @@ extension FocusManager {
     /// focus this pass, so ``register(_:inSection:)`` can hold off the automatic
     /// first-focusable choice and let the default land directly (no transient
     /// focus on the wrong control).
-    private var hasUnresolvedDefaultFocus: Bool {
-        focusDefaultValues.keys.contains { !appliedDefaultFocus.contains($0) }
+    var hasUnresolvedDefaultFocus: Bool { focusDefaultValues.keys.contains { !appliedDefaultFocus.contains($0) } }
+
+    /// The value each store's `.defaultFocus` names, for the stores whose
+    /// default has not had its one shot yet (``hasUnresolvedDefaultFocus``):
+    /// what a column the framework windows looks for among the rows it has not
+    /// drawn (`StackBoundFocusSeek.swift`), so the control bound to it has
+    /// registered by the time ``resolvePendingDefaultFocus()`` looks.
+    var unresolvedDefaultFocusValues: [String: AnyHashable] {
+        focusDefaultValues.filter { !appliedDefaultFocus.contains($0.key) }.mapValues(\.value)
     }
 
     /// Applies each store's declared default focus — the initial focus, after
@@ -997,10 +1004,14 @@ extension FocusManager {
     ///
     /// A default is a ONE-SHOT: it is consumed on the first pass
     /// it is declared, whether or not its target has a bound control yet. If the
-    /// target is present it takes focus; if it is not (a conditionally-shown or
-    /// not-yet-windowed control) the shot is spent and the automatic
-    /// first-focusable stands — so the default never lies in wait to yank focus
-    /// off the user's later choice.
+    /// target is present it takes focus; if it is not (a conditionally-shown
+    /// control, or a row an app's lazy stack has not made) the shot is spent and
+    /// the automatic first-focusable stands — so the default never lies in wait
+    /// to yank focus off the user's later choice. A row a column the framework
+    /// windows has not drawn is present: on that pass the column looks for the
+    /// row bound to the default's value and draws it
+    /// (`StackBoundFocusSeek.swift`, DEFAULTFOCUS-FAR), as the column drawn
+    /// whole would have drawn it.
     /// **Two live declarations resolve to ONE focus, in a defined order.** There
     /// is a single `focusedID` for the app, so applying every declaration meant
     /// the last one applied simply won — and the loop walked a `Dictionary`,

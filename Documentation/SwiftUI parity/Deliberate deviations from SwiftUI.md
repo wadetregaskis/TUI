@@ -3274,8 +3274,13 @@ still runs.
   in it (`StackBoundFocusSeek.swift`, WINDOWED-FIX, 2026-12-06), so a column
   holding none of that binding's controls never walks its rows for it.
   An app's `LazyVStack` does not look, as SwiftUI's does not (the same probe).
-  `.defaultFocus` on a row not built is still not seen; what SwiftUI does
-  there is not measured.
+  A `.defaultFocus` naming a row not built is looked for the same way, on the
+  pass the default has its one shot, so it focuses the row, scrolls it into
+  view and focuses no other control on the way, as the container drawn whole
+  does (DEFAULTFOCUS-FAR, 2026-12-06): where SwiftUI applies a default, it
+  reaches a row off screen in its grouped form, `GroupBox` and eager stack,
+  and not in its lazy stack (measured, `Tools/SwiftUIProbes/Default focus on
+  rows off screen`).
 - **Why:** an app has SwiftUI's remedy for an eager container, the lazy type,
   only where one exists; elsewhere TUI must not make it pay for every row. A
   `GroupBox` of 10,000 rows built every row on every frame (1.5 to 14 s a

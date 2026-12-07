@@ -2,7 +2,8 @@
 
 *When a focused-value reader sees its publisher, what "when no other view has
 focus" means, the focused objects declined, and how a focused `.focusable()`
-view looks. Ids: B34, B34-FULLER, B35, C9, A-FOCUSABLE-1.*
+view looks, and a default naming a row a long container has not built. Ids:
+B34, B34-FULLER, B35, C9, A-FOCUSABLE-1, DEFAULTFOCUS-FAR.*
 
 ## In short
 
@@ -10,7 +11,9 @@ A reader drawn ahead of its publisher catches up a frame later (kept: both
 fixes cost every frame). A preferred default focus applies when no other view
 has focus, read the way B35 records. `@FocusedObject` and its modifiers are
 declined. A focused `.focusable()` view breathes the standard focus tint behind
-its cells (A-FOCUSABLE-1).
+its cells (A-FOCUSABLE-1). A default naming a row a windowed column has not
+built is looked for among its rows, as a `@FocusState` write is
+(DEFAULTFOCUS-FAR).
 
 ## The record
 
@@ -173,3 +176,50 @@ so at most one of them holds the focus and draws it. The customising path is
 `\.isFocused` read below the modifier. Not a deviation from SwiftUI's API: it
 is a terminal rendering of SwiftUI's ring. Tests: `FocusableFocusTintTests`,
 and `.focusable()` in `FocusEffectDisabledTests`' sweep.
+
+### DEFAULTFOCUS-FAR. A default naming a row a long container has not built
+
+*`View.defaultFocus(_:_:priority:)` in a grouped `Form` or a `GroupBox` past 256
+rows in scroll content*
+
+Past 256 rows, TUI builds only the rows on screen of a grouped form and of a
+`GroupBox` in scroll content, where SwiftUI builds every row (A-SCROLLFIT-1 in
+the deviations record). WINDOWED-FIX (2026-12-06) made a `@FocusState` set to a
+row not built find it: while the value waits for its control, the column draws
+its rows against a scratch focus manager until one binds the value, and draws
+that row for the ring, so its control registers and the value focuses it
+(`StackBoundFocusSeek.swift`). It left `.defaultFocus` out, as a separate
+registry (`FocusManager.setDefaultFocusValue`) whose SwiftUI behaviour was not
+measured. So `.defaultFocus($focus, 300)` on a 400-row grouped form focused the
+first row, where the same form drawn whole focused row 300 and scrolled to it.
+
+**Measured** (`Tools/SwiftUIProbes/Default focus on rows off screen`, macOS
+15.8.3): SwiftUI on macOS applies no default when its window opens, for text
+fields, even three of them; the earlier probes had not seen one either, though
+they also ran unactivated. Where it does apply one, on a `@FocusState` write
+into the region carrying it (as H-70 saw), the default reaches row 300 of 400 in
+a grouped form (scrolled in), a `GroupBox` and an eager stack (not scrolled),
+and not in a lazy stack, which has not made the row: exactly where a
+`@FocusState` write reaches one. TUI applies a default when its scope appears,
+since something always has the keyboard in a terminal, and that is unchanged.
+
+**Decided 2026-12-06, as the owner's WINDOWED-FIX item 4 decided for
+`@FocusState`: match the container drawn whole.** A default not yet applied is looked for as a waiting
+`@FocusState` value is, by the same walk, so there is one seek for both
+registries (`boundFocusToSeek` takes the waiting values of both;
+`FocusManager.unresolvedDefaultFocusValues`). A default has one shot, on the
+pass it is declared, so the walk runs on that pass (and the frame's rewalks)
+and not after: a default naming no row walks the rows once and is spent, and
+the first control takes the focus. The first control does not take the focus
+by itself while a default waits (`register` holds it off), so nothing is
+focused on the way, and the first frame written has the focus on the row. A
+column looks when a control bound to the same store has drawn in it, and not
+when the default's control has drawn outside it; on the pass a default is
+declared its store often has no control registered at all yet (a column's
+rows on screen register after it decides which rows to draw), and then every
+column that seeks looks, once. That one walk is the price of a default in a
+scope holding a long windowed column of other rows. An app's `LazyVStack`
+does not look, as SwiftUI's lazy stack does not make the row. Tests:
+`WindowedDefaultFocusSeekTests`; plant-checked (the seek ignoring defaults,
+a default never spent, the first control taking the focus while a default
+waits, a lazy stack that seeks: each fails its test).

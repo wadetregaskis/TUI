@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `.defaultFocus` naming a row off screen focuses it in a long grouped `Form` or `GroupBox`.** Past 256 rows in a
+scroll view, these containers build only the rows on screen, so the row a default named, `.defaultFocus($focus, 300)`,
+had not been built when the default was applied, and the first control took the focus instead. As these containers do
+drawn whole, the row is now found, focused and scrolled into view, and the first control is not focused on the way. A
+`LazyVStack` still gives the focus to its first control, as SwiftUI's lazy stack does not make the row.
+
 **A lazy stack's, a `List`'s and a `Table`'s rows glide to their new places under an animation.** Inside
 `withAnimation`, a row inserted into or removed from a `LazyVStack`, a `LazyHStack`, a `List` or a `Table` moved the
 rows around it at once, where an eager stack's glide there, as SwiftUI's do in every container. They now glide too, in a

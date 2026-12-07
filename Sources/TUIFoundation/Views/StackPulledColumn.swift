@@ -656,15 +656,13 @@ private enum PulledPlace {
             ordinals = [focus?.currentFocusedID, focus?.pendingFocusID].compactMap {
                 targetOrdinal(for: $0, children: frame.children, state: frame.state, context: context)
             }
-            // And the child holding the row a `@FocusState` value set to a row
-            // not drawn binds (`StackBoundFocusSeek.swift`): drawn, its own
-            // column draws the row, or the child is the row.
-            if let bound = boundFocusRow(
+            // And the children holding the rows a `@FocusState` value set to a
+            // row not drawn, or a `.defaultFocus` not yet applied, binds
+            // (`StackBoundFocusSeek.swift`): drawn, its own column draws the
+            // row, or the child is the row.
+            ordinals += boundFocusRows(
                 count: frame.rowCount, child: { frame.child(at: $0) }, width: width,
                 viewportHeight: window.viewportHeight, context: context)
-            {
-                ordinals.append(bound)
-            }
             // And the children beside the focus, for the focusable nearest it.
             ordinals = Array(Set(ordinals + frame.focusBeyond.keys + frame.focusEntry.keys)).filter {
                 $0 < first.ordinal || $0 > last.ordinal
