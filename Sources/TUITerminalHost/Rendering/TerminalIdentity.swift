@@ -29,6 +29,12 @@ package struct TerminalIdentity: Equatable {
     /// the fingerprint below is that Apple Terminal answers **nothing**.
     package var answeredVersion: Bool = false
 
+    /// The XTVERSION reply's text, after its `>|` (`WezTerm 20240203-…`), or
+    /// `nil` where the terminal gave none. It names a terminal known only by
+    /// a profile (``TerminalHost/detectProfile(environment:identity:among:)``),
+    /// never a measured program: that verdict is the Device Attributes'.
+    package var version: String?
+
     /// Whether the status fence's reply, `CSI 0 n`, was seen. The exchange is
     /// complete once it has been: every terminal answers DSR, and it is sent
     /// last, so its arrival means every earlier query has either answered or
@@ -47,12 +53,14 @@ package struct TerminalIdentity: Equatable {
         primaryAttributes: String? = nil,
         secondaryAttributes: String? = nil,
         answeredVersion: Bool = false,
+        version: String? = nil,
         sawFence: Bool = false,
         unconsumed: [UInt8] = []
     ) {
         self.primaryAttributes = primaryAttributes
         self.secondaryAttributes = secondaryAttributes
         self.answeredVersion = answeredVersion
+        self.version = version
         self.sawFence = sawFence
         self.unconsumed = unconsumed
     }

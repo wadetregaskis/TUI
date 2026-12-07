@@ -12,9 +12,10 @@ import Foundation
 // MARK: - Profile
 
 extension TerminalClient {
-    /// A terminal TUI can name, and how it knows it: one it has measured,
-    /// whose ``Program`` it applies, or one it knows only from what others
-    /// have published about it.
+    /// A terminal TUI can name, and how it knows it: one it has measured and
+    /// modelled, whose ``Program`` it applies; one it has measured with its
+    /// probes but not modelled; or one it knows only from what others have
+    /// published about it.
     ///
     /// ``Program`` is the closed set of terminals TUI has measured, each a
     /// model of how that terminal advances the cursor and what TUI repairs
@@ -24,6 +25,13 @@ extension TerminalClient {
     /// profile has ``program`` ``Program/unidentified``, so TUI repairs
     /// nothing there, exactly as for a terminal it cannot name — a source
     /// that misjudged a defect would otherwise break good output.
+    ///
+    /// A terminal measured but not modelled (WezTerm, Rio, Contour and
+    /// Tabby, 2026-12-06) is named the same way: its identification is
+    /// ``TerminalCapabilities/Provenance/measured(_:)``, its ``program`` is
+    /// ``Program/unidentified``, and its probes' answers are recorded for
+    /// diagnostics. A cursor report says how far a terminal advanced, not
+    /// what it painted, so no width repair follows from them either.
     ///
     /// What a second-hand profile adds is what its sources say the terminal
     /// draws, used only where TUI judged a source's method sound for that
@@ -47,16 +55,16 @@ extension TerminalClient {
         public let name: String
 
         /// The model TUI applies: the measured program, and
-        /// ``Program/unidentified`` for every profile known second hand.
+        /// ``Program/unidentified`` for every profile it has no model of.
         public let program: Program
 
         /// How TUI knows this terminal: ``TerminalCapabilities/Provenance/measured(_:)``
-        /// for a program it measured, ``TerminalCapabilities/Provenance/secondHand(_:)``
+        /// for one it measured, modelled or not, ``TerminalCapabilities/Provenance/secondHand(_:)``
         /// for one it knows from another project's table, and
         /// ``TerminalCapabilities/Provenance/unknown`` where it named none.
         public let identification: TerminalCapabilities.Provenance
 
-        /// What identifies a terminal known second hand. Empty for a measured
+        /// What identifies a terminal TUI has no model of. Empty for a modelled
         /// one, which ``TerminalHost/hostProgram(environment:)`` names.
         package let fingerprint: Fingerprint
 
@@ -65,9 +73,15 @@ extension TerminalClient {
         /// names are ever taken from here.
         package let facts: [Fact]
 
+        /// What TUI's own probes saw, for a terminal measured but not
+        /// modelled: each query and its answer, under ``identification``'s
+        /// record. Shown, never acted on: what a probe can ask, TUI asks the
+        /// terminal in front of it instead.
+        package let observations: [Observation]
+
         package init(
             id: String, name: String, program: Program, identification: TerminalCapabilities.Provenance,
-            fingerprint: Fingerprint = Fingerprint(), facts: [Fact] = []
+            fingerprint: Fingerprint = Fingerprint(), facts: [Fact] = [], observations: [Observation] = []
         ) {
             self.id = id
             self.name = name
@@ -75,6 +89,7 @@ extension TerminalClient {
             self.identification = identification
             self.fingerprint = fingerprint
             self.facts = facts
+            self.observations = observations
         }
 
         /// Whether TUI knows this terminal only second hand: named by another
@@ -98,7 +113,7 @@ extension TerminalClient {
         }
     }
 
-    /// What identifies a terminal known second hand: the strings it sets or
+    /// What identifies a terminal TUI has no model of: the strings it sets or
     /// answers with that name it and no other.
     package struct Fingerprint: Hashable, Sendable {
         /// `TERM_PROGRAM` (or `TUI_TERM_PROGRAM`) values that name it.
@@ -115,27 +130,65 @@ extension TerminalClient {
         /// answer, so as strong as `TERM_PROGRAM`.
         package var versionPrefixes: [String]
 
+        /// Its Device Attributes replies, DA1 and DA2 verbatim, each pair as
+        /// one version answered: the terminal's own answer, but a DA2 is
+        /// shared by every terminal built on one emulator (xterm.js's
+        /// `ESC[>0;276;0c`), so only the pair counts, and as strongly as
+        /// `TERM`.
+        package var deviceAttributes: [DeviceAttributes]
+
         package init(
             termPrograms: [String] = [], termTypes: [String] = [], variables: [String] = [],
-            versionPrefixes: [String] = []
+            versionPrefixes: [String] = [], deviceAttributes: [DeviceAttributes] = []
         ) {
             self.termPrograms = termPrograms
             self.termTypes = termTypes
             self.variables = variables
             self.versionPrefixes = versionPrefixes
+            self.deviceAttributes = deviceAttributes
         }
 
         /// How strongly `environment` (with `name`, what
-        /// ``TerminalHost/hostProgram(environment:)`` found) and `versionReply`
-        /// name this terminal: 3 for its own name (`TERM_PROGRAM`, the
-        /// override, XTVERSION), 2 for its `TERM`, 1 for a variable of its
-        /// own, 0 for nothing.
-        package func strength(name: String?, environment: [String: String], versionReply: String?) -> Int {
+        /// ``TerminalHost/hostProgram(environment:)`` found) and the startup
+        /// exchange's `identity` name this terminal: 3 for its own name
+        /// (`TERM_PROGRAM`, the override, XTVERSION), 2 for its `TERM` or its
+        /// Device Attributes, 1 for a variable of its own, 0 for nothing.
+        package func strength(name: String?, environment: [String: String], identity: TerminalIdentity?) -> Int {
             if let name, termPrograms.contains(name) { return 3 }
-            if let versionReply, versionPrefixes.contains(where: versionReply.hasPrefix) { return 3 }
+            if let version = identity?.version, versionPrefixes.contains(where: version.hasPrefix) { return 3 }
             if let termType = environment["TERM"], termTypes.contains(termType) { return 2 }
+            if let identity, deviceAttributes.contains(where: { $0.matches(identity) }) { return 2 }
             if variables.contains(where: { environment[$0]?.isEmpty == false }) { return 1 }
             return 0
+        }
+    }
+
+    /// A terminal's two Device Attributes replies, verbatim (`ESC[?62;4;9;22c`,
+    /// `ESC[>0;276;0c`).
+    package struct DeviceAttributes: Hashable, Sendable {
+        package var primary: String
+        package var secondary: String
+
+        package init(primary: String, secondary: String) {
+            self.primary = primary
+            self.secondary = secondary
+        }
+
+        /// Whether `identity` answered both, exactly.
+        package func matches(_ identity: TerminalIdentity) -> Bool {
+            identity.primaryAttributes == primary && identity.secondaryAttributes == secondary
+        }
+    }
+
+    /// One query TUI's probes asked a terminal it has no model of, and the
+    /// answer (`DECRQM 2026`, `recognised, reset`).
+    package struct Observation: Hashable, Sendable {
+        package var query: String
+        package var answer: String
+
+        package init(_ query: String, _ answer: String) {
+            self.query = query
+            self.answer = answer
         }
     }
 
@@ -180,36 +233,39 @@ extension TerminalClient.Program {
 // MARK: - Finding the profile
 
 extension TerminalHost {
-    /// The profile of the terminal `environment` names, among `profiles`
-    /// known second hand where it names no measured one.
+    /// The profile of the terminal `environment` and the startup exchange
+    /// name, among `profiles` of terminals TUI has no model of, where they
+    /// name no modelled one.
     ///
-    /// A measured program always wins: second-hand data never overrides
-    /// TUI's own measurement. Then the profile whose fingerprint names the
-    /// terminal most strongly (``TerminalClient/Fingerprint/strength(name:environment:versionReply:)``);
-    /// two equally strong name nothing, as ambiguity is not evidence. Inside a
-    /// session keeper the environment names the terminal outside, so nothing
-    /// there names a second-hand one either, unless `TUI_TERM_PROGRAM` does.
+    /// A modelled program always wins: no profile overrides it. Then the
+    /// profile whose fingerprint names the terminal most strongly
+    /// (``TerminalClient/Fingerprint/strength(name:environment:identity:)``),
+    /// and of two equally strong, the better known: TUI's own measurement
+    /// before another project's. Two equally strong and equally known name
+    /// nothing, as ambiguity is not evidence. Inside a session keeper the
+    /// environment names the terminal outside, so nothing there names a
+    /// profile either, unless `TUI_TERM_PROGRAM` does.
     ///
-    /// - Parameter versionReply: the terminal's XTVERSION reply, where it was
-    ///   asked and answered.
+    /// - Parameter identity: the startup exchange's answers, where it ran.
     package static func detectProfile(
-        environment: [String: String], versionReply: String? = nil,
-        among profiles: [TerminalClient.Profile] = TerminalClient.Profile.secondHand
+        environment: [String: String], identity: TerminalIdentity? = nil,
+        among profiles: [TerminalClient.Profile] = TerminalClient.Profile.probed + TerminalClient.Profile.secondHand
     ) -> TerminalClient.Profile {
         let program = detectProgram(environment: environment)
         guard program == .unidentified else { return .measured(program) }
         let forced = environment["TUI_TERM_PROGRAM"]?.isEmpty == false
         guard forced || !isInsideSessionKeeper(environment: environment) else { return .measured(.unidentified) }
         let name = hostProgram(environment: environment)
-        var best: (profile: TerminalClient.Profile, strength: Int)?
+        // Ranked by strength, then by how the profile is known (trust < 8).
+        var best: (profile: TerminalClient.Profile, rank: Int)?
         var tied = false
         for profile in profiles {
-            let strength = profile.fingerprint.strength(
-                name: name, environment: environment, versionReply: versionReply)
+            let strength = profile.fingerprint.strength(name: name, environment: environment, identity: identity)
             guard strength > 0 else { continue }
-            if strength > best?.strength ?? 0 {
-                (best, tied) = ((profile, strength), false)
-            } else if strength == best?.strength {
+            let rank = strength * 8 + profile.identification.trust
+            if rank > best?.rank ?? 0 {
+                (best, tied) = ((profile, rank), false)
+            } else if rank == best?.rank {
                 tied = true
             }
         }
@@ -218,8 +274,8 @@ extension TerminalHost {
     }
 
     /// The profile of the terminal hosting this process, from its
-    /// environment.
-    package static var profile: TerminalClient.Profile {
-        detectProfile(environment: ProcessInfo.processInfo.environment)
+    /// environment and the startup exchange's answers.
+    @MainActor package static var profile: TerminalClient.Profile {
+        detectProfile(environment: ProcessInfo.processInfo.environment, identity: startupIdentity)
     }
 }

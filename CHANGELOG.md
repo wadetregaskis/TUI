@@ -46,7 +46,10 @@ project's table (`TerminalClient.Profile.isSecondHand`), which keeps `program` `
 there, and which `TerminalClientQuirks` shows as second hand with its source. Such a terminal's sources may settle
 only the text decorations their method was judged sound for, and TUI then draws those; see
 `Documentation/Terminals/Second-hand terminal sources.md`. `TerminalCapabilities.supported` and `unsupported` are
-read-only properties now rather than constants, which changes no call site.
+read-only properties now rather than constants, which changes no call site. Contour, Rio, Tabby and WezTerm, measured
+with TUI's own probes but not modelled, are named too, as measured, also over ssh by their Device Attributes and
+XTVERSION replies; their `program` stays `.unidentified`, so nothing is repaired there either, and
+`TerminalClientQuirks` lists what their probes saw.
 
 **A lazy stack's rows glide to their new places under an animation.** Inside `withAnimation`, a row inserted into or
 removed from a `LazyVStack` or `LazyHStack` moved the rows around it at once, where an eager stack's glide there, as

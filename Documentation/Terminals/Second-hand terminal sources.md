@@ -237,5 +237,6 @@ second-hand entry carries a width repair, and a test of the generated table refu
 
 - Apple Terminal 2.15 (macOS 26): `line_style_card.py`, to settle the curly-underline conflict and its colon parsing.
 - Warp's DECRQM answers per mode, and kitty's, with `identity_probe.py`.
-- The terminals ucs-detect and terminfo.dev both cover that TUI does not: kitty, WezTerm, foot, Alacritty, Konsole,
-  xterm, Rio, Contour, mintty.
+- The terminals ucs-detect and terminfo.dev both cover that TUI does not: kitty, foot, Alacritty, Konsole, xterm,
+  mintty. WezTerm, Rio and Contour (and Tabby) had the core probe set on 2026-12-06 (survey, "Measured, not
+  modelled"); what they still lack is a pixel record, which any width repair would need.

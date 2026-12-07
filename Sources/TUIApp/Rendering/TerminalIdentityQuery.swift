@@ -137,8 +137,9 @@ enum TerminalIdentityQuery {
     }
 
     /// The DCS branch. Any DCS here is an XTVERSION reply — it is the only
-    /// query in ``request`` that answers with one — so its content is not
-    /// examined, only its existence.
+    /// query in ``request`` that answers with one. Its existence is what the
+    /// Device Attributes verdict reads; its text, kept where it has XTVERSION's
+    /// `>|` shape, is what names a terminal TUI knows only by a profile.
     private static func consumeDCS(
         _ bytes: [UInt8], from index: Int, into identity: inout TerminalIdentity
     ) -> Int? {
@@ -153,6 +154,11 @@ enum TerminalIdentityQuery {
         }
         guard end < bytes.endIndex else { return nil }
         identity.answeredVersion = true
+        // The payload: past `ESC P`, before BEL or the `ESC` of ST.
+        let payloadEnd = bytes[end] == 0x07 ? end : end - 1
+        if payloadEnd >= index + 4, bytes[index + 2] == 0x3E, bytes[index + 3] == 0x7C {  // `>|`
+            identity.version = String(bytes: bytes[(index + 4)..<payloadEnd], encoding: .utf8)
+        }
         return end + 1
     }
 

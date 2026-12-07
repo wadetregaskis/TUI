@@ -227,7 +227,7 @@ public struct TerminalClient: Sendable, Equatable {
 
         return Self(
             program: program,
-            profile: TerminalHost.detectProfile(environment: environment),
+            profile: TerminalHost.detectProfile(environment: environment, identity: identity),
             namedBy: signal,
             name: program.termProgramName ?? (keeperHidesNames ? nil : environment["TERM_PROGRAM"])
                 ?? environment["TUI_TERM_PROGRAM"],

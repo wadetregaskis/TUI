@@ -51,13 +51,17 @@ struct IdentificationView: View {
                 }
             }
             if client.profile.isSecondHand { secondHand }
+            if isMeasuredNotModelled { measuredNotModelled }
             Text(
                 client.program != .unidentified
                     ? "This terminal's measured quirks are being compensated for."
                     : client.profile.isSecondHand
                         ? "Nothing is being compensated: TUI knows this terminal only second hand, and repairs "
                             + "nothing it has not measured."
-                        : "Nothing is being compensated. A terminal TUI cannot name is assumed to render correctly."
+                        : isMeasuredNotModelled
+                            ? "Nothing is being compensated: TUI has measured what this terminal answers, not what "
+                                + "it paints, and repairs nothing it has not seen go wrong."
+                            : "Nothing is being compensated. A terminal TUI cannot name is assumed to render correctly."
             )
             .foregroundStyle(.palette.foregroundSecondary)
         }
@@ -74,6 +78,34 @@ struct IdentificationView: View {
             Text(client.profile.name).foregroundStyle(.palette.warning)
             if case .secondHand(let record) = client.profile.identification {
                 Text("(\(record.source), unverified by TUI)").foregroundStyle(.palette.foregroundTertiary)
+            }
+        }
+    }
+
+    /// Whether TUI named this terminal from its own probes' records but has
+    /// no model of it.
+    private var isMeasuredNotModelled: Bool {
+        guard client.program == .unidentified, case .measured = client.profile.identification else { return false }
+        return true
+    }
+
+    /// The terminal TUI named from its own probes' records: the version and
+    /// date measured, and what the probes saw, none of it acted on.
+    private var measuredNotModelled: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 1) {
+                Text("Measured, not modelled:").foregroundStyle(.palette.foregroundSecondary)
+                Text(client.profile.name)
+                if case .measured(let record) = client.profile.identification {
+                    Text("(\(record.terminalVersion ?? "?"), \(record.date ?? "undated"))")
+                        .foregroundStyle(.palette.foregroundTertiary)
+                }
+            }
+            ForEach(client.profile.observations, id: \.query) { observation in
+                HStack(spacing: 1) {
+                    Text(pad(observation.query, 38)).foregroundStyle(.palette.foregroundTertiary)
+                    Text(observation.answer).foregroundStyle(.palette.foregroundSecondary)
+                }
             }
         }
     }

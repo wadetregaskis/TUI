@@ -51,7 +51,7 @@ package enum HeadlessHost: Sendable {
     /// The underline and strikethrough styles the terminal draws: every
     /// underline shape and colour where nothing is measured, as a render with
     /// no terminal has them (`LineStyleSupport.underlines`).
-    var lineStyles: LineStyleSupport {
+    @MainActor var lineStyles: LineStyleSupport {
         switch self {
         case .process: TerminalHost.lineStyles
         case .unmeasured: .underlines

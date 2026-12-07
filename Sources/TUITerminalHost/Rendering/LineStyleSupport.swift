@@ -103,7 +103,10 @@ extension TerminalHost {
         }
     }
 
-    package static var lineStyles: LineStyleSupport {
+    /// The styles the hosting terminal draws, by its profile
+    /// (``TerminalHost/profile``): on the main actor, where the startup
+    /// exchange's answers are kept.
+    @MainActor package static var lineStyles: LineStyleSupport {
         lineStyles(for: profile)
     }
 

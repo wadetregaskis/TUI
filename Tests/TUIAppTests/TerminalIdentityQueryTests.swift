@@ -71,6 +71,7 @@ struct TerminalIdentityQueryTests {
         #expect(identity.primaryAttributes == "\u{1B}[?61;1;21;22;28c")
         #expect(identity.secondaryAttributes == "\u{1B}[>61;8001;1c")
         #expect(identity.answeredVersion)
+        #expect(identity.version == "VTE(8001)", "the text after `>|`, without ST")
         #expect(identity.sawFence)
         #expect(TerminalHost.nameFromDeviceAttributes(identity) == "gnome-terminal")
     }
@@ -201,6 +202,7 @@ struct TerminalIdentityQueryTests {
         // one as unterminated would strand the rest of the buffer.
         let identity = Self.parse("\u{1B}P>|kitty 0.4\u{07}\u{1B}[?1;2c" + Self.fence)
         #expect(identity.answeredVersion)
+        #expect(identity.version == "kitty 0.4", "the text after `>|`, without BEL")
         #expect(TerminalHost.nameFromDeviceAttributes(identity) == nil)
     }
 

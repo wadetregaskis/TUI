@@ -38,7 +38,9 @@ extension TerminalCapabilities {
     ) -> Self {
         let profile =
             profile
-            ?? (program == .unidentified ? TerminalHost.detectProfile(environment: environment) : .measured(program))
+            ?? (program == .unidentified
+                ? TerminalHost.detectProfile(environment: environment, identity: TerminalHost.startupIdentity)
+                : .measured(program))
         return textDecorations(of: profile)
             .settling(
                 negotiatedKeyboard,

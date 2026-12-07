@@ -51,7 +51,7 @@ A few more things depend on the terminal, and fall back quietly where it can't:
 
 A terminal that isn't in the table will probably work well too. TUI asks each terminal at launch whether it has pictures and the keyboard protocol, so those two follow whatever it can do.
 
-Some terminals TUI hasn't tested itself are described by other projects that have. TUI recognises those, and takes from what they say only the underline shapes and colours, where it judged their tests sound. It treats them otherwise as any terminal it can't name, fixing nothing it hasn't seen go wrong itself. ``TerminalCapabilities/provenance(of:)`` tells your app which of its answers came that way, unchecked by TUI, and `TerminalClientQuirks` shows such a terminal as known second hand.
+Some terminals TUI hasn't tested itself are described by other projects that have. TUI recognises those, and takes from what they say only the underline shapes and colours, where it judged their tests sound. It treats them otherwise as any terminal it can't name, fixing nothing it hasn't seen go wrong itself. ``TerminalCapabilities/provenance(of:)`` tells your app which of its answers came that way, unchecked by TUI, and `TerminalClientQuirks` shows such a terminal as known second hand. A few more, Contour, Rio, Tabby and WezTerm, TUI has asked its own questions of but not yet watched draw: it names them, and fixes nothing there either.
 
 ## Test your terminal
 

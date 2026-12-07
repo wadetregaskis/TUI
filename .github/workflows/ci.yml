@@ -255,6 +255,12 @@ jobs:
       - name: Terminal probe tests
         run: python3 -m unittest discover -s Tools/TerminalProbes -p 'test_*.py'
 
+      # The terminal-profile generator: the committed Swift table is what the
+      # probe records say, no profile has a model, and no advance record is
+      # read. Standard library only, under a second.
+      - name: Terminal profile generator tests
+        run: python3 -I -m unittest discover -s Tools/TerminalProfiles -p 'test_*.py'
+
       # The deduplication check's own rules (what it concludes from a fold:
       # equal key paths, unlisted consumers, shared compared addresses, and
       # exit 2 whenever it cannot look) on Mach-O files the tests write: no

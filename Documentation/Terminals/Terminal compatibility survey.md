@@ -77,6 +77,12 @@ another terminal (they are inherited by nested terminals and panes).
   strong, or a session keeper's inherited environment, name nothing. Its `program` stays `.unidentified`, so nothing is
   repaired, and it is shown as second hand wherever it is shown. What its sources may settle:
   [Second-hand terminal sources](Second-hand%20terminal%20sources.md).
+- **Terminals measured, not modelled** (`TerminalClient.Profile.probed`, generated from their records by
+  `Tools/TerminalProfiles/generate.py`): Contour, Rio, Tabby and WezTerm, named the same way, and over ssh by their
+  Device Attributes pair (DA1 and DA2 exactly; a DA2 alone is shared, Tabby's with xterm.js) or their XTVERSION text,
+  which the startup exchange keeps. At equal strength TUI's own measurement wins over another project's. Their
+  `program` stays `.unidentified` too: their probes' answers are shown, not acted on, and no width repair rests on a
+  cursor report ([Measured, not modelled](#measured-not-modelled-contour-rio-tabby-wezterm)).
 - GNU screen 4.00.03 sets `TERM=screen`, `STY`, passes the outer `TERM_PROGRAM`, `LC_TERMINAL`, `VTE_VERSION` through, and
   answers DA itself (DA1 `?1;2c`, DA2 `>83;40003;0c`). Open: its advance model; zellij; screen inside tmux reads as tmux.
 

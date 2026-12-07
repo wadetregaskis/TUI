@@ -45,7 +45,9 @@ struct SecondHandProfileIdentificationTests {
     private static let profiles = [kitten, mitten]
 
     private func detect(_ environment: [String: String], versionReply: String? = nil) -> TerminalClient.Profile {
-        TerminalHost.detectProfile(environment: environment, versionReply: versionReply, among: Self.profiles)
+        TerminalHost.detectProfile(
+            environment: environment, identity: versionReply.map { TerminalIdentity(answeredVersion: true, version: $0) },
+            among: Self.profiles)
     }
 
     @Test(
