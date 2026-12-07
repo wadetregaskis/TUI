@@ -187,6 +187,11 @@ LocalizationKey.Menu.keptForThisProgramHint | case keptForThisProgramHint
 LocalizationKey.Menu.keyboardShortcuts | case keyboardShortcuts
 LocalizationKey.Menu.new | case new
 LocalizationKey.Menu.open | case open
+LocalizationKey.Menu.output | case output
+LocalizationKey.Menu.outputEmpty | case outputEmpty
+LocalizationKey.Menu.outputErrorLines | case outputErrorLines
+LocalizationKey.Menu.outputShow | case outputShow
+LocalizationKey.Menu.outputTitle | case outputTitle
 LocalizationKey.Menu.palette | case palette
 LocalizationKey.Menu.quitApp | case quitApp
 LocalizationKey.Menu.redo | case redo
