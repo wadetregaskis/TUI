@@ -1549,10 +1549,37 @@ messages cite that path), and what cites it.
   reads 0 again, nothing scrolled; set to 3, a made row, it focuses it. An eager stack focuses row 50 without
   scrolling (the clip origin stays 0). A grouped form, of 60 rows or 400 (all 400 made), focuses row 50 and scrolls
   it in (1707 points), and row 3 back (131). `.defaultFocus` focused nothing in any container (the window's own
-  view stayed first responder), so the probe says nothing about it.
+  view stayed first responder), so the probe says nothing about it; `Default focus on rows off screen` does.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-12-06.
 - **Was:** written here.
 - **Cited by:** the HUNT-WINDOWED lane's report (TUI's windowed grouped form leaves the focus where it was).
+
+### Default focus on rows off screen (DEFAULTFOCUS-FAR)
+
+- **Asks:** whether `.defaultFocus($focus, 300)` focuses row 300 of 400, far below the visible area, and scrolls it
+  in: rows of text fields, each `.focused($focus, equals: index)`, in a 300 × 200 point key window, in a grouped
+  `Form`, a `GroupBox` in a `ScrollView`, a `VStack` in a `ScrollView` and a `LazyVStack` in a `ScrollView`; and a
+  control case of three rows with the default on the second. Four ways of asking for the focus, one per run: none
+  (the window appears and settles), the hosting view made first responder, `resetFocus(in:)` on a `focusScope`
+  around the rows, and a `@FocusState` write of 0, a row on screen (H-70 saw a write into a region carrying a
+  default land on the default). The focused row, the binding as the body last read it, the clip origin and the
+  rows made are printed after each. Run as an app through `open`, so that it is active and its window key: launched
+  from a shell, as the two probes before it were, it is neither. Built with `-D APP`, a `WindowGroup` opens the
+  window, for the control case.
+- **Files:** `defaultfar.swift` (`swiftc -parse-as-library`, into an app bundle; the header says how),
+  `defaultfar.out`.
+- **Answers:** no default is applied when the window opens, whether it is the program's own or a `WindowGroup`'s,
+  nor when the hosting view is made first responder or the focus is reset: nothing is focused, in every container,
+  the control case included. A write of 0 lands on the default instead, as H-70 saw: row 1 of the control case;
+  row 300 of the grouped form, scrolled in (10957 points); row 300 of the `GroupBox` and of the eager stack, not
+  scrolled (the clip origin stays 0, as for a `@FocusState` write in `Focus state on rows off screen`). The lazy
+  stack made 7 of its rows, and the write lands on row 0, where it was asked: the default's row is not made. So
+  where SwiftUI applies a default, it reaches a row off screen exactly where a `@FocusState` write does.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-12-06.
+- **Was:** written here.
+- **Cited by:** `Sources/TUIFoundation/Views/StackBoundFocusSeek.swift`;
+  `Tests/TUIIntegrationTests/WindowedDefaultFocusSeekTests.swift`;
+  `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`.
 
 ### Focus sections in a lazy stack (1117L)
 

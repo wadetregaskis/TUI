@@ -1,0 +1,24 @@
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+small plain (3 fields made): focused KeyWindow, binding=Optional(nil), none active=true key=true
+small first (3 fields made): focused NSHostingView<Rows>, binding=Optional(nil), none active=true key=true
+small reset (3 fields made): focused KeyWindow, binding=Optional(nil), none active=true key=true
+small write (3 fields made): focused row 1, binding=Optional(Optional(1)), none active=true key=true
+grouped plain (400 fields made): focused KeyWindow, binding=Optional(nil), y=0 active=true key=true
+grouped first (400 fields made): focused NSHostingView<Rows>, binding=Optional(nil), y=0 active=true key=true
+grouped reset (400 fields made): focused KeyWindow, binding=Optional(nil), y=0 active=true key=true
+grouped write (400 fields made): focused row 300, binding=Optional(Optional(300)), y=10957 active=true key=true
+groupbox plain (400 fields made): focused KeyWindow, binding=Optional(nil), y=0 active=true key=true
+groupbox first (400 fields made): focused NSHostingView<Rows>, binding=Optional(nil), y=0 active=true key=true
+groupbox reset (400 fields made): focused KeyWindow, binding=Optional(nil), y=0 active=true key=true
+groupbox write (400 fields made): focused row 300, binding=Optional(Optional(300)), y=0 active=true key=true
+eager plain (400 fields made): focused KeyWindow, binding=Optional(nil), y=0 active=true key=true
+eager first (400 fields made): focused NSHostingView<Rows>, binding=Optional(nil), y=0 active=true key=true
+eager reset (400 fields made): focused KeyWindow, binding=Optional(nil), y=0 active=true key=true
+eager write (400 fields made): focused row 300, binding=Optional(Optional(300)), y=0 active=true key=true
+lazy plain (7 fields made): focused KeyWindow, binding=Optional(nil), y=0 active=true key=true
+lazy first (7 fields made): focused NSHostingView<Rows>, binding=Optional(nil), y=0 active=true key=true
+lazy reset (7 fields made): focused KeyWindow, binding=Optional(nil), y=0 active=true key=true
+lazy write (7 fields made): focused row 0, binding=Optional(Optional(0)), y=0 active=true key=true
+small app (3 fields made): focused AppKitWindow, binding=Optional(nil), none active=true key=true
