@@ -362,6 +362,9 @@ extension LocalizationService {
       "colorPicker.opacity": "Opacity",
       "colorPicker.showNumbers": "Show numbers",
 
+      "curveEditor.toneCurve": "Tone curve",
+      "curveEditor.channelCurves": "Channel curves",
+
       "scrollIndicator.rows.moreAbove.one": "%@ more row above",
       "scrollIndicator.rows.moreAbove.other": "%@ more rows above",
       "scrollIndicator.rows.moreBelow.one": "%@ more row below",

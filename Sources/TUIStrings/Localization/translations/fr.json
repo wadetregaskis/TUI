@@ -328,6 +328,8 @@
   "colorPicker.crayons": "Crayons",
   "colorPicker.opacity": "Opacité",
   "colorPicker.showNumbers": "Afficher les numéros",
+  "curveEditor.toneCurve": "Courbe tonale",
+  "curveEditor.channelCurves": "Courbes de canal",
   "scrollIndicator.rows.moreAbove.one": "%@ ligne de plus au-dessus",
   "scrollIndicator.rows.moreAbove.other": "%@ lignes de plus au-dessus",
   "scrollIndicator.rows.moreBelow.one": "%@ ligne de plus en dessous",

@@ -21,6 +21,12 @@ had not been built when the default was applied, and the first control took the 
 drawn whole, the row is now found, focused and scrolled into view, and the first control is not focused on the way. A
 `LazyVStack` still gives the focus to its first control, as SwiftUI's lazy stack does not make the row.
 
+**The tone curve and channel curves panels have their titles in the app's language.** `ToneCurveEditorPanel` and
+`ChannelCurveEditorPanel` given no title were titled "Tone curve" and "Channel curves" in every language. They are TUI's
+words now, in all seven languages, worded as macOS words them where it has the words ("Farbtonkurve", "Courbe
+tonale", "トーン曲線"), and they follow a subtree's `\.locale`. The English is as it was, and a title you give is drawn
+as given.
+
 **A lazy stack's, a `List`'s and a `Table`'s rows glide to their new places under an animation.** Inside
 `withAnimation`, a row inserted into or removed from a `LazyVStack`, a `LazyHStack`, a `List` or a `Table` moved the
 rows around it at once, where an eager stack's glide there, as SwiftUI's do in every container. They now glide too, in a

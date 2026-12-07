@@ -328,6 +328,8 @@
   "colorPicker.crayons": "Farbstifte",
   "colorPicker.opacity": "Deckkraft",
   "colorPicker.showNumbers": "Nummern anzeigen",
+  "curveEditor.toneCurve": "Farbtonkurve",
+  "curveEditor.channelCurves": "Kanalkurven",
   "scrollIndicator.rows.moreAbove.one": "%@ weitere Zeile oben",
   "scrollIndicator.rows.moreAbove.other": "%@ weitere Zeilen oben",
   "scrollIndicator.rows.moreBelow.one": "%@ weitere Zeile unten",

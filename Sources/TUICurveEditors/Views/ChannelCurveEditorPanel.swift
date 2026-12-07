@@ -74,12 +74,18 @@ import TUIStyling
 /// as you edit. **Done** keeps the result; **Cancel** — or any other dismissal,
 /// `Esc` included — restores what the dialog opened with.
 public struct ChannelCurveEditorPanel {
-    private let title: String
+    /// The title the app gave, or `nil` for TUI's own words for channel
+    /// curves, read where the panel is drawn (``init(channels:isPresented:)``).
+    private let title: String?
     private let channels: Binding<ASCIIToneCurve.Channels>
     private let isPresented: Binding<Bool>
 
     /// Which channel is being edited.
     @State private var channel = Channel.red
+
+    /// The language a subtree's `\.locale` names, which the default title is
+    /// read in.
+    @Environment(\.stringLanguage) private var language
 
     /// The index of the point being edited, in input order. Clamped on every
     /// read, so switching to a channel with fewer points can't strand it.
@@ -174,20 +180,26 @@ public struct ChannelCurveEditorPanel {
         channels: Binding<ASCIIToneCurve.Channels>,
         isPresented: Binding<Bool>
     ) {
-        self.title = String(title)
+        self.init(resolvedTitle: String(title), channels: channels, isPresented: isPresented)
+    }
+
+    /// The one initialiser the others forward to; a `nil` title is TUI's.
+    private init(
+        resolvedTitle: String?, channels: Binding<ASCIIToneCurve.Channels>, isPresented: Binding<Bool>
+    ) {
+        self.title = resolvedTitle
         self.channels = channels
         self.isPresented = isPresented
     }
 
-    /// Creates a channel-curve editor titled `"Channel curves"`.
+    /// Creates a channel-curve editor titled with TUI's words for channel
+    /// curves — "Channel curves" in English, "Kanalkurven" in German — in the
+    /// app's language, or the language a subtree's `\.locale` names.
     ///
     /// The title's default lives here rather than on either titled overload:
     /// neither of those can carry it — a generic parameter cannot have a
     /// default, and defaulting the ``LocalizedStringKey`` one would make the
-    /// two ambiguous wherever the title is omitted. The forwarded default is
-    /// written `as String` so it stays on the disfavoured side: a bare literal
-    /// would bind to the key overload and go looking for a `"Channel curves"`
-    /// key that is in no table.
+    /// two ambiguous wherever the title is omitted.
     ///
     /// - Parameters:
     ///   - channels: The three curves. Rewritten live on every change;
@@ -198,12 +210,18 @@ public struct ChannelCurveEditorPanel {
         channels: Binding<ASCIIToneCurve.Channels>,
         isPresented: Binding<Bool>
     ) {
-        self.init("Channel curves" as String, channels: channels, isPresented: isPresented)
+        self.init(resolvedTitle: nil, channels: channels, isPresented: isPresented)
+    }
+
+    /// TUI's words for channel curves, in ``language``: the title when the app gave
+    /// none.
+    @MainActor private var defaultTitle: String {
+        LocalizationService.shared.frameworkReading(LocalizationKey.CurveEditor.channelCurves.rawValue, in: language).text
     }
 
     /// The content and behavior of this view.
     @MainActor @ViewBuilder public var body: some View {
-        _EditorPanelChrome(title: title, edited: channels, isPresented: isPresented) {
+        _EditorPanelChrome(title: title ?? defaultTitle, edited: channels, isPresented: isPresented) {
             VStack(alignment: .center, spacing: 0) {
                 channelPicker
                 Text(verbatim: "")

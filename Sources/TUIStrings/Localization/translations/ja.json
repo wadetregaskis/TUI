@@ -328,6 +328,8 @@
   "colorPicker.crayons": "クレヨン",
   "colorPicker.opacity": "不透明度",
   "colorPicker.showNumbers": "番号を表示",
+  "curveEditor.toneCurve": "トーン曲線",
+  "curveEditor.channelCurves": "チャンネル曲線",
   "scrollIndicator.rows.moreAbove.one": "上にあと%@行",
   "scrollIndicator.rows.moreAbove.other": "上にあと%@行",
   "scrollIndicator.rows.moreBelow.one": "下にあと%@行",

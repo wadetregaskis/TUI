@@ -42,6 +42,15 @@ extension LocalizationKey {
         case showNumbers = "colorPicker.showNumbers"
     }
 
+    /// The curve editors' default titles (TUICurveEditors): the tone curve's
+    /// and the channel curves'. Internal to the package, as the file panel's
+    /// words are. Worded as macOS words them: Core Image's "Tone Curve" filter,
+    /// and the "channel" and "Curves" of Photos.
+    package enum CurveEditor: String, CaseIterable {
+        case toneCurve = "curveEditor.toneCurve"
+        case channelCurves = "curveEditor.channelCurves"
+    }
+
     /// The scroll indicators' "N more rows below": per unit, a phrase for each
     /// rung of the line's ladder (`moreAbove`/`moreBelow`, then `above`/`below`
     /// without "more", then `count` without the direction), and per CLDR
@@ -74,3 +83,4 @@ extension LocalizationKey {
 
 extension LocalizationKey.ImagePlaceholder: FrameworkLocalizationKey {}
 extension LocalizationKey.ColorPicker: FrameworkLocalizationKey {}
+extension LocalizationKey.CurveEditor: FrameworkLocalizationKey {}

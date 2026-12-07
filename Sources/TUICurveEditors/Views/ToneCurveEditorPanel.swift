@@ -81,7 +81,9 @@ import TUIStyling
 ///   `from` was ever read — and it is the one spelling that says so. See
 ///   ``ASCIIToneCurve/Stop/position``.
 public struct ToneCurveEditorPanel {
-    private let title: String
+    /// The title the app gave, or `nil` for TUI's own words for tone curve,
+    /// read where the panel is drawn (``init(stops:isPresented:)``).
+    private let title: String?
     private let stops: Binding<[ASCIIToneCurve.Stop]>
     private let isPresented: Binding<Bool>
 
@@ -92,6 +94,10 @@ public struct ToneCurveEditorPanel {
     /// Where the stops a person adds, removes and drags are undone: each
     /// button a step, each press-and-drag one.
     @Environment(\.undoManager) private var undoManager
+
+    /// The language a subtree's `\.locale` names, which the default title is
+    /// read in.
+    @Environment(\.stringLanguage) private var language
 
     /// What a drag across the diagram holds — see `Grab`.
     @GestureState private var grab = Grab.idle
@@ -144,20 +150,24 @@ public struct ToneCurveEditorPanel {
         stops: Binding<[ASCIIToneCurve.Stop]>,
         isPresented: Binding<Bool>
     ) {
-        self.title = String(title)
+        self.init(resolvedTitle: String(title), stops: stops, isPresented: isPresented)
+    }
+
+    /// The one initialiser the others forward to; a `nil` title is TUI's.
+    private init(resolvedTitle: String?, stops: Binding<[ASCIIToneCurve.Stop]>, isPresented: Binding<Bool>) {
+        self.title = resolvedTitle
         self.stops = stops
         self.isPresented = isPresented
     }
 
-    /// Creates a tone-curve editor titled `"Tone curve"`.
+    /// Creates a tone-curve editor titled with TUI's words for tone curve —
+    /// "Tone curve" in English, "Farbtonkurve" in German — in the app's
+    /// language, or the language a subtree's `\.locale` names.
     ///
     /// The title's default lives here rather than on either titled overload:
     /// neither of those can carry it — a generic parameter cannot have a
     /// default, and defaulting the ``LocalizedStringKey`` one would make the
-    /// two ambiguous wherever the title is omitted. The forwarded default is
-    /// written `as String` so it stays on the disfavoured side: a bare literal
-    /// would bind to the key overload and go looking for a `"Tone curve"` key
-    /// that is in no table.
+    /// two ambiguous wherever the title is omitted.
     ///
     /// - Parameters:
     ///   - stops: The curve's stops. Rewritten live on every change — always
@@ -168,12 +178,18 @@ public struct ToneCurveEditorPanel {
         stops: Binding<[ASCIIToneCurve.Stop]>,
         isPresented: Binding<Bool>
     ) {
-        self.init("Tone curve" as String, stops: stops, isPresented: isPresented)
+        self.init(resolvedTitle: nil, stops: stops, isPresented: isPresented)
+    }
+
+    /// TUI's words for tone curve, in ``language``: the title when the app gave
+    /// none.
+    @MainActor private var defaultTitle: String {
+        LocalizationService.shared.frameworkReading(LocalizationKey.CurveEditor.toneCurve.rawValue, in: language).text
     }
 
     /// The content and behavior of this view.
     @MainActor @ViewBuilder public var body: some View {
-        _EditorPanelChrome(title: title, edited: stops, isPresented: isPresented) {
+        _EditorPanelChrome(title: title ?? defaultTitle, edited: stops, isPresented: isPresented) {
             VStack(alignment: .center, spacing: 0) {
                 mappingDiagram
                 Text(verbatim: "")

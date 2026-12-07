@@ -328,6 +328,8 @@
   "colorPicker.crayons": "蜡笔",
   "colorPicker.opacity": "不透明度",
   "colorPicker.showNumbers": "显示编号",
+  "curveEditor.toneCurve": "色调曲线",
+  "curveEditor.channelCurves": "通道曲线",
   "scrollIndicator.rows.moreAbove.one": "上方还有%@行",
   "scrollIndicator.rows.moreAbove.other": "上方还有%@行",
   "scrollIndicator.rows.moreBelow.one": "下方还有%@行",
