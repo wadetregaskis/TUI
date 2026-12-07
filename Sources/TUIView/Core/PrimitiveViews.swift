@@ -414,6 +414,12 @@ nonisolated public struct AnyView: View {
 /// rendered at the container's own identity. Content with several members (a
 /// tuple, a `ForEach`) has no single slot to keep; `View.transition(_:)`
 /// lists it among the removals that still jump.
+///
+/// Unless the transition is written on the structure itself, `Group { a; b
+/// }.transition(t)`: it is put round each member, and each leaves a picture of
+/// its own, at the member's address, which only this side knows. So the
+/// present view records the members it hands over, and the `nil` keeps a slot
+/// for each still leaving (`StateStorage.departingTransitionedMembers(at:context:)`).
 extension Optional: ChildViewProvider where Wrapped: View {
     public func childViews(context: RenderContext) -> [ChildView] {
         switch self {
@@ -436,9 +442,21 @@ extension Optional: ChildViewProvider where Wrapped: View {
                 }
                 return [child.transitioningByDefault()]
             }
-            let children = resolveChildViews(from: wrapped, as: provider, context: context)
-            guard children.count == 1 else { return children }
-            return [children[0].addressedIfTransparent(under: context.identity)]
+            let resolved = resolveChildViews(from: wrapped, as: provider, context: context)
+            let children =
+                resolved.count == 1 ? [resolved[0].addressedIfTransparent(under: context.identity)] : resolved
+            // A transition written on the structure was put round each member,
+            // and the `nil` finds them only by what was handed over here
+            // (`StateStorage.holdTransitionedMembers(_:at:)`). Static, by
+            // `Wrapped`; on a render only.
+            if !context.isMeasuring,
+                !DefaultTransition.applies(toPictureType: departingPictureType(heldAs: Wrapped.self))
+            {
+                // Not the slots of members already leaving, which a `nil`
+                // inside handed over: what they left is theirs to find.
+                context.stateStorage?.holdTransitionedMembers(children.filter { !$0.isDeparting }, at: context.identity)
+            }
+            return children
         case .none:
             let pictureType = departingPictureType(heldAs: Wrapped.self)
             if DefaultTransition.applies(toPictureType: pictureType) {
@@ -448,6 +466,13 @@ extension Optional: ChildViewProvider where Wrapped: View {
             }
             // The fast path, and all an app that animates nothing pays.
             guard let storage = context.stateStorage, !storage.departures.isEmpty else { return [] }
+            // A transition written on the structure: a slot for each member
+            // still leaving, where the present `if` handed it over.
+            if !DefaultTransition.applies(toPictureType: pictureType),
+                let members = storage.departingTransitionedMembers(at: context.identity, context: context)
+            {
+                return members
+            }
             // The present view's address — `(Wrapped, 0)` for a plain view,
             // wherever its provider put it otherwise. A splice keeps a
             // positional child's inner index and a resolved child's identity,

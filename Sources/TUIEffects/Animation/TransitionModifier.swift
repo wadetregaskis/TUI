@@ -89,7 +89,11 @@ extension View {
     /// same holds through structure that holds one view with nothing drawn
     /// around it — `if a { if b { X } }`, `if a { Group { X } }`, `if a { if c
     /// { X } else { Y } }` — whose `nil` asks that structure where it put the
-    /// view.
+    /// view. A transition written on such structure — `if a { Group { X; Y
+    /// }.transition(t) }`, a `ForEach`, an `if`/`else` — is put round each of
+    /// its members, as SwiftUI puts a modifier written on a group, and each
+    /// member leaves where it was: the `if` remembers the members it handed
+    /// the stack, and its `nil` keeps a slot for each one still leaving.
     ///
     /// The picture a removal plays is the transitioning view's, so a wrapper
     /// written outside the transition may stand between it and the `if` only

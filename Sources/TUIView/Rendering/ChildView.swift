@@ -713,6 +713,50 @@ public struct ChildView {
             isDeparting: true)
     }
 
+    /// The slot a `nil` keeps for this child, a member its `if` handed over
+    /// on an earlier frame, while what it left is still leaving: a
+    /// `DepartureSlot` with this child's own address, or `nil` when nothing it
+    /// left there is leaving. See `StateStorage.departingTransitionedMembers(at:context:)`.
+    ///
+    /// The picture must be one this child's view left, as for any slot
+    /// (`departingPictureType(heldAs:)`), and where it left it is where the
+    /// child was put. A resolved child said so; a positional one is put at
+    /// its index under `scope`, the context its `if` was resolved in, where a
+    /// splice or the container resolving it puts it; a keyed row is put
+    /// beside the container's other children, which is `scope` itself for an
+    /// `if` that is the container's whole content and the step above it
+    /// otherwise, so it is looked for directly under either. A transparent
+    /// child has no address of its own to claim.
+    func departingSlot(
+        under scope: ViewIdentity, departures: DepartureStore, nowNanos: Int64, frameAnimation: Animation?
+    ) -> Self? {
+        let pictureType = departingPictureType(heldAs: type(of: view))
+        let leaving: Bool
+        if let resolvedIdentity {
+            leaving = departures.hasDeparture(
+                at: resolvedIdentity, ofType: pictureType, nowNanos: nowNanos, frameAnimation: frameAnimation)
+        } else if let identityType, identityKey == nil {
+            leaving = departures.hasDeparture(
+                at: scope.child(erasedType: identityType, index: childIndex), ofType: pictureType,
+                nowNanos: nowNanos, frameAnimation: frameAnimation)
+        } else if let identityType {
+            let under = { (parent: ViewIdentity) in
+                departures.hasDeparture(
+                    directlyUnder: parent, addressedAs: identityType, ofType: pictureType, nowNanos: nowNanos,
+                    frameAnimation: frameAnimation)
+            }
+            leaving = under(scope) || scope.parent.map(under) == true
+        } else {
+            return nil
+        }
+        guard leaving else { return nil }
+        return Self(
+            view: DepartureSlot(viewType: pictureType), identityType: identityType, childIndex: childIndex,
+            identityKey: identityKey, providerSlot: providerSlot, isSpacer: false, spacerMinLength: nil,
+            zIndex: 0, providesAlignmentGuide: false, providesLayoutValues: false,
+            resolvedIdentity: resolvedIdentity, isDeparting: true)
+    }
+
     /// The type of the view this child draws, as it draws it — wrappers and
     /// all. A load from the existential, which builds nothing.
     package var viewType: Any.Type { type(of: view) }

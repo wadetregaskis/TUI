@@ -65,6 +65,10 @@ struct OptionalPresence {
     /// default transition or not — so that the render that finds it empty
     /// drops that view's state (``StateStorage/dropOptionalContent(at:heldAt:)``).
     var holds = false
+    /// The members a transition written on the structure the `if` holds was
+    /// put round, as the `if` last handed them over, while any may yet leave
+    /// (``StateStorage/departingTransitionedMembers(at:context:)``).
+    var transitionedMembers: [ChildView] = []
 }
 
 /// An `if`'s present view as a stack draws it: unchanged, with its picture

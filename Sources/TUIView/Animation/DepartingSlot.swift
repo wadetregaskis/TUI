@@ -322,3 +322,63 @@ extension Optional: DepartingSlotAddressing where Wrapped: View {
         .resolvingIdentity(inBranch: branchContext.identity)
     }
 }
+
+// MARK: - Members a transition written on the structure was put round
+
+/// `if show { Group { a; b }.transition(t) }`, `if show { (c ? A : B).transition(t) }`:
+/// a transition written on structure that hands its members to the stack is
+/// put round each member (``ContentRewrapping``), as SwiftUI puts a modifier
+/// written on a group. Each member then leaves its own picture, at the address
+/// the structure gave it, left by the copy of the transition round it — a type
+/// only that member's wrapper can make, from a value.
+///
+/// The `nil` cannot work either out from `Wrapped`, which is all it has: the
+/// question ``DepartingSlotAddressing`` answers, of where ONE view went and
+/// whose picture it left, has no answer by type here, and none at all for
+/// several members. So the present `if` remembers the members it handed over,
+/// and its `nil` keeps a slot for each one still leaving, at that member's
+/// address, for that member's picture. Only an `if` whose own picture is a
+/// transition's — the transition written on the structure itself, give or take
+/// wrappers that draw nothing (`departingPictureType(heldAs:)`) — remembers
+/// anything: one with a modifier that draws outside the transition, as
+/// `Group { X }.transition(t).padding()`, still goes at once, since the
+/// members' pictures lack what is drawn round them.
+extension StateStorage {
+    /// Records `members`, what the `if` at `scope` handed over this render.
+    /// Stamped with the pass, as every `if` record is, so the sweep keeps it.
+    func holdTransitionedMembers(_ members: [ChildView], at scope: ViewIdentity) {
+        let pass = currentPass
+        Self.hold(&optionalPresence[scope, default: OptionalPresence()], members: members, pass: pass)
+    }
+
+    private static func hold(_ record: inout OptionalPresence, members: [ChildView], pass: UInt32) {
+        record.transitionedMembers = members
+        record.pass = pass
+    }
+
+    /// The slots the `nil` at `scope` keeps for the members its `if` last
+    /// handed over that are still leaving, or `nil` where none is.
+    ///
+    /// A render that finds none leaving forgets them, and one that finds some
+    /// stamps the record, so it lasts as long as a removal plays and no longer.
+    /// A measure only asks.
+    @MainActor
+    func departingTransitionedMembers(at scope: ViewIdentity, context: RenderContext) -> [ChildView]? {
+        guard let members = optionalPresence[scope]?.transitionedMembers, !members.isEmpty else { return nil }
+        // One read for both halves — see `AnimatableResolution`.
+        let frame = context.environment.animationFrame
+        let frameAnimation = frame.canAnimate ? context.environment.transaction.effectiveAnimation : nil
+        let slots = members.compactMap {
+            $0.departingSlot(
+                under: scope, departures: departures, nowNanos: frame.nowNanos, frameAnimation: frameAnimation)
+        }
+        if !context.isMeasuring {
+            if slots.isEmpty {
+                optionalPresence[scope]?.transitionedMembers = []
+            } else {
+                optionalPresence[scope]?.pass = currentPass
+            }
+        }
+        return slots.isEmpty ? nil : slots
+    }
+}

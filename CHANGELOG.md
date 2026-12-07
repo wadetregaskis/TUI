@@ -21,8 +21,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 members stacked in a column: a `VStack` didn't space them, an `HStack` didn't put them side by side, a `List` made
 them one row (losing each member's tag and selection), and a `Section` under one stopped being a section. As in
 SwiftUI, the modifier is now put round each member, which stays a child of its own: each member has the context menu,
-each list row the background, and a preference written on the group is reduced from each member's value. Six that
-SwiftUI applies to the group as one view still do so: `.focusSection()`, `.onGeometryChange(…)`,
+each list row the background, and a preference written on the group is reduced from each member's value. A
+`.transition` written on a group, a `ForEach` or an `if`/`else` in an `if` plays each member's removal where it was.
+Six that SwiftUI applies to the group as one view still do so: `.focusSection()`, `.onGeometryChange(…)`,
 `.onScrollVisibilityChange(…)`, `.inspector(…)`, `.toolbar(removing:)` and `.searchable(…)`. A sheet, an alert, a
 confirmation dialog and a navigation destination still draw the group as one view here, where SwiftUI hands its
 members on and presents once; so do `.popover`, `.toolbar { … }`, `.sensoryFeedback` and the others whose copy per

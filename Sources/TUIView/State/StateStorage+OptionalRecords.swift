@@ -49,6 +49,7 @@ extension StateStorage {
                 optionalPresence[identity]?.picture = nil
                 optionalPresence[identity]?.arrival = nil
                 optionalPresence[identity]?.returningFrom = nil
+                optionalPresence[identity]?.transitionedMembers = []
             } else {
                 stale.append(identity)
             }
