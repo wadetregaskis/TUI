@@ -54,13 +54,16 @@ nonisolated package struct OverlayModifier<Base: View, Overlay: View>: View {
 /// layout priority and a spacing preference written on the base reach the
 /// container that reads them through `.overlay { }`, as SwiftUI's do (measured,
 /// `Tools/SwiftUIProbes/Traits through layers and menus (H-63)/traits.out`;
-/// hunt H-63). Read-only, as `OnHoverModifier`'s is: not ``ContentRewrapping``,
-/// so an overlay on several views is still drawn once round them all.
+/// hunt H-63). Written on a group, it is put round each member, as SwiftUI's
+/// is (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
 ///
 /// ``SingleContentWrapper/_keepsContentGeometry`` stays `false`: an overlay
 /// answers the guide query itself, with its base's guide
 /// (`WrapperGuidePropagation.swift`).
-@MainActor extension OverlayModifier: SingleContentWrapper {
+@MainActor extension OverlayModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    package func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
+
     package var wrappedContent: Base { base }
 
     /// Its base is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -107,3 +110,11 @@ extension OverlayModifier: Equatable where Base: Equatable, Overlay: Equatable {
             proposal: proposal, context: context, modifierType: Self.self)
     }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension OverlayModifier: ChildViewProvider where Base: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension OverlayModifier: GridRowProviding where Base: GridRowProviding {}

@@ -72,15 +72,30 @@ nonisolated struct _ClippedView<Content: View>: View {
 }
 
 /// The content's traits are the clipped view's: a z-index, a tag, a row badge,
-/// a layout priority and a spacing preference written before `.clipped()`
-/// reach the container that reads them, as SwiftUI's do (measured,
+/// a layout priority and a spacing preference written before `.clipped()` reach
+/// the container that reads them, as SwiftUI's do (measured,
 /// `Tools/SwiftUIProbes/Traits through layers and menus (H-63)/traits.out`;
-/// hunt H-63). Read-only: not ``ContentRewrapping``, so a clip round several
-/// views is one clip. ``SingleContentWrapper/_keepsContentGeometry`` stays
-/// `false`, so a guide inside stops here, as before.
-@MainActor extension _ClippedView: SingleContentWrapper {
+/// hunt H-63). It also hands on the members of a group it is written on, each
+/// inside a copy of it, as SwiftUI puts a modifier written on a group round
+/// each member (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// ``SingleContentWrapper/_keepsContentGeometry`` stays `false`, so a guide
+/// inside stops here, as before.
+@MainActor extension _ClippedView: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _ClippedView<V>(content: view)
+    }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
     func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _ClippedView: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _ClippedView: GridRowProviding where Content: GridRowProviding {}

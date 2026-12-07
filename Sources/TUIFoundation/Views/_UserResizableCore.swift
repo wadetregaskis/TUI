@@ -428,3 +428,26 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
         }
     }
 }
+
+// MARK: - Each Member of a Group
+
+/// SwiftUI puts a modifier written on a group round each of its members
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
+/// container round the group still lays out, lists or lays out as form rows
+/// each member, this modifier on each.
+@MainActor extension _UserResizableCore: ContentRewrapping {
+    var wrappedContent: Content { content }
+
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _UserResizableCore<V>(content: view, axes: axes, widthBounds: widthBounds, heightBounds: heightBounds)
+    }
+}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _UserResizableCore: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _UserResizableCore: GridRowProviding where Content: GridRowProviding {}

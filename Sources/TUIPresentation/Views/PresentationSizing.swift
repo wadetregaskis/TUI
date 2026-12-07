@@ -267,7 +267,12 @@ nonisolated struct _PresentationSizingView<Content: View>: View, PresentationSiz
     var presentationTraitContent: any View { content }
 }
 
-@MainActor extension _PresentationSizingView: SingleContentWrapper {
+@MainActor extension _PresentationSizingView: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _PresentationSizingView<V>(content: view, sizing: sizing)
+    }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -365,3 +370,11 @@ func applyPresentationSizing(
     context.environment.sheetDetentHeight = height
     return height
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _PresentationSizingView: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _PresentationSizingView: GridRowProviding where Content: GridRowProviding {}

@@ -58,11 +58,17 @@ extension ListRowSeparatorModifier: Equatable where Content: Equatable {
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
-/// Names its content so a container asking for a z-index can look through
-/// this wrapper instead of stopping at it. Read-only: it does NOT conform to
-/// ``ContentRewrapping``, so nothing about it is distributed to the members of
-/// multi-view content.
-@MainActor extension ListRowSeparatorModifier: SingleContentWrapper {
+/// Names its content so a container asking for a z-index can look through this
+/// wrapper instead of stopping at it. It also hands on the members of a group
+/// it is written on, each inside a copy of it, as SwiftUI puts a modifier
+/// written on a group round each member (`Tools/SwiftUIProbes/Modified groups
+/// (GROUP-WRAPPERS)/`).
+@MainActor extension ListRowSeparatorModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    package func rewrapping<V: View>(_ view: V) -> any View {
+        ListRowSeparatorModifier<V>(content: view, visibility: visibility, edges: edges)
+    }
+
     public var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -93,3 +99,11 @@ extension ListRowSeparatorModifier: Equatable where Content: Equatable {
 /// Draws its content unchanged, at its own identity, so a removal transition
 /// written inside it plays — see `DrawsContentUnchanged`.
 @MainActor extension ListRowSeparatorModifier: DrawsContentUnchanged {}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension ListRowSeparatorModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension ListRowSeparatorModifier: GridRowProviding where Content: GridRowProviding {}

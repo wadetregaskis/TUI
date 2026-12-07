@@ -1455,6 +1455,27 @@ per wrapper rather than a blanket conformance. A blanket one would leave every
 layout test green while turning one `.onAppear` on a fifty-row `ForEach` into
 fifty calls.
 
+**Since 2026-12-06 (GROUP-WRAPPERS)** nearly every modifier's wrapper hands the
+members on. A second probe (`Tools/SwiftUIProbes/Modified groups
+(GROUP-WRAPPERS)/`) wrote some seventy modifiers on a two-member `Group`: all
+but six keep the members two children. Event handlers act per member, and a
+preference is reduced from each member's value. A popover is shown twice and a
+toolbar item made twice, while a sheet and an alert are presented once. Six,
+`.focusSection()`, `.onGeometryChange`, `.onScrollVisibilityChange`,
+`.inspector`, `.toolbar(removing:)` and `.searchable`, make the group one view.
+About seventy-five more wrappers now hand the members on: the focus, key,
+hover and mouse modifiers, `.contextMenu`, the layers and clips, `.transition`,
+the list-row modifiers and the preference writers. Those six still draw the
+group whole. So do the presentations and the modifiers whose per-member copy
+would show twice what was written once (`.popover`, `.toolbar`, status bar
+items, …): by the owner's ruling GROUP-PRESENT (a), these will hand the
+members on and show the thing once, and until then they draw the group whole
+(deviation
+[W18](<Deliberate deviations from SwiftUI.md#w18-a-popover-toolbar-item-or-other-thing-written-once-on-a-group-is-shown-once>)).
+`GroupWrapperWalkTests` lists every wrapper that draws a group whole, with its
+reason, and fails for a new one that is not listed. The paragraphs below
+describe the three kinds of wrapper the mechanism has.
+
 TUI does that for three kinds of wrapper today.
 
 **Through `ModifiedView`**, which forwards `ChildViewProvider` (and
@@ -2044,12 +2065,13 @@ sub-cell geometry are the honest consequences of rendering to a grid of
 character cells rather than a bitmap — fonts, animation and shapes, once on that
 list, ship. §3 holds three open divergences. First, a modifier reaches the
 members of multi-view content only when it builds a `ModifiedView` or a
-conforming `SingleContentWrapper` of the four families §3 lists, which thirty wrappers now do — so
-`.environment`, `.foregroundStyle`, `.opacity`, `.frame`, `.offset` and
-`.disabled` on a `Group` apply per member, while the wrappers that perform an
-EFFECT rather than an adjustment (`.onAppear`, `.focusable`, `.onHover`, …)
-are deliberately left opaque, because SwiftUI fires those once and
-distributing them would fire them per member. Second, within that section, a
+conforming wrapper (`ContentRewrapping`), which since GROUP-WRAPPERS
+(2026-12-06) nearly every modifier's wrapper is. `.environment`,
+`.foregroundStyle`, `.frame`, `.contextMenu`, `.onHover` and `.focusable` on a
+`Group` apply per member, and `.onAppear` and `.task` fire once. The
+presentations, and the modifiers whose per-member copy would show twice what
+was written once (`.popover`, `.toolbar`), still make the group one child
+until they are made to show once (deviation W18). Second, within that section, a
 frame or a padding on `EmptyView` keeps its rows here, where SwiftUI treats
 `EmptyView` as content with no members and keeps none. Third, a stack charges
 its spacing only around children that take a row or are spacers, where

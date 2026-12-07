@@ -92,9 +92,24 @@ nonisolated struct _ToolbarItemHiddenModifier<Content: View>: View, Renderable, 
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
-/// Names its content so a z-index or a container value written inside it
-/// still reaches the container around it. Read-only: not
-/// ``ContentRewrapping``.
-@MainActor extension _ToolbarItemHiddenModifier: SingleContentWrapper {
+/// Names its content so a z-index or a container value written inside it still
+/// reaches the container around it. It also hands on the members of a group it
+/// is written on, each inside a copy of it, as SwiftUI puts a modifier written
+/// on a group round each member (`Tools/SwiftUIProbes/Modified groups
+/// (GROUP-WRAPPERS)/`).
+@MainActor extension _ToolbarItemHiddenModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _ToolbarItemHiddenModifier<V>(content: view, isHidden: isHidden)
+    }
+
     var wrappedContent: Content { content }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _ToolbarItemHiddenModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _ToolbarItemHiddenModifier: GridRowProviding where Content: GridRowProviding {}

@@ -101,9 +101,16 @@ nonisolated struct _AppTerminationView<Content: View>: View, AppTerminationPreve
 }
 
 /// Names its content so a container asking for a z-index or an alignment guide
-/// can look through this wrapper instead of stopping at it. Read-only: it does
-/// NOT conform to ``ContentRewrapping``.
-@MainActor extension _AppTerminationView: SingleContentWrapper {
+/// can look through this wrapper instead of stopping at it. It also hands on
+/// the members of a group it is written on, each inside a copy of it, as
+/// SwiftUI puts a modifier written on a group round each member
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+@MainActor extension _AppTerminationView: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _AppTerminationView<V>(content: view, preventsAppTermination: preventsAppTermination)
+    }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -143,3 +150,11 @@ extension EnvironmentValues {
         set { self[DialogPreventsAppTerminationKey.self] = newValue }
     }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _AppTerminationView: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _AppTerminationView: GridRowProviding where Content: GridRowProviding {}

@@ -192,7 +192,12 @@ nonisolated struct _SwipeActionsView<Content: View, Actions: View>: View {
 
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper — read-only, as `.deleteDisabled`'s is.
-@MainActor extension _SwipeActionsView: SingleContentWrapper {
+@MainActor extension _SwipeActionsView: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _SwipeActionsView<V, Actions>(content: view, actions: actions, edge: edge, allowsFullSwipe: allowsFullSwipe)
+    }
+
     var wrappedContent: Content { content }
 
     func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
@@ -245,3 +250,11 @@ private enum SwipeActionsReporter {
         restrictions.reportSwipeActions(row: row, edge: edge, allowsFullSwipe: allowsFullSwipe)
     }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _SwipeActionsView: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _SwipeActionsView: GridRowProviding where Content: GridRowProviding {}

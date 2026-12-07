@@ -131,7 +131,12 @@ nonisolated struct AnchorPreferenceModifier<Content: View, Value>: View {
 
 /// Names its content so a container asking for a z-index or an alignment guide
 /// looks through this wrapper, as it looks through `preference(key:value:)`.
-@MainActor extension AnchorPreferenceModifier: SingleContentWrapper {
+@MainActor extension AnchorPreferenceModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        AnchorPreferenceModifier<V, Value>(content: view, source: source, publish: publish)
+    }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -141,3 +146,11 @@ nonisolated struct AnchorPreferenceModifier<Content: View, Value>: View {
 /// Draws its content unchanged, at its own identity, so a removal transition
 /// written inside it plays — see `DrawsContentUnchanged`.
 @MainActor extension AnchorPreferenceModifier: DrawsContentUnchanged {}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension AnchorPreferenceModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension AnchorPreferenceModifier: GridRowProviding where Content: GridRowProviding {}

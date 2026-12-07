@@ -15,6 +15,19 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A modifier on a `Group` or a `ForEach` reaches each member, and the container still lays out each one.**
+`Group { a; b }.contextMenu { … }`, `.onHover(perform:)`, `.overlay { … }`, `.focusable()`, `.onKeyPress(…)`,
+`.listRowBackground(_:)`, `.swipeActions { … }` and some seventy other modifiers made their content one view, its
+members stacked in a column: a `VStack` didn't space them, an `HStack` didn't put them side by side, a `List` made
+them one row (losing each member's tag and selection), and a `Section` under one stopped being a section. As in
+SwiftUI, the modifier is now put round each member, which stays a child of its own: each member has the context menu,
+each list row the background, and a preference written on the group is reduced from each member's value. Six that
+SwiftUI applies to the group as one view still do so: `.focusSection()`, `.onGeometryChange(…)`,
+`.onScrollVisibilityChange(…)`, `.inspector(…)`, `.toolbar(removing:)` and `.searchable(…)`. A sheet, an alert, a
+confirmation dialog and a navigation destination still draw the group as one view here, where SwiftUI hands its
+members on and presents once; so do `.popover`, `.toolbar { … }`, `.sensoryFeedback` and the others whose copy per
+member would show twice what was written once (SwiftUI shows such a popover twice).
+
 **A `.defaultFocus` naming a row off screen focuses it in a long grouped `Form` or `GroupBox`.** Past 256 rows in a
 scroll view, these containers build only the rows on screen, so the row a default named, `.defaultFocus($focus, 300)`,
 had not been built when the default was applied, and the first control took the focus instead. As these containers do

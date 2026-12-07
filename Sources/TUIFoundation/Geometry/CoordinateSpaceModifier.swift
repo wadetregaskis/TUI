@@ -126,7 +126,12 @@ nonisolated struct CoordinateSpaceModifier<Content: View>: View {
 
 /// Names its content so a container asking for a z-index or an alignment guide
 /// looks through this wrapper.
-@MainActor extension CoordinateSpaceModifier: SingleContentWrapper {
+@MainActor extension CoordinateSpaceModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        CoordinateSpaceModifier<V>(content: view, space: space)
+    }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -145,3 +150,11 @@ extension FrameBuffer {
     @inlinable
     package var cellSize: CellSize { CellSize(width: width, height: height) }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension CoordinateSpaceModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension CoordinateSpaceModifier: GridRowProviding where Content: GridRowProviding {}

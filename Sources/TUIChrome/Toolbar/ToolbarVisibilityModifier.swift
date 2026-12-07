@@ -215,8 +215,15 @@ nonisolated struct _ToolbarBarStatementModifier<Content: View>: View, Renderable
 
 /// Names its content so a z-index or a container value (a `.tag`) written
 /// inside it still reaches the container around it — see `_ToolbarModifier`'s
-/// conformance. Read-only: not ``ContentRewrapping``.
-@MainActor extension _ToolbarBarStatementModifier: SingleContentWrapper {
+/// conformance. It also hands on the members of a group it is written on, each
+/// inside a copy of it, as SwiftUI puts a modifier written on a group round
+/// each member (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+@MainActor extension _ToolbarBarStatementModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _ToolbarBarStatementModifier<V>(content: view, statement: statement, bars: bars)
+    }
+
     /// Its content's geometry is its own — its statement is the window's, and its content is drawn as it is — so a guide
     /// inside it passes unmoved (``SingleContentWrapper/_keepsContentGeometry``).
     static var _keepsContentGeometry: Bool { true }
@@ -226,3 +233,11 @@ nonisolated struct _ToolbarBarStatementModifier<Content: View>: View, Renderable
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
     func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _ToolbarBarStatementModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _ToolbarBarStatementModifier: GridRowProviding where Content: GridRowProviding {}

@@ -76,7 +76,12 @@ nonisolated struct PointerStyleModifier<Content: View>: View {
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it, as `.onHover`'s
 /// does.
-@MainActor extension PointerStyleModifier: SingleContentWrapper {
+@MainActor extension PointerStyleModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        PointerStyleModifier<V>(content: view, style: style)
+    }
+
     var wrappedContent: Content { content }
 }
 
@@ -115,3 +120,11 @@ extension View {
         PointerStyleModifier(content: self, style: style)
     }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension PointerStyleModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension PointerStyleModifier: GridRowProviding where Content: GridRowProviding {}

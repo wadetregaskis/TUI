@@ -97,7 +97,12 @@ nonisolated struct _MaskView<Content: View, Mask: View>: View {
 /// `.clipped()` (whose conformance says why, and which a mask's content is
 /// wrapped in first; measured, `Tools/SwiftUIProbes/Traits through layers and
 /// menus (H-63)/traits.out`).
-@MainActor extension _MaskView: SingleContentWrapper {
+@MainActor extension _MaskView: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _MaskView<V, Mask>(content: view, mask: mask, alignment: alignment)
+    }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -247,3 +252,11 @@ private struct MaskCoverage {
         return result
     }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _MaskView: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _MaskView: GridRowProviding where Content: GridRowProviding {}

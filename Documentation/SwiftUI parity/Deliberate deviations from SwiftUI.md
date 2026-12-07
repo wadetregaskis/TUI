@@ -3193,6 +3193,32 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **Decided:** [SHEET-ITEM-STATE](<../Historical/SwiftUI parity process/The owner's decisions of 2026-11-08.md#bug-hunt-parity-items-2026-11-16>),
   option (c), 2026-11-16. **Owner.**
 
+### W18. A popover, toolbar item or other thing written once on a group is shown once
+
+- **SwiftUI (measured, macOS 15.8.3, 2026-12-06):** a modifier written on a
+  `Group` of two is put round each member, the members staying two children
+  of the container. For most modifiers that is what the app means, but for
+  some it makes twice what was written once: `.popover(isPresented:)` on the
+  group shows two popovers, and `.toolbar { ToolbarItem { … } }` makes two
+  toolbar items (one on a single view). A sheet and an alert on the group
+  are presented once, as on one view (`Tools/SwiftUIProbes/Modified groups
+  (GROUP-WRAPPERS)/groups.swift`, `groups.out`).
+- **TUI:** members are still passed on, each its own child, and what
+  the modifier shows or registers is shown or registered once for the group:
+  a popover, a toolbar item, a status bar item, a sensory feedback, a search
+  scope bar, as well as a sheet, an alert, a confirmation dialog, a navigation
+  destination and a file dialog. Until that is built (`OnceAcrossMembers`,
+  as `.onAppear` fires once), these modifiers draw the group as one view,
+  which shows each once but does not lay the members out apart; the walk in
+  `GroupWrapperWalkTests` lists each with its reason. `.keyboardShortcut`,
+  which already passes members on, will register its shortcut on the
+  first member only.
+- **Why:** an app author who writes one popover expects one popover. A copy
+  per member is SwiftUI applying every group modifier to each member without
+  a special case, which makes such a program misbehave, and the rule is not
+  to copy a SwiftUI behaviour that does (owner, 2026-10-11).
+- **Decided:** GROUP-PRESENT, option (a), 2026-12-06. **Owner.**
+
 ## Lifecycle
 
 ### F1. A row windowed out of a lazy container keeps its state
@@ -3323,6 +3349,6 @@ on. Each waits on the work, or on the ruling, its State names.
 | `KeyboardShortcut.Localization` does not mirror under right-to-left | [B8](<../Historical/Input, keys and gestures/How keys are named - shortcut symbols and spellings.md#b8-keyboardshortcutlocalization-is-recorded-and-every-strategy-behaves-as-custom>) | Owner 2026-10-12: mirror once right-to-left lands |
 | In a `List` and a `Table`, a row with a `.transition(_:)` goes at once, where SwiftUI's plays it on the way out; their rows, a lazy stack's and a `Grid`'s fade in under an animation, and a lazy stack's row plays its own removal, since 2026-11-08 (a `Grid`'s since 2026-10-28) | [WindowedRowFade.swift](../../Sources/TUIView/Animation/WindowedRowFade.swift), [B-FB16-5](<../Historical/Shapes, effects and animation/Inserting and removing views - transitions and the default fade.md#b-fb16-5-list-and-table-rows-change-at-once>) | Lane: the rows are composed as lines, past where a picture could be drawn over them; the fuller version is priced with the rows' glides (B-FB16-2, B-FB16-5) |
 | A `Tab` with a symbol or a picture draws its title key's Markdown words but not its styles, and a `TableColumn` header too narrow for its styled title draws its words cut, plain; a header that fits and a tab with no icon draw the styles (since 2026-11-08), as every other control's title key does | [B-PARITYMISC-3](<../Historical/Text, editing and the clipboard/Links, Markdown and attributed text.md#b-paritymisc-3-a-column-header-and-a-tab-title-draw-their-keys-markdown-words-not-its-styles>) | Lane: an icon's tab is drawn by the strip as words beside a glyph |
-| A modifier reaches multi-view content through some wrappers only: since 2026-11-08 the effect modifiers `.onAppear`, `.onDisappear`, `.task` and `.onChange` hand the members on and fire once, and the gestures and `.keyboardShortcut` hand them on; the focus, key, hover and mouse modifiers, the presentations, `.toolbar`, `.transition` and the preference writers still make them one child | [§3](<SwiftUI compatibility guide.md#3-open-divergence>) | Open divergence, narrowed |
+| A modifier reaches multi-view content through some wrappers only: since 2026-11-08 the effect modifiers `.onAppear`, `.onDisappear`, `.task` and `.onChange` hand the members on and fire once, and the gestures and `.keyboardShortcut` hand them on; since 2026-12-06 (GROUP-WRAPPERS) some seventy more do — the focus, key, hover and mouse modifiers, `.contextMenu`, the layers and clips, `.transition`, the list-row modifiers and the preference writers. The presentations, `.popover`, `.toolbar` and the others shown once ([W18](#w18-a-popover-toolbar-item-or-other-thing-written-once-on-a-group-is-shown-once)) still make them one child until `OnceAcrossMembers` reaches them | [§3](<SwiftUI compatibility guide.md#3-open-divergence>) | Open divergence, narrowed |
 | An `indirect` enum case's `update()` changes are not written back; nor any enum payload's on WebAssembly and Windows | [B-DYNVFIX-2](<../Historical/State and dynamic properties/Finding dynamic properties, and writing back what update() changes.md#b-dynvfix-2-an-indirect-enum-cases-payload-and-every-payload-on-webassembly-and-windows-is-updated-on-a-copy>) | Known; fuller version priced |
 | A class property (S6): a closure made in a view other than the first drawn holding the object reads the first one's environment (a sheet's Done calling its page's `dismiss`); the `@State` in an enum case in a long-lived object follows the case's payload | [B-DYNVFIX-3](<../Historical/State and dynamic properties/A class property held by several views.md#b-dynvfix-3-what-a-class-property-holds-is-the-objects-every-view-drawn-holding-it-is-redrawn-by-its-writes-each-reads-its-own-environment-while-it-draws-and-an-object-made-with-a-view-value-keeps-its-views-state>) | Known; the fuller version priced |

@@ -86,7 +86,10 @@ extension View {
 /// `Tools/SwiftUIProbes/Traits through layers and menus (H-63)/traits.out`).
 /// The layout priority the hunt sourced first: `Tools/SwiftUIProbes/Layout
 /// priority/priority.out`, `after-background`.
-@MainActor extension BackgroundLayerModifier: SingleContentWrapper {
+@MainActor extension BackgroundLayerModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
+
     var wrappedContent: Base { base }
 
     /// Its base is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -102,3 +105,11 @@ extension View {
         BackgroundLayerModifier<V, Background>(base: row, background: background, alignment: alignment)
     }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension BackgroundLayerModifier: ChildViewProvider where Base: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension BackgroundLayerModifier: GridRowProviding where Base: GridRowProviding {}

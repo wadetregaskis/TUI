@@ -376,25 +376,67 @@ extension FrameBuffer {
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
 /// Names its content so a container asking for a z-index or an alignment guide
-/// can look through this wrapper instead of stopping at it. Read-only: it does
-/// NOT conform to ``ContentRewrapping``, so nothing about it is distributed to
-/// the members of multi-view content.
-@MainActor extension _ListRowInsetsView: SingleContentWrapper {
+/// can look through this wrapper instead of stopping at it. It also hands on
+/// the members of a group it is written on, each inside a copy of it, as
+/// SwiftUI puts a modifier written on a group round each member
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+@MainActor extension _ListRowInsetsView: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _ListRowInsetsView<V>(content: view, edges: edges, insets: insets)
+    }
+
     var wrappedContent: Content { content }
 }
 
 /// Names its content so a container asking for a z-index or an alignment guide
-/// can look through this wrapper instead of stopping at it. Read-only: it does
-/// NOT conform to ``ContentRewrapping``, so nothing about it is distributed to
-/// the members of multi-view content.
-@MainActor extension _ListRowColorView: SingleContentWrapper {
+/// can look through this wrapper instead of stopping at it. It also hands on
+/// the members of a group it is written on, each inside a copy of it, as
+/// SwiftUI puts a modifier written on a group round each member
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+@MainActor extension _ListRowColorView: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _ListRowColorView<V>(content: view, color: color)
+    }
+
     var wrappedContent: Content { content }
 }
 
 /// Names its content so a container asking for a z-index or an alignment guide
-/// can look through this wrapper instead of stopping at it. Read-only: it does
-/// NOT conform to ``ContentRewrapping``, so nothing about it is distributed to
-/// the members of multi-view content.
-@MainActor extension _ListRowBackgroundView: SingleContentWrapper {
+/// can look through this wrapper instead of stopping at it. It also hands on
+/// the members of a group it is written on, each inside a copy of it, as
+/// SwiftUI puts a modifier written on a group round each member
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+@MainActor extension _ListRowBackgroundView: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _ListRowBackgroundView<V, Background>(content: view, background: background)
+    }
+
     var wrappedContent: Content { content }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _ListRowInsetsView: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _ListRowInsetsView: GridRowProviding where Content: GridRowProviding {}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _ListRowBackgroundView: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _ListRowBackgroundView: GridRowProviding where Content: GridRowProviding {}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _ListRowColorView: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _ListRowColorView: GridRowProviding where Content: GridRowProviding {}

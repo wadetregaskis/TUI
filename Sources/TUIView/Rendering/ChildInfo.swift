@@ -430,6 +430,19 @@ extension View where Self: SingleContentWrapper {
 /// every single-content wrapper answer the READ question — where a wrapper
 /// currently swallows a z-index, an alignment guide or a spacer flag — without
 /// each one having to earn the right by answering the harder one.
+///
+/// Nearly every modifier's wrapper is one. SwiftUI puts a modifier written on a
+/// group round each member, so the container round it still lays out, lists
+/// or lays out as form rows each member, the modifier on each — overlays,
+/// clips, context menus, hover and key actions, focus, list-row settings,
+/// preferences (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`). The
+/// few it applies to the group as one view (`.focusSection()`,
+/// `.onGeometryChange`, `.searchable`, …), those whose copy per member would
+/// show twice what was written once (`.popover`, `.toolbar { … }`, which
+/// SwiftUI does duplicate), and the rest that draw a group whole, are listed
+/// with their reasons in `GroupWrapperWalkTests`, which fails for a new
+/// modifier's wrapper that neither hands a group's members on nor is listed
+/// there (GROUP-WRAPPERS, 2026-12-06: some seventy-five did).
 @MainActor
 public protocol ContentRewrapping: SingleContentWrapper {
     /// A copy of this wrapper around `view` instead of its own content.

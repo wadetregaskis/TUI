@@ -236,10 +236,16 @@ nonisolated struct _PresentationContentInteractionView<Content: View>: View, Pre
 }
 
 /// Names its content so a container asking for a z-index or an alignment guide
-/// can look through this wrapper instead of stopping at it. Read-only: it does
-/// NOT conform to ``ContentRewrapping``, so nothing about it is distributed to
-/// the members of multi-view content.
-@MainActor extension _PresentationContentInteractionView: SingleContentWrapper {
+/// can look through this wrapper instead of stopping at it. It also hands on
+/// the members of a group it is written on, each inside a copy of it, as
+/// SwiftUI puts a modifier written on a group round each member
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+@MainActor extension _PresentationContentInteractionView: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _PresentationContentInteractionView<V>(content: view, contentInteraction: contentInteraction)
+    }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -287,10 +293,16 @@ nonisolated struct _PresentationBackgroundInteractionView<Content: View>: View, 
 }
 
 /// Names its content so a container asking for a z-index or an alignment guide
-/// can look through this wrapper instead of stopping at it. Read-only: it does
-/// NOT conform to ``ContentRewrapping``, so nothing about it is distributed to
-/// the members of multi-view content.
-@MainActor extension _PresentationBackgroundInteractionView: SingleContentWrapper {
+/// can look through this wrapper instead of stopping at it. It also hands on
+/// the members of a group it is written on, each inside a copy of it, as
+/// SwiftUI puts a modifier written on a group round each member
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+@MainActor extension _PresentationBackgroundInteractionView: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _PresentationBackgroundInteractionView<V>(content: view, backgroundInteraction: backgroundInteraction)
+    }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -300,3 +312,19 @@ nonisolated struct _PresentationBackgroundInteractionView<Content: View>: View, 
 /// Draws its content unchanged, at its own identity, so a removal transition
 /// written inside it plays — see `DrawsContentUnchanged`.
 @MainActor extension _PresentationBackgroundInteractionView: DrawsContentUnchanged {}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _PresentationBackgroundInteractionView: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _PresentationBackgroundInteractionView: GridRowProviding where Content: GridRowProviding {}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _PresentationContentInteractionView: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _PresentationContentInteractionView: GridRowProviding where Content: GridRowProviding {}

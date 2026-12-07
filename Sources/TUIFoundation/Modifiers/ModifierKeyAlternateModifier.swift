@@ -204,3 +204,26 @@ nonisolated struct ModifierKeyAlternateModifier<Content: View, Alternate: View>:
         return measureChild(content, proposal: proposal, context: context)
     }
 }
+
+// MARK: - Each Member of a Group
+
+/// SwiftUI puts a modifier written on a group round each of its members
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
+/// container round the group still lays out, lists or lays out as form rows
+/// each member, this modifier on each.
+@MainActor extension ModifierKeyAlternateModifier: ContentRewrapping {
+    var wrappedContent: Content { content }
+
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        ModifierKeyAlternateModifier<V, Alternate>(content: view, modifiers: modifiers, alternate: alternate)
+    }
+}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension ModifierKeyAlternateModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension ModifierKeyAlternateModifier: GridRowProviding where Content: GridRowProviding {}

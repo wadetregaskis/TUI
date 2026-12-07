@@ -233,9 +233,16 @@ nonisolated struct _InspectorColumnWidthView<Content: View>: View, InspectorColu
 }
 
 /// Names its content so a container asking for a z-index or an alignment guide
-/// can look through this wrapper instead of stopping at it. Read-only: it does
-/// NOT conform to ``ContentRewrapping``.
-@MainActor extension _InspectorColumnWidthView: SingleContentWrapper {
+/// can look through this wrapper instead of stopping at it. It also hands on
+/// the members of a group it is written on, each inside a copy of it, as
+/// SwiftUI puts a modifier written on a group round each member
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+@MainActor extension _InspectorColumnWidthView: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _InspectorColumnWidthView<V>(content: view, minimum: minimum, ideal: ideal, maximum: maximum)
+    }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -245,3 +252,11 @@ nonisolated struct _InspectorColumnWidthView<Content: View>: View, InspectorColu
 /// Draws its content unchanged, at its own identity, so a removal transition
 /// written inside it plays — see `DrawsContentUnchanged`.
 @MainActor extension _InspectorColumnWidthView: DrawsContentUnchanged {}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _InspectorColumnWidthView: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _InspectorColumnWidthView: GridRowProviding where Content: GridRowProviding {}

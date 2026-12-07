@@ -117,10 +117,23 @@ nonisolated struct _RowEditRestrictionView<Content: View>: View {
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
 /// Names its content so a container asking for a z-index or an alignment guide
-/// can look through this wrapper instead of stopping at it. Read-only: it does
-/// NOT conform to ``ContentRewrapping``, so nothing about it is distributed to
-/// the members of multi-view content.
-@MainActor extension _RowEditRestrictionView: SingleContentWrapper {
+/// can look through this wrapper instead of stopping at it. It also hands on
+/// the members of a group it is written on, each inside a copy of it, as
+/// SwiftUI puts a modifier written on a group round each member
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+@MainActor extension _RowEditRestrictionView: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        // The restriction is a type nested in the generic view, so each
+        // content type has its own: spelled again for `V`'s.
+        let restriction: _RowEditRestrictionView<V>.Restriction =
+            switch restriction {
+            case .delete: .delete
+            case .move: .move
+            }
+        return _RowEditRestrictionView<V>(content: view, restriction: restriction, isDisabled: isDisabled)
+    }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -132,3 +145,11 @@ nonisolated struct _RowEditRestrictionView<Content: View>: View {
 /// Draws its content unchanged, at its own identity, so a removal transition
 /// written inside it plays — see `DrawsContentUnchanged`.
 @MainActor extension _RowEditRestrictionView: DrawsContentUnchanged {}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _RowEditRestrictionView: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _RowEditRestrictionView: GridRowProviding where Content: GridRowProviding {}

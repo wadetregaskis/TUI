@@ -95,7 +95,12 @@ nonisolated struct _ListRowSeparatorPreferenceView<Content: View>: View {
 }
 
 /// Names its content, so a z-index inside is still found.
-@MainActor extension _ListRowSeparatorPreferenceView: SingleContentWrapper {
+@MainActor extension _ListRowSeparatorPreferenceView: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _ListRowSeparatorPreferenceView<V>(content: view, change: change)
+    }
+
     var wrappedContent: Content { content }
 }
 
@@ -276,3 +281,11 @@ nonisolated struct _ListSectionSeparatorView<Content: View>: View {
         return info
     }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _ListRowSeparatorPreferenceView: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _ListRowSeparatorPreferenceView: GridRowProviding where Content: GridRowProviding {}

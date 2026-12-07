@@ -271,10 +271,14 @@ public struct NavigationBackButtonHiddenKey: PreferenceKey {
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
 /// Names its content so a container asking for a z-index or an alignment guide
-/// can look through this wrapper instead of stopping at it. Read-only: it does
-/// NOT conform to ``ContentRewrapping``, so nothing about it is distributed to
-/// the members of multi-view content.
-@MainActor extension PreferenceModifier: SingleContentWrapper {
+/// can look through this wrapper instead of stopping at it. It also hands on
+/// the members of a group it is written on, each inside a copy of it, as
+/// SwiftUI puts a modifier written on a group round each member
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+@MainActor extension PreferenceModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -296,3 +300,55 @@ public struct NavigationBackButtonHiddenKey: PreferenceKey {
         PreferenceModifier<V, K>(content: row, value: value)
     }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension PreferenceModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension PreferenceModifier: GridRowProviding where Content: GridRowProviding {}
+
+// MARK: - Each Member of a Group
+
+/// SwiftUI puts a modifier written on a group round each of its members
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
+/// container round the group still lays out, lists or lays out as form rows
+/// each member, this modifier on each.
+@MainActor extension OnPreferenceChangeModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        OnPreferenceChangeModifier<V, K>(content: view, action: action)
+    }
+}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension OnPreferenceChangeModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension OnPreferenceChangeModifier: GridRowProviding where Content: GridRowProviding {}
+
+// MARK: - Each Member of a Group
+
+/// SwiftUI puts a modifier written on a group round each of its members
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
+/// container round the group still lays out, lists or lays out as form rows
+/// each member, this modifier on each.
+@MainActor extension TransformPreferenceModifier: ContentRewrapping {
+    var wrappedContent: Content { content }
+
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        TransformPreferenceModifier<V, K>(content: view, transform: transform)
+    }
+}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension TransformPreferenceModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension TransformPreferenceModifier: GridRowProviding where Content: GridRowProviding {}

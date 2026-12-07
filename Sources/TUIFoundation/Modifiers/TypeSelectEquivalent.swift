@@ -40,7 +40,12 @@ nonisolated struct _TypeSelectEquivalentModifier<Content: View>: View, Renderabl
 
 /// Names its content, so the peek — and a container asking for a z-index or a
 /// tag — can look through it.
-@MainActor extension _TypeSelectEquivalentModifier: SingleContentWrapper {
+@MainActor extension _TypeSelectEquivalentModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        _TypeSelectEquivalentModifier<V>(content: view, equivalent: equivalent)
+    }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -209,3 +214,11 @@ extension View {
         _TypeSelectEquivalentModifier(content: self, equivalent: String(string))
     }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _TypeSelectEquivalentModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _TypeSelectEquivalentModifier: GridRowProviding where Content: GridRowProviding {}

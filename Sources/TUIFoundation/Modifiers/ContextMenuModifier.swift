@@ -402,13 +402,17 @@ private enum ContextMenuKeyRegistrar {
 /// reach the container that reads them — `Text(x).tag(x).contextMenu { … }` is
 /// a static `List` row's tag, and `.badge(n).contextMenu { … }` its badge — as
 /// SwiftUI's do (measured, `Tools/SwiftUIProbes/Traits through layers and menus
-/// (H-63)/traits.out`; hunt H-63). Read-only: not ``ContentRewrapping``, so the
-/// menu is one menu round several views, never one each.
+/// (H-63)/traits.out`; hunt H-63). Written on a group, it is put round each
+/// member, each with the menu, as SwiftUI's is (`Tools/SwiftUIProbes/Modified
+/// groups (GROUP-WRAPPERS)/`: the members stay two children, two list rows).
 ///
 /// ``SingleContentWrapper/_keepsContentGeometry`` stays `false`: the content
 /// is drawn at a child identity of its own, and a guide inside a menu stops at
 /// it, as before.
-@MainActor extension ContextMenuModifier: SingleContentWrapper {
+@MainActor extension ContextMenuModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    package func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
+
     package var wrappedContent: Content { content }
 
     /// The context its measure hands its content (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -416,3 +420,11 @@ private enum ContextMenuKeyRegistrar {
         contentMeasureContext(context)
     }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension ContextMenuModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension ContextMenuModifier: GridRowProviding where Content: GridRowProviding {}

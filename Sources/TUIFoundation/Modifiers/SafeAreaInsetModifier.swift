@@ -240,3 +240,26 @@ extension View {
         safeAreaInset(edge: edge, alignment: alignment, spacing: spacing, content: content)
     }
 }
+
+// MARK: - Each Member of a Group
+
+/// SwiftUI puts a modifier written on a group round each of its members
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
+/// container round the group still lays out, lists or lays out as form rows
+/// each member, this modifier on each.
+@MainActor extension SafeAreaInsetModifier: ContentRewrapping {
+    var wrappedContent: Base { base }
+
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View {
+        SafeAreaInsetModifier<V, Inset>(base: view, inset: inset, edge: edge, alignment: alignment, spacing: spacing)
+    }
+}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension SafeAreaInsetModifier: ChildViewProvider where Base: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension SafeAreaInsetModifier: GridRowProviding where Base: GridRowProviding {}

@@ -496,17 +496,24 @@ nonisolated struct _PrefersDefaultFocusModifier<Content: View>: View {
 // MARK: - Seeing Through the Wrappers (the READ direction)
 
 /// Each names its content so a container asking for a z-index or an alignment
-/// guide can look through it instead of stopping at it. Read-only: neither
-/// conforms to ``ContentRewrapping``, so nothing about it is distributed to the
-/// members of multi-view content.
-@MainActor extension _FocusScopeModifier: SingleContentWrapper {
+/// guide can look through it instead of stopping at it. It also hands on the
+/// members of a group it is written on, each inside a copy of it, as SwiftUI
+/// puts a modifier written on a group round each member
+/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+@MainActor extension _FocusScopeModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
     func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
 }
 
-@MainActor extension _PrefersDefaultFocusModifier: SingleContentWrapper {
+@MainActor extension _PrefersDefaultFocusModifier: ContentRewrapping {
+    /// A copy of it round `view`, a member of the group it is written on.
+    func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
+
     var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
@@ -553,3 +560,19 @@ extension MouseEventDispatcher {
         _PrefersDefaultFocusModifier<V>(content: row, prefers: prefers, namespace: namespace)
     }
 }
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _FocusScopeModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _FocusScopeModifier: GridRowProviding where Content: GridRowProviding {}
+
+/// Hands the members of a group it is written on to the container round it,
+/// each inside a copy of it (``ContentRewrapping``).
+@MainActor extension _PrefersDefaultFocusModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+/// Body deliberately empty: ``GridRowProviding`` has the whole implementation
+/// for a ``ContentRewrapping`` wrapper.
+@MainActor extension _PrefersDefaultFocusModifier: GridRowProviding where Content: GridRowProviding {}
