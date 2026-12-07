@@ -52,7 +52,7 @@ struct _TableRowTraits {
 /// You don't conform to this protocol: the row modifiers —
 /// `TableRowContent.selectionDisabled(_:)` and its siblings — return
 /// `ModifiedContent` values whose modifier is one of TUI's own.
-@MainActor
+@preconcurrency @MainActor
 public protocol _TableRowContentModifier {}
 
 /// A row modifier this framework defines, which records what it says in the

@@ -48,7 +48,7 @@ import TUIFoundation
 ///     }
 /// }
 /// ```
-@MainActor
+@preconcurrency @MainActor
 public protocol App {
     /// The type of the main scene.
     associatedtype Body: Scene

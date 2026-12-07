@@ -251,7 +251,7 @@ TableColumnBuilder.buildIf(_:) | @MainActor static func buildIf<C>(_ content: C?
 TableColumnBuilder.buildIf(_:) | @MainActor static func buildIf<C>(_ content: C?) -> C? where RowValue == C.TableRowValue, Sort == C.TableColumnSortComparator, C : TableColumnContent
 TableColumnBuilder.buildLimitedAvailability(_:) | @MainActor static func buildLimitedAvailability(_ content: any TableColumnContent<RowValue, Never>) -> some TableColumnContent<RowValue, Never>
 TableColumnBuilder.buildLimitedAvailability(_:) | @MainActor static func buildLimitedAvailability(_ content: any TableColumnContent<RowValue, Sort>) -> some TableColumnContent<RowValue, Sort>
-TableColumnContent | @MainActor protocol TableColumnContent<TableRowValue, TableColumnSortComparator> : _TableRowValued
+TableColumnContent | @MainActor @preconcurrency protocol TableColumnContent<TableRowValue, TableColumnSortComparator> : _TableRowValued
 TableColumnContent | conforms to _TableRowValued
 TableColumnContent.TableColumnBody | associatedtype TableColumnBody : TableColumnContent
 TableColumnContent.TableColumnSortComparator | associatedtype TableColumnSortComparator : SortComparator = Self.TableColumnBody.TableColumnSortComparator
@@ -359,7 +359,7 @@ TableRowBuilder.buildEither(first:) | @MainActor static func buildEither<T, F>(f
 TableRowBuilder.buildEither(second:) | @MainActor static func buildEither<T, F>(second: F) -> _ConditionalContent<T, F> where Value == T.TableRowValue, T : TableRowContent, F : TableRowContent, T.TableRowValue == F.TableRowValue
 TableRowBuilder.buildExpression(_:) | @MainActor static func buildExpression<Content>(_ content: Content) -> Content where Value == Content.TableRowValue, Content : TableRowContent
 TableRowBuilder.buildIf(_:) | @MainActor static func buildIf<C>(_ content: C?) -> C? where Value == C.TableRowValue, C : TableRowContent
-TableRowContent | @MainActor protocol TableRowContent<TableRowValue> : _TableRowValued
+TableRowContent | @MainActor @preconcurrency protocol TableRowContent<TableRowValue> : _TableRowValued
 TableRowContent | conforms to _TableRowValued
 TableRowContent.TableRowBody | associatedtype TableRowBody : TableRowContent
 TableRowContent.TableRowValue | associatedtype TableRowValue = Self.TableRowBody.TableRowValue
@@ -430,7 +430,7 @@ _ContextMenuTableRowModifier | @MainActor struct _ContextMenuTableRowModifier<M>
 _ContextMenuTableRowModifier | conforms to Swift.Sendable
 _ContextMenuTableRowModifier | conforms to _TableRowContentModifier
 _TableColumnList | struct _TableColumnList<RowValue>
-_TableRowContentModifier | @MainActor protocol _TableRowContentModifier
+_TableRowContentModifier | @MainActor @preconcurrency protocol _TableRowContentModifier
 _TableRowList | struct _TableRowList<Value> where Value : Identifiable
 _TableRowValued | protocol _TableRowValued
 _TableRowValued.TableRowValue | associatedtype TableRowValue : Identifiable

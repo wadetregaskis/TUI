@@ -104,7 +104,7 @@ TabBarPlacement.ornament | static let ornament: TabBarPlacement
 TabBarPlacement.pageIndicator | static let pageIndicator: TabBarPlacement
 TabBarPlacement.sidebar | static let sidebar: TabBarPlacement
 TabBarPlacement.topBar | static let topBar: TabBarPlacement
-TabContent | @MainActor protocol TabContent<TabValue>
+TabContent | @MainActor @preconcurrency protocol TabContent<TabValue>
 TabContent.Body | associatedtype Body : TabContent
 TabContent.TabValue | associatedtype TabValue : Hashable where Self.TabValue == Self.Body.TabValue
 TabContent.badge(_:) | @MainActor func badge(_ count: Int) -> some TabContent<Self.TabValue>

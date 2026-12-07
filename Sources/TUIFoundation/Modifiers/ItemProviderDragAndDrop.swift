@@ -74,7 +74,7 @@
     /// delegate's to carry out — a TUI drag never leaves the app. The drag's
     /// preview wears a badge naming the operation proposed now (see
     /// ``DropOperation``).
-    @MainActor
+    @preconcurrency @MainActor
     public protocol DropDelegate {
         /// Whether the view will take this drop. Asked once, as the drag comes
         /// over it. Defaults to `true`.

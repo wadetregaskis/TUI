@@ -35,6 +35,13 @@ measured but not modelled, and any terminal that answered XTVERSION. Never Apple
 nor through tmux or another session keeper. `TerminalClientQuirks` shows what it said; TUI sends the same either way,
 since a terminal's own answer has been measured wrong. A terminal that sends the question back is not asked again.
 
+**`View`, `ViewModifier`, `App`, `Scene`, `TabContent`, `DropDelegate`, `TableRowContent` and `TableColumnContent`
+are `@preconcurrency @MainActor`, as SwiftUI's are.** They were plain `@MainActor`, which was stricter than SwiftUI
+only for code built in the Swift 5 language mode: there a conformance or use the compiler couldn't prove was on the
+main actor is now a warning, as with SwiftUI, rather than an error. Nothing changes in the Swift 6 mode, and no app
+needs to change. `NoTerminal` is `Sendable`, so an app's `runWithoutTerminal(_:)` built in the Swift 5 mode isn't
+warned that its argument crosses into the main actor.
+
 **A lazy stack's, a `List`'s and a `Table`'s rows glide to their new places under an animation.** Inside
 `withAnimation`, a row inserted into or removed from a `LazyVStack`, a `LazyHStack`, a `List` or a `Table` moved the
 rows around it at once, where an eager stack's glide there, as SwiftUI's do in every container. They now glide too, in a

@@ -42,7 +42,7 @@ import TUIFoundation
 ///     }
 /// }
 /// ```
-@MainActor
+@preconcurrency @MainActor
 public protocol TabContent<TabValue> {
     /// The type used to drive selection for the containing tab view.
     associatedtype TabValue: Hashable

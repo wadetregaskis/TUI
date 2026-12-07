@@ -726,7 +726,7 @@ TupleView.children | let children: (repeat each V)
 TupleView.init(_:) | init(_ value: (repeat each V))
 TupleView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where each V : View]
 TupleView.value | @MainActor var value: (repeat each V) { get }
-View | @MainActor protocol View
+View | @MainActor @preconcurrency protocol View
 View.Body | associatedtype Body : View
 View._animated(_:context:isMeasuring:) | @MainActor static func _animated(_ view: Self, context: RenderContext, isMeasuring: Bool) -> Self?
 View._animated(_:context:isMeasuring:) | @MainActor static func _animated(_ view: Self, context: RenderContext, isMeasuring: Bool) -> Self?
@@ -791,7 +791,7 @@ ViewBuilder.buildExpression(_:) | static func buildExpression<Content>(_ express
 ViewBuilder.buildIf(_:) | static func buildIf<Content>(_ content: Content?) -> Content? where Content : View
 ViewBuilder.buildLimitedAvailability(_:) | static func buildLimitedAvailability<Content>(_ content: Content) -> Content where Content : View
 ViewBuilder.buildOptional(_:) | static func buildOptional<Content>(_ content: Content?) -> Content? where Content : View
-ViewModifier | @MainActor protocol ViewModifier
+ViewModifier | @MainActor @preconcurrency protocol ViewModifier
 ViewModifier.Body | associatedtype Body : View
 ViewModifier.Content | typealias Content = _ViewModifier_Content<Self>
 ViewModifier._animatedModifier(_:owner:context:isMeasuring:) | @MainActor static func _animatedModifier(_ modifier: Self, owner: any Any.Type, context: RenderContext, isMeasuring: Bool) -> Self?

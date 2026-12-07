@@ -32,7 +32,7 @@ import TUIFoundation
 /// Row content factored into a property or a type of its own is written the
 /// way SwiftUI's is: a ``tableRowBody`` built with
 /// `@TableRowBuilder<Value>`.
-@MainActor
+@preconcurrency @MainActor
 public protocol TableRowContent<TableRowValue>: _TableRowValued {
     /// The type of value represented by this table row content.
     associatedtype TableRowValue = TableRowBody.TableRowValue

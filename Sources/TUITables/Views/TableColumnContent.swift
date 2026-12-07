@@ -42,7 +42,7 @@ import TUIFoundation
 ///   main-actor isolated, like the rest of the protocol: every column
 ///   initializer in this framework is, so a nonisolated body could not build
 ///   the columns it returns.
-@MainActor
+@preconcurrency @MainActor
 public protocol TableColumnContent<TableRowValue, TableColumnSortComparator>: _TableRowValued {
     /// The type of value of rows presented by this column content.
     associatedtype TableRowValue = TableColumnBody.TableRowValue

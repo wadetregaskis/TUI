@@ -42,7 +42,7 @@ import TUICore
 /// A modifier that also conforms to ``Animatable`` animates: a change to its
 /// `animatableData` inside an animated transaction is drawn through every
 /// frame between the two values, as an animatable view's is.
-@MainActor
+@preconcurrency @MainActor
 public protocol ViewModifier {
     /// The type of view representing the body.
     associatedtype Body: View

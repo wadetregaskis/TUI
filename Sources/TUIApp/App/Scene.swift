@@ -54,7 +54,7 @@ import TUIFoundation
 ///
 /// ### Built-in Scenes
 /// - ``WindowGroup``
-@MainActor
+@preconcurrency @MainActor
 public protocol Scene {
     /// The type of scene this scene is composed of.
     ///

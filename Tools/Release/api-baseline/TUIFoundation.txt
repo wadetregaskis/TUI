@@ -1009,7 +1009,7 @@ DropConfiguration | struct DropConfiguration
 DropConfiguration.acceptedItemCount | var acceptedItemCount: Int?
 DropConfiguration.init(operation:) | init(operation: DropOperation)
 DropConfiguration.operation | let operation: DropOperation
-DropDelegate | @MainActor protocol DropDelegate
+DropDelegate | @MainActor @preconcurrency protocol DropDelegate
 DropDelegate.dropEntered(info:) | @MainActor func dropEntered(info: DropInfo)
 DropDelegate.dropEntered(info:) | @MainActor func dropEntered(info: DropInfo)
 DropDelegate.dropExited(info:) | @MainActor func dropExited(info: DropInfo)

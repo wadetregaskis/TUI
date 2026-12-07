@@ -55,7 +55,10 @@ import TUICore
 ///
 /// Like SwiftUI, all view operations are confined to the main actor.
 /// This ensures thread-safe access to state, environment, and rendering.
-@MainActor
+/// The isolation is `@preconcurrency`, as SwiftUI's is: a module still built
+/// in the Swift 5 language mode that uses a view where the compiler cannot
+/// prove the main actor gets a warning rather than an error.
+@preconcurrency @MainActor
 public protocol View {
     /// The type of the body view.
     ///

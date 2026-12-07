@@ -52,7 +52,7 @@ import TUITerminalHost
 ///
 /// TUI-specific: SwiftUI's apps always have a screen. The nearest thing there is
 /// a Mac app choosing not to show a window.
-public struct NoTerminal {
+public struct NoTerminal: Sendable {
     /// What a standard stream is connected to.
     public enum Connection: Sendable, Equatable {
         /// A terminal that can draw.

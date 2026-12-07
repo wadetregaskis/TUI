@@ -1,6 +1,6 @@
 # TUIApp public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
-App | @MainActor protocol App
+App | @MainActor @preconcurrency protocol App
 App.Body | associatedtype Body : Scene
 App.body | @SceneBuilder @MainActor var body: Self.Body { get }
 App.init() | @MainActor init()
@@ -29,6 +29,7 @@ ExpandedWindowToolbarStyle.init() | init()
 Group.body | @MainActor var body: Never { get } [extension where Content : Scene]
 Group.init(content:) | init(@SceneBuilder content: () -> Content) [extension where Content : Scene]
 Never | conforms to Scene
+NoTerminal | conforms to Swift.Sendable
 NoTerminal | struct NoTerminal
 NoTerminal.Connection | conforms to Swift.Equatable
 NoTerminal.Connection | conforms to Swift.Hashable
@@ -74,7 +75,7 @@ RenderOnceOutput | enum RenderOnceOutput
 RenderOnceOutput.automatic | case automatic
 RenderOnceOutput.escapeSequences | case escapeSequences
 RenderOnceOutput.plainText | case plainText
-Scene | @MainActor protocol Scene
+Scene | @MainActor @preconcurrency protocol Scene
 Scene.Body | associatedtype Body : Scene
 Scene.appearance(_:) | @MainActor func appearance(_ appearance: Appearance?) -> some Scene
 Scene.body | @SceneBuilder @MainActor var body: Self.Body { get }
