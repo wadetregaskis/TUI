@@ -20,7 +20,6 @@ How TUI draws, and the lower-level types for custom rendering and for talking to
 - ``Renderable``
 - ``SingleContentWrapper``
 - ``ViewArray``
-- ``ViewIdentity``
 - ``renderToBuffer(_:context:)``
 
 ### Terminal Capabilities

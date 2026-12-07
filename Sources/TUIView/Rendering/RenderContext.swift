@@ -116,7 +116,10 @@ public struct RenderContext {
     /// Built incrementally as `renderToBuffer` traverses the view hierarchy.
     /// Container views append child indices, composite views append type names.
     /// Used by `StateStorage` to persist `@State` values across render passes.
-    public var identity: ViewIdentity
+    ///
+    /// `@usableFromInline`: TUIFoundation's `@inlinable` focus registration and
+    /// `publishingContainerSize(_:noting:)` read it.
+    @usableFromInline package var identity: ViewIdentity
 
     /// Whether an explicit frame width constraint has been set.
     ///
@@ -660,18 +663,39 @@ public struct RenderContext {
     /// geometry owner above carries an origin (`geometryOriginX`).
     public var placesChildren: Bool { gradientFrame != nil || carriesGeometryOrigin }
 
-    /// Creates a new RenderContext.
+    /// Creates a context for drawing a view at the root of a tree.
     ///
     /// - Parameters:
     ///   - availableWidth: The available width in characters.
     ///   - availableHeight: The available height in lines.
     ///   - environment: The environment values (defaults to empty).
-    ///   - identity: The view identity path (defaults to root).
     public init(
         availableWidth: Int,
         availableHeight: Int,
+        environment: EnvironmentValues = EnvironmentValues()
+    ) {
+        self.init(
+            availableWidth: availableWidth, availableHeight: availableHeight,
+            environment: environment, identity: ViewIdentity(path: "")
+        )
+    }
+
+    /// Creates a context for drawing a view at `identity`.
+    ///
+    /// Separate from the public initialiser, and with no default for
+    /// `identity`, because `identity`'s type is TUI's own: a call that
+    /// names no identity is the public one's, never ambiguous between them.
+    ///
+    /// - Parameters:
+    ///   - availableWidth: The available width in characters.
+    ///   - availableHeight: The available height in lines.
+    ///   - environment: The environment values (defaults to empty).
+    ///   - identity: The view's place in the tree.
+    package init(
+        availableWidth: Int,
+        availableHeight: Int,
         environment: EnvironmentValues = EnvironmentValues(),
-        identity: ViewIdentity = ViewIdentity(path: "")
+        identity: ViewIdentity
     ) {
         self.availableWidth = availableWidth
         self.availableHeight = availableHeight

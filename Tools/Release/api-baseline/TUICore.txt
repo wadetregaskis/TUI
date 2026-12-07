@@ -579,9 +579,6 @@ ProposedViewSize.replacingUnspecifiedDimensions(by:) | func replacingUnspecified
 ProposedViewSize.unspecified | static let unspecified: ProposedViewSize
 ProposedViewSize.width | var width: Int?
 ProposedViewSize.zero | static let zero: ProposedViewSize
-RetainedSubtreeIndex.init(roots:expectedChecks:) | init(roots: [ViewIdentity], expectedChecks: Int = 0)
-RetainedSubtreeIndex.isEmpty | var isEmpty: Bool { get }
-RetainedSubtreeIndex.retains(_:) | mutating func retains(_ identity: ViewIdentity) -> Bool
 SGRState.apply(_:) | mutating func apply(_ sequence: String)
 SGRState.init() | init()
 SGRState.isDefault | var isDefault: Bool { get }
@@ -851,36 +848,6 @@ VectorArithmetic.interpolated(towards:amount:) | func interpolated(towards other
 VectorArithmetic.magnitudeSquared | var magnitudeSquared: Double { get }
 VectorArithmetic.scale(by:) | mutating func scale(by rhs: Double)
 VectorArithmetic.scaled(by:) | func scaled(by rhs: Double) -> Self
-ViewIdentity | conforms to Swift.CustomStringConvertible
-ViewIdentity | conforms to Swift.Equatable
-ViewIdentity | conforms to Swift.Hashable
-ViewIdentity | conforms to Swift.Sendable
-ViewIdentity | struct ViewIdentity
-ViewIdentity.==(_:_:) | static func == (lhs: ViewIdentity, rhs: ViewIdentity) -> Bool
-ViewIdentity.ChildStep | conforms to Swift.Equatable
-ViewIdentity.ChildStep | conforms to Swift.Sendable
-ViewIdentity.ChildStep | struct ChildStep
-ViewIdentity.ChildStep.index | let index: Int?
-ViewIdentity.ChildStep.key | let key: String?
-ViewIdentity.branch(_:) | func branch(_ label: String) -> ViewIdentity
-ViewIdentity.child(erasedType:index:) | func child(erasedType type: any Any.Type, index: Int) -> ViewIdentity
-ViewIdentity.child(erasedType:key:) | func child(erasedType type: any Any.Type, key: String) -> ViewIdentity
-ViewIdentity.child(type:) | func child<V>(type: V.Type) -> ViewIdentity
-ViewIdentity.child(type:index:) | func child<V>(type: V.Type, index: Int) -> ViewIdentity
-ViewIdentity.childStep(below:) | func childStep(below ancestor: ViewIdentity) -> ViewIdentity.ChildStep?
-ViewIdentity.depth | var depth: Int { get }
-ViewIdentity.description | var description: String { get }
-ViewIdentity.hash(into:) | func hash(into hasher: inout Hasher)
-ViewIdentity.init(path:) | init(path: String)
-ViewIdentity.init(rootType:) | init<V>(rootType type: V.Type)
-ViewIdentity.isAncestor(of:) | func isAncestor(of descendant: ViewIdentity) -> Bool
-ViewIdentity.isDirectDescent(from:) | func isDirectDescent(from ancestor: ViewIdentity) -> Bool
-ViewIdentity.isDirectDescent(fromDepth:) | func isDirectDescent(fromDepth ancestorDepth: Int) -> Bool
-ViewIdentity.isRawRooted | var isRawRooted: Bool { get }
-ViewIdentity.leafType | var leafType: (any Any.Type)? { get }
-ViewIdentity.parent | var parent: ViewIdentity? { get }
-ViewIdentity.path | var path: String { get }
-ViewIdentity.structuralHash | var structuralHash: Int { get }
 ViewSize | conforms to Swift.Equatable
 ViewSize | conforms to Swift.Sendable
 ViewSize | struct ViewSize

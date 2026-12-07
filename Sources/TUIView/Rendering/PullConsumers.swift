@@ -35,7 +35,7 @@ package struct PullConsumers {
     }
 
     private var kinds: [ViewIdentity: Kind] = [:]
-    /// How many filed views have each ``ViewIdentity/singleChildRoot``: what
+    /// How many filed views have each `ViewIdentity/singleChildRoot`: what
     /// ``holdsConsumer(below:)`` asks, in one lookup, for a child reached by a
     /// sibling step.
     private var roots: [ViewIdentity: Int] = [:]
@@ -45,7 +45,7 @@ package struct PullConsumers {
     private var layouts: [ViewIdentity: Bool] = [:]
     /// The scroll views in scroll content that are scroll views of their own
     /// (``noteScrollView(_:isOwn:)``), and how many have each
-    /// ``ViewIdentity/singleChildRoot``, as ``roots`` counts the filed views.
+    /// `ViewIdentity/singleChildRoot`, as ``roots`` counts the filed views.
     private var ownScrollViews: Set<ViewIdentity> = []
     private var ownScrollViewRoots: [ViewIdentity: Int] = [:]
 

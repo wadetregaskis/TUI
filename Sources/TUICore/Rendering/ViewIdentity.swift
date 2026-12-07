@@ -50,7 +50,10 @@
 /// The identity is **stable across render passes** as long as the tree
 /// structure does not change. If a `ConditionalView` switches branches, the
 /// old branch's state is invalidated (see ``isAncestor(of:)``).
-public struct ViewIdentity: Hashable, Sendable, CustomStringConvertible {
+///
+/// `@usableFromInline`: TUIFoundation's `@inlinable` `FocusRegistration.register`
+/// and `RenderContext.publishingContainerSize(_:noting:)` reach it.
+@usableFromInline package struct ViewIdentity: Hashable, Sendable, CustomStringConvertible {
     /// The structural node chain. The public face is ``path`` (rendered on
     /// demand) plus the `Hashable` / `Equatable` / ``isAncestor(of:)`` API.
     let node: IdentityNode
@@ -58,7 +61,7 @@ public struct ViewIdentity: Hashable, Sendable, CustomStringConvertible {
     /// Creates a root identity for the given view type.
     ///
     /// - Parameter type: The type of the root view.
-    public init<V>(rootType type: V.Type) {
+    package init<V>(rootType type: V.Type) {
         self.node = IdentityNode(parent: nil, step: .typed(type, index: nil))
     }
 
@@ -70,7 +73,7 @@ public struct ViewIdentity: Hashable, Sendable, CustomStringConvertible {
     /// renders as its string and compares by it.
     ///
     /// - Parameter path: The full identity path.
-    public init(path: String) {
+    package init(path: String) {
         self.node = IdentityNode(parent: nil, step: .raw(path))
     }
 
@@ -81,15 +84,15 @@ public struct ViewIdentity: Hashable, Sendable, CustomStringConvertible {
     /// Format: `"TypeA/TypeB.childIndex/TypeC"`. Computed from the node chain —
     /// not stored — so descents pay nothing; only focus-ID generation and
     /// debug logging materialise it.
-    public var path: String { node.renderPath() }
+    package var path: String { node.renderPath() }
 
-    public var description: String { path }
+    @usableFromInline package var description: String { path }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    @usableFromInline package static func == (lhs: Self, rhs: Self) -> Bool {
         IdentityNode.structurallyEqual(lhs.node, rhs.node)
     }
 
-    public func hash(into hasher: inout Hasher) {
+    @usableFromInline package func hash(into hasher: inout Hasher) {
         hasher.combine(node.cachedHash)
     }
 }
@@ -106,7 +109,7 @@ extension ViewIdentity {
     ///   - type: The child view's type.
     ///   - index: The child's position within the container.
     /// - Returns: A new `ViewIdentity` for the child.
-    public func child<V>(type: V.Type, index: Int) -> ViewIdentity {
+    package func child<V>(type: V.Type, index: Int) -> ViewIdentity {
         ViewIdentity(node: node.appending(.typed(type, index: index)))
     }
 
@@ -114,7 +117,7 @@ extension ViewIdentity {
     /// only known dynamically (e.g. a `ChildView` that stores `any View`). The
     /// node keys on the same `ObjectIdentifier`, so the identity is byte-for-byte
     /// the same as the generic form for the same concrete type.
-    public func child(erasedType type: Any.Type, index: Int) -> ViewIdentity {
+    package func child(erasedType type: Any.Type, index: Int) -> ViewIdentity {
         ViewIdentity(node: node.appending(.typed(type, index: index)))
     }
 
@@ -125,7 +128,7 @@ extension ViewIdentity {
     ///
     /// - Parameter type: The child view's type.
     /// - Returns: A new `ViewIdentity` for the child.
-    public func child<V>(type: V.Type) -> ViewIdentity {
+    package func child<V>(type: V.Type) -> ViewIdentity {
         ViewIdentity(node: node.appending(.typed(type, index: nil)))
     }
 
@@ -144,7 +147,7 @@ extension ViewIdentity {
     ///     form). Duplicate ids collapse onto one identity and alias state —
     ///     the same app bug it is in SwiftUI.
     /// - Returns: A new `ViewIdentity` for the keyed child.
-    public func child(erasedType type: Any.Type, key: String) -> ViewIdentity {
+    package func child(erasedType type: Any.Type, key: String) -> ViewIdentity {
         ViewIdentity(node: node.appending(.keyed(type, key: key)))
     }
 
@@ -155,7 +158,7 @@ extension ViewIdentity {
     ///
     /// - Parameter label: The branch label (`"true"` or `"false"`).
     /// - Returns: A new `ViewIdentity` for the branch.
-    public func branch(_ label: String) -> ViewIdentity {
+    package func branch(_ label: String) -> ViewIdentity {
         ViewIdentity(node: node.appending(.branch(label)))
     }
 
@@ -180,7 +183,7 @@ extension ViewIdentity {
     /// - Parameter ancestor: The identity of the routing container.
     /// - Returns: The index or key of the ancestor's immediate child on the
     ///   way to this identity.
-    public func childStep(below ancestor: ViewIdentity) -> ChildStep? {
+    package func childStep(below ancestor: ViewIdentity) -> ChildStep? {
         let ancestorDepth = ancestor.node.depth
         guard node.depth > ancestorDepth else { return nil }
 
@@ -214,7 +217,7 @@ extension ViewIdentity {
     /// - Parameter ancestor: The candidate origin.
     /// - Returns: `true` when every step from `ancestor` down to this
     ///   identity is a single-child descent.
-    public func isDirectDescent(from ancestor: ViewIdentity) -> Bool {
+    package func isDirectDescent(from ancestor: ViewIdentity) -> Bool {
         guard let candidate = singleChildAncestor(atDepth: ancestor.node.depth) else { return false }
         return IdentityNode.structurallyEqual(candidate, ancestor.node)
     }
@@ -228,7 +231,7 @@ extension ViewIdentity {
     /// means — a scroll view's content origin, carried down its content's own
     /// contexts (`RenderContext.scrollContentOriginDepth`), say. It is what
     /// lets that origin travel as two bytes rather than as an identity.
-    public func isDirectDescent(fromDepth ancestorDepth: Int) -> Bool {
+    package func isDirectDescent(fromDepth ancestorDepth: Int) -> Bool {
         singleChildAncestor(atDepth: ancestorDepth) != nil
     }
 
@@ -326,12 +329,12 @@ extension ViewIdentity {
 
     /// One routing step below a container on a target's identity chain:
     /// which child (by position or `ForEach` key) leads toward the target.
-    public struct ChildStep: Sendable, Equatable {
+    package struct ChildStep: Sendable, Equatable {
         /// The child's positional index, when the step is positional
         /// (`nil` for a composite body's single, unindexed child too).
-        public let index: Int?
+        package let index: Int?
         /// The child's stable `ForEach` key, when the step is keyed.
-        public let key: String?
+        package let key: String?
     }
 
     /// The view type this identity's last structural step names, or `nil` when
@@ -341,7 +344,7 @@ extension ViewIdentity {
     /// type would occupy?" without knowing which index it landed on — the
     /// question a flattening container has when a child has become `nil` and
     /// only the child's *type* is still statically known.
-    public var leafType: Any.Type? {
+    package var leafType: Any.Type? {
         switch node.step {
         case .typed(let type, _): return type
         case .keyed(let type, _): return type
@@ -350,17 +353,17 @@ extension ViewIdentity {
     }
 
     /// How many steps below the root this identity is; the root is 0.
-    public var depth: Int { node.depth }
+    package var depth: Int { node.depth }
 
     /// Whether this identity's root is a raw path string (``init(path:)``):
     /// such identities have no chain to climb — ancestry is a string prefix,
     /// and only ``isAncestor(of:)`` can answer it.
-    public var isRawRooted: Bool { node.rootIsRaw }
+    package var isRawRooted: Bool { node.rootIsRaw }
 
     /// The structural hash — what ``hash(into:)`` combines — exposed so a
     /// caller holding many identities can index them by it (see
     /// `RetainedSubtreeIndex`) and confirm with `==` only on a hit.
-    public var structuralHash: Int { node.cachedHash }
+    package var structuralHash: Int { node.cachedHash }
 
     /// The identity one structural step up, or `nil` at the root.
     ///
@@ -369,7 +372,7 @@ extension ViewIdentity {
     /// decide whether something it no longer contains is still on its way out.
     /// A raw-rooted identity (``init(path:)``) has no structure to climb and
     /// returns `nil`.
-    public var parent: ViewIdentity? {
+    package var parent: ViewIdentity? {
         guard let parentNode = node.parent else { return nil }
         return ViewIdentity(node: parentNode)
     }
@@ -392,7 +395,7 @@ extension ViewIdentity {
     /// - Parameter descendant: The identity to test for containment.
     /// - Returns: `true` when `descendant` is below this one. An identity is
     ///   **not** its own ancestor.
-    public func isAncestor(of descendant: ViewIdentity) -> Bool {
+    package func isAncestor(of descendant: ViewIdentity) -> Bool {
         // Raw-rooted identities carry their path as opaque string data; only the
         // string-prefix comparison can see their component boundaries.
         guard !node.rootIsRaw, !descendant.node.rootIsRaw else {
@@ -421,7 +424,7 @@ extension ViewIdentity {
 
 // MARK: - Structural Node
 
-/// One link in a ``ViewIdentity``'s parent-linked chain.
+/// One link in a `ViewIdentity`'s parent-linked chain.
 ///
 /// Immutable and `Sendable`. A node stores its view's type (an 8-byte
 /// metatype, not a name string) plus its child index, a back-pointer to its
@@ -440,7 +443,7 @@ final class IdentityNode: Sendable {
         /// positional index — `ForEach` rows keyed by their element's `id`.
         case keyed(Any.Type, key: String)
         /// A raw, pre-rendered path string — the root of a non-structural
-        /// identity (``ViewIdentity/init(path:)``). Only ever a chain's root.
+        /// identity (`ViewIdentity/init(path:)`). Only ever a chain's root.
         case raw(String)
     }
 
@@ -448,7 +451,7 @@ final class IdentityNode: Sendable {
     let step: Step
     let depth: Int
     /// Structural hash, `combine(parent.cachedHash, step)`, computed once.
-    /// Feeds ``ViewIdentity/hash(into:)`` and fast-rejects unequal nodes in
+    /// Feeds `ViewIdentity/hash(into:)` and fast-rejects unequal nodes in
     /// ``structurallyEqual(_:_:)`` — so keying a `StateStorage` / `RenderCache`
     /// dictionary never walks or renders the path.
     let cachedHash: Int
@@ -500,7 +503,7 @@ final class IdentityNode: Sendable {
     /// Whether this chain is rooted in a `.raw` (opaque-string) node.
     ///
     /// A `.raw` step is only ever a chain's *root* (see ``Step/raw(_:)``), so the
-    /// answer is fixed by walking to the root once. ``ViewIdentity/isAncestor(of:)``
+    /// answer is fixed by walking to the root once. `ViewIdentity/isAncestor(of:)`
     /// uses this to decide between the structural walk (structural chains) and the
     /// string-prefix fall-back (raw chains, whose `/` / `#` boundaries live inside
     /// the opaque string).
@@ -745,7 +748,7 @@ package struct RetainedSubtreeIndex {
     ///     for their verdicts is made up front, where growing to it one rehash
     ///     at a time was a percent of a frame (`kitchensink`). Made at the
     ///     first ask, so an index never asked makes none.
-    public init(roots: [ViewIdentity], expectedChecks: Int = 0) {
+    package init(roots: [ViewIdentity], expectedChecks: Int = 0) {
         self.roots = roots
         self.expectedChecks = expectedChecks
     }
@@ -763,13 +766,13 @@ package struct RetainedSubtreeIndex {
     }
 
     /// Whether nothing is retained at all — the caller can skip the ask.
-    public var isEmpty: Bool { roots.isEmpty }
+    package var isEmpty: Bool { roots.isEmpty }
 
     /// Whether some root is a strict ancestor of `identity`.
     ///
     /// Mutating only to remember what it climbed through (see `verdicts`);
     /// the answer for a given identity never changes within a pass.
-    public mutating func retains(_ identity: ViewIdentity) -> Bool {
+    package mutating func retains(_ identity: ViewIdentity) -> Bool {
         guard !roots.isEmpty else { return false }
         if !isBuilt { build() }
         // A raw-rooted identity has no chain: ancestry is a path-string prefix

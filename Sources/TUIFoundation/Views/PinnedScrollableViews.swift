@@ -65,7 +65,7 @@ public struct PinnedScrollableViews: OptionSet, Sendable {
 /// Two things tell them apart. The scope travels in the stack's relationship
 /// with its children (``ContainerRelationship``), which the next stack down
 /// replaces with its own. And the stack's own sections are one sibling step
-/// below it (``ViewIdentity/siblingSteps(belowDepth:)``), where a section in a
+/// below it (`ViewIdentity/siblingSteps(belowDepth:)`), where a section in a
 /// row among other views — in a `ZStack`, which publishes nothing — is two.
 ///
 /// Small on purpose: it rides in the entry every stack core writes on every

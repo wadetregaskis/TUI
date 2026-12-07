@@ -57,6 +57,11 @@ modules now, with the `childViews(context:)`, `childInfos(context:)` and `childV
 API, and nothing an app writes, a `Renderable` view of its own included, needed them; they were public only because
 public views conform.
 
+**`ViewIdentity` and `RenderContext.identity` are no longer public API.** A view's place in the tree is TUI's own
+bookkeeping, for its state, its caches and its animations; a view that draws itself reads its size and environment
+from the context, never its identity. `RenderContext(availableWidth:availableHeight:environment:)` is still public; the
+initialiser that also took an `identity:` is not.
+
 **`Layout` is nonisolated, `Sendable` and `Animatable`, as SwiftUI's is.** A layout was main-actor isolated, so one
 written for TUI that read main-actor state wouldn't move to SwiftUI, and a layout couldn't be used from nonisolated
 code. Now a layout is a `Sendable` value, and `LayoutSubviews` and `LayoutSubview` are `Sendable`, as in SwiftUI; a

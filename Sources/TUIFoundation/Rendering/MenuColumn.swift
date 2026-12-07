@@ -32,7 +32,7 @@ import TUICore
 /// shortcut; the menu's controller then reads back which ordinals exist (so the
 /// arrows have somewhere to go) and what to run when one is chosen.
 ///
-/// Claims are keyed by ``ViewIdentity`` and first-wins, because one child can
+/// Claims are keyed by `ViewIdentity` and first-wins, because one child can
 /// contain two Buttons: the first takes the row, and the second falls back to
 /// ordinary focus-ring behaviour rather than silently stealing it. Only a render
 /// pass claims — see `_ButtonCore`.

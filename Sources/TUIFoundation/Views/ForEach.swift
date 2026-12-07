@@ -264,7 +264,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// makes a `ForEach` in an `HStack` a row.
     ///
     /// Each child's identity is keyed by its element's `id` (via
-    /// ``ViewIdentity/child(erasedType:key:)``), stable across passes AND
+    /// `ViewIdentity/child(erasedType:key:)`), stable across passes AND
     /// across data mutations — reordering the data moves each row's state
     /// with its element.
     ///

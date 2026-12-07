@@ -542,8 +542,7 @@ RenderContext.gradientContentFrame(width:height:) | func gradientContentFrame(wi
 RenderContext.gradientFrame | var gradientFrame: GradientFrame?
 RenderContext.hasExplicitHeight | var hasExplicitHeight: Bool { get set }
 RenderContext.hasExplicitWidth | var hasExplicitWidth: Bool { get set }
-RenderContext.identity | var identity: ViewIdentity
-RenderContext.init(availableWidth:availableHeight:environment:identity:) | init(availableWidth: Int, availableHeight: Int, environment: EnvironmentValues = EnvironmentValues(), identity: ViewIdentity = ViewIdentity(path: ""))
+RenderContext.init(availableWidth:availableHeight:environment:) | init(availableWidth: Int, availableHeight: Int, environment: EnvironmentValues = EnvironmentValues())
 RenderContext.invalidatingMeasureMemo() | func invalidatingMeasureMemo() -> RenderContext
 RenderContext.isMeasuring | var isMeasuring: Bool
 RenderContext.measureGeneration | var measureGeneration: UInt8

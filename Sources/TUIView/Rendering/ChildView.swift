@@ -683,7 +683,7 @@ package struct ChildView {
 
     /// Creates a child wrapper whose per-child identity is keyed by a stable
     /// string (a `ForEach` element's id) under `identityType`, rather than by
-    /// a positional index — see ``ViewIdentity/child(erasedType:key:)``.
+    /// a positional index — see `ViewIdentity/child(erasedType:key:)`.
     package init<V: View, IdentityType>(
         _ view: V, identityType: IdentityType.Type, key: String
     ) {
