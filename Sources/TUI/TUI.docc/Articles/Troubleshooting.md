@@ -253,7 +253,11 @@ Set `TUI_DIFFERENTIATE_WITHOUT_COLOR=1`, turn on Differentiate Without Color in 
 
 **Text from somewhere else is printed over the app, or the screen has shifted up a line, and it stays.**
 
-Something wrote to the terminal behind TUI's back: a `print` in your code, a library logging to standard error, or another program. TUI rewrites only what it changed, so the stray text stays until those cells change. Press F5, or choose View ▸ Redraw, and every row is written again. To keep such output, write it to a file instead.
+Something wrote to the terminal behind TUI's back: another program writing to the same terminal, or your own app's output where TUI isn't keeping it. While an app has the terminal, TUI keeps what it writes to standard output and standard error, a `print` in your code or a library's log, and writes it out when the app quits, so that doesn't reach the screen. It does where `TUI_CAPTURE_OUTPUT=0` is set, while a debugger is attached, and from a program the app starts that writes to the terminal itself. TUI rewrites only what it changed, so the stray text stays until those cells change. Press F5, or choose View ▸ Redraw, and every row is written again.
+
+**What your app printed comes out after it quits.**
+
+That's TUI keeping it off the screen while the app runs. Everything the app wrote to standard output and standard error is written out when it quits, or calls `exit()`, in the order it came, each to its own stream. While the app runs, View ▸ Output shows what has been kept, and the first write to standard error puts up a toast whose Show button opens the same sheet (F6 reaches it, in an app without a menu bar too). To see it as it's written, set `TUI_CAPTURE_OUTPUT=0` and send it to a file, as in `myapp 2>log.txt`: standard error redirected to a file isn't kept. After a crash TUI can't write it out, and says which file it's in.
 
 ## My terminal is messed up after a crash
 
