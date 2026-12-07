@@ -234,10 +234,15 @@ final class StackWindowState {
         /// signature.
         var edgeStopsByVersion: [VerticalEdge: (version: DataVersion.Token, count: Int, stop: Int)] = [:]
 
-        /// The last walk of an app's lazy stack, for each store, that found no
-        /// row binding a waiting value (`StackBoundFocusSeek.swift`), so a
-        /// stale value written again and again is walked for once while it,
-        /// the rows and the window's place stay the same.
+        /// The search of an app's lazy stack under way, for each store, for
+        /// the row a waiting value binds, a slice of it a pass
+        /// (`StackBoundFocusSeek.swift`).
+        var boundFocusSearches: [String: LazyFocusSearch] = [:]
+
+        /// The last search of an app's lazy stack, for each store, that looked
+        /// at every row and found none binding a waiting value, so a stale
+        /// value written again and again is searched for once while it and the
+        /// rows stay the same.
         var boundFocusMisses: [String: LazyFocusMiss] = [:]
 
         /// Where a walk into a pulled column's children begins: the child,

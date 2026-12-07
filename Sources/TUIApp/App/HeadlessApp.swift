@@ -120,6 +120,9 @@ package final class HeadlessApp {
         tuiContext.renderCache.learnsFromTiming = false
         let statusBar = StatusBarState(appState: tuiContext.appState)
         let focusManager = FocusManager()
+        // A fixed count of rows a pass for a lazy stack's focus search, for
+        // the same reason: see `FocusManager.lazySearchSlice`.
+        focusManager.lazySearchSlice = .rows(Self.lazySearchRows)
         let paletteManager = ThemeManager(items: PaletteRegistry.all, renderTrigger: {})
         let appearanceManager = ThemeManager(items: AppearanceRegistry.all, renderTrigger: {})
         self.terminal = terminal
@@ -300,6 +303,19 @@ package final class HeadlessApp {
 
     /// What tracks the app's views and owns the tasks their `.task`s started.
     package var lifecycle: LifecycleManager { lifecycleManager }
+
+    /// How many rows a lazy stack's search for the row a focus value binds
+    /// looks at a pass here: a fixed count, where an app gives it a few
+    /// milliseconds (`FocusManager.lazySearchSlice`), so a test reads the find
+    /// on the same frame on every machine.
+    package static let lazySearchRows = 256
+
+    /// How much of each pass a lazy stack's focus search takes: see
+    /// ``lazySearchRows``. Stress's timed sessions set an app's.
+    package var lazySearchSlice: LazySearchSlice {
+        get { focusManager.lazySearchSlice }
+        set { focusManager.lazySearchSlice = newValue }
+    }
 
     /// The app's render state: what its work is told apart by
     /// (`AmbientApp`), as a language it chose is

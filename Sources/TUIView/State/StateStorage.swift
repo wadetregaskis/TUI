@@ -426,6 +426,12 @@ import TUICore
     /// which is all a box made there pays to ask.
     var erasedContentDraws: [ErasedContentDraw] = []
 
+    /// The draws nobody keeps under way, outermost first: the state they make
+    /// for the first time goes with them unless kept
+    /// (`StateStorage+ThrowawayDraws.swift`). Empty outside them, which is
+    /// all a box made there pays to ask.
+    var throwawayDraws: [ThrowawayDraw] = []
+
     /// Creates an empty state storage.
     public init() {
         animations.completionTracker = animationCompletions
@@ -491,6 +497,7 @@ extension StateStorage {
         pruneWitness.changes += 1
         (values.updateValue(fresh, forKey: key) as? any DroppableBox)?.markDropped()
         if !erasedContentDraws.isEmpty { noteMadeInErasedContent(key) }
+        if !throwawayDraws.isEmpty { noteMadeInThrowawayDraw(key) }
         return fresh
     }
 
@@ -519,8 +526,9 @@ extension StateStorage {
     /// pruned and invalidated with that state's identity.
     func setEnumCaseRecord(_ record: EnumCaseRecord, at key: StateKey) {
         pruneWitness.changes += 1
-        if values.updateValue(record, forKey: key) == nil, !erasedContentDraws.isEmpty {
-            noteMadeInErasedContent(key)
+        if values.updateValue(record, forKey: key) == nil {
+            if !erasedContentDraws.isEmpty { noteMadeInErasedContent(key) }
+            if !throwawayDraws.isEmpty { noteMadeInThrowawayDraw(key) }
         }
     }
 
@@ -709,7 +717,14 @@ extension StateStorage {
         _ identity: ViewIdentity, isTrueBranch: Bool, _ body: (inout ConditionalRecord) -> Result
     ) -> Result {
         activeIdentities.insert(identity)
+        if !throwawayDraws.isEmpty, lastConditionalCase[identity] == nil { noteConditionalInThrowawayDraw(identity) }
         return body(&lastConditionalCase[identity, default: ConditionalRecord(isTrueBranch: isTrueBranch)])
+    }
+
+    /// Drops the branch records of the conditionals at `identities`: those a
+    /// draw nobody keeps made (`StateStorage+ThrowawayDraws.swift`).
+    func dropConditionalRecords(at identities: [ViewIdentity]) {
+        for identity in identities { lastConditionalCase.removeValue(forKey: identity) }
     }
 
     // MARK: - onChange Tracking
@@ -782,6 +797,7 @@ extension StateStorage {
         guard trackedValues.updateValue(value, forKey: key) == nil else { return }
         pruneWitness.changes += 1
         if !erasedContentDraws.isEmpty { noteMadeInErasedContent(key, tracked: true) }
+        if !throwawayDraws.isEmpty { noteMadeInThrowawayDraw(key, tracked: true) }
     }
 
     /// Stores `value` as ``setTrackedValue(_:for:)`` does, for a caller that
@@ -802,6 +818,7 @@ extension StateStorage {
         guard trackedValues.updateValue(value, forKey: key) == nil else { return }
         pruneWitness.changes += 1
         if !erasedContentDraws.isEmpty { noteMadeInErasedContent(key, tracked: true) }
+        if !throwawayDraws.isEmpty { noteMadeInThrowawayDraw(key, tracked: true) }
     }
 
     // Decisions B-D5G-11.
@@ -1075,6 +1092,7 @@ extension StateStorage {
         leftBranches.removeAll()
         onChangeCounters.removeAll()
         erasedContentDraws.removeAll()
+        throwawayDraws.removeAll()
         activeIdentities.removeAll()
         pruneWitness.reset()
         windowedRows.removeAll()

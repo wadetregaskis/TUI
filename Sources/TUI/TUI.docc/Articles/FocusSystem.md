@@ -76,10 +76,11 @@ naming a row far down a long grouped `Form`, a `GroupBox` or a `LazyVStack`
 focuses that row and scrolls it into view, however long the container, as does
 a `@FocusState` set to it. A lazy stack, whose rows off screen have not been
 built, first builds the row whose `ForEach` id is the value, and looks through
-the rows one by one only where that row does not bind it, at most 256 of them
-out from the screen for each write, and not again for the same value while the
-rows and the screen stay put, so a row bound by some other value outside the
-256 rows nearest the screen is not found; a default whose
+every row, out from the screen, only where that row does not bind it: a few
+milliseconds of them each frame, the frames drawing on meanwhile, until it finds
+the row or has looked at them all, and not again for the same value while the
+rows stay the same. A key or a click that moves the focus meanwhile ends the
+search, so a late find never takes the focus from where you put it. A default whose
 control has not been drawn yet waits a frame, with nothing focused, so that only
 the stack holding its control looks. SwiftUI's lazy stack does not find the row,
 and leaves the focus where it was, or to the first control.

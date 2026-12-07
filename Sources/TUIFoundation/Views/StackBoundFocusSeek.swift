@@ -20,29 +20,28 @@
 //  value; that row is then drawn for the ring, so its control registers, the
 //  value focuses it, and the scroll view reveals the focus.
 //
-//  An app's `LazyVStack` and `LazyHStack` look too (LAZY-1206 B), where
-//  SwiftUI's lazy stack does not make the row and the focus stays where it
-//  was (the same probe): a deliberate deviation the owner approved
-//  (2026-12-07), on their principle that a lazy container's compromises
-//  should buy performance and no more. Bounded, since a lazy stack may hold a million rows: first
-//  the row whose `ForEach` data id is the value, found by the keys alone as a
-//  `scrollTo` finds it, and only that row built; the walk only when it does
-//  not bind, and then at most 256 rows out from the window, on one pass, for
-//  each write or default; a walk that finds nothing is remembered by the
-//  value, the rows' version and count, and where the window stood
-//  (`StackWindowState.boundFocusMisses`), and not walked again until one of
-//  them changes, so a stale value costs one frame a budget, once, however
-//  often it is written. A default whose store no control has registered for
-//  yet waits a pass (``FocusManager/holdDefaultFocus(ofStore:)``), so a
-//  default on a control outside the stack sends no stack walking. The
-//  budget's price: a row bound by a value that is not its id, outside the
-//  256 rows nearest the window (128 each way, where there are rows both
-//  ways), is not found (2026-12-07, for the owner to weigh).
-//  The walk leaves the rows it builds their state, as a lazy stack keeps a
-//  row's that was scrolled past; bounded by the budget a miss, that is what
-//  scrolling past them would leave, where walking on with each write of a
-//  stale value kept the state of every row it reached (measured: 100,001
-//  rows, 230 MB and a frame's end ~15 ms slower once every row was reached).
+//  An app's `LazyVStack` and `LazyHStack` look too (LAZY-1206 B, approved
+//  by the owner 2026-12-07), where SwiftUI's lazy stack does not make the row
+//  and the focus stays where it was (the same probe). First the row whose
+//  `ForEach` data id is the value, found by the keys alone as a `scrollTo`
+//  finds it, and only that row built. Where it does not bind the value, a
+//  search of every row, out from the window, a few milliseconds of it on
+//  each frame (``FocusManager/lazySearchSlice``) while the frames go on drawing, until
+//  it finds the row or has looked at them all (B2, the owner 2026-12-07:
+//  better to take a while than to fail only sometimes). The value waits for
+//  it (``FocusManager/keepPendingFocusValue(ofStore:write:)``, a default
+//  ``FocusManager/keepHoldingDefaultFocus(ofStore:)``). A newer write
+//  replaces the search; any move of the focus since it began, by a key, a
+//  click, the pointer or the app (``FocusManager/focusChoiceGeneration``),
+//  ends it, so a late find never takes the focus from where it was put. A
+//  search that found nothing is remembered by the value and the rows'
+//  version and count (`StackWindowState.boundFocusMisses`), so a stale value
+//  costs its search once. The rows a search draws keep none of the state
+//  their drawing made (``StateStorage/beginThrowawayDraw()``): kept, a
+//  search of 100,001 rows left 230 MB of it. A default whose store no
+//  control has registered for yet waits a pass first
+//  (``FocusManager/holdDefaultFocus(ofStore:)``), so a default on a control
+//  outside the stack sends no stack searching.
 //
 //  A default is looked for the same way, on its one pass: drawn whole, the
 //  column registers the default's control before the pass ends, and the
@@ -126,15 +125,16 @@ struct BoundFocusSeek {
     /// focus. A walk of the rows up to the last one bound, or all of them when
     /// a value binds none, only on the pass or two a value waits.
     ///
-    /// An app's lazy stack, which may hold a million rows, walks less
+    /// An app's lazy stack, which may hold a million rows, looks otherwise
     /// (`lazy`): first the row a value is the `ForEach` data id of, found by
-    /// the keys alone; then, for what that row did not bind, at most
-    /// ``lazyFocusWalkBudget`` rows, outward from the window, on the one pass a
-    /// write or a default walks, a walk that found nothing not made again for
-    /// the value until the rows or the window's place change
-    /// (``StackWindowState/boundFocusMisses``); and a default
-    /// waits a pass where no control of its store has registered
-    /// (``holdingUnplacedDefaults(_:context:)``).
+    /// the keys alone; then, for what that row did not bind, a search of the
+    /// rows out from the window, ``FocusManager/lazySearchSlice`` of it a pass, the
+    /// value kept waiting and the column drawn again on the next pass until
+    /// the search finds the row, has looked at every row (remembered,
+    /// ``StackWindowState/boundFocusMisses``), or the focus moves; and a
+    /// default waits a pass where no control of its store has registered
+    /// (``holdingUnplacedDefaults(_:context:)``). The rows looked at and not
+    /// kept keep no state.
     func boundFocusRows(
         count: Int, child: (Int) -> ChildView, lazy: LazyFocusSeek?, width: Int, viewportHeight: Int,
         context: RenderContext
@@ -147,65 +147,100 @@ struct BoundFocusSeek {
         probing.environment.focusManager = scratch
         var rows: [Int] = []
         /// Draws row `ordinal` against the scratch manager, keeping it if it
-        /// binds a value still sought.
+        /// binds a value still sought, and otherwise none of the state its
+        /// drawing made.
         func draw(_ ordinal: Int) {
+            context.stateStorage?.beginThrowawayDraw()
             _ = child(ordinal).render(width: width, height: viewportHeight, context: probing)
             let waiting = seeking.count
             seeking.removeAll { scratch.bindsFocus(store: $0.store, value: $0.value) }
-            if seeking.count < waiting { rows.append(ordinal) }
+            let binds = seeking.count < waiting
+            if binds { rows.append(ordinal) }
+            context.stateStorage?.endThrowawayDraw(keeping: binds)
         }
-        guard isLazyContainer else {
+        guard isLazyContainer, let lazy, let focusManager = context.environment.focusManager else {
             for ordinal in 0..<count {
                 guard !seeking.isEmpty else { break }
                 draw(ordinal)
             }
             return rows
         }
-        // A value the same walk found no row for before, by its id or
-        // otherwise, is looked for no further: not even the id's row, whose
-        // key a miss reads past every row's.
-        if let lazy {
-            seeking.removeAll { lazy.state.boundFocusMisses[$0.store] == lazy.miss($0, count: count) }
+        // A value a search found no row for, over the same rows, is looked
+        // for no further: not even the id's row, whose key a miss reads past
+        // every row's.
+        seeking.removeAll { seek in
+            lazy.miss(seek, count: count).map { lazy.state.boundFocusMisses[seek.store] == $0 } ?? false
         }
         // An app's lazy stack first draws the row each value is the `ForEach`
         // data id of: the usual idiom, `.focused($focus, equals: item.id)`,
         // binds the row keyed by the value, so one row is built and nothing
         // walked.
         var located: Set<Int> = []
-        if let locate = lazy?.locate {
+        if let locate = lazy.locate {
             for ordinal in Set(seeking.compactMap { locate(identityKey($0.value)) }).sorted() where ordinal < count {
                 located.insert(ordinal)
                 draw(ordinal)
             }
         }
         seeking = holdingUnplacedDefaults(seeking, context: context)
-        // Then a bounded walk for each value, outward from the window.
+        // A search for what no longer waits here is over: found, replaced or
+        // dropped.
+        lazy.state.boundFocusSearches = lazy.state.boundFocusSearches.filter { store, search in
+            seeking.contains { $0.store == store && search.isFor($0, count: count, version: lazy.version) }
+        }
+        // Then a search for each value, out from the window, a slice a pass.
         for seek in seeking {
             func sought() -> Bool { seeking.contains { $0.store == seek.store && $0.value == seek.value } }
             guard sought() else { continue }
-            let walk = lazy?.miss(seek, count: count) ?? LazyFocusMiss(seek, count: count, around: 0, version: nil)
-            var budget = Self.lazyFocusWalkBudget
-            var ordinals = OutwardOrdinals(around: walk.around, count: count)
-            while budget > 0, sought(), let ordinal = ordinals.next() {
-                guard !located.contains(ordinal) else { continue }
-                budget -= 1
-                draw(ordinal)
+            var search = lazy.search(for: seek, count: count, choice: focusManager.focusChoiceGeneration)
+            // The focus moved since the search began: whoever moved it chose,
+            // and a late find must not take it from there.
+            guard search.choice == focusManager.focusChoiceGeneration else {
+                lazy.state.boundFocusSearches[seek.store] = nil
+                if let write = seek.write { focusManager.dropPendingFocusValue(ofStore: seek.store, write: write) }
+                continue
             }
-            // Remembered only where it found nothing (a row it found is found
-            // again by the next write of its value), and where something tells
-            // the same walk from the next: the rows' version, or the write.
-            let kept = sought() && (walk.version != nil || walk.write != nil)
-            lazy?.state.boundFocusMisses[seek.store] = kept ? walk : nil
+            // One slice a pass, however often the pass draws the column.
+            if search.pass != focusManager.focusRenderGeneration {
+                search.pass = focusManager.focusRenderGeneration
+                var slice = focusManager.lazySearchSlice.start()
+                while sought(), slice.goesOn(), let ordinal = search.ordinals.next() {
+                    guard !located.contains(ordinal) else { continue }
+                    draw(ordinal)
+                }
+            }
+            settle(search, of: seek, found: !sought(), lazy: lazy, count: count, context: context)
         }
         return rows
     }
 
-    /// How many rows an app's lazy stack draws for a waiting value, or a
-    /// default, to look for the row it binds, past the row its `ForEach` id
-    /// names (``boundFocusRows(count:child:lazy:width:viewportHeight:context:)``):
-    /// what a value no row binds costs, on one frame, once, and how far from
-    /// the window a row bound by a value that is not its id is found.
-    static var lazyFocusWalkBudget: Int { 256 }
+    /// Where `search` for `seek` stands once its slice for this pass is
+    /// looked at: over if `found`; over and remembered if every row has been
+    /// looked at; otherwise kept for the next pass, the value kept waiting
+    /// for it and the column drawn again then, which a memo would otherwise
+    /// serve as it was.
+    private func settle(
+        _ search: LazyFocusSearch, of seek: BoundFocusSeek, found: Bool, lazy: LazyFocusSeek, count: Int,
+        context: RenderContext
+    ) {
+        if found {
+            lazy.state.boundFocusSearches[seek.store] = nil
+        } else if search.ordinals.isExhausted {
+            // Every row looked at: no row binds it while the rows stay the
+            // same. Rows with no data signature, which may change unseen,
+            // remember nothing.
+            lazy.state.boundFocusSearches[seek.store] = nil
+            lazy.state.boundFocusMisses[seek.store] = lazy.version == nil ? nil : lazy.miss(seek, count: count)
+        } else {
+            lazy.state.boundFocusSearches[seek.store] = search
+            if let write = seek.write {
+                context.environment.focusManager?.keepPendingFocusValue(ofStore: seek.store, write: write)
+            } else {
+                context.environment.focusManager?.keepHoldingDefaultFocus(ofStore: seek.store)
+            }
+            context.renderCache?.invalidateRender(for: context.identity)
+        }
+    }
 
     /// What an app's lazy stack of `children`, whose window starts at row
     /// `around`, looks for a waiting value's row with
@@ -275,7 +310,7 @@ extension FocusManager {
 /// What an app's lazy stack looks for a waiting value's row with: `locate`,
 /// the row a `ForEach` id names, by the keys alone (`nil` where reading them
 /// would build the rows); `around`, the first row of its window, which the
-/// walk goes out from; and where a walk that found nothing is kept, by the
+/// search goes out from; and where its searches and misses are kept, by the
 /// rows' `version` (`nil` with no data signature).
 @MainActor
 struct LazyFocusSeek {
@@ -284,33 +319,62 @@ struct LazyFocusSeek {
     let state: StackWindowState
     let version: DataVersion.Token?
 
-    /// The walk for `seek` over `count` rows from the window, as a miss would
-    /// be remembered (``StackWindowState/boundFocusMisses``).
-    func miss(_ seek: BoundFocusSeek, count: Int) -> LazyFocusMiss {
-        LazyFocusMiss(seek, count: count, around: min(max(around, 0), max(count - 1, 0)), version: version)
+    /// A search for `seek` that found no row binding it over `count` rows, as
+    /// it is remembered (``StackWindowState/boundFocusMisses``).
+    func miss(_ seek: BoundFocusSeek, count: Int) -> LazyFocusMiss? {
+        version.map { LazyFocusMiss(value: seek.value, count: count, version: $0) }
+    }
+
+    /// The search for `seek` over `count` rows: the one under way for it,
+    /// or a new one out from the window, begun with the focus's moves at
+    /// `choice`.
+    func search(for seek: BoundFocusSeek, count: Int, choice: UInt64) -> LazyFocusSearch {
+        if let search = state.boundFocusSearches[seek.store], search.isFor(seek, count: count, version: version) {
+            return search
+        }
+        return LazyFocusSearch(
+            seek: seek, count: count, version: version, choice: choice,
+            ordinals: OutwardOrdinals(around: min(max(around, 0), max(count - 1, 0)), count: count))
     }
 }
 
-/// A lazy stack's walk for a waiting value that found no row binding it, by
-/// what would make the same walk find one: the value, the rows' `count` and
-/// `version`, and the row it went out from. Rows with no data signature
-/// (`version` `nil`), which may change unseen, are kept to the one write
-/// (`write`), so the pass after it walks no further; a default's, there, not
-/// at all, as it walks on its one pass only.
+/// A lazy stack's search for the row a waiting value binds, under way across
+/// passes: what it is for, the focus's moves when it began (``choice``),
+/// where it has got to and the pass it last looked on.
+struct LazyFocusSearch {
+    let value: AnyHashable
+    let isDefault: Bool
+    let write: UInt64?
+    let count: Int
+    let version: DataVersion.Token?
+    let choice: UInt64
+    var ordinals: OutwardOrdinals
+    var pass: UInt64?
+
+    init(seek: BoundFocusSeek, count: Int, version: DataVersion.Token?, choice: UInt64, ordinals: OutwardOrdinals) {
+        value = seek.value
+        isDefault = seek.isDefault
+        write = seek.write
+        self.count = count
+        self.version = version
+        self.choice = choice
+        self.ordinals = ordinals
+    }
+
+    /// Whether this is the search for `seek` over these rows: the same write,
+    /// or the same default, of the same value.
+    func isFor(_ seek: BoundFocusSeek, count: Int, version: DataVersion.Token?) -> Bool {
+        seek.value == value && seek.isDefault == isDefault && seek.write == write
+            && count == self.count && version == self.version
+    }
+}
+
+/// A search that looked at every row and found none binding `value`, among
+/// `count` rows at `version`.
 struct LazyFocusMiss: Equatable {
     let value: AnyHashable
     let count: Int
-    let around: Int
-    let version: DataVersion.Token?
-    let write: UInt64?
-
-    init(_ seek: BoundFocusSeek, count: Int, around: Int, version: DataVersion.Token?) {
-        value = seek.value
-        self.count = count
-        self.around = around
-        self.version = version
-        write = version == nil ? seek.write : nil
-    }
+    let version: DataVersion.Token
 }
 
 /// The rows of `0..<count` in order of distance from `around`: `around`, the
@@ -325,6 +389,9 @@ struct OutwardOrdinals: IteratorProtocol {
         self.count = count
     }
 
+    /// Whether every row has been given.
+    var isExhausted: Bool { (step + 1) / 2 > max(around, count - 1 - around) }
+
     mutating func next() -> Int? {
         // Step 0 is `around`; odd steps go after it, even ones before.
         while step < 2 * count + 1 {
@@ -334,5 +401,48 @@ struct OutwardOrdinals: IteratorProtocol {
             if (0..<count).contains(ordinal) { return ordinal }
         }
         return nil
+    }
+}
+
+/// How much of one pass an app's lazy stack spends looking for the row a
+/// waiting focus value binds (``FocusManager/lazySearchSlice``): what a
+/// search adds to each frame it runs over. At least one row is looked at a
+/// pass, however slow, so a search always ends.
+package enum LazySearchSlice: Equatable, Sendable {
+    /// As many rows as this long allows: an app's, so no frame waits on the
+    /// search however slow its rows are to draw.
+    case time(Duration)
+    /// This many rows: a test's, so the pass the search ends on is the same
+    /// on every machine.
+    case rows(Int)
+
+    /// One pass's slice, begun now.
+    func start() -> Running {
+        switch self {
+        case .time(let budget): Running(deadline: ContinuousClock.now.advanced(by: budget), rowsLeft: .max)
+        case .rows(let rows): Running(deadline: nil, rowsLeft: max(1, rows))
+        }
+    }
+
+    /// One pass's slice under way.
+    struct Running {
+        let deadline: ContinuousClock.Instant?
+        var rowsLeft: Int
+        private var first = true
+
+        init(deadline: ContinuousClock.Instant?, rowsLeft: Int) {
+            self.deadline = deadline
+            self.rowsLeft = rowsLeft
+        }
+
+        /// Whether the slice has room for another row, counting it if so: the
+        /// first always, then while the rows and the time last.
+        mutating func goesOn() -> Bool {
+            defer { first = false }
+            guard rowsLeft > 0 else { return false }
+            if !first, let deadline, ContinuousClock.now >= deadline { return false }
+            rowsLeft -= 1
+            return true
+        }
     }
 }

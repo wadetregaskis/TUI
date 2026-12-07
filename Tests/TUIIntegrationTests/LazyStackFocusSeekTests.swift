@@ -5,15 +5,16 @@
 //  `LazyVStack` has not built focuses the row and scrolls it into view, as
 //  the same rows in an eager stack do. SwiftUI's lazy stack does not make the
 //  row, and the focus stays where it was (measured): a deliberate deviation
-//  the owner approved. Bounded: the row whose `ForEach` data id is the value is
-//  found by the keys alone and built alone; the rows are walked only when it
-//  does not bind, at most a budget of rows out from the window for each write
-//  (256), and a walk that found nothing not again for the same value, rows
-//  and window; a default
-//  whose store has no control yet waits a pass, so a default on a control
-//  outside the stack sends the stack walking nowhere. The price of the
-//  budget: a row bound by a value that is not its id, outside that nearest
-//  the window, is not found.
+//  the owner approved. The row whose `ForEach` data id is the value is found
+//  by the keys alone and built alone; where it does not bind, every row is
+//  searched, out from the window, a slice a frame while the frames go on
+//  drawing, until it is found or every row has been looked at: in an app a
+//  few milliseconds a frame, here (`HeadlessApp`) 256 rows. A move
+//  of the focus ends the search, a newer write replaces it, one that found
+//  nothing is not made again for the same value and rows, and the rows it
+//  looks at keep no state. A default whose store has no control yet waits a
+//  pass, so a default on a control outside the stack sends the stack
+//  searching nowhere.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -27,11 +28,12 @@ import Testing
 @testable import TUIFoundation
 import TUITesting
 
-/// How many times a row's label was drawn. Not observed, so writing it asks
-/// for no frame.
+/// How many times a row's label was drawn, and which, in order. Not
+/// observed, so writing it asks for no frame.
 @MainActor
 private final class RowLog {
     var labelsDrawn = 0
+    var names: [String] = []
     var values: [Field?] = []
 }
 
@@ -49,6 +51,7 @@ private struct CountedLabel: View {
 
     var body: some View {
         log.labelsDrawn += 1
+        log.names.append(text)
         return Text(text)
     }
 }
@@ -58,6 +61,8 @@ private struct CountedLabel: View {
 @MainActor
 private final class Target {
     var row: Int?
+    /// Shown above the stack: a frame drawn shows the last value set.
+    var tick = 0
 }
 
 /// `count` buttons in a `LazyVStack` in a scroll view, each bound to `focus`
@@ -83,6 +88,7 @@ private struct LazyRowsView: View {
 
     private var content: some View {
         VStack(spacing: 0) {
+            Text(verbatim: "tick \(target.tick)")
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(0..<count, id: \.self) { row($0) }
@@ -153,33 +159,28 @@ struct LazyStackFocusSeekTests {
         app.screen.lines.contains { $0.contains("\(id) ") }
     }
 
-    @Test("A write naming a row by a value that is not its data id is found by the walk")
+    @Test("A write naming a row by a value that is not its data id is found by the search")
     func writeByOtherValue() {
         let log = RowLog()
         let target = Target()
         let app = Self.app(count: 400, byDataID: false, target: target, log: log)
         target.row = 200
-        app.advance(by: .milliseconds(30))
-        _ = app.screen
-        app.advance(by: .milliseconds(30))
+        Self.read(app) { app.focusedID == "b200" }
         #expect(app.focusedID == "b200", "\(app.focusedID ?? "nil")")
         #expect(Self.shows(app, "b200"), "\(app.screen)")
     }
 
-    /// Only a walk that found nothing is kept: a row found is found again by
-    /// the next write of its value from the same place, here the top, which
-    /// Home scrolls back to.
-    @Test("A row the walk found is found again by its value from the same place")
+    /// Only a search that found nothing is kept: a row found is found again
+    /// by the next write of its value from the same place, here the top,
+    /// which Home scrolls back to.
+    @Test("A row the search found is found again by its value from the same place")
     func foundRowFoundAgain() {
         let log = RowLog()
         let target = Target()
         let app = Self.app(count: 400, byDataID: false, target: target, log: log)
         for row in [200, nil, 200] {
             target.row = row
-            app.advance(by: .milliseconds(30))
-            _ = app.screen
-            app.advance(by: .milliseconds(30))
-            _ = app.screen
+            Self.read(app) { row == nil || app.focusedID == "b200" }
             guard row == nil else { continue }
             _ = app.press(.home)
             app.advance(by: .milliseconds(30))
@@ -189,48 +190,120 @@ struct LazyStackFocusSeekTests {
         #expect(Self.shows(app, "b200"), "\(app.screen)")
     }
 
-    /// The budget's price, pinned so that it is a choice: a row a value that
-    /// is not its id binds, past the budget from the window, is not found, and
-    /// the focus stays where it was.
-    @Test("A write naming a row past the walk's budget by a value that is not its id is not found")
-    func writeByOtherValuePastTheBudget() {
+    /// Where the 256 nearest rows were once all that was looked at: the search
+    /// goes on, frame by frame, to the row.
+    @Test("A write naming a row far from the window by a value that is not its id is found")
+    func writeByOtherValueFarAway() {
         let log = RowLog()
         let target = Target()
         let app = Self.app(count: 2_000, byDataID: false, target: target, log: log)
-        let before = app.focusedID
         target.row = 1_000
-        app.advance(by: .milliseconds(30))
-        _ = app.screen
-        app.advance(by: .milliseconds(30))
-        #expect(app.focusedID == before, "\(app.focusedID ?? "nil")")
-    }
-
-    /// The miss is kept by where the window stood: once the window has come
-    /// near the row, by rows found among the budget nearest it in turn (half
-    /// of it each way), the same value finds it.
-    @Test("A row past the budget is found by the same value once the window has come near it")
-    func writeFoundOnceTheWindowIsNear() {
-        let log = RowLog()
-        let target = Target()
-        let app = Self.app(count: 2_000, byDataID: false, target: target, log: log)
-        for row in [1_000] + Array(stride(from: 200, through: 1_000, by: 100)) {
-            target.row = row
-            app.advance(by: .milliseconds(30))
-            _ = app.screen
-            app.advance(by: .milliseconds(30))
-            _ = app.screen
-            if row != 1_000 { #expect(app.focusedID == "b\(row)", "\(app.focusedID ?? "nil")") }
-        }
+        Self.read(app) { app.focusedID == "b1000" }
         #expect(app.focusedID == "b1000", "\(app.focusedID ?? "nil")")
         #expect(Self.shows(app, "b1000"), "\(app.screen)")
+    }
+
+    /// The search takes a slice of each frame, not the frame: the frames
+    /// drawn while it runs show what the app changed meanwhile, and each
+    /// draws a slice's rows, far fewer than the search looks at in all.
+    @Test("Frames go on drawing while a search runs")
+    func framesDrawWhileSearching() {
+        let log = RowLog()
+        let target = Target()
+        let app = Self.app(count: 10_000, byDataID: false, target: target, log: log)
+        target.row = 9_000
+        var reads = 0
+        var mostLabels = 0
+        while app.focusedID != "b9000", reads < 20_000 {
+            log.labelsDrawn = 0
+            target.tick = reads
+            app.advance(by: .milliseconds(17))
+            #expect(app.screen.contains("tick \(reads)"), "frame drawn")
+            mostLabels = max(mostLabels, log.labelsDrawn)
+            reads += 1
+        }
+        #expect(app.focusedID == "b9000", "\(app.focusedID ?? "nil")")
+        // At least two reads: the search did not finish on the frame the
+        // write was drawn in. And no read drew two thirds of the 18,000
+        // labels of the 9,000 rows looked at (twice each, measured then
+        // drawn): a read draws up to 16 frames, 256 rows each here.
+        #expect(reads > 1, "\(reads) reads")
+        #expect(mostLabels < 12_000, "\(mostLabels) labels drawn in one read")
+    }
+
+    /// A key that moves the focus while the search runs ends it: the focus
+    /// stays where the person put it, however long after the row is reached.
+    @Test("A move of the focus while a search runs ends it")
+    func userMoveEndsTheSearch() {
+        let log = RowLog()
+        let target = Target()
+        let app = Self.app(count: 10_000, byDataID: false, target: target, log: log)
+        #expect(app.focusedID == "b0", "\(app.focusedID ?? "nil")")
+        target.row = 9_000
+        app.advance(by: .milliseconds(17))
+        _ = app.screen
+        #expect(app.focusedID == "b0", "still searching: \(app.focusedID ?? "nil")")
+        _ = app.press(.down)
+        Self.readUntilQuiet(app, log)
+        #expect(app.focusedID == "b1", "\(app.focusedID ?? "nil")")
+    }
+
+    /// A write while a search runs replaces it: the focus goes to the newer
+    /// value's row and stays there.
+    @Test("A newer write replaces a search under way")
+    func newerWriteReplacesTheSearch() {
+        let log = RowLog()
+        let target = Target()
+        let app = Self.app(count: 10_000, byDataID: false, target: target, log: log)
+        target.row = 9_000
+        app.advance(by: .milliseconds(17))
+        _ = app.screen
+        #expect(app.focusedID == "b0", "still searching: \(app.focusedID ?? "nil")")
+        target.row = 600
+        Self.read(app) { app.focusedID == "b600" }
+        #expect(app.focusedID == "b600", "\(app.focusedID ?? "nil")")
+        Self.readUntilQuiet(app, log)
+        #expect(app.focusedID == "b600", "\(app.focusedID ?? "nil")")
+    }
+
+    /// An app's slice is a time, not a count of rows: however short, it looks
+    /// at one row a frame at least, so the search still goes on to the row.
+    @Test("A search given no time looks at a row a frame and reaches the row")
+    func searchGivenNoTime() {
+        let log = RowLog()
+        let target = Target()
+        let app = Self.app(count: 400, byDataID: false, target: target, log: log)
+        app.headless.lazySearchSlice = .time(.zero)
+        target.row = 60
+        app.advance(by: .milliseconds(17))
+        _ = app.screen
+        #expect(app.focusedID == "b0", "a row a frame, not yet at 60: \(app.focusedID ?? "nil")")
+        Self.read(app, reads: 200) { app.focusedID == "b60" }
+        #expect(app.focusedID == "b60", "\(app.focusedID ?? "nil")")
+        #expect(Self.shows(app, "b60"), "\(app.screen)")
+    }
+
+    /// The rows a search looks at and does not keep keep no state: the state
+    /// storage holds as many values once a search of every row is over as
+    /// before it began.
+    @Test("A search of every row leaves no state behind")
+    func searchLeavesNoState() {
+        let log = RowLog()
+        let target = Target()
+        let app = Self.app(count: 2_000, byDataID: false, target: target, log: log)
+        func values() -> Int { app.headless.cacheEntryCounts.first { $0.name == "state.values" }?.count ?? -1 }
+        let before = values()
+        target.row = 9_999_999
+        Self.readUntilQuiet(app, log)
+        let after = values()
+        #expect(after <= before + 20, "\(before) values before, \(after) after")
     }
 
     @Test("A default naming a row by a value that is not its data id waits a pass, then is found")
     func defaultByOtherValue() {
         let log = RowLog()
         let app = Self.app(count: 400, byDataID: false, initial: .row(200), log: log)
-        _ = app.screen
-        app.advance(by: .milliseconds(30))
+        Self.read(app) { app.focusedID != nil }
         #expect(app.focusedID == "b200", "\(app.focusedID ?? "nil")")
         #expect(Self.shows(app, "b200"), "\(app.screen)")
         #expect(log.values == [.row(200)], "the first control is not focused on the way: \(log.values)")
@@ -252,18 +325,16 @@ struct LazyStackFocusSeekTests {
         let log = RowLog()
         let app = TestApp(width: 40, height: 14) { LateButtonsView(log: log) }
         app.advance(by: .milliseconds(30))
-        _ = app.screen
-        app.advance(by: .milliseconds(30))
+        Self.read(app) { app.focusedID != nil }
         #expect(app.focusedID == "b200", "\(app.focusedID ?? "nil")")
         #expect(Self.shows(app, "b200"), "\(app.screen)")
     }
 
-    @Test("A default naming no row is spent after one walk of a lazy stack")
+    @Test("A default naming no row is spent after one search of a lazy stack")
     func defaultNamingNoRow() {
         let log = RowLog()
         let app = Self.app(count: 400, byDataID: false, initial: .row(999), log: log)
-        _ = app.screen
-        app.advance(by: .milliseconds(30))
+        Self.read(app) { app.focusedID != nil }
         #expect(app.focusedID == "b0", "\(app.focusedID ?? "nil")")
         log.labelsDrawn = 0
         for _ in 0..<4 { _ = app.press(.down) }
@@ -295,60 +366,104 @@ struct LazyStackFocusSeekTests {
         #expect(log.labelsDrawn < 200, "\(log.labelsDrawn) labels drawn")
     }
 
-    /// A value no row binds: each new one looks at a budget of rows, on one
-    /// frame, and the frame after looks at none.
-    @Test("A write naming no row looks at a budget of rows, once", arguments: [10_000, 100_000])
+    /// A value no row binds: the search looks at every row once, over as
+    /// many frames as that takes, and then at none.
+    @Test("A write naming no row looks at every row once", arguments: [2_000, 10_000])
     func writeNamingNoRow(count: Int) {
         let log = RowLog()
         let target = Target()
         let app = Self.app(count: count, byDataID: true, target: target, log: log)
         let before = app.focusedID
-        // A row looked at draws its label twice (measured, then drawn); the
-        // window's own rows draw a few hundred.
-        let budget = 2 * _VStackCore<EmptyView>.lazyFocusWalkBudget + 400
-        for write in 1...3 {
-            log.labelsDrawn = 0
-            let clock = ContinuousClock()
-            let elapsed = clock.measure {
-                target.row = -write
-                app.advance(by: .milliseconds(30))
-                _ = app.screen
-                app.advance(by: .milliseconds(30))
-                _ = app.screen
-            }
-            Self.report("absent of \(count), write \(write)", labels: log.labelsDrawn, elapsed: elapsed)
-            #expect(app.focusedID == before, "\(app.focusedID ?? "nil")")
-            #expect(log.labelsDrawn <= budget, "write \(write): \(log.labelsDrawn) labels drawn")
+        let page = Set(Self.pageFrameNames(app, log))
+        log.labelsDrawn = 0
+        let start = log.names.count
+        let clock = ContinuousClock()
+        var reads = 0
+        let elapsed = clock.measure {
+            target.row = -1
+            reads = Self.readUntilQuiet(app, log)
         }
+        Self.report("absent of \(count), \(reads) reads", labels: log.labelsDrawn, elapsed: elapsed)
+        #expect(app.focusedID == before, "\(app.focusedID ?? "nil")")
+        // Every row but the page's own looked at once, measured then drawn:
+        // its label twice.
+        var times: [String: Int] = [:]
+        for name in log.names[start...] where !page.contains(name) { times[name, default: 0] += 1 }
+        let amiss = (0..<count).map { "b\($0)" }.filter { !page.contains($0) && times[$0] != 2 }
+        #expect(
+            amiss.isEmpty,
+            "\(amiss.count) rows not looked at once: \(amiss.prefix(5).map { "\($0) ×\(times[$0] ?? 0)" })")
         log.labelsDrawn = 0
         _ = app.press(.down)
         _ = app.screen
         #expect(log.labelsDrawn < 200, "spent: \(log.labelsDrawn) labels drawn the frame after")
     }
 
-    /// The same value written again, the rows and the window unchanged: the
-    /// walk that found nothing is not made again, so a stale value written
-    /// over and over costs its budget once.
-    @Test("Writing the same absent value again walks no rows")
-    func sameAbsentValueWalksOnce() {
+    /// The same value written again, the rows unchanged: the search that
+    /// found nothing is not made again, so a stale value written over and
+    /// over costs its search once.
+    @Test("Writing the same absent value again searches no rows")
+    func sameAbsentValueSearchedOnce() {
         let log = RowLog()
         let target = Target()
-        let app = Self.app(count: 10_000, byDataID: false, target: target, log: log)
+        let app = Self.app(count: 2_000, byDataID: false, target: target, log: log)
+        target.row = 9_999_999
+        Self.readUntilQuiet(app, log)
         var drawn: [Int] = []
-        for _ in 0..<3 {
+        for _ in 0..<2 {
             log.labelsDrawn = 0
-            target.row = 9_999_999
+            target.row = nil
             app.advance(by: .milliseconds(30))
             _ = app.screen
-            target.row = nil
+            target.row = 9_999_999
             app.advance(by: .milliseconds(30))
             _ = app.screen
             drawn.append(log.labelsDrawn)
         }
-        // The first write walks a budget (a row looked at draws its label
-        // twice); the window's own rows draw a few dozen.
-        #expect(drawn[0] >= 2 * _VStackCore<EmptyView>.lazyFocusWalkBudget, "\(drawn)")
-        #expect(drawn[1] < 200 && drawn[2] < 200, "\(drawn)")
+        #expect(drawn.allSatisfy { $0 < 200 }, "\(drawn)")
+    }
+
+    /// Reads the screen, the frames asked for drawn first, until `done` or
+    /// `reads` reads: a search looks at a slice of rows a frame.
+    @discardableResult
+    private static func read(_ app: TestApp, reads: Int = 20_000, until done: () -> Bool) -> Int {
+        for read in 0..<reads {
+            if done() { return read }
+            app.advance(by: .milliseconds(17))
+            _ = app.screen
+        }
+        return reads
+    }
+
+    /// Reads the screen until a read draws only the labels the read before
+    /// it drew, in the same order: no search is under way, as one looks at
+    /// rows it has not looked at on every frame. Each read draws a frame (the
+    /// clock moved), and in it the page's own labels, which nothing memoises:
+    /// the rows on screen twice each (measured, then drawn), the button
+    /// below them and the row or two the focus ring looks at
+    /// (``pageFrameNames(_:_:)``). Answers how many reads it took.
+    @discardableResult
+    private static func readUntilQuiet(_ app: TestApp, _ log: RowLog, reads: Int = 20_000) -> Int {
+        var last: ArraySlice<String>?
+        for read in 0..<reads {
+            let start = log.names.count
+            app.advance(by: .milliseconds(17))
+            _ = app.screen
+            let names = log.names[start...]
+            if let last, names.elementsEqual(last) { return read }
+            last = names
+        }
+        return reads
+    }
+
+    /// The labels one frame of the page draws on its own, with nothing
+    /// sought, once its reads have settled (``readUntilQuiet(_:_:reads:)``).
+    private static func pageFrameNames(_ app: TestApp, _ log: RowLog) -> [String] {
+        readUntilQuiet(app, log)
+        let start = log.names.count
+        app.advance(by: .milliseconds(17))
+        _ = app.screen
+        return Array(log.names[start...])
     }
 
     /// Prints a cost line when `TUI_LAZY_SEEK_COSTS` is set, for the record.

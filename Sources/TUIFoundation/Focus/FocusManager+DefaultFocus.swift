@@ -56,6 +56,14 @@ extension FocusManager {
         return true
     }
 
+    /// Keeps `store`'s default unspent through this pass's end, as
+    /// ``holdDefaultFocus(ofStore:)`` does, on every pass an app's lazy stack
+    /// is still searching its rows for the control bound to it
+    /// (`StackBoundFocusSeek.swift`). Asked again on each.
+    func keepHoldingDefaultFocus(ofStore store: String) {
+        defaultFocusHolds.held.insert(store)
+    }
+
     // Owner's ruling O-13 (a), 2026-11-21: re-apply neither priority on a render (until then
     // `.userInitiated` re-applied its default on every pass). Probe:
     // Tools/SwiftUIProbes/Default focus priority (H-70)/. Far rows: DEFAULTFOCUS-FAR.

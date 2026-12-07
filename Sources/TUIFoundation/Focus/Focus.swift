@@ -444,6 +444,21 @@ public final class FocusManager {
     /// draws, and so before the field's `.focused` has registered.
     var pendingFocusValues: [String: (value: AnyHashable, generation: UInt64)] = [:]
 
+    /// The pending values kept waiting through this pass's end by a search
+    /// still looking for the row that binds them, per store, by the pass
+    /// each was set in (``keepPendingFocusValue(ofStore:write:)``). Asked
+    /// again on every pass the search goes on; emptied by each pass's end.
+    var keptPendingFocusValues: [String: UInt64] = [:]
+
+    /// How much of each pass an app's lazy stack spends looking for the row
+    /// a waiting value or a default binds (`StackBoundFocusSeek.swift`): a
+    /// few milliseconds in an app, so the frames go on drawing however many
+    /// rows the search has to look at. `HeadlessApp`, and so `TestApp`, looks
+    /// at a fixed count of rows instead, so the frame a test reads the find
+    /// on is the same on every machine, as its render cache learns nothing
+    /// from the clock (`RenderCache.learnsFromTiming`).
+    package var lazySearchSlice = LazySearchSlice.time(.milliseconds(4))
+
     /// The declared default-focus value per store (from `.defaultFocus`), used
     /// to pick the initial focus once its bound control's id is known.
     var focusDefaultValues: [String: DefaultFocusDeclaration] = [:]
@@ -988,7 +1003,10 @@ extension FocusManager {
         // A value set for a control that never came: kept through the pass it
         // was set in and the next, then dropped, so it cannot take the focus
         // from the user's own choice later.
-        pendingFocusValues = pendingFocusValues.filter { $0.value.generation &+ 1 >= focusRenderGeneration }
+        pendingFocusValues = pendingFocusValues.filter {
+            $0.value.generation &+ 1 >= focusRenderGeneration || keptPendingFocusValues[$0.key] == $0.value.generation
+        }
+        keptPendingFocusValues.removeAll(keepingCapacity: true)
         for (store, var map) in focusBindings {
             map = map.filter { $0.value.generation == focusRenderGeneration }
             if map.isEmpty { focusBindings[store] = nil } else { focusBindings[store] = map }

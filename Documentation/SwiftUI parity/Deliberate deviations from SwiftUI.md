@@ -1247,40 +1247,51 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **TUI:** the stack looks for the row, as its eager stack's rows are found:
   first the row whose `ForEach` id is the value, found by the ids alone and
   built alone (`.focused($focus, equals: item.id)`, the usual idiom), then,
-  only where that row does not bind the value, the rows out from the window,
+  only where that row does not bind the value, every row out from the window,
   each built against a scratch focus manager, without running its
-  `onAppear`, until one binds it: at most 256 for each write or default, on
-  one frame; a walk that found nothing is not made again for the same value
-  while the rows and the window's place stay the same, however often the
-  value is written. The row is focused and
-  scrolled into view. A default whose control has not been drawn anywhere
+  `onAppear` and keeping none of the state drawing it made, a slice of each
+  frame (4 ms) while the frames go on drawing, until one binds the value or
+  every row has been looked at. The row is focused and scrolled into view. A
+  move of the focus meanwhile, by a key, a click, the pointer or the app,
+  ends the search, so a late find never takes the focus from where it was
+  put; a newer write replaces it. A search that found nothing is not made
+  again for the same value while the rows stay the same, however often the
+  value is written. A default whose control has not been drawn anywhere
   waits a pass, so only the column its controls drew in looks, and a default
   on a field outside the stack walks none of its rows; the first control is
-  not focused meanwhile. A value no row binds costs one frame 256 rows, once, and
-  is then dropped; a row bound by a value that is not its id, outside the
-  256 rows nearest the window (128 each way where there are rows both ways),
-  is not found until the window comes nearer
+  not focused meanwhile
   ([StackBoundFocusSeek.swift](../../Sources/TUIFoundation/Views/StackBoundFocusSeek.swift),
+  [StateStorage+ThrowawayDraws.swift](../../Sources/TUIView/State/StateStorage+ThrowawayDraws.swift),
   `LazyStackFocusSeekTests`, `WindowedFocusStateSeekTests`,
-  `WindowedDefaultFocusSeekTests`). Measured (2026-12-07, debug build): a write naming row 300,
-  10,000 or 100,000 of 100,001 rows by its id builds that one row, the frame
-  costing 29, 31 and 70 ms with the window's own rows; a value no row binds
-  looks at 256 rows on the frame after the write, about 85 ms in 10,000 rows
-  and 125 ms in 100,000, and the frames after it, and later writes of the
-  same value, build none; in a release build, 15 to 17 ms in 10,001 rows
-  and 30 ms in 100,001 (Stress `session/lazy-focus-absent-10k` and
-  `-absent`), about half of the latter reading every row's id to find none
-  is the value, against 2.5 ms for a frame that looks for nothing.
+  `WindowedDefaultFocusSeekTests`). Measured (2026-12-07): a write naming row
+  300, 10,000 or 100,000 of 100,001 rows by its id builds that one row, the
+  frame costing 29, 31 and 70 ms in a debug build with the window's own rows.
+  In release (`Stress` `session/lazy-focus-*`, 80×24, 2026-12-08, the machine
+  busy), searching 4 ms a frame: a frame during a search took 6.8 ms on
+  average (p95 9.6 ms), 7.4 ms (p95 12.1 ms) for a value no row binds; the row
+  at 100,000 bound by a value that is not its id was found 1,457 frames and
+  9.6 s after the write; a value no row binds had been looked for in all of
+  100,001 rows after 1,653 frames, 13.4 s, and of 10,001 after about 120
+  frames, 0.7 s. Found by its id, the row at 100,000 took one or two frames,
+  14 ms on average. The run's peak resident size grew from 400 to 2,000
+  frames (49 to 55 MB for a value no row binds), in smaller steps the longer
+  the run (195 searches of 10,001 rows peaked at 80 MB, 48 at 75 MB), with
+  every cache's entry count the same after 22 searches as after 2 (debug):
+  no store grows by a search.
 - **Why:** the owner's principle for lazy containers (2026-12-06): a lazy
   container gives up behaviour only where keeping it costs, and SwiftUI's
   gives up more than it needs. Found by its id, the row costs one build
-  however far down it is; the walk, paid only by a value no id names, is
-  bounded to 256 rows on one frame, once for each value and place.
+  however far down it is; the search, paid only by a value no id names, takes
+  a slice of each frame until it ends, so no frame is slow and no row is out
+  of reach.
 - **Decided:** APPROVED by the owner, 2026-12-07. Proposed 2026-12-06 (the
   lazy containers' limits, item 1). The owner's words: it is defensible to
   take a little longer on a first frame, such as opening a view or loading
   a dataset, where a per-frame cost in steady state would be another story;
-  and better to take a while than to fail only sometimes.
+  and better to take a while than to fail only sometimes. The search was
+  first bounded to the 256 rows nearest the window, on one frame, so a row
+  bound by some other value past them was not found; on the owner's word the
+  same day it goes on, a slice a frame, to the end.
 
 ### I14. A paging tab view turns its page with ← and →, from its dots or from inside the page
 

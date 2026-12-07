@@ -35,4 +35,20 @@ extension FocusManager {
             resignedSectionID = activeSectionIdentifier
         }
     }
+
+    /// Keeps the value set on pass `write` for `store` waiting through this
+    /// pass's end, if it still waits: an app's lazy stack is still searching
+    /// its rows for the control bound to it (`StackBoundFocusSeek.swift`).
+    /// A newer write has replaced it if it is not there.
+    func keepPendingFocusValue(ofStore store: String, write: UInt64) {
+        guard pendingFocusValues[store]?.generation == write else { return }
+        keptPendingFocusValues[store] = write
+    }
+
+    /// Drops the value set on pass `write` for `store`, if it still waits:
+    /// the focus has moved since, and a late find must not take it.
+    func dropPendingFocusValue(ofStore store: String, write: UInt64) {
+        guard pendingFocusValues[store]?.generation == write else { return }
+        pendingFocusValues[store] = nil
+    }
 }

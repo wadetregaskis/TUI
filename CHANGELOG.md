@@ -123,10 +123,13 @@ the rows on screen, so writing `focus = 300`, or a default naming that row, left
 the first control, because nothing in row 300 had registered. The stack now looks for the row as an eager stack's rows
 are found: first the row whose `ForEach` id is the value, the usual `.focused($focus, equals: item.id)`, built alone
 without the rows before it, and only where that row does not bind the value, the rows one by one. The row is focused
-and scrolled into view. The rows are looked at 256 at most for each write, on one frame, outward from the screen, and not
-again for the same value while the rows and the screen stay put, so a value no row binds costs one frame those rows,
-once, however often it is written; the price is that a row bound by a value that is not its id, outside the 256 rows
-nearest the screen, is not found.
+and scrolled into view. The rows are looked at outward from the screen, a few milliseconds of them on each frame while
+the frames go on drawing, until the row is found or every row has been looked at, so no row is out of reach and no frame
+is slow. A key, a click or the app moving the focus meanwhile ends the search, so a late find never takes the focus from
+where it was put, and a newer write replaces it. A value no row binds is looked for once while the rows stay the same,
+however often it is written, and the rows looked at keep none of the state drawing them made. In a release build a search takes about 4 ms of
+each frame: a row 100,000 rows down, bound by a value that is not its id, is found in about ten seconds, and 10,000 rows
+are looked through in under a second.
 A default whose control has not been drawn anywhere yet waits one frame, so a default on a field beside a long lazy
 stack walks none of its rows; that frame shows nothing focused, rather than the first control. SwiftUI's lazy stack
 does neither, as it does not make the row: this is a deliberate difference.
