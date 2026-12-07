@@ -48,6 +48,7 @@ Choose colors, palettes, gradients, materials and borders.
 
 - ``ShapeStyle``
 - ``AnyShapeStyle``
+- ``HierarchicalShapeStyleModifier``
 - ``BackgroundProminence``
 - ``BackgroundStyle``
 - ``BadgeProminence``

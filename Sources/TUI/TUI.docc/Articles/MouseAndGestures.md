@@ -232,8 +232,7 @@ hover whatever you return.
 Events come from the terminal's mouse reports, in the modern SGR encoding or the
 legacy X10 one, and reach you as `MouseEvent` values. Each view that wants the mouse registers a hit-test region (the rectangle of cells where a click counts as its own) for its on-screen
 rectangle; the dispatcher routes an incoming report to the front-most region
-that contains the point. See <doc:RenderCycle> for where mouse dispatch sits in
-the frame.
+that contains the point.
 
 ### Layers Drawn Over a Control
 

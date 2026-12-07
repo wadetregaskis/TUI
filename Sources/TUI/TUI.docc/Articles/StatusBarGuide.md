@@ -291,4 +291,4 @@ Items never touch and none is ever cut. A row too narrow closes the gaps between
 
 ## Event Dispatch Priority
 
-Status bar items are dispatched in **Layer 1** of the key event pipeline: they take priority over view-registered handlers and default bindings. See <doc:AppLifecycle> for the full dispatch order.
+Status bar items are dispatched in **Layer 1** of the key event pipeline: they take priority over view-registered handlers and default bindings. <doc:KeyboardShortcuts#How-a-Key-Finds-Its-Handler> has the whole order.

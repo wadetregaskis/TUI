@@ -14,7 +14,7 @@ in the real app (`Example`, or any app `drive.py` can drive) in a real PTY,
 with the scenarios `drive.py` plays.
 
 The oracle is the end of a synchronized update, `ESC [ ? 2026 l`, which the run
-loop writes at the end of every frame that draws something (`RenderCycle.md`),
+loop writes at the end of every frame that draws something (`Documentation/How TUI works/Render cycle.md`),
 so a frame's end is in the byte stream itself; `TUI_SYNCHRONIZED_OUTPUT=1`
 keeps it on. An input's latency is the time from writing it to the end of the
 first frame read after it. Two limits follow, and the report should be read

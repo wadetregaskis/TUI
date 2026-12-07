@@ -1,10 +1,12 @@
 # Inside the App Lifecycle
 
+> For TUI's developers. This page was a DocC article until 2026-12-07, when the owner moved the material on TUI's internals out of the user documentation (ruling D8, 2026-12-06). What an app author needs from it is in the public articles: [Scenes, Phases and Quitting](<../../Sources/TUI/TUI.docc/Articles/ScenesAndQuitting.md>) and [Keyboard Shortcuts](<../../Sources/TUI/TUI.docc/Articles/KeyboardShortcuts.md>).
+
 How TUI starts an app, runs its loop, handles signals and keys, and shuts it down.
 
 ## Overview
 
-This page describes what the framework does for you. You don't need it to write an app: <doc:ScenesAndQuitting> has
+This page describes what the framework does for you. You don't need it to write an app: [Scenes, Phases and Quitting](<../../Sources/TUI/TUI.docc/Articles/ScenesAndQuitting.md>) has
 what you do need.
 
 What you'll see: the app takes over the whole terminal while it runs, and puts it back as it was when it quits, or
@@ -24,15 +26,15 @@ the curious. Windows does the same things by its own means, which "On Windows", 
 
 `AppRunner.init()` creates and wires the core subsystems: Terminal, AppState, StatusBarState, FocusManager, TUIContext (containing LifecycleManager, KeyEventDispatcher, PreferenceStorage, StateStorage, and RenderCache, and holding the AppState, which is the app's own — there is no process-wide one), and two ThemeManagers (palette and appearance). `run()` then creates the remaining runtime components: InputHandler, RenderLoop, and CursorTimer (50 ms) — the one animation timer, behind two clocks: the focus-relative one the cursor's blink and every focus indicator's breath read, and the monotonic one every spinner and indeterminate bar reads.
 
-@Image(source: "lifecycle-subsystem-init.svg", alt: "Diagram showing subsystem initialization: @main calls App.main(), which creates the app instance via Self(), then AppRunner.init() creates Terminal, AppState, StatusBarState, WindowChromeState, FocusManager, TUIContext with 5 children (LifecycleManager, KeyEventDispatcher, PreferenceStorage, StateStorage, RenderCache), and two ThemeManagers.")
+![Diagram showing subsystem initialization: @main calls App.main(), which creates the app instance via Self(), then AppRunner.init() creates Terminal, AppState, StatusBarState, WindowChromeState, FocusManager, TUIContext with 5 children (LifecycleManager, KeyEventDispatcher, PreferenceStorage, StateStorage, RenderCache), and two ThemeManagers.](<Diagrams/lifecycle-subsystem-init.svg>)
 
-@Image(source: "lifecycle-run-creates.svg", alt: "Diagram showing run() creating InputHandler, RenderLoop, and CursorTimer (50ms).")
+![Diagram showing run() creating InputHandler, RenderLoop, and CursorTimer (50ms).](<Diagrams/lifecycle-run-creates.svg>)
 
-The `AppRunner` is the sole owner of all subsystems. Dependencies flow through constructor injection and ``RenderContext``.
+The `AppRunner` is the sole owner of all subsystems. Dependencies flow through constructor injection and `RenderContext`.
 
 ## Terminal Setup
 
-Before any of this, the app checks it has a terminal to draw on: `App.main()` asks ``App/runWithoutTerminal(_:)`` what to do instead when stdout or stdin isn't a terminal, or `TERM` is `dumb`. By default that prints one line to stderr and exits with status 1, before the app is created and with nothing sent to the terminal. See "Running Without a Terminal" in <doc:ScenesAndQuitting>. WebAssembly skips the check: its stdio is no terminal to `isatty`, whatever its host draws with.
+Before any of this, the app checks it has a terminal to draw on: `App.main()` asks `App.runWithoutTerminal(_:)` what to do instead when stdout or stdin isn't a terminal, or `TERM` is `dumb`. By default that prints one line to stderr and exits with status 1, before the app is created and with nothing sent to the terminal. See "Running Without a Terminal" in [Scenes, Phases and Quitting](<../../Sources/TUI/TUI.docc/Articles/ScenesAndQuitting.md>). WebAssembly skips the check: its stdio is no terminal to `isatty`, whatever its host draws with.
 
 Before the main loop starts, `run()` prepares the terminal:
 
@@ -43,9 +45,9 @@ Before the main loop starts, `run()` prepares the terminal:
 | 3 | Hide cursor | Avoid cursor flicker during rendering |
 | 4 | Enable raw mode | Disable line buffering and echo, and every signal character but the quit key, ⌃\\; turn on bracketed paste (so a paste arrives as one piece) and focus reports (mode 1004, which the scene phase follows) |
 | 4a | Ask the terminal what it is and what it can do | Name the host where the environment did not, then ask whether it draws pictures, how many pixels make a point, and what colours it paints (its foreground, background and, outside tmux, its sixteen ANSI colours), so the first frame is drawn with them |
-| 4b | Ask about the kitty keyboard protocol | Where the terminal speaks it, push its flags, so key releases, repeats, modifier keys alone, Caps Lock and the keypad are reported (``EnvironmentValues/terminalCapabilities``' keyboard features); one round trip where it does not |
+| 4b | Ask about the kitty keyboard protocol | Where the terminal speaks it, push its flags, so key releases, repeats, modifier keys alone, Caps Lock and the keypad are reported (`EnvironmentValues.terminalCapabilities`' keyboard features); one round trip where it does not |
 | 4c | Start reading the machine's settings | Reduce Motion and the other accessibility settings, read again each time the terminal regains the focus; under tmux, install hooks so a client attaching or changing its theme is noticed |
-| 4d | Turn on mouse tracking | Standard tracking to start with, so clicks are reported from the first frame; from then on each frame applies what the scene's ``MouseSupport`` and its views ask for |
+| 4d | Turn on mouse tracking | Standard tracking to start with, so clicks are reported from the first frame; from then on each frame applies what the scene's `MouseSupport` and its views ask for |
 | 5 | Register state observer | `AppState` changes set `appState.needsRender` and `wake()` the loop, once a pass however many there are (`RenderRequestWake`) |
 | 6 | Register focus observer | Focus changes restart the breath (so the newly focused control is at its brightest) and trigger re-renders |
 | 7 | Prepare the animation clock | CursorTimer (50 ms), started on demand only while a rendered frame consumes it |
@@ -66,7 +68,7 @@ The original terminal settings are saved and restored during cleanup.
 
 `AppRunner.run()` is `async` and **demand-driven**, not a fixed-rate poll. With nothing pending and nothing animating, the loop blocks in `await stdinArrival.waitForArrival(...)` until it is woken — by terminal input, a render request, or a signal (SIGWINCH / SIGINT / SIGTERM / SIGTSTP / SIGCONT arrive via libdispatch signal sources, whose main-queue handlers wake the loop) — so a static screen renders zero frames and uses no CPU. One wake draws nothing: while a view's `.terminalProgress(_:)` bar is up on a terminal that draws one, the loop wakes every five seconds to send it to the terminal again, because a terminal may take a bar no program has updated for a while for one left behind, and goes back to sleep without a frame (not under tmux, which keeps the bar itself). When work is pending it renders at most once per frame interval (`App.maxFrameRate`, default 60 FPS), coalescing a burst of requests into a single frame. Deciding *when* a frame is due is `FramePacer`'s whole job: it holds the cap, whether a frame is owed, and the soonest instant any live animation grid next fires, and folds them into one target for the loop to wait on — so a frame owed at an instant the cap could not serve is rendered as soon as the cap clears rather than dropped, and the loop waits once per render rather than waking to find nothing due. The wait is a real suspension point, so it releases the main actor and lets `Task`, `MainActor.run`, and `DispatchQueue.main` work run between frames. The loop runs until shutdown:
 
-@Image(source: "lifecycle-main-loop.svg", alt: "Flowchart of the main loop: run() performs terminal setup, registers observers, prepares timers, renders the first frame, then loops checking shouldShutdown, consuming the resize flag to invalidate the diff cache, rendering at most once per frame interval when a render is pending, draining key and mouse events and dispatching them, and otherwise blocking until woken by input, a render request, or a signal. On shouldShutdown, cleanup restores the terminal and exits.")
+![Flowchart of the main loop: run() performs terminal setup, registers observers, prepares timers, renders the first frame, then loops checking shouldShutdown, consuming the resize flag to invalidate the diff cache, rendering at most once per frame interval when a render is pending, draining key and mouse events and dispatching them, and otherwise blocking until woken by input, a render request, or a signal. On shouldShutdown, cleanup restores the terminal and exits.](<Diagrams/lifecycle-main-loop.svg>)
 
 ### Presses that arrive together
 
@@ -99,7 +101,7 @@ Several sources cause a new frame to be rendered. Each sets state the loop check
 
 A clock tick is the one that is not simply a render request. It records which
 clock ticked, and the loop first tries to serve it from the frame already on
-screen — see <doc:RenderCycle> — rendering only when some view would build a
+screen — see [Render Cycle](<Render cycle.md>) — rendering only when some view would build a
 different picture from the new phase.
 
 The rest set boolean flags and wake the loop; the actual rendering always happens in the main loop — a signal source's handler never renders directly.
@@ -145,7 +147,7 @@ everything above it, the loop included, is unchanged:
   the stall watchdog and the quit key's watch are left out.
 - **A crash** is caught by the unhandled-exception filter, which pays the same debt as a fatal signal's handler and
   puts the console's modes back.
-- **No suspend.** Nothing stops a Windows process from its console, so ⌃Z is only a key, and ``ScenePhase/background``
+- **No suspend.** Nothing stops a Windows process from its console, so ⌃Z is only a key, and `ScenePhase.background`
   comes with a hand-off, never a suspend.
 
 ## Key Event Dispatch
@@ -160,7 +162,7 @@ Before any layer, the `onKeyPress` handlers on the views that contain the focuse
 
 When a text input element (TextField/SecureField) is focused, `focusManager.dispatchKeyEvent()` runs first. This ensures printable characters, backspace, delete, arrows, home, end, and enter reach the text field before any other layer. Only keys the text field does not consume (Escape, Tab, unhandled ⌃ chords) fall through.
 
-One key is not offered to the text input at all: an Emacs editing chord that an app's `.keyboardShortcut` is registered on, such as ⌃F under an app's ⌘F. It goes on down the chain as a chord the text input does not bind would, and Layer 3.5 fires the shortcut. See <doc:KeyboardShortcuts> for which chords give way.
+One key is not offered to the text input at all: an Emacs editing chord that an app's `.keyboardShortcut` is registered on, such as ⌃F under an app's ⌘F. It goes on down the chain as a chord the text input does not bind would, and Layer 3.5 fires the shortcut. See [Keyboard Shortcuts](<../../Sources/TUI/TUI.docc/Articles/KeyboardShortcuts.md>) for which chords give way.
 
 ### Layer 0.5: Drag Navigators
 
@@ -168,7 +170,7 @@ While something is in hand, the arrow and paging keys scroll whatever the pointe
 
 ### Layer 1: Status Bar Items
 
-``StatusBarState`` checks if any status bar item matches the key. Items can match single characters, special keys (Escape, Enter), or arrow keys. If a match is found, the item's action runs and dispatch stops. While a list, a table or an open `Picker` drop-down holds the focus, its type select takes every bare character, so an item on one is left out of the bar and matches nothing.
+`StatusBarState` checks if any status bar item matches the key. Items can match single characters, special keys (Escape, Enter), or arrow keys. If a match is found, the item's action runs and dispatch stops. While a list, a table or an open `Picker` drop-down holds the focus, its type select takes every bare character, so an item on one is left out of the bar and matches nothing.
 
 ### Layer 2: View-Registered Handlers
 
@@ -188,7 +190,7 @@ If the focused control let the key fall through, an app's `.keyboardShortcut` fi
 
 ### Layer 4: Default Bindings
 
-Built-in key bindings that apply when no handler consumed the event, and the one key no layer sees. This is a selection; <doc:KeyboardShortcuts#Default-Bindings> lists every key TUI binds, the help, settings and menu keys among them:
+Built-in key bindings that apply when no handler consumed the event, and the one key no layer sees. This is a selection; [Keyboard Shortcuts, "Default Bindings"](<../../Sources/TUI/TUI.docc/Articles/KeyboardShortcuts.md#default-bindings>) lists every key TUI binds, the help, settings and menu keys among them:
 
 | Key | Action | Condition |
 |-----|--------|-----------|
@@ -216,10 +218,10 @@ Each frame follows 12 steps inside `RenderLoop.render()`:
 |------|------|
 | 1 | Clear per-frame state (key handlers, preferences, focus, status bar items, toolbar items) |
 | 2 | Begin lifecycle, state, and cache tracking |
-| 3 | Build ``EnvironmentValues`` from subsystem state |
-| 4 | Create ``RenderContext`` with layout constraints |
-| 5 | Evaluate `app.body` → its scenes (``WindowGroup``, ``Settings``, …) |
-| 6 | Render the scene — the view tree, framed by the window's bars — → ``FrameBuffer`` |
+| 3 | Build `EnvironmentValues` from subsystem state |
+| 4 | Create `RenderContext` with layout constraints |
+| 5 | Evaluate `app.body` → its scenes (`WindowGroup`, `Settings`, …) |
+| 6 | Render the scene — the view tree, framed by the window's bars — → `FrameBuffer` |
 | 7 | Build terminal-ready output lines |
 | 8 | Begin buffered frame (`Terminal.beginFrame()`) |
 | 9 | Diff and write only the changed lines of the frame |
@@ -229,11 +231,11 @@ Each frame follows 12 steps inside `RenderLoop.render()`:
 
 Steps 8–11 are the output optimization layer: line-level diffing reduces writes by ~94% for static UIs, and frame buffering reduces syscalls from ~40+ to exactly 1.
 
-> For full details on each step, see <doc:RenderCycle>.
+> For full details on each step, see [Render Cycle](<Render cycle.md>).
 
 ## Handing the Terminal to Another Program
 
-An app runs `$EDITOR`, a pager or `git commit` through ``EnvironmentValues/handOffTerminal``. Called with a program, ``HandOffTerminalAction/callAsFunction(running:arguments:)``, it starts the program with the terminal handed to it, waits for it to end, takes the terminal back, and returns how it ended:
+An app runs `$EDITOR`, a pager or `git commit` through `EnvironmentValues.handOffTerminal`. Called with a program, `HandOffTerminalAction.callAsFunction(running:arguments:)`, it starts the program with the terminal handed to it, waits for it to end, takes the terminal back, and returns how it ended:
 
 ```swift
 @Environment(\.handOffTerminal) private var handOffTerminal
@@ -248,11 +250,11 @@ Button("Edit in $EDITOR") {
 }
 ```
 
-The program is ``HandOffTerminalAction/Executable/path(_:)`` or ``HandOffTerminalAction/Executable/name(_:)``, a name looked up in `PATH` as a shell looks it up (`posix_spawnp`). It gets the app's environment and working directory, as `system(3)` gives them; a shell or `/usr/bin/env` gives it others. How it ended is a value, ``HandOffTerminalAction/Termination``: ``HandOffTerminalAction/Termination/exit(_:)`` with its status, non-zero included, or ``HandOffTerminalAction/Termination/uncaughtSignal(_:)`` with the signal that ended it. What throws is a program that could not be started or waited for, ``HandOffTerminalAction/LaunchError``, and ``HandOffTerminalAction/LaunchError/unsupported`` where no program can be started: on WebAssembly, which has no processes.
+The program is `HandOffTerminalAction.Executable.path(_:)` or `HandOffTerminalAction.Executable.name(_:)`, a name looked up in `PATH` as a shell looks it up (`posix_spawnp`). It gets the app's environment and working directory, as `system(3)` gives them; a shell or `/usr/bin/env` gives it others. How it ended is a value, `HandOffTerminalAction.Termination`: `HandOffTerminalAction.Termination.exit(_:)` with its status, non-zero included, or `HandOffTerminalAction.Termination.uncaughtSignal(_:)` with the signal that ended it. What throws is a program that could not be started or waited for, `HandOffTerminalAction.LaunchError`, and `HandOffTerminalAction.LaunchError.unsupported` where no program can be started: on WebAssembly, which has no processes.
 
 Called with a closure instead, the action runs it at once, on the main actor, while the other program has the terminal, and returns what the closure returns or throws what it throws: for several programs in turn, or one started some other way. The program form is the closure form with the spawn inside it, so what follows holds for both.
 
-It is the ⌃Z round trip without the stop. On the way out the loop draws a frame at ``ScenePhase/background`` and hands the terminal back as a suspend does: the mouse mode off, the hairlines, pictures under text and window title taken back, every picture deleted from the terminal, the styling reset, raw mode off (the kitty keyboard protocol's flags popped, every input mode off, the shell's termios back), the cursor shown and the alternate screen left. Turning raw mode off disarms the two threads that watch the input for a hung loop, the stall watchdog and the quit key's watch, so nothing of the app's reads the other program's keys or writes to its screen; the loop itself reads nothing until the closure returns, which holds the main actor. A closure that runs the main run loop while it waits, as `Process.waitUntilExit()` does, runs none of the loop's work either, called from an action or from a `Task`: measured on macOS (H-59), where nothing was drawn and no frame traced while the program ran, and checked on every CI lane by `hand_off_smoke.py`. Input the driver had queued for the app is dropped by the change of termios, as for a suspend: it may hold reports in the app's encodings. What the app had read and not handled stays the app's, handled after.
+It is the ⌃Z round trip without the stop. On the way out the loop draws a frame at `ScenePhase.background` and hands the terminal back as a suspend does: the mouse mode off, the hairlines, pictures under text and window title taken back, every picture deleted from the terminal, the styling reset, raw mode off (the kitty keyboard protocol's flags popped, every input mode off, the shell's termios back), the cursor shown and the alternate screen left. Turning raw mode off disarms the two threads that watch the input for a hung loop, the stall watchdog and the quit key's watch, so nothing of the app's reads the other program's keys or writes to its screen; the loop itself reads nothing until the closure returns, which holds the main actor. A closure that runs the main run loop while it waits, as `Process.waitUntilExit()` does, runs none of the loop's work either, called from an action or from a `Task`: measured on macOS (H-59), where nothing was drawn and no frame traced while the program ran, and checked on every CI lane by `hand_off_smoke.py`. Input the driver had queued for the app is dropped by the change of termios, as for a suspend: it may hold reports in the app's encodings. What the app had read and not handled stays the app's, handled after.
 
 While the closure runs, ⌃C, ⌃\\ and ⌃Z are signal characters again, sent to the whole foreground group, the app included. The app ignores `SIGINT` and `SIGQUIT`, as `system(3)` does while its child runs, and cancels `SIGINT`'s source, whose handler would otherwise shut the app down once the closure returned (on Darwin a kqueue source fires for an ignored signal too). `SIGTSTP` gets its default action and its source is cancelled too, so ⌃Z stops the app with a program in its process group, the shell gets the job back, and `fg` continues both, with no suspend of the app's own pending after. `SIGCONT`'s source is cancelled as well, so that `fg` leaves nothing pending either: the app takes the terminal back once, as the closure returns, not a second time for the continue. `SIGTERM` and `SIGWINCH` are watched as ever.
 
@@ -260,7 +262,7 @@ On the way back the signals are put back (each ignored once more first, which di
 
 A program started for the hand-off belongs in the app's process group, which is the terminal's foreground group, with every signal at its default, and the program form starts it so (`ForegroundProgram`, in TUIFoundation): `posix_spawn` with `POSIX_SPAWN_SETSIGDEF` and `POSIX_SPAWN_SETSIGMASK`, and `waitpid`. Foundation's `Process` starts its child in a group of its own (measured on macOS), where an editor that reads the keyboard is stopped by `SIGTTIN`; and a program spawned without the defaults inherits the signals the app ignores. The program form waits with `WUNTRACED`, so it sees its program stop: one that stops itself alone, as a program reading ⌃Z as a key may, is followed by a `SIGTSTP` the app sends its process group, so the shell sees the whole job stopped, a wrapper the app runs under (`sh -c`) included, and takes the terminal back, and `fg` continues both. (A stop it sees only after `fg` has continued both, because ⌃Z stopped the app too before it read the report, is not made again: `waitpid` with `WCONTINUED` says the program was continued, asked for at least 50 ms of the app running, since `fg` continues the job's processes one at a time and the app may run before the program is continued.) Through a closure TUI cannot see the program: ⌃Z stops one in another group, or one that stops itself alone, without the app, which waits on in the closure, and the terminal looks hung until the program is continued (`kill -CONT`) from elsewhere. Outside a running app — a headless or test app, a snapshot — the program is started and the closure runs, with no terminal to hand over; so does a call made inside the closure.
 
-On Windows the program is started in the app's console with `CreateProcessW`, which it shares as a POSIX program shares the app's process group, and waited for. A name is looked up as `CreateProcessW` looks it up, with `.exe` added where it has no extension, and there is no shell to split a command line: run `cmd.exe /c` for one. While it runs, the app takes ⌃C and Ctrl-Break and does nothing with them, as the console raises them in every process sharing it; the program has them. Windows has no signals, so it always ends with ``HandOffTerminalAction/Termination/exit(_:)``: `0xC000013A` (`STATUS_CONTROL_C_EXIT`) where ⌃C or Ctrl-Break ended it. Nothing stops it, the app or the console.
+On Windows the program is started in the app's console with `CreateProcessW`, which it shares as a POSIX program shares the app's process group, and waited for. A name is looked up as `CreateProcessW` looks it up, with `.exe` added where it has no extension, and there is no shell to split a command line: run `cmd.exe /c` for one. While it runs, the app takes ⌃C and Ctrl-Break and does nothing with them, as the console raises them in every process sharing it; the program has them. Windows has no signals, so it always ends with `HandOffTerminalAction.Termination.exit(_:)`: `0xC000013A` (`STATUS_CONTROL_C_EXIT`) where ⌃C or Ctrl-Break ended it. Nothing stops it, the app or the console.
 
 ## Cleanup
 
@@ -285,10 +287,10 @@ A process that dies of a signal with no orderly way out — a trap, a bad access
 
 A few things happen between frames that no view asks for, each covered on its own page:
 
-- **Notifications.** The scene draws the toasts ``NotificationService`` posts, and sends one to the desktop where it asks to be: through the terminal where the terminal posts notifications, else through this machine's own (`TUI_SYSTEM_NOTIFICATIONS`). See <doc:Presentation>.
-- **Scene storage.** `@SceneStorage` values are kept per terminal session and saved as they change. See <doc:StateManagement>.
+- **Notifications.** The scene draws the toasts `NotificationService` posts, and sends one to the desktop where it asks to be: through the terminal where the terminal posts notifications, else through this machine's own (`TUI_SYSTEM_NOTIFICATIONS`). See [Modals, Sheets, and Alerts](<../../Sources/TUI/TUI.docc/Articles/Presentation.md>).
+- **Scene storage.** `@SceneStorage` values are kept per terminal session and saved as they change. See [State Management](<../../Sources/TUI/TUI.docc/Articles/StateManagement.md>).
 - **Settings read again.** Each time the terminal regains the focus, the app reads the machine's accessibility settings again; and when the terminal says its colours changed, it asks for them again and repaints.
-- **The settings panel's and the View menu's preferences.** Reduce Motion, Breathing Focus, Focus Follows Pointer, Arrows Follow Layout and the rest, in the settings panel (F2) and in the View menu of an app with a menu bar, override both the app's own setting and the environment variable until the app quits, and are kept for the app's next runs, beneath both. The person's settings for all programs are read at launch and again each time the terminal regains the focus. See <doc:StateManagement#Settings-for-This-Program-and-All-Programs> and <doc:EnvironmentVariables>.
+- **The settings panel's and the View menu's preferences.** Reduce Motion, Breathing Focus, Focus Follows Pointer, Arrows Follow Layout and the rest, in the settings panel (F2) and in the View menu of an app with a menu bar, override both the app's own setting and the environment variable until the app quits, and are kept for the app's next runs, beneath both. The person's settings for all programs are read at launch and again each time the terminal regains the focus. See [State Management, "Settings for This Program and All Programs"](<../../Sources/TUI/TUI.docc/Articles/StateManagement.md#settings-for-this-program-and-all-programs>) and [Environment Variables](<../../Sources/TUI/TUI.docc/Articles/EnvironmentVariables.md>).
 
 ## Subsystem Dependency Graph
 
@@ -296,10 +298,10 @@ A few things happen between frames that no view asks for, each covered on its ow
 
 AppRunner creates and owns every subsystem. TUIContext acts as a secondary container for lifecycle, key dispatch, and preference storage.
 
-@Image(source: "dep-graph-ownership.svg", alt: "Ownership diagram showing AppRunner owning all subsystems: SignalManager, Terminal, AppState, StatusBarState, WindowChromeState, FocusManager, both ThemeManagers, TUIContext, InputHandler, RenderLoop, and CursorTimer. TUIContext contains LifecycleManager, KeyEventDispatcher, PreferenceStorage, StateStorage, and RenderCache. SignalManager sends SIGINT and SIGWINCH flags back to AppRunner.")
+![Ownership diagram showing AppRunner owning all subsystems: SignalManager, Terminal, AppState, StatusBarState, WindowChromeState, FocusManager, both ThemeManagers, TUIContext, InputHandler, RenderLoop, and CursorTimer. TUIContext contains LifecycleManager, KeyEventDispatcher, PreferenceStorage, StateStorage, and RenderCache. SignalManager sends SIGINT and SIGWINCH flags back to AppRunner.](<Diagrams/dep-graph-ownership.svg>)
 
 ### Runtime References
 
 During each frame, RenderLoop and InputHandler reference shared subsystems to build the environment and dispatch key events.
 
-@Image(source: "dep-graph-references.svg", alt: "Runtime reference diagram showing RenderLoop writing output to Terminal, injecting environment values from StatusBarState, WindowChromeState, FocusManager, and both ThemeManagers, calling begin/end pass on LifecycleManager, StateStorage, and RenderCache, begin pass on PreferenceStorage, and clearing handlers on KeyEventDispatcher. InputHandler dispatches through Layer 0+3 FocusManager, Layer 1 StatusBarState, Layer 2 KeyEventDispatcher, and Layer 4 both ThemeManagers.")
+![Runtime reference diagram showing RenderLoop writing output to Terminal, injecting environment values from StatusBarState, WindowChromeState, FocusManager, and both ThemeManagers, calling begin/end pass on LifecycleManager, StateStorage, and RenderCache, begin pass on PreferenceStorage, and clearing handlers on KeyEventDispatcher. InputHandler dispatches through Layer 0+3 FocusManager, Layer 1 StatusBarState, Layer 2 KeyEventDispatcher, and Layer 4 both ThemeManagers.](<Diagrams/dep-graph-references.svg>)

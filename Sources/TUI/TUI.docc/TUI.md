@@ -83,4 +83,4 @@ New to SwiftUI? Start with <doc:NewToSwiftUI>, which explains the ideas behind t
 ### Go Deeper
 
 - <doc:KeepingYourAppFast>
-- <doc:UnderTheHood>
+- <doc:ModuleIndex>

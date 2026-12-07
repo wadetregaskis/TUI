@@ -1,12 +1,14 @@
 # Render Cycle
 
+> For TUI's developers. This page was a DocC article until 2026-12-07, when the owner moved the material on TUI's internals out of the user documentation (ruling D8, 2026-12-06). What an app author needs from it is in the public articles: [Keeping Your App Fast](<../../Sources/TUI/TUI.docc/Articles/KeepingYourAppFast.md>) and [State Management, "How Long State Lasts"](<../../Sources/TUI/TUI.docc/Articles/StateManagement.md#how-long-state-lasts>).
+
 Understand how TUI turns your view tree into terminal output: one frame at a time.
 
 ## Overview
 
-Read this when a view won't update, or to make a slow view cheaper. It uses SwiftUI's terms for what happens inside: <doc:NewToSwiftUI> explains them, <doc:KeepingYourAppFast> is the practical guide to speed, and <doc:Troubleshooting> covers common problems.
+Read this when a view won't update, or to make a slow view cheaper. It uses SwiftUI's terms for what happens inside: [New to SwiftUI](<../../Sources/TUI/TUI.docc/Articles/NewToSwiftUI.md>) explains them, [Keeping Your App Fast](<../../Sources/TUI/TUI.docc/Articles/KeepingYourAppFast.md>) is the practical guide to speed, and [Troubleshooting](<../../Sources/TUI/TUI.docc/Articles/Troubleshooting.md>) covers common problems.
 
-Every frame in TUI follows the same synchronous pipeline: **clear per-frame state → build environment → render the view tree → run the effects, walking the tree again while they wrote state → diff against previous frame → flush to terminal → track lifecycle**. Each frame evaluates `app.body` again and walks the view tree from the root, but not every body runs: a memoized subtree whose cached buffer is still valid (an `.equatable()` view, a `ForEach` row over an `Equatable` element, or a composite view of the app's own, compared by what it holds) is served from `RenderCache`, and nothing below it is visited (see <doc:RenderCycle#Subtree-Memoization>). Only **changed terminal lines** are written, and all writes are collected in a frame buffer and flushed as a **single `write()` syscall**.
+Every frame in TUI follows the same synchronous pipeline: **clear per-frame state → build environment → render the view tree → run the effects, walking the tree again while they wrote state → diff against previous frame → flush to terminal → track lifecycle**. Each frame evaluates `app.body` again and walks the view tree from the root, but not every body runs: a memoized subtree whose cached buffer is still valid (an `.equatable()` view, a `ForEach` row over an `Equatable` element, or a composite view of the app's own, compared by what it holds) is served from `RenderCache`, and nothing below it is visited (see ["Subtree Memoization"](#subtree-memoization)). Only **changed terminal lines** are written, and all writes are collected in a frame buffer and flushed as a **single `write()` syscall**.
 
 ## What Triggers a Frame
 
@@ -38,7 +40,7 @@ The rest converge on boolean flags that the main loop checks each iteration. The
 
 Each call to `RenderLoop.render()` executes these steps in order:
 
-@Image(source: "render-cycle-pipeline.svg", alt: "Diagram showing the 12-step render pipeline: Step 1 clear per-frame state (key handlers, preferences, focus, status bar items, toolbar items), Step 2 begin lifecycle/state/cache tracking, Step 3 build environment with all subsystem values and services, Step 4 create render context, Step 5 evaluate scene, Step 6 render the scene and its chrome, Step 7 build output lines, Step 8 begin buffered frame, Step 9 diff the frame, Step 10 keep the replay frame, Step 11 flush frame, Step 12 end tracking (lifecycle onDisappear, state GC, cache cleanup).")
+![Diagram showing the 12-step render pipeline: Step 1 clear per-frame state (key handlers, preferences, focus, status bar items, toolbar items), Step 2 begin lifecycle/state/cache tracking, Step 3 build environment with all subsystem values and services, Step 4 create render context, Step 5 evaluate scene, Step 6 render the scene and its chrome, Step 7 build output lines, Step 8 begin buffered frame, Step 9 diff the frame, Step 10 keep the replay frame, Step 11 flush frame, Step 12 end tracking (lifecycle onDisappear, state GC, cache cleanup).](<Diagrams/render-cycle-pipeline.svg>)
 
 ### Step 1: Clear Per-Frame State
 
@@ -60,7 +62,7 @@ The `LifecycleManager` prepares for a new frame by clearing its `currentRenderTo
 
 ### Step 3: Build Environment
 
-A fresh ``EnvironmentValues`` instance is assembled from the current subsystem state:
+A fresh `EnvironmentValues` instance is assembled from the current subsystem state:
 
 ```swift
 // Simplified from RenderLoop.buildEnvironment()
@@ -90,40 +92,40 @@ This environment is immutable for the duration of the frame. Runtime services (s
 
 ### Step 4: Create Render Context
 
-A ``RenderContext`` bundles everything a view needs to render:
+A `RenderContext` bundles everything a view needs to render:
 
 | Property | What |
 |----------|------|
 | `availableWidth` | Terminal width (mutable: containers reduce this for children) |
 | `availableHeight` | Terminal height; the window's chrome host gives its content what the window's bars leave (mutable) |
-| `environment` | The ``EnvironmentValues`` from step 3 |
+| `environment` | The `EnvironmentValues` from step 3 |
 | `tuiContext` | The `TUIContext` (lifecycle, key dispatch, preferences, state storage) |
 | `identity` | The current view's structural identity (`ViewIdentity`) |
 
-`RenderContext` is a pure data container: it does not hold a reference to `Terminal`. All terminal I/O happens after the view tree has been rendered into a ``FrameBuffer``.
+`RenderContext` is a pure data container: it does not hold a reference to `Terminal`. All terminal I/O happens after the view tree has been rendered into a `FrameBuffer`.
 
 The context is passed down the view tree. Each view can create a modified copy for its children: for example, a border reduces `availableWidth` by 2 before rendering its content. Container views extend the `identity` path for each child.
 
 ### Step 5: Evaluate Scene
 
-`app.body` is evaluated fresh each frame, producing its scenes: a ``WindowGroup`` that wraps the root view, and any others the app declares (``Settings``, …). The `WindowGroup` implements `SceneRenderable` and bridges from the scene layer to the view layer.
+`app.body` is evaluated fresh each frame, producing its scenes: a `WindowGroup` that wraps the root view, and any others the app declares (`Settings`, …). The `WindowGroup` implements `SceneRenderable` and bridges from the scene layer to the view layer.
 
 > Note: `app.body` builds new view values on every frame. `@State` values survive because `State.init` only records the default: as each view renders, the property walk binds its `@State` properties to the boxes `StateStorage` keeps under the view's structural identity and each property's declaration index.
 
 ### Step 6: Render the Scene and Its Chrome
 
-This is where the dual rendering system kicks in. ``WindowGroup`` renders the window's chrome host, which reserves the rows the window's top and bottom bars take, calls the free function `renderToBuffer()` on the content in what is left — recursively traversing the entire view tree — and then draws the two bars as views above and below it, producing one ``FrameBuffer`` the size of the terminal. Every bar is opt-in: a bar exists while a `.toolbar` places something in it, and an app that places nothing draws on every row.
+This is where the dual rendering system kicks in. `WindowGroup` renders the window's chrome host, which reserves the rows the window's top and bottom bars take, calls the free function `renderToBuffer()` on the content in what is left — recursively traversing the entire view tree — and then draws the two bars as views above and below it, producing one `FrameBuffer` the size of the terminal. Every bar is opt-in: a bar exists while a `.toolbar` places something in it, and an app that places nothing draws on every row.
 
 The content's overlay layers (a drop-down, a sheet) are composited inside the content area, so a modal's dimming stops at the chrome. Each bar is drawn on its own background, and resolves its own opacity against it. Because the bars are rows of the frame, the frame is one coordinate space: a pointer event's row is the screen's, untranslated, and a hit region in a bar is where the bar is drawn.
 
-> See <doc:RenderCycle#The-Dual-Rendering-System> below for details on how views are dispatched.
+> See ["The Dual Rendering System"](#the-dual-rendering-system) below for details on how views are dispatched.
 
 Steps 3 to 6 are one *walk*, and a frame may take up to three of them before
-it is written: see <doc:RenderCycle#Effects-and-the-Walk-Made-Again>.
+it is written: see ["Effects and the Walk Made Again"](#effects-and-the-walk-made-again).
 
 ### Step 7: Build Output Lines
 
-The ``FrameBuffer`` is converted into terminal-ready output lines by `FrameDiffWriter.buildOutputLines()`:
+The `FrameBuffer` is converted into terminal-ready output lines by `FrameDiffWriter.buildOutputLines()`:
 
 1. Lines with content get their ANSI reset codes replaced with `reset + backgroundColor` (persistent background)
 2. Each line is padded to full terminal width
@@ -164,7 +166,7 @@ The window's chrome host draws the bars after the content, as views, into the sa
 
 1. Before the content draws, it reserves each bar's rows. The menu bar's is this frame's: the scene states its commands, and the run loop reads them from the scene's configuration before the walk. Each toolbar's is last frame's answer, kept by `WindowChromeState`, with this frame's tooltip row added to the bottom bar's. The content declares the bars as it draws, so a frame cannot know its own; a bar the content starts or stops declaring is adopted the frame after (and that frame is asked for), and the frame in between is drawn at the old reservation — a bar cut to its rows, or blank rows where one has gone. Every frame is one walk; the first frame alone takes an extra, measuring walk to seed the reservations
 2. The content renders in the rows left, and its overlay layers are composited inside them; a layer anchored in the header (a `Menu`'s drop-down) joins them
-3. A ``StatusBar`` view is created with the app's highlight and label colors as set; the view resolves them against the palette, with an unset color standing for the palette's accent or foreground
+3. A `StatusBar` view is created with the app's highlight and label colors as set; the view resolves them against the palette, with an unset color standing for the palette's accent or foreground
 4. The menu bar renders last, after the toolbars, so a command reading the focused view's `@FocusedValue` reads this frame's; the closed menus' items render for their keyboard shortcuts alone, and an open menu is composited over the whole frame
 5. Each bar's buffer has its opacity resolved against its own background, is painted on it and fitted to its reserved rows, then the menu bar, the top bar, the content and the bottom bar are stacked
 
@@ -225,12 +227,12 @@ TUI has two ways for a view to produce output:
 
 ### Path 1: Direct Rendering (Renderable)
 
-Views that conform to `Renderable` implement `renderToBuffer(context:)` and produce a ``FrameBuffer`` directly. Their `body` property is **never called**.
+Views that conform to `Renderable` implement `renderToBuffer(context:)` and produce a `FrameBuffer` directly. Their `body` property is **never called**.
 
 This path is used by:
-- **Leaf views**: ``Text``, ``Spacer``, `Divider`, ``EmptyView``
+- **Leaf views**: `Text`, `Spacer`, `Divider`, `EmptyView`
 - **Private `_*Core` views**: `_VStackCore`, `_HStackCore`, `_ButtonCore`, `_CardCore`, `_ListCore`, and friends — the procedural rendering behind the public controls
-- **Modifier wrappers**: `ModifiedView`, `DimmedModifier`, `OverlayModifier`, `EnvironmentModifier`, ``EquatableView``, and all lifecycle modifiers
+- **Modifier wrappers**: `ModifiedView`, `DimmedModifier`, `OverlayModifier`, `EnvironmentModifier`, `EquatableView`, and all lifecycle modifiers
 
 Public controls are **not** directly `Renderable`: per the project's view-architecture rule, every public control has a real `body` that delegates to a private `_*Core` type (Path 2 below), so modifiers and environment values flow through the whole hierarchy.
 
@@ -239,11 +241,11 @@ Public controls are **not** directly `Renderable`: per the project's view-archit
 Views that are **not** `Renderable` declare their content through `body`. The rendering system recursively renders the body until it hits a `Renderable` leaf.
 
 This path is used by:
-- **Public controls**: ``VStack``, ``Button``, ``Card``, ``List``, ``Panel``, ``AlertPanel``, ``Dialog``, ... — each wraps its private `Renderable` `_*Core`
-- **Composite views**: ``Card`` returns `content.padding().border(...)`, which wraps in a `ContainerView` (whose `_ContainerViewCore` is `Renderable`)
+- **Public controls**: `VStack`, `Button`, `Card`, `List`, `Panel`, `AlertPanel`, `Dialog`, ... — each wraps its private `Renderable` `_*Core`
+- **Composite views**: `Card` returns `content.padding().border(...)`, which wraps in a `ContainerView` (whose `_ContainerViewCore` is `Renderable`)
 - **User-defined views**: Your custom views compose other views in `body`
 
-A view of yours doesn't run its `body` on a frame where nothing it depends on changed, as in SwiftUI (<doc:RenderCycle#Memoizing-Your-Own-Views>). Where it does run, a `body` that does real work, such as sorting a long array, costs that work: once a frame, after the first few frames, where one that takes no time at all may run twice, to be measured and to be drawn. If the cache can't compare yours by what it holds, make the view `Equatable` and apply `.equatable()`: its `body` then runs only when `==` says the view changed, and `@State` and `@Observable` reads still bring it up to date.
+A view of yours doesn't run its `body` on a frame where nothing it depends on changed, as in SwiftUI (["Memoizing Your Own Views"](#memoizing-your-own-views)). Where it does run, a `body` that does real work, such as sorting a long array, costs that work: once a frame, after the first few frames, where one that takes no time at all may run twice, to be measured and to be drawn. If the cache can't compare yours by what it holds, make the view `Equatable` and apply `.equatable()`: its `body` then runs only when `==` says the view changed, and `@State` and `@Observable` reads still bring it up to date.
 
 ```swift
 struct SortedRows: View, Equatable {
@@ -302,21 +304,21 @@ func renderToBuffer<V: View>(_ view: V, context: RenderContext) -> FrameBuffer {
 > implement either witness by hand; conform to `Renderable` or `Layoutable`
 > and the default does it.
 
-@Image(source: "render-cycle-dispatch.svg", alt: "Decision tree showing the dual rendering dispatch: renderToBuffer asks the static render witness first, then body recursion, then returns an empty buffer as fallback.")
+![Decision tree showing the dual rendering dispatch: renderToBuffer asks the static render witness first, then body recursion, then returns an empty buffer as fallback.](<Diagrams/render-cycle-dispatch.svg>)
 
 > Important: If a view conforms to `Renderable`, its `body` is never evaluated. This is intentional: `Renderable` views produce output directly and don't need compositional decomposition.
 
 ## FrameBuffer
 
-``FrameBuffer`` is the off-screen rendering primitive. It holds an array of strings (which may contain ANSI escape codes) representing terminal lines.
+`FrameBuffer` is the off-screen rendering primitive. It holds an array of strings (which may contain ANSI escape codes) representing terminal lines.
 
 ### Creation
 
 Views create buffers in their `renderToBuffer(context:)`:
 
-- ``Text``: single line with ANSI style codes
-- ``Spacer``: empty lines
-- ``EmptyView``: empty buffer (no lines)
+- `Text`: single line with ANSI style codes
+- `Spacer`: empty lines
+- `EmptyView`: empty buffer (no lines)
 
 ### Combination
 
@@ -331,14 +333,14 @@ Layout containers combine child buffers using `FrameBuffer` methods:
 
 Each of these combine operations also offset-shifts any free-floating
 `OverlayLayer` rides along with the child buffer, so a view such as a
-``Picker`` drop-down can draw outside its own bounds without disturbing
+`Picker` drop-down can draw outside its own bounds without disturbing
 sibling layout. The layers travel with their parent buffer up to the root
 and are composited there in z-order; see [Overlay Layers](#Overlay-Layers)
 below.
 
 ### Overlay Layers
 
-`ZStack` honours ``View/zIndex(_:)`` on its direct children: it sorts them
+`ZStack` honours `View.zIndex(_:)` on its direct children: it sorts them
 in ascending z-index order (stable for ties), so a child with `.zIndex(1)`
 draws on top of an earlier sibling with the default `0`. A `VStack`, an
 `HStack`, a `Grid` and a `Layout` draw their children in the same order where
@@ -350,19 +352,19 @@ Independent of that draw order, a view may emit an `OverlayLayer` —
 content tagged with a level (`.popover`, `.alert`, `.modal`, …) and an
 offset relative to the emitting buffer. Combine operations shift the
 offset by however far the underlying lines moved, so by the time the root
-``FrameBuffer`` reaches `RenderLoop.render()` every layer's offset is
+`FrameBuffer` reaches `RenderLoop.render()` every layer's offset is
 absolute on the content area. `RenderLoop` then composites the layers in
 ascending `(level, zIndex)` order, flipping a layer above its anchor when
 it would overflow the bottom edge. Overlays are clamped and centred
 against the `overlayContentHeight` environment value — the content-area
 height (terminal minus the window's bars) — so a layer never extends
-behind the bottom bar. ``Picker``'s drop-down menu uses this
+behind the bottom bar. `Picker`'s drop-down menu uses this
 mechanism — its in-flow control stays a single line whether the menu is
 open or closed.
 
 ### Diff-Based Output
 
-After the view tree produces a ``FrameBuffer``, the `FrameDiffWriter` prepares terminal-ready output:
+After the view tree produces a `FrameBuffer`, the `FrameDiffWriter` prepares terminal-ready output:
 
 1. Lines with content get their ANSI reset codes replaced with `reset + backgroundColor` (persistent background)
 2. Each line is padded to full terminal width
@@ -372,7 +374,7 @@ The diff writer then compares each output line with the previous frame. Only lin
 
 ## Environment Flow
 
-Environment values flow **top-down** through the render tree via ``RenderContext``:
+Environment values flow **top-down** through the render tree via `RenderContext`:
 
 ```
 RenderLoop.buildEnvironment()
@@ -400,7 +402,7 @@ Preferences flow **bottom-up**: the reverse of environment values. Child views s
 2. Its child tree renders, and `PreferenceModifier` calls `setValue()` on the current scope
 3. `OnPreferenceChangeModifier` calls `pop()`: merges collected values into the parent scope and fires the callback
 
-The `reduce(value:nextValue:)` function on ``PreferenceKey`` controls how multiple values from different children are combined. The default behavior: last value wins.
+The `reduce(value:nextValue:)` function on `PreferenceKey` controls how multiple values from different children are combined. The default behavior: last value wins.
 
 ## BufferModifier Pipeline
 
@@ -408,7 +410,7 @@ TUI has two modifier architectures:
 
 ### Buffer Modifiers (BufferModifier protocol)
 
-These transform a ``FrameBuffer`` after the content has rendered:
+These transform a `FrameBuffer` after the content has rendered:
 
 ```swift
 public protocol BufferModifier {
@@ -431,7 +433,7 @@ More complex modifiers are full `View + Renderable` implementations that control
 - **`OverlayModifier`**: Renders the base, offers the overlay the size the base came back at, composites via `FrameBuffer.composited(with:at:)` and cuts the result back to the base's box with `clamped(toWidth:height:)` — an overlay never resizes what it is laid over
 - **`DimmedModifier`**: Renders content, then applies ANSI dim code to every line
 - **`EnvironmentModifier`**: Creates modified context, renders content with it
-- **``EquatableView``**: Checks `RenderCache` before rendering; returns cached buffer on hit, renders and stores on miss (see <doc:RenderCycle#Subtree-Memoization>)
+- **`EquatableView`**: Checks `RenderCache` before rendering; returns cached buffer on hit, renders and stores on miss (see ["Subtree Memoization"](#subtree-memoization))
 
 ## Lifecycle Tracking
 
@@ -445,7 +447,7 @@ The `OnAppearModifier` calls `lifecycle.recordAppear(token, action)` during rend
 - If the token has **never appeared before**: it's added to `appearedTokens` and the action fires
 - If it **has** appeared before: the action does **not** fire (prevents repeated triggers)
 
-> Note: The action does not run where the view is in the walk. It is handed to the app's `EffectStage` and runs once the walk is done, before the frame is written, and what it writes is drawn in the same frame: see <doc:RenderCycle#Effects-and-the-Walk-Made-Again>.
+> Note: The action does not run where the view is in the walk. It is handed to the app's `EffectStage` and runs once the walk is done, before the frame is written, and what it writes is drawn in the same frame: see ["Effects and the Walk Made Again"](#effects-and-the-walk-made-again).
 
 ### onDisappear
 
@@ -480,23 +482,23 @@ All terminal writes during a frame are collected in an internal `[UInt8]` buffer
 
 ### Width Caching
 
-``FrameBuffer`` caches its `width` as a stored property, recomputed only when `lines` is mutated. This eliminates hundreds of redundant ANSI-stripping regex runs per frame. The `strippedLength` property also avoids intermediate string allocations.
+`FrameBuffer` caches its `width` as a stored property, recomputed only when `lines` is mutated. This eliminates hundreds of redundant ANSI-stripping regex runs per frame. The `strippedLength` property also avoids intermediate string allocations.
 
 ### What Is NOT Diffed
 
-The view tree is walked each frame: there is no virtual DOM. However, a view of yours whose fields are unchanged, and a view wrapped in ``EquatableView`` (via `.equatable()`), skip rendering their subtree. See <doc:RenderCycle#Subtree-Memoization> below.
+The view tree is walked each frame: there is no virtual DOM. However, a view of yours whose fields are unchanged, and a view wrapped in `EquatableView` (via `.equatable()`), skip rendering their subtree. See ["Subtree Memoization"](#subtree-memoization) below.
 
 The alternate screen buffer (entered during setup) ensures that the user's previous terminal content is preserved and restored on exit.
 
 ## Subtree Memoization
 
-While the view tree is walked each frame, **individual subtrees** skip rendering when their inputs haven't changed: a view of your own by what it holds (<doc:RenderCycle#Memoizing-Your-Own-Views>), and one in ``EquatableView`` by its `==`. This combines the simplicity of full tree evaluation with caching for what stays the same.
+While the view tree is walked each frame, **individual subtrees** skip rendering when their inputs haven't changed: a view of your own by what it holds (["Memoizing Your Own Views"](#memoizing-your-own-views)), and one in `EquatableView` by its `==`. This combines the simplicity of full tree evaluation with caching for what stays the same.
 
 ### How It Works
 
 When a view is wrapped in `.equatable()`, the rendering system:
 
-1. Looks up the cached ``FrameBuffer`` for this view's `ViewIdentity`
+1. Looks up the cached `FrameBuffer` for this view's `ViewIdentity`
 2. Compares the **current view value** with the cached snapshot via `Equatable.==`, and for a view of plain data every byte of which is defined, by its bytes too: equal when either says so, as SwiftUI compares an `EquatableView` (measured), so a view holding a NaN is served
 3. Checks that the available **width and height** haven't changed
 4. On **cache hit**: returns the cached buffer: the entire subtree is skipped
@@ -528,7 +530,7 @@ Cache invalidation is **identity-scoped** where possible, with full clears as th
 
 | Trigger | Mechanism |
 |---------|-----------|
-| A `@State` change | `StateBox.value`'s setter calls `renderCache.invalidateRender(for: identity)`, which queues the identity behind a lock and requests a render. A `@State`'s value is behind a lock of its box's, as SwiftUI's is: a write on any thread stores it at once, and one made off the main actor, from a background `Task`, posts its report to the main actor, in order, before the next frame (`StateBacking.value`); a read in a render pass on the main actor takes the pass's snapshot, unlocked, and every other read takes the lock; so no access waits for the main actor. The snapshot is taken by the pass's first read and dropped only by a write on the main actor, so a body that writes its state reads it back, and every other read in the pass agrees with the first, a child's through a `Binding` included: a write off the main actor shows from the next pass, which its report asks for. Differs from SwiftUI, whose snapshot is each body's rather than the pass's, so this promise is the stronger one. `beginRenderPass()` drains the queue on the main actor, dropping for each queued identity what `clearAffected(by: identity)` would — the cached buffers and sizes of the identity, its ancestors and its descendants — in one walk of each table however many are queued, so only the affected subtrees' cached buffers are invalidated. A box gets its identity and its render cache together, when `StateStorage` binds it, so a `@State` that has not been bound yet has no cache to invalidate and requests no render. A view's own `@State` is a *parent's* write: its body runs again, and with it the values of the views it makes, so what lies below it that can be re-checked is kept, marked, and re-checked when it is looked up instead of dropped (<doc:RenderCycle#Re-checking-Rows-After-a-Parent-Writes>). A control's own slots drop their descendants as before |
+| A `@State` change | `StateBox.value`'s setter calls `renderCache.invalidateRender(for: identity)`, which queues the identity behind a lock and requests a render. A `@State`'s value is behind a lock of its box's, as SwiftUI's is: a write on any thread stores it at once, and one made off the main actor, from a background `Task`, posts its report to the main actor, in order, before the next frame (`StateBacking.value`); a read in a render pass on the main actor takes the pass's snapshot, unlocked, and every other read takes the lock; so no access waits for the main actor. The snapshot is taken by the pass's first read and dropped only by a write on the main actor, so a body that writes its state reads it back, and every other read in the pass agrees with the first, a child's through a `Binding` included: a write off the main actor shows from the next pass, which its report asks for. Differs from SwiftUI, whose snapshot is each body's rather than the pass's, so this promise is the stronger one. `beginRenderPass()` drains the queue on the main actor, dropping for each queued identity what `clearAffected(by: identity)` would — the cached buffers and sizes of the identity, its ancestors and its descendants — in one walk of each table however many are queued, so only the affected subtrees' cached buffers are invalidated. A box gets its identity and its render cache together, when `StateStorage` binds it, so a `@State` that has not been bound yet has no cache to invalidate and requests no render. A view's own `@State` is a *parent's* write: its body runs again, and with it the values of the views it makes, so what lies below it that can be re-checked is kept, marked, and re-checked when it is looked up instead of dropped (["Re checking Rows After a Parent Writes"](#re-checking-rows-after-a-parent-writes)). A control's own slots drop their descendants as before |
 | An `@Observable` change | The body that read the property was evaluated under `withObservationTracking` at its view's identity, so the change calls `renderCache.invalidateRender(for: identity)` — the same sink as a `@State` write, and the same scope. `AppState.setNeedsRenderWithCacheClear()` → `clearAll()`, asked of the app whose work made the change, is the fallback only when the render has no cache to scope to. A walk drawn with no cache in an app that has one, so that nothing it draws is kept — a presentation's first-frame walk for its toolbar items, a scroll to a key's search — reports through its state storage's cache instead, the app's, as its `@State` boxes do (`observationLink(of:)`): through the fallback, the first keystroke in a sheet's search field cleared the whole cache and drew the page behind the sheet again. A body evaluated to *measure* a view is observed the same way once its type is known to read: the first registration a type arms while its body is evaluated to draw it — or to measure it by rendering it, which evaluates the body as a draw does — teaches the cache that it reads (`RenderCache.readingTypes`), and from then on its measured bodies are observed too, so a result kept from a measure — a hugging `List`'s width, the picture of an `.equatable()` view whose `ViewThatFits` measured a candidate it did not choose — is dropped by a write to what only the measure read. A type first seen to read clears the whole cache once, at the next pass, since what the cache kept before was measured with those reads untracked; a type that reads only in bodies measured without rendering them, and is never drawn, is never learned, and is measured untracked as before. The registration holds the cache's link (`RenderCache.Link`, below), not the cache, and a change drawn with a cache that has since gone does nothing. A registration lives until a property it read is written, or until nothing the cache keeps depends on the evaluation that armed it: every scope is armed under the lease of the innermost result being computed that may be kept — a memo's buffer, a size kept across frames, a per-pass measure, the content-width ladder's record, or else the frame, which the cache holds until the next frame is drawn — and a result that uses another kept result holds its lease too. When the last holder of a lease lets go, a sentinel property every scope under it also read is written, which fires and so cancels them, and each finds the sentinel retired and reports nothing (`ObservationLeases`). So a reader drawn every frame of a property nobody writes leaves the scopes of the frame on screen and the frame being drawn, not one a frame; a scope a kept result still depends on — a hugging `List`'s width walked under its own context, a size kept at another proposal, a record kept above rows that have left the window — stays until that result goes. A registration armed before its view type was known to read — the one that taught the cache it does, and any armed while it learned — reads no sentinel, so no lease cancels it; but it collected the sentinels of the scopes nested in it, so a retirement fires it, and it cannot tell that from a change. It checks an expiry instead, marked at the end of the first pass that began by dropping the whole cache after it armed (the pass its arm asks for): from then on everything kept or drawn was computed under scopes of its own, and a fire reports nothing. Before, a page whose kept scope was armed so above leased rows opened in three frames, not two, when its first frame's leases retired. A deferred closure is observed as a body: one a view keeps and calls in its core once it knows what to hand it — a `GeometryReader`'s, a `TimelineView`'s, a `Canvas`'s, an `AsyncImage`'s, a `ForEach` row's (a `List`'s, a `Table`'s and a `Form`'s too), a presentation's, a navigation destination's, a `Toggle`'s governed content, a `Group(subviews:)` or `Group(sections:)` transform, a preference layer's, a `visualEffect`'s or a scroll transition's, a `Transition`'s body, an `EnvironmentalModifier`'s `resolve(in:)`, the body of a `ToolbarContent` or `Commands` type of the app's own, a list's selection menu, a window's content. It is the body of what it builds, deferred, and runs after the body that made it has returned, so it runs under a scope of its own at the identity what it builds is drawn at (`observingBodyClosure`, the `body-render` and `body-measure` kinds), and a write to what it read invalidates there and asks for a frame. Only the closure runs in the scope, not the render of what it returns, so nested bodies keep their own. A closure a stack resolves to measure — a `ForEach` row, a `Group(subviews:)` transform — is observed while measuring from the start; any other only once its type is known to read, as a measured body is. A read no body makes is observed too, wherever its result is kept: a render or measure whose buffer or size the cache keeps — a value memo's (an `.equatable()` view, a `ForEach` row), a hugging `List`'s width, a `Table`'s fitted column — runs under a scope of its own at the keeping view's identity (`observingKeptResult`, the `kept-render` and `kept-measure` kinds), which collects every read beneath it. Its change drops the result kept there and every result that holds it; what is kept below goes too, unless composites are memoized (the plain memo, on by default), when every result below has a kept scope of its own and is left to it: a clock a leaf reads beside a hugging `List` used to cost the list its width. That is how a control's `Binding` is caught: a toggle reads it while it draws, in its core, after the body that made the binding has returned, and under an `.equatable()` view that compares equal (it holds the same model) the toggle kept the state it was drawn with until something else cleared the cache. A read nothing keeps — a top-level control's `Binding`, a custom style's `makeBody` evaluated in a control's core, the app's body — is observed for a frame and nothing else: nothing kept what it drew, and the next walk reads it again. The app's body runs under a scope of its own; every `Binding` read on the main thread during the walk is noted and read again after it, under one scope (`BindingReads`); and a control evaluates a style's `makeBody` under one (`observingStyleBody`, the `style-render` and `style-measure` kinds). Their change asks for a frame and invalidates nothing (the `frame` kind for the first two). Unobserved, a write made outside an event asked for no frame, and the control kept showing the old value until something else drew. Not one scope around the whole walk: a scope sees every read beneath it, nested scopes' included, and re-registering every read of every frame cost a session whose kept results change every step 9%. Each is leased, as every scope is |
 | A `.refreshable` run starting or ending | The run state behind `\.refresh` is the one thing about a `.refreshable` that changes without its view value changing, so a memo above it would keep serving the idle picture and the spinner would never draw. Each render binds the run state to its render cache and identity, and a run starting or ending calls `invalidateRender(for: identity)`, the same sink and scope as a `@State` write |
 | A `.draggable` view lifted out of its place, or landing back in it | A view being carried draws blank where it was, and whether it is being carried is the drag session's answer, which no memo keys on: a card in a memoized `ForEach` row was served beside its own floating preview, and a row stored blank while the drag lasted would have stayed blank after it. The session reports every change of the view it draws as gone — the drag beginning and ending, and a cancelled drag's preview setting off home and landing — through `invalidateRender(for: identity)` on the app's render cache, the same sink and scope as a `@State` write at that view |
@@ -536,15 +538,15 @@ Cache invalidation is **identity-scoped** where possible, with full clears as th
 | A drag from elsewhere moving a `List`'s or `Table`'s drop gap | The gap is drawn from the control's handler object, a class in its `@State`, so the hover that moves it is no `@State` write; and a list that does not hold the focus makes only replayable registrations, so the `ForEach` row around it is stored. It was served with no gap while the drop still landed between the rows. The drop target's hover, its leaving and its drop each report a move of the slot through `HandlerDrawing`: `clearAffected(by: identity, keepingSizes: true, includingDescendants: false)` at once, for the control's own buffers and those containing it — the rows below are unchanged, and are served from their own memos as they are when the list scrolls from the keyboard |
 | The wheel, the pointer or a held drag moving a scrollable that does not hold the focus | The wheel scrolls whatever it is over, the pointer lifts a scroll view's scrollbar arrows as it passes, a click on a "N more" line pages, and a drag held at an edge scrolls — none of them focusing the control, and each moving state its handler object keeps, which is no `@State` write. The `ForEach` row around such a scrollable was served at the offset and in the colours it was stored with. Each of these handlers is registered through `MouseEventDispatcher.register(in:reportingChangesTo:_:)`, which compares the handler's drawn position (`DrawnScrollPosition`: offset, lines into the top row, overscroll excursion, lit bar cell) before and after the event — for a registration made while a value memo records, since nothing else containing it can be stored, and a served memo replays the reporting registration it recorded — and an auto-scroll tick that moved the viewport reports through the zone it drove. A `List` that re-aims a drop gap after drawing its rows (the auto-scroll retarget) reports the move mid-render, so the row around it declines to store the picture the move made stale. The scope is the drop gap's, above: `HandlerDrawing`, at once, the control and what contains it, sizes kept |
 | The pointer on a `.userResizable()` view's edge | The grip lights under the pointer from the resize handler's hover, set by the edge's own handler as the pointer arrives and leaves: no `@State` write, and an unfocused resizable view makes only replayable registrations, so the `ForEach` row around it was served with the grip at rest. Its edge handlers register through `register(in:reportingChangesTo:_:)` on the hover, as the scrollables do, with the same scope. A press focuses the view, and a focus move clears, so a drag needs no report |
-| A ``TimelineView``'s entry moving | The clock moves the entry a timeline's content is built for, and nothing a memo keys on moves with it: a `ForEach` row reading `timeline.date` — a list of "5 min ago" stamps — is keyed by its element, so it was served as the first entry drew it. The timeline notes its entry at its identity, as an environment modifier notes the value it injects, and a moved entry calls `clearAffected(by: identity, includingAncestors: false)`, sizes included, on whichever walk sees it first: what is drawn at and below the timeline goes, and nothing that contains it, since an ancestor drawn with a live timeline asked for its wake and stored no buffer. Dropping the ancestors too dropped a view that shares an ancestor's identity without containing the timeline — the base of the `.background` or `.overlay` the timeline is drawn in — at every entry. A paused schedule produces no entry and notes nothing. An animation schedule's entries count from the date they are asked from, so its entry is held at the timeline's identity until the end of the lattice period it fell in (the instant its wake is asked for): a render between two entries, made for something else, sees the same date, as SwiftUI's content does. Known cost: dropping sizes moves the cache's size-clear generation, so every windowed stack on the page re-checks the width it keeps against its widest row — under an `.animation` schedule, on every frame; scoping that challenge to the timeline's subtree is a planned follow-up |
+| A `TimelineView`'s entry moving | The clock moves the entry a timeline's content is built for, and nothing a memo keys on moves with it: a `ForEach` row reading `timeline.date` — a list of "5 min ago" stamps — is keyed by its element, so it was served as the first entry drew it. The timeline notes its entry at its identity, as an environment modifier notes the value it injects, and a moved entry calls `clearAffected(by: identity, includingAncestors: false)`, sizes included, on whichever walk sees it first: what is drawn at and below the timeline goes, and nothing that contains it, since an ancestor drawn with a live timeline asked for its wake and stored no buffer. Dropping the ancestors too dropped a view that shares an ancestor's identity without containing the timeline — the base of the `.background` or `.overlay` the timeline is drawn in — at every entry. A paused schedule produces no entry and notes nothing. An animation schedule's entries count from the date they are asked from, so its entry is held at the timeline's identity until the end of the lattice period it fell in (the instant its wake is asked for): a render between two entries, made for something else, sees the same date, as SwiftUI's content does. Known cost: dropping sizes moves the cache's size-clear generation, so every windowed stack on the page re-checks the width it keeps against its widest row — under an `.animation` schedule, on every frame; scoping that challenge to the timeline's subtree is a planned follow-up |
 | A focus move | A buffer draws the focus ring its control had while it rendered, and nothing in the key can see that the focus has moved since — the identity, the view value and the size are all unchanged by a move. So the focus manager keeps, per focus id, the identity the control last rendered at (recorded by `FocusRegistration.register`, the one registrar every interactive control goes through, and pruned to the controls that rendered this pass, like the `@FocusState` registry), and every write of the focused id calls `clearAffected(by: identity)` for the id the focus left and the id it arrived on — with its descendants, since that is where most controls draw themselves, except for a control whose focus shows only in what it draws itself (`FocusDrawnOnlyAtItself`: a `ScrollView`, whose focus is its scrollbar), where only its own buffers and those containing it go. A move from no focus names nothing it left, so the views that drew while the focus had not landed go too: a scrolling view placed `.overContent` asks whether the focus is inside it to place its indicators, and with nothing focused yet (a popover presented with its section empty) it answers with what it last knew; the manager notes it and its answer (`noteDrawnAwaitingFocus`), and the next move drops its buffers and those containing it where the focus landed outside it while it drew as if inside — a view the focus landed in is dropped already, as the destination's ancestor. A `List` behind a popover presented again was served beside its scrollbar, its rows a cell narrower, after the Tab into the popover (PERFCASE-F13). Unlike a `@State` write it is applied at once rather than queued, so a memo still rendering above a control that auto-focused mid-walk declines to store the buffer it drew unfocused; and it asks for no frame, because a focus move already announces itself through `FocusManager.onFocusChange`, which is what schedules the repaint. This is what lets an UNFOCUSED registration be replayed rather than decline (below): the buffers it drops are exactly the ones a memo would otherwise go on serving |
-| An `@AppStorage` / `@SceneStorage` write | Observed per key, as an `@Observable` property is (row above): every key of a ``StorageBackend`` has a ``StoredKey``, the store hands it back from every read and write, and the store's `value(forKey:)` registers a read on it while `setValue(_:forKey:)` and `removeValue(forKey:)` announce the change through it and ask the app whose work made the change for a frame (`AppState.setNeedsRender()` on `AmbientApp`'s render state), for a read no scope observed. So a body that read the key is invalidated at its own identity, a control that read it through a `Binding` is caught by the kept result around it, and nothing that did not read it is touched — whether the write came through the wrapper or straight through the store. It used to be `AppState.setNeedsRenderWithCacheClear()` → `clearAll()` — the wrapper is in no memo's key and a write carries no view identity — which cost every write a cold frame (a `Slider` bound to `$storage` paid it per drag tick) and, being a process-wide flag, landed on whichever app drew next |
+| An `@AppStorage` / `@SceneStorage` write | Observed per key, as an `@Observable` property is (row above): every key of a `StorageBackend` has a `StoredKey`, the store hands it back from every read and write, and the store's `value(forKey:)` registers a read on it while `setValue(_:forKey:)` and `removeValue(forKey:)` announce the change through it and ask the app whose work made the change for a frame (`AppState.setNeedsRender()` on `AmbientApp`'s render state), for a read no scope observed. So a body that read the key is invalidated at its own identity, a control that read it through a `Binding` is caught by the kept result around it, and nothing that did not read it is touched — whether the write came through the wrapper or straight through the store. It used to be `AppState.setNeedsRenderWithCacheClear()` → `clearAll()` — the wrapper is in no memo's key and a write carries no view identity — which cost every write a cold frame (a `Slider` bound to `$storage` paid it per drag tick) and, being a process-wide flag, landed on whichever app drew next |
 | A global environment change | `RenderLoop` compares an `EnvironmentSnapshot` each frame and clears on mismatch: the palette (by value where it is `Equatable`, by ID where it is not — a palette edited in place keeps its ID), the appearance ID, the resolved toggle glyphs, the locale, the scene phase, the terminal cell's geometry — its aspect and its size in pixels — and the terminal's size in cells, all read from the tty every frame and published before the comparison, since a font change or a resize moves them with nothing a memo keys on moving (a view in a frame of its own size is offered the same cells at every terminal size) |
 | A process-wide answer the render bakes in | The cache itself clears everything in `beginRenderPass()` when one moved since the last pass: the terminal's width claim and its reported colours (each has a generation), and the colour depth, OSC 8 link support and Kitty picture support, which have none and are read as they stand — task-local pins included — and compared with the last pass's. The depth decides how every colour is spelled, so under a runtime `ColorDepth.cap` a memo went on drawing truecolor until this; links and pictures are a margin, their renders declaring side effects and so never being stored |
 | A walk stopping at the depth limit | Where the limit falls is the thread's stack as well as the tree, so a page that has become shallower need not change a kept view's value or identity. The next `beginRenderPass()` clears everything after any walk that stopped (`DepthLimit`), so nothing kept can go on showing the notice. A page past the limit therefore draws cold every frame; no other page pays for this beyond one load a pass. |
 | A **scoped** environment change | `EnvironmentModifier` compares the value it applied at its identity last pass; on a change it calls `clearAffected(by: identity)` — bare, always — dropping the subtree below it. A few slots do that comparison themselves instead of going through the modifier, because they write straight into the child context rather than injecting a value: the two paint slots (`ColorEnvironment`), `.tint`, the theme, and the focus publishers. The paint slots and `.tint` carry only ink and pass `keepingSizes: true` — ink moves no cell, so the memoized sizes below survive and only the buffers go. The theme keeps them only when nothing but its ink changed (palette, tint, appearance, indicator speeds): its control styles and style cascade can move cells — a plain button has no brackets, a cascaded `textCase` turns "ß" into "SS" — so a change to one of those drops the sizes too. A focus move always does, since a control may lay itself out differently while focused |
-| A subview drawn under a different environment | A ``Subview`` draws at the identity it resolved to — its declarer's, a `ForEach` row's say — under the context of the place a container puts it, so an environment change noted there cleared what is cached below the place and not the member: a container that inks its subviews by its own state (`subviews[i].foregroundStyle(i == chosen ? .red : .green)`) was served each member in its old ink. So `_SubviewCore` records the place as the member's host (`noteHostedMember(_:host:)`), and `clearAffected(by:)` follows each member hosted in the subtree it clears, each once. A control that sets a value on the context it draws a label with goes through `settingNotedEnvironment(_:to:paint:)`, which notes it as a modifier does; an ink (`paint`) is noted by the render walk only — the focus or the pointer decides it, which a measure may not see as the render does — and its clear keeps the memoized sizes. Known gap: a control drawn twice in one pass with different inks is compared once (file panel's path control under focus). |
-| A ``GeometryReader``'s size moving | Layout moves the size a reader hands its content, and nothing a memo below keys on moves with it: a `ForEach` row that prints `proxy.size.width` is memoized by its element and offered what its own container offers, so a sidebar's `@State` narrowing the reader — a write that clears the sidebar and what contains it, not the reader's content — left the row as it was drawn at the old width. So the reader notes the size at its identity with `noteAppliedEnvironment`, as a scoped environment change is noted, and on a change calls `clearAffected(by: identity)`, sizes included. Only a render that draws notes it: a render made to measure (a plain button's label) can offer another size, and the note answers the rest of the walk without comparing. Each walk compares afresh, a walk made again for what the effects wrote included: an `onAppear` that widens a sidebar beside the reader moves its size in that walk, and a note that answered for the whole pass served the rows the first walk's picture. The same clear moves the size-clear generation, so on a frame where a reader's size moves every windowed stack re-checks its kept width — only resize and sidebar frames, a known cost to scope with the timeline's |
+| A subview drawn under a different environment | A `Subview` draws at the identity it resolved to — its declarer's, a `ForEach` row's say — under the context of the place a container puts it, so an environment change noted there cleared what is cached below the place and not the member: a container that inks its subviews by its own state (`subviews[i].foregroundStyle(i == chosen ? .red : .green)`) was served each member in its old ink. So `_SubviewCore` records the place as the member's host (`noteHostedMember(_:host:)`), and `clearAffected(by:)` follows each member hosted in the subtree it clears, each once. A control that sets a value on the context it draws a label with goes through `settingNotedEnvironment(_:to:paint:)`, which notes it as a modifier does; an ink (`paint`) is noted by the render walk only — the focus or the pointer decides it, which a measure may not see as the render does — and its clear keeps the memoized sizes. Known gap: a control drawn twice in one pass with different inks is compared once (file panel's path control under focus). |
+| A `GeometryReader`'s size moving | Layout moves the size a reader hands its content, and nothing a memo below keys on moves with it: a `ForEach` row that prints `proxy.size.width` is memoized by its element and offered what its own container offers, so a sidebar's `@State` narrowing the reader — a write that clears the sidebar and what contains it, not the reader's content — left the row as it was drawn at the old width. So the reader notes the size at its identity with `noteAppliedEnvironment`, as a scoped environment change is noted, and on a change calls `clearAffected(by: identity)`, sizes included. Only a render that draws notes it: a render made to measure (a plain button's label) can offer another size, and the note answers the rest of the walk without comparing. Each walk compares afresh, a walk made again for what the effects wrote included: an `onAppear` that widens a sidebar beside the reader moves its size in that walk, and a note that answered for the whole pass served the rows the first walk's picture. The same clear moves the size-clear generation, so on a frame where a reader's size moves every windowed stack re-checks its kept width — only resize and sidebar frames, a known cost to scope with the timeline's |
 | An `AnyView`'s content changing type | An `AnyView` draws its content at its own identity, and so does every modifier inside it, so `AnyView(row.foregroundStyle(.red))` one frame and `AnyView(row)` the next — the usual type-erased conditional — leaves each memo below at the identity it had, keyed by a value that did not change, and it was served drawn under the modifier that had gone. The `AnyView` notes its content's type at its identity and depth (`RenderCache.noteErasedContent`, a table of its own beside the environment slots, since it is two integers where a slot hashes a key path) and clears the subtree when it changes, on whichever walk sees it first — drawing its content whole, or handing its container the content's views when it erases several (taken apart, they resolve below its identity, and a modifier spread over them leaves them where they were). It raises the depth for its content, as an environment modifier does, so two `AnyView`s nested at one identity note separately. The state storage keeps a record there too (`ErasedContentRecord`): the type, and the keys of the state the content made while it was drawn or measured. A render whose type differs drops exactly those keys — content of another type is a new view, as SwiftUI's is — and clears the subtree again, for the measures made earlier in the pass with that state. Not a pattern of keys: a core may draw caller content at its own identity, beside slots of its own, and the search field draws each suggestion's label there; a first version that dropped every declaration-order value at the identity took the field's handler with it. Only the walk's first draw at a place compares, and a place where one walk draws two types (a core's labels in turn) is shared and never swaps |
 
 Everything that keeps a way back to the cache past the render that made it —
@@ -569,7 +571,7 @@ where it is applied costs one comparison per environment modifier per pass
 rather than a fingerprint per memoized view per lookup.
 
 One thing *is* in the key beyond identity + value + size: where the view sits in
-a ``View/gradientExtent(_:)`` ramp. A spanning gradient bakes a different colour
+a `View.gradientExtent(_:)` ramp. A spanning gradient bakes a different colour
 into a view depending on where it is, and unlike an environment change nothing
 is "applied" at a boundary that could notice — the ramp is the same, the view
 has moved. Inserting a row at the top of a four-row ramp left every row below it
@@ -604,10 +606,10 @@ a concrete, `Equatable` `Paint` before noting it, `ThemeModifier` takes
 answer unreachable rather than unhandled. That is the property to preserve when
 adding another such slot.
 
-Between these events — for example during ``Spinner`` animation frames — the cache is fully active. Static subtrees are rendered once and reused for every subsequent frame (the run loop renders only when a frame is actually due, capped at `App.maxFrameRate`).
+Between these events — for example during `Spinner` animation frames — the cache is fully active. Static subtrees are rendered once and reused for every subsequent frame (the run loop renders only when a frame is actually due, capped at `App.maxFrameRate`).
 
 One more thing moves a stored buffer out of date, and it is not an event: time.
-A subtree whose motion is all in animated cell runs (a ``Spinner`` in a
+A subtree whose motion is all in animated cell runs (a `Spinner` in a
 `ForEach` row, say) is stored, since the run loop moves its runs on without
 it — but its buffer shows each run at the frame of the instant it was drawn.
 So every entry whose buffer carries runs keeps that instant
@@ -634,9 +636,9 @@ parent's child views and redraws only those whose values changed. TUI does
 the same for rows it can compare.
 
 **What can be re-checked.** A `ForEach` row whose view is `Equatable`, or a
-view in ``View/equatable()``, holding nothing the framework cannot see the
+view in `View.equatable()`, holding nothing the framework cannot see the
 value of: no `Binding` (whose value its bytes do not say), no existential (which
-a hand-written `==` cannot see all of). A ``NavigationLink`` to a value whose
+a hand-written `==` cannot see all of). A `NavigationLink` to a value whose
 label is `Equatable` counts as such a row, though SwiftUI's type, and so TUI's,
 is not `Equatable`: it is compared by its value (of the same type: `1` and
 `1.0` are equal values that go to different destinations) and its label's `==`, which is
@@ -692,18 +694,18 @@ the row draws. One that leaves something out — compares an id, say, while the
 row draws a title — is served showing the old title after the parent writes a
 new one, as SwiftUI would show it. Run with `TUI_VERIFY_RENDER_MEMO=1` to find
 such a row: every served buffer is drawn again and compared, and a mismatch is
-reported and the fresh one drawn (<doc:RenderCycle#Checking-What-the-Cache-Serves>).
+reported and the fresh one drawn (["Checking What the Cache Serves"](#checking-what-the-cache-serves)).
 A view of your own, `Equatable` or not, is re-checked the same way, by what it
-holds (<doc:RenderCycle#Memoizing-Your-Own-Views>).
+holds (["Memoizing Your Own Views"](#memoizing-your-own-views)).
 
 ### Memoizing Your Own Views
 
 A composite from the app's own modules is memoized without asking: this is the
 same memo as an `.equatable()` view's, with its journal, its leases and its
 verifiers, and what is new is the key. The framework's own composites are not,
-since their bodies only forward, with one exception: a ``Canvas``, whose renderer
+since their bodies only forward, with one exception: a `Canvas`, whose renderer
 is the app's work and the dearest part of a frame (`_PlainMemoizedFrameworkView`).
-A canvas beside a ``TimelineView`` used to run its renderer at every entry of the
+A canvas beside a `TimelineView` used to run its renderer at every entry of the
 timeline, since the entry drops the timeline's ancestors and nothing below them
 kept the canvas: 7 ms of a game's 16.7 ms frame for a board that had not
 changed. Kept as an app's view is, it is a sibling of the timeline and survives
@@ -751,7 +753,7 @@ asking for themselves. One that is served is never left out.
 
 ### Bodies Above a Running Timeline
 
-No buffer that contains a live ``TimelineView`` can be kept: its render asks for
+No buffer that contains a live `TimelineView` can be kept: its render asks for
 the wake of its next entry, a registration no memo makes again. So every memo
 above it draws again at each entry, and a composite drawn again ran its `body`:
 under `.animation`, every body from the app's down to the timeline, sixty times a
@@ -805,7 +807,7 @@ declines when it:
 - **read a time-varying value** or requested an animation (a view that builds
   its picture from the phase as it renders would freeze — an animation carried
   in cell runs does not decline, and is served only while its frames are
-  current: see above). A ``TimelineView`` with an entry still ahead declines
+  current: see above). A `TimelineView` with an entry still ahead declines
   its SIZE as well as its picture, however it is measured — asked for its
   size, or rendered under a measure as a plain button renders its label: the
   clock moves the entry its content is measured for, and a size kept across
@@ -1000,9 +1002,9 @@ value finally changes. The hit therefore declares `retainSubtree`, to both
 
 The following types have `Equatable` conformance, enabling `.equatable()` on views composed of them:
 
-**Leaf views:** ``Text``
+**Leaf views:** `Text`
 
-**Container views** (conditional: `where Content: Equatable`, and for the last three `Footer: Equatable` too): ``VStack``, ``HStack``, ``ZStack``, ``LazyVStack``, ``LazyHStack``, ``Panel``, ``Card``, ``Dialog``
+**Container views** (conditional: `where Content: Equatable`, and for the last three `Footer: Equatable` too): `VStack`, `HStack`, `ZStack`, `LazyVStack`, `LazyHStack`, `Panel`, `Card`, `Dialog`
 
 Some modifiers the framework applies (a frame, an overlay, dimming) are `Equatable` in the same conditional way, so a view built from the types above with them stays comparable.
 
@@ -1110,13 +1112,13 @@ view's `@State` does.
 
 ### Re-Render Trigger
 
-When a ``State`` value changes:
+When a `State` value changes:
 
 1. `StateBox.value`'s setter, once it has stored the value, calls `invalidateRender(for: identity)` on the box's invalidation sink: the link (`RenderCache.Link`) of the `RenderCache` of the `TUIContext` whose `StateStorage` bound it. That call only records the identity behind a lock, so a write from a background `Task` never touches the cache, and then calls `setNeedsRender()` on the `AppState` the link holds: the render state of the app the cache draws, which its `TUIContext` owns. Every app has its own, so a write asks its own app for a frame, under the transaction it was made in, and never another app in the same process
 2. `setNeedsRenderForStateChange()` sets the `needsRender` flag and calls `AppState`'s observers. The observer `AppRunner` registers does not render: it only wakes the run loop, which may be blocked waiting for input. The loop checks the flag on each iteration (`foldPendingWork`), clears it and marks a frame due, and `FramePacer` renders that frame once the frame-rate cap has cleared. Any number of writes between two frames produce one frame
 3. As the render pass begins, `RenderCache.beginRenderPass()` drains the recorded identities on the main actor. For each it drops what `clearAffected(by:)` would — the cached buffers and sizes of the identity, its ancestors and its descendants — in one walk of each table however many were recorded; sibling subtrees keep theirs
 4. The App's `@State` is bound and `app.body` is evaluated again, and the tree is rendered. A memoized subtree whose cached buffer survived step 3 is served from the cache; every other view is rendered, and each composite view's `@State` is bound again to the same boxes, so it reads the values they now hold
-5. The new ``FrameBuffer`` output is written to the terminal
+5. The new `FrameBuffer` output is written to the terminal
 
 A change made under another transaction than the one waiting gets a walk of its own first: a pass with nothing written, `RenderLoop.render(writesFrame: false)`, so that each change animates under its own transaction, as SwiftUI gives each an update. It is made as a `withTransaction` scope begins, if a change waits under another transaction; as one ends, if an `@Observable` change it made has spent a body's observation; and before a `@State` write or an observed one that its transaction does not cover. It costs nothing where no scope is in play, and is declined inside a frame's own walk, off the main actor and past eight between frames. See `AppState`'s "An Update For Each Transaction".
 
@@ -1132,7 +1134,7 @@ declares a retained subtree for the pass, and nothing under a retained root is d
 - a lazy stack, `List` or `Table`, for the rows outside its window
 - a collapsed `DisclosureGroup`, for its content
 - a memoized subtree served from the render cache, for everything below it
-- ``View/keepsStateWhileHidden(_:)``, for everything below it, for as long as it renders
+- `View.keepsStateWhileHidden(_:)`, for everything below it, for as long as it renders
 
 The declaration is made again on each pass that renders the declaring view, so once that
 view leaves the tree its subtree is dropped too. A row deleted from a windowed container's
@@ -1142,7 +1144,7 @@ subtree, which for a `List` or `Table` is as long as it renders.
 `ConditionalView` drops the inactive branch's state itself, but only on a render pass where
 it renders a different branch from the one it rendered last, and never while measuring.
 Outside a retained root the end-of-pass prune would drop that state anyway; under one, this
-is what drops it — except under ``View/keepsStateWhileHidden(_:)``, whose point is to keep it:
+is what drops it — except under `View.keepsStateWhileHidden(_:)`, whose point is to keep it:
 a page a `switch` leaves there has its state back when the `switch` returns to it, where
 SwiftUI, and TUI everywhere else, gives it fresh state. A conditional that is not rendered, in a row outside the window or in a
 memoized subtree served from the cache, notices the change on the next pass that renders
@@ -1150,4 +1152,4 @@ it, not on the frame the condition changed.
 
 There is no virtual DOM to diff: each rendered frame walks the view tree again and draws it
 into a buffer, with state kept in `StateStorage` and memoized subtrees served from the
-render cache. Terminal output is then diffed at the line level: only changed lines are written. See <doc:RenderCycle#Output-Optimization> for details on the output optimization pipeline.
+render cache. Terminal output is then diffed at the line level: only changed lines are written. See ["Output Optimization"](#output-optimization) for details on the output optimization pipeline.

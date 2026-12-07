@@ -506,5 +506,4 @@ the app runs ask nothing to be drawn, since the first frame is still to come.
 
 - <doc:GettingStarted>
 - <doc:TextStyling>
-- <doc:AppLifecycle>
 - <doc:EnvironmentVariables>

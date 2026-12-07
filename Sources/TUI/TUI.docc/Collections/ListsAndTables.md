@@ -34,6 +34,8 @@ Show rows of data, with selection, sorting, outlines and reordering.
 - ``TableRow``
 - ``TableRowContent``
 - ``TableRowBuilder``
+- ``ItemProviderTableRowModifier``
+- ``OnInsertTableRowModifier``
 - ``DynamicTableRowContent``
 - ``TupleTableRowContent``
 - ``TableForEachContent``

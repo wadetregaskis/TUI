@@ -16,7 +16,7 @@ Then, in this order:
 
 ## What a Frame Costs
 
-A frame is drawn when something asks for one: a key, the mouse, a state change, an animation that's due. <doc:RenderCycle> has the whole pipeline. Three facts about it matter here.
+A frame is drawn when something asks for one: a key, the mouse, a state change, an animation that's due. Three facts about it matter here.
 
 **A frame walks the view tree from its root.** There's no list of what changed, kept between frames, to go to directly. What makes this affordable is the render cache, which hands back the picture a subtree drew last time if it can tell that nothing has changed.
 
@@ -84,7 +84,7 @@ A screen that should be quiet and isn't shows up here at once, as a stream of `s
 TUI_DEBUG_RENDER=1 .build/release/MyApp 2>render.log
 ```
 
-A hit rate near zero on a page that shouldn't be changing says that something is making the cache draw everything again. <doc:RenderCycle> has more on reading it.
+A hit rate near zero on a page that shouldn't be changing says that something is making the cache draw everything again. Each line names the views it stored, served (`HIT`) or drew again (`MISS`) by where they are in the tree, so a view that misses on every frame stands out.
 
 **A profiler.** Bodies run on the main actor, so a slow one shows up plainly on the main thread of any sampling profiler. Instruments' Time Profiler works on a terminal app, as does `perf` on Linux. Look for your own `body` getters high in the inclusive column (the time spent in a function and everything it calls). `Tools/Profiling/README.md` in TUI's repository describes how TUI profiles its own Example through a terminal, should you want to do the same.
 
@@ -97,7 +97,7 @@ Put together, in order:
 3. **Slow frames with many `misses`** draw what they could have kept. Look for what the cache can't compare, and split it from the rest, or wrap the rest in `.equatable()`. `TUI_DEBUG_RENDER=1` shows whether that worked.
 4. **Slow frames with few `misses`** are a slow `body`. A profiler names it. Move the work out of it, as below.
 5. **Many `bytes`** over a slow link: lower `maxFrameRate`.
-6. If a change leaves part of the screen stale, check it with `TUI_VERIFY_RENDER_MEMO=file` and `TUI_RUN_BODY_ON_EVERY_FRAME=1`. <doc:RenderCycle#Checking-What-the-Cache-Serves> has the details.
+6. If a change leaves part of the screen stale, check it with `TUI_VERIFY_RENDER_MEMO=file` and `TUI_RUN_BODY_ON_EVERY_FRAME=1`, as <doc:KeepingYourAppFast#When-Part-of-the-Screen-Is-Stale> explains.
 
 ## Keep Each Body Cheap
 
@@ -157,7 +157,7 @@ Two limits come up in practice:
 - A view must be able to say that it's equal, which a closure can't. A view holding a `Button` won't get a synthesized `==`. Wrap the parts around the button instead, or write `==` yourself to compare what the view draws, if you can be sure the closure doesn't change anything that it draws.
 - A view that reads its own `@State` directly compares as equal even when that state has changed, because `@State` is a box and what's compared is the box. Put `.equatable()` on a view that's handed its data, and keep the state above it.
 
-A `ForEach` row whose view is `Equatable` gets this without asking, when the data above it changes: its value is built again and compared, and only the rows that differ are drawn. A row holding a `Binding` isn't compared, since the bytes of a binding don't say what its value is. <doc:RenderCycle> has the details of what can be compared.
+A `ForEach` row whose view is `Equatable` gets this without asking, when the data above it changes: its value is built again and compared, and only the rows that differ are drawn. A row holding a `Binding` isn't compared, since the bytes of a binding don't say what its value is.
 
 ## Give Your Rows a Stable Identity
 
@@ -183,6 +183,21 @@ if isWarning { MeterView(value).foregroundStyle(.red) } else { MeterView(value) 
 // One view:
 MeterView(value).foregroundStyle(isWarning ? .red : .primary)
 ```
+
+## When Part of the Screen Is Stale
+
+If a view doesn't update when you expect it to, one question splits the search in two: is the cache handing back a picture drawn from old state, or is the new state not reaching the view at all? Run with the cache's checks on:
+
+```sh
+TUI_VERIFY_RENDER_MEMO=memo.log TUI_VERIFY_MEASURE_MEMO=memo.log swift run MyApp
+```
+
+With them on, everything the cache hands back is drawn or measured again, and the fresh result is what you see.
+
+- **The view updates now.** The cache was serving it stale, and `memo.log` names the view and where it is in the tree. Something it draws is invisible to the cache: usually an `==` that leaves out a field the view draws, or a value read in `body` that nothing tracks, such as a global, a plain class or the clock. Keep that value in `@State`, the environment, an `@Observable` model or a property the parent hands the view, and the cache will see it change. If the log names one of TUI's views with nothing of yours inside, that's a bug in TUI: please report it, with the log line.
+- **It still doesn't update.** The cache isn't the problem, and the log stays empty. The new state isn't reaching the view: check that the view reads the state it should, and that the write happens.
+
+The checks are for finding the problem, never for fixing it. They draw again everything the cache hands back, so they cost more than the cache saves.
 
 ## Use a Lazy Container for a Long List
 
@@ -228,7 +243,7 @@ It's a cap and not a rate. A burst of changes draws one frame rather than many, 
 
 ### Related Articles
 
-- <doc:RenderCycle>
+- <doc:StateManagement>
 - <doc:EnvironmentVariables>
 - <doc:AnimatingYourOwnView>
 - <doc:ListAndTable>

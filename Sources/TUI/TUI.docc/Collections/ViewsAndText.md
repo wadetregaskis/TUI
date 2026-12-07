@@ -121,6 +121,10 @@ Show text, pictures, shapes and other content, and compose views of your own.
 - ``UnevenRoundedRectangle``
 - ``RoundedCornerStyle``
 - ``ShapeRole``
+- ``ShapeView``
+- ``FillShapeView``
+- ``StrokeShapeView``
+- ``StrokeBorderShapeView``
 
 ### View Composition
 
@@ -131,3 +135,19 @@ Show text, pictures, shapes and other content, and compose views of your own.
 - ``BufferModifier``
 - ``ModifiedView``
 - ``EquatableView``
+- ``EnvironmentalModifier``
+- ``TupleView``
+- ``ConditionalView``
+- ``ViewArray``
+- ``SingleContentWrapper``
+- ``ContentRewrapping``
+
+### Drawing Cells Yourself
+
+- ``Renderable``
+- ``Layoutable``
+- ``RenderContext``
+- ``FrameBuffer``
+- ``renderToBuffer(_:context:)``
+- ``OpacityRegion``
+- ``KittyGraphics``

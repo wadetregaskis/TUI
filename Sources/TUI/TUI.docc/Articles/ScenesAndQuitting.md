@@ -247,8 +247,11 @@ struct ViewerCommand: AsyncParsableCommand {
 A flag that sets something TUI also reads from an environment variable is covered by
 <doc:EnvironmentVariables#Command-line-flags>.
 
+## Handing the Terminal to Another Program
+
+To run `$EDITOR`, a pager or `git commit` from your app, read ``EnvironmentValues/handOffTerminal`` from the environment and call it with the program. The program has the terminal until it ends, your scene is ``ScenePhase/background`` meanwhile, and then your app takes the terminal back and carries on where it was. ``HandOffTerminalAction`` has an example.
+
 ## See Also
 
 - <doc:KeyboardShortcuts>
 - <doc:ShippingAnApp>
-- <doc:AppLifecycle>

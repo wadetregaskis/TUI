@@ -35,7 +35,7 @@ CI also builds and tests on Linux and Windows (Windows's jobs for the console la
 |---|---|
 | The code's layout | `Sources/`, one folder per module. `Tools/ModuleMap` checks how they depend on each other |
 | What's public and how it's meant to be used | `Sources/TUI/TUI.docc` |
-| How the renderer works | [Architecture](Sources/TUI/TUI.docc/Articles/Architecture.md), [Render Cycle](Sources/TUI/TUI.docc/Articles/RenderCycle.md) |
+| How the renderer works | [Architecture](<Documentation/How TUI works/Architecture.md>), [Render cycle](<Documentation/How TUI works/Render cycle.md>), [App lifecycle](<Documentation/How TUI works/App lifecycle.md>) |
 | Designs, investigations and measurements | [`Documentation/README.md`](Documentation/README.md) |
 | Why something is the way it is | [`Documentation/Historical`](Documentation/Historical/README.md). Search it by symbol before calling something a gap |
 | What a terminal really does | [`Documentation/Terminals/Terminal compatibility survey.md`](<Documentation/Terminals/Terminal compatibility survey.md>). Measure with `Tools/TerminalProbes`, and record it there |

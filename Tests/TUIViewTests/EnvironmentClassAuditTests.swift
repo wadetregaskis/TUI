@@ -74,7 +74,7 @@ struct EnvironmentClassAuditTests {
         "WeakScenePresenter": "app level: one per presenter, the same every frame; read by the menu bar's Window menu, not by rows",
         // Kept by their provider across frames, and drawn from by views below:
         // every in-place change of what they draw is invalidated explicitly.
-        "DragAndDropSession": "provider-kept; lifting and landing invalidate the view (RenderCycle.md, cache invalidation)",
+        "DragAndDropSession": "provider-kept; lifting and landing invalidate the view (Render cycle.md, cache invalidation)",
         "TooltipState": "provider-kept; the hover that makes a view the candidate invalidates it",
         "ThemeManager": "provider-kept; a theme change clears the whole cache",
         "ViewPreferenceOverrides":

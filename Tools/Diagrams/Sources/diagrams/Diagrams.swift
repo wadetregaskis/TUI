@@ -1,22 +1,32 @@
 import Foundation
 
-/// Every diagram this tool can render. Add a new one here and re-run.
+/// Every diagram this tool can render. Add a new one to the list of the
+/// documents it illustrates, and re-run.
 ///
 /// A diagram's content is documentation: keep it in step with the prose of the
-/// matching DocC article and with the code it describes.
-let allDiagrams: [Diagram] = [
+/// document that shows it and with the code it describes.
+let allDiagrams = catalogDiagrams + internalDiagrams
+
+/// The diagrams the DocC catalog shows, written to its Resources directory.
+let catalogDiagrams: [Diagram] = [
+    keyboardEventDispatch,
+]
+
+/// The diagrams the developers' documents in `Documentation/How TUI works/`
+/// show, written to its Diagrams directory. They left the DocC catalog with
+/// the articles on TUI's internals.
+let internalDiagrams: [Diagram] = [
     lifecycleMainLoop,
     architectureEventLoop,
     lifecycleSubsystemInit,
     lifecycleRunCreates,
-    keyboardEventDispatch,
     renderCyclePipeline,
     renderCycleDispatch,
     depGraphOwnership,
     depGraphReferences,
 ]
 
-/// AppLifecycle.md — setup, the demand-driven main loop, and teardown.
+/// App lifecycle.md — setup, the demand-driven main loop, and teardown.
 let lifecycleMainLoop = Diagram(
     name: "lifecycle-main-loop",
     title: "TUI application lifecycle and demand-driven main loop",
@@ -54,7 +64,7 @@ let lifecycleMainLoop = Diagram(
     ]
 )
 
-/// Architecture.md — the demand-driven, frame-capped event loop.
+/// Architecture.md (internal) — the demand-driven, frame-capped event loop.
 let architectureEventLoop = Diagram(
     name: "architecture-event-loop",
     title: "TUI demand-driven, frame-capped event loop",
@@ -85,7 +95,7 @@ let architectureEventLoop = Diagram(
     ]
 )
 
-/// AppLifecycle.md — what `AppRunner.init()` creates and wires (the TUIContext
+/// App lifecycle.md — what `AppRunner.init()` creates and wires (the TUIContext
 /// services are grouped in the box).
 let lifecycleSubsystemInit = Diagram(
     name: "lifecycle-subsystem-init",
@@ -120,7 +130,7 @@ let lifecycleSubsystemInit = Diagram(
     clusters: [Cluster(label: "", nodes: ["lifecycle", "keyDispatch", "prefs", "stateStore", "cache"])]
 )
 
-/// AppLifecycle.md — what `AppRunner.run()` creates before entering the loop.
+/// App lifecycle.md — what `AppRunner.run()` creates before entering the loop.
 let lifecycleRunCreates = Diagram(
     name: "lifecycle-run-creates",
     title: "Components created by AppRunner.run()",
@@ -135,7 +145,7 @@ let lifecycleRunCreates = Diagram(
     ]
 )
 
-/// KeyboardShortcuts.md + Architecture.md + AppLifecycle.md — the five-layer
+/// KeyboardShortcuts.md, and Architecture.md and App lifecycle.md (internal) — the five-layer
 /// keyboard dispatch with its two refinement stages: the modal-claimed ESC
 /// pre-route (before Layer 1), the mid-drag Layer 0.5 and the
 /// semantic-shortcut Layer 3.5 (default / cancel action, between Layers 3 and
@@ -207,7 +217,7 @@ let keyboardEventDispatch = Diagram(
     ]
 )
 
-/// RenderCycle.md — the twelve steps inside `RenderLoop.render()`.
+/// Render cycle.md — the twelve steps inside `RenderLoop.render()`.
 let renderCyclePipeline = Diagram(
     name: "render-cycle-pipeline",
     title: "The twelve-step render pipeline",
@@ -232,7 +242,7 @@ let renderCyclePipeline = Diagram(
     ]
 )
 
-/// RenderCycle.md — how `renderToBuffer` chooses procedural vs. body rendering.
+/// Render cycle.md — how `renderToBuffer` chooses procedural vs. body rendering.
 let renderCycleDispatch = Diagram(
     name: "render-cycle-dispatch",
     title: "renderToBuffer dispatch",
@@ -253,7 +263,7 @@ let renderCycleDispatch = Diagram(
     ]
 )
 
-/// AppLifecycle.md — who owns what at runtime (AppRunner owns everything; the
+/// App lifecycle.md — who owns what at runtime (AppRunner owns everything; the
 /// TUIContext services are grouped; SignalManager signals back to AppRunner).
 let depGraphOwnership = Diagram(
     name: "dep-graph-ownership",
@@ -290,7 +300,7 @@ let depGraphOwnership = Diagram(
     clusters: [Cluster(label: "", nodes: ["lifecycle", "keyDispatch", "prefs", "stateStore", "cache"])]
 )
 
-/// AppLifecycle.md — the main runtime references during a frame (dashed = "uses",
+/// App lifecycle.md — the main runtime references during a frame (dashed = "uses",
 /// not "owns").
 let depGraphReferences = Diagram(
     name: "dep-graph-references",

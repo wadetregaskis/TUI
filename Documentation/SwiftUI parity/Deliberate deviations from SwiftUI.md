@@ -860,7 +860,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   field by its `==`, or by its fields; a `ForEach` row by its element's `==`. Its
   environment is compared whole — every key, but
   the few no row can draw differently for — not key by key as the row read them
-  ([RenderCycle.md](../../Sources/TUI/TUI.docc/Articles/RenderCycle.md),
+  ([Render cycle](<../How TUI works/Render cycle.md>),
   "Re-checking Rows After a Parent Writes" and "Memoizing Your Own Views";
   `RecheckTests`, `SoftDrainTests`, `EnvironmentStampTests`,
   `PlainMemoCorrectnessTests`). What a `ForEach` closure or a row's builder reads

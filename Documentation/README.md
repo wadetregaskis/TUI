@@ -28,6 +28,7 @@ how something came to be, and the decisions behind it, is in [Historical](<Histo
 
 | Folder | What it holds |
 |---|---|
+| [How TUI works](<How TUI works/>) | The architecture, the app lifecycle (start-up, the run loop, signals, key dispatch, the terminal hand-off) and the render cycle (the frame pipeline, the render cache, how state is kept). Once DocC articles; moved here when the internals left the user documentation (D8, 2026-12-06). |
 | [Colour and styling](<Colour and styling/>) | Styling and theming, opacity as composition, gradients, out-of-band styling, the colour-only cues audit. |
 | [Controls and presentation](<Controls and presentation/>) | Notifications, tooltips and help, unifying the menu implementations. |
 | [Images and terminal graphics](<Images and terminal graphics/>) | The terminal graphics protocols, image palette mapping, compressed image transfer, pictures kept at their drawn size. |

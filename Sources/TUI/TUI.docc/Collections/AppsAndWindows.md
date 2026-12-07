@@ -30,6 +30,13 @@ Define your app and its windows, and fill in their menu bar, toolbars and status
 - ``WindowGroup``
 - ``DocumentGroup``
 - ``ScenePhase``
+- ``tuiVersion``
+
+### The Terminal
+
+- ``TerminalCapabilities``
+- ``TerminalClient``
+- ``TerminalQuirks``
 
 ### Keyboard Shortcuts
 

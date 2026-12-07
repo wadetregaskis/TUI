@@ -28,7 +28,7 @@ not refresh.
 
 When the open note is typed into, the text the list reads changes, so the list's body runs: a parent's write.
 Every memoized row below it is marked and re-checked by its view's `==` when it is looked up
-([RenderCycle.md](<../../../Sources/TUI/TUI.docc/Articles/RenderCycle.md>), "Re-checking Rows After a Parent Writes"). The rows are `NavigationLink<NoteRow, Never>`. The
+([Render cycle](<../../How TUI works/Render cycle.md>), "Re-checking Rows After a Parent Writes"). The rows are `NavigationLink<NoteRow, Never>`. The
 label is `Equatable`; the link was not, so the row was `RowEligibility.notEquatable`, stored no record, and was
 dropped: measured and drawn whole again.
 

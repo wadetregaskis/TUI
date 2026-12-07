@@ -68,9 +68,8 @@ struct SignIn: View {
 ```
 
 The default focus is applied once, when the scope appears, and from then on the
-user moves the focus. `priority: .userInitiated` does the same, as it did in
-SwiftUI on macOS 15, measured (`Tools/SwiftUIProbes/Default focus priority
-(H-70)/`): no later render takes the focus back from where Tab, a click or a
+user moves the focus. `priority: .userInitiated` does the same, as it does in
+SwiftUI on macOS 15: no later render takes the focus back from where Tab, a click or a
 `@FocusState` write put it. Of two defaults that want the initial focus, a
 `.userInitiated` one wins. A default naming a row far down a long grouped
 `Form` or `GroupBox` focuses that row and scrolls it into view, however long
@@ -607,7 +606,7 @@ Built-in views like ``Button`` and ``Menu`` register their own focus internally:
 
 ## Focus in the Event Loop
 
-The focus system handles a key in Layer 3 of the key event pipeline (see <doc:AppLifecycle> for the whole ladder, including the ESC pre-route and Layer 3.5):
+The focus system handles a key in Layer 3 of the key event pipeline (<doc:KeyboardShortcuts#How-a-Key-Finds-Its-Handler> has the whole order, including the Escape pre-route and Layer 3.5):
 
 1. A key event arrives from stdin, and the `onKeyPress` handlers on the path to the focused control are asked first, outermost first
 2. Layer 0: text input, when `focusManager.hasTextInputFocus` — mutually exclusive with Layer 3

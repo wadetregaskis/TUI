@@ -1,7 +1,7 @@
 import Foundation
 
-// Regenerates the DocC architecture diagrams: each Diagram → DOT → `dot -Tsvg`
-// → a self-theming SVG written into the DocC Resources directory.
+// Regenerates the architecture diagrams: each Diagram → DOT → `dot -Tsvg`
+// → a self-theming SVG written beside the documents that show it.
 //
 //   swift run --package-path Tools/Diagrams diagrams
 //   swift run --package-path Tools/Diagrams diagrams --list
@@ -36,21 +36,30 @@ if let name = option("--dot") {
     exit(0)
 }
 
-// Default: render every diagram to <output>/<name>.svg.
-let outputDir = option("--output") ?? "Sources/TUI/TUI.docc/Resources"
+// Default: render each diagram beside the documents that show it; with
+// --output, every diagram to <output>/<name>.svg.
+let destinations: [(directory: String, diagrams: [Diagram])] =
+    if let outputDir = option("--output") {
+        [(outputDir, allDiagrams)]
+    } else {
+        [("Sources/TUI/TUI.docc/Resources", catalogDiagrams),
+         ("Documentation/How TUI works/Diagrams", internalDiagrams)]
+    }
 
 guard let dot = locateDot() else {
     fail(RenderError.dotNotFound.description)
 }
 
 do {
-    try FileManager.default.createDirectory(
-        atPath: outputDir, withIntermediateDirectories: true)
-    for d in allDiagrams {
-        let svg = postProcess(try runDot(d.dot(), dot: dot))
-        let path = "\(outputDir)/\(d.name).svg"
-        try svg.write(toFile: path, atomically: true, encoding: .utf8)
-        print("wrote \(path)")
+    for (outputDir, diagrams) in destinations {
+        try FileManager.default.createDirectory(
+            atPath: outputDir, withIntermediateDirectories: true)
+        for d in diagrams {
+            let svg = postProcess(try runDot(d.dot(), dot: dot))
+            let path = "\(outputDir)/\(d.name).svg"
+            try svg.write(toFile: path, atomically: true, encoding: .utf8)
+            print("wrote \(path)")
+        }
     }
 } catch let e as RenderError {
     fail(e.description)

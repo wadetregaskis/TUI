@@ -506,7 +506,7 @@ nothing happens.
 - TUI has no handler of its own for it. `FatalSignalTerminalRestore.terminatingSignals` lists it among "the
   quiet terminations": taken only where the disposition is still the default, the debt to the terminal paid,
   and the signal raised again so that the process ends [read: `FatalSignalTerminalRestore.swift`,
-  `installIfNeeded`]. The docs say the same (`AppLifecycle.md`).
+  `installIfNeeded`]. The docs say the same ([App lifecycle](<How TUI works/App lifecycle.md>)).
 - And `SIGHUP` is the *only* thing that ends the app when the terminal goes. A hang-up on standard input does
   not: `StdinArrivalStream.handleReadable(reportedBytes:)` cancels the read source at end of input and
   deliberately wakes nothing, and the loop runs on, and I found nothing else that exits on a hang-up [read].

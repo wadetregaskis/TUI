@@ -456,4 +456,4 @@ A view's `body` runs many times, but its `@State` isn't reset each time. The val
 - A view that leaves the tree loses its state, unless it's inside ``View/keepsStateWhileHidden(_:)``.
 - A row of a `List`, `Table` or lazy stack keeps its state when it scrolls out of view, and a collapsed `DisclosureGroup` keeps its content's.
 
-To see how TUI does this, and what a write sets off, read <doc:RenderCycle#How-State-Survives-Re-Rendering>.
+TUI knows which view is which by where it stands: its type, its place among its siblings, and the branch of an `if` or `switch` it's in. A `ForEach` row is known by its element's `id` instead, so a row's state goes with its element when the rows are sorted, inserted or removed. That's why a row's `id` should be stable: <doc:KeepingYourAppFast#Give-Your-Rows-a-Stable-Identity> shows what goes wrong when it isn't.
