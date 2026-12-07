@@ -1,6 +1,8 @@
 # Deliberate deviations from SwiftUI
 
 > This is a working record for TUI's developers, far more detailed than you need in order to use TUI. For the differences that matter when writing an app, see [Coming from SwiftUI](<../../Sources/TUI/TUI.docc/Articles/ComingFromSwiftUI.md>).
+>
+> **This page is the source of the public list,** [Differences from SwiftUI](<../../Sources/TUI/TUI.docc/Articles/DifferencesFromSwiftUI.md>), which gives the deviations significant to an app author (one the author would notice, or have to change code for) in plain words, without ids or dates: what SwiftUI does, what TUI does, why, and what to change. A new significant entry here goes there too, and its declaration's doc comment links it (`.claude/CLAUDE.md`, "Documentation"). Left out of the public list: the medium's cell rounding (U4–U6, A3, R1, C2, C5–C9 and the like), the fine print of the state machinery and the animation arithmetic (S1–S8, A1, A2), and fine detail of a control, which its own page describes.
 
 TUI aims at rough source compatibility with SwiftUI: SwiftUI code should
 compile and mean the same thing, except where a grid of character cells cannot

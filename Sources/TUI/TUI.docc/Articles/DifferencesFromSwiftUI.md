@@ -1,0 +1,258 @@
+# Differences from SwiftUI
+
+The places where SwiftUI code compiles under TUI and does something else, on purpose.
+
+## Overview
+
+A terminal is a grid of character cells in one font, driven mostly from the keyboard. That's a charming place to draw, and a strict one, so now and then TUI does something other than what SwiftUI would do with the same code. Each difference on this page was chosen, for a reason it gives, and each says what to change if you're bringing code over from SwiftUI.
+
+What isn't here:
+
+- **APIs TUI doesn't have.** They don't compile, so you can't miss them, and the compiler usually names what to use instead. <doc:ComingFromSwiftUI> lists the common ones. The one to watch is `ObservableObject`: on macOS it compiles, because Foundation brings it in, but TUI doesn't watch it, so a `@Published` change redraws nothing. Use `@Observable`.
+- **The grid itself.** Everything moves, scrolls and clips in whole cells, a stroked circle is made of character cells, and a material frosts cell by cell. That's true of every view, and nothing in your code changes because of it.
+- **Small print.** Finer differences, such as how a long press is timed, are left out: they rarely change what an app does.
+
+<doc:ComingFromSwiftUI> is the friendlier tour. This page is the list to check when something you ported behaves unexpectedly.
+
+## Sizes and Layout
+
+### Sizes are whole cells
+
+- **In SwiftUI:** `.padding(20)`, `VStack(spacing: 8)` and `.frame(width: 300)` are points, as `CGFloat`. Geometry comes as `CGPoint`, `CGSize` and `CGRect`.
+- **In TUI:** the same calls take whole cells, as `Int`. A column is about 8 points wide and a row about 16 tall, so `.padding(20)` is twenty columns either side. Geometry comes as ``CellPoint``, ``CellSize`` and ``CellRect``. Default spacing is tight: no blank row between the views of a `VStack`, one column in an `HStack`, and `.padding()` is one cell.
+- **Why:** a terminal can only draw whole cells, so a size in points would leave a rounding decision at every call.
+- **When porting:** divide horizontal sizes by about 8 and vertical ones by about 16. A fractional expression, such as `width / 2.5`, won't compile until you make it whole.
+
+### A fixed frame puts its content at the top left
+
+- **In SwiftUI:** `.frame(width: 20)` centres its content, and so do `VStackLayout`, `HStackLayout` and `ZStackLayout`.
+- **In TUI:** a fixed frame aligns its content to the top left, and the three layouts default to leading, top and top left. A flexible frame, such as `.frame(maxWidth: .infinity)`, still centres, and so do `VStack`, `HStack` and `ZStack`.
+- **Why:** a fixed width in a terminal is nearly always a column of text, such as a label gutter or a table cell, which should line up on the left.
+- **When porting:** where you wanted the centre, say so: `.frame(width: 20, alignment: .center)`, or `VStackLayout(alignment: .center)`.
+
+### Layout is always left to right
+
+- **In SwiftUI:** you can set ``EnvironmentValues/layoutDirection`` to `.rightToLeft`, and the layout mirrors.
+- **In TUI:** it's always `.leftToRight`, and setting it doesn't compile.
+- **Why:** TUI doesn't lay out right to left yet, and accepting the setting only to ignore it would be worse than refusing it.
+- **When porting:** remove the setting.
+
+## How Long State Lasts
+
+### Rows that scroll away keep their state
+
+- **In SwiftUI:** a `LazyVStack` lets go of a row a little while after it scrolls out of sight, and the row's `@State` goes with it.
+- **In TUI:** a row in a lazy stack, a `List` or a `Table` keeps its `@State` for as long as its container lists it, wherever it has scrolled. A collapsed `DisclosureGroup` keeps its content's state too. `onAppear` and `task` still run when a row comes back into view.
+- **Why:** TUI keeps no view objects between frames, so there's nothing to let go of. Keeping a half-typed field as the person left it is kinder than starting it again.
+- **When porting:** don't rely on a reset of `@State` to notice that a row came back. Use `onAppear`, or keep the value in your model.
+
+### An `item:` presentation keeps each item's state while it's up
+
+- **In SwiftUI:** a sheet presented with `.sheet(item:)` keeps one state for its content, whichever item it's showing.
+- **In TUI:** each item gets its own: switching the sheet to another item and back finds the first one's fields, scroll position and focus as they were left. Dismissing the sheet forgets them all.
+- **Why:** an editor shown for the selected row is about that row. Sharing one state carried a half-typed draft from one row's editor into the next.
+- **When porting:** for one state shared by every item, keep it in the view that presents the sheet, and pass it in.
+
+## Keyboard and Focus
+
+### ⌘ shortcuts answer to Control
+
+- **In SwiftUI:** `.keyboardShortcut("s")` is ⌘S.
+- **In TUI:** it's Control-S, on every terminal. ``View/commandKey(_:)`` picks Option, the key alone or no key in place of Control, and ``View/keyboardShortcutsMatchCommand(_:)`` makes shortcuts answer to a real ⌘ as well, where the terminal passes it on.
+- **Why:** most terminals don't tell an app about ⌘ at all, and they keep ⌘C, ⌘V and ⌘Q for themselves. A stand-in works everywhere.
+- **When porting:** nothing to change in your code, but check that your shortcuts don't clash with the Control keys people use in a terminal. Control-C copies, and Control-Q quits.
+
+### Shift means a capital letter
+
+- **In SwiftUI:** on a Mac, typing `!` reports Shift.
+- **In TUI:** a key that types a character has Shift only when the character is an uppercase letter. `A` has it, `!` and `+` don't.
+- **Why:** most terminals send only the character, so it's the one rule every terminal can keep.
+- **When porting:** match punctuation by its character alone, with no `.shift`.
+
+### The first control takes the focus
+
+- **In SwiftUI:** a screen need have no focused control. `.defaultFocus` says which one to prefer.
+- **In TUI:** a screen or a newly presented sheet gives the focus to its first control, so a key always has somewhere to go. `.defaultFocus` or a `@FocusState` you set takes over from that choice.
+- **Why:** an app driven from the keyboard needs somewhere to start.
+- **When porting:** if the first control is the wrong place, say which is right with `.defaultFocus`.
+
+### `.focusable(false)` reaches everything inside
+
+- **In SwiftUI:** `.focusable(false)` on a `VStack` speaks for the stack alone, and the buttons inside can still take the focus.
+- **In TUI:** it reaches every control inside, and a `.focusable(true)` further in doesn't undo it. A click still works.
+- **Why:** a modifier in TUI wraps the whole subtree, and an inner control that reopened it could take the focus with nothing drawn to show it.
+- **When porting:** put `.focusable(false)` on the views it means, not on their container.
+
+### A link inside `Text` is a control
+
+- **In SwiftUI:** a link in a `Text`, or a `Link`, is drawn in the accent colour, and a link in a `Text` takes no place in the Tab order.
+- **In TUI:** links are underlined, and a link in a `Text` is a control like a `Link`: Tab stops on it, and Return opens it.
+- **Why:** a terminal shows no pointing-hand cursor, so the underline is what says "link". And a link only the mouse could open would leave keyboard users out.
+- **When porting:** nothing to change. ``View/linkUnderline(_:)`` with `false` removes the underline.
+
+## Lists and Tables
+
+### The keyboard moves a cursor, apart from the selection
+
+- **In SwiftUI:** on a Mac, the arrow keys move the selection itself.
+- **In TUI:** the arrow keys move a cursor, and Space or Return selects the row under it. So code that reacts to a change of selection doesn't run while the person arrows through the rows.
+- **Why:** a cursor that doesn't select is how the keyboard builds a selection of several rows, one Space at a time.
+- **When porting:** where moving should select, as in a sidebar, add ``View/selectionFollowsCursor(_:)``.
+
+### A click on the selected row clears it
+
+- **In SwiftUI:** on a Mac, a click selects and never deselects. ⌘-click clears.
+- **In TUI:** with a single selection, a click on the selected row clears it. With a multiple selection, Control-click or Option-click toggles a row, in place of ⌘-click.
+- **Why:** ⌘-click doesn't reach most terminals, and there has to be a way back to nothing selected.
+- **When porting:** if nothing selected is a state your code can't handle, give the binding a value when it's cleared.
+
+### Return presses a row's button
+
+- **In SwiftUI:** on a Mac, a `Button` in a `List` row is pressed only by a click.
+- **In TUI:** Return on a row whose only control is a `Button` presses the button, after changing the row's selection as Return always does, if the list has one.
+- **Why:** nothing in TUI is for the mouse alone, and this is the keyboard's way to the same action.
+- **When porting:** if a button's action shouldn't run when its row is chosen with Return, give the row another control, or move the button out of the row.
+
+### A table row is one line
+
+- **In SwiftUI:** a `Table` row grows to fit its tallest cell.
+- **In TUI:** a row is one line unless its column's `lineLimit(_:)` allows more, or the table asks for ``View/tableRowHeights(_:)`` with `.automatic`.
+- **Why:** a table of one-line rows is easiest to scan in a terminal, where every line counts.
+- **When porting:** add `.lineLimit` to a column whose cells should wrap.
+
+## Text and Text Entry
+
+### Text styles are weights, not sizes
+
+- **In SwiftUI:** `.font(.title)` draws bigger type, `Font.system(size:)` picks a size, and a design such as `.serif` picks a face.
+- **In TUI:** the terminal has one font, in one size, so the styles change how strong the text looks: `largeTitle` to `headline` are bold, `subheadline`, `body` and `callout` normal, and `footnote`, `caption` and `caption2` faint. A size doesn't compile, and a design is accepted and has no effect.
+- **Why:** "this is a heading" survives as weight, and SwiftUI code uses the text styles everywhere.
+- **When porting:** replace `Font.system(size:)` with a text style.
+
+### `textContentType` limits what can be typed
+
+- **In SwiftUI:** `.textContentType(.emailAddress)` is a hint for AutoFill.
+- **In TUI:** a terminal has no AutoFill, so the type says which characters the field takes. A character no valid value could hold isn't accepted, typed or pasted, and the terminal's bell rings. A type whose values are free text, such as a name, takes anything.
+- **Why:** it gives the hint a meaning a terminal can carry out.
+- **When porting:** check that the type you gave each field fits everything it should accept.
+
+### A date field reads year, month, day
+
+- **In SwiftUI:** a `DatePicker`'s fields follow the order of the person's locale.
+- **In TUI:** the field is always `YYYY-MM-DD HH:MM`. The calendar and time zone still apply.
+- **Why:** typing into the field relies on each part keeping its columns, whatever the locale.
+- **When porting:** nothing to change, but don't describe the field's order in your own text.
+
+### Any drawn text can be selected
+
+- **In SwiftUI:** text can't be selected unless you add `.textSelection(.enabled)`.
+- **In TUI:** a drag over plain text, or the page's background, selects what's drawn, and Control-C copies it. A list's or a table's rows keep their own meaning for a drag.
+- **Why:** an app that reads the mouse takes the terminal's own selection away, and that selection reached any text. TUI gives it back. <doc:SelectingText> has the details.
+- **When porting:** add `.textSelection(.disabled)` where nothing should be selected.
+
+## Pictures
+
+### A picture is read once
+
+- **In SwiftUI:** drawing into an `NSImage` after it's on screen shows the new pixels.
+- **In TUI:** an `Image` made from a `CGImage` or an `NSImage` keeps the pixels it had when it was made.
+- **Why:** noticing a change made in place would mean comparing every pixel on every frame.
+- **When porting:** make a new `Image` when the picture changes.
+
+## Animation
+
+### Text changes at once unless you ask for a transition
+
+- **In SwiftUI:** a `Text` whose string changes inside `withAnimation` cross-fades.
+- **In TUI:** it changes at once.
+- **Why:** to fade, every `Text` would have to keep its last picture, which made some screens many times slower to draw, animating or not.
+- **When porting:** add `.contentTransition(.opacity)` where the fade matters.
+
+### Places glide, sizes jump
+
+- **In SwiftUI:** a view that changes size under an animation grows or shrinks smoothly.
+- **In TUI:** it takes its new size at once. Its position can glide to its new place.
+- **Why:** a growing view would need a size in between for everything drawn around it, and a terminal has only whole cells to give.
+- **When porting:** nothing to change. An animation that's all about size is better done another way, such as a fade.
+
+### A view without a transition leaves at once
+
+- **In SwiftUI:** a view removed under an animation fades out by default.
+- **In TUI:** a view coming in fades in, but one going, such as the branch an `if` leaves or a `ForEach` row removed, goes at once, while the views around it glide into the room.
+- **Why:** fading something out after it's gone means keeping a picture of every view from frame to frame, which made ordinary screens slower and could double the memory they used.
+- **When porting:** write a `.transition` on the view to control how it leaves.
+
+### Reduce Motion holds TUI's own movement still
+
+- **In SwiftUI:** ``EnvironmentValues/accessibilityReduceMotion`` tells the app the person's setting, and the app decides what to change.
+- **In TUI:** when it's on, an animated change of a view's offset, position, padding or fixed frame jumps to its end. Fades and colour changes still animate, and your own `Animatable` values are still yours to decide.
+- **Why:** movement across the screen is what the setting is about, and the framework's own movement should follow it.
+- **When porting:** nothing to change.
+
+### An update can come earlier
+
+- **In SwiftUI:** the `onChange` actions for an `@Observable` change made inside `withAnimation` run when the current turn of the run loop ends.
+- **In TUI:** they run before the next change, so before the code that follows the `withAnimation`.
+- **Why:** each change has to be drawn under its own animation, and TUI can only tell them apart by drawing the first before the second is made.
+- **When porting:** don't rely on code after a `withAnimation` running before its `onChange` actions.
+
+## Windows and Presentation
+
+### One window at a time, and the last one quits
+
+- **In SwiftUI:** `openWindow` opens a window beside the others, and on a Mac an app keeps running when its windows are closed.
+- **In TUI:** a window opens over the whole terminal, and only the one in front is drawn or gets input. The ones behind keep running, and come back when it closes. Closing the last window quits the app.
+- **Why:** a terminal has one surface, and an app with no window open would show nothing and have no way to open one.
+- **When porting:** nothing to change, but think of a second window as a screen in front of the first.
+
+### Settings is a sheet
+
+- **In SwiftUI:** on a Mac, the `Settings` scene is a window of its own.
+- **In TUI:** it's a sheet over the window in front, from F2, `openSettings`, a `SettingsLink` or the menu bar. Every app has one: TUI adds its own View and Accessibility tabs after yours.
+- **Why:** a terminal has no second surface for a settings window.
+- **When porting:** nothing to change.
+
+### Toolbars are a bar above and a bar below
+
+- **In SwiftUI:** on a Mac, toolbar items go in the window's toolbar, with `.principal` and `.status` in the middle of it.
+- **In TUI:** items go in a bar above the page or a bar below it, each drawn only when it has something in it. `.principal` replaces the title, and `.status` goes in the bottom bar, as on iPhone.
+- **Why:** a terminal has no window toolbar, so the page gets a bar at each edge, as on iPhone.
+- **When porting:** nothing to change. A bar too narrow for its items leaves out the last of them, and their keyboard shortcuts still work.
+
+### Help appears in the status bar
+
+- **In SwiftUI:** `.help("…")` shows a tooltip beside the pointer.
+- **In TUI:** the text shows in the status bar when the pointer rests on the view, or when the person presses `?` on a focused control.
+- **Why:** a status bar row never covers the page, and `?` lets the keyboard ask too.
+- **When porting:** nothing to change. For a panel beside the view, write `.tooltipStyle(.popover)`.
+
+### File panels are drawn by TUI
+
+- **In SwiftUI:** `fileImporter` and its relatives open the system's file panel.
+- **In TUI:** they open a panel drawn in the terminal, which browses the computer the app runs on. Over `ssh`, that's the remote computer, and where TUI can tell, the panel names it.
+- **Why:** a terminal has no system panel to show.
+- **When porting:** nothing to change. Bear in mind whose files a remote person is browsing.
+
+### Something written once on a group shows once
+
+- **In SwiftUI:** a `.popover` written on a `Group` of two views is attached to each of them, so it can show twice.
+- **In TUI:** it shows once, as most people writing it would expect.
+- **Why:** TUI doesn't copy a SwiftUI behaviour that makes a program do something its author didn't mean.
+- **When porting:** nothing to change.
+
+## Drag and Drop
+
+### A drag stays inside the app
+
+- **In SwiftUI:** a payload is `Transferable`, and can be dragged to another app.
+- **In TUI:** a payload needn't be `Transferable`, and never leaves the app. The drop is told the cell it landed on and the modifier keys held as it was let go.
+- **Why:** a terminal app has no system pasteboard to drag through.
+- **When porting:** nothing to change within the app. To hand something to another app, copy it.
+
+## See Also
+
+- <doc:ComingFromSwiftUI>
+- <doc:LayoutSystem>
+- <doc:KeyboardShortcuts>
+- <doc:ListAndTable>
+- <doc:AnimatingChanges>

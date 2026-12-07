@@ -21,6 +21,8 @@ again brought its views back with the state they had when they went: the text ty
 position. One view in an `if` started afresh, as in SwiftUI, and now so does every view such structure holds, with a
 transition written on it or not.
 
+**A new article, Differences from SwiftUI, lists what TUI does differently on purpose.** Each entry says what SwiftUI does, what TUI does, why, and what to change when porting: from sizes in cells and ⌘ shortcuts on Control, to list cursors, text styles, animation and windows. Coming from SwiftUI links it.
+
 **The documentation's Under the Hood section is gone.** Its three articles, Architecture, Inside the App Lifecycle and Render Cycle, described TUI's internals rather than its API, so they now live with the developers' documents in the repository (`Documentation/How TUI works/`). What an app needs from them is in the public articles: Keeping Your App Fast has a new section on finding a view that doesn't update, State Management says how TUI tells one view from another, Scenes, Phases and Quitting covers handing the terminal to another program, and Keyboard Shortcuts has the order in which a key is offered to handlers. The module index moved to Go Deeper, and the types the section listed to the collections where you'd look for them.
 
 **A modifier on a `Group` or a `ForEach` reaches each member, and the container still lays out each one.**

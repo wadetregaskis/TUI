@@ -9,7 +9,7 @@ Most SwiftUI code compiles under TUI and does what you expect. The differences c
 Two rules help when something surprises you:
 
 - **If TUI can't do what you asked, your code usually doesn't compile.** It rarely accepts a request and quietly ignores it. So a compile error usually means "this has no meaning in a terminal", and this page tells you what to use instead. The one exception you're likely to meet is `ObservableObject`, below.
-- **If it compiles but behaves differently, it's probably listed here.** This page covers the differences you're most likely to meet, not every one.
+- **If it compiles but behaves differently, it's probably listed here.** This page covers the differences you're most likely to meet. <doc:DifferencesFromSwiftUI> lists every one that's likely to matter to an app, each with what to change.
 
 ## Sizes are in character cells
 
@@ -250,6 +250,7 @@ The `#Preview` is wrapped so that only the SwiftUI build sees it. TUI has no pre
 
 ## See Also
 
+- <doc:DifferencesFromSwiftUI>
 - <doc:GettingStarted>
 - <doc:LayoutSystem>
 - <doc:KeyboardShortcuts>
