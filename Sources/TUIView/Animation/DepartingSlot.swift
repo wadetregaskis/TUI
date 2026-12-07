@@ -345,15 +345,36 @@ extension Optional: DepartingSlotAddressing where Wrapped: View {
 /// `Group { X }.transition(t).padding()`, still goes at once, since the
 /// members' pictures lack what is drawn round them.
 extension StateStorage {
-    /// Records `members`, what the `if` at `scope` handed over this render.
-    /// Stamped with the pass, as every `if` record is, so the sweep keeps it.
-    func holdTransitionedMembers(_ members: [ChildView], at scope: ViewIdentity) {
+    /// Records `members`, what the `if` at `scope` handed over this render, on
+    /// structure that hands its members to the stack: that it holds them, so
+    /// that the render that finds it empty drops their state, as
+    /// ``holdOptional(at:drawnAt:)`` records one view; and, where a transition
+    /// written on the structure was put round each (`transitioned`), the
+    /// members themselves, for the slots its `nil` keeps.
+    ///
+    /// Not the slots of members already leaving, which a `nil` inside handed
+    /// over, sharing this `if`'s record (`if a { if b { … } }`): what they
+    /// left is theirs to find, and an `if` holding nothing else holds nothing,
+    /// or the record the inner `nil` just emptied would be filled again, and
+    /// emptied, and its state swept for, on every frame. Where the view was
+    /// drawn is left as the inner `if` recorded it. One access to the table,
+    /// stamped with the pass as every `if` record is, so the sweep keeps it;
+    /// none for an `if` holding nothing and no transition.
+    func holdProvidedMembers(_ members: [ChildView], at scope: ViewIdentity, transitioned: Bool) {
+        let present = transitioned ? members.filter { !$0.isDeparting } : []
+        let holds = transitioned ? !present.isEmpty : members.contains { !$0.isDeparting }
+        guard holds || transitioned else { return }
         let pass = currentPass
-        Self.hold(&optionalPresence[scope, default: OptionalPresence()], members: members, pass: pass)
+        Self.hold(
+            &optionalPresence[scope, default: OptionalPresence()], members: present, holds: holds, pass: pass)
     }
 
-    private static func hold(_ record: inout OptionalPresence, members: [ChildView], pass: UInt32) {
+    private static func hold(_ record: inout OptionalPresence, members: [ChildView], holds: Bool, pass: UInt32) {
         record.transitionedMembers = members
+        if holds {
+            record.holds = true
+            record.seen = true
+        }
         record.pass = pass
     }
 

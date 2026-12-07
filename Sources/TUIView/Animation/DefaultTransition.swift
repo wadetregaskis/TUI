@@ -62,8 +62,10 @@ struct OptionalPresence {
     /// now, which is a first sight and never an arrival.
     var seen = false
     /// Whether the `if` held a view when it last rendered — through its
-    /// default transition or not — so that the render that finds it empty
-    /// drops that view's state (``StateStorage/dropOptionalContent(at:heldAt:)``).
+    /// default transition or not, or as the members of structure it handed to
+    /// the stack (`StateStorage.holdProvidedMembers(_:at:transitioned:)`) —
+    /// so that the render that finds it empty drops that view's state
+    /// (``StateStorage/dropOptionalContent(at:heldAt:)``).
     var holds = false
     /// The members a transition written on the structure the `if` holds was
     /// put round, as the `if` last handed them over, while any may yet leave

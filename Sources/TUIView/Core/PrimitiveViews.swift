@@ -445,16 +445,15 @@ extension Optional: ChildViewProvider where Wrapped: View {
             let resolved = resolveChildViews(from: wrapped, as: provider, context: context)
             let children =
                 resolved.count == 1 ? [resolved[0].addressedIfTransparent(under: context.identity)] : resolved
-            // A transition written on the structure was put round each member,
-            // and the `nil` finds them only by what was handed over here
-            // (`StateStorage.holdTransitionedMembers(_:at:)`). Static, by
-            // `Wrapped`; on a render only.
-            if !context.isMeasuring,
-                !DefaultTransition.applies(toPictureType: departingPictureType(heldAs: Wrapped.self))
-            {
-                // Not the slots of members already leaving, which a `nil`
-                // inside handed over: what they left is theirs to find.
-                context.stateStorage?.holdTransitionedMembers(children.filter { !$0.isDeparting }, at: context.identity)
+            // The members are held as one view is (`DefaultTransition.held`),
+            // so that the render that finds the `if` empty drops their state.
+            // And where a transition written on the structure was put round
+            // each member, the `nil` finds them only by what was handed over
+            // here. Static, by `Wrapped`; on a render only.
+            if !context.isMeasuring, let storage = context.stateStorage {
+                storage.holdProvidedMembers(
+                    children, at: context.identity,
+                    transitioned: !DefaultTransition.applies(toPictureType: departingPictureType(heldAs: Wrapped.self)))
             }
             return children
         case .none:

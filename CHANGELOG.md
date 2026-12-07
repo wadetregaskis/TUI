@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `Group`, an `if`/`else` or a bordered view an `if` removes from a lazy stack loses its state.** In a `LazyVStack`,
+`if show { Group { a; b } }`, `if show { if c { a } else { b } }` or `if show { field.border() }` hidden and shown
+again brought its views back with the state they had when they went: the text typed, a toggle's value, a scroll
+position. One view in an `if` started afresh, as in SwiftUI, and now so does every view such structure holds, with a
+transition written on it or not.
+
 **A modifier on a `Group` or a `ForEach` reaches each member, and the container still lays out each one.**
 `Group { a; b }.contextMenu { … }`, `.onHover(perform:)`, `.overlay { … }`, `.focusable()`, `.onKeyPress(…)`,
 `.listRowBackground(_:)`, `.swipeActions { … }` and some seventy other modifiers made their content one view, its
