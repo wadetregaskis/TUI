@@ -31,7 +31,11 @@ private struct Counting: Layout {
     let seen: Seen
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
-        seen.count = subviews.count
+        // The layout is nonisolated and its recorder the main actor's; a
+        // layout is always called on the main thread.
+        MainActor.assumeIsolated {
+            seen.count = subviews.count
+        }
         return ViewSize(width: 1, height: 1)
     }
 
@@ -54,7 +58,11 @@ struct ForEachRowMembersTests {
         let seen = Seen()
         _ = render(
             Group(subviews: content()) { subviews -> EmptyView in
-                seen.count = subviews.count
+                // The layout is nonisolated and its recorder the main actor's; a
+        // layout is always called on the main thread.
+        MainActor.assumeIsolated {
+            seen.count = subviews.count
+        }
                 return EmptyView()
             })
         return seen.count

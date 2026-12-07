@@ -31,6 +31,10 @@ struct GridRowGroup<Cell> {
     var spansFullWidth: Bool
 }
 
+/// A `GridLayout`'s cache holds rows of indices, and a layout's cache is
+/// `Sendable`, as the layout is.
+extension GridRowGroup: Sendable where Cell: Sendable {}
+
 /// `children` grouped into grid rows by their marks — what `Grid` and
 /// `GridLayout` both lay out, so the two cannot group differently.
 ///

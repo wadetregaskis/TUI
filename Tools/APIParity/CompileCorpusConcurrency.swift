@@ -190,6 +190,71 @@ struct CorpusStylesWithAModel: View {
     }
 }
 
+// MARK: - Layout
+
+/// `Layout` is nonisolated and `Sendable`, as SwiftUI's is: a layout of plain
+/// values compiles in either isolation mode, measuring and placing its
+/// subviews through their proxies.
+struct CorpusDiagonal: Layout {
+    var gap = 0
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
+        subviews.reduce(ViewSize.zero) { total, subview in
+            let size = subview.sizeThatFits(.unspecified)
+            return ViewSize(width: total.width + size.width + gap, height: total.height + size.height)
+        }
+    }
+
+    func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var origin = bounds.origin
+        for subview in subviews {
+            subview.place(at: origin, proposal: .unspecified)
+            let size = subview.dimensions(in: .unspecified)
+            origin.x += size.width + gap
+            origin.y += size.height
+        }
+    }
+}
+
+/// Generic code over a layout needs no isolation of its own.
+nonisolated func corpusSendLayout<L: Layout>(_ layout: L) -> any Sendable { layout }
+
+/// Main-actor state an app's layout might read.
+@MainActor final class CorpusLayoutSettings {
+    static let shared = CorpusLayoutSettings()
+    var gap = 1
+}
+
+/// A layout reads main-actor state as SwiftUI's must: by asserting the main
+/// actor it is always called on. (A plain read is refused by both, in either
+/// isolation mode, because the layout's requirements are nonisolated.)
+struct CorpusMainActorReadingLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
+        let gap = MainActor.assumeIsolated { CorpusLayoutSettings.shared.gap }
+        return ViewSize(width: subviews.count * gap, height: 1)
+    }
+
+    func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {}
+}
+
+/// Or by being handed it, from a body, which is main-actor isolated.
+struct CorpusLayoutsInABody: View {
+    var body: some View {
+        VStack {
+            CorpusDiagonal(gap: CorpusLayoutSettings.shared.gap) {
+                Text("one")
+                Text("two")
+            }
+            CorpusMainActorReadingLayout {
+                Text("three")
+            }
+            AnyLayout(CorpusDiagonal()) {
+                Text("four")
+            }
+        }
+    }
+}
+
 // MARK: - Animatable and keyframes
 
 /// `Animatable` is nonisolated, as SwiftUI's is: arithmetic over animatable

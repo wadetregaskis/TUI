@@ -95,7 +95,13 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
         (spacing ?? ViewSpacing().distance(to: ViewSpacing(), along: .vertical)).heldToStatedLength
     }
 
-    @MainActor public func sizeThatFits(
+    public func sizeThatFits(
+        proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> ViewSize {
+        MainActor.assumeIsolated { sizeThatFitsOnMain(proposal: proposal, subviews: subviews, cache: &cache) }
+    }
+
+    @MainActor private func sizeThatFitsOnMain(
         proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) -> ViewSize {
         // Natural sizes: the cross axis keeps the proposal, the layout axis
@@ -138,7 +144,15 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
             isHeightFlexible: flexible)
     }
 
-    @MainActor public func placeSubviews(
+    public func placeSubviews(
+        in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        MainActor.assumeIsolated {
+            placeSubviewsOnMain(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
+        }
+    }
+
+    @MainActor private func placeSubviewsOnMain(
         in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) {
         // The same distribution `VStack` itself uses: the least flexible
@@ -254,7 +268,13 @@ nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
         (spacing ?? ViewSpacing().distance(to: ViewSpacing(), along: .horizontal)).heldToStatedLength
     }
 
-    @MainActor public func sizeThatFits(
+    public func sizeThatFits(
+        proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> ViewSize {
+        MainActor.assumeIsolated { sizeThatFitsOnMain(proposal: proposal, subviews: subviews, cache: &cache) }
+    }
+
+    @MainActor private func sizeThatFitsOnMain(
         proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) -> ViewSize {
         // See `VStackLayout.sizeThatFits` — same reasoning, other axis.
@@ -294,7 +314,15 @@ nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
             isHeightFlexible: isFlexibleAcross(subviews, sizes, \.isHeightFlexible))
     }
 
-    @MainActor public func placeSubviews(
+    public func placeSubviews(
+        in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        MainActor.assumeIsolated {
+            placeSubviewsOnMain(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
+        }
+    }
+
+    @MainActor private func placeSubviewsOnMain(
         in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) {
         // See `VStackLayout.placeSubviews` — same distribution, other axis.
@@ -399,7 +427,7 @@ nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
 /// `ZStackLayout` is absent on purpose: a ZStack has no axis, and a divider in
 /// one is the horizontal rule it is outside any stack — which is what a `nil`
 /// axis already means.
-@MainActor extension VStackLayout {
+extension VStackLayout {
     /// The stacks keep the default guide merge.
     public static var _definesExplicitAlignment: Bool { false }
 
@@ -411,7 +439,7 @@ nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
     }
 }
 
-@MainActor extension HStackLayout {
+extension HStackLayout {
     /// The stacks keep the default guide merge.
     public static var _definesExplicitAlignment: Bool { false }
 
@@ -491,7 +519,7 @@ nonisolated public struct ZStackLayout: Layout, Sendable, Equatable {
     public var alignment: Alignment
 
     /// The stacks keep the default guide merge.
-    @MainActor public static var _definesExplicitAlignment: Bool { false }
+    public static var _definesExplicitAlignment: Bool { false }
 
     /// Creates an overlay layout.
     ///
@@ -502,7 +530,13 @@ nonisolated public struct ZStackLayout: Layout, Sendable, Equatable {
         self.alignment = alignment
     }
 
-    @MainActor public func sizeThatFits(
+    public func sizeThatFits(
+        proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> ViewSize {
+        MainActor.assumeIsolated { sizeThatFitsOnMain(proposal: proposal, subviews: subviews, cache: &cache) }
+    }
+
+    @MainActor private func sizeThatFitsOnMain(
         proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) -> ViewSize {
         let sizes = subviews.map { $0.sizeThatFits(proposal) }
@@ -519,7 +553,15 @@ nonisolated public struct ZStackLayout: Layout, Sendable, Equatable {
             isHeightFlexible: sizes.contains { $0.isHeightFlexible })
     }
 
-    @MainActor public func placeSubviews(
+    public func placeSubviews(
+        in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        MainActor.assumeIsolated {
+            placeSubviewsOnMain(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
+        }
+    }
+
+    @MainActor private func placeSubviewsOnMain(
         in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) {
         let sizes = subviews.map { $0.sizeThatFits(proposal) }

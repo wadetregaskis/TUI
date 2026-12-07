@@ -56,7 +56,11 @@ private struct Reads: Layout {
     let seen: Seen
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
-        seen.values = subviews.map(\.containerValues)
+        // The layout is nonisolated and its recorder the main actor's; a
+        // layout is always called on the main thread.
+        MainActor.assumeIsolated {
+            seen.values = subviews.map(\.containerValues)
+        }
         return ViewSize(width: 1, height: 1)
     }
 

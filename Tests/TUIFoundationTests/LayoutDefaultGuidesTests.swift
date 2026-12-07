@@ -13,6 +13,7 @@ import Testing
 
 /// How many times a layout was placed: once per layout pass, whether a
 /// render's or a guide query's.
+@MainActor
 private final class Placements {
     var count = 0
 }
@@ -33,7 +34,9 @@ private struct CountedRow: Layout {
     func placeSubviews(
         in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) {
-        placements.count += 1
+        // The layout is nonisolated and its counter the main actor's; a layout
+        // is always called on the main thread.
+        MainActor.assumeIsolated { placements.count += 1 }
         var x = bounds.x
         for subview in subviews {
             subview.place(at: CellPoint(x: x, y: bounds.y), proposal: .unspecified)

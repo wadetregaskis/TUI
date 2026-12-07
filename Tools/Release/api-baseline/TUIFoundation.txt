@@ -147,17 +147,18 @@ AnyGradient.init(_:) | init(_ gradient: Gradient)
 AnyGradient.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 AnyLayout | conforms to Animatable
 AnyLayout | conforms to Layout
+AnyLayout | conforms to Swift.Sendable
 AnyLayout | nonisolated struct AnyLayout
 AnyLayout.AnimatableData | typealias AnimatableData = EmptyAnimatableData
 AnyLayout.Cache | struct Cache
-AnyLayout.explicitAlignment(of:in:proposal:subviews:cache:) | @MainActor func explicitAlignment(of guide: HorizontalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: AnyLayout.Subviews, cache: inout AnyLayout.Cache) -> Double?
-AnyLayout.explicitAlignment(of:in:proposal:subviews:cache:) | @MainActor func explicitAlignment(of guide: VerticalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: AnyLayout.Subviews, cache: inout AnyLayout.Cache) -> Double?
+AnyLayout.explicitAlignment(of:in:proposal:subviews:cache:) | func explicitAlignment(of guide: HorizontalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: AnyLayout.Subviews, cache: inout AnyLayout.Cache) -> Double?
+AnyLayout.explicitAlignment(of:in:proposal:subviews:cache:) | func explicitAlignment(of guide: VerticalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: AnyLayout.Subviews, cache: inout AnyLayout.Cache) -> Double?
 AnyLayout.init(_:) | init<L>(_ layout: L) where L : Layout
-AnyLayout.makeCache(subviews:) | @MainActor func makeCache(subviews: AnyLayout.Subviews) -> AnyLayout.Cache
-AnyLayout.placeSubviews(in:proposal:subviews:cache:) | @MainActor func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: AnyLayout.Subviews, cache: inout AnyLayout.Cache)
-AnyLayout.sizeThatFits(proposal:subviews:cache:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, subviews: AnyLayout.Subviews, cache: inout AnyLayout.Cache) -> ViewSize
-AnyLayout.spacing(subviews:cache:) | @MainActor func spacing(subviews: AnyLayout.Subviews, cache: inout AnyLayout.Cache) -> ViewSpacing
-AnyLayout.updateCache(_:subviews:) | @MainActor func updateCache(_ cache: inout AnyLayout.Cache, subviews: AnyLayout.Subviews)
+AnyLayout.makeCache(subviews:) | func makeCache(subviews: AnyLayout.Subviews) -> AnyLayout.Cache
+AnyLayout.placeSubviews(in:proposal:subviews:cache:) | func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: AnyLayout.Subviews, cache: inout AnyLayout.Cache)
+AnyLayout.sizeThatFits(proposal:subviews:cache:) | func sizeThatFits(proposal: ProposedViewSize, subviews: AnyLayout.Subviews, cache: inout AnyLayout.Cache) -> ViewSize
+AnyLayout.spacing(subviews:cache:) | func spacing(subviews: AnyLayout.Subviews, cache: inout AnyLayout.Cache) -> ViewSpacing
+AnyLayout.updateCache(_:subviews:) | func updateCache(_ cache: inout AnyLayout.Cache, subviews: AnyLayout.Subviews)
 AnyScrollTargetBehavior | conforms to ScrollTargetBehavior
 AnyScrollTargetBehavior | struct AnyScrollTargetBehavior
 AnyScrollTargetBehavior.base | var base: any ScrollTargetBehavior
@@ -1487,8 +1488,8 @@ FlowLayout._definesExplicitAlignment | static var _definesExplicitAlignment: Boo
 FlowLayout.alignment | var alignment: Alignment
 FlowLayout.init(alignment:spacing:lineSpacing:) | init(alignment: Alignment = .topLeading, spacing: Int? = nil, lineSpacing: Int? = nil)
 FlowLayout.lineSpacing | var lineSpacing: Int?
-FlowLayout.placeSubviews(in:proposal:subviews:cache:) | @MainActor func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: FlowLayout.Subviews, cache: inout ())
-FlowLayout.sizeThatFits(proposal:subviews:cache:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, subviews: FlowLayout.Subviews, cache: inout ()) -> ViewSize
+FlowLayout.placeSubviews(in:proposal:subviews:cache:) | func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: FlowLayout.Subviews, cache: inout ())
+FlowLayout.sizeThatFits(proposal:subviews:cache:) | func sizeThatFits(proposal: ProposedViewSize, subviews: FlowLayout.Subviews, cache: inout ()) -> ViewSize
 FlowLayout.spacing | var spacing: Int?
 FocusInteractions | conforms to Swift.Equatable
 FocusInteractions | conforms to Swift.ExpressibleByArrayLiteral
@@ -2110,12 +2111,12 @@ HStackLayout | conforms to Swift.Sendable
 HStackLayout | nonisolated struct HStackLayout
 HStackLayout.AnimatableData | typealias AnimatableData = EmptyAnimatableData
 HStackLayout.Cache | typealias Cache = Void
-HStackLayout._definesExplicitAlignment | @MainActor static var _definesExplicitAlignment: Bool { get }
+HStackLayout._definesExplicitAlignment | static var _definesExplicitAlignment: Bool { get }
 HStackLayout.alignment | var alignment: VerticalAlignment
 HStackLayout.init(alignment:spacing:) | init(alignment: VerticalAlignment = .top, spacing: Int? = nil)
-HStackLayout.layoutProperties | @MainActor static var layoutProperties: LayoutProperties { get }
-HStackLayout.placeSubviews(in:proposal:subviews:cache:) | @MainActor func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: HStackLayout.Subviews, cache: inout ())
-HStackLayout.sizeThatFits(proposal:subviews:cache:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, subviews: HStackLayout.Subviews, cache: inout ()) -> ViewSize
+HStackLayout.layoutProperties | static var layoutProperties: LayoutProperties { get }
+HStackLayout.placeSubviews(in:proposal:subviews:cache:) | func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: HStackLayout.Subviews, cache: inout ())
+HStackLayout.sizeThatFits(proposal:subviews:cache:) | func sizeThatFits(proposal: ProposedViewSize, subviews: HStackLayout.Subviews, cache: inout ()) -> ViewSize
 HStackLayout.spacing | var spacing: Int?
 HandOffTerminalAction | struct HandOffTerminalAction
 HandOffTerminalAction.Executable | conforms to Swift.Equatable
@@ -2496,26 +2497,28 @@ LabelStyleConfiguration.Title | typealias Title = AnyView
 LabelStyleConfiguration.icon | let icon: LabelStyleConfiguration.Icon
 LabelStyleConfiguration.iconIsVisible | let iconIsVisible: Bool
 LabelStyleConfiguration.title | let title: LabelStyleConfiguration.Title
-Layout | @MainActor protocol Layout
+Layout | @preconcurrency protocol Layout : Sendable, Animatable
+Layout | conforms to Animatable
+Layout | conforms to Swift.Sendable
 Layout.Cache | associatedtype Cache = Void
 Layout.Subviews | typealias Subviews = LayoutSubviews
-Layout._definesExplicitAlignment | @MainActor static var _definesExplicitAlignment: Bool { get }
-Layout._definesExplicitAlignment | @MainActor static var _definesExplicitAlignment: Bool { get }
+Layout._definesExplicitAlignment | static var _definesExplicitAlignment: Bool { get }
+Layout._definesExplicitAlignment | static var _definesExplicitAlignment: Bool { get }
 Layout.callAsFunction(_:) | nonisolated func callAsFunction<V>(@ViewBuilder _ content: () -> V) -> some View where V : View
-Layout.explicitAlignment(of:in:proposal:subviews:cache:) | @MainActor func explicitAlignment(of guide: HorizontalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> Double?
-Layout.explicitAlignment(of:in:proposal:subviews:cache:) | @MainActor func explicitAlignment(of guide: HorizontalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> Double?
-Layout.explicitAlignment(of:in:proposal:subviews:cache:) | @MainActor func explicitAlignment(of guide: VerticalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> Double?
-Layout.explicitAlignment(of:in:proposal:subviews:cache:) | @MainActor func explicitAlignment(of guide: VerticalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> Double?
-Layout.layoutProperties | @MainActor static var layoutProperties: LayoutProperties { get }
-Layout.layoutProperties | @MainActor static var layoutProperties: LayoutProperties { get }
-Layout.makeCache(subviews:) | @MainActor func makeCache(subviews: Self.Subviews) -> Self.Cache
-Layout.makeCache(subviews:) | @MainActor func makeCache(subviews: Self.Subviews) -> Self.Cache [extension where Self.Cache == ()]
-Layout.placeSubviews(in:proposal:subviews:cache:) | @MainActor func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache)
-Layout.sizeThatFits(proposal:subviews:cache:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> ViewSize
-Layout.spacing(subviews:cache:) | @MainActor func spacing(subviews: Self.Subviews, cache: inout Self.Cache) -> ViewSpacing
-Layout.spacing(subviews:cache:) | @MainActor func spacing(subviews: Self.Subviews, cache: inout Self.Cache) -> ViewSpacing
-Layout.updateCache(_:subviews:) | @MainActor func updateCache(_ cache: inout Self.Cache, subviews: Self.Subviews)
-Layout.updateCache(_:subviews:) | @MainActor func updateCache(_ cache: inout Self.Cache, subviews: Self.Subviews)
+Layout.explicitAlignment(of:in:proposal:subviews:cache:) | func explicitAlignment(of guide: HorizontalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> Double?
+Layout.explicitAlignment(of:in:proposal:subviews:cache:) | func explicitAlignment(of guide: HorizontalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> Double?
+Layout.explicitAlignment(of:in:proposal:subviews:cache:) | func explicitAlignment(of guide: VerticalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> Double?
+Layout.explicitAlignment(of:in:proposal:subviews:cache:) | func explicitAlignment(of guide: VerticalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> Double?
+Layout.layoutProperties | static var layoutProperties: LayoutProperties { get }
+Layout.layoutProperties | static var layoutProperties: LayoutProperties { get }
+Layout.makeCache(subviews:) | func makeCache(subviews: Self.Subviews) -> Self.Cache
+Layout.makeCache(subviews:) | func makeCache(subviews: Self.Subviews) -> Self.Cache [extension where Self.Cache == ()]
+Layout.placeSubviews(in:proposal:subviews:cache:) | func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache)
+Layout.sizeThatFits(proposal:subviews:cache:) | func sizeThatFits(proposal: ProposedViewSize, subviews: Self.Subviews, cache: inout Self.Cache) -> ViewSize
+Layout.spacing(subviews:cache:) | func spacing(subviews: Self.Subviews, cache: inout Self.Cache) -> ViewSpacing
+Layout.spacing(subviews:cache:) | func spacing(subviews: Self.Subviews, cache: inout Self.Cache) -> ViewSpacing
+Layout.updateCache(_:subviews:) | func updateCache(_ cache: inout Self.Cache, subviews: Self.Subviews)
+Layout.updateCache(_:subviews:) | func updateCache(_ cache: inout Self.Cache, subviews: Self.Subviews)
 LayoutDirection | conforms to Swift.CaseIterable
 LayoutDirection | conforms to Swift.Equatable
 LayoutDirection | conforms to Swift.Hashable
@@ -2527,31 +2530,33 @@ LayoutProperties | conforms to Swift.Sendable
 LayoutProperties | struct LayoutProperties
 LayoutProperties.init() | init()
 LayoutProperties.stackOrientation | var stackOrientation: Axis?
-LayoutSubview | @MainActor struct LayoutSubview
 LayoutSubview | conforms to Swift.Equatable
 LayoutSubview | conforms to Swift.Sendable
-LayoutSubview.==(_:_:) | @MainActor static func == (lhs: LayoutSubview, rhs: LayoutSubview) -> Bool
-LayoutSubview.containerValues | @MainActor var containerValues: ContainerValues { get }
-LayoutSubview.dimensions(in:) | @MainActor func dimensions(in proposal: ProposedViewSize) -> ViewDimensions
-LayoutSubview.place(at:anchor:proposal:) | @MainActor func place(at position: CellPoint, anchor: UnitPoint = .topLeading, proposal: ProposedViewSize)
-LayoutSubview.place(in:anchor:proposal:) | @MainActor func place(in bounds: CellRect, anchor: UnitPoint, proposal: ProposedViewSize)
-LayoutSubview.priority | @MainActor var priority: Double { get }
-LayoutSubview.sizeThatFits(_:) | @MainActor func sizeThatFits(_ proposal: ProposedViewSize) -> ViewSize
-LayoutSubview.spacing | @MainActor var spacing: ViewSpacing { get }
-LayoutSubview.subscript(_:) | @MainActor subscript<K>(key: K.Type) -> K.Value where K : LayoutValueKey { get }
-LayoutSubviews | @MainActor struct LayoutSubviews
+LayoutSubview | struct LayoutSubview
+LayoutSubview.==(_:_:) | static func == (lhs: LayoutSubview, rhs: LayoutSubview) -> Bool
+LayoutSubview.containerValues | var containerValues: ContainerValues { get }
+LayoutSubview.dimensions(in:) | func dimensions(in proposal: ProposedViewSize) -> ViewDimensions
+LayoutSubview.place(at:anchor:proposal:) | func place(at position: CellPoint, anchor: UnitPoint = .topLeading, proposal: ProposedViewSize)
+LayoutSubview.place(in:anchor:proposal:) | func place(in bounds: CellRect, anchor: UnitPoint, proposal: ProposedViewSize)
+LayoutSubview.priority | var priority: Double { get }
+LayoutSubview.sizeThatFits(_:) | func sizeThatFits(_ proposal: ProposedViewSize) -> ViewSize
+LayoutSubview.spacing | var spacing: ViewSpacing { get }
+LayoutSubview.subscript(_:) | subscript<K>(key: K.Type) -> K.Value where K : LayoutValueKey { get }
 LayoutSubviews | conforms to Swift.BidirectionalCollection
 LayoutSubviews | conforms to Swift.Collection
+LayoutSubviews | conforms to Swift.Equatable
 LayoutSubviews | conforms to Swift.RandomAccessCollection
 LayoutSubviews | conforms to Swift.Sendable
 LayoutSubviews | conforms to Swift.Sequence
+LayoutSubviews | struct LayoutSubviews
+LayoutSubviews.==(_:_:) | static func == (lhs: LayoutSubviews, rhs: LayoutSubviews) -> Bool
 LayoutSubviews.Element | typealias Element = LayoutSubview
 LayoutSubviews.Index | typealias Index = Int
 LayoutSubviews.Indices | typealias Indices = Range<Int>
-LayoutSubviews.endIndex | @MainActor var endIndex: Int { get }
-LayoutSubviews.layoutDirection | @MainActor var layoutDirection: LayoutDirection { get }
-LayoutSubviews.startIndex | @MainActor var startIndex: Int { get }
-LayoutSubviews.subscript(_:) | @MainActor subscript(index: Int) -> LayoutSubview { get }
+LayoutSubviews.endIndex | var endIndex: Int { get }
+LayoutSubviews.layoutDirection | var layoutDirection: LayoutDirection { get }
+LayoutSubviews.startIndex | var startIndex: Int { get }
+LayoutSubviews.subscript(_:) | subscript(index: Int) -> LayoutSubview { get }
 LayoutValueKey | protocol LayoutValueKey
 LayoutValueKey.Value | associatedtype Value
 LayoutValueKey.defaultValue | static var defaultValue: Self.Value { get }
@@ -5142,12 +5147,12 @@ VStackLayout | conforms to Swift.Sendable
 VStackLayout | nonisolated struct VStackLayout
 VStackLayout.AnimatableData | typealias AnimatableData = EmptyAnimatableData
 VStackLayout.Cache | typealias Cache = Void
-VStackLayout._definesExplicitAlignment | @MainActor static var _definesExplicitAlignment: Bool { get }
+VStackLayout._definesExplicitAlignment | static var _definesExplicitAlignment: Bool { get }
 VStackLayout.alignment | var alignment: HorizontalAlignment
 VStackLayout.init(alignment:spacing:) | init(alignment: HorizontalAlignment = .leading, spacing: Int? = nil)
-VStackLayout.layoutProperties | @MainActor static var layoutProperties: LayoutProperties { get }
-VStackLayout.placeSubviews(in:proposal:subviews:cache:) | @MainActor func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: VStackLayout.Subviews, cache: inout ())
-VStackLayout.sizeThatFits(proposal:subviews:cache:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, subviews: VStackLayout.Subviews, cache: inout ()) -> ViewSize
+VStackLayout.layoutProperties | static var layoutProperties: LayoutProperties { get }
+VStackLayout.placeSubviews(in:proposal:subviews:cache:) | func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: VStackLayout.Subviews, cache: inout ())
+VStackLayout.sizeThatFits(proposal:subviews:cache:) | func sizeThatFits(proposal: ProposedViewSize, subviews: VStackLayout.Subviews, cache: inout ()) -> ViewSize
 VStackLayout.spacing | var spacing: Int?
 VerticalAlignment | conforms to Swift.Equatable
 VerticalAlignment | conforms to Swift.Sendable
@@ -5642,11 +5647,11 @@ ZStackLayout | conforms to Swift.Sendable
 ZStackLayout | nonisolated struct ZStackLayout
 ZStackLayout.AnimatableData | typealias AnimatableData = EmptyAnimatableData
 ZStackLayout.Cache | typealias Cache = Void
-ZStackLayout._definesExplicitAlignment | @MainActor static var _definesExplicitAlignment: Bool { get }
+ZStackLayout._definesExplicitAlignment | static var _definesExplicitAlignment: Bool { get }
 ZStackLayout.alignment | var alignment: Alignment
 ZStackLayout.init(alignment:) | init(alignment: Alignment = .topLeading)
-ZStackLayout.placeSubviews(in:proposal:subviews:cache:) | @MainActor func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: ZStackLayout.Subviews, cache: inout ())
-ZStackLayout.sizeThatFits(proposal:subviews:cache:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, subviews: ZStackLayout.Subviews, cache: inout ()) -> ViewSize
+ZStackLayout.placeSubviews(in:proposal:subviews:cache:) | func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: ZStackLayout.Subviews, cache: inout ())
+ZStackLayout.sizeThatFits(proposal:subviews:cache:) | func sizeThatFits(proposal: ProposedViewSize, subviews: ZStackLayout.Subviews, cache: inout ()) -> ViewSize
 _AppearanceButtonStyle | conforms to ButtonStyle
 _AppearanceButtonStyle | conforms to Swift.Equatable
 _AppearanceButtonStyle | conforms to Swift.Sendable

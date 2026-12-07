@@ -53,7 +53,11 @@ private struct TagReading: Layout {
     let seen: Seen
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
-        seen.tags = subviews.map { $0.containerValues.tag(for: String.self) }
+        // The layout is nonisolated and its recorder the main actor's; a
+        // layout is always called on the main thread.
+        MainActor.assumeIsolated {
+            seen.tags = subviews.map { $0.containerValues.tag(for: String.self) }
+        }
         return ViewSize(width: 1, height: 1)
     }
 

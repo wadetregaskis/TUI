@@ -229,7 +229,11 @@ private struct Counting: Layout {
     let count: Count
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
-        count.subviews = subviews.count
+        // The layout is nonisolated and its recorder the main actor's; a
+        // layout is always called on the main thread.
+        MainActor.assumeIsolated {
+            count.subviews = subviews.count
+        }
         return ViewSize(width: 1, height: 1)
     }
 

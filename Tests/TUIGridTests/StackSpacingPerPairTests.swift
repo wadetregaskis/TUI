@@ -43,7 +43,11 @@ private struct Row: Layout {
     }
 
     func spacing(subviews: Subviews, cache: inout ()) -> ViewSpacing {
-        asked?.times += 1
+        // The layout is nonisolated and its recorder the main actor's; a
+        // layout is always called on the main thread.
+        MainActor.assumeIsolated {
+            asked?.times += 1
+        }
         var stated = ViewSpacing()
         switch tight {
         case .all: stated.formUnion(.zero)
@@ -109,7 +113,11 @@ private struct GapsReader: Layout {
     let read: Read
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
-        read.uniform.append(HStackLayout().gaps(between: subviews).isUniform)
+        // The layout is nonisolated and its recorder the main actor's; a
+        // layout is always called on the main thread.
+        MainActor.assumeIsolated {
+            read.uniform.append(HStackLayout().gaps(between: subviews).isUniform)
+        }
         return HStackLayout().sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache)
     }
 
@@ -124,7 +132,11 @@ private struct SpacingReader: Layout {
     let read: Read
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
-        read.distances = subviews.map { $0.spacing.distance(to: ViewSpacing(), along: .horizontal) }
+        // The layout is nonisolated and its recorder the main actor's; a
+        // layout is always called on the main thread.
+        MainActor.assumeIsolated {
+            read.distances = subviews.map { $0.spacing.distance(to: ViewSpacing(), along: .horizontal) }
+        }
         return Row().sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache)
     }
 

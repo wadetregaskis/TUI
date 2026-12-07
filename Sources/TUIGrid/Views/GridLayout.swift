@@ -61,7 +61,7 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
     /// the lattice the size question found, for the placement that follows.
     ///
     /// Like every layout's here, it lives for one pass (see ``Layout``).
-    public struct Cache {
+    public struct Cache: Sendable {
         fileprivate var rows: [GridRowGroup<Int>]
         /// The lattice at the columns' own widths, and the cells it was built
         /// from, for fitting to each width asked about.
@@ -76,7 +76,11 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
 
     /// Groups the subviews into rows, by the marks a `GridRow` gives its
     /// cells: a subview in no row spans every column.
-    @MainActor public func makeCache(subviews: Subviews) -> Cache {
+    public func makeCache(subviews: Subviews) -> Cache {
+        MainActor.assumeIsolated { makeCacheOnMain(subviews: subviews) }
+    }
+
+    @MainActor private func makeCacheOnMain(subviews: Subviews) -> Cache {
         Cache(
             rows: groupGridRows(
                 Array(subviews.indices), mark: { subviews[$0].child.gridRowMark },
@@ -85,11 +89,19 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
     }
 
     /// Groups the subviews afresh.
-    @MainActor public func updateCache(_ cache: inout Cache, subviews: Subviews) {
+    public func updateCache(_ cache: inout Cache, subviews: Subviews) {
+        MainActor.assumeIsolated { updateCacheOnMain(&cache, subviews: subviews) }
+    }
+
+    @MainActor private func updateCacheOnMain(_ cache: inout Cache, subviews: Subviews) {
         cache = makeCache(subviews: subviews)
     }
 
-    @MainActor public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> ViewSize {
+    public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> ViewSize {
+        MainActor.assumeIsolated { sizeThatFitsOnMain(proposal: proposal, subviews: subviews, cache: &cache) }
+    }
+
+    @MainActor private func sizeThatFitsOnMain(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> ViewSize {
         let lattice = fitted(cache: &cache, subviews: subviews, width: proposal.width)
         return ViewSize(
             width: min(lattice.totalWidth, max(0, proposal.width ?? lattice.totalWidth)),
@@ -99,7 +111,15 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
             isWidthFlexible: lattice.hasFillingColumn)
     }
 
-    @MainActor public func placeSubviews(
+    public func placeSubviews(
+        in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache
+    ) {
+        MainActor.assumeIsolated {
+            placeSubviewsOnMain(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
+        }
+    }
+
+    @MainActor private func placeSubviewsOnMain(
         in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache
     ) {
         let lattice = fitted(cache: &cache, subviews: subviews, width: bounds.width)
@@ -134,13 +154,26 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
     }
 
     /// Every subview's preference, merged on every edge — the default.
-    @MainActor public func spacing(subviews: Subviews, cache: inout Cache) -> ViewSpacing {
+    public func spacing(subviews: Subviews, cache: inout Cache) -> ViewSpacing {
+        MainActor.assumeIsolated { spacingOnMain(subviews: subviews, cache: &cache) }
+    }
+
+    @MainActor private func spacingOnMain(subviews: Subviews, cache: inout Cache) -> ViewSpacing {
         subviews.mergedSpacing
     }
 
     /// The subviews' explicit values for a custom guide or a text baseline,
     /// merged — the default; none for an edge or the centre.
-    @MainActor public func explicitAlignment(
+    public func explicitAlignment(
+        of guide: HorizontalAlignment, in bounds: CellRect, proposal: ProposedViewSize,
+        subviews: Subviews, cache: inout Cache
+    ) -> Double? {
+        MainActor.assumeIsolated {
+            explicitAlignmentOnMain(of: guide, in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
+        }
+    }
+
+    @MainActor private func explicitAlignmentOnMain(
         of guide: HorizontalAlignment, in bounds: CellRect, proposal: ProposedViewSize,
         subviews: Subviews, cache: inout Cache
     ) -> Double? {
@@ -150,7 +183,16 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
 
     /// The subviews' explicit values for a custom guide or a text baseline,
     /// merged — the default; none for an edge or the centre.
-    @MainActor public func explicitAlignment(
+    public func explicitAlignment(
+        of guide: VerticalAlignment, in bounds: CellRect, proposal: ProposedViewSize,
+        subviews: Subviews, cache: inout Cache
+    ) -> Double? {
+        MainActor.assumeIsolated {
+            explicitAlignmentOnMain(of: guide, in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
+        }
+    }
+
+    @MainActor private func explicitAlignmentOnMain(
         of guide: VerticalAlignment, in bounds: CellRect, proposal: ProposedViewSize,
         subviews: Subviews, cache: inout Cache
     ) -> Double? {
@@ -235,7 +277,7 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
     }
 }
 
-@MainActor extension GridLayout {
+extension GridLayout {
     /// A grid stacks its rows into a column, so a subview in no row — the
     /// `Divider` between two rows — draws as the horizontal rule it is in a
     /// ``Grid``.

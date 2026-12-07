@@ -99,7 +99,13 @@ nonisolated public struct FlowLayout: Layout, Sendable, Equatable {
         self.lineSpacing = lineSpacing
     }
 
-    @MainActor public func sizeThatFits(
+    public func sizeThatFits(
+        proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> ViewSize {
+        MainActor.assumeIsolated { sizeThatFitsOnMain(proposal: proposal, subviews: subviews, cache: &cache) }
+    }
+
+    @MainActor private func sizeThatFitsOnMain(
         proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) -> ViewSize {
         let lines = lines(of: subviews, width: proposal.width)
@@ -109,7 +115,15 @@ nonisolated public struct FlowLayout: Layout, Sendable, Equatable {
             height: height(of: lines))
     }
 
-    @MainActor public func placeSubviews(
+    public func placeSubviews(
+        in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        MainActor.assumeIsolated {
+            placeSubviewsOnMain(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
+        }
+    }
+
+    @MainActor private func placeSubviewsOnMain(
         in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) {
         var y = bounds.y

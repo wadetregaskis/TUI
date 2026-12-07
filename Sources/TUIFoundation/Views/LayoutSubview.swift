@@ -26,20 +26,20 @@ final class LayoutPlacements {
     }
 }
 
-// MARK: - Layout Subview
+// MARK: - The Subviews' Views
 
-/// A proxy for one of the views a ``Layout`` arranges.
+/// What the proxies of one layout pass reach: the children, the context they
+/// measure and draw in, and where their placements land.
 ///
-/// A layout measures a subview through ``sizeThatFits(_:)`` or
-/// ``dimensions(in:)``, then positions it with one of the `place` methods. A
-/// subview that is never placed is not drawn.
+/// The proxies are nonisolated, as ``Layout`` is, and the views they measure
+/// are the main actor's. A layout is only ever called on the main actor, from
+/// the render that drives it, so a proxy asserts that
+/// (`MainActor.assumeIsolated`) and reaches the views through this, which,
+/// being isolated, may be held by a `Sendable` proxy. The same bridge a
+/// `GraphicsContext` crosses to its views (`CanvasViews`).
 @MainActor
-public struct LayoutSubview: @MainActor Equatable {
-    /// This subview's position in its ``LayoutSubviews`` collection.
-    let index: Int
-
-    /// The wrapped child.
-    package let child: ChildView
+final class LayoutSubviewsStorage {
+    let children: [ChildView]
 
     /// The context children measure and render in.
     let context: RenderContext
@@ -47,26 +47,76 @@ public struct LayoutSubview: @MainActor Equatable {
     /// Where `place` records its decisions.
     let placements: LayoutPlacements
 
-    /// The element ids the container's `ForEach` rows are implicitly tagged
-    /// with, asked only by ``containerValues``.
+    /// The element id of each looped child, resolved only when a subview's
+    /// ``LayoutSubview/containerValues`` asks.
     let rowIDs: FlattenedRowIDs<AnyHashable>
+
+    /// For each child, its index among the children `rowIDs` was built over,
+    /// when a whole grid row was taken apart into cells; `nil` when the two
+    /// lists are one.
+    let sourceIndices: [Int]?
+
+    /// Whether a subview may state a spacing preference of its own: the
+    /// layout content's ``View/_statesSpacingPreference``, a compile-time
+    /// chain. Where it is `false`, no subview states one, so ``HStackLayout``
+    /// given `spacing: nil` asks none of them (decisions B20) — the row of
+    /// texts every app writes pays nothing, as an `HStack`'s does.
+    let mayStateSpacing: Bool
+
+    init(
+        children: [ChildView], context: RenderContext, placements: LayoutPlacements,
+        rowIDs: FlattenedRowIDs<AnyHashable>, sourceIndices: [Int]?, mayStateSpacing: Bool
+    ) {
+        self.children = children
+        self.context = context
+        self.placements = placements
+        self.rowIDs = rowIDs
+        self.sourceIndices = sourceIndices
+        self.mayStateSpacing = mayStateSpacing
+    }
+}
+
+// MARK: - Layout Subview
+
+/// A proxy for one of the views a ``Layout`` arranges.
+///
+/// A layout measures a subview through ``sizeThatFits(_:)`` or
+/// ``dimensions(in:)``, then positions it with one of the `place` methods. A
+/// subview that is never placed is not drawn.
+///
+/// Nonisolated, as ``Layout`` is, so a layout's nonisolated methods can call
+/// it. Measuring a subview measures a view, which only the main actor may do,
+/// and a layout is always called on the main thread, by the render that drives
+/// it: each member asserts the main actor, and traps if called anywhere else.
+public struct LayoutSubview: Equatable, Sendable {
+    /// This subview's position in its ``LayoutSubviews`` collection.
+    let index: Int
+
+    /// The views of the pass this subview belongs to.
+    let storage: LayoutSubviewsStorage
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.index == rhs.index && lhs.storage.placements === rhs.storage.placements
+    }
+
+    /// The wrapped child.
+    @MainActor package var child: ChildView { storage.children[index] }
+
+    /// The context children measure and render in.
+    @MainActor var context: RenderContext { storage.context }
 
     /// This subview's index among the children `rowIDs` was built over —
     /// ``index`` itself unless a grid row was taken apart into cells.
-    let rowIndex: Int
-
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.index == rhs.index && lhs.placements === rhs.placements
-    }
+    @MainActor var rowIndex: Int { storage.sourceIndices?[index] ?? index }
 
     // MARK: - Reading a Subview
 
     /// The value this subview set for `key`, or the key's default.
     public subscript<K: LayoutValueKey>(key: K.Type) -> K.Value {
-        guard let provider = child.wrappedView as? LayoutValueProviding,
-            let value = provider.layoutValue(for: ObjectIdentifier(K.self)) as? K.Value
-        else { return K.defaultValue }
-        return value
+        // A value of any type, so not one `assumeIsolated` can return.
+        onTheMainThread {
+            (child.wrappedView as? LayoutValueProviding)?.layoutValue(for: ObjectIdentifier(K.self)) as? K.Value
+        } ?? K.defaultValue
     }
 
     /// The size this subview needs for `proposal`.
@@ -76,7 +126,7 @@ public struct LayoutSubview: @MainActor Equatable {
     /// infer by probing three times with `.zero`, `.unspecified` and
     /// `.infinity`. `.width` and `.height` read the same either way.
     public func sizeThatFits(_ proposal: ProposedViewSize) -> ViewSize {
-        child.measure(proposal: proposal, context: context)
+        MainActor.assumeIsolated { child.measure(proposal: proposal, context: context) }
     }
 
     /// This subview's size and alignment guides for `proposal`.
@@ -86,26 +136,30 @@ public struct LayoutSubview: @MainActor Equatable {
     /// carried through, so `subview.dimensions(in: p)[.leading]` reports what
     /// the subview asked for rather than the guide's default.
     public func dimensions(in proposal: ProposedViewSize) -> ViewDimensions {
-        let size = child.measure(proposal: proposal, context: context)
-        let bare = ViewDimensions(width: size.width, height: size.height)
-        guard child.providesAlignmentGuide, let provider = alignmentGuideProvider(of: child.wrappedView)
-        else { return bare }
-        var explicit: [AlignmentKey: Double] = [:]
-        for key in provider.explicitAlignmentGuideKeys {
-            explicit[key] = provider.explicitAlignmentGuide(for: key, in: bare)
+        MainActor.assumeIsolated {
+            let size = child.measure(proposal: proposal, context: context)
+            let bare = ViewDimensions(width: size.width, height: size.height)
+            guard child.providesAlignmentGuide, let provider = alignmentGuideProvider(of: child.wrappedView)
+            else { return bare }
+            var explicit: [AlignmentKey: Double] = [:]
+            for key in provider.explicitAlignmentGuideKeys {
+                explicit[key] = provider.explicitAlignmentGuide(for: key, in: bare)
+            }
+            return ViewDimensions(width: size.width, height: size.height, explicitGuides: explicit)
         }
-        return ViewDimensions(width: size.width, height: size.height, explicitGuides: explicit)
     }
 
     /// The value this subview gives `guide` laid out `width` by `height`, and
     /// whether it set it (`ChildView.guide(_:width:height:context:)`): for a
     /// layout in another module that works its own guide arithmetic out,
     /// `GridLayout`.
+    @MainActor
     package func guide(_ guide: HorizontalAlignment, width: Int, height: Int) -> (value: Double, isExplicit: Bool) {
         child.guide(guide, width: width, height: height, context: context)
     }
 
     /// The vertical twin of the horizontal `guide(_:width:height:)`.
+    @MainActor
     package func guide(_ guide: VerticalAlignment, width: Int, height: Int) -> (value: Double, isExplicit: Bool) {
         child.guide(guide, width: width, height: height, context: context)
     }
@@ -119,7 +173,7 @@ public struct LayoutSubview: @MainActor Equatable {
     /// move none of its edges, and through padding on the edges it does not
     /// pad, as SwiftUI's is.
     public var spacing: ViewSpacing {
-        statedSpacing(of: child, context: context) ?? ViewSpacing()
+        MainActor.assumeIsolated { statedSpacing(of: child, context: context) ?? ViewSpacing() }
     }
 
     /// The container values associated with this subview.
@@ -130,7 +184,10 @@ public struct LayoutSubview: @MainActor Equatable {
     /// itself. A value written inside a container this subview holds — a
     /// `VStack`, another layout — is not this subview's: it stops there.
     public var containerValues: ContainerValues {
-        ContainerValues(of: child, implicitTag: rowIDs.elementID(ofChildAt: rowIndex))
+        // Not `Sendable`, so not one `assumeIsolated` can return.
+        onTheMainThread {
+            ContainerValues(of: child, implicitTag: storage.rowIDs.elementID(ofChildAt: rowIndex))
+        }
     }
 
     // MARK: - Placing a Subview
@@ -158,15 +215,17 @@ public struct LayoutSubview: @MainActor Equatable {
     ///     Defaults to `.topLeading`, which needs no arithmetic at all.
     ///   - proposal: The size to offer the subview.
     public func place(at position: CellPoint, anchor: UnitPoint = .topLeading, proposal: ProposedViewSize) {
-        let size = child.measure(proposal: proposal, context: context)
-        // `Int(cells:)`, not `Int(_:)`: a `UnitPoint` holds whatever the app
-        // computed (`index / (count - 1)` with one element is NaN), and the
-        // product is held, not the anchor, as anchors outside 0...1 are legal.
-        // And held as a stated length: the placement is where the subview is
-        // composited, and a canvas grown to 2^30 rows is no better than a trap.
-        let x = Int(cells: (Double(position.x) - anchor.x * Double(size.width)).rounded(.down)).heldToStatedLength
-        let y = Int(cells: (Double(position.y) - anchor.y * Double(size.height)).rounded(.down)).heldToStatedLength
-        placements.record(index: index, x: x, y: y, proposal: proposal)
+        MainActor.assumeIsolated {
+            let size = child.measure(proposal: proposal, context: context)
+            // `Int(cells:)`, not `Int(_:)`: a `UnitPoint` holds whatever the app
+            // computed (`index / (count - 1)` with one element is NaN), and the
+            // product is held, not the anchor, as anchors outside 0...1 are legal.
+            // And held as a stated length: the placement is where the subview is
+            // composited, and a canvas grown to 2^30 rows is no better than a trap.
+            let x = Int(cells: (Double(position.x) - anchor.x * Double(size.width)).rounded(.down)).heldToStatedLength
+            let y = Int(cells: (Double(position.y) - anchor.y * Double(size.height)).rounded(.down)).heldToStatedLength
+            storage.placements.record(index: index, x: x, y: y, proposal: proposal)
+        }
     }
 
     /// Places this subview within `bounds` at `anchor`.
@@ -182,16 +241,18 @@ public struct LayoutSubview: @MainActor Equatable {
     ///   - anchor: The point of both the subview and the region that meet.
     ///   - proposal: The size to offer the subview.
     public func place(in bounds: CellRect, anchor: UnitPoint, proposal: ProposedViewSize) {
-        let size = child.measure(proposal: proposal, context: context)
-        // Converted with `Int(cells:)` BEFORE the clamp below, which a trap in
-        // `Int(_:)` never reached.
-        let x = Int(cells: (anchor.x * Double(bounds.width - size.width)).rounded(.down))
-        let y = Int(cells: (anchor.y * Double(bounds.height - size.height)).rounded(.down))
-        placements.record(
-            index: index,
-            x: bounds.x + min(max(0, x), max(0, bounds.width - size.width)),
-            y: bounds.y + min(max(0, y), max(0, bounds.height - size.height)),
-            proposal: proposal)
+        MainActor.assumeIsolated {
+            let size = child.measure(proposal: proposal, context: context)
+            // Converted with `Int(cells:)` BEFORE the clamp below, which a trap in
+            // `Int(_:)` never reached.
+            let x = Int(cells: (anchor.x * Double(bounds.width - size.width)).rounded(.down))
+            let y = Int(cells: (anchor.y * Double(bounds.height - size.height)).rounded(.down))
+            storage.placements.record(
+                index: index,
+                x: bounds.x + min(max(0, x), max(0, bounds.width - size.width)),
+                y: bounds.y + min(max(0, y), max(0, bounds.height - size.height)),
+                proposal: proposal)
+        }
     }
 }
 
@@ -200,59 +261,59 @@ public struct LayoutSubview: @MainActor Equatable {
 /// The collection of views a ``Layout`` arranges.
 ///
 /// A `RandomAccessCollection` of ``LayoutSubview``, so the usual `for`, `map`,
-/// `enumerated()` and slicing all work.
-@MainActor
-public struct LayoutSubviews: @MainActor RandomAccessCollection {
+/// `enumerated()` and slicing all work. `Sendable`, as SwiftUI's is: a layout
+/// may keep it in its cache.
+public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
     public typealias Element = LayoutSubview
     public typealias Index = Int
     public typealias Indices = Range<Int>
 
-    let children: [ChildView]
-    let context: RenderContext
-    let placements: LayoutPlacements
+    /// The views of this pass.
+    let storage: LayoutSubviewsStorage
 
-    /// The element id of each looped child, resolved only when a subview's
-    /// ``LayoutSubview/containerValues`` asks.
-    let rowIDs: FlattenedRowIDs<AnyHashable>
+    /// How many subviews there are, kept here so counting asks no actor.
+    private let subviewCount: Int
 
-    /// For each child, its index among the children `rowIDs` was built over,
-    /// when a whole grid row was taken apart into cells; `nil` when the two
-    /// lists are one.
-    let sourceIndices: [Int]?
-
-    /// Whether a subview may state a spacing preference of its own: the
-    /// layout content's ``View/_statesSpacingPreference``, a compile-time
-    /// chain. Where it is `false`, no subview states one, so ``HStackLayout``
-    /// given `spacing: nil` asks none of them (decisions B20) — the row of
-    /// texts every app writes pays nothing, as an `HStack`'s does.
-    let mayStateSpacing: Bool
-
+    @MainActor
     init(
         children: [ChildView], context: RenderContext, placements: LayoutPlacements,
         rowIDs: FlattenedRowIDs<AnyHashable>, sourceIndices: [Int]? = nil, mayStateSpacing: Bool = true
     ) {
-        self.children = children
-        self.context = context
-        self.placements = placements
-        self.rowIDs = rowIDs
-        self.sourceIndices = sourceIndices
-        self.mayStateSpacing = mayStateSpacing
+        storage = LayoutSubviewsStorage(
+            children: children, context: context, placements: placements, rowIDs: rowIDs,
+            sourceIndices: sourceIndices, mayStateSpacing: mayStateSpacing)
+        subviewCount = children.count
     }
 
-    public var startIndex: Int { children.startIndex }
-    public var endIndex: Int { children.endIndex }
+    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.storage === rhs.storage }
+
+    public var startIndex: Int { 0 }
+    public var endIndex: Int { subviewCount }
 
     public subscript(index: Int) -> LayoutSubview {
-        LayoutSubview(
-            index: index, child: children[index], context: context, placements: placements,
-            rowIDs: rowIDs, rowIndex: sourceIndices?[index] ?? index)
+        precondition(indices.contains(index), "Index out of range")
+        return LayoutSubview(index: index, storage: storage)
     }
+
+    /// The children the subviews stand for.
+    @MainActor var children: [ChildView] { storage.children }
+
+    /// The context the children measure and render in.
+    @MainActor var context: RenderContext { storage.context }
+
+    /// Where the subviews' placements land.
+    @MainActor var placements: LayoutPlacements { storage.placements }
+
+    /// Whether a subview may state a spacing preference of its own
+    /// (``LayoutSubviewsStorage/mayStateSpacing``).
+    @MainActor var mayStateSpacing: Bool { storage.mayStateSpacing }
 
     /// The explicit values the placed subviews give `query`'s guide, each
     /// moved by where it was placed, merged by the guide's rule — the default
     /// ``Layout/explicitAlignment(of:in:proposal:subviews:cache:)-(HorizontalAlignment,_,_,_,_)``.
     /// A subview placed twice counts twice; one never placed is not drawn and
     /// counts not at all.
+    @MainActor
     package func mergedExplicitGuide(_ query: AlignmentGuideQuery) -> Double? {
         let entries = placements.entries
         let placedChildren = entries.map { children[$0.index] }
@@ -283,6 +344,7 @@ public struct LayoutSubviews: @MainActor RandomAccessCollection {
     /// `merging()` row). Taken in, its default edges were harmless in a merge,
     /// but stating `.zero` for it let one `else { EmptyView() }` decide the
     /// whole merge.
+    @MainActor
     package var mergedSpacing: ViewSpacing {
         var merged = ViewSpacing()
         var mergedAny = false
@@ -297,6 +359,26 @@ public struct LayoutSubviews: @MainActor RandomAccessCollection {
     /// left-to-right, until TUI supports right-to-left (see
     /// ``EnvironmentValues/layoutDirection``).
     public var layoutDirection: LayoutDirection {
-        context.environment.layoutDirection
+        MainActor.assumeIsolated { storage.context.environment.layoutDirection }
+    }
+}
+
+// MARK: - Main-thread access
+
+/// `body`'s result, from nonisolated code that is running on the main thread.
+///
+/// `MainActor.assumeIsolated` without its `Sendable` bound on the result: a
+/// layout value or a subview's container values may be of any type, and the
+/// caller, a ``LayoutSubview`` member, is always on the main thread, where a
+/// layout is called. Traps, as `assumeIsolated` does, anywhere else.
+///
+/// The cast is the one `assumeIsolated` makes itself: `@MainActor` is no part
+/// of a synchronous closure's representation, so this calls `body` as it is,
+/// with no thunk. It is not a hop to the main actor.
+@inline(__always)
+func onTheMainThread<T>(_ body: @MainActor () -> T) -> T {
+    MainActor.preconditionIsolated()
+    return withoutActuallyEscaping(body) { body in
+        unsafe unsafeBitCast(body, to: (() -> T).self)()
     }
 }

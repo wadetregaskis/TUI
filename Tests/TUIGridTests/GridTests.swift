@@ -638,7 +638,11 @@ private struct CountsSubviews: Layout {
     let counted: CellCount
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
-        counted.count = subviews.count
+        // The layout is nonisolated and its recorder the main actor's; a
+        // layout is always called on the main thread.
+        MainActor.assumeIsolated {
+            counted.count = subviews.count
+        }
         return VStackLayout().sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache)
     }
 

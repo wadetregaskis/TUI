@@ -33,7 +33,11 @@ private struct ReadsSubviews: Layout {
     let readings: SubviewReadings
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
-        readings.tags = subviews.map { $0.containerValues.tag(for: Int.self) }
+        // The layout is nonisolated and its recorder the main actor's; a
+        // layout is always called on the main thread.
+        MainActor.assumeIsolated {
+            readings.tags = subviews.map { $0.containerValues.tag(for: Int.self) }
+        }
         return ViewSize(width: 1, height: 1)
     }
 

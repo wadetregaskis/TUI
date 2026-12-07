@@ -35,6 +35,14 @@ measured but not modelled, and any terminal that answered XTVERSION. Never Apple
 nor through tmux or another session keeper. `TerminalClientQuirks` shows what it said; TUI sends the same either way,
 since a terminal's own answer has been measured wrong. A terminal that sends the question back is not asked again.
 
+**`Layout` is nonisolated, `Sendable` and `Animatable`, as SwiftUI's is.** A layout was main-actor isolated, so one
+written for TUI that read main-actor state wouldn't move to SwiftUI, and a layout couldn't be used from nonisolated
+code. Now a layout is a `Sendable` value, and `LayoutSubviews` and `LayoutSubview` are `Sendable`, as in SwiftUI; a
+subview's members are nonisolated and assert the main actor, where a layout is always called. A layout of the app's own
+that held a class must make it `Sendable` (a `@MainActor` class is) or hold a value instead, and one that reads or
+writes main-actor state must take it as a property, set where the layout is made, or reach it in
+`MainActor.assumeIsolated { … }`, exactly as with SwiftUI.
+
 **`Animatable`, `Keyframes` and `KeyframeTrackContent` are nonisolated, as SwiftUI's are.** They were main-actor
 protocols, so code generic over them had to be on the main actor too; now a shape's arithmetic or a keyframe track
 can use them from anywhere. A view of the app's own that is also `Animatable` now says where its `animatableData` runs, as

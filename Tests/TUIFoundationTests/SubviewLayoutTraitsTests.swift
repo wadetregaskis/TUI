@@ -64,7 +64,11 @@ private struct RankReader: Layout {
     let log: RankLog
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
-        log.ranks = subviews.map { $0[Rank.self] }
+        // The layout is nonisolated and its recorder the main actor's; a
+        // layout is always called on the main thread.
+        MainActor.assumeIsolated {
+            log.ranks = subviews.map { $0[Rank.self] }
+        }
         return ViewSize(width: 1, height: 1)
     }
 
@@ -229,8 +233,12 @@ private struct GuideReader: Layout {
     let log: GuideLog
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
-        log.leading = subviews.map { $0.dimensions(in: .unspecified)[.leading] }
-        log.top = subviews.map { $0.dimensions(in: .unspecified)[.top] }
+        // The layout is nonisolated and its recorder the main actor's; a
+        // layout is always called on the main thread.
+        MainActor.assumeIsolated {
+            log.leading = subviews.map { $0.dimensions(in: .unspecified)[.leading] }
+            log.top = subviews.map { $0.dimensions(in: .unspecified)[.top] }
+        }
         return ViewSize(width: 1, height: 1)
     }
 

@@ -73,12 +73,20 @@ import TUIView
 /// (``spacing(subviews:cache:)``). In cells, every view prefers one column
 /// beside it and no row above or below — see ``ViewSpacing``.
 ///
-/// ## What SwiftUI has here that this does not
+/// ## Isolation
 ///
-/// - **`Animatable`.** There is no tween space in a terminal — see the
-///   compatibility notes on animation.
-@MainActor
-public protocol Layout {
+/// Nonisolated and `Sendable`, as SwiftUI's is: a layout is a value that
+/// arranges views, and holds nothing of an actor's. A layout is always called
+/// on the main thread, by the render that drives it, and the proxies it is
+/// handed (``LayoutSubview``) measure and place their views there. A layout
+/// that reads main-actor state of the app's own either takes it as a property,
+/// set where the layout is made in a `body`, or reads it in
+/// `MainActor.assumeIsolated { … }`, which states that same fact.
+///
+/// It is ``Animatable`` too, as SwiftUI's is, with no animatable data unless a
+/// layout gives it some: TUI animates no layout's properties yet.
+@preconcurrency
+public protocol Layout: Sendable, Animatable {
     /// Per-layout scratch space, if the layout wants any. Defaults to `Void`.
     associatedtype Cache = Void
 
@@ -223,9 +231,11 @@ extension Layout {
         of guide: HorizontalAlignment, in bounds: CellRect, proposal: ProposedViewSize,
         subviews: Subviews, cache: inout Cache
     ) -> Double? {
-        LayoutDefaultGuides.noteDefault(type(of: self), along: .horizontal)
-        guard !guide.isEdgeOrCentre else { return nil }
-        return subviews.mergedExplicitGuide(.horizontal(guide))
+        MainActor.assumeIsolated {
+            LayoutDefaultGuides.noteDefault(type(of: self), along: .horizontal)
+            guard !guide.isEdgeOrCentre else { return nil }
+            return subviews.mergedExplicitGuide(.horizontal(guide))
+        }
     }
 
     /// Default: the subviews' explicit values for a custom guide or a text
@@ -238,9 +248,11 @@ extension Layout {
         of guide: VerticalAlignment, in bounds: CellRect, proposal: ProposedViewSize,
         subviews: Subviews, cache: inout Cache
     ) -> Double? {
-        LayoutDefaultGuides.noteDefault(type(of: self), along: .vertical)
-        guard !guide.isEdgeOrCentre else { return nil }
-        return subviews.mergedExplicitGuide(.vertical(guide))
+        MainActor.assumeIsolated {
+            LayoutDefaultGuides.noteDefault(type(of: self), along: .vertical)
+            guard !guide.isEdgeOrCentre else { return nil }
+            return subviews.mergedExplicitGuide(.vertical(guide))
+        }
     }
 
     /// Default: a layout may define its own guides — see
@@ -253,7 +265,7 @@ extension Layout {
     /// (`Tools/SwiftUIProbes/Stack spacing per pair/distances.out`, the
     /// `merging` rows).
     public func spacing(subviews: Subviews, cache: inout Cache) -> ViewSpacing {
-        subviews.mergedSpacing
+        MainActor.assumeIsolated { subviews.mergedSpacing }
     }
 }
 

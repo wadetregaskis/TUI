@@ -39,21 +39,21 @@ nonisolated public struct AnyLayout: Layout {
         self.box = ConcreteBox(layout: layout)
     }
 
-    @MainActor public func makeCache(subviews: Subviews) -> Cache {
+    public func makeCache(subviews: Subviews) -> Cache {
         Cache(base: box.makeCache(subviews: subviews))
     }
 
-    @MainActor public func updateCache(_ cache: inout Cache, subviews: Subviews) {
+    public func updateCache(_ cache: inout Cache, subviews: Subviews) {
         box.updateCache(&cache.base, subviews: subviews)
     }
 
-    @MainActor public func sizeThatFits(
+    public func sizeThatFits(
         proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache
     ) -> ViewSize {
         box.sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache.base)
     }
 
-    @MainActor public func placeSubviews(
+    public func placeSubviews(
         in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache
     ) {
         box.placeSubviews(
@@ -61,12 +61,12 @@ nonisolated public struct AnyLayout: Layout {
     }
 
     /// The erased layout's preference.
-    @MainActor public func spacing(subviews: Subviews, cache: inout Cache) -> ViewSpacing {
+    public func spacing(subviews: Subviews, cache: inout Cache) -> ViewSpacing {
         box.spacing(subviews: subviews, cache: &cache.base)
     }
 
     /// The erased layout's answer.
-    @MainActor public func explicitAlignment(
+    public func explicitAlignment(
         of guide: HorizontalAlignment, in bounds: CellRect, proposal: ProposedViewSize,
         subviews: Subviews, cache: inout Cache
     ) -> Double? {
@@ -75,7 +75,7 @@ nonisolated public struct AnyLayout: Layout {
     }
 
     /// The erased layout's answer.
-    @MainActor public func explicitAlignment(
+    public func explicitAlignment(
         of guide: VerticalAlignment, in bounds: CellRect, proposal: ProposedViewSize,
         subviews: Subviews, cache: inout Cache
     ) -> Double? {
@@ -132,10 +132,14 @@ extension AnyLayout: Animatable {
 /// The existential the erased layout is called through. `Cache` is `Any` here
 /// and cast back at each entry point — the cast cannot fail, because the only
 /// thing that ever produced the value is this same box.
-@MainActor
-private protocol AnyLayoutBox {
+///
+/// `Sendable`, as the `AnyLayout` holding one is, and nonisolated, as the
+/// layout it erases is; the three questions the framework's own protocols ask
+/// (its axis, whether it lays out grid cells, whether it defines guides) are
+/// the main actor's, as those protocols are.
+private protocol AnyLayoutBox: Sendable {
     /// The erased layout's axis, if it has one — see `AxisPublishingLayout`.
-    var containerAxis: Axis? { get }
+    @MainActor var containerAxis: Axis? { get }
     func makeCache(subviews: LayoutSubviews) -> Any
     func updateCache(_ cache: inout Any, subviews: LayoutSubviews)
     func sizeThatFits(
@@ -144,10 +148,10 @@ private protocol AnyLayoutBox {
         in bounds: CellRect, proposal: ProposedViewSize, subviews: LayoutSubviews, cache: inout Any)
     func spacing(subviews: LayoutSubviews, cache: inout Any) -> ViewSpacing
     /// Whether the erased layout lays out grid cells.
-    var expandsWholeGridRows: Bool { get }
+    @MainActor var expandsWholeGridRows: Bool { get }
     /// Whether the erased layout defines guides of its own along `axis`,
     /// through a nested `AnyLayout` too.
-    func definesExplicitAlignment(along axis: Axis) -> Bool
+    @MainActor func definesExplicitAlignment(along axis: Axis) -> Bool
     func explicitAlignment(
         of guide: HorizontalAlignment, in bounds: CellRect, proposal: ProposedViewSize,
         subviews: LayoutSubviews, cache: inout Any) -> Double?
@@ -166,17 +170,17 @@ nonisolated private struct ConcreteBox<L: Layout>: AnyLayoutBox {
         L.layoutProperties.stackOrientation ?? (layout as? any AxisPublishingLayout)?.containerAxis
     }
 
-    @MainActor func makeCache(subviews: LayoutSubviews) -> Any {
+    func makeCache(subviews: LayoutSubviews) -> Any {
         layout.makeCache(subviews: subviews)
     }
 
-    @MainActor func updateCache(_ cache: inout Any, subviews: LayoutSubviews) {
+    func updateCache(_ cache: inout Any, subviews: LayoutSubviews) {
         guard var typed = cache as? L.Cache else { return }
         layout.updateCache(&typed, subviews: subviews)
         cache = typed
     }
 
-    @MainActor func sizeThatFits(
+    func sizeThatFits(
         proposal: ProposedViewSize, subviews: LayoutSubviews, cache: inout Any
     ) -> ViewSize {
         guard var typed = cache as? L.Cache else { return ViewSize.fixed(0, 0) }
@@ -185,7 +189,7 @@ nonisolated private struct ConcreteBox<L: Layout>: AnyLayoutBox {
         return size
     }
 
-    @MainActor func placeSubviews(
+    func placeSubviews(
         in bounds: CellRect, proposal: ProposedViewSize, subviews: LayoutSubviews, cache: inout Any
     ) {
         guard var typed = cache as? L.Cache else { return }
@@ -202,14 +206,14 @@ nonisolated private struct ConcreteBox<L: Layout>: AnyLayoutBox {
         (layout as? any WholeGridRowExpanding)?.expandsWholeGridRows ?? false
     }
 
-    @MainActor func spacing(subviews: LayoutSubviews, cache: inout Any) -> ViewSpacing {
+    func spacing(subviews: LayoutSubviews, cache: inout Any) -> ViewSpacing {
         guard var typed = cache as? L.Cache else { return ViewSpacing() }
         let spacing = layout.spacing(subviews: subviews, cache: &typed)
         cache = typed
         return spacing
     }
 
-    @MainActor func explicitAlignment(
+    func explicitAlignment(
         of guide: HorizontalAlignment, in bounds: CellRect, proposal: ProposedViewSize,
         subviews: LayoutSubviews, cache: inout Any
     ) -> Double? {
@@ -220,7 +224,7 @@ nonisolated private struct ConcreteBox<L: Layout>: AnyLayoutBox {
         return value
     }
 
-    @MainActor func explicitAlignment(
+    func explicitAlignment(
         of guide: VerticalAlignment, in bounds: CellRect, proposal: ProposedViewSize,
         subviews: LayoutSubviews, cache: inout Any
     ) -> Double? {

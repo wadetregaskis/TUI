@@ -75,7 +75,7 @@ extension Layout {
     /// erasing layout to what it erased (``ExplicitAlignmentForwarding``),
     /// and `false` for a type seen answering along `axis` by the default
     /// (``LayoutDefaultGuides``).
-    func definesExplicitAlignment(along axis: Axis) -> Bool {
+    @MainActor func definesExplicitAlignment(along axis: Axis) -> Bool {
         if let forwarding = self as? any ExplicitAlignmentForwarding {
             return forwarding.definesExplicitAlignment(along: axis)
         }
