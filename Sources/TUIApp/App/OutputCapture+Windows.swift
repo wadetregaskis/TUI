@@ -115,6 +115,16 @@ final class OutputCapture {
         }
         FatalSignalTerminalRestore.noteCapture(
             output: savedOutput, error: savedError, consoleOutput: consoleOutput, consoleError: consoleError)
+        let writeEnds = [output[1], error[1]].filter { $0 >= 0 }
+        FatalSignalTerminalRestore.noteExitEnding {
+            // An app's own `exit()`, once the console is restored and the
+            // descriptors put back: as `finish`, on the exiting thread.
+            for end in writeEnds { _ = _close(end) }
+            guard drained.allSatisfy({ $0.wait(timeout: .now() + 1) == .success }) else { return }
+            spool.close()
+            Self.replay(spool)
+            spool.delete()
+        }
         capture.resume()
         return capture
     }
@@ -189,6 +199,7 @@ final class OutputCapture {
     /// open by a child still running is given up on after a second.
     func finish(replays: Bool = true) {
         guard !finished else { return }
+        FatalSignalTerminalRestore.noteExitEnding(nil)
         suspend()
         finished = true
         _ = _close(outputWrite)
@@ -198,26 +209,32 @@ final class OutputCapture {
         FatalSignalTerminalRestore.noteSpool(path: nil)
         spool.close()
         if replays {
-            let output = GetStdHandle(STD_OUTPUT_HANDLE)
-            let error = GetStdHandle(STD_ERROR_HANDLE)
-            spool.forEachRecord { stream, payload, _ in
-                payload.withUnsafeBytes { bytes in
-                    guard var base = bytes.bindMemory(to: UInt8.self).baseAddress else { return }
-                    var left = bytes.count
-                    while left > 0 {
-                        let written = unsafe StandardHandle.write(
-                            to: stream == .standardOutput ? output : error, base, left)
-                        guard written > 0 else { return }
-                        unsafe base += written
-                        left -= written
-                    }
-                }
-                return true
-            }
+            Self.replay(spool)
             spool.delete()
         }
         _ = _close(savedOutput)
         if savedError >= 0 { _ = _close(savedError) }
+    }
+
+    /// Writes every record in `spool` to standard output's or standard
+    /// error's handle, by its stream, in order.
+    nonisolated private static func replay(_ spool: OutputSpool) {
+        let output = GetStdHandle(STD_OUTPUT_HANDLE)
+        let error = GetStdHandle(STD_ERROR_HANDLE)
+        spool.forEachRecord { stream, payload, _ in
+            payload.withUnsafeBytes { bytes in
+                guard var base = bytes.bindMemory(to: UInt8.self).baseAddress else { return }
+                var left = bytes.count
+                while left > 0 {
+                    let written = unsafe StandardHandle.write(
+                        to: stream == .standardOutput ? output : error, base, left)
+                    guard written > 0 else { return }
+                    unsafe base += written
+                    left -= written
+                }
+            }
+            return true
+        }
     }
 }
 

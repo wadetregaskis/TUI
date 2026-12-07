@@ -71,18 +71,25 @@ import Musl
 /// report to keep, and the alternate screen is left. It does nothing where
 /// the debt was paid or disarmed — after an orderly teardown
 /// (`Terminal.disableRawMode`), the `exit` that ends every normal run. The
-/// rest of the quit's teardown is skipped, as for a `SIGQUIT`.
+/// rest of the quit's teardown is skipped, as for a `SIGQUIT`, but for the
+/// app's captured output, which it writes out as the quit does (below).
 ///
 /// ## Captured output
 ///
 /// While TUI captures what the app writes to standard output and standard
 /// error (`OutputCapture`), descriptors 1 and 2 are pipes, and what was
 /// written so far is in a file, which a dying process cannot replay. So the
-/// handler and the `atexit` handler, once the debt is paid, point the two
-/// descriptors back at what they were — what the crash reporter writes after
-/// the handler then reaches the screen — and write a line naming the file to
-/// the terminal (``noteSpool(path:)``). The file is left where it is. Both are
-/// `dup2(2)` and `write(2)` of what was noted before, nothing more.
+/// handler, once the debt is paid, points the two descriptors back at what
+/// they were — what the crash reporter writes after the handler then reaches
+/// the screen — and writes a line naming the file to the terminal
+/// (``noteSpool(path:)``). The file is left where it is. Both are `dup2(2)`
+/// and `write(2)` of what was noted before, nothing more.
+///
+/// An app's own `exit()` is a normal end, not a crash, and the `atexit`
+/// handler runs as ordinary code. So, once the debt is paid, it flushes the C
+/// library's buffers into the pipes, points the descriptors back, and ends
+/// the capture as the quit does (``noteExitEnding(_:)``): everything kept is
+/// written out, in the order it came, and the file deleted.
 ///
 /// ## Which signals
 ///
@@ -503,7 +510,16 @@ enum FatalSignalTerminalRestore {
     /// See the type's "An `exit()` with the debt owed".
     private static func payOnExit() {
         pay(asQuit: true)
-        giveBackCapturedStreams()
+        guard let endCapture = takeExitEnding() else {
+            giveBackCapturedStreams()
+            return
+        }
+        // What the C library still holds was written before the exit: into
+        // the pipes with it, so it comes out in its place.
+        _ = unsafe fflush(stdout)
+        _ = unsafe fflush(stderr)
+        giveBackCapturedStreams(namingSpool: false)
+        endCapture()
     }
 
     /// Whether `action` is the default disposition, `SIG_DFL` — a null
@@ -711,14 +727,17 @@ enum FatalSignalTerminalRestore {
     /// output is captured, and names the file it is kept in, on the terminal.
     /// Once: whichever of the handler and the `atexit` handler comes first.
     /// `dup2(2)` and `write(2)` are async-signal-safe.
-    private static func giveBackCapturedStreams() {
+    ///
+    /// - Parameter namingSpool: Whether to name the file: not where an app's
+    ///   own `exit()` writes what is in it out instead.
+    private static func giveBackCapturedStreams(namingSpool: Bool = true) {
         let terminal = capturedTerminal.exchange(-1, ordering: .acquiringAndReleasing)
         guard terminal >= 0 else { return }
         _ = dup2(terminal, STDOUT_FILENO)
         let error = capturedError.load(ordering: .relaxed)
         if error >= 0 { _ = dup2(error, STDERR_FILENO) }
         let count = spoolNoticeCount.exchange(0, ordering: .acquiringAndReleasing)
-        if count > 0 { unsafe writeOwed(spoolNotice, count: count, to: terminal) }
+        if namingSpool, count > 0 { unsafe writeOwed(spoolNotice, count: count, to: terminal) }
     }
 
     /// Puts the default action back for `number`. `signal(3)` is

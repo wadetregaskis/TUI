@@ -229,18 +229,23 @@ enum FatalSignalTerminalRestore {
     }
 
     /// What `atexit` calls: a quit's debt, where the process is ending by
-    /// `exit()` with it still owed.
+    /// `exit()` with it still owed, and the end of the app's captured output,
+    /// written out as the quit does rather than named.
     private static let exitHandler: @convention(c) () -> Void = {
-        Self.pay(asQuit: true, waiting: true)
+        let endCapture = takeExitEnding()
+        Self.pay(asQuit: true, waiting: true, namingSpool: endCapture == nil)
+        endCapture?()
     }
 
     /// Writes what is owed — a quit's debt where `quitting`, a crash's
     /// otherwise — and puts the console's modes back, and owes nothing from
     /// then on: so a debt is paid once, by whichever path comes first.
     ///
-    /// - Parameter waiting: Whether to wait for the lock. Not on a crash's
-    ///   path, which may be the lock's holder.
-    private static func pay(asQuit quitting: Bool, waiting: Bool) {
+    /// - Parameters:
+    ///   - waiting: Whether to wait for the lock. Not on a crash's path,
+    ///     which may be the lock's holder.
+    ///   - namingSpool: Whether to name the file the captured output is in.
+    private static func pay(asQuit quitting: Bool, waiting: Bool, namingSpool: Bool = true) {
         let debt =
             waiting
             ? owed.withLock { owed in
@@ -264,7 +269,7 @@ enum FatalSignalTerminalRestore {
             }
         }
         debt.modes?.apply()
-        giveBackCapturedStreams(waiting: waiting)
+        giveBackCapturedStreams(waiting: waiting, namingSpool: namingSpool)
     }
 
     // MARK: - Captured output
@@ -312,7 +317,7 @@ enum FatalSignalTerminalRestore {
     /// Points descriptors 1 and 2, and the standard handles, back at what they
     /// were, where the app's output is captured, and names the file it is
     /// kept in, on the console. Once.
-    private static func giveBackCapturedStreams(waiting: Bool) {
+    private static func giveBackCapturedStreams(waiting: Bool, namingSpool: Bool) {
         let take = { (capture: inout Capture) -> Capture in
             defer { capture = Capture() }
             return capture
@@ -323,6 +328,7 @@ enum FatalSignalTerminalRestore {
         if taken.error >= 0 { _ = _dup2(taken.error, 2) }
         _ = unsafe SetStdHandle(STD_OUTPUT_HANDLE, taken.consoleOutput)
         _ = unsafe SetStdHandle(STD_ERROR_HANDLE, taken.consoleError)
+        guard namingSpool else { return }
         taken.notice.withUnsafeBufferPointer { buffer in
             guard var base = buffer.baseAddress else { return }
             var left = buffer.count

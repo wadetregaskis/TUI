@@ -236,6 +236,38 @@ struct OutputCaptureTests {
         #expect(String(bytes: result.standardOutputContent, encoding: .utf8) == "during\nbefore\nafter\n")
     }
 
+    /// An app's own `exit()` mid-run is a normal end: the `atexit` handler
+    /// restores the terminal, then writes out what was kept, in order,
+    /// including what the C library still held, and deletes the file. The
+    /// child says where its file is, on standard output, before capturing.
+    @Test("An app's own exit() restores the terminal, then writes out what was kept and deletes the file")
+    func exitReplays() async throws {
+        let result = try #require(
+            await #expect(
+                processExitsWith: .success, observing: [\.standardOutputContent, \.standardErrorContent]
+            ) {
+                await MainActor.run {
+                    let path = OutputSpool.newPath()
+                    print("SPOOL \(path)")
+                    guard let capture = OutputCapture.start(spoolPath: path, capturesError: true) else { exit(10) }
+                    FatalSignalTerminalRestore.arm(
+                        owing: "", onQuit: "RESTORED|", restoring: nil, writingTo: capture.terminalDescriptor)
+                    print("one")
+                    FileHandle.standardError.write(Data("two\n".utf8))
+                    guard OutputCaptureTests.waitUntil({ capture.spool.length > 0 }) else { exit(11) }
+                    // Held by the C library at the exit: no line feed.
+                    print("three", terminator: "")
+                }
+                exit(0)
+            })
+        let output = String(bytes: result.standardOutputContent, encoding: .utf8) ?? ""
+        let lines = output.split(separator: "\n", maxSplits: 1)
+        let path = try #require(lines.first.map { String($0.dropFirst("SPOOL ".count)) })
+        #expect(lines.last == "RESTORED|one\nthree")
+        #expect((String(bytes: result.standardErrorContent, encoding: .utf8) ?? "").hasSuffix("two\n"))
+        #expect(!FileManager.default.fileExists(atPath: path), "the file is deleted")
+    }
+
     /// A crash can't replay: the handler says where the file is, and leaves
     /// the file, whose records are what was printed.
     @Test("A crash names the spool, which keeps what was printed")

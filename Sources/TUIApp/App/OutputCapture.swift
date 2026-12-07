@@ -42,7 +42,9 @@ import TUICore
 ///
 /// A hand-off of the terminal (a suspend, another program run in it) puts the
 /// descriptors back for its duration (``suspend()``) and captures again after
-/// (``resume()``). A crash or an `exit()` can't replay: it puts the
+/// (``resume()``). An app's own `exit()` ends the capture as the quit does,
+/// from the `atexit` handler once the terminal is restored
+/// (``endAtExit(_:waking:drained:)``). A crash can't replay: it puts the
 /// descriptors back and says where the file is (`FatalSignalTerminalRestore`).
 ///
 /// Standard error is captured only where it is a terminal: one redirected to a
@@ -132,6 +134,8 @@ final class OutputCapture {
         thread.name = "TUI output capture"
         thread.start()
         FatalSignalTerminalRestore.noteCapture(terminal: terminal, error: savedError)
+        let wakeWrite = wake[1]
+        FatalSignalTerminalRestore.noteExitEnding { Self.endAtExit(spool, waking: wakeWrite, drained: done) }
         capture.resume()
         return capture
     }
@@ -196,6 +200,7 @@ final class OutputCapture {
     ///   file, for a test to read.
     func finish(replays: Bool = true) {
         guard !finished else { return }
+        FatalSignalTerminalRestore.noteExitEnding(nil)
         suspend()
         finished = true
         var byte: UInt8 = 0
@@ -219,14 +224,41 @@ final class OutputCapture {
 
     /// Writes every record in `spool` to `output` or `error`, by its stream,
     /// in order: a record at a time, so memory stays flat.
-    static func replay(_ spool: OutputSpool, output: Int32, error: Int32) {
+    nonisolated static func replay(_ spool: OutputSpool, output: Int32, error: Int32) {
         spool.forEachRecord { stream, payload, _ in
-            let descriptor = stream == .standardOutput ? output : error
-            payload.withUnsafeBytes { bytes in
-                guard let base = bytes.bindMemory(to: UInt8.self).baseAddress else { return }
-                unsafe Terminal.writeAll(base, bytes.count, through: { unsafe Foundation.write(descriptor, $0, $1) })
-            }
+            writeOut(payload, to: stream == .standardOutput ? output : error)
             return true
+        }
+    }
+
+    /// What an app's own `exit()` does with the capture, from the `atexit`
+    /// handler, once the terminal is restored and descriptors 1 and 2 are put
+    /// back (`FatalSignalTerminalRestore`): what ``finish(replays:)`` does,
+    /// on whichever thread called `exit`. Nothing here needs the main actor,
+    /// whose thread may be the one exiting, and the drain takes no lock the
+    /// exiting thread could hold. A drain that has not ended within a second
+    /// (a disk that has stopped answering) leaves the file, and says where.
+    nonisolated private static func endAtExit(
+        _ spool: OutputSpool, waking wake: Int32, drained: DispatchSemaphore
+    ) {
+        var byte: UInt8 = 0
+        _ = unsafe Foundation.write(wake, &byte, 1)
+        guard drained.wait(timeout: .now() + 1) == .success else {
+            if spool.exists {
+                writeOut(Data(FatalSignalTerminalRestore.spoolNoticeText(path: spool.path).utf8), to: STDOUT_FILENO)
+            }
+            return
+        }
+        spool.close()
+        replay(spool, output: STDOUT_FILENO, error: STDERR_FILENO)
+        spool.delete()
+    }
+
+    /// Writes all of `bytes` to `descriptor`.
+    nonisolated private static func writeOut(_ bytes: Data, to descriptor: Int32) {
+        bytes.withUnsafeBytes { buffer in
+            guard let base = buffer.bindMemory(to: UInt8.self).baseAddress else { return }
+            unsafe Terminal.writeAll(base, buffer.count, through: { unsafe Foundation.write(descriptor, $0, $1) })
         }
     }
 }

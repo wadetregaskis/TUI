@@ -55,7 +55,7 @@ extension Terminal {
     /// - Returns: Whether every byte was written: `false` when a hard error,
     ///   or a write that took nothing, gave up on the rest.
     @discardableResult
-    static func writeAll(
+    nonisolated static func writeAll(
         _ base: UnsafePointer<UInt8>, _ count: Int,
         through write: (UnsafePointer<UInt8>, Int) -> Int = unsafe writeToStandardOutput,
         waitingForRoom waitForRoom: () -> Bool = { Terminal.waitForRoom() }
