@@ -74,11 +74,24 @@ struct IdentificationView: View {
     /// identified, and always with its source, as TUI has verified nothing
     /// about it.
     private var secondHand: some View {
-        HStack(spacing: 1) {
-            Text("Known second hand:").foregroundStyle(.palette.foregroundSecondary)
-            Text(client.profile.name).foregroundStyle(.palette.warning)
-            if case .secondHand(let record) = client.profile.identification {
-                Text("(\(record.source), unverified by TUI)").foregroundStyle(.palette.foregroundTertiary)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 1) {
+                Text("Known second hand:").foregroundStyle(.palette.foregroundSecondary)
+                Text(client.profile.name).foregroundStyle(.palette.warning)
+                if case .secondHand(let record) = client.profile.identification {
+                    Text("(\(record.source), unverified by TUI)").foregroundStyle(.palette.foregroundTertiary)
+                }
+            }
+            observations
+        }
+    }
+
+    /// What the profile's source saw, query by query: shown, never acted on.
+    private var observations: some View {
+        ForEach(client.profile.observations, id: \.query) { observation in
+            HStack(spacing: 1) {
+                Text(pad(observation.query, 38)).foregroundStyle(.palette.foregroundTertiary)
+                Text(observation.answer).foregroundStyle(.palette.foregroundSecondary)
             }
         }
     }
@@ -102,12 +115,7 @@ struct IdentificationView: View {
                         .foregroundStyle(.palette.foregroundTertiary)
                 }
             }
-            ForEach(client.profile.observations, id: \.query) { observation in
-                HStack(spacing: 1) {
-                    Text(pad(observation.query, 38)).foregroundStyle(.palette.foregroundTertiary)
-                    Text(observation.answer).foregroundStyle(.palette.foregroundSecondary)
-                }
-            }
+            observations
         }
     }
 

@@ -105,6 +105,15 @@ Ways it is wrong for TUI:
 - **Windows replies may be ConPTY's**, the tool's own footnote says. (Windows Terminal 1.24 answers its own DA1, measured:
   it differs from conhost's.)
 
+**What TUI takes from it** (`Tools/TerminalProfiles/second_hand.py`, pinned to commit `954451e2`, 2026-12-02; data
+under the MIT licence). `--import` reads the checkout into `Tools/TerminalProfiles/ucs-detect.json`, the few fields
+used per run, and `generate.py` renders that into `TerminalClient+SecondHandProfiles.generated.swift`, which CI
+checks is current. A run names its terminal only by a `TERM`, `TERM_PROGRAM` or XTVERSION prefix that is not generic,
+appears in that run alone (libvterm's and Zellij's `xterm-ghostty` was Ghostty's, which they ran in), and matches the
+terminal's name (Tecolot answers XTVERSION as SwiftTerm, its library). The terminals TUI models or has measured, and
+the session keepers, are left out, so TUI's own record always names them. The DECRQM, kitty keyboard, kitty graphics
+and Sixel answers become observations, shown in `TerminalClientQuirks`; nothing becomes a capability or a width.
+
 ### terminfo.dev (Bjørn Stabell)
 
 `github.com/beorn/terminfo.dev` at `aaddbbf0e0871570767ba2f550163f99c7d8affd` (2026-12-06); the site fetched 2026-12-07

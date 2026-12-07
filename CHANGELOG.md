@@ -57,7 +57,10 @@ only the text decorations their method was judged sound for, and TUI then draws 
 read-only properties now rather than constants, which changes no call site. Contour, Rio, Tabby and WezTerm, measured
 with TUI's own probes but not modelled, are named too, as measured, also over ssh by their Device Attributes and
 XTVERSION replies; their `program` stays `.unidentified`, so nothing is repaired there either, and
-`TerminalClientQuirks` lists what their probes saw.
+`TerminalClientQuirks` lists what their probes saw. Sixteen more terminals are named second hand from ucs-detect's
+published runs (foot, kitty, Alacritty, st, Konsole, xterm, mintty, mlterm, terminology and others), each only by a
+string that is its own, and `TerminalClientQuirks` shows what those runs saw; nothing is repaired or switched on for
+them.
 
 **A lazy stack's rows glide to their new places under an animation.** Inside `withAnimation`, a row inserted into or
 removed from a `LazyVStack` or `LazyHStack` moved the rows around it at once, where an eager stack's glide there, as

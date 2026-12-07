@@ -1,0 +1,936 @@
+{
+ "runs": [
+  {
+   "datetime": "2026-11-22 13:46:42 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color",
+    "TERM_PROGRAM": "AbsoluteTelnet"
+   },
+   "kitty_graphics": true,
+   "kitty_keyboard_flags": 31,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 1,
+    "2031": 2,
+    "2048": 2,
+    "5522": 2
+   },
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "AbsoluteTelnet/SSH",
+   "software_version": "14.24",
+   "stem": "AbsoluteTelnetSSH",
+   "xtversion_raw": "AbsoluteTelnet/SSH 14.24"
+  },
+  {
+   "datetime": "2026-02-01 19:09:29 UTC",
+   "environment": {},
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": false,
+   "software_name": "linux fbdev",
+   "software_version": "6.14.0-37",
+   "stem": "_linuxfbdev"
+  },
+  {
+   "datetime": "2026-05-21 13:39:38 UTC",
+   "environment": {},
+   "modes": {},
+   "sixel": false,
+   "software_name": "SyncTERM",
+   "software_version": "1.9rc2",
+   "stem": "_syncterm"
+  },
+  {
+   "datetime": "2026-11-16 05:46:29 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "alacritty"
+   },
+   "kitty_graphics": false,
+   "kitty_keyboard_flags": 0,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 0,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": false,
+   "software_name": "alacritty",
+   "software_version": "",
+   "stem": "alacritty"
+  },
+  {
+   "datetime": "2026-11-16 15:47:40 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": false,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 4,
+    "2031": 0,
+    "2048": 2,
+    "5522": 0
+   },
+   "sixel": false,
+   "software_method": "XTVERSION",
+   "software_name": "Bobcat",
+   "software_version": "0.9.9 (r5)",
+   "stem": "bobcat",
+   "xtversion_raw": "Bobcat 0.9.9 (r5)"
+  },
+  {
+   "datetime": "2026-11-13 20:00:50 UTC",
+   "environment": {},
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": false,
+   "software_name": "ConEmu",
+   "software_version": "23.07.24",
+   "stem": "conemu.exe"
+  },
+  {
+   "datetime": "2026-11-17 15:09:40 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "contour",
+    "TERM_PROGRAM": "contour",
+    "TERM_PROGRAM_VERSION": "0.9.0-master-c61db30bb"
+   },
+   "kitty_graphics": true,
+   "kitty_keyboard_flags": 31,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 1,
+    "2031": 2,
+    "2048": 2,
+    "5522": 2
+   },
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "contour",
+   "software_version": "0.9.0-master-c61db30bb",
+   "stem": "contour",
+   "xtversion_raw": "contour 0.9.0-master-c61db30bb"
+  },
+  {
+   "datetime": "2026-11-16 05:45:13 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": false,
+   "software_name": "cool-retro-term",
+   "software_version": "2.0.0beta2-1",
+   "stem": "coolretroterm"
+  },
+  {
+   "datetime": "2026-11-15 21:48:17 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": false,
+   "software_method": "ENQ",
+   "software_name": "Extraterm",
+   "software_version": "0.81.4",
+   "stem": "extraterm"
+  },
+  {
+   "datetime": "2026-11-16 05:48:52 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "foot"
+   },
+   "kitty_graphics": false,
+   "kitty_keyboard_flags": 31,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 1,
+    "2031": 2,
+    "2048": 2,
+    "5522": 0
+   },
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "foot",
+   "software_version": "1.28.0",
+   "stem": "foot",
+   "xtversion_raw": "foot(1.28.0)"
+  },
+  {
+   "datetime": "2026-11-15 21:55:03 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-ghostty",
+    "TERM_PROGRAM": "ghostty",
+    "TERM_PROGRAM_VERSION": "1.4.1-main+2fc8d02c2"
+   },
+   "kitty_graphics": true,
+   "kitty_keyboard_flags": 31,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 1,
+    "2031": 2,
+    "2048": 2,
+    "5522": 2
+   },
+   "sixel": false,
+   "software_method": "XTVERSION",
+   "software_name": "ghostty",
+   "software_version": "1.4.1-main+2fc8d02c2",
+   "stem": "ghostty",
+   "xtversion_raw": "ghostty 1.4.1-main+2fc8d02c2"
+  },
+  {
+   "datetime": "2026-11-15 21:58:55 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": false,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 4,
+    "2027": 4,
+    "2031": 2,
+    "2048": 4,
+    "5522": 0
+   },
+   "sixel": false,
+   "software_method": "XTVERSION",
+   "software_name": "GNOME Terminal",
+   "software_version": "3.50.1 (VTE/8400)",
+   "stem": "gnometerminal",
+   "xtversion_raw": "VTE(8400)"
+  },
+  {
+   "datetime": "2026-11-26 14:03:56 UTC",
+   "environment": {
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": false,
+   "software_method": "ENQ",
+   "software_name": "Guacamole",
+   "software_version": "1.6.0",
+   "stem": "guacamole"
+  },
+  {
+   "datetime": "2026-11-17 15:14:50 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color",
+    "TERM_PROGRAM": "Hyper",
+    "TERM_PROGRAM_VERSION": "3.4.1"
+   },
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": false,
+   "software_method": "TERM_PROGRAM",
+   "software_name": "Hyper",
+   "software_version": "3.4.1",
+   "stem": "hyper"
+  },
+  {
+   "datetime": "2026-11-21 16:12:07 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color",
+    "TERM_PROGRAM": "iTerm.app",
+    "TERM_PROGRAM_VERSION": "3.7.7"
+   },
+   "kitty_graphics": true,
+   "kitty_keyboard_flags": 31,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 4,
+    "2031": 2,
+    "2048": 2,
+    "5522": 4
+   },
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "iTerm2",
+   "software_version": "3.7.7",
+   "stem": "iterm2",
+   "xtversion_raw": "iTerm2 3.7.7"
+  },
+  {
+   "datetime": "2026-11-16 05:47:33 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-kitty"
+   },
+   "kitty_graphics": true,
+   "kitty_keyboard_flags": 31,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 0,
+    "2031": 2,
+    "2048": 2,
+    "5522": 2
+   },
+   "sixel": false,
+   "software_method": "XTVERSION",
+   "software_name": "kitty",
+   "software_version": "0.50.0",
+   "stem": "kitty",
+   "xtversion_raw": "kitty(0.50.0)"
+  },
+  {
+   "datetime": "2026-11-15 21:47:22 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": true,
+   "modes": {},
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "Konsole",
+   "software_version": "23.08.5",
+   "stem": "konsole",
+   "xtversion_raw": "Konsole 23.08.5"
+  },
+  {
+   "datetime": "2026-11-15 21:43:58 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-ghostty"
+   },
+   "kitty_graphics": false,
+   "kitty_keyboard_flags": 0,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 0,
+    "2027": 0,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": false,
+   "software_method": "XTVERSION",
+   "software_name": "libvterm",
+   "software_version": "0.3",
+   "stem": "libvterm",
+   "xtversion_raw": "libvterm(0.3)"
+  },
+  {
+   "datetime": "2026-11-13 20:17:31 UTC",
+   "environment": {
+    "TERM": "xterm",
+    "TERM_PROGRAM": "mintty",
+    "TERM_PROGRAM_VERSION": "3.8.3"
+   },
+   "kitty_graphics": false,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 0,
+    "2027": 2,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "mintty",
+   "software_version": "3.8.3",
+   "stem": "mintty",
+   "xtversion_raw": "mintty 3.8.3"
+  },
+  {
+   "datetime": "2026-11-17 15:06:43 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm"
+   },
+   "kitty_graphics": false,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 0,
+    "2027": 0,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "mlterm",
+   "software_version": "3.9.6",
+   "stem": "mlterm",
+   "xtversion_raw": "mlterm(3.9.6)"
+  },
+  {
+   "datetime": "2026-11-15 21:43:44 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": false,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 0,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": false,
+   "software_name": "OTTY",
+   "software_version": "0.2.0-alpha.1",
+   "stem": "otty"
+  },
+  {
+   "datetime": "2026-11-18 13:36:17 UTC",
+   "environment": {
+    "TERM": "xterm"
+   },
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": false,
+   "software_method": "ENQ",
+   "software_name": "PuTTY",
+   "software_version": "0.85-1",
+   "stem": "putty"
+  },
+  {
+   "datetime": "2026-11-15 21:45:58 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": false,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2
+   },
+   "sixel": false,
+   "software_name": "QTerminal",
+   "software_version": "2.2.1",
+   "stem": "qterminal"
+  },
+  {
+   "datetime": "2026-11-17 15:08:50 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "rio",
+    "TERM_PROGRAM": "rio",
+    "TERM_PROGRAM_VERSION": "0.5.29"
+   },
+   "kitty_graphics": true,
+   "kitty_keyboard_flags": 31,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 1,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "Rio",
+   "software_version": "0.5.29",
+   "stem": "rio",
+   "xtversion_raw": "Rio 0.5.29"
+  },
+  {
+   "datetime": "2026-11-17 14:44:59 UTC",
+   "environment": {
+    "COLORTERM": "rxvt-xpm",
+    "TERM": "rxvt-unicode-256color"
+   },
+   "kitty_graphics": false,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 0,
+    "2027": 0,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": false,
+   "software_method": "ENQ",
+   "software_name": "urxvt",
+   "software_version": "9.31-11",
+   "stem": "rxvtunicode"
+  },
+  {
+   "datetime": "2026-11-15 21:44:06 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "screen"
+   },
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": false,
+   "software_name": "GNU Screen",
+   "software_version": "5.0.1",
+   "stem": "screen"
+  },
+  {
+   "datetime": "2026-09-17 18:22:29 UTC",
+   "environment": {
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": false,
+   "modes": {
+    "1004": 0,
+    "1006": 0,
+    "2004": 0,
+    "2026": 0,
+    "2027": 0,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": false,
+   "software_name": "securecrt",
+   "software_version": "9.7.2",
+   "stem": "securecrt"
+  },
+  {
+   "datetime": "2026-11-16 05:46:57 UTC",
+   "environment": {
+    "TERM": "st-256color"
+   },
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": false,
+   "software_name": "st",
+   "software_version": "0.9.2",
+   "stem": "st"
+  },
+  {
+   "datetime": "2026-11-15 21:46:15 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color",
+    "TERM_PROGRAM": "Tabby"
+   },
+   "kitty_graphics": false,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 0,
+    "2027": 0,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": true,
+   "software_method": "TERM_PROGRAM",
+   "software_name": "Tabby",
+   "software_version": "1.0.230",
+   "stem": "tabby"
+  },
+  {
+   "datetime": "2026-11-17 17:12:26 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color",
+    "TERM_PROGRAM": "tecolot",
+    "TERM_PROGRAM_VERSION": "0.99.11"
+   },
+   "kitty_graphics": true,
+   "kitty_keyboard_flags": 31,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 3,
+    "2031": 2,
+    "2048": 2,
+    "5522": 2
+   },
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "Tecolot",
+   "software_version": "0.99.9 (SwiftTerm/28c6d1d95de1)",
+   "stem": "tecolot",
+   "xtversion_raw": "SwiftTerm+28c6d1d95de1:"
+  },
+  {
+   "datetime": "2026-11-05 15:38:54 UTC",
+   "environment": {
+    "TERM": "xterm"
+   },
+   "kitty_graphics": false,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 0,
+    "2027": 0,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": false,
+   "software_name": "TeraTerm",
+   "software_version": "5.6.0",
+   "stem": "teraterm"
+  },
+  {
+   "datetime": "2026-11-21 14:36:29 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color",
+    "TERM_PROGRAM": "Apple_Terminal",
+    "TERM_PROGRAM_VERSION": "488.9"
+   },
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": false,
+   "software_method": "TERM_PROGRAM",
+   "software_name": "Apple_Terminal",
+   "software_version": "488.9",
+   "stem": "terminalapp"
+  },
+  {
+   "datetime": "2026-11-13 19:59:31 UTC",
+   "environment": {},
+   "kitty_graphics": false,
+   "kitty_keyboard_flags": 31,
+   "modes": {
+    "1004": 1,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 3,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": true,
+   "software_name": "WindowsTerminal",
+   "software_version": "1.24.11321.0",
+   "stem": "terminalexe"
+  },
+  {
+   "datetime": "2026-11-17 15:16:32 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": false,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 4,
+    "2027": 4,
+    "2031": 2,
+    "2048": 4,
+    "5522": 0
+   },
+   "sixel": false,
+   "software_method": "XTVERSION",
+   "software_name": "Terminator",
+   "software_version": "2.1.3 (VTE/8400)",
+   "stem": "terminator",
+   "xtversion_raw": "VTE(8400)"
+  },
+  {
+   "datetime": "2026-11-15 21:47:50 UTC",
+   "environment": {
+    "TERM": "xterm-256color",
+    "TERM_PROGRAM": "terminology",
+    "TERM_PROGRAM_VERSION": "1.13.0"
+   },
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": false,
+   "software_method": "XTVERSION",
+   "software_name": "terminology",
+   "software_version": "1.13.0",
+   "stem": "terminology",
+   "xtversion_raw": "terminology 1.13.0"
+  },
+  {
+   "datetime": "2026-11-16 16:07:56 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": true,
+   "kitty_keyboard_flags": 31,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 3,
+    "2031": 2,
+    "2048": 0,
+    "5522": 2
+   },
+   "sixel": false,
+   "software_method": "XTVERSION",
+   "software_name": "termy",
+   "software_version": "1.0.0-rc.11",
+   "stem": "termy",
+   "xtversion_raw": "Termy 0.2.0"
+  },
+  {
+   "datetime": "2026-11-15 21:44:10 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "tmux-256color",
+    "TERM_PROGRAM": "tmux",
+    "TERM_PROGRAM_VERSION": "3.4"
+   },
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "tmux",
+   "software_version": "3.4",
+   "stem": "tmux",
+   "xtversion_raw": "tmux 3.4"
+  },
+  {
+   "datetime": "2026-11-13 17:33:26 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color",
+    "TERM_PROGRAM": "vscode",
+    "TERM_PROGRAM_VERSION": "1.145.0"
+   },
+   "kitty_graphics": false,
+   "kitty_keyboard_flags": 31,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 0,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": false,
+   "software_method": "XTVERSION",
+   "software_name": "xterm.js",
+   "software_version": "6.1.0-beta.304",
+   "stem": "vscodeterminal",
+   "xtversion_raw": "xterm.js(6.1.0-beta.304)"
+  },
+  {
+   "datetime": "2026-11-15 21:43:45 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color",
+    "TERM_PROGRAM": "WarpTerminal",
+    "TERM_PROGRAM_VERSION": "v0.2026.10.21.08.25.stable_02"
+   },
+   "kitty_graphics": true,
+   "kitty_keyboard_flags": 31,
+   "modes": {},
+   "sixel": false,
+   "software_method": "XTVERSION",
+   "software_name": "Warp",
+   "software_version": "v0.2026.10.21.08.25.stable_02",
+   "stem": "warp",
+   "xtversion_raw": "Warp(v0.2026.10.21.08.25.stable_02)"
+  },
+  {
+   "datetime": "2026-11-13 17:30:39 UTC",
+   "environment": {
+    "COLORTERM": "xterm",
+    "TERM": "xterm"
+   },
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": false,
+   "software_method": "TERM_PROGRAM",
+   "software_name": "weston-terminal",
+   "software_version": "15.0.1-1",
+   "stem": "westonterminal"
+  },
+  {
+   "datetime": "2026-11-16 05:48:47 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color",
+    "TERM_PROGRAM": "WezTerm",
+    "TERM_PROGRAM_VERSION": "20260716-195552-76b606ec"
+   },
+   "kitty_graphics": true,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 3,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "WezTerm",
+   "software_version": "20260716-195552-76b606ec",
+   "stem": "wezterm",
+   "xtversion_raw": "WezTerm 20260716-195552-76b606ec"
+  },
+  {
+   "datetime": "2026-11-16 05:52:18 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": false,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 4,
+    "2027": 4,
+    "2031": 2,
+    "2048": 4,
+    "5522": 0
+   },
+   "sixel": false,
+   "software_method": "XTVERSION",
+   "software_name": "XFCE Terminal",
+   "software_version": "1.2.0-1 (VTE/8401)",
+   "stem": "xfce4terminal",
+   "xtversion_raw": "VTE(8401)"
+  },
+  {
+   "datetime": "2026-11-16 05:49:22 UTC",
+   "environment": {
+    "TERM": "xterm"
+   },
+   "kitty_graphics": false,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 0,
+    "2027": 0,
+    "2031": 0,
+    "2048": 0,
+    "5522": 0
+   },
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "XTerm",
+   "software_version": "411",
+   "stem": "xterm",
+   "xtversion_raw": "XTerm(411)"
+  },
+  {
+   "datetime": "2026-11-16 05:46:00 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": true,
+   "kitty_keyboard_flags": 31,
+   "modes": {
+    "1004": 2,
+    "1006": 2,
+    "2004": 2,
+    "2026": 2,
+    "2027": 3,
+    "2031": 0,
+    "2048": 2,
+    "5522": 2
+   },
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "XTerm.NET",
+   "software_version": "3.0.2",
+   "stem": "xtermnet",
+   "xtversion_raw": "XTerm.NET(3.0.2)"
+  },
+  {
+   "datetime": "2026-11-15 21:43:51 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-ghostty"
+   },
+   "kitty_graphics": false,
+   "kitty_keyboard_flags": 1,
+   "modes": {},
+   "sixel": true,
+   "software_method": "XTVERSION",
+   "software_name": "Zellij",
+   "software_version": "4403",
+   "stem": "zellij",
+   "xtversion_raw": "Zellij(4403)"
+  },
+  {
+   "datetime": "2026-11-16 05:45:29 UTC",
+   "environment": {
+    "COLORTERM": "truecolor",
+    "TERM": "xterm-256color"
+   },
+   "kitty_graphics": false,
+   "modes": {},
+   "sixel": false,
+   "software_name": "zutty",
+   "software_version": "0.18-1",
+   "stem": "zutty"
+  }
+ ],
+ "source": {
+  "commit": "954451e21c496bc17e5b97aeaa6b46285fb14a2a",
+  "date": "2026-12-02",
+  "licence": "MIT License, Copyright (c) 2020 Jeff Quast",
+  "repository": "https://github.com/jquast/ucs-detect"
+ }
+}

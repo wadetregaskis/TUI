@@ -76,7 +76,11 @@ another terminal (they are inherited by nested terminals and panes).
   (`TERM_PROGRAM`, `TUI_TERM_PROGRAM`, its XTVERSION reply) over its `TERM` over a variable of its own; two equally
   strong, or a session keeper's inherited environment, name nothing. Its `program` stays `.unidentified`, so nothing is
   repaired, and it is shown as second hand wherever it is shown. What its sources may settle:
-  [Second-hand terminal sources](Second-hand%20terminal%20sources.md).
+  [Second-hand terminal sources](Second-hand%20terminal%20sources.md). The table
+  (`TerminalClient.Profile.secondHand`) is generated from ucs-detect's runs at a pinned commit
+  (`Tools/TerminalProfiles/`): sixteen terminals (foot, kitty, Alacritty, st, Konsole, xterm, mintty, mlterm,
+  terminology and others), each named only by a string that is its own alone, with ucs-detect's DECRQM, kitty and Sixel
+  answers as observations. No capability and no width comes from it.
 - **Terminals measured, not modelled** (`TerminalClient.Profile.probed`, generated from their records by
   `Tools/TerminalProfiles/generate.py`): Contour, Rio, Tabby and WezTerm, named the same way, and over ssh by their
   Device Attributes pair (DA1 and DA2 exactly; a DA2 alone is shared, Tabby's with xterm.js) or their XTVERSION text,

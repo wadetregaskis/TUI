@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Regenerates Sources/TUITerminalHost/Rendering/TerminalClient+ProbedProfiles.generated.swift:
 the terminals TUI has measured with its core probe set but has no model of, each named by its
-first-hand fingerprint and carrying what its probes saw.
+first-hand fingerprint and carrying what its probes saw. And, through second_hand.py,
+TerminalClient+SecondHandProfiles.generated.swift: the terminals known only from ucs-detect's
+published runs, from the snapshot Tools/TerminalProfiles/ucs-detect.json.
 
 Input: the probe records in Tools/TerminalProbes/data/ (`<terminal>-<version>-<kind>.json`,
 written by identity_probe.py, decrqm_probe.py, sync_probe.py, osc_colour_probe.py,
@@ -16,13 +18,18 @@ terminal in front of it at run time, so the answers here are observations to sho
 capabilities to settle.
 
 Usage (from the repository root):
-    python3 -I Tools/TerminalProfiles/generate.py           # writes the Swift table
-    python3 -I Tools/TerminalProfiles/generate.py --check   # exits 1 if the table is stale
+    python3 -I Tools/TerminalProfiles/generate.py           # writes both Swift tables
+    python3 -I Tools/TerminalProfiles/generate.py --check   # exits 1 if either is stale
 """
 
 import json
 import os
 import sys
+
+# `-I` leaves this directory off the path; second_hand.py is this tool's own.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import second_hand  # noqa: E402
+from second_hand import GENERIC_TERMS  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 DATA = os.path.join(ROOT, "Tools", "TerminalProbes", "data")
@@ -46,9 +53,6 @@ MODES = [
     (2031, "colour-scheme reports"), (2048, "in-band resize"), (1004, "focus reports"),
     (1006, "SGR mouse"), (1016, "SGR pixel mouse"), (1049, "alternate screen"),
 ]
-
-# xterm's TERM names say nothing about which terminal set them.
-GENERIC_TERMS = ("xterm", "xterm-256color", "xterm-color", "screen", "screen-256color", "vt100", "vt220")
 
 
 def load(stem, kind):
@@ -219,18 +223,29 @@ extension TerminalClient.Profile {{
 """
 
 
+def outputs():
+    """Each generated file, and what it should hold."""
+    return [
+        (OUTPUT, render()),
+        (second_hand.OUTPUT, second_hand.render(second_hand.load_snapshot(), swift_string, swift_list)),
+    ]
+
+
 def main():
-    text = render()
     if "--check" in sys.argv[1:]:
-        with open(OUTPUT, encoding="utf-8") as f:
-            if f.read() != text:
-                print(f"stale: {os.path.relpath(OUTPUT, ROOT)}; run Tools/TerminalProfiles/generate.py")
-                return 1
-        print("up to date")
-        return 0
-    with open(OUTPUT, "w", encoding="utf-8") as f:
-        f.write(text)
-    print(f"wrote {len(PROBED)} profiles to {os.path.relpath(OUTPUT, ROOT)}")
+        stale = False
+        for path, text in outputs():
+            with open(path, encoding="utf-8") as f:
+                if f.read() != text:
+                    print(f"stale: {os.path.relpath(path, ROOT)}; run Tools/TerminalProfiles/generate.py")
+                    stale = True
+        if not stale:
+            print("up to date")
+        return 1 if stale else 0
+    for path, text in outputs():
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(f"wrote {os.path.relpath(path, ROOT)}")
     return 0
 
 
