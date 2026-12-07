@@ -11,14 +11,14 @@ TUI offers four ways to create custom views:
 | **Composite View** (``View`` with `body`) | Combining existing views into reusable components | Low |
 | **View Modifier** (``ViewModifier``) | A reusable composition around any view, exactly as in SwiftUI | Low |
 | **Buffer Modifier** (``BufferModifier``) | Transforming any view's rendered buffer, cell by cell | Medium |
-| **Drawn View** (``View`` and ``Renderable``) | Drawing cells yourself, with no views to compose | High |
+| **Drawn View** (``View`` and ``Renderable``) | Drawing cells yourself, with no views to compose: see <doc:DrawingYourOwnViews> | High |
 
 Most custom views should be **composite views**, and most custom modifiers
 **view modifiers**. A buffer modifier is TUI's own: reach for it only when the
 transformation has to work on the rendered cells rather than on views. A drawn
-view is TUI's own too, a view that returns a ``FrameBuffer`` in place of a `body`:
-<doc:AnimatingYourOwnView> shows one, with what it takes to animate without
-rendering every frame.
+view is TUI's own too, a view that returns a ``FrameBuffer`` in place of a `body`.
+<doc:DrawingYourOwnViews> goes through every way to draw a view of your own,
+from shapes and canvases to a drawn view, and when each one is the right choice.
 
 > Note: Views are built on the main actor. A `body` already is, so most code never
 > notices, but SwiftUI lets you build a view anywhere and TUI doesn't: a function,

@@ -79,7 +79,7 @@ exactly what makes the frames replayable.
 Draw ``SelectionEmphasisCycle/colorNow(dim:bright:)`` for the frame on screen,
 and leave a run behind for the rest. The view below draws its cells itself: it is ``Renderable``, writes into a
 ``FrameBuffer``, and reads its environment from a ``RenderContext``, as
-<doc:CustomViews> explains.
+<doc:DrawingYourOwnViews> explains.
 
 ```swift
 struct FocusDot: View, Renderable {
@@ -116,7 +116,7 @@ struct Target: View {
 }
 ```
 
-<doc:CustomViews> explains ``Renderable``, ``FrameBuffer`` and ``RenderContext``.
+<doc:DrawingYourOwnViews> explains ``Renderable``, ``FrameBuffer`` and ``RenderContext``.
 
 ``SelectionEmphasisCycle/run(_:dim:bright:offsetX:offsetY:)`` returns `nil` when
 the cycle does not actually animate — an unfocused element, a

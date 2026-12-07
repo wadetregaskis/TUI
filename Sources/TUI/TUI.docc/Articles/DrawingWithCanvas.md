@@ -98,6 +98,7 @@ Canvas { context, _ in
 
 ## See Also
 
+- <doc:DrawingYourOwnViews>
 - ``Shape``
 - <doc:WorkingWithImages>
 - <doc:AnimatingYourOwnView>

@@ -114,7 +114,7 @@ There's no loop, no terminal set-up or restore, and no `ListState`: the `List` k
 | `Tabs`, `Gauge`, `LineGauge`, `Scrollbar` | ``TabView``, ``Gauge``, ``ProgressView``, and the scroll bars ``ScrollView`` and ``List`` draw |
 | `Canvas`, `Chart`, `BarChart`, `Sparkline` | ``Canvas`` for drawing. TUI has no chart widgets |
 | Matching `KeyCode`s and passing keys to the widget you treat as focused | The focused control gets the keys by itself. `.onKeyPress` and `.keyboardShortcut` add your own |
-| A `Widget` or `StatefulWidget` of your own | A ``View`` composed from others, or for drawing cells yourself, a view that's ``Renderable``: see <doc:CustomViews> |
+| A `Widget` or `StatefulWidget` of your own | A ``View`` composed from others, or for drawing cells yourself, a view that's ``Renderable``: see <doc:DrawingYourOwnViews> |
 | `tui-input`, `tui-textarea` | ``TextField`` and ``TextEditor``, built in |
 | `TestBackend` | ``TestApp`` in the `TUITesting` product, which also presses keys and clicks: see <doc:TestingYourApp> |
 
