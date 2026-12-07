@@ -31,7 +31,7 @@ A frame is drawn when something asks for one: a key, the mouse, a state change, 
 | `TUI_FRAME_TRACE=file` | Writes a line per frame: how long it took, the bytes it sent, its cache hits and misses, and what caused it. | First, always: it says which frames are slow and which shouldn't have happened. |
 | `TUI_DEBUG_RENDER=1` | Writes the render cache's numbers for each frame to standard error. | A frame draws far more than it should. |
 | `TUI_DIAGNOSE_BODY_MUTATION=1` | Reports a `body` that changes state as it draws, with where it is in the tree. | A screen that should be idle draws frame after frame, the trace giving `state` as the cause. |
-| `TUI_DIAGNOSTICS_FILE=file` | Appends TUI's diagnostics to the file, rather than standard error. | With the diagnostic above, so that its reports don't land on the screen. |
+| `TUI_DIAGNOSTICS_FILE=file` | Appends TUI's diagnostics to the file, rather than standard error. | With the diagnostic above, to read its reports as they come rather than when the app quits. |
 | `TUI_VERIFY_RENDER_MEMO`, `TUI_VERIFY_MEASURE_MEMO` | Draw or measure again everything the cache hands back, and report what differs. Give a path to log to. | Part of the screen is stale. Never as a fix: they cost more than the cache saves. |
 | `TUI_RUN_BODY_ON_EVERY_FRAME=1` | Runs every `body` on every frame, rather than only those whose inputs changed. | To check that a stale view is reading something TUI can't see change. |
 | `.equatable()` | Draws a view again only when your `==` says it changed. | A slow view the cache can't compare by itself, or one beside something that changes all the time. |

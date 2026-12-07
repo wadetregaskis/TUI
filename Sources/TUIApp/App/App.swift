@@ -224,6 +224,13 @@ internal final class AppRunner<A: App> {
     /// The settings panel on F2, shared likewise.
     private let settingsPanel: SettingsPanel
 
+    #if !canImport(WASILibc)
+        /// What the app writes to standard output and standard error while the
+        /// run has the terminal, where it is captured (`OutputCapture`):
+        /// ``startOutputCapture()`` to ``finishOutputCapture()``.
+        var outputCapture: OutputCapture?
+    #endif
+
     /// The run loop's scenes, once it is made: what the quit key flushes the
     /// stores of (``ScenePresenter/synchronizeStores()``), the input chain
     /// being made before the loop.
@@ -651,6 +658,9 @@ extension AppRunner {
                     resize: { [weak signals = self.signals] in Task { @MainActor in signals?.noteResize() } }))
             defer { terminal.consoleInput.setHandlers(nil) }
         #endif
+        // Before the first byte is drawn: from here, what the app prints is
+        // kept until the terminal is handed back (`OutputCapture`).
+        startOutputCapture()
         terminal.enterAlternateScreen()
         // From here stderr is the screen being drawn, so a soft trap's report is
         // held until the terminal is handed back (`cleanup`, `suspendUntilContinued`).
@@ -1328,6 +1338,8 @@ extension AppRunner {
         tuiContext.terminalImageStore.releaseAll()
         // The same hand-back as `suspendUntilContinued`'s, with the farewell.
         terminal.handBack(farewell: exitFarewell(renderer: renderer), restoringStyling: renderer.restoreTerminalStyling)
+        // What the app printed while it ran, under the shell's prompt.
+        finishOutputCapture()
         SoftTrap.terminalRestored()
         signals.stop()
         appState.clearObservers()

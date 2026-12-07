@@ -264,6 +264,75 @@ enum FatalSignalTerminalRestore {
             }
         }
         debt.modes?.apply()
+        giveBackCapturedStreams(waiting: waiting)
+    }
+
+    // MARK: - Captured output
+
+    /// While the app's output is captured (`OutputCapture`): descriptors 1 and
+    /// 2 and the standard handles as they were, to put back before the
+    /// process ends, and the line naming the file the output is kept in.
+    private struct Capture {
+        var output: Int32 = -1
+        var error: Int32 = -1
+        var consoleOutput: HANDLE?
+        var consoleError: HANDLE?
+        var notice: [UInt8] = []
+    }
+
+    private static let capture = unsafe Mutex(Capture())
+
+    /// The most bytes the notice is, as on POSIX.
+    static let spoolNoticeCapacity = 4096
+
+    /// Notes that the app's output is captured, `output` and `error` the
+    /// descriptors as they were (`-1` where not captured), or that it no longer
+    /// is (`output` `-1`).
+    static func noteCapture(output: Int32, error: Int32, consoleOutput: HANDLE?, consoleError: HANDLE?) {
+        unsafe capture.withLock { capture in
+            capture.output = output
+            capture.error = error
+            unsafe capture.consoleOutput = consoleOutput
+            unsafe capture.consoleError = consoleError
+        }
+    }
+
+    /// Notes the file the captured output is kept in, once it exists; `nil`
+    /// once it is gone.
+    static func noteSpool(path: String?) {
+        let notice = path.map { Array(spoolNoticeText(path: $0).utf8.prefix(spoolNoticeCapacity)) } ?? []
+        unsafe capture.withLock { $0.notice = notice }
+    }
+
+    /// What is said about the spool at `path`.
+    static func spoolNoticeText(path: String) -> String {
+        "\nWhat the app wrote to standard output and standard error while it ran is kept in \(path)\n"
+    }
+
+    /// Points descriptors 1 and 2, and the standard handles, back at what they
+    /// were, where the app's output is captured, and names the file it is
+    /// kept in, on the console. Once.
+    private static func giveBackCapturedStreams(waiting: Bool) {
+        let take = { (capture: inout Capture) -> Capture in
+            defer { capture = Capture() }
+            return capture
+        }
+        let taken = unsafe waiting ? capture.withLock(take) : capture.withLockIfAvailable(take)
+        guard let taken = unsafe taken, taken.output >= 0 else { return }
+        _ = _dup2(taken.output, 1)
+        if taken.error >= 0 { _ = _dup2(taken.error, 2) }
+        _ = unsafe SetStdHandle(STD_OUTPUT_HANDLE, taken.consoleOutput)
+        _ = unsafe SetStdHandle(STD_ERROR_HANDLE, taken.consoleError)
+        taken.notice.withUnsafeBufferPointer { buffer in
+            guard var base = buffer.baseAddress else { return }
+            var left = buffer.count
+            while left > 0 {
+                let written = unsafe StandardHandle.write(base, left)
+                guard written > 0 else { break }
+                unsafe base += written
+                left -= written
+            }
+        }
     }
 }
 

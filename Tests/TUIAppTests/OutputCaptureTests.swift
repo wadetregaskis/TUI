@@ -1,0 +1,313 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  OutputCaptureTests.swift
+//
+//  What an app prints while TUI draws: kept in order in a file, written out
+//  once the terminal is handed back, put back for a hand-off, and named by the
+//  crash path. Every test that points descriptors 1 and 2 elsewhere does it in
+//  an exit test, whose body runs in a process of its own.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+// Descriptors and pipes the POSIX way; Windows's capture is OutputCapture+Windows.swift.
+#if !canImport(WASILibc) && !os(Windows)
+
+import Foundation
+import Testing
+
+@testable import TUIApp
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
+
+@Suite("Output capture: what an app prints while TUI draws")
+struct OutputCaptureTests {
+
+    // MARK: Whether to capture
+
+    /// Default on; pass-through under a debugger; an explicit setting wins
+    /// over a debugger either way; and never without a terminal on standard
+    /// output, whatever the variable says.
+    @Test(
+        "TUI_CAPTURE_OUTPUT decides, a debugger turns the default off, and nothing is captured without a terminal",
+        arguments: [
+            // (variable, stdout a terminal, debugger attached, captures)
+            (String?.none, true, false, true),
+            (nil, true, true, false),
+            ("1", true, true, true),
+            ("1", true, false, true),
+            ("0", true, false, false),
+            ("0", true, true, false),
+            ("1", false, false, false),
+            (nil, false, false, false),
+            ("yes", true, false, true),
+            ("yes", true, true, false),
+        ] as [(String?, Bool, Bool, Bool)])
+    func wanted(variable: String?, terminal: Bool, debugger: Bool, captures: Bool) {
+        let environment = variable.map { ["TUI_CAPTURE_OUTPUT": $0] } ?? [:]
+        #expect(
+            OutputCapture.isWanted(
+                environment: environment, standardOutputIsTerminal: terminal, debuggerAttached: { debugger })
+                == captures)
+    }
+
+    /// No debugger runs the tests, so the kernel says none is attached.
+    @Test("No debugger is attached to the tests")
+    func noDebugger() {
+        #expect(!DebuggerPresence.isAttached())
+    }
+
+    /// Linux's `/proc/self/status` names the tracer: zero for none.
+    @Test("A TracerPid of zero is no debugger, any other is one, and a status without one says nothing")
+    func tracerPID() {
+        let status = "Name:\tapp\nState:\tS (sleeping)\nTracerPid:\t%@\nUid:\t501\n"
+        #expect(DebuggerPresence.tracerPID(inStatus: status.replacingOccurrences(of: "%@", with: "0")) == 0)
+        #expect(DebuggerPresence.tracerPID(inStatus: status.replacingOccurrences(of: "%@", with: "4242")) == 4242)
+        #expect(DebuggerPresence.tracerPID(inStatus: "Name:\tapp\n") == nil)
+    }
+
+    // MARK: The spool
+
+    /// Records come back in the order they were appended, whichever stream,
+    /// each whole; a write longer than a record is split, and a record cut
+    /// short by a crash is where reading stops.
+    @Test("The spool keeps records in the order received, splits long ones, and stops at one cut short")
+    func spoolOrder() throws {
+        let spool = OutputSpool(path: Self.temporaryPath())
+        defer { spool.delete() }
+        #expect(!spool.exists, "made with the first record, not before")
+        let long = [UInt8](repeating: 0x41, count: OutputSpool.maximumPayload + 10)
+        let writes: [(CapturedStream, [UInt8])] = [
+            (.standardOutput, Array("one\n".utf8)), (.standardError, Array("two\n".utf8)),
+            (.standardOutput, Array("three".utf8)), (.standardError, long),
+        ]
+        for (stream, bytes) in writes {
+            bytes.withUnsafeBytes { spool.append(stream, $0) }
+        }
+        var read: [(CapturedStream, [UInt8])] = []
+        spool.forEachRecord { stream, payload, _ in
+            read.append((stream, Array(payload)))
+            return true
+        }
+        try #require(read.map(\.0) == [.standardOutput, .standardError, .standardOutput, .standardError, .standardError])
+        #expect(read.prefix(3).map(\.1) == writes.prefix(3).map(\.1))
+        #expect(read[3].1.count == OutputSpool.maximumPayload && read[4].1.count == 10)
+
+        // A crash in the middle of a record: the header says more than follows.
+        spool.close()
+        let handle = try #require(FileHandle(forWritingAtPath: spool.path))
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data(OutputSpool.header(.standardOutput, count: 100) + Array("cut".utf8)))
+        try handle.close()
+        var count = 0
+        spool.forEachRecord { _, _, _ in
+            count += 1
+            return true
+        }
+        #expect(count == 5)
+    }
+
+    /// The file is the shape the documentation gives, so it can be read by
+    /// eye after a crash.
+    @Test("A record's header is its stream's letter, eight hex digits and a line feed")
+    func header() {
+        #expect(String(bytes: OutputSpool.header(.standardOutput, count: 12), encoding: .utf8) == "o0000000c\n")
+        #expect(String(bytes: OutputSpool.header(.standardError, count: 65_536), encoding: .utf8) == "e00010000\n")
+        #expect(OutputSpool.parseHeader(Array("e0000001f\n".utf8)).map { [$0.0 == .standardError, $0.1 == 31] } == [true, true])
+        #expect(OutputSpool.parseHeader(Array("x0000001f\n".utf8)) == nil)
+    }
+
+    /// Replayed, each record goes to its own stream, in the order received:
+    /// to one pipe, the streams interleave as they came.
+    @Test("Replay writes each record to its stream, interleaved in the order received")
+    @MainActor func replayInterleaves() throws {
+        let spool = OutputSpool(path: Self.temporaryPath())
+        defer { spool.delete() }
+        for (stream, text) in [
+            (CapturedStream.standardOutput, "1o "), (.standardError, "2e "), (.standardOutput, "3o "),
+            (.standardError, "4e "), (.standardError, "5e "), (.standardOutput, "6o"),
+        ] {
+            Array(text.utf8).withUnsafeBytes { spool.append(stream, $0) }
+        }
+        spool.close()
+        let output = try ReplayPipe.make(), error = try ReplayPipe.make(), both = try ReplayPipe.make()
+        OutputCapture.replay(spool, output: output.write, error: error.write)
+        OutputCapture.replay(spool, output: both.write, error: both.write)
+        #expect(output.readAll() == "1o 3o 6o")
+        #expect(error.readAll() == "2e 4e 5e ")
+        #expect(both.readAll() == "1o 2e 3o 4e 5e 6o")
+    }
+
+    // MARK: Descriptors 1 and 2, each in a process of its own
+
+    /// What TUI draws goes to its own descriptor at once; what the app prints
+    /// is kept, in the order received, and written to the real streams when
+    /// the capture finishes, which deletes the file.
+    @Test("Output is kept in order while captured, replayed when finished, and the file deleted")
+    func captureAndReplay() async throws {
+        let result = try #require(
+            await #expect(
+                processExitsWith: .success, observing: [\.standardOutputContent, \.standardErrorContent]
+            ) {
+                let code = await MainActor.run { () -> Int32 in
+                    guard let capture = OutputCapture.start(capturesError: true) else { return 10 }
+                    Array("FRAME|".utf8).withUnsafeBytes { bytes in
+                        _ = unsafe write(capture.terminalDescriptor, bytes.baseAddress, bytes.count)
+                    }
+                    var length = 0
+                    func spooled() -> Bool {
+                        let ok = OutputCaptureTests.waitUntil { capture.spool.length > length }
+                        length = capture.spool.length
+                        return ok
+                    }
+                    print("one")
+                    guard spooled() else { return 11 }
+                    FileHandle.standardError.write(Data("two\n".utf8))
+                    guard spooled() else { return 12 }
+                    print("three")
+                    guard spooled() else { return 13 }
+                    var streams: [CapturedStream] = []
+                    capture.spool.forEachRecord { stream, _, _ in
+                        streams.append(stream)
+                        return true
+                    }
+                    guard streams == [.standardOutput, .standardError, .standardOutput] else { return 14 }
+                    let path = capture.spool.path
+                    capture.finish()
+                    return FileManager.default.fileExists(atPath: path) ? 15 : 0
+                }
+                exit(code)
+            })
+        #expect(String(bytes: result.standardOutputContent, encoding: .utf8) == "FRAME|one\nthree\n")
+        #expect((String(bytes: result.standardErrorContent, encoding: .utf8) ?? "").hasSuffix("two\n"))
+    }
+
+    /// More than a pipe holds, written in one go: the drain keeps up, so the
+    /// write returns, and every byte is replayed.
+    @Test("Output larger than a pipe's buffer neither blocks the app nor is lost")
+    func largeOutput() async throws {
+        let size = 2 * 1024 * 1024  // the child's own copy below: an exit test captures nothing
+        let result = try #require(
+            await #expect(processExitsWith: .success, observing: [\.standardOutputContent]) {
+                // A drain that stopped would block the write for ever: end the
+                // child instead, as a failure.
+                Thread {
+                    Thread.sleep(forTimeInterval: 60)
+                    exit(9)
+                }.start()
+                await MainActor.run {
+                    guard let capture = OutputCapture.start(capturesError: false) else { exit(10) }
+                    let bytes = (0..<(2 * 1024 * 1024)).map { UInt8(truncatingIfNeeded: $0 % 251) }
+                    bytes.withUnsafeBufferPointer { buffer in
+                        _ = unsafe Terminal.writeAll(
+                            buffer.baseAddress!, buffer.count, through: { unsafe write(1, $0, $1) })
+                    }
+                    capture.finish()
+                }
+                exit(0)
+            })
+        let output = result.standardOutputContent
+        #expect(output.count == size)
+        #expect(output.enumerated().allSatisfy { $0.element == UInt8(truncatingIfNeeded: $0.offset % 251) })
+    }
+
+    /// A hand-off (a suspend, an editor) gives the program the real streams
+    /// for its duration, and capturing begins again after.
+    @Test("A hand-off puts the streams back for its duration, and captures again after")
+    func handOff() async throws {
+        let result = try #require(
+            await #expect(processExitsWith: .success, observing: [\.standardOutputContent]) {
+                await MainActor.run {
+                    guard let capture = OutputCapture.start(capturesError: false) else { exit(10) }
+                    print("before")
+                    capture.suspend()
+                    print("during")
+                    capture.resume()
+                    print("after")
+                    capture.finish()
+                }
+                exit(0)
+            })
+        #expect(String(bytes: result.standardOutputContent, encoding: .utf8) == "during\nbefore\nafter\n")
+    }
+
+    /// A crash can't replay: the handler says where the file is, and leaves
+    /// the file, whose records are what was printed.
+    @Test("A crash names the spool, which keeps what was printed")
+    func crashNamesTheSpool() async throws {
+        let result = try #require(
+            await #expect(processExitsWith: .failure, observing: [\.standardOutputContent]) {
+                await MainActor.run {
+                    FatalSignalTerminalRestore.arm(owing: "", onQuit: "", restoring: nil)
+                    guard let capture = OutputCapture.start(capturesError: false) else { exit(10) }
+                    print("kept before the crash")
+                    guard OutputCaptureTests.waitUntil({ capture.spool.exists }) else { exit(11) }
+                }
+                abort()
+            })
+        let said = String(bytes: result.standardOutputContent, encoding: .utf8) ?? ""
+        let path = try #require(
+            said.split(separator: "\n").lazy.compactMap { line in
+                line.split(separator: " ").last.map(String.init).flatMap { $0.hasSuffix(".log") ? $0 : nil }
+            }.first,
+            "the handler names the file: \(said)")
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        var kept = ""
+        OutputSpool(path: path).forEachRecord { _, payload, _ in
+            kept += String(bytes: payload, encoding: .utf8) ?? ""
+            return true
+        }
+        #expect(kept == "kept before the crash\n")
+    }
+
+    // MARK: Helpers
+
+    /// A path for a spool in the temporary folder.
+    static func temporaryPath() -> String {
+        OutputSpool.newPath()
+    }
+
+    /// Waits up to ten seconds for `condition`, which the drain's thread makes
+    /// true: whether it came true.
+    static func waitUntil(_ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(10)
+        while !condition() {
+            guard Date() < deadline else { return false }
+            usleep(1000)
+        }
+        return true
+    }
+}
+
+/// Both ends of a pipe, for a replay to write into.
+private struct ReplayPipe {
+    let read: Int32
+    let write: Int32
+
+    static func make() throws -> Self {
+        var ends: [Int32] = [-1, -1]
+        try unsafe #require(pipe(&ends) == 0)
+        return Self(read: ends[0], write: ends[1])
+    }
+
+    /// Closes the write end and reads everything written.
+    func readAll() -> String {
+        close(write)
+        defer { close(read) }
+        var bytes: [UInt8] = []
+        var chunk = [UInt8](repeating: 0, count: 4096)
+        while true {
+            let count = unsafe Foundation.read(read, &chunk, chunk.count)
+            guard count > 0 else { break }
+            bytes += chunk[0..<count]
+        }
+        return String(bytes: bytes, encoding: .utf8) ?? ""
+    }
+}
+
+#endif

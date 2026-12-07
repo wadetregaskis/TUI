@@ -32,7 +32,7 @@ extension TUIEnvironmentVariables {
         TUIEnvironmentVariable(
             "TUI_DEBUG_RENDER", .developer, .diagnostics,
             values: "`1`",
-            effect: "Writes the render cache's statistics to stderr each frame. Redirect stderr, or it lands on the screen."),
+            effect: "Writes the render cache's statistics to stderr each frame. Redirect stderr to a file to read them as they come; otherwise they're kept until the app quits."),
         TUIEnvironmentVariable(
             "TUI_FRAME_TRACE", .developer, .diagnostics,
             values: "A file",
@@ -44,7 +44,12 @@ extension TUIEnvironmentVariables {
         TUIEnvironmentVariable(
             "TUI_DIAGNOSTICS_FILE", .developer, .diagnostics,
             values: "A file",
-            effect: "Appends TUI's diagnostics to this file, rather than writing them to stderr, where they'd land on the screen."),
+            effect: "Appends TUI's diagnostics to this file as they happen, rather than writing them to stderr."),
+        TUIEnvironmentVariable(
+            "TUI_CAPTURE_OUTPUT", .developer, .diagnostics,
+            values: "`0` or `1`",
+            effect: "Whether what the app writes to standard output and standard error while it has the screen, a `print` or a library's log, is kept instead of being written over the screen. Kept output is written out, in the order it came, when the app quits. `1` keeps it, `0` lets it through as it's written. Unset, it's kept, unless a debugger is attached, whose console then gets it. Never kept where standard output isn't a terminal.",
+            reading: .once),
         TUIEnvironmentVariable(
             "TUI_DEBUG_FRAME_DUMP", .developer, .diagnostics,
             values: "`1`",

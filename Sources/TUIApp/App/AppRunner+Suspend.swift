@@ -140,6 +140,11 @@ extension AppRunner {
             farewell: renderer.handBackHairlines() + renderer.handBackPicturesUnderText()
                 + tuiContext.terminalImageStore.handBack() + renderer.handBackHostState(),
             restoringStyling: renderer.restoreTerminalStyling)
+        // Standard output and standard error are the terminal's again while
+        // the shell or the other program has it; captured again after.
+        #if !canImport(WASILibc)
+            outputCapture?.suspend()
+        #endif
         // The shell's screen is back, so held soft-trap reports can be read there.
         SoftTrap.terminalRestored()
     }
@@ -171,6 +176,9 @@ extension AppRunner {
     /// resume, the recovery from an external stop, and the end of a hand-off
     /// to another program.
     func retakeTerminal(renderer: RenderLoop<A>) {
+        #if !canImport(WASILibc)
+            outputCapture?.resume()
+        #endif
         terminal.enterAlternateScreen()
         SoftTrap.holdUntilTerminalRestored()
         terminal.hideCursor()

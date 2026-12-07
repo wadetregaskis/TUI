@@ -144,6 +144,11 @@ no signals, so how it ended is its exit code alone.
 - **A thread's stack is 1 MiB on Windows**, where macOS and Linux give the main thread 8. TUI draws every frame on a
   stack of its own of 8 MiB, so a deep view tree draws as it does elsewhere; very deep recursion in your own code,
   outside a view's `body`, has the smaller stack to work with.
+- **Kept output is the C library's.** While the app runs, TUI keeps what it writes to standard output and standard
+  error rather than letting it over the screen (`TUI_CAPTURE_OUTPUT`, <doc:EnvironmentVariables>). On Windows that is
+  `print`, the C library's `stdout` and `stderr`, and anything written to the standard error handle. A write to the
+  standard output handle itself, such as `FileHandle.standardOutput`'s, still reaches the console, which TUI draws on
+  through that handle, and so does a program the app starts that is given it.
 - **Tests run with `swift test`**, as elsewhere. Swift Testing runs a `@MainActor` test on a worker thread there, not
   on the process's main thread.
 

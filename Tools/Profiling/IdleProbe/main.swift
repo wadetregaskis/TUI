@@ -59,7 +59,9 @@ import TUI
 // the run loop does with presses that arrive together.
 //
 // And one serves `Tools/Smoke/hand_off_smoke.py`: `handoff` hands the terminal
-// to a shell command and takes it back (`HandOffProbe`).
+// to a shell command and takes it back (`HandOffProbe`). And one
+// `Tools/Smoke/output_capture_smoke.py`: `output` prints from a button's
+// action (`OutputProbe`).
 
 // MARK: - Mode
 
@@ -96,6 +98,10 @@ enum ProbeMode: String {
     /// One button, which hands the terminal to a shell command through
     /// `\.handOffTerminal`. See ``HandOffProbe``.
     case handoff
+    /// One button, which prints a line to standard output and one to
+    /// standard error: what `output_capture_smoke.py` checks never reaches the
+    /// screen while the app runs. See ``OutputProbe``.
+    case output
 
     static var current: Self {
         ProcessInfo.processInfo.environment["IDLE_PROBE_MODE"]
@@ -198,6 +204,8 @@ private struct ProbeContent: View {
             Presses()
         case .handoff:
             HandOffProbe()
+        case .output:
+            OutputProbe()
         }
     }
 }
@@ -246,9 +254,11 @@ private struct Presses: View {
     }
 
     var body: some View {
-        let _ = Self.note("body \(text.count)")
-        let _ = Thread.sleep(forTimeInterval: Self.frameSeconds)
-        VStack(alignment: .leading) {
+        // The `return` below makes this an ordinary body, not a view
+        // builder's, so these two calls are plain statements.
+        Self.note("body \(text.count)")
+        Thread.sleep(forTimeInterval: Self.frameSeconds)
+        return VStack(alignment: .leading) {
             Text("idle probe — presses")
             subject.disabled(Self.gated && isSaving)
         }
@@ -375,3 +385,24 @@ await IdleProbeApp.main()
 FileHandle.standardError.write(Data("IdleProbe needs a PTY and child processes, which WebAssembly has neither of.\n".utf8))
 
 #endif
+
+/// The `output` mode: a button, on `p` too, that prints `from stdout N` with
+/// `print` and writes `from stderr N` to standard error, and a row counting
+/// the presses in stars, which the smoke waits for: a star is drawn only as
+/// text, where a numeral could be part of a cursor move.
+private struct OutputProbe: View {
+    @State private var printed = 0
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("idle probe — output")
+            Button("Print") {
+                printed += 1
+                print("from stdout \(printed)")
+                FileHandle.standardError.write(Data("from stderr \(printed)\n".utf8))
+            }
+            .keyboardShortcut("p", modifiers: [])
+            Text("printed " + String(repeating: "*", count: printed))
+        }
+    }
+}

@@ -73,6 +73,17 @@ import Musl
 /// (`Terminal.disableRawMode`), the `exit` that ends every normal run. The
 /// rest of the quit's teardown is skipped, as for a `SIGQUIT`.
 ///
+/// ## Captured output
+///
+/// While TUI captures what the app writes to standard output and standard
+/// error (`OutputCapture`), descriptors 1 and 2 are pipes, and what was
+/// written so far is in a file, which a dying process cannot replay. So the
+/// handler and the `atexit` handler, once the debt is paid, point the two
+/// descriptors back at what they were — what the crash reporter writes after
+/// the handler then reaches the screen — and write a line naming the file to
+/// the terminal (``noteSpool(path:)``). The file is left where it is. Both are
+/// `dup2(2)` and `write(2)` of what was noted before, nothing more.
+///
 /// ## Which signals
 ///
 /// - **The crashes** (`SIGSEGV`, `SIGBUS`, `SIGILL`, `SIGTRAP`, `SIGABRT`,
@@ -387,6 +398,10 @@ enum FatalSignalTerminalRestore {
         _ = unsafe savedTermios
         _ = owedTermios.load(ordering: .relaxed)
         _ = terminalDescriptor.load(ordering: .relaxed)
+        _ = capturedTerminal.load(ordering: .relaxed)
+        _ = capturedError.load(ordering: .relaxed)
+        _ = spoolNoticeCount.load(ordering: .relaxed)
+        _ = unsafe spoolNotice
         _ = taken.load(ordering: .relaxed)
         unsafe crashDebt.touch()
         unsafe quitDebt.touch()
@@ -488,6 +503,7 @@ enum FatalSignalTerminalRestore {
     /// See the type's "An `exit()` with the debt owed".
     private static func payOnExit() {
         pay(asQuit: true)
+        giveBackCapturedStreams()
     }
 
     /// Whether `action` is the default disposition, `SIG_DFL` — a null
@@ -557,11 +573,12 @@ enum FatalSignalTerminalRestore {
         address == 0 || address == handlerAddress
     }
 
-    /// The handler: pay, restore, re-raise — a `SIGQUIT` to its default
-    /// action.
+    /// The handler: pay, give back the streams a capture took, restore,
+    /// re-raise — a `SIGQUIT` to its default action.
     private static func handle(_ signal: Int32) {
         let quitting = signal == SIGQUIT
         pay(asQuit: quitting)
+        giveBackCapturedStreams()
         if quitting {
             restoreDefault(signal)
         } else if let index = signals.firstIndex(of: signal),
@@ -637,6 +654,71 @@ enum FatalSignalTerminalRestore {
             var room = pollfd(fd: descriptor, events: Int16(POLLOUT), revents: 0)
             _ = unsafe poll(&room, 1, waitMilliseconds)
         }
+    }
+
+    // MARK: Captured output
+
+    /// While the app's output is captured (`OutputCapture`), the terminal's
+    /// descriptor, which descriptor 1 is pointed back at before the process
+    /// dies; `-1` otherwise. So what the crash reporter writes after this
+    /// handler, and what a dying process flushes, reaches the screen.
+    private static let capturedTerminal = Atomic<Int32>(-1)
+
+    /// Standard error as it was before it was captured, which descriptor 2 is
+    /// pointed back at; `-1` where it is not captured.
+    private static let capturedError = Atomic<Int32>(-1)
+
+    /// What the handler writes about the spool, the file the captured output
+    /// is in: a line naming it. Plain memory, as a debt's bytes are, published
+    /// by ``spoolNoticeCount``.
+    nonisolated(unsafe) private static let spoolNotice =  // swiftlint:disable:this concurrency_escape
+        UnsafeMutablePointer<UInt8>.allocate(capacity: spoolNoticeCapacity)
+
+    /// How many bytes of ``spoolNotice`` are owed: zero for none.
+    private static let spoolNoticeCount = Atomic<Int>(0)
+
+    /// The most bytes the notice is: a longer path is cut.
+    static let spoolNoticeCapacity = 4096
+
+    /// Notes that the app's output is captured, `terminal` the descriptor TUI
+    /// draws on and `error` standard error as it was (`-1` where it is not
+    /// captured), or that it no longer is (`terminal` `-1`).
+    static func noteCapture(terminal: Int32, error: Int32) {
+        capturedError.store(error, ordering: .relaxed)
+        capturedTerminal.store(terminal, ordering: .releasing)
+    }
+
+    /// Notes the file the captured output is kept in, once it exists, for the
+    /// handler to name; `nil` once it is gone. Any thread: the capture's drain
+    /// makes the file. Never while a handler could be writing the last one:
+    /// a file is noted once, and forgotten after the capture has ended.
+    static func noteSpool(path: String?) {
+        guard let path else {
+            spoolNoticeCount.store(0, ordering: .releasing)
+            return
+        }
+        let bytes = Array(spoolNoticeText(path: path).utf8.prefix(spoolNoticeCapacity))
+        for (index, byte) in bytes.enumerated() { unsafe spoolNotice[index] = byte }
+        spoolNoticeCount.store(bytes.count, ordering: .releasing)
+    }
+
+    /// What the handler says about the spool at `path`.
+    static func spoolNoticeText(path: String) -> String {
+        "\nWhat the app wrote to standard output and standard error while it ran is kept in \(path)\n"
+    }
+
+    /// Points descriptors 1 and 2 back at what they were, where the app's
+    /// output is captured, and names the file it is kept in, on the terminal.
+    /// Once: whichever of the handler and the `atexit` handler comes first.
+    /// `dup2(2)` and `write(2)` are async-signal-safe.
+    private static func giveBackCapturedStreams() {
+        let terminal = capturedTerminal.exchange(-1, ordering: .acquiringAndReleasing)
+        guard terminal >= 0 else { return }
+        _ = dup2(terminal, STDOUT_FILENO)
+        let error = capturedError.load(ordering: .relaxed)
+        if error >= 0 { _ = dup2(error, STDERR_FILENO) }
+        let count = spoolNoticeCount.exchange(0, ordering: .acquiringAndReleasing)
+        if count > 0 { unsafe writeOwed(spoolNotice, count: count, to: terminal) }
     }
 
     /// Puts the default action back for `number`. `signal(3)` is

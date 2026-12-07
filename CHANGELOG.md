@@ -50,6 +50,15 @@ they would land on that no frame has drawn, building them without drawing them, 
 refuses, to the next row that may be chosen; where every row to the end refuses, the cursor stays. What they learn is
 kept, so pressing the key again over the same rows builds nothing, and a key over drawn rows builds nothing as before.
 
+**A `print` in an app, or a library's log, no longer writes over the screen.** While an app has the terminal, what it
+writes to standard output and standard error is kept, in the order it came, in a file of its own rather than written
+through the frame, where it stayed until the next F5. When the app quits it is written out under the shell's prompt,
+standard output's to standard output and standard error's to standard error, all of it, and the file is deleted. A
+suspend (⌃Z) or `\.handOffTerminal` gives the program it hands to the real streams, and keeping starts again after.
+After a crash the file is left, and the shell is told where it is. Standard error redirected to a file isn't kept,
+and nothing is where standard output isn't a terminal. `TUI_CAPTURE_OUTPUT=0` lets output through as before, and
+`1` keeps it even under a debugger, where by default it goes to the debugger's console.
+
 **A `.defaultFocus` naming a row off screen focuses it in a long grouped `Form` or `GroupBox`.** Past 256 rows in a
 scroll view, these containers build only the rows on screen, so the row a default named, `.defaultFocus($focus, 300)`,
 had not been built when the default was applied, and the first control took the focus instead. As these containers do
