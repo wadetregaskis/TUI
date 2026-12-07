@@ -218,9 +218,9 @@ inserts the same space. Three things would, in increasing order of cost:
    diff cannot, in both directions: a symbol reported MISSING that in fact
    compiles because of added optional arguments, and one reported PRESENT that
    does not, because only the labels matched. Mutation-checked — deleting the
-   default on `fixedSize(horizontal:)` makes it fail. It is not yet wired into
-   CI, and it is a corpus of the calls that could plausibly break rather than
-   an inventory of every symbol. `UnavailableCorpus.swift` is its other half:
+   default on `fixedSize(horizontal:)` makes it fail. CI runs it on the lane
+   that checks the API baseline (since 2026-11-10), and it is a corpus of the
+   calls that could plausibly break rather than an inventory of every symbol. `UnavailableCorpus.swift` is its other half:
    SwiftUI source that TUI refuses, each line stating the error it must get, under
    the compiler's `-verify` mode. Those errors come from the stubs in the files
    named `*+SwiftUIUnavailable.swift`, which this tool never sees, because it

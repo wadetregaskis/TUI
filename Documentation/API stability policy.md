@@ -6,8 +6,7 @@ article ("API stability"), `RELEASING.md` points at it, and the pre-1.0 rule of 
 (the changelog's preface, `.claude/CLAUDE.md`) changes to the deprecation rule below. Until 1.0.0 is tagged, the
 pre-1.0 rule stands.
 
-Still open before 1.0: the defaults 1.0 freezes (decision 11), and the CI that keeps WebAssembly and Windows
-supported (decision 9): WebAssembly's tests, and Windows's jobs made binding. No experiment is left open: the owner decided the last, `TUI_PLAIN_TEXT=transliterate`, on
+Still open before 1.0: the CI that keeps WebAssembly and Windows supported (decision 9): WebAssembly's tests, and Windows's jobs made binding. No experiment is left open: the owner decided the last, `TUI_PLAIN_TEXT=transliterate`, on
 2026-11-19 (decision 5).
 
 ## What 1.0 promises
@@ -169,4 +168,4 @@ Answered by the owner on 2026-11-09, in chat, and point 5 on 2026-11-15 and 2026
 | 8 | Read compatibility of persisted settings | Both ways within a major; kept across majors where it can be |
 | 9 | Supported platforms at 1.0 | macOS, Linux, WebAssembly and Windows, all fully supported; Windows needs Swift 6.4 (2026-12-06) |
 | 10 | `api_baseline.py --check` in CI | Yes, from 2026-11-09, on the macOS lane whose toolchain matches the baseline's stamp |
-| 11 | The defaults 1.0 freezes that are still open: SCROLL-REGIONS, SCROLLBAR-PLACEMENT, and the terminal probes in [Open owner decisions](<Open owner decisions.md>) | **Open** |
+| 11 | The defaults 1.0 freezes that were open: SCROLL-REGIONS, SCROLLBAR-PLACEMENT, and the terminal probes in [Open owner decisions](<Open owner decisions.md>) | **Decided, 2026-11-09, and built:** scrolling moves rows with a scroll region by default, at `exact`, on the terminals measured to do it right (`TUI_SCROLL_OUTPUT=0` turns it off), and scroll indicators go over the content by default (`.overContent`); the record is [the owner's decisions of 2026-11-08](<Historical/SwiftUI parity process/The owner's decisions of 2026-11-08.md>). No terminal probe is left open there |
