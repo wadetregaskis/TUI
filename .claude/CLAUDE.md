@@ -280,9 +280,12 @@ implementing a source-incompatible version of one. That is permitted, and at
 times necessary and worth it, but only once the owner has reviewed it and
 explicitly approved it. Put it to the owner as a question (what SwiftUI has,
 what TUI would do instead, why, and what a SwiftUI program would have to
-change), never decide it yourself, and record the ruling with its date in
-`Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` and in the
-declaration's own doc comment.
+change), never decide it yourself, and record the ruling with its id and date
+in `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` and in a
+`//` comment at the declaration. The declaration's doc comment describes the
+behaviour in plain words; if the deviation is significant, it also carries a
+"Differs from SwiftUI" note that links the public list,
+`<doc:DifferencesFromSwiftUI>` (see "Documentation" below).
 
 **Fine:**
 ```swift
@@ -305,6 +308,31 @@ to a whole view hierarchy, SHOULD be a modifier:
 - Focus identity: `.focusID(_:)`
 - Placeholder text: `.listEmptyPlaceholder(_:)`
 - Visual customization: `.trackStyle(_:)`, `.buttonStyle(_:)`, etc.
+
+### Documentation (non-negotiable)
+
+Doc comments and the DocC catalog (`Sources/TUI/TUI.docc`) are for app authors
+(owner, 2026-12-06, D8 and D9):
+
+- **No internal ruling ids or dates** (`A-FOCUSABLE-1`, `O-11 (a)`, "owner,
+  2026-11-21", "measured on 2026-10-06") in a `///` comment or a catalog
+  article. They mean nothing to a reader. Put them in a `//` comment beside the
+  declaration, or in the internal `Documentation/` folder.
+- **"Differs from SwiftUI" only for a significant deviation**: one a SwiftUI
+  program's author would notice or have to change code for. Whole-cell
+  rounding and other things a terminal forces on every view are not. The note
+  says what TUI does, in a sentence or two, and links
+  `<doc:DifferencesFromSwiftUI>`, the public list, which is written from the
+  internal deviations doc. A significant deviation goes in both.
+- **Internals stay internal.** How TUI renders, dispatches and caches (the
+  render cycle, the app lifecycle, the architecture) lives in `Documentation/`,
+  not the catalog. A public article says what an app author needs, and no more.
+- **Voice.** British English, with macOS's conventions for grammar, formality
+  and terms. Simple sentences, short paragraphs, examples that run. A little
+  whimsy where it suits, never at the cost of clarity. Write the docs from
+  scratch: never copy Apple's; a short quote is fine when attributed and linked.
+- **Pictures.** The catalog ships in every package checkout, so SVG diagrams
+  and text facsimiles of TUI's output are fine, and a bitmap needs the owner.
 
 ### File Organization
 
