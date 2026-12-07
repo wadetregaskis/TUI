@@ -9,7 +9,10 @@ standard output and one to standard error) and checks:
      only by what TUI draws. At ⌃Q every line comes out after the app has
      left the alternate screen, standard output's and standard error's
      interleaved in the order they were printed, and the app ends with status 0.
-  2. `TUI_CAPTURE_OUTPUT=0`: the same press writes its lines through the
+  2. The sheet: one press's write to standard error puts up a toast, whose
+     Show button (F6, then Return) opens the Output sheet listing the kept
+     lines by stream; Done closes it, and the quit still writes them out.
+  3. `TUI_CAPTURE_OUTPUT=0`: the same press writes its lines through the
      frame at once, as before capture existed: the control, which shows the
      first check can see such a line at all.
 
@@ -31,6 +34,7 @@ import fcntl
 import termios
 
 import pty_harness
+import pyte
 
 BINARY = sys.argv[1] if len(sys.argv) > 1 else "./.build/debug/IdleProbe"
 EXIT_ALT = b"\x1b[?1049l"
@@ -94,6 +98,50 @@ def run(extra, presses):
     return running, bytes(seen[len(running):]), status, pid
 
 
+def sheet():
+    """One press: standard error's write puts up the toast; F6 reaches its
+    Show button and Return opens the Output sheet, whose rows name each
+    line's stream; Return on Done closes it, and the quit still writes the
+    lines out. Read off the screen (pyte): the frame writer skips the blank
+    cells it need not write, so a phrase's spaces can arrive as cursor moves."""
+    screen = pyte.Screen(80, 24)
+    stream = pyte.ByteStream(screen)
+    pid, fd = launch({})
+    seen = bytearray()
+
+    def sink(data):
+        seen.extend(data)
+        stream.feed(data)
+
+    def shows(text):
+        return any(text in row for row in screen.display)
+
+    pump = pty_harness.pump_into(fd, sink)
+    check(bool(pty_harness.wait_until(lambda: shows("printed"), pump)), "sheet: the first frame is drawn")
+    os.write(fd, b"p")
+    waited = pty_harness.wait_until(lambda: shows("Standard error output (1)"), pump)
+    check(bool(waited), f"sheet: standard error's write puts up the toast ({waited})")
+    os.write(fd, b"\x1b[17~")  # F6: to the toast's button
+    pump(0.3)
+    os.write(fd, b"\r")
+    waited = pty_harness.wait_until(
+        lambda: shows("─ Output ─") and shows("out from stdout 1") and shows("err from stderr 1"), pump)
+    check(bool(waited), f"sheet: the toast's Show opens the Output sheet, each line marked ({waited})")
+    os.write(fd, b"\r")  # Done, which has the focus
+    waited = pty_harness.wait_until(lambda: not shows("─ Output ─"), pump)
+    check(bool(waited), f"sheet: Done closes it ({waited})")
+    running = len(seen)
+    os.write(fd, b"\x11")  # ⌃Q
+    status = pty_harness.reap(pid, fd, pty_harness.BOUND, sink=seen.extend)
+    pty_harness.wait_for_close(pump, bound=5)
+    os.close(fd)
+    if status is None:
+        status = pty_harness.end(pid, None)
+    after = bytes(seen[running:])
+    tail = after[after.rfind(EXIT_ALT) + len(EXIT_ALT):] if EXIT_ALT in after else b""
+    check(b"from stdout 1\r\nfrom stderr 1\r\n" in tail, f"sheet: the quit still writes the lines out ({tail!r})")
+
+
 def main():
     if not os.access(BINARY, os.X_OK):
         sys.exit(f"no IdleProbe at {BINARY}: swift build --product IdleProbe")
@@ -114,6 +162,8 @@ def main():
     spools = [name for folder in (SCRATCH, tempfile.gettempdir())
               for name in os.listdir(folder) if name.startswith(f"tui-output-{pid}-")]
     check(not spools, f"captured: the spool is deleted once replayed ({spools})")
+
+    sheet()
 
     running, _, status, _ = run({"TUI_CAPTURE_OUTPUT": "0"}, 1)
     check(b"from stdout 1" in running and b"from stderr 1" in running,

@@ -229,6 +229,10 @@ internal final class AppRunner<A: App> {
         /// run has the terminal, where it is captured (`OutputCapture`):
         /// ``startOutputCapture()`` to ``finishOutputCapture()``.
         var outputCapture: OutputCapture?
+
+        /// What the app shows of its kept output: the toast standard error
+        /// puts up, and the Output sheet. Made with ``outputCapture``.
+        var outputPanel: OutputPanel?
     #endif
 
     /// The run loop's scenes, once it is made: what the quit key flushes the
@@ -346,7 +350,8 @@ extension AppRunner {
             quitByteAliasing: { [weak self, terminal] in
                 terminal.keyboardEnhancement.isEmpty ? (self?.hostQuitByteAliases ?? .all) : []
             },
-            onRedraw: { [appState] in appState.setNeedsScreenRepaint() }
+            onRedraw: { [appState] in appState.setNeedsScreenRepaint() },
+            onShowOutput: { [weak self] in self?.showOutput() }
         )
     }
 
@@ -546,6 +551,7 @@ extension AppRunner {
         loop.scenes.quitPrompt = quitPrompt
         loop.scenes.shortcutOverlay = shortcutOverlay
         loop.scenes.settingsPanel = settingsPanel
+        hostOutputPanel(in: loop.scenes)
         scenes = loop.scenes
         return loop
     }

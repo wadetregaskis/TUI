@@ -176,6 +176,10 @@ internal struct InputHandler {
     /// (`ScreenRedraw`): F5, and the View menu's Redraw. Defaulted, as
     /// ``quitKey`` is, for a test harness that does not exercise it.
     var onRedraw: () -> Void = {}
+
+    /// Puts up the Output sheet, where the app's output is kept: the View
+    /// menu's Output…. Defaulted, as ``onRedraw`` is.
+    var onShowOutput: () -> Void = {}
 }
 
 // MARK: - Internal API
@@ -622,6 +626,7 @@ extension InputHandler {
         case .quit: quit()
         case .keyboardShortcutOverlay: showKeyboardShortcutOverlay()
         case .redraw: onRedraw()
+        case .output: onShowOutput()
         }
     }
 

@@ -287,6 +287,12 @@ package final class ScenePresenter {
     /// front. The app's; `nil` in a harness that doesn't have one.
     var shortcutOverlay: KeyboardShortcutOverlay?
 
+    #if !canImport(WASILibc)
+        /// The Output sheet, View ▸ Output…: drawn here too, over the window in
+        /// front. The app's, where its output is kept; `nil` otherwise.
+        var outputPanel: OutputPanel?
+    #endif
+
     /// The overlay scenes, as the window in front presents them this frame.
     func overlays() -> SceneOverlayList? {
         // The `Settings` scene draws nothing of its own: its tabs are the
@@ -298,6 +304,9 @@ package final class ScenePresenter {
         if let panel = settingsPanelOverlay { overlays.append(panel) }
         // The question the quit keys ask, whichever window is in front.
         if let list = shortcutOverlay?.overlay { overlays.append(list) }
+        #if !canImport(WASILibc)
+            if let output = outputPanel?.overlay { overlays.append(output) }
+        #endif
         if let quitDialog = quitPrompt?.overlay { overlays.append(quitDialog) }
         return overlays.isEmpty ? nil : SceneOverlayList(overlays)
     }

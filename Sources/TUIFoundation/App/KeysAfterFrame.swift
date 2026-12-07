@@ -59,7 +59,15 @@ package final class KeysAfterFrame {
         /// key asks for it (View ▸ Redraw). No key goes anywhere: an app's own
         /// F5 is not what the View menu's item means.
         case redraw
+
+        /// The Output sheet: what the app wrote to standard output and
+        /// standard error while TUI kept it off the screen (View ▸ Output…).
+        case output
     }
+
+    /// Whether the app's output is being kept off the screen, so the View
+    /// menu offers its sheet (``showOutput()``). Set by the run loop.
+    package var keepsOutput = false
 
     /// What is owed, in the order asked for.
     private var owed: [Owed] = []
@@ -102,6 +110,12 @@ package final class KeysAfterFrame {
     /// is on the screen.
     package func redraw() {
         owed.append(.redraw)
+        requestFrame()
+    }
+
+    /// Asks for the Output sheet once the next frame is on the screen.
+    package func showOutput() {
+        owed.append(.output)
         requestFrame()
     }
 

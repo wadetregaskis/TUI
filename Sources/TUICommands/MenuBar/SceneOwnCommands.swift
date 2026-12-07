@@ -195,6 +195,9 @@ struct SceneOwnCommands {
         return Self.items("redraw") {
             Button(LocalizationService.shared.string(for: LocalizationKey.Menu.redraw)) { keys.redraw() }
                 .keyboardShortcutHint(appHasKey ? nil : ScreenRedraw.shortcut)
+            if keys.keepsOutput {
+                Button(LocalizationService.shared.string(for: LocalizationKey.Menu.output)) { keys.showOutput() }
+            }
         }
     }
 

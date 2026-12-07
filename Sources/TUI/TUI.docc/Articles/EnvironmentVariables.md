@@ -227,7 +227,7 @@ These help you test and debug your app. They're no use to the person running it,
 | `TUI_FRAME_TRACE` | A file | Writes one tab-separated line per frame to that file: its number, when it began and how long it took in milliseconds, the bytes it sent, its render cache hits and misses, and what caused it. |
 | `TUI_DIAGNOSE_BODY_MUTATION` | `1` | Reports a view whose `body` changes state as it draws, naming where it is in the tree. |
 | `TUI_DIAGNOSTICS_FILE` | A file | Appends TUI's diagnostics to this file as they happen, rather than writing them to stderr. |
-| `TUI_CAPTURE_OUTPUT` | `0` or `1` | Whether what the app writes to standard output and standard error while it has the screen, a `print` or a library's log, is kept instead of being written over the screen. Kept output is written out, in the order it came, when the app quits. `1` keeps it, `0` lets it through as it's written. Unset, it's kept, unless a debugger is attached, whose console then gets it. Never kept where standard output isn't a terminal. |
+| `TUI_CAPTURE_OUTPUT` | `0` or `1` | Whether what the app writes to standard output and standard error while it has the screen, a `print` or a library's log, is kept instead of being written over the screen. Kept output is written out, in the order it came, when the app quits, and View > Output shows it while it runs. `1` keeps it, `0` lets it through as it's written. Unset, it's kept, unless a debugger is attached, whose console then gets it. Never kept where standard output isn't a terminal. |
 | `TUI_DEBUG_FRAME_DUMP` | `1` | Arms the backtick key, which writes the raw bytes of the last frame to a file in the working directory. |
 
 ### Limits

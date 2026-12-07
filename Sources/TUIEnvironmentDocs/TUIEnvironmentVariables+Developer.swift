@@ -48,7 +48,7 @@ extension TUIEnvironmentVariables {
         TUIEnvironmentVariable(
             "TUI_CAPTURE_OUTPUT", .developer, .diagnostics,
             values: "`0` or `1`",
-            effect: "Whether what the app writes to standard output and standard error while it has the screen, a `print` or a library's log, is kept instead of being written over the screen. Kept output is written out, in the order it came, when the app quits. `1` keeps it, `0` lets it through as it's written. Unset, it's kept, unless a debugger is attached, whose console then gets it. Never kept where standard output isn't a terminal.",
+            effect: "Whether what the app writes to standard output and standard error while it has the screen, a `print` or a library's log, is kept instead of being written over the screen. Kept output is written out, in the order it came, when the app quits, and View > Output shows it while it runs. `1` keeps it, `0` lets it through as it's written. Unset, it's kept, unless a debugger is attached, whose console then gets it. Never kept where standard output isn't a terminal.",
             reading: .once),
         TUIEnvironmentVariable(
             "TUI_DEBUG_FRAME_DUMP", .developer, .diagnostics,

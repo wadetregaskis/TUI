@@ -382,6 +382,18 @@ public enum LocalizationKey {
         /// The menu bar's View ▸ Redraw (F5): every row of the screen written
         /// again, for a screen something else wrote over.
         case redraw = "menu.redraw"
+        /// The menu bar's View ▸ Output…: the sheet of what the app wrote to
+        /// standard output and standard error while TUI kept it off the screen.
+        case output = "menu.output"
+        /// The Output sheet's title.
+        case outputTitle = "menu.outputTitle"
+        /// The Output sheet with nothing in it yet.
+        case outputEmpty = "menu.outputEmpty"
+        /// The toast saying the app wrote to standard error (`%@` is how many
+        /// lines so far).
+        case outputErrorLines = "menu.outputErrorLines"
+        /// The toast's button that shows the Output sheet.
+        case outputShow = "menu.outputShow"
         /// The settings panel's name (F2), which its tab strip is labelled with.
         case settingsPanel = "menu.settingsPanel"
         /// The settings panel's Accessibility tab.
