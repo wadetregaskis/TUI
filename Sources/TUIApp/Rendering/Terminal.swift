@@ -327,6 +327,15 @@ final class Terminal: HostStateKeeping {
     /// is `true` (`FrameDiffWriter.writesSpans`).
     var drawsAmbiguousWide: Bool?
 
+    /// What the terminal answered to the DECRQM questions asked on the
+    /// startup colour exchange (``TerminalModeReport``), by mode; `nil` where
+    /// they were not asked. Empty where they were and nothing answered.
+    var modeAnswers: [Int: TerminalModeQuery.State]?
+
+    /// Whether the terminal sent a DECRQM question back as input: it is then
+    /// never asked a mode again (``queryMode(_:timeout:)``).
+    var echoesModeQueries = false
+
     /// What the negotiation pushed, and which of it the terminal said it took,
     /// or `nil` when the terminal does not speak the kitty keyboard protocol
     /// (or was never asked). Kept across a suspend, so the resume pushes the

@@ -23,6 +23,7 @@ struct IdentificationView: View {
             verdict
             signals
             deviceAttributes
+            modes
             HyperlinkCheckView(client: client)
             GraphicsCheckView()
             if client.program == .unidentified { advice }
@@ -183,6 +184,55 @@ struct IdentificationView: View {
                 Text("Not asked — the environment had already named the host, or this is a tmux pane.")
                     .foregroundStyle(.palette.foregroundTertiary)
             }
+        }
+    }
+
+    // MARK: - Modes
+
+    /// What the terminal said, this session, of the DEC private modes TUI
+    /// sets (DECRQM on the startup colour exchange): first hand, and changing
+    /// nothing TUI sends, since a DECRQM answer has been measured wrong.
+    private var modes: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Modes it says it recognises (DECRQM)").bold()
+            if TerminalClient.echoedModeQuestions {
+                Text("It sent the questions back as input, so it is not asked again.")
+                    .foregroundStyle(.palette.warning)
+            } else if TerminalClient.answeredModes.isEmpty {
+                Text(
+                    "Not asked, or nothing answered: asked only of a terminal identification shows safe "
+                        + "to ask, never Apple Terminal (it prints the question) nor through tmux."
+                )
+                .foregroundStyle(.palette.foregroundTertiary)
+            } else {
+                ForEach(Self.modeNames, id: \.mode) { entry in
+                    reply("\(entry.mode) \(entry.name)", TerminalClient.answeredModes[entry.mode].map(Self.describeMode))
+                }
+                Text("Asked this session, and shown only: TUI sends the same either way.")
+                    .foregroundStyle(.palette.foregroundTertiary)
+            }
+        }
+    }
+
+    private struct ModeName {
+        let mode: Int
+        let name: String
+    }
+
+    private static let modeNames = [
+        ModeName(mode: 2004, name: "paste"), ModeName(mode: 2026, name: "sync"),
+        ModeName(mode: 2027, name: "graphemes"), ModeName(mode: 2031, name: "scheme"),
+        ModeName(mode: 2048, name: "resize"),
+    ]
+
+    /// A DECRPM value in words; `0` and `4` both mean the mode does nothing.
+    private static func describeMode(_ value: Int) -> String {
+        switch value {
+        case 1: "set"
+        case 2: "reset"
+        case 3: "permanently set"
+        case 4: "permanently reset (unsupported)"
+        default: "not recognised"
         }
     }
 

@@ -142,8 +142,11 @@ extension Terminal {
     /// goes back to the input parser through
     /// ``handBackUnconsumed(from:isReply:isFence:)``. That matters beyond
     /// startup: this runs again on resume from a suspend.
+    ///
+    /// Not asked at all of a terminal that has sent a DECRQM question back
+    /// (``echoesModeQueries``): it would only echo this one too.
     func queryMode(_ mode: Int, timeout: Double = 0.5) -> TerminalModeQuery.State? {
-        guard isatty(STDIN_FILENO) == 1, isRawMode else { return nil }
+        guard isatty(STDIN_FILENO) == 1, isRawMode, !echoesModeQueries else { return nil }
         return askMode(mode, timeout: timeout)
     }
 
@@ -152,13 +155,18 @@ extension Terminal {
     /// Apart so a test can run the exchange through ``readSource`` and
     /// ``exchangeTransport``: the guard wants a real TTY in raw mode, which a
     /// test process does not have.
+    ///
+    /// Not asked at all of a terminal that has sent a DECRQM question back
+    /// (``echoesModeQueries``): it would only send this one back too.
     func askMode(_ mode: Int, timeout: Double) -> TerminalModeQuery.State? {
+        guard !echoesModeQueries else { return nil }
         let collected = fencedExchange(
             request: TerminalModeQuery.request(mode: mode), timeout: timeout,
             sawFence: TerminalQueryReplies.sawStatusFence)
         handBackUnconsumed(
-            from: collected, isReply: TerminalModeQuery.isReply,
+            from: collected, isReply: TerminalModeReport.isReply,
             isFence: TerminalQueryReplies.isStatusFence)
+        if TerminalModeReport.echoed(in: collected, modes: [mode]) { echoesModeQueries = true }
         return TerminalModeQuery.parse(collected, mode: mode)
     }
 

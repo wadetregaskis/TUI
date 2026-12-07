@@ -27,6 +27,14 @@ words now, in all seven languages, worded as macOS words them where it has the w
 tonale", "トーン曲線"), and they follow a subtree's `\.locale`. The English is as it was, and a title you give is drawn
 as given.
 
+**TUI asks a terminal it can safely ask which of its modes it recognises, and shows the answers.** At startup, on the
+colour exchange every app already makes (so no extra round trip), a terminal identification shows safe to ask is sent
+DECRQM for bracketed paste, synchronized output, grapheme clustering, colour-scheme reports and in-band resize:
+iTerm2, Ghostty, Warp, GNOME Terminal, xterm.js, Windows Terminal and the classic console, the terminals TUI has
+measured but not modelled, and any terminal that answered XTVERSION. Never Apple Terminal, which prints the question,
+nor through tmux or another session keeper. `TerminalClientQuirks` shows what it said; TUI sends the same either way,
+since a terminal's own answer has been measured wrong. A terminal that sends the question back is not asked again.
+
 **A lazy stack's, a `List`'s and a `Table`'s rows glide to their new places under an animation.** Inside
 `withAnimation`, a row inserted into or removed from a `LazyVStack`, a `LazyHStack`, a `List` or a `Table` moved the
 rows around it at once, where an eager stack's glide there, as SwiftUI's do in every container. They now glide too, in a

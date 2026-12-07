@@ -290,7 +290,7 @@ package enum TerminalHost {
     /// Whether a session keeper's variable is set: the pane is GNU screen's,
     /// zellij's or another keeper's, and the environment it inherited names
     /// the terminal that started the session.
-    static func isInsideSessionKeeper(environment: [String: String]) -> Bool {
+    package static func isInsideSessionKeeper(environment: [String: String]) -> Bool {
         SessionLocality.sessionKeeperVariables.contains { environment[$0]?.isEmpty == false }
     }
 

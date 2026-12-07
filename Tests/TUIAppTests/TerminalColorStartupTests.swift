@@ -9,6 +9,7 @@ import Testing
 
 @testable import TUIApp
 @testable import TUIFoundation
+@testable import TUITerminalHost
 @testable import TUITestSupport
 
 /// The startup colour exchange: which request a host is sent, how long it is
@@ -258,5 +259,98 @@ struct TerminalColorStartupTests {
         let (terminal, _) = makeTerminal(reads: ["\u{1B}[2;5R" + Self.fence])
         _ = terminal.askColors(isTmux: false)
         #expect(terminal.drawsAmbiguousWide == nil)
+    }
+
+    // MARK: - DECRQM riding the exchange
+
+    @Test("DECRQM rides the request, after the keyboard question and before the colours")
+    func modesRideTheRequest() {
+        let (terminal, script) = makeTerminal(reads: [Self.fence])
+        _ = terminal.askColors(isTmux: false, askingKeyboardFlags: true, askingModes: true)
+        #expect(
+            script.requests == [
+                KeyboardProtocolQuery.question + TerminalModeReport.request + TerminalColorQuery.nativeRequest
+            ])
+        #expect(script.deadlines.count >= 1, "one exchange, waited on once per read")
+    }
+
+    @Test("The answers are kept, 0 and 4 read as unsupported, and none reaches the app; a key beside them does")
+    func modeAnswers() {
+        let answers = "\u{1B}[?2004;2$y\u{1B}[?2026;0$y\u{1B}[?2027;4$y\u{1B}[?2031;1$y"
+        let (terminal, _) = makeTerminal(reads: ["q" + answers + Self.ghosttyColourReplies + Self.fence])
+        let colours = terminal.askColors(isTmux: false, askingModes: true)
+        #expect(
+            terminal.modeAnswers == [2004: .reset, 2026: .notRecognised, 2027: .permanentlyReset, 2031: .set])
+        #expect(terminal.modeAnswers?.filter(\.value.isSupported).keys.sorted() == [2004, 2031])
+        #expect(!terminal.echoesModeQueries)
+        #expect(colours.background == Self.ghosttyBackground)
+        #expect(events(terminal) == [.key(KeyEvent(character: "q"))])
+    }
+
+    @Test("A terminal that sends the questions back hands the app no key, and is never asked a mode again")
+    func echoedModeQuestions() {
+        let (terminal, script) = makeTerminal(reads: [TerminalModeReport.request + Self.fence, Self.fence])
+        _ = terminal.askColors(isTmux: false, askingModes: true)
+        #expect(terminal.echoesModeQueries)
+        #expect(terminal.modeAnswers?.isEmpty == true)
+        #expect(events(terminal).isEmpty)
+        // Asked again (a second exchange, or the Ghostty pin's own DECRQM):
+        // no question goes out.
+        _ = terminal.askColors(isTmux: false, askingModes: true)
+        #expect(script.requests.last == TerminalColorQuery.nativeRequest)
+        let sent = script.requests.count
+        #expect(terminal.askMode(TerminalModeQuery.graphemeClustering, timeout: 0.01) == nil)
+        #expect(script.requests.count == sent)
+    }
+
+    @Test("Not asking leaves the answers unknown, whatever arrives")
+    func noModesNoAnswers() {
+        let (terminal, _) = makeTerminal(reads: ["\u{1B}[?2026;2$y" + Self.fence])
+        _ = terminal.askColors(isTmux: false)
+        #expect(terminal.modeAnswers == nil)
+    }
+
+    /// From the environment, through identification, to whether the
+    /// startup exchange carries DECRQM.
+    @Test(
+        "DECRQM goes only to a terminal identification shows safe to ask",
+        arguments: [
+            (["TERM_PROGRAM": "Apple_Terminal"], nil, false),
+            (["TERM_PROGRAM": "iTerm.app"], nil, true),
+            (["TERM_PROGRAM": "ghostty"], nil, true),
+            (["TERM_PROGRAM": "tmux", "TMUX": "/tmp/tmux-501/default,1,0"], nil, false),
+            (["TERM_PROGRAM": "iTerm.app", "STY": "1.pts-0.host"], nil, false),
+            (["TERM_PROGRAM": "contour", "TERM": "contour"], nil, true),
+            (["TERM_PROGRAM": "SomeTerm"], nil, false),
+            (["TERM": "xterm-256color"], nil, false),
+            // Over ssh: answered XTVERSION, which Apple Terminal never does.
+            (["TERM": "xterm-256color"], "foot(1.20.2)", true),
+            // Over ssh, Apple Terminal's own answers: no XTVERSION.
+            (["TERM": "xterm-256color"], "", false),
+        ] as [([String: String], String?, Bool)])
+    func whoIsAsked(environment: [String: String], version: String?, asked: Bool) {
+        let identity = version.map {
+            TerminalIdentity(
+                primaryAttributes: "\u{1B}[?1;2c", secondaryAttributes: "\u{1B}[>1;95;0c",
+                answeredVersion: !$0.isEmpty, version: $0.isEmpty ? nil : $0, sawFence: true)
+        }
+        let program = TerminalHost.detectProgram(environment: environment)
+        let mayAsk = TerminalModeReport.mayAsk(
+            program: program, profile: TerminalHost.detectProfile(environment: environment, identity: identity),
+            identity: identity, insideSessionKeeper: TerminalHost.isInsideSessionKeeper(environment: environment))
+        let (terminal, script) = makeTerminal(reads: [Self.fence])
+        _ = terminal.askColors(isTmux: program == .tmux, askingModes: mayAsk)
+        #expect(script.requests.joined().contains("$p") == asked)
+    }
+
+    @Test("A terminal known only second hand is not asked: no source measured its parser")
+    func secondHandIsNotAsked() {
+        let profile = TerminalClient.Profile(
+            id: "elsewhere", name: "Elsewhere", program: .unidentified,
+            identification: .secondHand(TerminalCapabilities.Record(source: "a table", terminal: "Elsewhere")),
+            fingerprint: TerminalClient.Fingerprint(termPrograms: ["Elsewhere"]))
+        #expect(
+            !TerminalModeReport.mayAsk(
+                program: .unidentified, profile: profile, identity: nil, insideSessionKeeper: false))
     }
 }

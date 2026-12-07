@@ -457,11 +457,17 @@ extension Terminal {
     /// characters wide (``TerminalAmbiguousWidthQuery``), on every host at
     /// least two rows high, for the same reason. Its answer is kept in
     /// ``drawsAmbiguousWide`` for the frame writer.
-    func queryColors(timeout: Double = TerminalColorQuery.startupTimeout) -> TerminalColorReport? {
+    ///
+    /// And DECRQM for the modes TUI sets, of a terminal identification has
+    /// shown safe to ask (`askingModes`, ``TerminalModeReport``): answers in
+    /// ``modeAnswers``, shown and not acted on.
+    func queryColors(
+        timeout: Double = TerminalColorQuery.startupTimeout, askingModes: Bool = false
+    ) -> TerminalColorReport? {
         guard isatty(STDIN_FILENO) == 1, isRawMode else { return nil }
         return askColors(
             isTmux: TerminalHost.isTmux, timeout: timeout, askingKeyboardFlags: asksKeyboardProtocol,
-            probingAmbiguousWidth: getSize().height >= TerminalAmbiguousWidthQuery.row)
+            probingAmbiguousWidth: getSize().height >= TerminalAmbiguousWidthQuery.row, askingModes: askingModes)
     }
 
     /// The exchange behind ``queryColors(timeout:)``, without its guard.
@@ -479,24 +485,36 @@ extension Terminal {
     ///   ``TerminalAmbiguousWidthQuery``'s probe too, first. Its answer, or
     ///   `nil`, goes to ``drawsAmbiguousWide``; its cursor report is not
     ///   handed back to the input parser.
+    /// - Parameter askingModes: Whether to ask ``TerminalModeReport``'s
+    ///   DECRQM questions too, after the others and before the colours. The
+    ///   answers go to ``modeAnswers``; neither they nor a question sent
+    ///   back are handed to the input parser. Not asked of a terminal that
+    ///   has sent one back before (``echoesModeQueries``).
     func askColors(
         isTmux: Bool, timeout: Double = TerminalColorQuery.startupTimeout, askingKeyboardFlags: Bool = false,
-        probingAmbiguousWidth: Bool = false
+        probingAmbiguousWidth: Bool = false, askingModes: Bool = false
     ) -> TerminalColorReport {
         let probe = probingAmbiguousWidth ? TerminalAmbiguousWidthQuery.request : ""
         let question = askingKeyboardFlags ? KeyboardProtocolQuery.question : ""
+        let askingModes = askingModes && !echoesModeQueries
+        let modes = askingModes ? TerminalModeReport.request : ""
         let collected = fencedExchange(
-            request: probe + question + TerminalColorQuery.startupRequest(isTmux: isTmux), timeout: timeout,
+            request: probe + question + modes + TerminalColorQuery.startupRequest(isTmux: isTmux), timeout: timeout,
             sawFence: TerminalQueryReplies.sawStatusFence)
         handBackUnconsumed(
             from: collected,
             isReply: {
                 TerminalColorQuery.isReply($0) || (askingKeyboardFlags && KeyboardProtocolQuery.isReply($0))
                     || (probingAmbiguousWidth && TerminalAmbiguousWidthQuery.isReply($0))
+                    || (askingModes && TerminalModeReport.isReply($0))
             },
             isFence: TerminalQueryReplies.isStatusFence)
         if askingKeyboardFlags { keyboardProtocolAnswer = KeyboardProtocolQuery.flags(in: collected) }
         if probingAmbiguousWidth { drawsAmbiguousWide = TerminalAmbiguousWidthQuery.drawsWide(in: collected) }
+        if askingModes {
+            modeAnswers = TerminalModeReport.parse(collected)
+            if TerminalModeReport.echoed(in: collected) { echoesModeQueries = true }
+        }
         return TerminalColorQuery.parse(collected)
     }
 }
@@ -518,9 +536,15 @@ extension TerminalClient {
     /// once the host is named, so a pseudo console is never taken for it.
     @MainActor
     static func detectColors(using terminal: Terminal) {
-        guard let report = terminal.queryColors().map(TerminalColorQuery.withClassicConsoleColors),
-            let colors = TerminalColorQuery.colorsToPublish(
-                report, environment: ProcessInfo.processInfo.environment)
+        let environment = ProcessInfo.processInfo.environment
+        let askingModes = TerminalModeReport.mayAsk(
+            program: TerminalHost.program, profile: TerminalHost.profile, identity: TerminalHost.startupIdentity,
+            insideSessionKeeper: TerminalHost.isInsideSessionKeeper(environment: environment))
+        let report = terminal.queryColors(askingModes: askingModes)
+        answeredModes = (terminal.modeAnswers ?? [:]).mapValues(\.rawValue)
+        echoedModeQuestions = terminal.echoesModeQueries
+        guard let report = report.map(TerminalColorQuery.withClassicConsoleColors),
+            let colors = TerminalColorQuery.colorsToPublish(report, environment: environment)
         else { return }
         TerminalColors.current = colors
     }

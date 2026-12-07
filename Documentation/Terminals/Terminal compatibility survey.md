@@ -106,7 +106,11 @@ another terminal (they are inherited by nested terminals and panes).
   modified F3. A reply after its exchange timed out (0.5 s) can end the next exchange early.
 - **Never send DCS at startup**: Apple Terminal prints the payload.
 - **Apple Terminal leaks a CSI's final byte iff it has both a `?` marker and an intermediate byte** (455.1; iTerm2,
-  Ghostty, Warp clean), so DEC-private DECRQM (`CSI ? Ps $ p`) is unsafe there; it answers no DECRQM anyway.
+  Ghostty, Warp clean), so DEC-private DECRQM (`CSI ? Ps $ p`) is unsafe there; it answers no DECRQM anyway. TUI asks
+  DECRQM only once identification has ruled it out (`TerminalModeReport.mayAsk`): a modelled host measured to answer it
+  (iTerm2, Ghostty, Warp, GNOME Terminal, xterm.js, Windows Terminal, conhost), a terminal measured but not modelled,
+  or one that answered XTVERSION, which Apple Terminal never does; never through tmux or a session keeper, never a
+  terminal known only second hand. One that sends a question back as input is not asked a mode again.
 - iTerm2's DA1 lists `52` whether or not clipboard access is enabled.
 
 ## Apple Terminal.app
@@ -763,6 +767,11 @@ order-of-magnitude.
   `TerminalColors.current`. Round trip measured only on Apple Terminal 455.1 (0.28 ms).
 - tmux: OSC 10, 11, `CSI 5n`; the slots after the first frame (`TerminalColorRequester`), unawaited, because tmux holds
   the fence ~0.5 s when its client is silent.
+- Riding the same write, ahead of the colours and so ahead of the fence: DECRQM for 2004, 2026, 2027, 2031 and 2048
+  (`TerminalModeReport`, 45 bytes), of a host DECRQM is safe for (above, "Asking the terminal — Device Attributes"). No
+  round trip of its own. The answers (`TerminalClient.answeredModes`, `0` and `4` both "unsupported") are first hand
+  and shown in `TerminalClientQuirks`, and **change nothing sent**: DECRQM has been measured wrong both ways (iTerm2
+  3.7.6 `4` for a working 1016; WezTerm 20240203 `0` for a working 1049). `TerminalColorStartupTests`.
 - Asked again on resize, resume, tmux client or theme change, focus regained and a `997` report; late replies are merged
   by `TerminalColorRefresher` (`Tools/Smoke/colour_query_smoke.py`).
 
@@ -779,8 +788,8 @@ With `?2031h`, a host that repaints its palette sends `CSI ? 997 ; Ps n` unpromp
 `PROBE_SUITE=m3m7`; `data/ghostty-1.3.1-m3m7.json`). `?2031h`/`l` is swallowed by all of Apple Terminal 455.1, iTerm2
 3.7.1, Ghostty 1.3.1, Warp v0.2026.09.02, tmux 3.7c, screen 4.00.03. DECRQM `?2031`: iTerm2, Ghostty and tmux (per pane)
 track it; Warp and screen are silent; Apple Terminal is silent and **prints one cell**.
-- TUI: `Terminal.enableRawMode` sets 2031 after `?1004h`, `disableRawMode` resets it; sent blind, never queried
-  (`Tools/Smoke/suspend_probe.py`).
+- TUI: `Terminal.enableRawMode` sets 2031 after `?1004h`, `disableRawMode` resets it; sent blind
+  (`Tools/Smoke/suspend_probe.py`). Asked at startup only to be shown (above, "What the framework asks at startup").
 - No host sent `997` on enable. Unmeasured: a real theme change on any host; tmux forwarding a client's report.
 
 ### A host may recolour a foreground it cannot read
@@ -987,7 +996,8 @@ leaves 1004 on.
 ## Synchronized output (mode 2026)
 
 TUI holds each frame that writes a row (one write, image deletes inside the hold); teardown sends the end marker first.
-Never queried. **Not under tmux** (`TUI_SYNCHRONIZED_OUTPUT=1` forces it). `SynchronizedOutputTests`.
+Asked at startup only to be shown (`TerminalModeReport`): the hold is sent whatever the answer. **Not under tmux**
+(`TUI_SYNCHRONIZED_OUTPUT=1` forces it). `SynchronizedOutputTests`.
 
 | Host | Implements | DECRQM `?2026` | Unended hold |
 |---|---|---|---|
