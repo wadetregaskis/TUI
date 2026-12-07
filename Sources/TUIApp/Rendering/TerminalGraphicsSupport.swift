@@ -349,14 +349,22 @@ extension TerminalClient {
         let forced = ProcessInfo.processInfo.environment["TUI_GRAPHICS"]
         guard forced != "0" else { return }
         if forced != "1", forced != "classic", forced != "sixel" {
-            let answers = terminal.queryGraphicsSupport()
+            // Who it is, riding along, where the environment named a terminal
+            // TUI has no model of: before the colour exchange, which decides
+            // by it whether to ask the terminal's modes.
+            let askingIdentity =
+                TerminalHost.startupIdentity == nil
+                && TerminalHost.ridesIdentity(environment: ProcessInfo.processInfo.environment)
+            let answers = terminal.queryGraphicsSupport(askingIdentity: askingIdentity)
+            if askingIdentity { TerminalHost.startupIdentity = terminal.riddenIdentity }
             detectedGraphics = answers.placement
             detectedGraphicsCompression = answers.compression
             detectedClassicPlacements = answers.classicPlacement
             detectedGraphicsPlayback = answers.framePlayback
         }
-        // A host the environment named was not asked who it is, so not this either:
-        // asked here, and only of one with no Kitty, so that one with Kitty pays nothing.
+        // A host the environment named was not asked who it is, unless it is one TUI
+        // has no model of, so not this either: asked here, and only of one with no
+        // Kitty, so that one with Kitty pays nothing.
         if detectedPictures == false, current.primaryDeviceAttributes == nil, !TerminalHost.isTmux {
             detectedPrimaryAttributes = terminal.queryPrimaryAttributes()
         }

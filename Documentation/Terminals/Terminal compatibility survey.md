@@ -72,9 +72,12 @@ Attributes. Generic termtypes (`xterm-256color`, `tmux-256color`, `screen-256col
 skipped when `TERM` or `KITTY_WINDOW_ID`, `ALACRITTY_WINDOW_ID`, `KONSOLE_VERSION`, `WEZTERM_PANE`, `XTERM_VERSION` name
 another terminal (they are inherited by nested terminals and panes).
 - **Terminals known second hand** (`TerminalClient.Profile`, `TerminalHost.detectProfile`): where nothing names a
-  measured host, a terminal another project's table describes is named by its fingerprint — its own name
-  (`TERM_PROGRAM`, `TUI_TERM_PROGRAM`, its XTVERSION reply) over its `TERM` over a variable of its own; two equally
-  strong, or a session keeper's inherited environment, name nothing. Its `program` stays `.unidentified`, so nothing is
+  measured host, a terminal another project's table describes is named by its fingerprint — `TUI_TERM_PROGRAM` over
+  its XTVERSION reply over its `TERM_PROGRAM` over its `TERM` or DA pair over a variable of its own; two equally
+  strong, or a session keeper's inherited environment, name nothing. A profile whose own XTVERSION is on record and
+  whose reply this was not is not named at all, whatever the environment says: a terminal that sets no `TERM_PROGRAM`
+  inherits the one it was started in (kitty from a WezTerm window carries `TERM_PROGRAM=WezTerm`), and its reply is
+  its own word (`TerminalHost.inheritedName`, shown in `TerminalClientQuirks`). Never over `TUI_TERM_PROGRAM`. Its `program` stays `.unidentified`, so nothing is
   repaired, and it is shown as second hand wherever it is shown. What its sources may settle:
   [Second-hand terminal sources](Second-hand%20terminal%20sources.md). The table
   (`TerminalClient.Profile.secondHand`) is generated from ucs-detect's runs at a pinned commit
@@ -108,6 +111,12 @@ another terminal (they are inherited by nested terminals and panes).
 - Asked once, only when the environment named no host: `CSI c`, `CSI > c`, `CSI > 0 q`, fenced by `CSI 5 n`
   (`TerminalIdentityQueryTests`, `Tools/Smoke/identity_smoke.py`). `CSI 6 n` is never a fence: its reply collides with
   modified F3. A reply after its exchange timed out (0.5 s) can end the next exchange early.
+- Where the environment named a terminal TUI has no model of (`TerminalHost.ridesIdentity`: WezTerm, Rio, Contour,
+  Tabby, a second-hand or unknown name, never Apple Terminal, tmux or a session keeper), the same three questions ride
+  the graphics handshake, the startup's first exchange, ahead of its own fence, or the colour exchange where that
+  handshake is not made: no round trip of their own (`TerminalIdentityRideTests`). The answers are kept as the
+  startup's (`startupIdentity`): an XTVERSION reply passes DECRQM's gate before the colour exchange, and a DA1 reply
+  spares the Sixel check its own round trip. They name no modelled host there: the advance model is fixed before they arrive.
 - **Never send DCS at startup**: Apple Terminal prints the payload.
 - **Apple Terminal leaks a CSI's final byte iff it has both a `?` marker and an intermediate byte** (455.1; iTerm2,
   Ghostty, Warp clean), so DEC-private DECRQM (`CSI ? Ps $ p`) is unsafe there; it answers no DECRQM anyway. TUI asks

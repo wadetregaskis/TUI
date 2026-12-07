@@ -70,6 +70,22 @@ extension Terminal {
         return collected
     }
 
+    /// The identity questions to send ahead of another exchange's own, where
+    /// `asking`: ``TerminalIdentityQuery/questions``, or nothing.
+    func identityRide(asking: Bool) -> String {
+        asking ? TerminalIdentityQuery.questions : ""
+    }
+
+    /// Keeps what `collected` answers of the identity questions that rode an
+    /// exchange, in ``riddenIdentity``. Its other bytes are that exchange's to
+    /// hand back (``handBackUnconsumed(from:isReply:isFence:)``, with
+    /// ``TerminalIdentityQuery/isReply(_:)`` among its replies).
+    func keepRiddenIdentity(from collected: [UInt8]) {
+        var identity = TerminalIdentityQuery.parse(collected)
+        identity.unconsumed = []
+        riddenIdentity = identity
+    }
+
     /// Appends bytes to the pending-input buffer as though they had just been
     /// read from stdin.
     ///

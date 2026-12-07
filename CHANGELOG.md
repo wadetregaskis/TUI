@@ -85,6 +85,11 @@ measured but not modelled, and any terminal that answered XTVERSION. Never Apple
 nor through tmux or another session keeper. `TerminalClientQuirks` shows what it said; TUI sends the same either way,
 since a terminal's own answer has been measured wrong. A terminal that sends the question back is not asked again.
 
+**A terminal named by its environment but not modelled by TUI is asked who it is too.** XTVERSION and its Device
+Attributes ride the first exchange it is already sent, so no extra round trip: its reply makes it safe to ask about its
+modes, and a reply naming another terminal wins over a `TERM_PROGRAM` inherited from the terminal it was started in.
+`TerminalClientQuirks` says when that happened. Your `TUI_TERM_PROGRAM` still wins over the reply.
+
 **The machinery a container uses to resolve its children is no longer public API.** `ChildView`,
 `ChildViewCollection`, `ChildInfo`, `ChildViewProvider`, `LazyChildViewProvider`, `ChildInfoProvider`,
 `ExplicitIDProviding`, `ZIndexProviding`, `SpacerProtocol` and `DrawsContentUnchanged` are internal to TUI's own

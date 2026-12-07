@@ -157,8 +157,8 @@ public struct TerminalClient: Sendable, Equatable {
     public let name: String?
 
     /// The terminal's Primary Device Attributes reply (`ESC[?…c`), if it was
-    /// asked and answered. Only asked when nothing in the environment named the
-    /// host.
+    /// asked and answered. Asked when nothing in the environment named the
+    /// host, or it named one TUI has no model of.
     public let primaryDeviceAttributes: String?
 
     /// The terminal's Secondary Device Attributes reply (`ESC[>…c`), if asked
@@ -170,7 +170,8 @@ public struct TerminalClient: Sendable, Equatable {
     public let answeredVersionQuery: Bool
 
     /// Whether the terminal was asked at all. `false` when the environment had
-    /// already named it, when running under tmux, or when there is no terminal.
+    /// already named a terminal TUI has a model of, when running under tmux,
+    /// or when there is no terminal.
     ///
     /// Asked is not answered — see ``answered``. This used to be the fence
     /// flag, so a slow or silent host read as "not asked", pointing every
@@ -195,7 +196,11 @@ public struct TerminalClient: Sendable, Equatable {
         // answer is SEEDED into `TUI_TERM_PROGRAM`, so asking the
         // environment first would report every discovered host as a user
         // override and hide the mechanism this type exists to explain.
-        let named = identity.flatMap(TerminalHost.nameFromDeviceAttributes) != nil
+        // Named by them only where their answer was seeded: one the
+        // environment had already named is asked too, and keeps its name.
+        let named = identity.flatMap(TerminalHost.nameFromDeviceAttributes).map {
+            environment["TUI_TERM_PROGRAM"] == $0
+        } ?? false
         // Inside GNU screen or zellij the environment's names are the outer
         // terminal's, which the resolver does not take (`hostProgram`), so
         // they are not shown as this host's either.

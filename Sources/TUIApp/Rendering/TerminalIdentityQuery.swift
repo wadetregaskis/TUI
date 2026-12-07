@@ -48,7 +48,26 @@ enum TerminalIdentityQuery {
     /// The queries, in the order their replies come back:
     /// XTVERSION (`ESC[>0q`), DA1 (`ESC[c`), DA2 (`ESC[>c`), then the status
     /// fence (`ESC[5n`) that ends the read.
-    static let request = "\u{1B}[>0q\u{1B}[c\u{1B}[>c" + TerminalQueryReplies.statusFence
+    static let request = questions + TerminalQueryReplies.statusFence
+
+    /// The three questions without their fence: XTVERSION, DA1, DA2. What
+    /// rides another startup exchange, ahead of its own fence, for a terminal
+    /// the environment named but TUI has no model of
+    /// (``TerminalHost/ridesIdentity(environment:)``): no round trip of its
+    /// own.
+    static let questions = "\u{1B}[>0q\u{1B}[c\u{1B}[>c"
+
+    /// Whether one complete escape sequence answers one of ``questions``: a
+    /// DCS (XTVERSION's reply, the only DCS they draw), or a CSI ending `c`
+    /// after `?` (DA1) or `>` (DA2). No key sends either.
+    static func isReply(_ sequence: ArraySlice<UInt8>) -> Bool {
+        guard sequence.count >= 3, sequence.first == 0x1B else { return false }
+        let introducer = sequence[sequence.startIndex + 1]
+        if introducer == 0x50 { return true }  // 'P', DCS
+        guard introducer == 0x5B, sequence.count >= 4, sequence.last == 0x63 else { return false }  // CSI … c
+        let lead = sequence[sequence.startIndex + 2]
+        return lead == 0x3F || lead == 0x3E  // '?' or '>'
+    }
 
     /// Sorts a raw reply buffer into ``TerminalIdentity``.
     ///

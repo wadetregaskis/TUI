@@ -150,16 +150,29 @@ extension TerminalClient {
 
         /// How strongly `environment` (with `name`, what
         /// ``TerminalHost/hostProgram(environment:)`` found) and the startup
-        /// exchange's `identity` name this terminal: 3 for its own name
-        /// (`TERM_PROGRAM`, the override, XTVERSION), 2 for its `TERM` or its
-        /// Device Attributes, 1 for a variable of its own, 0 for nothing.
+        /// exchange's `identity` name this terminal: 5 for the person's
+        /// `TUI_TERM_PROGRAM`, 4 for its XTVERSION reply, 3 for its
+        /// `TERM_PROGRAM`, 2 for its `TERM` or its Device Attributes, 1 for a
+        /// variable of its own, 0 for nothing. The reply outranks
+        /// `TERM_PROGRAM` because a terminal that sets none inherits the one
+        /// it was started in, and the person outranks both.
         package func strength(name: String?, environment: [String: String], identity: TerminalIdentity?) -> Int {
-            if let name, termPrograms.contains(name) { return 3 }
-            if let version = identity?.version, versionPrefixes.contains(where: version.hasPrefix) { return 3 }
+            if let name, termPrograms.contains(name) { return environment["TUI_TERM_PROGRAM"] == name ? 5 : 3 }
+            if let version = identity?.version, versionPrefixes.contains(where: version.hasPrefix) { return 4 }
             if let termType = environment["TERM"], termTypes.contains(termType) { return 2 }
             if let identity, deviceAttributes.contains(where: { $0.matches(identity) }) { return 2 }
             if variables.contains(where: { environment[$0]?.isEmpty == false }) { return 1 }
             return 0
+        }
+
+        /// Whether the terminal's XTVERSION reply says it is not this one:
+        /// it answered, this terminal's own reply is known, and the answer is
+        /// not it. The reply is the terminal's own word, where `TERM_PROGRAM`
+        /// and a terminal's variables may be inherited from the one it was
+        /// started in.
+        package func isContradicted(by identity: TerminalIdentity?) -> Bool {
+            guard let version = identity?.version, !versionPrefixes.isEmpty else { return false }
+            return !versionPrefixes.contains(where: version.hasPrefix)
         }
     }
 
@@ -246,6 +259,12 @@ extension TerminalHost {
     /// environment names the terminal outside, so nothing there names a
     /// profile either, unless `TUI_TERM_PROGRAM` does.
     ///
+    /// A profile the terminal's XTVERSION reply contradicts
+    /// (``TerminalClient/Fingerprint/isContradicted(by:)``) is not named,
+    /// whatever the environment says: the reply wins over a `TERM_PROGRAM`
+    /// inherited from the terminal this one was started in. Not over
+    /// `TUI_TERM_PROGRAM`, which the person set.
+    ///
     /// - Parameter identity: the startup exchange's answers, where it ran.
     package static func detectProfile(
         environment: [String: String], identity: TerminalIdentity? = nil,
@@ -260,6 +279,7 @@ extension TerminalHost {
         var best: (profile: TerminalClient.Profile, rank: Int)?
         var tied = false
         for profile in profiles {
+            if !forced, profile.fingerprint.isContradicted(by: identity) { continue }
             let strength = profile.fingerprint.strength(name: name, environment: environment, identity: identity)
             guard strength > 0 else { continue }
             let rank = strength * 8 + profile.identification.trust
@@ -271,6 +291,29 @@ extension TerminalHost {
         }
         guard let best, !tied else { return .measured(.unidentified) }
         return best.profile
+    }
+
+    /// The name the environment gave a terminal whose XTVERSION reply says it
+    /// is another: `TERM_PROGRAM` inherited from the terminal this one was
+    /// started in. `nil` where the reply agrees, where there is none, and
+    /// where the person named the terminal (`TUI_TERM_PROGRAM`).
+    ///
+    /// Either the environment names a profile whose own reply is known and
+    /// is not this one, or the reply names a profile the environment's name
+    /// is not. The reply wins (``detectProfile(environment:identity:among:)``),
+    /// and diagnostics say so.
+    package static func inheritedName(
+        environment: [String: String], identity: TerminalIdentity?,
+        among profiles: [TerminalClient.Profile] = TerminalClient.Profile.probed + TerminalClient.Profile.secondHand
+    ) -> String? {
+        guard environment["TUI_TERM_PROGRAM"]?.isEmpty != false, identity?.version != nil,
+            let name = hostProgram(environment: environment)
+        else { return nil }
+        let named = profiles.filter { $0.fingerprint.termPrograms.contains(name) }
+        if named.contains(where: { $0.fingerprint.isContradicted(by: identity) }) { return name }
+        let answered = detectProfile(environment: environment, identity: identity, among: profiles)
+        let namedByReply = answered.fingerprint.strength(name: nil, environment: [:], identity: identity) == 4
+        return namedByReply && !answered.fingerprint.termPrograms.contains(name) ? name : nil
     }
 
     /// The profile of the terminal hosting this process, from its

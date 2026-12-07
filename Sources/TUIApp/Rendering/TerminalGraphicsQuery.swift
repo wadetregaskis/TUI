@@ -362,14 +362,18 @@ extension Terminal {
     /// - Returns: `true` only for a terminal that acknowledged the placement.
     ///   Silence, an error reply, no tty, and a host measured to print APC all
     ///   answer `false` — which costs the glyph renderer, and nothing else.
-    func queryGraphicsSupport(timeout: Double = 0.5) -> TerminalGraphicsQuery.Answers {
+    ///
+    /// - Parameter askingIdentity: Whether the identity questions ride this
+    ///   exchange (``TerminalHost/ridesIdentity(environment:)``): see
+    ///   ``askGraphicsSupport(timeout:askingIdentity:)``.
+    func queryGraphicsSupport(timeout: Double = 0.5, askingIdentity: Bool = false) -> TerminalGraphicsQuery.Answers {
         guard isatty(STDIN_FILENO) == 1, isRawMode else { return TerminalGraphicsQuery.Answers() }
         // The one host measured to PRINT an APC payload rather than consume
         // it. Everything else gets asked, including terminals nobody has
         // measured — that is the point of a handshake — with the request's own
         // erase as the guard for the ones that share the gap.
         guard !TerminalHost.isAppleTerminal else { return TerminalGraphicsQuery.Answers() }
-        return askGraphicsSupport(timeout: timeout)
+        return askGraphicsSupport(timeout: timeout, askingIdentity: askingIdentity)
     }
 
     /// The exchange behind ``queryGraphicsSupport(timeout:)``, without its
@@ -378,13 +382,22 @@ extension Terminal {
     /// Apart so a test can run the exchange through ``readSource`` and
     /// ``exchangeTransport``: the guards want a real TTY in raw mode and a host
     /// that is not Apple Terminal, and a test process may have neither.
-    func askGraphicsSupport(timeout: Double) -> TerminalGraphicsQuery.Answers {
+    ///
+    /// - Parameter askingIdentity: Whether XTVERSION, DA1 and DA2 go first,
+    ///   in the same write (``TerminalIdentityQuery/questions``), their
+    ///   answers kept in ``riddenIdentity`` and not handed to the input
+    ///   parser. The first exchange of the startup, so what they say is known
+    ///   before the colour exchange decides whether to ask which modes the
+    ///   terminal recognises.
+    func askGraphicsSupport(timeout: Double, askingIdentity: Bool = false) -> TerminalGraphicsQuery.Answers {
         let collected = fencedExchange(
-            request: TerminalGraphicsQuery.request, timeout: timeout,
+            request: identityRide(asking: askingIdentity) + TerminalGraphicsQuery.request, timeout: timeout,
             sawFence: TerminalQueryReplies.sawStatusFence)
         handBackUnconsumed(
-            from: collected, isReply: TerminalGraphicsQuery.isReply,
+            from: collected,
+            isReply: { TerminalGraphicsQuery.isReply($0) || (askingIdentity && TerminalIdentityQuery.isReply($0)) },
             isFence: TerminalQueryReplies.isStatusFence)
+        if askingIdentity { keepRiddenIdentity(from: collected) }
         return TerminalGraphicsQuery.parse(collected)
     }
 }

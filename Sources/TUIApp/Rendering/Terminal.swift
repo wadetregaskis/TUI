@@ -336,6 +336,12 @@ final class Terminal: HostStateKeeping {
     /// never asked a mode again (``queryMode(_:timeout:)``).
     var echoesModeQueries = false
 
+    /// What the terminal answered to the identity questions that rode a
+    /// startup exchange (``TerminalIdentityQuery/questions``, for a terminal
+    /// the environment named but TUI has no model of); `nil` where they did
+    /// not ride one.
+    var riddenIdentity: TerminalIdentity?
+
     /// What the negotiation pushed, and which of it the terminal said it took,
     /// or `nil` when the terminal does not speak the kitty keyboard protocol
     /// (or was never asked). Kept across a suspend, so the resume pushes the

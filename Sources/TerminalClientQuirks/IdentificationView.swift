@@ -175,7 +175,16 @@ struct IdentificationView: View {
                 reply("DA2  (ESC[>c)", client.secondaryDeviceAttributes)
                 reply(
                     "XTVERSION (ESC[>0q)",
-                    client.answeredVersionQuery ? "answered" : nil)
+                    client.answeredVersionQuery ? (TerminalHost.startupIdentity?.version ?? "answered") : nil)
+                if let inherited = TerminalHost.inheritedName(
+                    environment: ProcessInfo.processInfo.environment, identity: TerminalHost.startupIdentity)
+                {
+                    Text(
+                        "The environment names \(inherited), but the terminal's own reply says otherwise, so the "
+                            + "reply wins: the name was likely inherited from the terminal this one was started in."
+                    )
+                    .foregroundStyle(.palette.warning)
+                }
                 if !client.answered {
                     Text(
                         "The DSR fence never came back: the deadline passed first. A laggy hop, "
@@ -189,7 +198,10 @@ struct IdentificationView: View {
                 )
                 .foregroundStyle(.palette.foregroundTertiary)
             } else {
-                Text("Not asked — the environment had already named the host, or this is a tmux pane.")
+                Text(
+                    "Not asked — the environment had already named a terminal TUI has a model of, or this is a "
+                        + "tmux pane or a session keeper's."
+                )
                     .foregroundStyle(.palette.foregroundTertiary)
             }
         }

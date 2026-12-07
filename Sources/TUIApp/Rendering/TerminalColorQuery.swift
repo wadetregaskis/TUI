@@ -461,13 +461,18 @@ extension Terminal {
     /// And DECRQM for the modes TUI sets, of a terminal identification has
     /// shown safe to ask (`askingModes`, ``TerminalModeReport``): answers in
     /// ``modeAnswers``, shown and not acted on.
+    ///
+    /// And who the terminal is (`askingIdentity`), where the environment named
+    /// one TUI has no model of and the graphics handshake did not already ask:
+    /// answers in ``riddenIdentity``.
     func queryColors(
-        timeout: Double = TerminalColorQuery.startupTimeout, askingModes: Bool = false
+        timeout: Double = TerminalColorQuery.startupTimeout, askingModes: Bool = false, askingIdentity: Bool = false
     ) -> TerminalColorReport? {
         guard isatty(STDIN_FILENO) == 1, isRawMode else { return nil }
         return askColors(
             isTmux: TerminalHost.isTmux, timeout: timeout, askingKeyboardFlags: asksKeyboardProtocol,
-            probingAmbiguousWidth: getSize().height >= TerminalAmbiguousWidthQuery.row, askingModes: askingModes)
+            probingAmbiguousWidth: getSize().height >= TerminalAmbiguousWidthQuery.row, askingModes: askingModes,
+            askingIdentity: askingIdentity)
     }
 
     /// The exchange behind ``queryColors(timeout:)``, without its guard.
@@ -490,16 +495,20 @@ extension Terminal {
     ///   answers go to ``modeAnswers``; neither they nor a question sent
     ///   back are handed to the input parser. Not asked of a terminal that
     ///   has sent one back before (``echoesModeQueries``).
+    /// - Parameter askingIdentity: Whether XTVERSION, DA1 and DA2 go first
+    ///   (``TerminalIdentityQuery/questions``), their answers kept in
+    ///   ``riddenIdentity`` and not handed to the input parser.
     func askColors(
         isTmux: Bool, timeout: Double = TerminalColorQuery.startupTimeout, askingKeyboardFlags: Bool = false,
-        probingAmbiguousWidth: Bool = false, askingModes: Bool = false
+        probingAmbiguousWidth: Bool = false, askingModes: Bool = false, askingIdentity: Bool = false
     ) -> TerminalColorReport {
         let probe = probingAmbiguousWidth ? TerminalAmbiguousWidthQuery.request : ""
         let question = askingKeyboardFlags ? KeyboardProtocolQuery.question : ""
         let askingModes = askingModes && !echoesModeQueries
         let modes = askingModes ? TerminalModeReport.request : ""
         let collected = fencedExchange(
-            request: probe + question + modes + TerminalColorQuery.startupRequest(isTmux: isTmux), timeout: timeout,
+            request: identityRide(asking: askingIdentity) + probe + question + modes
+                + TerminalColorQuery.startupRequest(isTmux: isTmux), timeout: timeout,
             sawFence: TerminalQueryReplies.sawStatusFence)
         handBackUnconsumed(
             from: collected,
@@ -507,8 +516,10 @@ extension Terminal {
                 TerminalColorQuery.isReply($0) || (askingKeyboardFlags && KeyboardProtocolQuery.isReply($0))
                     || (probingAmbiguousWidth && TerminalAmbiguousWidthQuery.isReply($0))
                     || (askingModes && TerminalModeReport.isReply($0))
+                    || (askingIdentity && TerminalIdentityQuery.isReply($0))
             },
             isFence: TerminalQueryReplies.isStatusFence)
+        if askingIdentity { keepRiddenIdentity(from: collected) }
         if askingKeyboardFlags { keyboardProtocolAnswer = KeyboardProtocolQuery.flags(in: collected) }
         if probingAmbiguousWidth { drawsAmbiguousWide = TerminalAmbiguousWidthQuery.drawsWide(in: collected) }
         if askingModes {
@@ -540,7 +551,11 @@ extension TerminalClient {
         let askingModes = TerminalModeReport.mayAsk(
             program: TerminalHost.program, profile: TerminalHost.profile, identity: TerminalHost.startupIdentity,
             insideSessionKeeper: TerminalHost.isInsideSessionKeeper(environment: environment))
-        let report = terminal.queryColors(askingModes: askingModes)
+        // Who it is, where the environment named a terminal TUI has no model
+        // of and the graphics handshake, which asks first, was not made.
+        let askingIdentity = TerminalHost.startupIdentity == nil && TerminalHost.ridesIdentity(environment: environment)
+        let report = terminal.queryColors(askingModes: askingModes, askingIdentity: askingIdentity)
+        if askingIdentity { TerminalHost.startupIdentity = terminal.riddenIdentity }
         answeredModes = (terminal.modeAnswers ?? [:]).mapValues(\.rawValue)
         echoedModeQuestions = terminal.echoesModeQueries
         guard let report = report.map(TerminalColorQuery.withClassicConsoleColors),

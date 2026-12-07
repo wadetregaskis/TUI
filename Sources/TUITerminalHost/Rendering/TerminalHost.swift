@@ -244,6 +244,29 @@ package enum TerminalHost {
         hostProgram(environment: ProcessInfo.processInfo.environment) != nil
     }
 
+    /// Whether the startup asks who the terminal is although the environment
+    /// named it: XTVERSION, DA1 and DA2 riding an exchange the app makes
+    /// anyway, ahead of its fence, so no round trip of their own.
+    ///
+    /// For a terminal named but not modelled (`TERM_PROGRAM=WezTerm`, `Hyper`,
+    /// a `TUI_TERM_PROGRAM` naming one), where nothing else asks it: a
+    /// terminal named by nothing is asked on its own exchange
+    /// (``Terminal/queryIdentity(timeout:)``), and a modelled one needs no
+    /// asking. What it buys: an XTVERSION answer, which shows the terminal
+    /// safe to ask which modes it recognises (Apple Terminal answers none,
+    /// and is modelled besides), and which catches a `TERM_PROGRAM` inherited
+    /// from the terminal this one was started in
+    /// (``detectProfile(environment:identity:among:)``).
+    ///
+    /// Never under tmux, whose answers would be its own, nor inside another
+    /// session keeper, whose parser is unmeasured.
+    package static func ridesIdentity(environment: [String: String]) -> Bool {
+        guard hostProgram(environment: environment) != nil, !isInsideSessionKeeper(environment: environment) else {
+            return false
+        }
+        return detectProgram(environment: environment) == .unidentified
+    }
+
     /// `LC_TERMINAL` values, mapped into the `TERM_PROGRAM` vocabulary the
     /// detectors speak — the variable has its own spelling ("iTerm2", not
     /// "iTerm.app").
