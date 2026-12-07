@@ -20,11 +20,11 @@ view is TUI's own too, a view that returns a ``FrameBuffer`` in place of a `body
 <doc:DrawingYourOwnViews> goes through every way to draw a view of your own,
 from shapes and canvases to a drawn view, and when each one is the right choice.
 
-> Note: Views are built on the main actor. A `body` already is, so most code never
-> notices, but SwiftUI lets you build a view anywhere and TUI doesn't: a function,
-> a static member or a model's method that makes a view, a `@ViewBuilder` helper
-> among them, needs `@MainActor` when it isn't inside a view. Without it the
-> compiler says `call to main actor-isolated initializer`.
+> Note: As in SwiftUI, you can build a view anywhere: in `body`, in a free
+> function, in a `@ViewBuilder` helper, on an enum or on another actor. `body`
+> and everything that draws run on the main actor. A view of your own that holds
+> a generic `Content`, or has an `init` of its own, is the one case to watch:
+> "Building Views Outside body", below, shows what to do.
 
 ## Composite Views
 
@@ -252,7 +252,7 @@ func row(_ title: String, count: Int) -> some View {
 }
 ```
 
-A view of your own is on the main actor, because it declares that it conforms to ``View``. Its memberwise initializer can still be called anywhere if every stored property is `Sendable`. If one isn't, as with a generic `Content`, or if you write your own `init`, calling it from a nonisolated function is an error. Either mark the function `@MainActor`, or state the conformance in an extension, which leaves the struct itself nonisolated, with `body` still on the main actor:
+A view of your own is on the main actor, because it declares that it conforms to ``View``. Its memberwise initializer can still be called anywhere if every stored property is `Sendable`. If one isn't, as with a generic `Content`, or if you write your own `init`, calling it from a nonisolated function draws a warning, `call to main actor-isolated initializer`, as it does in SwiftUI. To settle it, either mark the function `@MainActor`, or state the conformance in an extension, which leaves the struct itself nonisolated, with `body` still on the main actor:
 
 ```swift
 struct Titled<Content: View> {

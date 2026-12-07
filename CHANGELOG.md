@@ -21,6 +21,8 @@ again brought its views back with the state they had when they went: the text ty
 position. One view in an `if` started afresh, as in SwiftUI, and now so does every view such structure holds, with a
 transition written on it or not.
 
+**Custom Views and Coming from SwiftUI now describe building views off the main actor as it is.** Custom Views opened by saying a view can only be built on the main actor, which its own later section contradicted, and both articles still described `View` as not `@preconcurrency`. A view of your own with a generic field or an `init` of its own, built in a nonisolated function, draws a warning, as in SwiftUI. One limitation remains, to be fixed: `Button(title, action: closure)` with a `String` variable and a plain closure doesn't compile in the Swift 6 language mode, and Coming from SwiftUI says what to write until it does.
+
 **A new article, Drawing Your Own Views, shows every way to make a view look the way you want.** It starts with composing views, moves on to shapes, gradients, canvases and pictures, and ends with a view that draws its own cells through `Renderable`, with what such a view gives up and how to wrap it in one that holds its state and takes its keys. Every sample in it is compiled and checked by a test.
 
 **A new article, Differences from SwiftUI, lists what TUI does differently on purpose.** Each entry says what SwiftUI does, what TUI does, why, and what to change when porting: from sizes in cells and ⌘ shortcuts on Control, to list cursors, text styles, animation and windows. Coming from SwiftUI links it.

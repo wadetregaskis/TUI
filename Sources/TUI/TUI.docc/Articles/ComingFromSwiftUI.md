@@ -208,10 +208,9 @@ A terminal has no accessibility tree, so `accessibilityLabel`, traits and VoiceO
 
 ## Views can be built anywhere, and handlers run on the main actor
 
-As in SwiftUI, a view is a nonisolated value: you can build one in a free function, on an enum or on another actor, while `body` and drawing stay on the main actor. <doc:CustomViews> has the details. A few things differ from SwiftUI, because `View` and `Button` here aren't `@preconcurrency`, which is what lets SwiftUI turn these errors into warnings:
+As in SwiftUI, a view is a nonisolated value: you can build one in a free function, on an enum or on another actor, while `body` and drawing stay on the main actor. <doc:CustomViews> has the details. `View` is `@preconcurrency`, as SwiftUI's is, so a view of your own built outside `body` draws the same warnings it would in SwiftUI. Two things differ:
 
-- `Button(title, action: closure)` doesn't compile when `title` is a `String` variable and `closure` is a plain closure variable, because the action has to be `@MainActor`. Write `Button(title) { closure() }`. A string literal title works either way, as does a closure or method that's already on the main actor.
-- A `struct` of your own with a generic field, built from a nonisolated function, is an error rather than a warning. Mark the function `@MainActor`, or state the struct's `View` conformance in an extension.
+- For now, `Button(title, action: closure)` doesn't compile in the Swift 6 language mode when `title` is a `String` variable and `closure` is a plain `() -> Void` variable, even in `body`, though SwiftUI accepts it. The same goes for `Button(title, role:action:)` and `Button(title, systemImage:action:)`. This is a known limitation, to be fixed. Until then, write `Button(title) { closure() }` in `body`, or store the closure as `@MainActor () -> Void`. A string literal title isn't affected. In the Swift 5 language mode it's only a warning.
 - A few things can only be made on the main actor: `Table`, `TabView`, `ForEach(subviews:)`, `.transition(_:)` given a ``Transition`` value, `.keyframeAnimator`, `.searchFocused`, `.fileExporter` and `.fileMover`. Mark a function that uses them `@MainActor`.
 
 ## Sharing code with a SwiftUI app
