@@ -2154,11 +2154,12 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   (`GridGlideTests`). A lazy stack's rows glide too, on each of the paths it
   windows them by, the rows below a removal gliding up over it while it
   plays where it was (`WindowedRowFade`, `WindowedRowGlideTests`; owner
-  ruling WINDOWED-GLIDE b, 2026-12-06). There a row the window did not draw
-  last frame — one scrolled in, or brought in by a change above it — has no
-  place on screen to glide from and is placed directly, where SwiftUI glides
-  it in from past the viewport's edge; and the rows the top-row hold keeps on
-  screen when rows come above them (R13) do not move at all. A `List`'s and a
+  ruling WINDOWED-GLIDE b, 2026-12-06). A row the window did not draw last
+  frame that the change brings on screen glides in from past the viewport's
+  edge, as SwiftUI's does, by as far as the nearest row drawn on both frames
+  moved; where that row did not move — a row scrolled in, or one brought in
+  while the top-row hold keeps the rows on screen still when rows come above
+  them (R13) — it is placed directly, and those rows do not move at all. A `List`'s and a
   `Table`'s rows glide the same way (`ListTableRowGlideTests`), though a row
   leaving one goes at once. In a `Layout`, where a `nil` is rendered on its own,
   and for a view leaving a lazy stack by an `if` (a slot among its rows), a removal

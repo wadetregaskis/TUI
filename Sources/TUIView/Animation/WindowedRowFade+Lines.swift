@@ -35,7 +35,11 @@ extension WindowedRowFade {
     /// on both frames, which nothing scrolled, or kept the same first row at
     /// the same line, the first row drawn on both frames is taken to have
     /// moved only with the window: the rest glide by how far they moved
-    /// beside it. A row the window did not draw last frame is placed directly.
+    /// beside it. A row the window did not draw last frame that the change
+    /// brought on screen glides in by as much as the nearest row drawn on both
+    /// frames moved (the one before it, else the one after), from past the
+    /// window's edge, as SwiftUI's do; where that row did not move, it is
+    /// placed directly.
     package mutating func lineGlides(of rows: [(identity: ViewIdentity, top: Int)]) -> [Int]? {
         guard !rows.isEmpty else { return nil }
         keepLines(of: rows)
@@ -44,8 +48,42 @@ extension WindowedRowFade {
         // among the rows.
         if record.gliding.isEmpty, movedOnlyWithWindow(rows) { return nil }
         let shift = lineWindowShift(rows)
-        let glides = rows.map { lineGlide(of: $0.identity, top: $0.top, windowShift: shift) }
+        let entering = glideAnimation == nil ? nil : enteringMoves(rows, windowShift: shift)
+        let glides = rows.indices.map {
+            lineGlide(of: rows[$0].identity, top: rows[$0].top, windowShift: shift, entering: entering?[$0])
+        }
         return glides.contains { $0 != 0 } ? glides : nil
+    }
+
+    /// How far each of `rows` that the window did not draw last frame moved
+    /// with the change, if it came on screen with it: as far as the nearest
+    /// row drawn on both frames did, the one before it, else the one after,
+    /// moved with the window by `windowShift`; `nil` for every other row, and
+    /// all of them where no row was drawn on both frames. A row the change put
+    /// in fades in where it is, and moved nowhere.
+    private mutating func enteringMoves(
+        _ rows: [(identity: ViewIdentity, top: Int)], windowShift: Int
+    ) -> [Int?]? {
+        var survivors = [Int?](repeating: nil, count: rows.count)
+        var any = false
+        for (index, row) in rows.enumerated() {
+            guard let was = placeDrawnLastFrame(of: row.identity) else { continue }
+            survivors[index] = was.y + windowShift - row.top
+            any = true
+        }
+        guard any else { return nil }
+        var moved = [Int?](repeating: nil, count: rows.count)
+        var before: Int?
+        for index in rows.indices {
+            if let survivor = survivors[index] {
+                before = survivor
+                continue
+            }
+            let identity = rows[index].identity
+            guard !record.arriving.contains(identity), !record.gliding.contains(identity) else { continue }
+            moved[index] = before ?? survivors[index...].lazy.compactMap { $0 }.first
+        }
+        return moved
     }
 
     /// Writes this frame's line of each of `rows` into the rows drawn. They
@@ -132,15 +170,22 @@ extension WindowedRowFade {
 
     /// How many lines the row at `identity`, whose first line is at `top`, is
     /// drawn off it on this frame.
-    private mutating func lineGlide(of identity: ViewIdentity, top: Int, windowShift: Int) -> Int {
+    ///
+    /// `entering` is how far it moved where the window did not draw it last
+    /// frame and it came on screen with the change (``enteringMoves(_:windowShift:)``).
+    private mutating func lineGlide(of identity: ViewIdentity, top: Int, windowShift: Int, entering: Int?) -> Int {
         let gliding = !record.gliding.isEmpty && record.gliding.contains(identity)
-        guard let was = placeDrawnLastFrame(of: identity) else {
+        let moved: Int
+        if let was = placeDrawnLastFrame(of: identity) {
+            // How far its place moved among the rows: where it was, moved with
+            // the window, is where it is drawn first.
+            moved = was.y + windowShift - top
+        } else if !gliding, let entering {
+            moved = entering
+        } else {
             if gliding { record.gliding.remove(identity) }
             return 0
         }
-        // How far its place moved among the rows: where it was, moved with the
-        // window, is where it is drawn first.
-        let moved = was.y + windowShift - top
         let key = glideKey(identity)
         if gliding {
             if moved != 0 {

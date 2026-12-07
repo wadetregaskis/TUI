@@ -35,11 +35,15 @@ import TUICore
 // its place on screen while the window moved under it: the top-row hold moves
 // the window by the lines the content above it gained or lost
 // (`StackTopRowHold.swift`), and a row's old place is taken as moved with it
-// (`windowShift`). A row the window did not draw last frame — scrolled in, or
-// brought in by a change above it — has no place to glide from and is placed
-// directly. A gliding row's slot is left blank where the container lays it
-// out, and its picture drawn where its glide has got to, over the rows
-// (``finish(drawingOver:shiftedUpBy:isRow:)``).
+// (`windowShift`). A row the window did not draw last frame, which the change
+// brought on screen from past an edge of it, glides in from there, as
+// SwiftUI's do: it moved as the rows drawn on both frames beside it did, so
+// its glide starts where theirs moved it from, past the edge (LAZY-1206 C,
+// `survivorShift`). Where none of them moved, nor does it: a row scrolled in,
+// or brought in by a change above the window that the top-row hold kept the
+// rows on screen still for, is placed directly. A gliding row's slot is left
+// blank where the container lays it out, and its picture drawn where its
+// glide has got to, over the rows (``finish(drawingOver:shiftedUpBy:isRow:)``).
 //
 // A removal is drawn where the row was, only where it paints, and the rows
 // below glide up over it, as the eager stacks draw it beneath its siblings
@@ -189,6 +193,16 @@ package struct WindowedRowFade {
     /// How many rows drawn as lines are part-way through a glide on this
     /// frame (``lineGlides(of:)``), beside the pictures in ``moving``.
     var linesGliding = 0
+    /// How far the last row drawn on both frames moved among the rows on this
+    /// frame of an animated change, from its place last frame (moved with the
+    /// window) to its place now: what a row brought on screen beside it moved
+    /// by too. `nil` until such a row is drawn.
+    private var survivorShift: ChildPlacement?
+    /// The rows drawn before any row drawn on both frames that may have come
+    /// on screen with the change, waiting for one to say how far they moved:
+    /// each one's identity, picture, the column it is laid at, and its place.
+    private var waitingToEnter: [(identity: ViewIdentity, picture: FrameBuffer, laidX: Int, target: ChildPlacement)] =
+        []
 
     /// - Parameter windowShift: The lines the container moved its window down
     ///   its rows on this frame to hold a row where it is on screen — the
@@ -249,9 +263,61 @@ package struct WindowedRowFade {
         if let presence = presence(of: row, x: x, y: y, drawsSomething: buffer.width > 0 && buffer.height > 0) {
             picture = DefaultTransition.faded(buffer, by: presence)
         }
-        guard let place = place(of: row.identity, x: x, y: y) else { return picture }
-        moving.append((picture, (laidAtX ?? x) + place.x - x, place.y))
+        let laidX = laidAtX ?? x
+        if let place = place(of: row.identity, x: x, y: y) {
+            moving.append((picture, laidX + place.x - x, place.y))
+        } else if entersWithChange(row.identity, drawsSomething: picture.width > 0 && picture.height > 0) {
+            // Came on screen with the change: glides in beside the rows drawn
+            // on both frames, once one says how far they moved.
+            let target = ChildPlacement(x: x, y: y)
+            if let shift = survivorShift {
+                guard shift != ChildPlacement(x: 0, y: 0) else { return picture }
+                moving.append(enter(row.identity, picture: picture, laidX: laidX, target: target, shift: shift))
+            } else {
+                waitingToEnter.append((row.identity, picture, laidX, target))
+            }
+        } else {
+            return picture
+        }
         return FrameBuffer(emptyWithWidth: picture.width, height: picture.height)
+    }
+
+    /// Whether the row at `identity`, which the window did not draw last
+    /// frame, may have come on screen with this frame's animated change, past
+    /// an edge of the window: drawn, not drawn last frame, not put in by the
+    /// change (it fades in where it is), and not already gliding.
+    private mutating func entersWithChange(_ identity: ViewIdentity, drawsSomething: Bool) -> Bool {
+        guard hasPast, glideAnimation != nil, drawsSomething, placeDrawnLastFrame(of: identity) == nil else {
+            return false
+        }
+        return !record.arriving.contains(identity) && !record.gliding.contains(identity)
+    }
+
+    /// `picture`, of the row at `identity` placed at `target` and laid at
+    /// `laidX`, where it is drawn on this frame: gliding in from `target` less
+    /// `shift`, how far the rows beside it moved, which is where it was, past
+    /// the window's edge; or at `target`, where they did not move.
+    private mutating func enter(
+        _ identity: ViewIdentity, picture: FrameBuffer, laidX: Int, target: ChildPlacement, shift: ChildPlacement
+    ) -> (picture: FrameBuffer, x: Int, y: Int) {
+        guard shift != ChildPlacement(x: 0, y: 0) else { return (picture, laidX, target.y) }
+        let from = ChildPlacement(x: target.x - shift.x, y: target.y - shift.y)
+        storage.animations.settle(glideKey(identity), at: from.animatable, nowNanos: nowNanos)
+        record.gliding.insert(identity)
+        let place = gliding(identity, to: target) ?? target
+        return (picture, laidX + place.x - target.x, place.y)
+    }
+
+    /// Notes how far a row drawn on both frames moved, from `from` to
+    /// `target`, and lets the rows waiting before it glide in by as much.
+    private mutating func noteSurvivor(from: ChildPlacement, to target: ChildPlacement) {
+        let shift = ChildPlacement(x: target.x - from.x, y: target.y - from.y)
+        survivorShift = shift
+        guard !waitingToEnter.isEmpty else { return }
+        for row in waitingToEnter {
+            moving.append(enter(row.identity, picture: row.picture, laidX: row.laidX, target: row.target, shift: shift))
+        }
+        waitingToEnter.removeAll()
     }
 
     /// Where the row at `identity`, which the container places at (`x`, `y`)
@@ -273,6 +339,7 @@ package struct WindowedRowFade {
         }
         guard glideAnimation != nil, var from = placeDrawnLastFrame(of: identity) else { return nil }
         from.y += windowShift
+        noteSurvivor(from: from, to: target)
         guard from != target else { return nil }
         storage.animations.settle(glideKey(identity), at: from.animatable, nowNanos: nowNanos)
         record.gliding.insert(identity)
@@ -423,6 +490,10 @@ package struct WindowedRowFade {
         drawingOver buffer: FrameBuffer, shiftedUpBy dy: Int = 0,
         isRow: @escaping @MainActor (WindowedRow) -> Bool
     ) -> FrameBuffer {
+        // Rows that may have come on screen with the change, with no row drawn
+        // on both frames to say they moved: at their places.
+        for row in waitingToEnter { moving.append((row.picture, row.laidX, row.target.y)) }
+        waitingToEnter.removeAll()
         let leaving = finish(isRow: isRow)
         var result = buffer.drawingOver(dy == 0 ? leaving : leaving.map { ($0.picture, $0.x, $0.y - dy) })
         let (width, height) = (result.width, result.height)

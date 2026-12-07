@@ -7,7 +7,8 @@
 //  their rows as lines, so a gliding row's lines are drawn off its own, over
 //  the rows there. A scroll moves no row (deviations R1), nor does the
 //  top-row hold that keeps the rows on screen where they were when rows come
-//  above them; a row the window did not draw is placed directly.
+//  above them. A row the window did not draw last frame that the change brings
+//  on screen glides in from past the viewport's edge (LAZY-1206 C).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -125,6 +126,30 @@ struct ListTableRowGlideTests {
         #expect(line(of: 5, in: half) == was - 1, "half-way up: \(half)")
         let end = frames.draw(after, atMillis: 2000)
         #expect(line(of: 5, in: end) == was - 2, "arrived: \(end)")
+    }
+
+    /// A row the window did not draw last frame, which the change brings on
+    /// screen from past the viewport's edge, glides in from there as the rows
+    /// beside it move, as SwiftUI's do: four rows removed above, the row two
+    /// past the last one shown (not drawn, not even for the focus ring) starts
+    /// four lines lower, past the edge, and is half-way, on the last line, at
+    /// half time.
+    @Test("A row the window did not draw glides in from past its edge", arguments: LineGlideShape.allCases)
+    func undrawnRowGlidesIn(shape: LineGlideShape) throws {
+        let frames = Frames()
+        let ids = Array(1...30)
+        let before = frames.draw(GlidingRows(ids: ids, shape: shape), atMillis: 0)
+        let last = try #require(before.lastIndex { $0.contains("<") })
+        let shown = try #require(Int(before[last].filter(\.isNumber)))
+        let entering = shown + 2
+        #expect(line(of: entering, in: before) == nil, "row \(entering) is below the viewport: \(before)")
+        let after = GlidingRows(ids: ids.filter { !(3...6).contains($0) }, shape: shape)
+        let start = frames.draw(after, atMillis: 1000, changed: true)
+        #expect(line(of: entering, in: start) == nil, "it starts past the edge: \(start)")
+        let half = frames.draw(after, atMillis: 1500)
+        #expect(line(of: entering, in: half) == last, "half-way in: \(half)")
+        let end = frames.draw(after, atMillis: 2000)
+        #expect(line(of: entering, in: end) == last - 2, "arrived: \(end)")
     }
 
     @Test("Without an animation a row moves at once", arguments: LineGlideShape.allCases)

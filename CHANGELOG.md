@@ -247,8 +247,9 @@ rows around it at once, where an eager stack's glide there, as SwiftUI's do in e
 scroll view or not; in a lazy stack the rows below a removal glide up over it while it plays where it was, and in a
 `List` or a `Table` the row removed still goes at once. So do the rows of a grouped `Form` long enough (past 256 rows)
 to be drawn as one, as the same form drawn whole already did, and the rows of a `GroupBox` or a `DisclosureGroup` of any
-length. A scroll still moves nothing, nor do the rows a scroll view keeps where they are when rows come above them; a
-row the container had not drawn before the change is placed directly. Under Reduce Motion, or without an animation, rows
+length. A scroll still moves nothing, nor do the rows a scroll view keeps where they are when rows come above them. A
+row the container had not drawn before the change, which the change brings on screen, glides in from past the edge of
+the screen with the rows beside it, as SwiftUI's do. Under Reduce Motion, or without an animation, rows
 move at once as before.
 
 **TUI says where each answer about the terminal came from, and can name a terminal it knows only second hand.**
