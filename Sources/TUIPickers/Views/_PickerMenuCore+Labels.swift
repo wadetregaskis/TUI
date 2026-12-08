@@ -10,11 +10,12 @@
 import TUIFoundation
 
 extension _PickerMenuCore {
+    // H-92, CTRLS-2: a closed picker re-rendered every label per measure.
     /// Every option's label as a measure renders it, rendered once a pass at
     /// this place and handed to every measure and the draw after it
     /// (`composedOncePerPass`): what the width is found from. A closed picker
     /// of 500 options was measured three times a frame and drawn once, each
-    /// rendering every label again (H-92, CTRLS-2). Always under a measuring
+    /// rendering every label again. Always under a measuring
     /// context, whoever asks first, so the measure and the draw read the same
     /// lines whichever made them.
     ///

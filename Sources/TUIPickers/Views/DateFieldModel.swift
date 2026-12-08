@@ -241,12 +241,12 @@ struct DateFieldModel {
 
     // MARK: - Helpers
 
+    // Measured: `Tools/SwiftUIProbes/Bug-hunt parity items (1116B)/datefields.swift`.
     /// The date's components down to the nanosecond, with its era: an edit
     /// changes the field edited and keeps every component the field does not
     /// show, as SwiftUI's picker keeps the seconds and their fraction through
-    /// an hour or a day step (measured, `Tools/SwiftUIProbes/Bug-hunt parity
-    /// items (1116B)/datefields.swift`). Asked for to the minute, the
-    /// rebuilt date lost its seconds on every edit.
+    /// an hour or a day step. Asked for to the minute, the rebuilt date lost
+    /// its seconds on every edit.
     private func editableParts(of date: Date) -> DateComponents {
         calendar.dateComponents([.era, .year, .month, .day, .hour, .minute, .second, .nanosecond], from: date)
     }

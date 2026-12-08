@@ -18,10 +18,10 @@ enum _PickerEntry<SelectionValue: Hashable> {
     /// A rule between option groups. Never selectable.
     case divider
 
+    // Measured: `Tools/SwiftUIProbes/Picker sections/pickersection.swift`.
     /// A `Section`'s header, over its options: drawn by a drop-down as a title
     /// that is no option, as a macOS menu picker draws it — an
-    /// `NSMenuItem.sectionHeader` after the separator, measured
-    /// (`Tools/SwiftUIProbes/Picker sections/pickersection.swift`). Never
+    /// `NSMenuItem.sectionHeader` after the separator, measured. Never
     /// selectable, and drawn by no other style.
     case title(AnyView)
 
@@ -165,6 +165,8 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
         .environment(\.controlKind, .picker)
     }
 
+    // Pop-up menu form measured: `Tools/SwiftUIProbes/Menu items and alert
+    // buttons/pickers.out`. A radio group shows its selection there: deviation W16.
     /// The label sits to the LEFT of the control, on the same line, and an
     /// empty label reserves nothing at all — SwiftUI parity, measured on macOS
     /// by hosting real `Picker`s in an `NSHostingView` and capturing the drawn
@@ -187,14 +189,13 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
     /// this is an `HStack(spacing: 0)`.
     ///
     /// Written in a pop-up menu (`inPopUpMenu`), a picker is no control but
-    /// its options as the menu's rows, as SwiftUI's is (measured on macOS 15.8,
-    /// `Tools/SwiftUIProbes/Menu items and alert buttons/pickers.out`): a
+    /// its options as the menu's rows, as SwiftUI's is (measured on macOS 15.8): a
     /// submenu titled by its label, the selected option checked — or, as an
     /// `.inline` picker, its label as the title of a section of its options in
     /// the menu itself. A radio-group picker draws inline too, its selected
     /// option checked. macOS has no menu form for one: it draws the label and
     /// an empty row as disabled items, then the options enabled and none
-    /// checked (the same probe), which shows no selection (deviation W16).
+    /// checked, which shows no selection.
     @ViewBuilder @MainActor private func pickerBody(
         entries: [_PickerEntry<SelectionValue>], style: any PickerStyle, horizontal: Bool, inPopUpMenu: Bool
     ) -> some View {

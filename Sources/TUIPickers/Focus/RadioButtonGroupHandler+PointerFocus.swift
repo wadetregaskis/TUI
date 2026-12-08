@@ -14,9 +14,11 @@
 import TUIFoundation
 
 extension RadioButtonGroupHandler {
+    // Owner's ruling SEGMENT-CURSOR (b): the pointer moves the cursor, never
+    // the selection.
     /// Puts the cursor on `option`, the option or segment the pointer moved
     /// onto while the focus follows it and the control holds the focus, so the
-    /// keys act where the pointer is (owner ruling SEGMENT-CURSOR b). Never the
+    /// keys act where the pointer is. Never the
     /// selection: Space or Return chooses, or a click. `nil` — a rule between
     /// two segments — and an option that cannot be chosen
     /// (``RadioButtonItem/disabled(_:)``) move nothing, as the arrows pass

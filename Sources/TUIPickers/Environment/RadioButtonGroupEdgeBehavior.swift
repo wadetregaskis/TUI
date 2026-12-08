@@ -30,9 +30,9 @@ public enum RadioButtonGroupEdgeBehavior: Sendable, Hashable {
     /// end of the group may be scrolled out of view.
     case contain
 
+    // This was the default before 2026-07.
     /// Relinquish focus to the next focusable control in that direction, like
     /// Tab — so arrowing flows straight out of the group and on through a form.
-    /// (This was the pre-2026-07 default.)
     case escape
 
     /// Wrap around to the opposite end of the *same* group (Up on the first

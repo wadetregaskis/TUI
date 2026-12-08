@@ -400,15 +400,15 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
         }
     }
 
+    // Profiled 2026-10-26: `Calendar.compare` and `dateInterval(of:for:)`
+    // 5.4–5.5% of a frame of the Stress `pickers` scenario.
     /// The days a cell is compared with, each reduced to the start of its day
     /// once a frame rather than once a cell: the selected day, today, and the
     /// first day in range.
     ///
     /// Asked of each of 42 cells, `isDate(_:inSameDayAs:)`, `isDateInToday(_:)`
     /// and `startOfDay(for:)` on the range were five calendar computations a
-    /// cell, every frame a calendar was drawn (2026-10-26: `Calendar.compare`
-    /// and `dateInterval(of:for:)` 5.4–5.5% of a frame of the Stress `pickers`
-    /// scenario). Two dates are in the same day exactly when their days start
+    /// cell, every frame a calendar was drawn. Two dates are in the same day exactly when their days start
     /// at the same instant, so a cell now costs one `startOfDay(for:)`.
     private struct DayMarks {
         let selected: Date
@@ -437,6 +437,7 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
         }
     }
 
+    // See `Colour-only cues audit (2026-11)`.
     /// One day: its number in three cells, the selected day in the accent
     /// (reversed where that fill would not show, `DayMarks.reversesSelection`),
     /// today in the accent's ink and bold, a day out of range dimmed, the
@@ -445,7 +446,7 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
     ///
     /// Today is bold as well as in the accent because the accent alone was a
     /// difference of hue, which colour-vision deficiency loses, and at no
-    /// colour it was no difference at all (`Colour-only cues audit (2026-11)`).
+    /// colour it was no difference at all.
     private func dayCell(
         _ day: Date?, isWeekend: Bool, isDisabled: Bool, marks: DayMarks, calendar: Calendar, palette: any Palette
     ) -> String {

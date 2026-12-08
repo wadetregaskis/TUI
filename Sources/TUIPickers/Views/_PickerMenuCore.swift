@@ -70,6 +70,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         fatalError("_PickerMenuCore renders via Renderable")
     }
 
+    // Profiled 2026-09-22.
     /// The picker's option menu sizes to its widest option (it does not fill), so
     /// a single render is its exact, fixed measure.
     /// The collapsed control is one line whose width is the menu's inner width
@@ -81,7 +82,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     /// flooring and the `ClaimingRow` assembly, all discarded. On
     /// `app-shapes/settings-form` — twelve pickers among sixty controls —
     /// `_PickerMenuCore.sizeThatFits` was 17.8% of the frame (Instruments,
-    /// release, 2026-09-22).
+    /// release).
     ///
     /// What remains is what the width genuinely depends on: each option's label
     /// rendered to a string, which is what `DropdownMenu.innerWidth` measures,

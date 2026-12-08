@@ -9,6 +9,8 @@
 
 import TUIFoundation
 
+// Deviation V7, fixed by the owner's ruling of 2026-10-13: options found only
+// in seven of TUI's own view types.
 /// Resolves a picker's options from its content in the context it is drawn in,
 /// and measures and draws what `build` makes of them.
 ///
@@ -17,8 +19,7 @@ import TUIFoundation
 /// view of the app's own, a `Group`, an `AnyView` or an `if`, and its tag
 /// behind any modifier written after `.tag(_:)` — the reading SwiftUI's
 /// pickers have, where TUI's used to ask the content's type and found
-/// options only in seven of its own (deviation V7, fixed by the owner's ruling
-/// of 2026-10-13). A `ForEach` row with no tag of its own is tagged with its
+/// options only in seven of its own. A `ForEach` row with no tag of its own is tagged with its
 /// element's `id`, as SwiftUI's is. Each top-level `Section` is a group of
 /// options, set apart from the rest by a rule, and a `Divider` among the
 /// options is one.
@@ -61,10 +62,11 @@ struct _PickerOptionsReader<SelectionValue: Hashable, Content: View, Built: View
             build(resolvedEntries(in: context), context.environment.isInPopUpMenu), context: builtScope(context))
     }
 
+    // H-92, CTRLS-2: every measure resolved the options again.
     /// The options, resolved once a pass at this place and width and handed to
     /// every measure and the draw after it (`composedOncePerPass`), as a
-    /// `Form` reads its rows: each of them asks, and each resolved them again
-    /// (H-92, CTRLS-2). Keyed by the content, not by this reader: the reader
+    /// `Form` reads its rows: each of them asks, and each resolved them again.
+    /// Keyed by the content, not by this reader: the reader
     /// holds `build`, a closure the picker's body makes anew for the draw,
     /// while the content is the app's and the same value from one ask to the
     /// next. The same entries also let what `build` makes of them hash alike
@@ -79,14 +81,14 @@ struct _PickerOptionsReader<SelectionValue: Hashable, Content: View, Built: View
         context.withChildIdentity(type: Built.self, index: 1)
     }
 
+    // Measured: `Tools/SwiftUIProbes/Picker sections/pickersection.out`, `emptied`.
     /// The options of `content`, each whose tag answers for `SelectionValue`,
     /// with a rule between groups and a section's header as the title of its
     /// group, under the rule; edge and doubled rules collapsed, so a group a
     /// condition empties leaves no rule of its own behind. A section's header
     /// stays when a condition empties the section: a macOS menu picker keeps
     /// it, between its separators over no options, and sizes the collapsed
-    /// control to it (`Tools/SwiftUIProbes/Picker sections/pickersection.out`,
-    /// `emptied`), as the title counts here.
+    /// control to it, as the title counts here.
     func entries(in context: RenderContext) -> [_PickerEntry<SelectionValue>] {
         let groups = subviewGroups(of: content, in: context.withChildIdentity(type: Content.self, index: 0))
         var entries: [_PickerEntry<SelectionValue>] = []

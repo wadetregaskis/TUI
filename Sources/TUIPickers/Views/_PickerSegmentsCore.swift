@@ -91,6 +91,8 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         fatalError("_PickerSegmentsCore renders via Renderable")
     }
 
+    // Profiled 2026-10-26: `_PickerSegmentsCore.sizeThatFits` 26.6% of a frame
+    // of the Stress `pickers` scenario, `drawSegment` 16.3% of it.
     /// The strip is fixed: its segments lay out at their natural size.
     ///
     /// Worked out from what the strip is made of — the two caps, a rule
@@ -103,9 +105,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
     ///
     /// Drawn every time, the measure drew every label once more than the frame
     /// shows it, each under its own styles, for a strip whose size does not
-    /// depend on which segment is selected or under the cursor (2026-10-26:
-    /// `_PickerSegmentsCore.sizeThatFits` 26.6% of a frame of the Stress
-    /// `pickers` scenario, `drawSegment` 16.3% of it).
+    /// depend on which segment is selected or under the cursor.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         let options = self.options
         guard !options.isEmpty, context.stateStorage != nil else { return ViewSize.fixed(0, 0) }
@@ -144,6 +144,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         return AnyView(label.symbolVariant(variant))
     }
 
+    // ANYVIEW-FLIP (2026-12-05): a hover-inked label was noted at another depth.
     /// `labelContext` with a segment's ink written, noted as paint, or with
     /// none — a measure's, which is ink-blind, or a label at rest in a style
     /// stated around the picker — one environment application deeper all the
@@ -151,7 +152,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
     /// the depth its erased label and its environment slots are noted at.
     /// Inked only where drawn, it was noted one shallower in the measure than
     /// in the drawing, and at another depth on the frames a hover inked a
-    /// segment in a stated style (ANYVIEW-FLIP, 2026-12-05).
+    /// segment in a stated style.
     private static func inking(_ labelContext: RenderContext, _ ink: Color?) -> RenderContext {
         guard let ink else {
             var deeper = labelContext
@@ -531,8 +532,9 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         }
     }
 
+    // Owner's ruling B82: a spring-loading pause names the segment it rests on.
     /// The identity segment `index` spring-loads as: one of its own, below the
-    /// picker's, so the pause names the segment it rests on (owner ruling B82)
+    /// picker's, so the pause names the segment it rests on
     /// and a drag out of the picker still never activates it.
     private static func segmentIdentity(_ index: Int, in context: RenderContext) -> ViewIdentity {
         context.identity.child(erasedType: SpringLoadedSegment.self, index: index)

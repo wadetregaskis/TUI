@@ -8,10 +8,10 @@ import TUIFoundation
 
 // MARK: - Field Rows of a Form
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A picker of any style is a field row of a ``Form``: its label in the label
 /// column, the control in the value column — a menu's pop-up button, a
-/// segmented control, a radio group — as SwiftUI's form lays out each of them
-/// (measured, `Tools/SwiftUIProbes/Form rows`).
+/// segmented control, a radio group — as SwiftUI's form lays out each of them.
 @MainActor extension Picker: FormFieldControl {
     package func formFieldParts(in environment: EnvironmentValues) -> (label: AnyView, control: AnyView)? {
         // A navigation-link picker's row holds its label, as iOS's form row
@@ -24,10 +24,10 @@ import TUIFoundation
     }
 }
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A date picker is a field row of a ``Form`` under a built-in style, as
-/// SwiftUI's form lays it out (measured, `Tools/SwiftUIProbes/Form rows`). A
-/// style of the app's own places the label itself, so the picker is then a row
-/// drawn whole.
+/// SwiftUI's form lays it out. A style of the app's own places the label
+/// itself, so the picker is then a row drawn whole.
 @MainActor extension DatePicker: FormFieldControl {
     package func formFieldParts(in environment: EnvironmentValues) -> (label: AnyView, control: AnyView)? {
         guard environment.datePickerStyle is any BuiltInDatePickerStyle else { return nil }

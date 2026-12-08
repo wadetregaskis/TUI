@@ -9,11 +9,12 @@
 
 import TUIFoundation
 
+// Measured: `Tools/SwiftUIProbes/Menu items and alert buttons/pickers.out`.
 /// A picker's options as rows of a menu: each a button that selects its
 /// option, the selected one checked (✓) in a column every row keeps, a
 /// `Divider` between groups and a section's header as a title over its
 /// options — what a macOS menu draws a `Picker`'s options as, in a submenu or
-/// inline (measured, `Tools/SwiftUIProbes/Menu items and alert buttons/pickers.out`).
+/// inline (measured).
 ///
 /// No option is checked where the selection matches none, or where the picker
 /// shows several sources that disagree (`Picker(sources:)`). A disabled picker
