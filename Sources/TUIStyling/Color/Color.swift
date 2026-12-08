@@ -98,6 +98,7 @@ public struct Color: Sendable, Hashable {
         Self(value: value)
     }
 
+    // Opacity as composition §44: the scrollbar's breath.
     /// This colour with `alpha` carried over from `source`.
     ///
     /// Every `Color` → `Color` derivation ends in this, so "did it carry the
@@ -106,7 +107,7 @@ public struct Color: Sendable, Hashable {
     /// that fails when a new derivation forgets.
     ///
     /// `package` rather than internal because not every derivation lives in this
-    /// module: the scrollbar's lift is TUI's (§44), and spelling
+    /// module: the scrollbar's lift is TUI's, and spelling
     /// `copy.alpha = source.alpha` out there would be the one site this exists to
     /// make unnecessary. Not public: an app has `opacity(_:)` for stating an
     /// alpha, and has no derivations of the framework's to keep honest.

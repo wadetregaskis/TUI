@@ -97,12 +97,13 @@ extension Palette {
         return .fill(fill)
     }
 
+    // Opacity as composition §79: a focus breath over a colour the terminal decides.
     /// The emphasis a focused, selected row shows: the accent's fill breath
     /// (``Palette/accentFillPulse(over:)``), or reverse video where the accent or the
     /// ground has no RGB, and on a terminal that draws no colour at all (`.noColor`),
     /// where a fill is nothing and the row would not say where the cursor is.
     ///
-    /// Such a breath is two equal ends held at the bright one (§79), which for an opaque
+    /// Such a breath is two equal ends held at the bright one, which for an opaque
     /// accent is a solid half-strength accent under content nobody can check for
     /// contrast, and for a translucent one is the ground itself. Reversed, the row says
     /// where the cursor is in whatever colours the terminal paints.
@@ -119,14 +120,15 @@ extension Palette {
         return .pulse(dim: dim, bright: bright)
     }
 
+    // Opacity as composition §75: a blend with a side the terminal decides.
     /// The still wash of a row merely under the cursor — the cursor row of a focused
     /// list or table, on a row the selection does not include, wherever it does not
     /// breathe (``focusWashEmphasis(appearsActive:)``): ``focusBackground``, or
     /// reverse video where that wash cannot be measured or no colour is drawn.
     ///
     /// The default wash is the tertiary tier at 30% over the page, and a share below
-    /// half of a colour the terminal decides is the page itself (Opacity as
-    /// composition §75): it measures, and shows nothing. So where the palette has not
+    /// half of a colour the terminal decides is the page itself: it measures, and
+    /// shows nothing. So where the palette has not
     /// stated a wash of its own, the tier it is built from is asked as well.
     package func focusWashFill() -> HighlightFill {
         // Without colour a fill draws nothing at all (see `emphasisFill(over:)`).

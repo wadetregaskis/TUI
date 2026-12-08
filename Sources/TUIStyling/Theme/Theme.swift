@@ -625,6 +625,7 @@ extension Palette {
         return orBestEffort ? best : nil
     }
 
+    // Opacity as composition §39: a surface stepped off a faded page is faded.
     /// `base` with every channel scaled by `factor` — brighter above 1, darker
     /// below.
     ///
@@ -639,7 +640,7 @@ extension Palette {
     /// zero, so the step becomes a lerp toward the extreme.
     ///
     /// The result carries `base`'s alpha: a surface derived from a translucent page is
-    /// translucent, one wash all the way down. §39.
+    /// translucent, one wash all the way down.
     ///
     /// Not private only so the walk's differential test
     /// (`SurfaceWalkDifferentialTests`) can take the walk's own steps.
@@ -779,37 +780,38 @@ extension Palette {
         accent.resolve(with: self).opacity(ViewConstants.focusBorderDim, over: background.resolve(with: self))
     }
 
+    // Opacity as composition §75: a blend with a side the terminal decides.
     /// Whether a tint of the accent over the page can be measured: both have RGB.
     ///
     /// A control that answers the pointer with a fill mixes the accent into the
     /// page. Where either has no RGB (`Color.default`, or a colour of the
     /// terminal's own that it has not reported), that mix has no RGB between its
-    /// ends: every share of it is the page or the whole accent (Opacity as
-    /// composition §75), so no tint of it can be checked for a visible step, nor
+    /// ends: every share of it is the page or the whole accent, so no tint of it
+    /// can be checked for a visible step, nor
     /// a label on it for contrast.
     package var accentTintIsMeasurable: Bool {
         accent.resolve(with: self).rgbComponents != nil
             && background.resolve(with: self).rgbComponents != nil
     }
 
+    // Opacity as composition §82: a hover with no fill to show it.
     /// A label's ink under the pointer, on a control whose hover is a fill: a
     /// standard button's or a menu picker's face, a menu row's wash.
     ///
     /// Where the accent tint measures, the fill shows the hover and the ink is
     /// left as it is. Where it does not, the fill is the page and shows nothing,
-    /// so the ink is lifted instead (``hoveredForeground(_:)``). Opacity as
-    /// composition §82.
+    /// so the ink is lifted instead (``hoveredForeground(_:)``).
     package func hoveredLabel(_ ink: Color) -> Color {
         accentTintIsMeasurable ? ink : hoveredForeground(ink)
     }
 
+    // Opacity as composition §82: a hover with no fill to show it.
     /// A glyph's ink under the pointer, where the hover draws the glyph in the
     /// accent tint over the page: a Stepper's or a Slider's arrows.
     ///
     /// The tint, where it measures. Where it does not it is the page, which on
     /// the terminal's own page the foreground slot spells as 39, so the glyph's
-    /// `resting` ink is lifted instead (``hoveredForeground(_:)``). Opacity as
-    /// composition §82.
+    /// `resting` ink is lifted instead (``hoveredForeground(_:)``).
     package func hoveredGlyph(resting: Color) -> Color {
         accentTintIsMeasurable
             ? accent.resolve(with: self).opacity(ViewConstants.hoverBackground, over: background.resolve(with: self))
