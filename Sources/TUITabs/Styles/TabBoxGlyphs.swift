@@ -9,11 +9,12 @@
 
 import TUIFoundation
 
+// Owner, 2026-10-24: "TabView borders should reflect the active border
+// style".
 /// The glyphs a `.bordered` ``TabView`` draws its folder tabs and its content
 /// box in, from the ``BorderStyle`` of the ``Appearance`` in force — rounded
 /// by default, as a box's border is, and square, heavy, double, Braille dots,
-/// solid blocks or nothing under the others (owner, 2026-10-24: "TabView
-/// borders should reflect the active border style").
+/// solid blocks or nothing under the others.
 ///
 /// A border style names its four corners, its edges and its walls; the folder
 /// tabs need two junctions more, where a wall between two tabs meets the line

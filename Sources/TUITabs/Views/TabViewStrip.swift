@@ -455,9 +455,10 @@ extension _TabViewCore {
             in: context)
     }
 
+    // Owner ruling B82: a paused drag lifts the chip.
     /// The tab whose chip is drawn lifted: the one under the pointer, or else
     /// the one a paused drag rests on, while the spring-loading pause runs and
-    /// as it fires (owner ruling B82).
+    /// as it fires.
     @MainActor
     func liftedTab(context: RenderContext) -> Int? {
         if let hovered = hoveredTabBox(context: context).value { return hovered }

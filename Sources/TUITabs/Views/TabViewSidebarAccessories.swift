@@ -12,6 +12,7 @@ import TUICore
 import TUIFoundation
 import TUIView
 
+// H-91: incomparable accessories turned off the memos below.
 /// The views a tab view's sidebar shows above and below its tabs.
 ///
 /// Written straight into the environment by the modifiers that set them, as a
@@ -19,7 +20,7 @@ import TUIView
 /// compared, and an incomparable value would turn every memo below the tab
 /// view off. Only the sidebar reads them, and it draws them every frame, and
 /// clears them for what it draws: incomparable, they still turned off the
-/// memos of what they were left on, every tab's content (H-91). It hands them
+/// memos of what they were left on, every tab's content. It hands them
 /// on to a sidebar tab view nested in a tab under a key no stamp compares
 /// (``_InheritedTabViewSidebarAccessories``).
 ///
@@ -121,19 +122,19 @@ extension View {
 
 // MARK: - What a nested sidebar draws of an outer one's
 
+// H-91. Probe: Tools/SwiftUIProbes/Nested sidebar tab views (H-91)/nested.out,
+// cases 5 and 8.
 /// What a sidebar tab view leaves its tabs' content of what its sidebar draws
 /// around the tabs: the header, the footer, the bottom bar and the toolbar.
 ///
 /// A sidebar tab view nested in a tab draws each of these it sets none of
 /// itself, as SwiftUI's does, each on its own: with only the outer one's, both
 /// sidebars draw them; with the inner one's header alone, the inner sidebar
-/// draws that header and the outer one's footer and bottom bar
-/// (`Tools/SwiftUIProbes/Nested sidebar tab views (H-91)/nested.out`, cases 5
-/// and 8). The toolbar, `.contentToolbar(for: .tabViewSidebar)`, is
+/// draws that header and the outer one's footer and bottom bar. The toolbar, `.contentToolbar(for: .tabViewSidebar)`, is
 /// unavailable on macOS and so unmeasured; it is carried as the three are.
 ///
 /// Under a key no stamp compares, so the views, which nothing can compare,
-/// leave every memo in the tabs' content comparable, and served (H-91). A
+/// leave every memo in the tabs' content comparable, and served. A
 /// nested sidebar that draws one of them records a read no memo keys on
 /// (``VolatileReadTracker/recordUnkeyedRead()``), so no memo around it keeps
 /// what it drew with one, and none serves it drawn with another.

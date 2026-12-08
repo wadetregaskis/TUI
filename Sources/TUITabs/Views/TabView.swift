@@ -236,6 +236,7 @@ private struct TabSizeCache {
     }
 }
 
+// TABMEMO (2026-12-01): the redraws a @State write caused.
 /// What a `TabView` keeps its ``TabSizeCache`` in: a class, so the cache is
 /// written without writing the `StateBox` that holds it, as a scroll view
 /// keeps what it saw last (`LastViewportBox`).
@@ -248,7 +249,7 @@ private struct TabSizeCache {
 /// natural size moved — a lazy list's rows scrolling into its window as focus
 /// walked down it, a note deleted — every row in the tab was drawn again a
 /// frame later for nothing: 35 links on `session/notes`, on its walks and its
-/// alerts (TABMEMO, 2026-12-01). And, guarded only by "the sizes changed",
+/// alerts. And, guarded only by "the sizes changed",
 /// a measure at more than one width a frame whose sizes flipped redrew forever
 /// (the LRU order once did: 14% of a core on the Example's Tab Views page).
 /// What a change of the tab's content does to what was drawn is its own

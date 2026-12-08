@@ -12,6 +12,8 @@ import TUIStyling
 
 // MARK: - Tab
 
+// Decisions C11: an image: tab's picture in the sidebar, its title alone in
+// the strip.
 /// The content for a tab and the tab's associated tab item in a tab view.
 ///
 /// ```swift
@@ -39,8 +41,7 @@ import TUIStyling
 /// do, and are declared in TUITabImages, a module built on this one and
 /// TUIBitmaps: a `.sidebarAdaptable` sidebar's row draws the picture in the
 /// two cells a symbol takes before the title, and a strip's chip draws the
-/// title alone, as it does for a symbol the terminal cannot draw (decisions
-/// C11).
+/// title alone, as it does for a symbol the terminal cannot draw.
 ///
 /// TUI-specific: `Tab(_:value:content:)`, a title with no symbol, which SwiftUI
 /// spells with a `systemImage:` a terminal mostly cannot draw.

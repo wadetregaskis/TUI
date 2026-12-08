@@ -15,6 +15,7 @@ import TUIView
 
 // MARK: - The sidebar layout
 
+// Decisions B3: a tab bar in a compact size class, as on iPhone.
 /// A `.sidebarAdaptable` tab view: a sidebar listing the tabs beside the
 /// selected tab's content, with a rule between them.
 ///
@@ -25,7 +26,7 @@ import TUIView
 ///
 /// In a horizontally compact size class there is no sidebar: the core draws
 /// the strip's tabs as a strip over the content, as a sidebar-adaptable tab
-/// view shows a tab bar on iPhone (decisions B3). The core keeps its place in
+/// view shows a tab bar on iPhone. The core keeps its place in
 /// either, so the selected tab's content keeps its state when the class
 /// changes.
 struct _TabSidebarLayout: View {

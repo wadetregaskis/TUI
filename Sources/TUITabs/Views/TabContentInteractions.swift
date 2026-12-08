@@ -90,6 +90,7 @@ extension TabContent {
         return _TabTraitContent(content: self) { $0.interactions.popovers.append(popover) }
     }
 
+    // Deviation W17: per-item state.
     /// Presents a popover from the tab using the given item as a data source
     /// for the popover's content.
     ///
@@ -98,7 +99,7 @@ extension TabContent {
     /// As with a view's `popover(item:attachmentAnchor:arrowEdge:content:)`, the
     /// item's id is the content's identity: a popover shown for a different
     /// item starts with fresh state, and each item's content keeps its state
-    /// while the popover is up (deviation W17).
+    /// while the popover is up.
     ///
     /// - Parameters:
     ///   - item: A binding to an optional source of truth for the popover.
@@ -219,11 +220,12 @@ struct _TabInteractionsHost<Content: View>: View, Renderable, Layoutable {
 
     var body: Never { fatalError("_TabInteractionsHost renders via Renderable") }
 
+    // Decisions A21: compact adaptation.
     /// The content with the tab's popovers around it, innermost first.
     ///
     /// Each is `View.popover`'s presenter, so it adapts to a compact size
     /// class as a view's popover does: a sheet, a cover, or a popover still,
-    /// as its content's `presentationCompactAdaptation` says (decisions A21).
+    /// as its content's `presentationCompactAdaptation` says.
     private var presented: AnyView {
         traits.popovers.reduce(AnyView(content)) { view, popover in
             let shown = popover.content ?? AnyView(EmptyView())

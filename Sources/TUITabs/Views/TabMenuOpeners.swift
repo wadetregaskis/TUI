@@ -32,9 +32,10 @@ import TUIView
 final class _TabMenuOpeners {
     private var openers: [AnyHashable: () -> Void] = [:]
 
-    /// The drags the tabs carry, by tab value, as the keyboard takes them
-    /// (A53-KEYBOARD-DRAG): Ctrl-R carries the selected tab's, and Copy
-    /// copies its payload, while the strip or the sidebar holds the focus. A
+    // A53-KEYBOARD-DRAG: keyboard drags.
+    /// The drags the tabs carry, by tab value, as the keyboard takes them:
+    /// Ctrl-R carries the selected tab's, and Copy copies its payload, while
+    /// the strip or the sidebar holds the focus. A
     /// tab is no focus stop of its own — the strip or the sidebar is — as a
     /// list row is none.
     private var drags: [AnyHashable: RowDrag] = [:]
@@ -95,10 +96,11 @@ private enum TabSidebarMenuKeysStateIndex {
     static let openers = 0
 }
 
+// A53-KEYBOARD-DRAG: Ctrl-R and Copy carry and copy the selected tab's drag.
 /// The sidebar's Shift+F10, over its list: opens the selected tab's context
 /// menu while the list has the focus — once the list has let the key go, as a
 /// command is heard. Its Ctrl-R and Copy likewise carry and copy the selected
-/// tab's drag (A53-KEYBOARD-DRAG).
+/// tab's drag.
 ///
 /// It keeps the sidebar's ``_TabMenuOpeners`` and hands them to the rows'
 /// hosts through the environment, starting them afresh on every render. A

@@ -94,10 +94,12 @@ struct ActiveChipCycle {
     /// style animates, and the two ends differ. A hover must not fight that.
     var isBreathing: Bool { cycle.isFocused && cycle.isAnimating(dim: breath.dim, bright: breath.bright) }
 
+    // THEME-16 (2026-11-10): a focus that draws as resting is said as without
+    // colour.
     /// Whether the active chip's label, breathing from its resting colour to the loud
     /// one, draws only its resting colour at the terminal's colour depth
     /// (`RenderContext.breathDrawsAsResting(dim:bright:resting:)`): the strip's focus
-    /// says nothing there, and is said as without colour (THEME-16, 2026-11-10). At 16
+    /// says nothing there, and is said as without colour. At 16
     /// colours Amber's, Blue's, Pro's and Silver Aerogel's focused strip drew as at rest.
     func drawsAsResting(context: RenderContext) -> Bool {
         context.breathDrawsAsResting(dim: breath.dim, bright: breath.bright, resting: labelDim)
@@ -117,11 +119,12 @@ struct ActiveChipCycle {
         return cycle.colorNow(dim: ends.dim, bright: ends.bright)
     }
 
+    // Owner, 2026-10-24: "when there are visible brackets or similar they
+    // should pulse too, along with the tab label".
     /// The two ends the active chip's line caps breathe between, from
     /// `resting`, their ink at rest, to the label's bright end: they pulse
     /// with the label, as a lines button's caps pulse with its label
-    /// (``OutlineBreath``; owner, 2026-10-24: "when there are visible
-    /// brackets or similar they should pulse too, along with the tab label").
+    /// (``OutlineBreath``).
     private func capBreath(resting: Color) -> (dim: Color, bright: Color) {
         Color.breathEnds(dim: resting, bright: labelBright)
     }

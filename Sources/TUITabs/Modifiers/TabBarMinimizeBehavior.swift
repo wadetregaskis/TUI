@@ -13,6 +13,7 @@ import TUIFoundation
 
 // MARK: - TabBarMinimizeBehavior
 
+// Decisions B3, B96: compact size classes.
 /// The behavior for minimizing a tab view's bar — mirrors SwiftUI's type of
 /// the same name.
 ///
