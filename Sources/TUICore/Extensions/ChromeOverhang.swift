@@ -8,15 +8,21 @@
 
 extension TerminalWidthTraits {
 
+    // The advance corpus rows are of 2026-09-04; the five keyboard symbols were
+    // added 2026-10-05. The paint was read 2026-09-04 with
+    // `Tools/TerminalProbes/overhang_card.py` (the machine version is
+    // `Tools/TerminalProbes/landing_probe.py`); the reading in full, including
+    // the rows that do not overhang, is in
+    // `Documentation/Terminals/Terminal compatibility survey.md`.
     /// Which of the framework's own chrome codepoints THIS host paints across
     /// two cells while advancing the cursor one — the paint fact, not the
     /// cursor one.
     ///
     /// This is NOT the advance question, which is measured and closed: the 29
-    /// chrome corpus rows of 2026-09-04 (`chrome_key`, `chrome_glyph`) advance
-    /// exactly one cell on Ghostty 1.3.1, iTerm2 3.6.11, Apple Terminal 455.1
-    /// and Warp v0.2026.09.02 — `ChromeGlyphAdvanceTests` reads those records,
-    /// and lists the five keyboard symbols added 2026-10-05 as awaiting. This is
+    /// chrome corpus rows (`chrome_key`, `chrome_glyph`) advance exactly one
+    /// cell on Ghostty 1.3.1, iTerm2 3.6.11, Apple Terminal 455.1 and Warp
+    /// v0.2026.09.02 — `ChromeGlyphAdvanceTests` reads those records, and lists
+    /// the five keyboard symbols added later as awaiting. This is
     /// the question that measurement left open: `↵` (U+21B5) was reported in
     /// Ghostty to swallow the space the status bar puts between a shortcut and
     /// its label, so `↵ activate` reads as `↵activate` — the grid intact, the
@@ -26,14 +32,11 @@ extension TerminalWidthTraits {
     ///
     /// ## The measurement
     ///
-    /// Read on 2026-09-04 with `Tools/TerminalProbes/overhang_card.py`, which
-    /// draws each chrome glyph in one cell between two flanks of solid magenta
-    /// so that overhanging ink shows as a mark on a flank. A **paint**
-    /// measurement read by a person, not a DSR reply: the machine version
-    /// (`landing_probe.py`) needs screenshots, and those need a Screen
-    /// Recording grant this project does not have.
-    /// `Documentation/Terminals/Terminal compatibility survey.md` carries the reading in full,
-    /// including what the card said about the rows that do NOT overhang.
+    /// Read with a card that draws each chrome glyph in one cell between two
+    /// flanks of solid magenta, so that overhanging ink shows as a mark on a
+    /// flank. A **paint** measurement read by a person, not a DSR reply: the
+    /// machine version needs screenshots, and those need a Screen Recording
+    /// grant this project does not have.
     ///
     /// ## Why this follows the host, when the claim's own rule says otherwise
     ///
@@ -57,9 +60,10 @@ extension TerminalWidthTraits {
     /// unit the measurement came in.
     public enum ChromeOverhang: String, Sendable, Equatable, CaseIterable {
 
+        // Card-read 2026-09-04.
         /// Every chrome glyph's ink stays inside the cell it advances.
         ///
-        /// Apple Terminal 455.1 and iTerm2 3.6.11, card-read 2026-09-04: not
+        /// Apple Terminal 455.1 and iTerm2 3.6.11, card-read: not
         /// one of the 29 rows marked a flank. Also every host TUI has NOT
         /// measured, `TerminalClient.Program.unidentified` and tmux included —
         /// widening a claim on an unmeasured host would scatter blank cells
@@ -71,12 +75,13 @@ extension TerminalWidthTraits {
         /// to the wrong thing without a diagnostic.
         case contained
 
-        /// `↵` U+21B5 alone. Ghostty 1.3.1, card-read 2026-09-04 — the glyph
+        // Card-read 2026-09-04. Return has been drawn as `↩` since 2026-10-05.
+        /// `↵` U+21B5 alone. Ghostty 1.3.1, card-read — the glyph
         /// the original report named, on the host it named, and the only row
         /// Ghostty marked a flank for. The seven Warp overhangs do not: this
         /// set is not a subset of that one.
         ///
-        /// Since 2026-10-05 the framework draws Return as `↩` U+21A9, macOS's
+        /// The framework draws Return as `↩` U+21A9, macOS's
         /// symbol, and `↵` only where an app writes it. `↩` is NOT in this set:
         /// nobody has read its ink on Ghostty yet (its corpus row,
         /// `key_return_hook`, is on the card for that), and the rule
@@ -85,8 +90,9 @@ extension TerminalWidthTraits {
         /// fit. It is the first row to read there.
         case returnArrow
 
+        // Card-read 2026-09-04.
         /// The seven keyboard symbols `⎋ ⏎ ⌫ ⌦ ␣ ⌥ ⌘`. Warp v0.2026.09.02,
-        /// card-read 2026-09-04.
+        /// card-read.
         ///
         /// **Not `↵` U+21B5**, which Warp draws inside its cell — the exact
         /// reverse of Ghostty, and the reason this dimension cannot be one
@@ -119,12 +125,14 @@ extension TerminalWidthTraits.ChromeOverhang {
         }
     }
 
-    /// Ghostty 1.3.1, `overhang_card.py`, 2026-09-04.
+    // Read with `overhang_card.py`, 2026-09-04.
+    /// Ghostty 1.3.1.
     static let ghosttyCodepoints: [UInt32] = [
         0x21B5  // ↵ key_return — Return until 2026-10-05 (↩ now)
     ]
 
-    /// Warp v0.2026.09.02, `overhang_card.py`, 2026-09-04.
+    // Read with `overhang_card.py`, 2026-09-04.
+    /// Warp v0.2026.09.02.
     static let warpCodepoints: [UInt32] = [
         0x238B,  // ⎋ key_escape — Shortcut.escape
         0x23CE,  // ⏎ key_return_symbol — an alternative Return, retired 2026-10-05
@@ -135,6 +143,7 @@ extension TerminalWidthTraits.ChromeOverhang {
         0x2318,  // ⌘ key_command — Shortcut.command
     ]
 
+    // "Chrome glyph selection": `Documentation/Terminals/Terminal compatibility survey.md`.
     /// Whether this host paints `value` across two cells.
     ///
     /// Box Drawing and Block Elements are refused HERE rather than merely
@@ -143,8 +152,7 @@ extension TerminalWidthTraits.ChromeOverhang {
     /// but a second defect: every row inside the border would lose a column,
     /// and the framework's most repeated glyph would double in cost. The card
     /// measured all six (`─ │ █ ▌ ▐ ▒`) contained on all four hosts; if one is
-    /// ever measured to overhang, the fix is a different glyph — the choice
-    /// `Documentation/Terminals/Terminal compatibility survey.md` calls chrome glyph
+    /// ever measured to overhang, the fix is a different glyph — chrome glyph
     /// selection — not a wider claim.
     func overhangs(_ value: UInt32) -> Bool {
         guard !(0x2500...0x259F).contains(value) else { return false }

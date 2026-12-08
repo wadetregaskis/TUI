@@ -36,6 +36,7 @@ extension SGRState {
     }
 }
 
+// The quadratic prefix was hunt finding CORE1-6.
 /// The styling a run of SGR escapes establishes, netted: what a cut through a
 /// row carries onto its far side in place of every escape before it.
 ///
@@ -43,7 +44,7 @@ extension SGRState {
 /// that used to be every SGR escape the columns before it held, one after
 /// another. Correct, and quadratic where it counts: a gradient background cuts
 /// a row into a run per column, and a row whose content changes colour per
-/// cell then carried about W²/2 escapes (CORE1-6) — 137 KB for one 120-cell
+/// cell then carried about W²/2 escapes — 137 KB for one 120-cell
 /// row, to be netted away again by the writer. `SGRState`'s header records the
 /// same defect, a megabyte for one row, in `insertOverlay`.
 ///

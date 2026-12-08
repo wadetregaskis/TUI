@@ -6,11 +6,12 @@
 
 // MARK: - Terminal Quirks
 
+// The known terminals were measured with `Tools/TerminalProbes/advance_probe.py`.
 /// A terminal's cursor-advance defects, as a set of independently-selectable
 /// rules — the shape a NEW terminal's support starts as.
 ///
 /// Every terminal TUI already knows about has its model written in Swift,
-/// measured with `Tools/TerminalProbes/advance_probe.py`. This type is for the
+/// measured with a probe. This type is for the
 /// terminals it does not know about yet: it decomposes "which workarounds does
 /// this host need" into one switch per class of grapheme cluster, so somebody
 /// sitting in front of an unmeasured terminal can find the answer by trying the
@@ -51,18 +52,19 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
         /// NOT cover the detached rendering needs — the fallback when no
         /// traits were published — rather than any host's shipped walk.
         case stripAll
+        // The by-plane rule was `stripBMPBases`, retired 2026-08-28.
         /// Strip only clusters whose base tmux was measured to DETACH,
         /// keeping the 70 bases it merges into the claim
         /// (`Character.tmuxMergedToneBases`). This is tmux — and the
         /// split is per codepoint, not per plane: 🤙 (SMP) detaches while 🧑
-        /// (also SMP) merges, which is what sank the by-plane rule this case
-        /// used to encode (`stripBMPBases`, retired 2026-08-28).
+        /// (also SMP) merges, which is why the split cannot be by plane.
         case stripTmuxDetached
         /// Keep every scalar and pull the internal column back to the claim
         /// with `CUB(advance − claim)` after the cluster. Aligned everywhere
         /// measured — and the terminal re-renders the cluster as its bare
         /// base, so the tone does not survive on screen.
         case pullBack
+        // Card-measured 2026-08-28.
         /// Rewrite every Fitzpatrick cluster as base + ZWNJ + modifier,
         /// claiming the separated width (base + 3 — the ZWNJ takes a
         /// column), so the tone renders as a swatch beside the base. A
@@ -70,8 +72,8 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
         /// bare rewrite was measured to misalign for those, and the old
         /// pull-back re-rendered the narrow monochrome glyph with the tone
         /// lost — and the promoted form then takes the ordinary
-        /// erase-and-push (`ECH(5)` + cluster + `CUF(1)`, card-measured
-        /// 2026-08-28). Apple Terminal's treatment.
+        /// erase-and-push (`ECH(5)` + cluster + `CUF(1)`, card-measured).
+        /// Apple Terminal's treatment.
         case separate
 
         /// Whether a walk driven by this case strips a redundant VS-16 from a
@@ -189,15 +191,16 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
     /// planes and detaches nothing.
     public var mergesTonesOnTextBases: Bool
 
+    // Measured first on Apple Terminal, then 2026-08-28 on iTerm2, Ghostty and
+    // Warp. An earlier note here said "Apple Terminal and nowhere else", which
+    // meant only that nowhere else had been measured on a coloured run.
     /// The terminal leaves the cells a compensated glyph covers at ITS default
     /// background rather than the one in force, so they have to be erased into
     /// that background before the glyph is drawn.
     ///
-    /// Measured on all four native hosts — an earlier note here said "Apple
-    /// Terminal and nowhere else", which turned out to mean "nowhere else had
-    /// been measured on a coloured run": Apple Terminal first (eight
+    /// Measured on all four native hosts: Apple Terminal (eight
     /// under-advancing glyphs on a coloured run leave every second cell
-    /// unpainted and the row reads as a comb), then 2026-08-28 the same hole
+    /// unpainted and the row reads as a comb), and the same hole
     /// under every SF Symbol on iTerm2 and Ghostty, iTerm2's keycaps and
     /// VS-16 clusters, and the right half of Warp's lone regional indicator.
     /// Only tmux remains unmeasured, and an unmeasured terminal is assumed to

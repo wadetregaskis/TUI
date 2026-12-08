@@ -89,6 +89,7 @@ public struct Transaction: Sendable, Equatable {
         set { setFlag(Self.isContinuousBit, newValue) }
     }
 
+    // See `SwiftUI API completion decisions.md`, B55.
     /// Whether this transaction will track the velocity of any animatable
     /// properties that change.
     ///
@@ -98,7 +99,6 @@ public struct Transaction: Sendable, Equatable {
     /// rest — a spring retargeted mid-flight restarts from where its picture
     /// is, without its speed — so there is no velocity to track, and this is
     /// recorded for whoever reads the transaction and changes nothing else.
-    /// See `SwiftUI API completion decisions.md`, B55.
     public var tracksVelocity: Bool {
         get { flag(Self.tracksVelocityBit) }
         set { setFlag(Self.tracksVelocityBit, newValue) }
@@ -149,10 +149,11 @@ public struct Transaction: Sendable, Equatable {
     /// stop nothing a frame draws.
     private static let bitsOfOneUpdate = ~(isContinuousBit | tracksVelocityBit | preservesVelocityBit)
 
+    // Probe: Tools/SwiftUIProbes/Transactions of observed changes/txn2.out
+    // (SwiftUI merges two `withAnimation` scopes of one animation).
     /// Whether a change made under this transaction and one made under `other`
     /// can be drawn by one update: they animate alike, as SwiftUI merges two
-    /// `withAnimation` scopes of one animation
-    /// (`Tools/SwiftUIProbes/Transactions of observed changes/txn2.out`), and
+    /// `withAnimation` scopes of one animation, and
     /// carry nothing else that tells them apart.
     ///
     /// Not `==`. A slider's every tick is made under `isContinuous`, which is

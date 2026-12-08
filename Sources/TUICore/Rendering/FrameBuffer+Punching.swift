@@ -40,12 +40,13 @@ extension FrameBuffer {
         return bands
     }
 
+    // CORE1-13: banding the footprint once for both kinds.
     /// This buffer's runs and regions with the overlay's footprint punched out
     /// of them: what a composite leaves of the claims under it.
     ///
     /// The footprint is banded once for both, and only when there is a claim to
-    /// punch. Each kind banded it for itself, which on a base carrying both
-    /// measured every overlay line twice (CORE1-13).
+    /// punch. Were each kind to band it for itself, a base carrying both would
+    /// measure every overlay line twice.
     func claimsPunched(
         by overlay: Self, at position: (x: Int, y: Int)
     ) -> (animatedCells: [AnimatedCellRun], opacityRegions: [OpacityRegion]) {

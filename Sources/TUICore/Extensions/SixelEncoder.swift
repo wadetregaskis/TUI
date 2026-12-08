@@ -6,8 +6,9 @@
 
 import Synchronization
 
+// See `Terminal graphics protocols.md` §6, §16.
 /// Sixel: RGBA pixels as the escape that draws them at the cursor, for a terminal
-/// with no Kitty graphics (`Terminal graphics protocols.md` §6, §16).
+/// with no Kitty graphics.
 ///
 /// Pure, with no terminal I/O and nothing platform-specific, so it builds wherever
 /// `TUICore` does, Windows included.

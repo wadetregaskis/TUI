@@ -103,6 +103,7 @@ package struct SGRState: Sendable, Equatable {
             }
         }
 
+        // Warp's reading of `4:4;58;5;46` was the owner's, 2026-10-18.
         /// Appends the parameter as SGR 58 spells an underline colour: ONE
         /// parameter, its arguments after colons — `58:5:n`, `58:2::r:g:b`.
         ///
@@ -110,7 +111,7 @@ package struct SGRState: Sendable, Equatable {
         /// underlines read both. A terminal that does not know 58 reads that
         /// form's arguments as codes of their own: Apple Terminal blinked text
         /// under `4;58;5;196`, and Warp changed the background under
-        /// `4:4;58;5;46` (read by the owner, 2026-10-18) — the 5 read as blink,
+        /// `4:4;58;5;46` — the 5 read as blink,
         /// the 46 as a colour — where the colon form is one parameter they
         /// ignore. There is no named form; a named colour is spelled by its
         /// index, which is what it is.

@@ -35,6 +35,7 @@ enum EscapeScanState {
 // MARK: - Terminal Character Width
 
 extension Character {
+    // The pointed-text case is what `Tools/TerminalProbes/bidi_card.py` draws.
     /// Whether `scalar` adds no cells — the range check above, plus the
     /// general rule it only ever approximated.
     ///
@@ -51,8 +52,7 @@ extension Character {
     /// after it landed short — the same defect the bidi controls had, found
     /// the same way. This is not a hypothetical script: it is any Hebrew or
     /// Arabic text with points, which is most religious, pedagogical and
-    /// poetic text in both languages, and it is what
-    /// `Tools/TerminalProbes/bidi_card.py` draws.
+    /// poetic text in both languages.
     ///
     /// The category lookup is not free, which is why the ranges above stay:
     /// they take ASCII, the selectors and the Latin marks — the overwhelming
@@ -203,6 +203,8 @@ extension Character {
         }
     }
 
+    // The emulators that disagree, and how `FrameDiffWriter` compensates:
+    // `Documentation/Terminals/Terminal compatibility survey.md`.
     /// How many terminal cells this grapheme cluster occupies: 0, 1 or 2.
     ///
     /// The single most important measurement in the framework — every layout,
@@ -218,9 +220,8 @@ extension Character {
     /// cluster rather than of any one scalar in it.
     ///
     /// - Note: This is what the terminal *reserves*, which is not always what
-    ///   a given terminal *advances* the cursor by — see
-    ///   `Documentation/Terminals/Terminal compatibility survey.md` for the emulators that
-    ///   disagree and how ``FrameDiffWriter`` compensates.
+    ///   a given terminal *advances* the cursor by. Some emulators disagree,
+    ///   and ``FrameDiffWriter`` compensates.
     public var terminalWidth: Int {
         let scalars = unicodeScalars
         guard let first = scalars.first else { return 0 }
@@ -287,23 +288,22 @@ extension Character {
         return first.loneTerminalWidth
     }
 
+    // `textClusters` landed 2026-10-19. The A/B is owed: decisions B-WIDTHS-1.
     /// The cells this cluster occupies if the host widens it, or `nil` — which
     /// is the answer for every host that composes, and so the common one.
     ///
     /// Out of line deliberately: see the call site.
     ///
-    /// What it costs is not what it cost before ``TerminalWidthTraits/textClusters``
-    /// (2026-10-19), for text. A cluster of text with an advancing extra used
-    /// to leave after one scan of its scalars; it now reads the task-local
-    /// traits, on every host. That is nearly every syllable of Indic text — a
-    /// Devanagari one carrying a matra (कि) or a conjunct (क्ष), and its kin in
-    /// the other Indic scripts — and Thai's sara am, Khmer and Myanmar
-    /// clusters. On a per-code-point host it then pays
+    /// ``TerminalWidthTraits/textClusters`` makes it cost more, for text. A
+    /// cluster of text with an advancing extra does not leave after one scan of
+    /// its scalars; it reads the task-local traits, on every host. That is
+    /// nearly every syllable of Indic text — a Devanagari one carrying a matra
+    /// (कि) or a conjunct (क्ष), and its kin in the other Indic scripts — and
+    /// Thai's sara am, Khmer and Myanmar clusters. On a per-code-point host it then pays
     /// ``perCodePointWidth(_:)`` as well, and so does an emoji cluster whose
     /// decomposition the traits decline (on iTerm2, a ZWJ sequence or a toned
     /// SMP base), by one property lookup. A settled view's measure memos hide
-    /// this; every re-measure of such text pays it. Unmeasured: the A/B is
-    /// owed (decisions B-WIDTHS-1).
+    /// this; every re-measure of such text pays it. The cost is unmeasured.
     @inline(never)
     static func hostWidenedWidth(_ scalars: String.UnicodeScalarView) -> Int? {
         guard let first = scalars.first else { return nil }
@@ -342,6 +342,8 @@ extension Character {
         return perCodePointWidth(scalars)
     }
 
+    // Measured 2026-10-19 (DSR, both screens); iTerm2 3.6.11's 4 on 2026-09-04.
+    // The remedies wait on the A/B: decisions B-WIDTHS-1.
     /// The cells a multi-scalar cluster of TEXT occupies on a host that
     /// advances each code point by its own width — or `nil` for an emoji
     /// cluster, whose width on such a host is a different set of measurements
@@ -350,11 +352,11 @@ extension Character {
     /// The sum of the scalars' own widths, ``Unicode/Scalar/loneTerminalWidth``
     /// — the per-scalar rule — with one exception: a conjoining vowel or
     /// trailing jamo after the cluster's first scalar adds nothing. Measured
-    /// (DSR, 2026-10-19, both screens) on Apple Terminal 455.1, iTerm2 3.7.6
+    /// (DSR, both screens) on Apple Terminal 455.1, iTerm2 3.7.6
     /// and Warp v0.2026.09.30: स्त्र 3, ष्ट्र 3, स्त्री 4 — exactly this sum —
     /// and 한 spelled U+1112 U+1161 U+11AB 2, where the unexcepted sum is 4.
-    /// (iTerm2 3.6.11 advanced that 4, on the primary screen on 2026-09-04;
-    /// 3.7.4 and 3.7.6 advance 2.)
+    /// (iTerm2 3.6.11 advanced that 4, on the primary screen; 3.7.4 and 3.7.6
+    /// advance 2.)
     ///
     /// NOT off the hot path, for the text it exists for. On Apple Terminal,
     /// iTerm2 and Warp every multi-scalar text cluster with an advancing extra
@@ -365,7 +367,7 @@ extension Character {
     /// three standard-library property lookups for कि and six for स्त्र, where
     /// the cluster rule made none. That is the price of the right answer on
     /// the hosts where the cluster rule's was wrong. Unmeasured, and two exact
-    /// remedies wait on the A/B (decisions B-WIDTHS-1): no scalar in
+    /// remedies wait on an A/B: no scalar in
     /// U+00AF…U+203B is `Emoji`, so a range test could answer the first
     /// scalar's lookup for every one of those scripts' bases; and no scalar
     /// below U+231A is `Emoji_Presentation`, so `loneTerminalWidth` could skip
@@ -811,12 +813,12 @@ extension String {
         return runs.first.flatMap { first in runs.last.map { first.lowerBound..<$0.upperBound } }
     }
 
+    // Owner's ruling D2S-SCROLLCLIP (2026-10-26): the overflow shows between words.
     /// The runs of cells this line paints, left to right: each a stretch of
     /// painted cells (``paintedColumns()``), the unstyled blanks between them
     /// left out — what content drawn after an unclipped scroll view hides of
     /// its overflow (`FrameBuffer.coverOverflow`), which shows between its
-    /// words as it shows between SwiftUI's glyphs (owner, 2026-10-26,
-    /// D2S-SCROLLCLIP).
+    /// words as it shows between SwiftUI's glyphs.
     func paintedRuns() -> [Range<Int>] {
         var runs: [Range<Int>] = []
         // The run the walk is in, appended once it ends rather than widened in
@@ -898,14 +900,15 @@ extension String {
         }
     }
 
+    // The per-escape array of substrings was hunt finding CORE1-13.
     /// The ``BlankMarks`` in force after `sequence`, given those that `were`
     /// before. Parameters are applied in order, so `ESC[0;41m` ends up with a
     /// background and `ESC[41;0m` with none.
     ///
     /// Read off the bytes, as `isSGRReset` reads them. This runs on every escape
     /// of every line an offset view, a drag preview or an overflow cut scans,
-    /// every frame, and it split each escape into an array of substrings to do
-    /// it (CORE1-13).
+    /// every frame, so it does not split each escape into an array of
+    /// substrings to do it.
     private static func blankMarks(after sequence: String, were: BlankMarks) -> BlankMarks {
         if let marks = sequence.utf8.withContiguousStorageIfAvailable({ unsafe blankMarks(after: $0, were: were) }) {
             return marks
@@ -1196,6 +1199,7 @@ extension String {
         return width
     }
 
+    // The 3% of a frame was Stress `table-multiline`, measured 2026-10-17.
     /// Invokes `body` once per visible run — the text between and around CSI
     /// (`ESC [ … letter`) escape sequences, with the sequences removed —
     /// passing each run as a `Substring` of `self`.
@@ -1251,7 +1255,7 @@ extension String {
     /// validated, and no run is sliced. Indexing the scalars was most of the
     /// cost of measuring a styled line — `_StringGuts.validateScalarIndex`, the
     /// index comparisons and the slicing — 3% and more of a frame of a table
-    /// (Stress `table-multiline`, 2026-10-17). Where every scalar stands alone,
+    /// (Stress `table-multiline`). Where every scalar stands alone,
     /// the runs' widths are the scalars' widths summed, wherever the escapes
     /// split them.
     private func standaloneStrippedLength() -> Int? {

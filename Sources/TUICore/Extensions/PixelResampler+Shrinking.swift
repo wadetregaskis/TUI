@@ -4,13 +4,14 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// A shrink reads every source pixel: owner's ruling O-36 (a), 2026-11-22.
 /// The resampler's shrink: a picture no larger than its source on either axis,
 /// in whole numbers, down first.
 ///
 /// The same area average as the general path (``PixelResampler``), so the same
 /// answer within a rounding, by a cheaper route: a picture's shrink reads every
-/// source pixel (owner 2026-11-22, O-36 (a)), so that read is what has to be
-/// cheap. The commit that added this has the measurements.
+/// source pixel, so that read is what has to be cheap. The commit that added
+/// this has the measurements.
 ///
 /// ## Exact weights
 ///

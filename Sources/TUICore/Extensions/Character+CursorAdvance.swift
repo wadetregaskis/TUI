@@ -167,6 +167,7 @@ extension Character {
         return terminalWidth
     }
 
+    // The ZWNJ's own column was measured 2026-08-27.
     /// The INTERNAL cursor advance Apple Terminal makes over a joined cluster
     /// — ZWJ (U+200D) or ZWNJ (U+200C): the sum of its segments' advances plus
     /// one column per joiner, or `nil` for a cluster with neither.
@@ -180,7 +181,7 @@ extension Character {
     ///
     /// The ZWNJ arm is what prices the separated skin-tone rewrite the walk
     /// emits for this host: the joiner occupies its own internal column
-    /// (measured 2026-08-27 — 🤙+ZWNJ+🏽 advances 5), which is also why the
+    /// (measured: 🤙+ZWNJ+🏽 advances 5), which is also why the
     /// separated cluster CLAIMS base + 3 rather than base + 2.
     static func summedInternalJoinerAdvance(
         _ character: Character, segmentAdvance: (Character) -> Int
@@ -213,6 +214,7 @@ extension Character {
         return total + joiners
     }
 
+    // Treatment cards 2–4 were read 2026-08-27.
     /// `true` for the clusters Apple Terminal STORES one column wider than it
     /// paints them — flag pairs and keycap sequences — which the walk repairs
     /// with store surgery: the cluster, then `CUB(1)`, `DCH(1)`, `CUF(1)`.
@@ -229,7 +231,7 @@ extension Character {
     ///
     /// Flag pairs and keycaps advance the internal column exactly their
     /// 2-cell claim, paint their glyph into those 2 cells — and still paint
-    /// every follower one cell left (measured 2026-08-27, treatment cards 2–4,
+    /// every follower one cell left (measured with treatment cards 2–4 on
     /// Terminal.app 455.1: `abc` and an absolutely-placed probe column both
     /// shifted −1 after 🇺🇸 under the previous pull-back-and-step emission).
     /// Deleting one stored column from inside the cluster is the only measured
@@ -256,6 +258,7 @@ extension Character {
             && scalars.contains { $0.value == 0xFE0F }
     }
 
+    // Treatment cards 2–3 were read 2026-08-27.
     /// This cluster's ZWJ-separated segments as independent clusters — the
     /// software decomposition the Apple Terminal walk emits in place of an
     /// emoji ZWJ sequence — or `nil` when this is not one.
@@ -265,8 +268,8 @@ extension Character {
     /// apart. The joiners themselves are dropped — that is the point: Apple
     /// Terminal stores a column for every joiner it is sent while painting
     /// none, and every cursor-move repair for that mismatch was measured to
-    /// displace later absolute positioning on the row (treatment cards 2–3,
-    /// 2026-08-27). The `isEmoji` guard keeps `m🏻` — an SGR final byte fused
+    /// displace later absolute positioning on the row (treatment cards 2–3).
+    /// The `isEmoji` guard keeps `m🏻` — an SGR final byte fused
     /// with a Grapheme_Extend scalar — out, exactly as in the advance model.
     var emojiZWJSegments: [Character]? {
         let scalars = unicodeScalars
@@ -289,6 +292,8 @@ extension Character {
         return segments
     }
 
+    // Treatment cards 1–3 were read 2026-08-27; the point-up and adjacency cards
+    // 2026-08-28. The pull-back's lost tone was user-reported 2026-08-28.
     /// This skin-tone cluster rewritten as base + ZWNJ + modifier — the
     /// separated form the Apple Terminal walk emits for every Fitzpatrick
     /// cluster — or `nil` for anything that is not one.
@@ -299,8 +304,8 @@ extension Character {
     /// text, and Terminal.app composed them again, paint displacement and all.
     /// ZWNJ is the one that sticks, at the cost of one blank column — painted
     /// mid-pair after an emoji-presentation base, trailing the swatch after a
-    /// VS-16-promoted one (treatment cards 1–3 2026-08-27; point-up and
-    /// adjacency cards 2026-08-28, which also ruled out every alternative:
+    /// VS-16-promoted one (treatment cards 1–3; point-up and adjacency cards,
+    /// which also showed every alternative fails:
     /// ZWSP/WJ/SHY/BOM-class separators each cost the same column, CGJ
     /// composes straight through into the displacing raw-cluster profile, and
     /// a reversed pair could soak up tone from whatever precedes it).
@@ -308,8 +313,8 @@ extension Character {
     /// A text-presentation base (☝🏻 ✍🏿 ⛹🏾) is **promoted with VS-16**: the
     /// bare rewrite was measured to misalign (☝+ZWNJ+🏻 paints wrong), and the
     /// old pull-back re-rendered the cluster as its bare narrow monochrome
-    /// glyph — tone lost AND a blank cell beside it (user-reported
-    /// 2026-08-28). The promoted form stays a single grapheme whose internal
+    /// glyph — tone lost AND a blank cell beside it (user-reported). The
+    /// promoted form stays a single grapheme whose internal
     /// advance (base 1 + ZWNJ 1 + modifier 2) falls one short of its claim
     /// (2 + 1 + 2), so the caller's ordinary under-advance arm finishes the
     /// job — `ECH(5)` + cluster + `CUF(1)`, card-measured aligned with the
@@ -507,9 +512,11 @@ extension Character {
         return terminalWidth
     }
 
+    // Measured 2026-07-14; the tone arm 2026-08-26 for BMP bases and by the
+    // 2026-08-28 DSR sweep for SMP.
     /// The number of columns Ghostty advances the text cursor by when this
     /// character is printed (DSR-measured on the alternate screen, Ghostty
-    /// 1.3.1, 2026-07-14).
+    /// 1.3.1).
     ///
     /// Ghostty is by far the most Unicode-correct terminal TUI has
     /// measured: VS-16 clusters, keycaps, flags, lone regional indicators,
@@ -519,7 +526,7 @@ extension Character {
     /// base; on a TEXT-presentation base they are the one composed class
     /// Ghostty gets wrong, merging to 1 against a claim of 2 (and detaching to
     /// 4 when a redundant VS-16 rides along) — the first arm below, measured
-    /// 2026-08-26 for BMP bases and by the 2026-08-28 DSR sweep for SMP. Two
+    /// for BMP and SMP bases alike. Two
     /// more classes under-advance, the first of them Ghostty's alone, on top
     /// of the two every measured host under-advances (bare pictographs and the
     /// chrome whose ink overhangs its cell, both read from the shared
@@ -577,9 +584,11 @@ extension Character {
         return terminalWidth
     }
 
+    // Measured 2026-07-14. The erase under a lone regional indicator, and the
+    // walk dropping the joiners, date from 2026-08-28.
     /// The number of columns Warp advances the text cursor by when this
     /// character is printed (DSR-measured on the alternate screen, Warp
-    /// v0.2026.07.08, 2026-07-14).
+    /// v0.2026.07.08).
     ///
     /// Warp gets VS-16 clusters and VS-15 chrome right (unlike Terminal.app
     /// and Ghostty respectively) but mishandles the composed-emoji classes:
@@ -591,15 +600,14 @@ extension Character {
     ///   (``String/withSkinToneFallback()``) fires only when no traits were
     ///   published and the old 2-cell claim is in force.
     /// - **Lone regional indicators** (🇦 alone) advance 1 against a claim of
-    ///   2 — same as Terminal.app; ECH(2)+CUF(1) fixes it (the erase since
-    ///   2026-08-28: the second cell kept the default background under the
-    ///   glyph's right half with CUF alone).
+    ///   2 — same as Terminal.app; ECH(2)+CUF(1) fixes it (the erase because
+    ///   with CUF alone the second cell kept the default background under the
+    ///   glyph's right half).
     /// - **ZWJ sequences** advance the segment sum plus one column per kept
     ///   joiner (👩‍🚀 5, 👩🏽‍🚀 7 raw) — Warp draws the components with the
-    ///   joiner's column blank between them. Since 2026-08-28 the walk drops
-    ///   the joiners (`decomposedDroppingJoiners`), so what is emitted are
-    ///   the segments themselves and this summed rule describes only a RAW
-    ///   cluster.
+    ///   joiner's column blank between them. The walk drops the joiners
+    ///   (`decomposedDroppingJoiners`), so what is emitted are the segments
+    ///   themselves and this summed rule describes only a RAW cluster.
     /// - **Keycaps** (1️⃣, advance 3) and **〰️/〽️** (advance 3) OVER-advance.
     ///   CUF cannot claw a cursor back and these paint wider than any claim,
     ///   so they are left alone and documented.
@@ -668,9 +676,10 @@ extension Character {
         return terminalWidth
     }
 
+    // Measured 2026-10-23.
     /// The number of columns **GNOME Terminal** (VTE) advances the text cursor
     /// by when this character is printed (DSR-measured in GNOME Terminal 3.56.2 /
-    /// VTE 0.80.1, 2026-10-23).
+    /// VTE 0.80.1).
     ///
     /// GNOME Terminal's VTE engine advances:
     /// - **Overhanging chrome glyphs**: 1
@@ -722,15 +731,16 @@ extension Character {
         return terminalWidth
     }
 
+    // Warp's self-update to v0.2026.08.26.17.59 was measured 2026-08-28: committed
+    // advance record, zero drift on any other battery row either.
     /// One of Unicode 16.0's new emoji (2024) — 🪉 harp, 🪏 shovel, 🪾 leafless
     /// tree, 🫆 fingerprint, 🫜 root vegetable, 🫟 splatter, 🫩 face with bags
     /// under eyes — which a width table cut before that release scores as
     /// narrow, advancing 1 against a 2-cell claim.
     ///
     /// Named for the class rather than the host: Warp is the only terminal
-    /// measured to have it (v0.2026.07.08 and still v0.2026.08.26.17.59, the
-    /// self-update measured 2026-08-28 — committed advance record, zero drift
-    /// on any other battery row either), but any terminal carrying a
+    /// measured to have it (v0.2026.07.08 and still v0.2026.08.26.17.59), but
+    /// any terminal carrying a
     /// pre-16.0 table would, which is why ``TerminalQuirks`` offers it as a
     /// switch. Apple Terminal, iTerm2 and Ghostty advance all seven by 2.
     public var isUnicode16EmojiOlderTablesMiss: Bool {
@@ -760,8 +770,9 @@ extension Character {
         return unicodeScalars[..<joiner].contains { $0.value == 0xFE0F }
     }
 
+    // Measured 2026-07-15; the full skin-tone sweep 2026-08-28.
     /// The number of columns **tmux** advances the text cursor by when this
-    /// character is printed (DSR-measured inside tmux 3.7b, 2026-07-15).
+    /// character is printed (DSR-measured inside tmux 3.7b).
     ///
     /// tmux is a compositor: it parses our output into its own grid using its
     /// own width table, so the number that matters is tmux's, not the outer
@@ -792,8 +803,8 @@ extension Character {
     ///
     /// Skin-tone clusters split **per base codepoint**
     /// (``tmuxMergedToneBases``): 70 of the 134 modifier bases merge to the
-    /// 2-cell claim, the other 64 DETACH at 4 — the full sweep, 2026-08-28,
-    /// which replaced two successive wrong generalizations (a by-plane rule,
+    /// 2-cell claim, the other 64 DETACH at 4 — the full sweep, which
+    /// replaced two successive wrong generalizations (a by-plane rule,
     /// then a by-Unicode-era one). The detaching clusters never reach tmux:
     /// the output path strips the modifier via
     /// ``String/withSkinToneFallback(scope:)`` first (its one remaining live
@@ -832,26 +843,27 @@ extension Character {
         return terminalWidth
     }
 
+    // Measured 2026-08-28 by `Tools/TerminalProbes/advance_probe.py
+    // --modifier-bases`; tmux's grid measured client-independent 2026-07-15. The
+    // committed record is `Tools/TerminalProbes/data/tmux-3.7b-tonebases.json`.
+    // `.detachedOnBMPBases` was dropped for tmux on 2026-08-26.
     /// The Emoji_Modifier_Base codepoints tmux 3.7b MERGES with a following
     /// Fitzpatrick modifier into the 2 cells TUI claims — 70 of the
-    /// toolchain's 134 — measured 2026-08-28 by
-    /// `advance_probe.py --modifier-bases` over the whole set, inside a
-    /// headless tmux with no client attached (safe because tmux's grid is
-    /// client-independent: five-way measured identical, 2026-07-15). The
-    /// committed record is `Tools/TerminalProbes/data/tmux-3.7b-tonebases.json`,
-    /// and `TmuxCompatibilityTests` pins this set against it row for row.
+    /// toolchain's 134 — measured over the whole set, inside a headless tmux
+    /// with no client attached (safe because tmux's grid is client-independent:
+    /// five-way measured identical). `TmuxCompatibilityTests` pins this set
+    /// against the committed record row for row.
     ///
     /// The other 64 bases DETACH (advance 4 against the 2-cell claim), and
     /// the strip (``String/withSkinToneFallback(scope:)``,
     /// `.keepingTmuxMerged`) removes exactly those. The split is a
     /// per-codepoint fact with no clean rule — TWO tidy generalizations
     /// preceded this sweep and both were wrong: it is not by plane (🤙
-    /// U+1F919, SMP, detaches; 🧑 U+1F9D1, SMP, merges — which sank
-    /// `.detachedOnBMPBases` for tmux on 2026-08-26) and not by Unicode era
-    /// (🎅 U+1F385 of Unicode 6.0 detaches while 🤦 U+1F926 of 9.0 and the
-    /// whole 🧍…🧝 U+1F9CD–1F9DD run of 10.0+ merge, which sinks the
-    /// "tmux's tables predate the newer bases" hypothesis recorded with that
-    /// commit). The measured set is the rule.
+    /// U+1F919, SMP, detaches; 🧑 U+1F9D1, SMP, merges — which is why tmux
+    /// does not use `.detachedOnBMPBases`) and not by Unicode era (🎅 U+1F385
+    /// of Unicode 6.0 detaches while 🤦 U+1F926 of 9.0 and the whole 🧍…🧝
+    /// U+1F9CD–1F9DD run of 10.0+ merge, which sinks the hypothesis that tmux's
+    /// tables predate the newer bases). The measured set is the rule.
     static let tmuxMergedToneBases: Set<UInt32> = [
         0x1F44B, 0x1F44C, 0x1F44D, 0x1F44E, 0x1F44F, 0x1F450,
         0x1F466, 0x1F467, 0x1F468, 0x1F469, 0x1F46E, 0x1F470,
@@ -867,6 +879,7 @@ extension Character {
         0x1F9DA, 0x1F9DB, 0x1F9DC, 0x1F9DD,
     ]
 
+    // The paint was measured 2026-07-14 with `paintcard.py`.
     /// Whether this character is a **bare** SMP pictograph — an emoji-capable
     /// scalar whose default presentation is TEXT (`Emoji=Yes`,
     /// `Emoji_Presentation=No`), carrying no variation selector — such as
@@ -882,8 +895,8 @@ extension Character {
     /// fallback has no text glyph for them, so it reaches Apple Color Emoji
     /// and paints 2 cells. The `Emoji=Yes` requirement is what carries that
     /// reasoning: a scalar in the same planes that is NOT an emoji gets no
-    /// such fallback, paints one cell, and is claimed one. Measured 2026-07-14 with `paintcard.py`: on Apple
-    /// Terminal the glyph overwrites the closing `|` of a `|<glyph>|X`
+    /// such fallback, paints one cell, and is claimed one. Measured on Apple
+    /// Terminal: the glyph overwrites the closing `|` of a `|<glyph>|X`
     /// probe row, exactly as a VS-16 cluster does, while the BMP members of
     /// the same Unicode class (✏ ❤ ☝ — correctly claimed 1) leave it intact.
     ///
@@ -945,12 +958,13 @@ extension Character {
         return (0x1F1E6...0x1F1FF).contains(only.value)
     }
 
+    // Measured 2026-10-25.
     /// The two capital letters a flag's regional indicators spell (`"JP"` for
     /// 🇯🇵), or `nil` for anything but a pair of them.
     ///
     /// What Apple Terminal is sent in place of the flag. The store surgery
     /// (``terminalAppStoresWiderThanPainted``) keeps the row aligned, but on
-    /// 455.1 (measured 2026-10-25) the flag it leaves draws as its first
+    /// 455.1 (measured) the flag it leaves draws as its first
     /// letter in a box; sent bare, the flag draws and moves the rest of its
     /// row one cell left. The country code says what the flag says, crudely,
     /// in the same two cells.

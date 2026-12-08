@@ -173,6 +173,7 @@ package final class VolatileReadTracker {
     /// them exactly as it did before it became replayable.
     public var replayableEffects: Int { unsafe counts.replayableEffects }
 
+    // Modifier keys held were counted in `reads` until 2026-11-10.
     /// Monotonic count of reads of a value that no memo KEYS on and that no
     /// modifier reports a change of. Recorded by:
     /// - the enclosing `ScrollView`'s visible viewport, which an `Image` fitted
@@ -193,10 +194,10 @@ package final class VolatileReadTracker {
     ///   subtree that moves under the same size keeps its key;
     /// - the modifier keys held, which a `modifierKeyAlternate` and the menu
     ///   bar's underlined letters are drawn from. A change of them asks for
-    ///   its own frame (`ModifierKeyMonitor.record`). Counted in ``reads``
-    ///   until 2026-11-10, they kept the clock ticking in every app with a
+    ///   its own frame (`ModifierKeyMonitor.record`). Counted in ``reads``,
+    ///   they would keep the clock ticking in every app with a
     ///   menu bar on a terminal that reports a modifier key held alone, and
-    ///   each tick walked the whole scene: most of a core, idle, on Ghostty.
+    ///   each tick would walk the whole scene: most of a core, idle, on Ghostty.
     ///
     /// Like ``reads``, only ever compared as a delta.
     ///

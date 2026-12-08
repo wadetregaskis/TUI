@@ -8,6 +8,7 @@ import Synchronization
 
 // MARK: - Terminal Width Traits
 
+// Chrome overhang joined the traits 2026-09-04, text clusters 2026-10-19.
 /// How many cells the host terminal gives a composed emoji cluster — the
 /// **claim**, as opposed to the cursor advance the per-host models describe.
 ///
@@ -35,7 +36,7 @@ import Synchronization
 /// ## What this does not cover
 ///
 /// The two classes where TUI was **substituting** — the ones that can
-/// change a message — plus, since 2026-09-04, ``ChromeOverhang``. Classes that
+/// change a message — plus ``ChromeOverhang``. Classes that
 /// merely shear (Warp's keycaps and 〰️ at 3 cells against a claim of 2, its
 /// tag-sequence flags at 3) are unchanged and still documented as limitations:
 /// they misalign, which is a visual defect, not a semantic one. Each would
@@ -51,7 +52,7 @@ import Synchronization
 /// and all. The codepoints themselves stay in `ChromeOverhang.swift` — this
 /// type selects among measured sets, it does not enumerate them.
 ///
-/// Text clusters are the second (``textClusters``, 2026-10-19): a Devanagari
+/// Text clusters are the second (``textClusters``): a Devanagari
 /// conjunct is one cluster that three of the four hosts advance per code
 /// point, so the claim follows each host's measured advance there too. That
 /// is a shear, not a substitution — the kind of defect the paragraph above
@@ -83,6 +84,7 @@ package struct TerminalWidthTraits: Sendable, Equatable {
         /// `Character.tmuxMergedToneBases` — so tmux keeps
         /// ``merged``-shaped traits and strips the detaching bases instead.)
         case detachedOnBMPBases
+        // The pull-back's blank cell was user-reported 2026-08-28.
         /// The output walk rewrites every Fitzpatrick cluster as base + ZWNJ +
         /// modifier, and on the one host measured to need it the ZWNJ costs a
         /// column, so the cluster claims the base's promoted width **plus
@@ -95,7 +97,7 @@ package struct TerminalWidthTraits: Sendable, Equatable {
         /// text-presentation base (☝🏻 ✍🏿 ⛹🏾) is **promoted with VS-16**
         /// first — the bare rewrite was measured to misalign, and the shipped
         /// pull-back re-rendered it as the bare narrow monochrome glyph with a
-        /// blank cell beside it (user-reported 2026-08-28). The promoted
+        /// blank cell beside it (user-reported). The promoted
         /// cluster is a VS-16 under-advancer on this host, so the whole
         /// rewritten cluster takes the standalone VS-16 class's erase-and-
         /// push: `ECH(5)` ☝️‌🏻 `CUF(1)` — the erase covering all five claimed
@@ -111,16 +113,18 @@ package struct TerminalWidthTraits: Sendable, Equatable {
         /// ``decomposedDroppingJoiners``), and the assumption for any
         /// unmeasured host.
         case composed
+        // Warp's shipped walk has dropped the joiners since 2026-08-28.
         /// Each segment drawn separately, with the joiner itself taking a
         /// column: the claim is the sum of the segments **plus one per
         /// joiner**. Measured on Warp, where this predicts every RAW cluster
         /// exactly — 👩‍🚀 = 2+1+2 = 5, 👨‍👩‍👧‍👦 = 11, 👩🏽‍🚀 = 4+1+2 = 7 (the
         /// skin-toned segment resolving through ``skinTone``, which is why the
         /// two rules compose instead of duplicating each other). Warp's
-        /// SHIPPED walk drops the joiners instead since 2026-08-28 (the kept
+        /// shipped walk drops the joiners instead (the kept
         /// joiner's column was just a gap between the components); this case
         /// remains the raw-cluster truth and the explorer's option.
         case decomposedKeepingJoiners
+        // Warp moved to this case 2026-08-28.
         /// The output walk REMOVES the joiners and emits the segments as
         /// independent clusters, so the claim is the sum of the segments and
         /// nothing else: 👨‍👩‍👧‍👦 = 8, ❤️‍🔥 = 4, 👩🏽‍🚀 = 5+2 = 7 (the
@@ -128,12 +132,15 @@ package struct TerminalWidthTraits: Sendable, Equatable {
         /// its column accounting decomposes every ZWJ sequence whatever we do,
         /// and every cursor-move repair that let the composed glyph stand was
         /// measured to leave later absolute positioning on the row displaced,
-        /// so the walk decomposes in software instead. Also Warp since
-        /// 2026-08-28: it draws components either way, and dropping the
-        /// joiners removes the blank column each one cost.
+        /// so the walk decomposes in software instead. Also Warp: it draws
+        /// components either way, and dropping the joiners removes the blank
+        /// column each one cost.
         case decomposedDroppingJoiners
     }
 
+    // Measured 2026-10-19 (DSR, both screens). The landing is unmeasured on every
+    // host (`Tools/TerminalProbes/landing_probe.py`); see
+    // `Documentation/Terminals/Terminal compatibility survey.md`, "Complex scripts".
     /// How the host advances a grapheme cluster of TEXT — one that is not an
     /// emoji sequence — carrying more than one scalar that adds width: a
     /// Devanagari conjunct (स्त्र), a spacing vowel sign (कि), Thai sara am
@@ -141,9 +148,9 @@ package struct TerminalWidthTraits: Sendable, Equatable {
     ///
     /// Swift segments these as one `Character` (Unicode 15.1's GB9c fuses a
     /// conjunct however many consonants it stacks), and the cluster rule
-    /// answers a flat 2 for any of them. Measured (DSR, 2026-10-19, both
-    /// screens), only a host that clusters graphemes advances that: Ghostty
-    /// 1.3.1 with DEC mode 2027 set — which TUI sets on Ghostty — moves
+    /// answers a flat 2 for any of them. Measured (DSR, both screens), only a
+    /// host that clusters graphemes advances that: Ghostty 1.3.1 with DEC mode
+    /// 2027 set — which TUI sets on Ghostty — moves
     /// स्त्र, ष्ट्र and स्त्री 2 cells. Apple Terminal 455.1, iTerm2 3.7.6 and
     /// Warp v0.2026.09.30 move them 3, 3 and 4: each consonant and spacing
     /// mark its own cell, the virama none. A claim of 2 there puts every cell
@@ -151,10 +158,8 @@ package struct TerminalWidthTraits: Sendable, Equatable {
     /// so the row shears and a truncation clips late.
     ///
     /// Only the ADVANCE is measured. Where the glyph is painted inside the
-    /// cells it advances (`landing_probe.py`) is not, on any host, so the
-    /// claim decides layout from the advance alone — see
-    /// `Documentation/Terminals/Terminal compatibility survey.md`, "Complex
-    /// scripts".
+    /// cells it advances is not, on any host, so the claim decides layout from
+    /// the advance alone.
     public enum TextClusters: String, Sendable, Equatable, CaseIterable {
         /// One advance per cluster, the cluster rule's: स्त्र is 2. Ghostty
         /// with mode 2027 set, and the assumption for any unmeasured host.

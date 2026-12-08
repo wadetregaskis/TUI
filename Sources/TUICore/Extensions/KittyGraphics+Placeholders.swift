@@ -123,14 +123,15 @@ extension KittyGraphics {
         return scalar
     }
 
+    // `Tools/TerminalProbes/placement_probe.py` carries the same table and draws
+    // a hue ramp with it.
     /// Kitty's row/column diacritics, verbatim from `gen/rowcolumn-diacritics.txt`
     /// in the kitty repository: the combining marks of canonical combining
     /// class 230 in Unicode 6.0.0 that neither decompose nor fuse with a base.
     ///
     /// The Nth entry means N, so this table's ORDER is the protocol and cannot
     /// be sorted, deduplicated or extended — a terminal reads position, not
-    /// codepoint. `Tools/TerminalProbes/placement_probe.py` carries the same
-    /// table and draws a hue ramp with it, which is the only way to SEE a
+    /// codepoint. A hue ramp drawn with the table is the only way to see a
     /// disagreement: a wrong entry tears one stripe out of a picture and
     /// changes nothing else.
     static let rowColumnDiacritics: [UInt32] = [

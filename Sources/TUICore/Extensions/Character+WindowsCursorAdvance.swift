@@ -9,10 +9,11 @@ import Foundation
 // MARK: - Windows Terminal
 
 extension Character {
+    // Measured 2026-11-16 (DSR, both screens):
+    // `windows-terminal-1.24.12741.0-advance.json` and `-alternate.json`.
     /// The number of columns **Windows Terminal** advances the cursor by when
     /// this character is printed, as far as a CUF can repair it (DSR-measured in
-    /// 1.24.12741.0 on both screens, 2026-11-16,
-    /// `windows-terminal-1.24.12741.0-advance.json` and `-alternate.json`):
+    /// 1.24.12741.0 on both screens):
     ///
     /// - **Bare SMP pictographs** (🖥 🛡 🕹 without a selector): 1, against a
     ///   2-cell claim. It paints them two cells wide, over the cell after.
@@ -40,10 +41,11 @@ extension Character {
 // MARK: - The classic console (conhost)
 
 extension Character {
+    // Measured 2026-11-16 (DSR, both screens): `conhost-10.0.26300-advance.json`
+    // and `-alternate.json`.
     /// How many columns the **classic Windows console** (conhost) moves the
     /// cursor over this character, whether or not a CUF could repair it
-    /// (DSR-measured on build 26300, both screens, 2026-11-16,
-    /// `conhost-10.0.26300-advance.json` and `-alternate.json`).
+    /// (DSR-measured on build 26300, both screens).
     ///
     /// conhost clusters nothing and has no zero width: **every code point
     /// takes a cell, and two when it is wide**. A combining accent, a virama, a

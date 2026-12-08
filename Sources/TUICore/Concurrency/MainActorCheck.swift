@@ -13,13 +13,14 @@
 import Foundation  // Thread, off Darwin
 import Synchronization
 
+// Timings measured on 2026-11-21.
 /// Whether the thread asking is running the main actor's work: a question
 /// Swift answers only with a trap (`MainActor.assumeIsolated`), asked here
 /// with none.
 ///
 /// The main thread always is. On Darwin nothing else ever is: the main actor's
 /// executor is the main queue, which only the main thread drains, so the
-/// answer is `pthread_main_np`, about 2 ns (arm64 `-O`, 2026-11-21, against
+/// answer is `pthread_main_np`, about 2 ns (arm64 `-O`, against
 /// 4 for `Thread.isMainThread` and 19 to 65 for the queue's specific). On
 /// Linux the main actor is drained by a pool thread after the first
 /// suspension (see ``StackGuard``), and on Windows by a libdispatch worker

@@ -177,6 +177,8 @@ package struct OverlayLayer: Sendable, Equatable {
     /// stay correct by construction.
     public var isScreenLevel: Bool { centered }
 
+    // Until 590e71a4 compositing replaced the base cell under every overlay
+    // cell, field included, so every surface was opaque by accident.
     /// Whether this layer is a SURFACE — something that floats OVER the page and
     /// hides it — rather than a displaced piece of the view that emitted it.
     ///
@@ -187,14 +189,11 @@ package struct OverlayLayer: Sendable, Equatable {
     /// of its line.
     ///
     /// The compositor paints an opaque layer's cells over the surface colour
-    /// before drawing it, wherever they name no background of their own. Until
-    /// 590e71a4 that was unnecessary, because compositing replaced the base cell
-    /// under every overlay cell, field included — so a surface that named no
-    /// background still punched the page's away and every one of them was
-    /// opaque by accident. Making a cell's glyph and its field two separate
+    /// before drawing it, wherever they name no background of their own.
+    /// Compositing keeps a cell's glyph and its field as two separate
     /// statements (so `ZStack { Color.red; Text("hi") }` draws the letters ON
-    /// the red) is right, and it left the accident-dependent surfaces showing
-    /// the page through their blanks.
+    /// the red), so a surface that named no background would otherwise show the
+    /// page through its blanks.
     ///
     /// It defaults to `true` because a presentation is what an overlay layer
     /// almost always is, and because the two failures are not equally loud: a
@@ -204,6 +203,7 @@ package struct OverlayLayer: Sendable, Equatable {
     /// loudly is the safer one.
     public var isOpaque: Bool = true
 
+    // See `Opacity as composition.md` §96.2.
     /// What a modifier outside the view that emitted this SURFACE (``isOpaque``)
     /// claims of the whole of it — a presenter's `.opacity(_:)`, a blend mode —
     /// kept apart from what the content claims of its own cells.
@@ -211,9 +211,9 @@ package struct OverlayLayer: Sendable, Equatable {
     /// They are behind different things. A fade inside a surface fades toward the
     /// surface, which stays put; a fade outside it takes the surface with it, toward
     /// what is behind the layer. In one list the compositor could spend neither
-    /// against the surface: spent, the presenter's fade was lost on the surface, and
-    /// unspent, a label faded inside an anchored layer took the surface toward the
-    /// page in its cells (`Opacity as composition.md` §96.2).
+    /// against the surface: spent, the presenter's fade would be lost on the surface,
+    /// and unspent, a label faded inside an anchored layer would take the surface
+    /// toward the page in its cells.
     ///
     /// Each claim is of the whole layer at the origin of its content, however much
     /// of it the placement keeps: a rectangle reaching past what is drawn claims
@@ -430,6 +430,7 @@ package struct OverlayLayer: Sendable, Equatable {
     /// sooner it happens. (A full-width Table row detached after three cells.)
     public var clampsToScreen: Bool = true
 
+    // The `clampsToScreen` policy: 018429dd, 2026-07-30.
     /// Resolves this layer's on-screen placement within a `maxWidth` × `maxHeight`
     /// content area: the (clamped) content plus the column and row to draw it at.
     ///
@@ -439,12 +440,13 @@ package struct OverlayLayer: Sendable, Equatable {
     /// *above* its anchor (when ``anchorHeight`` allows); otherwise it is nudged
     /// back up. The same nudge keeps it within the right edge. Both are the
     /// ``clampsToScreen`` policy: a layer that declines it stays where it was
-    /// put and loses the overhang out of its content instead (018429dd,
-    /// 2026-07-30).
+    /// put and loses the overhang out of its content instead.
     public func placed(maxWidth: Int, maxHeight: Int) -> (content: FrameBuffer, x: Int, y: Int) {
         placed(maxWidth: maxWidth, maxHeight: maxHeight, centringHeight: maxHeight)
     }
 
+    // The owner, 2026-11-10: tips "should only move windows / dialogs / etc if
+    // _necessary_".
     /// ``placed(maxWidth:maxHeight:)``, a centred layer centred in
     /// `centringHeight` rows rather than `maxHeight`, and moved up from there
     /// only as far as it must to stay within `maxHeight`.
@@ -453,9 +455,7 @@ package struct OverlayLayer: Sendable, Equatable {
     /// its status bar, and loses `centringHeight - maxHeight` to one while it
     /// shows. Centred in the rows it has, a dialog jumped up and back as the
     /// help came and went; centred in the rows it has without one, it stays
-    /// where it is unless the tooltip's rows would cover it (the owner,
-    /// 2026-11-10: tips "should only move windows / dialogs / etc if
-    /// _necessary_").
+    /// where it is unless the tooltip's rows would cover it.
     package func placed(
         maxWidth: Int, maxHeight: Int, centringHeight: Int
     ) -> (content: FrameBuffer, x: Int, y: Int) {

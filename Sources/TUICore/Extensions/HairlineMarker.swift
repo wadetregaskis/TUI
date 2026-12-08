@@ -6,6 +6,8 @@
 
 // MARK: - A line along the top of some cells, carried by the cells
 
+// The argument for carrying the line on the cells is §11 of
+// `Documentation/Images and terminal graphics/Terminal graphics protocols.md`.
 /// The mark a `.hairline` list separator leaves on the cells it runs along:
 /// a private SGR parameter that rides those cells' styling through every
 /// stage that rewrites cells, and that the diff writer reads back off the
@@ -20,9 +22,7 @@
 /// them instead: a scroll view's clip cuts the run, a sheet or a menu over the
 /// list replaces the marked cells with its own (an overlay is inserted after a
 /// reset — `FrameBuffer.insertOverlay`), and the writer draws the line only
-/// where marked cells reached the screen. That is the argument of §11 of
-/// `Documentation/Images and terminal graphics/Terminal graphics protocols.md`,
-/// applied to a line.
+/// where marked cells reached the screen.
 ///
 /// ## Why this spelling
 ///
@@ -169,10 +169,11 @@ package enum HairlineMarker {
             var columns: Range<Int>
             var ink: UInt32
 
+            // Profiled 2026-10-26: through `utf8.elementsEqual` the lookup alone
+            // took 6.8% of a frame of `megalist` with hairlines.
             /// The bytes compared contiguously, and not at all where both lines
-            /// are one buffer. Through `utf8.elementsEqual` the bytes were
-            /// stepped one index at a time (2026-10-26: 6.8% of a frame of
-            /// `megalist` with hairlines, in the lookup alone).
+            /// are one buffer. `utf8.elementsEqual` would step the bytes one
+            /// index at a time.
             static func == (lhs: Self, rhs: Self) -> Bool {
                 guard lhs.columns == rhs.columns, lhs.ink == rhs.ink,
                     lhs.line.utf8.count == rhs.line.utf8.count

@@ -361,14 +361,14 @@ extension String {
 }
 
 extension String {
+    // The 5.2% was measured in SEARCH-MENU-PERF.
     /// Whether ``stripped`` is empty — the string is nothing but escape
     /// sequences, or nothing at all — found without building it: the same
     /// walk (`forEachVisibleANSIRun(_:)`), which allocates nothing.
     ///
     /// What a headless terminal asks of every write (`InMemoryTerminal`), to
     /// know whether it drew text: building the stripped copy of each was 5.2%
-    /// of a frame of a page-filling canvas, every cell of which is written
-    /// (SEARCH-MENU-PERF).
+    /// of a frame of a page-filling canvas, every cell of which is written.
     package var strippedIsEmpty: Bool {
         if !unicodeScalars.contains(where: { $0.value == 0x1B }) { return isEmpty }
         var visible = false

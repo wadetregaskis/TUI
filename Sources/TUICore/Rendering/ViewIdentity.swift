@@ -204,7 +204,7 @@ extension ViewIdentity {
         }
     }
 
-    /// Whether this identity descends from `ancestor` through SINGLE-CHILD
+    /// Whether this identity descends from `ancestor` through single-child
     /// steps only — typed steps with no sibling index, or conditional
     /// branches — i.e. no multi-child container (no indexed or keyed step)
     /// sits between them.
@@ -264,6 +264,7 @@ extension ViewIdentity {
         return count
     }
 
+    // SCROLL-FIT's pulled consumers (`PullConsumers`) are such a set.
     /// The highest identity this one descends from by single-child steps
     /// alone: itself, or the nearest ancestor reached by a sibling step — an
     /// indexed or keyed descent, a child among others — or the root.
@@ -272,8 +273,7 @@ extension ViewIdentity {
     /// from this down to the identity it is asked of, and "is `X` a direct
     /// descent of a container's child `C`" is, for a child reached by a
     /// sibling step, `X.singleChildRoot == C`: one comparison, which a set
-    /// keyed by roots answers for many `X` at once (SCROLL-FIT's pulled
-    /// consumers, `PullConsumers`).
+    /// keyed by roots answers for many `X` at once (`PullConsumers`).
     package var singleChildRoot: ViewIdentity {
         var cursor = node
         while let parent = cursor.parent {
@@ -568,6 +568,7 @@ final class IdentityNode: Sendable {
         }
     }
 
+    // `unowned(unsafe)` cursors were tried on 2026-10-17.
     /// Structural equality: the chains match step-for-step. `cachedHash`
     /// fast-rejects (equal structure ⇒ equal hash, so unequal hashes ⇒ unequal
     /// without walking); a hash collision falls through to the full walk, so
@@ -577,9 +578,8 @@ final class IdentityNode: Sendable {
     /// each node holds its parent, so every node the walk passes outlives it,
     /// and strong cursors retained and released each one. Inside
     /// `_withUnsafeGuaranteedRef` a node is borrowed, so the load of its
-    /// `let parent` is a borrow too. (`unowned(unsafe)` cursors, tried
-    /// 2026-10-17, still retained on every load of `parent`, and measured
-    /// slower.)
+    /// `let parent` is a borrow too. (`unowned(unsafe)` cursors still retain
+    /// on every load of `parent`, and measured slower.)
     static func structurallyEqual(_ lhs: IdentityNode, _ rhs: IdentityNode) -> Bool {
         var x = unsafe Unmanaged.passUnretained(lhs)
         var y = unsafe Unmanaged.passUnretained(rhs)
@@ -731,11 +731,12 @@ package struct RetainedSubtreeIndex {
     private var climbed: [Int] = []
     /// What ``verdicts`` is sized for when it is made.
     private let expectedChecks: Int
+    // STILL-PASS, 2026-11-29: the tables are made at the first `retains(_:)`.
     /// Whether the tables above are made: at the first ``retains(_:)``, not
-    /// here (STILL-PASS, 2026-11-29). A pass asks before it knows whether it
+    /// here. A pass asks before it knows whether it
     /// will ask at all — a still frame's prune skips its walk
     /// (`PruneWitness`) and asks of nothing — and making them, the
-    /// verdicts sized for the walk the last prune made, was 9.1% of the main
+    /// verdicts sized for the walk the last prune made, would be 9.1% of the main
     /// thread of `kitchensink`, whose still frames are served whole from the
     /// root's memo: two tables of thousands of slots allocated and zeroed,
     /// and let go, every frame. The answers are the same either way: the

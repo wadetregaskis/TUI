@@ -4,12 +4,13 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Measured on 2026-09-28.
 /// A non-generic enum whose values are only ever built by code that knows its
 /// layout, so every byte of every value is written — which lets the per-pass
 /// memos' value hash (TUIView's `ValueHashPlan`) read it whole, as it does a
 /// word, rather than bypass the memo for any view holding one.
 ///
-/// Why that holds, measured (2026-09-28, arm64 macOS, Swift 6.2.4 and 6.4, at
+/// Why that holds, measured (arm64 macOS, Swift 6.2.4 and 6.4, at
 /// -Onone and -O): compiled code that builds an enum case writes the whole
 /// payload area, the unused part of a smaller case's payload included; so does
 /// a copy, generic or not, of a value built that way. The ONE thing that writes

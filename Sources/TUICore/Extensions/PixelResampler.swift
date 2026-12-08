@@ -4,6 +4,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Owner's ruling O-36 (a), 2026-11-22: "one-step area average, files too".
 /// The one resampler a picture's pixels are resized by: a file's, a URL's, a
 /// decoded image's and an animation's frames (`RGBAImage.resampled(to:_:)`),
 /// and the small copies the terminal image store keeps of what it sent, to
@@ -22,9 +23,9 @@
 /// It replaced a bilinear read, which takes 2 × 2 source pixels per target
 /// pixel however far it shrinks — a 4000 × 3000 photo drawn in a 40 × 12 box
 /// read about 4 of every 39 pixels, and fine lines broke up — and, for files,
-/// a box reduction by whole factors ahead of that read. The owner ruled for
-/// one step on 2026-11-22 (O-36 (a): "one-step area average, files too"): two
-/// steps are two roundings and two filters where one does the job exactly.
+/// a box reduction by whole factors ahead of that read. It is one step, for
+/// files too: two steps are two roundings and two filters where one does the
+/// job exactly.
 ///
 /// ## Enlarging: as it was
 ///

@@ -10,6 +10,7 @@
 import Foundation
 import Synchronization
 
+// The 73% failure rate measured on 2026-11-10.
 /// Standard error (descriptor 2), for the framework's own writes to it and for
 /// whatever points it elsewhere for a while.
 ///
@@ -17,7 +18,7 @@ import Synchronization
 /// what the descriptor refers to, and a `write` to descriptor 2 from another
 /// thread in that window fails with `EBADF`. It is not a rare window: with one
 /// thread redirecting and another writing, 73% of 2,000,000 writes failed
-/// (macOS 15, 2026-11-10). `FileHandle.write(_:)` raises on a failed write, so a
+/// (macOS 15). `FileHandle.write(_:)` raises on a failed write, so a
 /// report written while `TUIImage` had stderr pointed at `/dev/null` for a Core
 /// Graphics draw ended the process: "-[_NSStdIOFileHandle writeData:]: Bad file
 /// descriptor", from `DepthLimit`'s report, in a parallel test run whose image

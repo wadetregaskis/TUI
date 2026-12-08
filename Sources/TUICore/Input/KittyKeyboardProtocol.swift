@@ -28,6 +28,8 @@
 /// parser here keeps (see `ASCIIDecimal`).
 package enum KittyKeyDecoder {
 
+    // The owner's ruling B-D1K-1 (2026-10-23): a ⌘ chord is delivered with
+    // `command` set, as SwiftUI's `onKeyPress` sees `[.command]`.
     /// The events one complete CSI sequence reports, or `nil` when it is not a
     /// key report in the protocol's grammar, so the legacy parser should have
     /// it.
@@ -65,8 +67,7 @@ package enum KittyKeyDecoder {
     /// encoding: the terminal keeps ⌘ chords for itself or sends nothing. Under
     /// the protocol, a ⌘ chord the terminal does not claim reaches the app,
     /// and is delivered with ``KeyEvent/command`` set, as SwiftUI's
-    /// `onKeyPress` sees `[.command]` (the owner's ruling B-D1K-1,
-    /// 2026-10-23). The input chain offers such a chord only to the handlers
+    /// `onKeyPress` sees `[.command]`. The input chain offers such a chord only to the handlers
     /// that can tell it from the bare key, so ⌘K never types a `k`. A chord on
     /// Hyper or Meta that types no text is still dropped, as the legacy
     /// encodings drop it — SwiftUI has no modifier to deliver them as — and

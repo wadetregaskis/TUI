@@ -7,13 +7,14 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Probe: Tools/SwiftUIProbes/Blend modes.
 /// How a view's colours combine with the colours behind it. Matches SwiftUI's
 /// `BlendMode`.
 ///
 /// A cell has two colours, its ink and its field, and a mode works on each with
 /// its own counterpart behind it, as ``View/opacity(_:)`` does: the ink against
 /// what is behind the glyph, the field against the field. The arithmetic is
-/// SwiftUI's on macOS, measured (`Tools/SwiftUIProbes/Blend modes`): on the
+/// SwiftUI's on macOS, measured: on the
 /// colours' encoded sRGB values, not linear light, with the W3C compositing
 /// specification's formulas, except ``softLight``, which macOS draws with the
 /// simpler `(1 − 2s)·b² + 2s·b`. A translucent view mixes the blended colour
@@ -89,13 +90,14 @@ extension BlendMode {
         }
     }
 
+    // Probe: Tools/SwiftUIProbes/Blend modes.
     /// `source` blended over `backdrop` at full opacity, or `nil` for a mode
     /// that is not arithmetic (``isArithmetic``).
     ///
     /// NOT clamped to 0…1: ``colorDodge`` and ``plusLighter`` overshoot, and macOS
     /// mixes a translucent source's alpha in before it clamps — half a dodge that
     /// would reach 1.29 lands at 1, not at the half of 1 a clamped value gives
-    /// (`Tools/SwiftUIProbes/Blend modes`). The caller clamps after mixing.
+    /// (measured). The caller clamps after mixing.
     package func blended(_ source: Channels, over backdrop: Channels) -> Channels? {
         switch self {
         case .normal: return source

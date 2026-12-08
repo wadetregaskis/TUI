@@ -216,6 +216,7 @@ extension String {
             visibleCount: visibleCount, knownVisibleWidth: strippedLength, closingStyling: closingStyling)
     }
 
+    // Timings measured 2026-09-21.
     /// The clip done on UTF-8 bytes, for the lines whose bytes are enough to
     /// decide it — or `nil` for the lines where they are not.
     ///
@@ -226,8 +227,8 @@ extension String {
     /// out. The result is a byte prefix: one scan bounded by `visibleCount`,
     /// one allocation, and no per-character work at all. That is the difference
     /// between a clip costing the COLUMN and costing the VALUE: twelve cells of
-    /// a 2,048-cell line cost 8.3 µs through the segment walk and 21 ns here
-    /// (2026-09-21), and the second number does not move with the line's
+    /// a 2,048-cell line cost 8.3 µs through the segment walk and 21 ns here,
+    /// and the second number does not move with the line's
     /// length while the first is proportional to it.
     ///
     /// Byte-identical to the segment walk by construction: that walk emits
@@ -469,7 +470,7 @@ extension String {
     /// scrolled out of view — and a window scrolled far along a styled line does
     /// not carry every escape it scrolled past. Non-SGR escapes
     /// (cursor moves) in the dropped region are not replayed. A wide character that
-    /// straddles either edge cannot be shown whole; its IN-WINDOW cells become
+    /// straddles either edge cannot be shown whole; its in-window cells become
     /// spaces, outside any hyperlink it was in, so the gap it leaves still
     /// occupies its columns. (Dropping it with
     /// no gap — the old behaviour — let everything after a left-edge straddle
@@ -659,6 +660,7 @@ extension String {
         }
     }
 
+    // `peakMayEndAtEdge`: the shipping clip's bet since 2026-08-28 (77b842dd3).
     /// The Terminal.app clip with no fast path — the walk itself, kept
     /// reachable as the oracle its fast path is pinned against. See
     /// ``exactAnsiAwarePrefixWithWidth(visibleCount:)``.
@@ -669,8 +671,8 @@ extension String {
     /// clusters that actually fit. Everything else peaks at Terminal.app's
     /// internal advance.
     ///
-    /// - Parameter peakMayEndAtEdge: `true`, the shipping clip's bet since
-    ///   2026-08-28 (77b842dd3): a peak may end on the last cell, so a tag flag
+    /// - Parameter peakMayEndAtEdge: `true`, the shipping clip's bet: a peak
+    ///   may end on the last cell, so a tag flag
     ///   or bare keycap there is kept. Unmeasured — its edge card is still
     ///   owed — and made with autowrap on, which Apple Terminal keeps
     ///   (`Terminal.keepsAutowrap`) until that card. With autowrap off the bet

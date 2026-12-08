@@ -7,13 +7,14 @@
 // MARK: - Escape-sequence sanitising for untrusted content
 
 extension String {
+    // Views sanitise their words by default: the owner's ruling of 2026-11-10.
     /// Returns a copy with **every** ANSI escape sequence and bare control
     /// character removed, suitable for rendering content this program did not
     /// author.
     ///
     /// Every view already does this to the words it draws (``Text``, a label, a
     /// title, a table cell), unless `.textKeepsEscapeSequences()` is in force
-    /// above it: the owner's ruling of 2026-11-10. Use it yourself for text that
+    /// above it. Use it yourself for text that
     /// reaches the terminal some other way, or to store or log what was shown:
     ///
     /// ```swift

@@ -8,6 +8,8 @@
 
 extension Unicode.Scalar {
 
+    // See `Documentation/Images and terminal graphics/Terminal graphics protocols.md`.
+    // The advance was measured 2026-09-02 with `Tools/TerminalProbes/placement_probe.py`.
     /// U+10EEEE — the Kitty graphics protocol's **image placeholder**: the
     /// character a terminal replaces with part of a picture.
     ///
@@ -18,8 +20,7 @@ extension Unicode.Scalar {
     /// diacritics), and the terminal paints that part of the picture there.
     /// The image is therefore made of ordinary cells — measured, clipped,
     /// scrolled, composited and diffed like any other text — which is the
-    /// whole reason this framework can afford to draw pictures at all. See
-    /// `Documentation/Images and terminal graphics/Terminal graphics protocols.md`.
+    /// whole reason this framework can afford to draw pictures at all.
     ///
     /// ## Why it needs naming here, in the width code
     ///
@@ -32,8 +33,7 @@ extension Unicode.Scalar {
     /// A placeholder is the opposite kind of thing. It is not a glyph at all —
     /// no font has it, and a terminal implementing the protocol never draws it
     /// — so it occupies **one** cell and advances one, like a letter.
-    /// Measured 2026-09-02 with `Tools/TerminalProbes/placement_probe.py` on
-    /// Ghostty 1.3.1, Warp and Apple Terminal 455.1: a row of twelve
+    /// Measured on Ghostty 1.3.1, Warp and Apple Terminal 455.1: a row of twelve
     /// placeholder cells advances exactly twelve columns on all three,
     /// including the two that do not implement the protocol.
     ///

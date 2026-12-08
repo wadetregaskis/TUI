@@ -223,6 +223,9 @@ extension String {
         return total
     }
 
+    // History: an earlier note described a strip-era pipeline in which a
+    // modifier could only "survive" as the line's last visible character; since
+    // 2026-08-27 every modifier survives, via separation.
     /// Returns `true` if any character in this string has a Terminal.app
     /// cursor advance that differs from its visible cell width. These rows
     /// trip Terminal.app's right-edge phantom-cell bug;
@@ -236,9 +239,7 @@ extension String {
     /// `CUB`-repaired over-advancers (tag flags, bare keycaps). A plain
     /// separated tone pair drops OUT of the repaint's scope here — its
     /// rewritten cluster advances exactly its claim, and its card measured
-    /// the right edge clean. (An earlier note described a strip-era pipeline
-    /// in which a modifier could only "survive" as the line's last visible
-    /// character; since 2026-08-27 every modifier survives, via separation.)
+    /// the right edge clean.
     public var containsTerminalAppCursorAdvanceQuirk: Bool {
         // Every quirk cluster is non-ASCII, so a pure-ASCII row cannot
         // contain one — the same byte gate as the walks, which this check
@@ -265,6 +266,8 @@ extension String {
         return false
     }
 
+    // Treatments measured 2026-08-27 (treatment cards 1–4 + DSR probes); the
+    // VS-16 promotion of a text-presentation tone base 2026-08-28.
     /// Returns a copy of this string with Terminal.app's cursor-advance
     /// quirks worked around — every scalar the caller wrote reaches the
     /// screen, some rearranged so the row stays true.
@@ -286,7 +289,7 @@ extension String {
     ///   do not edit the store.
     ///
     /// The measured treatments (treatment cards 1–4 + DSR probes, Terminal.app
-    /// 455.1, alternate screen, 2026-08-27 — each verified for follower
+    /// 455.1, alternate screen — each verified for follower
     /// alignment, absolute-move alignment, background integrity, and a
     /// full-width row ending in the cluster with no wrap):
     ///
@@ -305,11 +308,11 @@ extension String {
     ///   move re-renders the cluster as its bare base.
     /// - **Skin tones on a text-presentation base** (☝🏻 ✍🏿 ⛹🏾): the bare
     ///   rewrite measured MISALIGNED for these, so the base is **promoted
-    ///   with VS-16 first** and then separated the same way (2026-08-28,
-    ///   superseding a `CUB(internal − claim)` pull-back that re-rendered
-    ///   the bare narrow monochrome glyph beside a blank cell, tone lost —
-    ///   user-reported). The promoted base is a VS-16 under-advancer on this
-    ///   host, so the rewritten cluster takes the ordinary erase-and-push:
+    ///   with VS-16 first** and then separated the same way (a
+    ///   `CUB(internal − claim)` pull-back re-rendered the bare narrow
+    ///   monochrome glyph beside a blank cell, tone lost — user-reported). The
+    ///   promoted base is a VS-16 under-advancer on this host, so the
+    ///   rewritten cluster takes the ordinary erase-and-push:
     ///   `ECH(5)` ☝️‌🏻 `CUF(1)`, claim 2 + 1 + 2 — card-measured aligned with
     ///   the tone kept, the pair adjacent, and the spare column trailing the
     ///   swatch.
@@ -462,6 +465,7 @@ extension String {
         return result
     }
 
+    // `keepingTmuxMerged` replaced a by-plane rule (`bmpOnly`) on 2026-08-28.
     /// Which skin-tone clusters ``withSkinToneFallback(scope:)`` strips.
     ///
     /// The distinction exists because tmux differs per BASE CODEPOINT in
@@ -472,11 +476,10 @@ extension String {
     ///   one whenever any attached client mis-renders a kept tone.
     /// - ``keepingTmuxMerged``: strip only the clusters tmux DETACHES,
     ///   keeping the 70 bases it was measured to merge into the 2-cell claim
-    ///   (`Character.tmuxMergedToneBases`). This replaced a by-plane
-    ///   rule (`bmpOnly`) on 2026-08-28, when the full modifier-base sweep
+    ///   (`Character.tmuxMergedToneBases`). The full modifier-base sweep
     ///   showed the split is per-codepoint: 🤙 (SMP) detaches while 🧑 (also
-    ///   SMP) merges, so a plane test kept clusters tmux shears and the
-    ///   Fitzpatrick row rendered short exactly as before the strip existed.
+    ///   SMP) merges, so a plane test would keep clusters tmux shears, and the
+    ///   Fitzpatrick row would render short exactly as with no strip at all.
     public enum SkinToneFallbackScope: Sendable {
         /// Strip every skin-tone cluster, whatever its base.
         case all
@@ -570,6 +573,7 @@ extension String {
         return result
     }
 
+    // The erase was measured 2026-08-28.
     /// Returns a copy of this string with iTerm2's cursor-advance quirks
     /// worked around: each cluster whose painted width exceeds its
     /// ``Character/iTerm2CursorAdvance`` (VS-16 pictographs, keycap
@@ -578,7 +582,7 @@ extension String {
     /// `CUF`, exactly as ``withTerminalAppCursorCompensation()`` does for
     /// Terminal.app's (larger) set of under-advancers.
     ///
-    /// The erase is measured, not precautionary (2026-08-28): with `CUF`
+    /// The erase is measured, not precautionary: with `CUF`
     /// alone, iTerm2 paints the background of only the single cell the
     /// glyph's cursor advance covers, so on a coloured run every SF
     /// Symbol, keycap and VS-16 cluster left its second cell at the
@@ -589,13 +593,14 @@ extension String {
         withCursorForwardCompensation(erasingUnderGlyph: true) { $0.iTerm2CursorAdvance }
     }
 
+    // The erase was measured 2026-08-28.
     /// Returns a copy of this string with Ghostty's cursor-advance quirks
     /// worked around, by the same `ECH` + `CUF` treatment
     /// ``withITerm2CursorCompensation()`` uses: the VS-15 chrome glyphs
     /// (⬛︎ ⬜︎ — painted 2 cells, advanced 1, so an uncompensated label
     /// collides with the glyph) and Plane-16 PUA SF Symbols (rendered
     /// grid-strictly at 1 cell against a 2-cell claim). The erase is for
-    /// the SF Symbols (measured 2026-08-28): the claimed second cell is one
+    /// the SF Symbols (measured): the claimed second cell is one
     /// the glyph never paints, so with `CUF` alone it kept the terminal's
     /// default background on a coloured run. Ghostty has no
     /// over-advancers left in any class TUI emits — it is the only measured
@@ -611,10 +616,11 @@ extension String {
         withCursorForwardCompensation(erasingUnderGlyph: true) { $0.ghosttyCursorAdvance }
     }
 
+    // The erase was measured 2026-08-28.
     /// Returns a copy of this string with Warp's under-advances (lone
     /// regional indicators, SF Symbols, bare pictographs) worked around by
     /// the same `ECH` + glyph + `CUF` treatment as the other hosts. The
-    /// erase is measured here too (2026-08-28): a lone 🇦's ink spans both
+    /// erase is measured here too: a lone 🇦's ink spans both
     /// claimed cells but its cursor advance covers one, and with `CUF`
     /// alone the second cell kept the default background under the glyph's
     /// right half — the iTerm2 SF Symbol shape exactly; both the `ECH` and
@@ -700,6 +706,7 @@ extension String {
         withCursorForwardCompensation { $0.tmuxCursorAdvance }
     }
 
+    // The default-background hole was measured on all four native hosts 2026-08-28.
     /// Returns a copy of this string with the chrome-overhang class — and
     /// nothing else — compensated: the treatment an UNIDENTIFIED host gets.
     ///
@@ -715,8 +722,8 @@ extension String {
     ///
     /// The erase rides along for the reason it does everywhere else: with
     /// `CUF` alone the cell the cursor skips keeps the terminal's default
-    /// background, which was measured on all four native hosts (2026-08-28)
-    /// and read as a comb across a coloured run. It is `ECH`, not a space, so
+    /// background, which was measured on all four native hosts and read as a
+    /// comb across a coloured run. It is `ECH`, not a space, so
     /// nothing visible is added and every width measured afterwards still
     /// counts the row correctly.
     ///
@@ -744,6 +751,9 @@ extension String {
         }
     }
 
+    // iTerm2, Ghostty and Warp were measured to need the erase 2026-08-28; until
+    // then it was thought that only Terminal.app needed it, which meant only that
+    // it had never been measured on a coloured run elsewhere.
     /// Shared CUF-injection walk: appends each character, then pushes the
     /// cursor forward by the shortfall whenever the host advances it less
     /// than the character's painted ``Character/terminalWidth``.
@@ -762,15 +772,12 @@ extension String {
     ///     Terminal.app was the first host measured to need it — with CUF
     ///     alone, eight under-advancing glyphs on a coloured run leave every
     ///     second cell at the terminal's default and the row reads as a comb.
-    ///     iTerm2 and Ghostty were then measured (2026-08-28) to leave the
-    ///     same hole under the cells their under-advancers skip — every SF
-    ///     Symbol on both, plus keycaps and VS-16 clusters on iTerm2 — so the
-    ///     earlier claim that only Terminal.app needed the erase was wrong: it
-    ///     had simply never been measured on a coloured run elsewhere. Warp
-    ///     followed the same day (a lone 🇦 left the default background under
-    ///     the glyph's right half). It stays a parameter because tmux remains
-    ///     unmeasured, and an unmeasured terminal is assumed to paint
-    ///     correctly.
+    ///     iTerm2 and Ghostty were then measured to leave the same hole under
+    ///     the cells their under-advancers skip — every SF Symbol on both, plus
+    ///     keycaps and VS-16 clusters on iTerm2 — and Warp too (a lone 🇦 left
+    ///     the default background under the glyph's right half). It stays a
+    ///     parameter because tmux remains unmeasured, and an unmeasured
+    ///     terminal is assumed to paint correctly.
     ///   - normalizing: Whether the walk may also REWRITE what it emits — the
     ///     redundant-VS-16 strip on a tone cluster and the traits-driven ZWJ
     ///     decomposition. Every identified host wants both, because both were

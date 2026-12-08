@@ -75,6 +75,7 @@ private func erasedIdentityKey(_ id: Any) -> String {
     return description + "#" + String(hashable.hashValue, radix: 36)
 }
 
+// PROFILE-ROUND-3 (2026-12-05): the Time Profiler trace behind this.
 /// An id of the framework's own that spells its ``identityKey(_:)`` itself,
 /// for an id that is neither one of the types keyed by their own spelling nor
 /// cheap to describe.
@@ -85,7 +86,7 @@ private func erasedIdentityKey(_ id: Any) -> String {
 /// `Form` keys each of its rows by such an id (`_FormRowID`), every row, every
 /// pass, so a form spelled its rows' keys that way on every frame: 13% of
 /// Stress `session/settings`'s main thread and 5% of `case:form-narrow`'s, in
-/// a Time Profiler trace (PROFILE-ROUND-3, 2026-12-05).
+/// a Time Profiler trace.
 ///
 /// Checked after the static fast paths, so an `Int`, a `String` or a `UUID`
 /// pays nothing for it; any other id pays one conformance check on a path that

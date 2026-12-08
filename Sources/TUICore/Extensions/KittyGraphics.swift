@@ -8,6 +8,8 @@ import Synchronization
 
 // MARK: - The Kitty graphics protocol
 
+// The full comparison of the three protocols, and the measurements behind it:
+// `Documentation/Images and terminal graphics/Terminal graphics protocols.md`.
 /// As much of the Kitty graphics protocol as TUI uses: put an image in the
 /// terminal's store, declare how many cells it covers, and draw it by writing
 /// **text**.
@@ -25,9 +27,7 @@ import Synchronization
 /// It is also the only one of the three with a capability handshake, which
 /// matters more than it sounds: Warp answers the protocol query `OK` and then
 /// refuses virtual placements *by name*, so a host table written from its
-/// feature list would have been wrong. The full comparison, and the
-/// measurements behind it, are in
-/// `Documentation/Images and terminal graphics/Terminal graphics protocols.md`.
+/// feature list would have been wrong.
 ///
 /// ## The three steps
 ///
@@ -203,6 +203,7 @@ public enum KittyGraphics {
 
     // MARK: - Place
 
+    // Replacement measured 2026-10-26 with `Tools/TerminalProbes/replacement_probe.py`.
     /// The escape that declares a **virtual** placement: image `id` covers
     /// `columns` × `rows` cells, wherever its placeholder cells are written.
     ///
@@ -213,8 +214,7 @@ public enum KittyGraphics {
     ///
     /// Sent once per (image, size), and again to resize: always with the same
     /// placement id, `p=1`, which is what makes a second one REPLACE the
-    /// first rather than add another. Measured 2026-10-26
-    /// (`Tools/TerminalProbes/replacement_probe.py`): with no placement id,
+    /// first rather than add another. Measured: with no placement id,
     /// Ghostty 1.3.1 kept drawing an image at its FIRST placement's size, in the
     /// corner of the new box's cells — a photo growing frame by frame sat at
     /// its first frame's size — while iTerm2 3.7.6 moved it; deleting the old

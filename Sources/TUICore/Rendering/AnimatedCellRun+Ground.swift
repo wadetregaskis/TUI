@@ -305,6 +305,7 @@ extension AnimatedCellRun {
         return Self.fields(of: ground, cells: width, onPage: page)
     }
 
+    // The netted-style bug: `Opacity as composition.md` §101.1.
     /// What the painters restated under each of this run's cells BESIDE the field —
     /// read off ``ground``, its state under each cell with the background taken off
     /// — or `nil` where they restated nothing else, which is nearly every run: a
@@ -322,8 +323,8 @@ extension AnimatedCellRun {
     /// into no ink at all. On the terminal the two are one colour. To a pass that
     /// rewrites colours they are not: `OpacityFade.fading` fades a stated `39` as the
     /// palette's ink and never touches an unstated one. So a frame restyled in the
-    /// netted style came out on the terminal's foreground where the line the same pass
-    /// rewrote had faded to the page (`Opacity as composition.md` §101.1).
+    /// netted style would come out on the terminal's foreground where the line the
+    /// same pass rewrote had faded to the page.
     package var groundStyle: [SGRState]? {
         // Asked before anything is built: nearly every run's painters restate a
         // field and nothing more, and a style list for such a run would be walked
@@ -505,6 +506,8 @@ extension FrameBuffer {
         animatedCells = animatedCells.map { run in run.paintingGround { paint(run, $0) } }
     }
 
+    // The reversed-row spinner bug: `Opacity as composition.md` §101.1; a frame
+    // that already states its painters' style: §100.
     /// Restyles every run this buffer carries as a pass restyles its lines: each
     /// frame, and both of each run's records, through the same `restyle`.
     ///
@@ -526,10 +529,9 @@ extension FrameBuffer {
     /// a reversed row was judged unreversed, on the terminal's own colours, which the
     /// fade never touches, so it kept its glyph while the line, judged reversed,
     /// dropped it; and the tick drew the glyph in the terminal's foreground over a
-    /// ground whose reversal the fade had cleared (`Opacity as composition.md`
-    /// §101.1). A frame that already states its painters' style comes back as it was
-    /// (§100), and a run whose painters restate a field and nothing more is restyled
-    /// exactly as before.
+    /// ground whose reversal the fade had cleared. A frame that already states its
+    /// painters' style comes back as it was, and a run whose painters restate a
+    /// field and nothing more is restyled exactly as before.
     ///
     /// - Parameter restyle: The pass's rewrite of a line.
     package mutating func restyleRuns(_ restyle: (String) -> String) {

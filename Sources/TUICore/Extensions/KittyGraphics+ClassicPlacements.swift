@@ -10,6 +10,8 @@ import Synchronization
 
 extension KittyGraphics {
 
+    // The thin line: `Documentation/Historical/Lists, tables and tabs/Stripes,
+    // surfaces and separators.md`, its appendix on thin lines.
     /// The escape that draws image `id` at the cursor, as a **classic**
     /// placement: outside the cell grid, from the cursor cell's top-left
     /// corner, at the image's own pixel size, cropped to the top-left
@@ -21,9 +23,7 @@ extension KittyGraphics {
     /// the cursor was when it was sent and stays there until it is deleted —
     /// whatever is drawn over it, whatever scrolls. It is for the one picture
     /// a cell cannot carry: a line thinner than a row, along the boundary
-    /// between two (`Documentation/Historical/Lists, tables and tabs/Stripes,
-    /// surfaces and separators.md`, its appendix on thin lines).
-    /// Whoever sends one owns keeping it where it belongs, and deleting it.
+    /// between two. Whoever sends one owns keeping it where it belongs, and deleting it.
     ///
     /// The keys, and why each is spelled:
     ///
@@ -80,12 +80,13 @@ extension KittyGraphics {
             + "c=\(columns),r=\(rows),C=1,z=\(z),q=2\u{1B}\\"
     }
 
+    // Measured on both hosts in `Tools/TerminalProbes/hairline_probe.py`'s Q6.
     /// The escape that deletes one placement of image `id`, by its placement
     /// id, and keeps the image's data in the store.
     ///
     /// Lower-case `d=i`, against ``delete(id:)``'s `d=I`: the image is
-    /// placed again later without being sent again (measured on both hosts
-    /// in `hairline_probe.py`'s Q6), so its pixels stay.
+    /// placed again later without being sent again (measured on both hosts),
+    /// so its pixels stay.
     package static func deletePlacement(id: ImageID, placement: UInt32) -> String {
         guard id > 0, id <= maximumImageID, placement > 0 else { return "" }
         return "\u{1B}_Ga=d,d=i,i=\(id),p=\(placement),q=2\u{1B}\\"
@@ -96,10 +97,11 @@ extension KittyGraphics {
 
 extension KittyGraphics {
 
+    // See `Terminal graphics protocols.md` §15.
     /// Whether the terminal painting this app's output speaks the Kitty graphics
     /// protocol with no Unicode placeholders, so that a picture's cells become
-    /// spaces at the writer and a classic placement draws what they covered
-    /// (`Terminal graphics protocols.md` §15). Published from
+    /// spaces at the writer and a classic placement draws what they covered.
+    /// Published from
     /// `TerminalClient.applyGraphicsSupport()`.
     ///
     /// Everything above the writer goes on making placeholder cells, so a picture
@@ -149,6 +151,8 @@ extension KittyGraphics {
 
 extension KittyGraphics {
 
+    // The measured hosts: `Documentation/Terminals/Terminal compatibility
+    // survey.md`, "A line on a row boundary".
     /// Whether the terminal painting this app's output draws the line a
     /// `.hairline` list separator is — a classic placement a pixel or two
     /// thick, on the boundary between two rows — published from
@@ -160,9 +164,7 @@ extension KittyGraphics {
     /// layer the line cannot use (Konsole hides `z<0` under every painted
     /// cell), or in a pixel unit no query reveals (iTerm2 3.7.3). So it is a
     /// table of hosts somebody measured, ANDed with the handshake: Ghostty
-    /// today, and only where the terminal reports its cell's pixel size. See
-    /// `Documentation/Terminals/Terminal compatibility survey.md`, "A line on a
-    /// row boundary".
+    /// today, and only where the terminal reports its cell's pixel size.
     ///
     /// Read by the list as it decides what a separator costs: where this is
     /// `true`, an `.automatic` separator look is a hairline, which takes no

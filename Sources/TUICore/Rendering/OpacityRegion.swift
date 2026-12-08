@@ -7,6 +7,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// See Documentation/Colour and styling/Opacity as composition.md.
 /// A rectangle of cells to be drawn at `opacity`, in its buffer's own
 /// coordinates.
 ///
@@ -35,8 +36,7 @@
 ///
 /// Because a colour cannot be faded toward a surface the view cannot see. The
 /// render-time fade this replaces had to guess, and guessed the app
-/// background — right over nothing, wrong over any sibling that painted. See
-/// `Documentation/Colour and styling/Opacity as composition.md`.
+/// background — right over nothing, wrong over any sibling that painted.
 public struct OpacityRegion: Equatable, Sendable {
     /// The region's left edge, in its buffer's coordinates.
     public var offsetX: Int
@@ -93,6 +93,7 @@ public struct OpacityRegion: Equatable, Sendable {
     /// known — which is the same reason the region exists.
     package var cycle: OpacityCycle?
 
+    // Why the two are told apart: `Opacity as composition.md` §105.
     /// Where this is a PAINTER's claim on the translucent field it put under content it
     /// did not draw — a `.background`, a list row's fill — which of that field's two
     /// places it is about; `nil` for every other claim: a layer's fade, a colour's own
@@ -104,7 +105,7 @@ public struct OpacityRegion: Equatable, Sendable {
     /// dark patch of the fill the size of the label — and the fill's alpha scaled a field
     /// the content stated itself: a red badge inside the same fill came out half red.
     /// Told apart, the resolution composites the painter's field first and the content
-    /// over it (`Opacity as composition.md` §105).
+    /// over it.
     package var fieldUnderContent: FieldUnderContent?
 
     /// How these cells' colours combine with what is behind them
@@ -116,10 +117,11 @@ public struct OpacityRegion: Equatable, Sendable {
     /// multiply at 1 is all of the effect — so ``isTranslucent`` counts it.
     public var blendMode: BlendMode
 
+    // Owner ruling O5-FROSTED (b).
     /// How what is behind these cells is frosted as they are laid over it — its
     /// glyphs dropped, and each cell, where the frost averages, the average of
-    /// its neighbourhood's colours — as a material's are (`Paint.frosted`, owner
-    /// ruling O5-FROSTED (b)). `nil` for every claim but a material's
+    /// its neighbourhood's colours — as a material's are (`Paint.frosted`). `nil`
+    /// for every claim but a material's
     /// translucent field.
     public var frost: Frost?
 
@@ -239,8 +241,9 @@ public struct OpacityRegion: Equatable, Sendable {
 }
 
 extension OpacityRegion {
+    // See `Opacity as composition.md` §111.
     /// How a material's translucent field frosts what is behind it
-    /// (``OpacityRegion/frost``, `Opacity as composition.md` §111).
+    /// (``OpacityRegion/frost``).
     ///
     /// A blur, as a cell grid can have one: the glyphs behind are dropped
     /// either way, and an averaging frost then gives each cell the mean of the

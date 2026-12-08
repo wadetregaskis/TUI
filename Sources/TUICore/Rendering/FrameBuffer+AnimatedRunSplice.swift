@@ -34,6 +34,8 @@ extension FrameBuffer {
             fields: run.fields(onPage: ""))
     }
 
+    // Restating the field alone drew a spinner in a menu's focused row
+    // unreversed on every tick, until 2026-09-25.
     /// `line` with `frame` redrawn over the `width` cells starting at `column`,
     /// each cell the frame leaves without a field of its own drawn over the one
     /// given for it.
@@ -57,8 +59,8 @@ extension FrameBuffer {
     /// underline the line has in force there belong to the glyph being replaced,
     /// not to the surface under it. That is a field, and, in a row that reverses,
     /// the 7 and the ink it exchanges (`fields.style`): restating the field alone
-    /// drew a spinner in a menu's focused row unreversed on every tick, until
-    /// 2026-09-25 (``String/restatingGroundStyle(_:)``). The field
+    /// would draw a spinner in a menu's focused row unreversed on every tick
+    /// (``String/restatingGroundStyle(_:)``). The field
     /// is restated after every reset *inside* the frame, not only in front of it,
     /// for the same reason `applyPersistentBackground` does it: a frame is often
     /// several coloured pieces (`colorize(arrow) + colorize(label)`,
@@ -135,6 +137,7 @@ extension FrameBuffer {
             overlayIsPainted: true)
     }
 
+    // Until 2026-09-24 this painted over the field where the span lands.
     /// `line` with `span` spliced over it starting at `column`, the line's own
     /// styling restored where the span ends.
     ///
@@ -144,18 +147,17 @@ extension FrameBuffer {
     /// literally, while a pre-baked animation frame was coloured against an
     /// assumed background and needs the real one restated around it.
     ///
-    /// Literally includes the field, and that is the one thing this did not do
-    /// until 2026-09-24. It inserted the span the way compositing inserts an
-    /// overlay, painted over the field where the span LANDS — the line's field
-    /// under its first cell — wherever the span named none, and compositing reads
-    /// a stated `ESC[49m` as naming none. But a faded span's cells are the line's
+    /// Literally includes the field. Inserted the way compositing inserts an
+    /// overlay, the span would be painted over the field where it LANDS — the
+    /// line's field under its first cell — wherever it named none, and
+    /// compositing reads a stated `ESC[49m` as naming none. But a faded span's cells are the line's
     /// own cells, blended, and each already says what its field is: a covered
     /// cell names one (the surface where the blend leaves none), and a cell the
     /// span passes over is the line's own. On a `Color.default` palette the
     /// surface is the terminal's own field, spelled `ESC[49m`, so every faded
-    /// cell that blended to it took the colour of the span's first cell instead:
-    /// `HStack { Text("x").background(.blue); Text("y") }.opacity(0.6)` drew `y`
-    /// on the blue, where the row unfaded shows it on the terminal's own.
+    /// cell that blended to it would take the colour of the span's first cell:
+    /// `HStack { Text("x").background(.blue); Text("y") }.opacity(0.6)` would
+    /// draw `y` on the blue, where the row unfaded shows it on the terminal's own.
     public static func splicing(_ span: String, into line: String, atColumn column: Int) -> String {
         let width = span.strippedLength
         guard width > 0 else { return line }

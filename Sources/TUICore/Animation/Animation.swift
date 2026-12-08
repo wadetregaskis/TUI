@@ -29,12 +29,13 @@ import Foundation
 /// and handing the run loop finished frames to replay (``AnimatedCellRun``).
 /// See <doc:AnimatingYourOwnView>.
 public struct Animation: Sendable, Equatable, Hashable, CustomStringConvertible {
+    // Probe: Tools/SwiftUIProbes/Animation curves, springs and
+    // keyframes/p11.swift (a delay before the repeat repeats with the pass).
     /// How many times, and in which directions, the curve is played, and how
     /// long each pass waits before it plays.
     ///
-    /// `passDelay` is a ``delay(_:)`` written BEFORE the repeat, which SwiftUI
-    /// repeats with the pass (measured, `Tools/SwiftUIProbes/Animation curves,
-    /// springs and keyframes/p11.swift`): every pass, a reversed one too,
+    /// `passDelay` is a ``delay(_:)`` written before the repeat, which SwiftUI
+    /// repeats with the pass (measured): every pass, a reversed one too,
     /// holds where it starts for that long, before ``speed(_:)``. A `Float`
     /// and an `Int32`, for the bytes: with them the enum is the nine bytes the
     /// pass count and its flag took alone, where an `Int` and a `Double`
@@ -130,6 +131,8 @@ extension Animation {
     /// Matches SwiftUI's, so `.easeInOut` means the same length of time in both.
     public static let defaultDuration: TimeInterval = 0.35
 
+    // Probe: the 2026-10-14 `animation-default` one (SwiftUI's default
+    // drawn frame by frame on macOS 15.8).
     /// The animation to use when none is named, as `withAnimation { … }`
     /// with no argument does: SwiftUI's, a ``spring`` at the default pace
     /// with no bounce. It is 92% of the way at 0.35 s and makes its last
@@ -137,7 +140,7 @@ extension Animation {
     ///
     /// Apple documents `default` as a spring of response 0.55, but the
     /// curve SwiftUI draws on macOS 15.8 is the 0.5 one, ``spring`` (measured
-    /// frame by frame; the probe is the 2026-10-14 `animation-default` one).
+    /// frame by frame).
     /// Before macOS 14 SwiftUI's default was an ease-in-out, as TUI's was.
     public static let `default` = Animation.spring
 
@@ -394,11 +397,12 @@ extension Animation {
 // MARK: - Modifiers
 
 extension Animation {
+    // Probes: Tools/SwiftUIProbes/Animation curves, springs and
+    // keyframes/p10.swift and p11.swift.
     /// This animation, started `delay` seconds later.
     ///
     /// Composed as SwiftUI's is, each modifier wrapping the animation before
-    /// it (measured, `Tools/SwiftUIProbes/Animation curves, springs and
-    /// keyframes/p10.swift` and `p11.swift`): a delay written before
+    /// it (measured): a delay written before
     /// ``repeatCount(_:autoreverses:)`` or ``repeatForever(autoreverses:)``
     /// comes again before every pass, reversed ones too, and one written
     /// after them comes once; a delay written before ``speed(_:)`` is scaled
@@ -479,9 +483,10 @@ extension Animation {
         with(delayInterval: 0, repeatMode: mode)
     }
 
+    // Decisions B27: a scroll that glides to its target.
     /// This animation's first pass alone, its wait leading again: what a
     /// motion that goes one way only plays of an animation that repeats. A
-    /// scroll that glides to its target (decisions B27) is one — played back
+    /// scroll that glides to its target is one — played back
     /// and forth, it would leave the content somewhere other than where it was
     /// sent, and played forever it would never arrive. An animation of one
     /// pass is itself.

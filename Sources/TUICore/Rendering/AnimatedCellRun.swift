@@ -6,6 +6,7 @@
 
 // MARK: - Animation clocks
 
+// Commit 7c5514aa (2026-09-01) split the one clock into these two.
 /// Which of the run loop's animation clocks advances a run.
 ///
 /// Two — but not the two there used to be. The old pair was a breathing clock
@@ -15,8 +16,8 @@
 /// border and 0.8 s on the controls inside it, depending only on which route
 /// the view happened to take. Both cadences became one clock and one formula
 /// (`CursorTimer`), selected per element by `.selectionIndicatorStyle(_:)` rather
-/// than by the plumbing — and commit 7c5514aa (2026-09-01) then split that one
-/// clock along a different seam. These two still tick together off the one
+/// than by the plumbing — and that one clock was later split along a different
+/// seam. These two still tick together off the one
 /// timer and share the one formula; they differ only in where their zero sits,
 /// because moving the focus should restart a text cursor's blink and must not
 /// restart a spinner.
@@ -308,6 +309,8 @@ extension AnimationClock {
 
 // MARK: - AnimatedCellRun
 
+// Measurements: Documentation/Performance/Full performance profile of Stress
+// and the Example (2026-08).md.
 /// A short run of cells that animates on its own, without the view that drew it.
 ///
 /// ## Why this exists
@@ -316,8 +319,7 @@ extension AnimationClock {
 /// render of the whole screen** on every tick — measure, layout, render, diff —
 /// 10 to 30 times a second, forever, to change two cells. Measured on the
 /// Example: the Forms page burned 42% of a core sitting still, and most of those
-/// frames came out byte-identical (see
-/// `Documentation/Performance/Full performance profile of Stress and the Example (2026-08).md`).
+/// frames came out byte-identical.
 ///
 /// So a view that wants a few cells to animate says so *once*, when it renders,
 /// by leaving a run behind on its ``FrameBuffer``. The run loop replays it on

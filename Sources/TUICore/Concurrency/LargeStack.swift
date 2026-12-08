@@ -8,6 +8,7 @@
     import WinSDK
 #endif
 
+// Owner, 2026-11-17: an app should not have to link with a bigger stack.
 /// Runs a frame's walk on a stack large enough for a deep page, wherever the
 /// thread it is asked on has a small one.
 ///
@@ -18,8 +19,8 @@
 /// build needs more than the 768 KiB a 1 MiB thread leaves above
 /// ``StackGuard/reserveBytes``: the guard then draws its deepest views empty
 /// (the Example's Animation page lost its panel, built by Swift 6.4.2). An app
-/// should not have to link with a bigger stack to draw its pages whole (owner,
-/// 2026-11-17), so TUI brings its own.
+/// should not have to link with a bigger stack to draw its pages whole, so
+/// TUI brings its own.
 ///
 /// On Windows, where the thread's stack is smaller than ``bytes``, `body` runs
 /// on a fiber: a stack of ``bytes`` reserved once for the thread and committed

@@ -7,6 +7,11 @@
 // MARK: - Painting a piece of a row over the fields beneath it
 
 extension String {
+    // History: until 2026-09-24 a stated 49 named no field here, and a tab chip's
+    // label on a `Color.default` palette, inside a `.background`, replayed on the
+    // background's colour where the render showed the terminal's own. Until
+    // 2026-09-25 only the field was restated after a reset, so a reversed
+    // spinner was drawn unreversed.
     /// This frame with every cell it leaves without a field of its own drawn
     /// over the field given for THAT cell: `fields.bare[k]` under the frame's
     /// column `k`, `nil` for the terminal's own — and every cell it puts on the
@@ -42,9 +47,9 @@ extension String {
     /// what the painters around the run made of a stated 49 — nothing, for one that
     /// restates its field only after a reset, and its field, for a compositor,
     /// which reads 49 as no field (`AnimatedCellRun.groundUnderStatedDefault`).
-    /// Until 2026-09-24 it named no field here, and a tab chip's label on a
-    /// `Color.default` palette, inside a `.background`, replayed on the
-    /// background's colour where the render showed the terminal's own.
+    /// Without it, a tab chip's label on a `Color.default` palette, inside a
+    /// `.background`, would replay on the background's colour where the render
+    /// showed the terminal's own.
     ///
     /// A cell whose field is `nil` gets the terminal's own: `ESC[49m` where one
     /// of these fields would otherwise still be in force, and nothing where none
@@ -69,10 +74,10 @@ extension String {
     /// What the painters restated beside the field goes back first
     /// (``restatingGroundStyle(_:)``, from `fields.style`): a row that reverses
     /// restates `ESC[7;<ink>;<field>m` after every reset, so a spinner in it is
-    /// drawn reversed, and restating only the field drew it unreversed — its glyph
-    /// in its own ink on the terminal's own field, a one-cell hole in the bar on
-    /// every tick, where the render drew it in the row's field on a block of its
-    /// own colour. Until 2026-09-25. A run whose painters restate nothing else —
+    /// drawn reversed. Restating only the field would draw it unreversed — its
+    /// glyph in its own ink on the terminal's own field, a one-cell hole in the bar
+    /// on every tick, where the render drew it in the row's field on a block of its
+    /// own colour. A run whose painters restate nothing else —
     /// nearly every one — has no style, and its bytes are as they were.
     ///
     /// - Parameters:

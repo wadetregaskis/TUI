@@ -8,6 +8,8 @@ import Synchronization
 
 // MARK: - OSC 8 hyperlinks
 
+// The measurements (iTerm2 Input behaviour; the terminators all four hosts
+// swallow): `Documentation/Terminals/Terminal compatibility survey.md`.
 /// A destination the terminal itself can open — the OSC 8 hyperlink, which
 /// attaches a URI to a run of cells the way SGR attaches a colour to them.
 ///
@@ -32,23 +34,20 @@ import Synchronization
 /// are the terminal's own chrome. **Click-to-open is not**: a TUI app holds
 /// mouse reporting open, and a terminal that forwards the modified click to
 /// the application cannot also act on it. iTerm2 is measured to do exactly
-/// that — ⌘-click arrives as the protocol's meta bit
-/// (`Documentation/Terminals/Terminal compatibility survey.md`, iTerm2 Input behaviour) — so
-/// ⌘-click there reaches the app rather than the link. Shift is the
-/// conventional bypass for mouse reporting and is the gesture to try, but it
-/// is UNVERIFIED here and Ghostty's modifier-clicks are not captured at all.
-/// The visible-and-copyable half is what this is for; treat opening as a
-/// bonus that varies by host.
+/// that — ⌘-click arrives as the protocol's meta bit — so ⌘-click there
+/// reaches the app rather than the link. Shift is the conventional bypass for
+/// mouse reporting and is the gesture to try, but it is unverified here and
+/// Ghostty's modifier-clicks are not captured at all. The visible-and-copyable
+/// half is what this is for; treat opening as a bonus that varies by host.
 ///
 /// ## The shape of the sequence
 ///
 /// `ESC ] 8 ; <params> ; <URI> ST` opens; `ESC ] 8 ; ; ST` closes; the cells
 /// in between carry the link. The terminator is `ST` (`ESC \`) rather than the
 /// `BEL` xterm also accepts — that is the form the specification gives, it is
-/// what tmux writes, and all four measured hosts swallow both (see
-/// `Documentation/Terminals/Terminal compatibility survey.md`). `BEL` would additionally put a
-/// C0 control inside every link, which is a byte the row sanitiser has to
-/// reason about for no gain.
+/// what tmux writes, and all four measured hosts swallow both. `BEL` would
+/// additionally put a C0 control inside every link, which is a byte the row
+/// sanitiser has to reason about for no gain.
 ///
 /// ## Why the destination is re-encoded rather than trusted
 ///
@@ -103,13 +102,14 @@ package struct TerminalHyperlink: Sendable, Equatable {
         self.localHostName = localHostName
     }
 
+    // Ghostty's reference: `Documentation/Terminals/Terminal compatibility
+    // survey.md`, "A `file:` link names its host".
     /// The sequence that opens this link — everything after it, up to a
     /// ``closing``, carries the destination — or `nil` when the destination
     /// is too long to send.
     ///
     /// Two rules beyond the encoding, both from the OSC 8 specification and
-    /// Ghostty's reference (`Documentation/Terminals/Terminal compatibility survey.md`, "A
-    /// `file:` link names its host"):
+    /// Ghostty's reference:
     ///
     /// - **A `file:` URI names its host.** `file:///path` (and `file:/path`)
     ///   becomes `file://<localHostName>/path`. Ghostty refuses a file link
@@ -129,10 +129,11 @@ package struct TerminalHyperlink: Sendable, Equatable {
         return Self.introducer + parameters + ";" + uri + Self.terminator
     }
 
+    // Source: `Documentation/Terminals/Ghostty VT reference adoption study.md`,
+    // K5 (read, not measured here).
     /// The longest URI, in bytes after encoding, that ``opening`` will send.
     ///
-    /// 2083 is the cap VTE applies, and iTerm2 drops a link that long too
-    /// (`Documentation/Terminals/Ghostty VT reference adoption study.md`, K5; read, not measured here).
+    /// 2083 is the cap VTE applies, and iTerm2 drops a link that long too.
     /// Sending one would buy nothing on either and cost every byte of it each
     /// time the row is redrawn.
     public static let maximumURILength = 2083

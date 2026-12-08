@@ -8,9 +8,10 @@
 
 extension KittyGraphics {
 
+    // See `Terminal graphics protocols.md` §15.
     /// A run of placeholder cells on one row: where it is on the row, and which
     /// cells of which image it draws. What a host with no placeholders is sent
-    /// in place of those cells (`Terminal graphics protocols.md` §15).
+    /// in place of those cells.
     package struct PlaceholderRun: Hashable, Sendable {
         /// The run's first cell, in the line's columns.
         package var column: Int

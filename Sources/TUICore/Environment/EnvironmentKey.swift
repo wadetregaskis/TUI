@@ -66,10 +66,11 @@ package protocol _RenderProjectingEnvironmentKey {
     static func renderProjection(of value: Any) -> (any Equatable)?
 }
 
+// Option C, C2b.
 /// A framework environment value whose `==` is not what a render below it
 /// depends on — partial on purpose, or a class whose drawn state changes in
 /// place — and so says what a stamp compares instead: its projection, or
-/// `nil` when nothing about it can be compared (Option C, C2b).
+/// `nil` when nothing about it can be compared.
 package protocol _EnvironmentRenderComparing {
     /// What a render below depends on, or `nil` when that cannot be compared.
     var renderProjection: (any Equatable)? { get }

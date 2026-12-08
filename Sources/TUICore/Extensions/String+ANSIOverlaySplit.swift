@@ -10,6 +10,7 @@
 //  License: MIT
 
 extension String {
+    // The whole-line walk was hunt 11-20's CORE1-5.
     /// Everything ``FrameBuffer``'s overlay insertion needs about a line, from
     /// ONE scan and with no intermediate array.
     ///
@@ -45,9 +46,9 @@ extension String {
     /// decoded. It walked the whole line Character by Character, a `String` per
     /// visible run and an append per cell, for every row of every overlay, every
     /// animation tick and every opacity splice: a 3-cell label spliced at column
-    /// 10 of a 200-cell row decoded all 200 (hunt 11-20, CORE1-5; 25.8% of Stress
-    /// `canvas-labels`). Only the line's whole width needs the rest of it: a
-    /// caller that knows the width says so (`knownTotalWidth`), and without it
+    /// 10 of a 200-cell row decoded all 200 (25.8% of Stress `canvas-labels`).
+    /// Only the line's whole width needs the rest of it: a caller that knows the
+    /// width says so (`knownTotalWidth`), and without it
     /// the suffix is measured as ``strippedLength`` measures it, which reads a
     /// run of scalars that stand alone without clustering it.
     ///

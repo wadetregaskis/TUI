@@ -42,6 +42,7 @@ extension String {
         ansiAwareSlicedRuns(runCount: runCount, width: width, keepingWideGlyphsWhole: false, receive: receive)
     }
 
+    // The blanked wide glyphs were found 2026-11-29 by `ReplayedRunFieldTests`.
     /// ``ansiAwareSlicedRuns(runCount:width:receive:)``, choosing what becomes
     /// of a glyph that straddles a cut.
     ///
@@ -52,11 +53,11 @@ extension String {
     ///   cut that keeps one side and drops the other (a clip); it is wrong for
     ///   a cut that only paints each side differently, which is what a ramp
     ///   behind a row does, at every column: there, every wide glyph that was
-    ///   not at an even boundary came out as two blank cells (`漢` and the
-    ///   emoji-chrome toggle `⬛︎` on a `LinearGradient` background, found
-    ///   2026-11-29 by `ReplayedRunFieldTests` under iTerm2, whose toggles are
-    ///   `⬛︎`). Kept whole, the glyph is drawn on the first of its cells'
-    ///   fields, as a terminal draws a wide glyph on one background anyway.
+    ///   not at an even boundary would come out as two blank cells (`漢` and the
+    ///   emoji-chrome toggle `⬛︎` on a `LinearGradient` background, under
+    ///   iTerm2, whose toggles are `⬛︎`). Kept whole, the glyph is drawn on the
+    ///   first of its cells' fields, as a terminal draws a wide glyph on one
+    ///   background anyway.
     package func ansiAwareSlicedRuns(
         runCount: Int,
         width: (Int) -> Int,

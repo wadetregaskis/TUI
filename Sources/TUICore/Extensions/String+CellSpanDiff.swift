@@ -65,6 +65,7 @@ package enum ANSICellDiff: Equatable, Sendable {
 
 extension String {
 
+    // The measured divergences: `Documentation/Terminals/Terminal compatibility survey.md`.
     /// What has to be written to turn the row `previous` currently on screen
     /// into this one — as the **cell runs that actually differ**, rather than
     /// the whole row.
@@ -113,17 +114,16 @@ extension String {
     ///   this diff has no way to account for.
     /// - **Any character this row claims more than one cell for.** This is the
     ///   important one, and it is not about splitting a wide glyph — that is
-    ///   handled below. It is that a whole-row rewrite RE-ANCHORS at column 1
+    ///   handled below. It is that a whole-row rewrite re-anchors at column 1
     ///   every time, so a terminal that advances a glyph differently from our
     ///   claim corrupts only that row, only until it next changes. A span write
     ///   has no anchor: it trusts our column count to say where the cursor
     ///   goes, and if the terminal disagrees the span lands in the wrong place
-    ///   and the row never recovers. Every divergence in
-    ///   `Documentation/Terminals/Terminal compatibility survey.md` is of exactly this shape — a
-    ///   2-cell claim meeting a 1-cell advance (bare pictographs, lone regional
-    ///   indicators, SF-Symbol PUA glyphs, the VS-15 chrome glyphs, skin-tone
-    ///   clusters) — so declining every multi-cell claim declines every one of
-    ///   them, including on hosts whose model we have not measured. Single-cell
+    ///   and the row never recovers. Every divergence measured so far is of
+    ///   exactly this shape — a 2-cell claim meeting a 1-cell advance (bare
+    ///   pictographs, lone regional indicators, SF-Symbol PUA glyphs, the
+    ///   VS-15 chrome glyphs, skin-tone clusters) — so declining every
+    ///   multi-cell claim declines every one of them, including on hosts whose model we have not measured. Single-cell
     ///   characters are NOT free of disagreement everywhere: box drawing,
     ///   arrows, `●`, Greek, Cyrillic and much of accented Latin-1 are East
     ///   Asian Ambiguous, which every measured host advances one cell with its

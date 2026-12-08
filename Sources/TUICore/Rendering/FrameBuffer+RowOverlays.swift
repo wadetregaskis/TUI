@@ -35,6 +35,8 @@ extension FrameBuffer {
         }
     }
 
+    // CANVAS-PERF: one composite at a time cost 13.9% of a frame on
+    // `canvas-labels`.
     /// Lays each of `overlays` over this buffer in turn, exactly as
     /// ``composite(with:at:)`` lays each one's ``RowOverlay/buffer``: the same
     /// lines, byte for byte, and the same claims in the same order.
@@ -43,8 +45,8 @@ extension FrameBuffer {
     /// the split reads the line from its start: a row of eight labels over a
     /// canvas's pixel cells, whose lines are long runs of escapes, read the row
     /// eight times, and each composite punched the overlay's cells out of every
-    /// claim the canvas made, a copy of hundreds a label (`canvas-labels`,
-    /// CANVAS-PERF: 13.9% of a frame). Here a row's overlays are laid left to
+    /// claim the canvas made, a copy of hundreds a label (13.9% of a frame on
+    /// the `canvas-labels` page). Here a row's overlays are laid left to
     /// right, each split from what the last left of the line, which is where a
     /// composite's split would have read on from: the last one's tail starts
     /// with a reset and states the style the base had there, so the split's

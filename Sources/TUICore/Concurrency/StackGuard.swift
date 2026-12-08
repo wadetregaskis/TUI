@@ -20,6 +20,10 @@
 
 import Foundation  // FileHandle, to read the procfs files the Linux bounds come from
 
+// Measured 2026-11-01: `MainActor.assumeIsolated` traps on another thread, and
+// `setrlimit(RLIMIT_STACK)` grows the main stack. SwiftUI's depth limit:
+// Tools/SwiftUIProbes/Depth limit (nesting), macOS 15. WebAssembly stack
+// overruns seen under WasmKit, 2026-11-09.
 /// A run-time guard against overflowing the call stack during deep view
 /// nesting.
 ///
@@ -38,7 +42,7 @@ import Foundation  // FileHandle, to read the procfs files the Linux bounds come
 /// stack size and the tree's real per-level cost.
 ///
 /// Not a bigger stack. `@MainActor` code cannot be moved to a thread with a
-/// larger one: `MainActor.assumeIsolated` traps there (measured, 2026-11-01),
+/// larger one: `MainActor.assumeIsolated` traps there (measured),
 /// and anything that got round that would lose the thread-locals observation
 /// tracking reads. On Darwin `setrlimit(RLIMIT_STACK)` does grow the running main
 /// thread's stack, to 64 MiB at most, while `pthread_get_stacksize_np` goes on
@@ -46,7 +50,7 @@ import Foundation  // FileHandle, to read the procfs files the Linux bounds come
 /// without). That gives Linux nothing, where a pool thread drains the main actor,
 /// and it is inherited by every process the app starts; and SwiftUI is no deeper,
 /// its process dying between 1,000 and 2,000 levels of the same `VStack`
-/// (`Tools/SwiftUIProbes/Depth limit (nesting)`, macOS 15).
+/// (measured on macOS 15).
 ///
 /// ## Thread correctness
 ///
@@ -107,8 +111,8 @@ import Foundation  // FileHandle, to read the procfs files the Linux bounds come
 /// data lies below it, and nothing stops a frame from going past the end. A
 /// stack that runs out there is not a crash but memory corruption: with the
 /// guard off, the deep-tree tests ended in "indirect call to null element",
-/// "out of bounds memory access" and a trap in the metadata cache (WasmKit,
-/// 2026-11-09). The linker's own symbols give the bounds exactly, through a
+/// "out of bounds memory access" and a trap in the metadata cache (under
+/// WasmKit). The linker's own symbols give the bounds exactly, through a
 /// small C shim (`CWASIStack`); wasm-ld's default stack is one 64 KiB page,
 /// which is why the reserve there is a share of the stack
 /// (``wasmStackExtent(low:high:)``).

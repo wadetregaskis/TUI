@@ -155,6 +155,8 @@ extension OverlayLayer {
 }
 
 extension FrameBuffer {
+    // Owner, 2026-10-26, D2S-SCROLLCLIP: the blanks between a later view's
+    // words show the overflow too.
     /// Cuts the overflow this buffer carries (``OverlayLayer/isOverflow``)
     /// away beneath content composed AFTER it — `later`, placed at `position`
     /// — where that content paints.
@@ -175,9 +177,9 @@ extension FrameBuffer {
     /// overlay's `Spacer`, an `.offset` view's footprint — and SwiftUI shows
     /// the overflow through it. Cut by its whole rect, a short `Text` padded to
     /// its stack's width hid every overflowing line it sat on. And the blanks
-    /// between its words show it too, as between SwiftUI's glyphs (owner,
-    /// 2026-10-26, D2S-SCROLLCLIP): cut from a line's first painted cell to its
-    /// last, two words hid what ran between them.
+    /// between its words show it too, as between SwiftUI's glyphs: cut from a
+    /// line's first painted cell to its last, two words hid what ran between
+    /// them.
     ///
     /// Costs a test of the hint ``overlaysAreFreeOfOverflow`` on every
     /// combining operation, a look at the layers when it does not know — after
@@ -219,12 +221,13 @@ extension FrameBuffer {
         overlaysAreFreeOfOverflow = free
     }
 
+    // Decisions-GUIDE3 B-GUIDE3-5.
     /// Cuts the overflow this buffer carries (``OverlayLayer/isOverflow``)
     /// away beneath `rects` of it: chrome a container draws by hand around
     /// content it composed, rather than through a combining operation —
     /// a border's rules, a footer's divider. SwiftUI draws a border over what
     /// its content draws past its frame, and past the border the overflow is
-    /// still drawn (measured; decisions-GUIDE3 B-GUIDE3-5).
+    /// still drawn (measured).
     ///
     /// Nothing unless the buffer carries overflow, which is almost never.
     package mutating func coverOverflow(underRects rects: [(x: Int, y: Int, width: Int, height: Int)]) {
@@ -485,6 +488,8 @@ extension FrameBuffer {
 // MARK: - Drawing a view past its slot
 
 extension FrameBuffer {
+    // Decisions B-GUIDE-3: SwiftUI draws a view past its frame at its own
+    // place in the stacking order.
     /// An empty footprint `width` × `height` — the slot the layout gave a view
     /// — with this buffer drawn `(offsetX, offsetY)` from its top-leading
     /// corner, past it: what a view hands back when what it draws stands
@@ -496,7 +501,7 @@ extension FrameBuffer {
     /// (``splitPlacing(at:inWidth:height:)``): at the view's own place in the
     /// stacking order, over the views before it and under the views after it,
     /// as SwiftUI draws a view past its frame (measured for a frame, an
-    /// overlay and a scale effect, decisions B-GUIDE-3). A terminal has no
+    /// overlay and a scale effect). A terminal has no
     /// transparency, so the view paints nothing where it came from, as
     /// `View.offset(x:y:)` does.
     ///

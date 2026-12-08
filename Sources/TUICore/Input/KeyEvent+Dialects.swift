@@ -10,6 +10,8 @@
 // MARK: - Keys re-coded by a scheme the app never asked for
 
 extension KeyEvent {
+    // tmux 3.7c measured: Documentation/Terminals/Terminal compatibility
+    // survey.md, "Modified keys an app did not ask for".
     /// A modified key as xterm's `modifyOtherKeys` re-codes it, in either of
     /// its two spellings, or `nil` for any other shape:
     ///
@@ -23,8 +25,7 @@ extension KeyEvent {
     /// always`, an option many people set for their editor, and an xterm
     /// whose resources set `modifyOtherKeys` does it for every program. tmux
     /// 3.7c sends Shift-Return, Ctrl-Return, Ctrl-Tab and Shift-Space this
-    /// way (measured; `Documentation/Terminals/Terminal compatibility
-    /// survey.md`, "Modified keys an app did not ask for"), and xterm's level
+    /// way (measured), and xterm's level
     /// 2 every Control chord too, ⌃Q included. They were dropped whole, so
     /// those keys did nothing.
     ///
@@ -83,11 +84,12 @@ extension KeyEvent {
 // MARK: - The Linux console's F1 to F5
 
 extension KeyEvent {
+    // Until 2026-11-23 the input parser took `ESC [ [` for a whole CSI,
+    // dropped it, and typed the letter: F1 was a Shift-A.
     /// The Linux console's F1 to F5, `ESC [ [ A` to `ESC [ [ E` (terminfo
     /// `linux`, `kf1`…`kf5`), from the body after `ESC [`; `nil` for any
     /// other byte after the second `[`. Its F6 and up, Home, End and arrows
-    /// are xterm's. Until 2026-11-23 the input parser took `ESC [ [` for a
-    /// whole CSI, dropped it, and typed the letter: F1 was a Shift-A.
+    /// are xterm's.
     static func parseLinuxConsoleFunctionKey(_ params: [UInt8]) -> KeyEvent? {
         guard params.count == 2, params[0] == 0x5B, (0x41...0x45).contains(params[1]) else { return nil }
         let keys: [Key] = [.f1, .f2, .f3, .f4, .f5]
@@ -98,15 +100,15 @@ extension KeyEvent {
 // MARK: - rxvt's modified arrows
 
 extension KeyEvent {
+    // Read since 2026-11-23: until then the Shift arrows were dropped, and a
+    // Control arrow was Alt-Shift-O and then a letter typed.
     /// rxvt's and urxvt's arrows with Shift or Control (terminfo `rxvt`):
     /// Shift-Up to Shift-Left are `ESC [ a` to `ESC [ d` (`kUP` `kDN` `kRIT`
     /// `kLFT`), Control-Up to Control-Left `ESC O a` to `ESC O d` (`kUP5`…),
     /// the arrows' own final bytes in lower case. `nil` for any other byte.
     ///
     /// Its Home and End, `ESC [ 7 ~` and `ESC [ 8 ~`, are read with the other
-    /// `~` keys (`parseExtendedKey`). Read since 2026-11-23: until then the
-    /// Shift arrows were dropped, and a Control arrow was Alt-Shift-O and
-    /// then a letter typed. Either spelling is also what a meta-sending
+    /// `~` keys (`parseExtendedKey`). Either spelling is also what a meta-sending
     /// terminal sends for an Option chord and a lowercase letter typed at
     /// once (Option-[ then `a`; Alt-Shift-O then `a`), as `ESC O A` is for
     /// Up: no parser can tell those apart, and the key is the likelier.

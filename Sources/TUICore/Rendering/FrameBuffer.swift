@@ -48,14 +48,14 @@ public struct FrameBuffer: Sendable, Equatable {
     /// goes through ``lines`` and cannot tell the difference.
     private var storage: [String]
 
+    // The cache came in with `176cfc0d` (2026-02-02), when the width was an
+    // ANSI-stripping regex; since `74fc7ea8` (2026-08-12) it is a CSI walk.
     /// The width of the buffer (the length of the longest line in visible characters).
     ///
     /// This is a stored property, recomputed automatically whenever
     /// ``lines`` is mutated. Accessing `width` is O(1) — the per-line
     /// `String.strippedLength` scan runs only once per mutation, not per
-    /// access. It was an ANSI-stripping regex when this cache was introduced
-    /// (`176cfc0d`, 2026-02-02); since `74fc7ea8` (2026-08-12) it is a
-    /// byte-at-a-time CSI walk with an all-ASCII fast path, and no regex
+    /// access. The scan is a byte-at-a-time CSI walk with an all-ASCII fast path, and no regex
     /// survives anywhere on the width path.
     public private(set) var width: Int
 
@@ -169,6 +169,7 @@ public struct FrameBuffer: Sendable, Equatable {
     /// because a run *is* a claim about particular cells. See ``AnimatedCellRun``.
     public var animatedCells: [AnimatedCellRun] = []
 
+    // See Documentation/Colour and styling/Opacity as composition.md.
     /// Rectangles of this buffer that are drawn at less than full opacity,
     /// carried and shifted exactly like ``hitTestRegions`` and ``animatedCells``
     /// — because opacity, like a run, is a claim about particular cells.
@@ -179,8 +180,7 @@ public struct FrameBuffer: Sendable, Equatable {
     /// colours, because **a colour cannot be faded toward a surface the view
     /// cannot see**. The fade is deferred to whatever finally draws the buffer
     /// onto something — a `ZStack`, an overlay, or the root — where the
-    /// destination is known. See ``OpacityRegion`` and
-    /// `Documentation/Colour and styling/Opacity as composition.md`.
+    /// destination is known. See ``OpacityRegion``.
     package var opacityRegions: [OpacityRegion] = []
 
     /// Creates an empty buffer.
@@ -752,6 +752,8 @@ extension FrameBuffer {
         }
     }
 
+    // Deliberate deviation, owner 2026-11-22: L21 in `Deliberate deviations
+    // from SwiftUI.md`.
     /// The gap ``appendVertically(_:spacing:)`` and
     /// ``appendHorizontally(_:spacing:)`` put before a buffer `extent` long,
     /// with `placedExtent` already placed along the same axis.
@@ -763,8 +765,7 @@ extension FrameBuffer {
     /// stack's measure, its distribution, its glide — charges this gap, so
     /// the extent a stack reports is the extent it draws, and never negative.
     ///
-    /// Holding the pull to the first child is a deliberate deviation (owner,
-    /// 2026-11-22; L21 in `Deliberate deviations from SwiftUI.md`): SwiftUI lets
+    /// Holding the pull to the first child is a deliberate deviation: SwiftUI lets
     /// a pull past everything before the child move it above the stack's frame,
     /// and draws it there. No practical use for that was found, and a stack
     /// here can't draw outside its frame; re-judge it if one turns up.
@@ -906,6 +907,7 @@ extension FrameBuffer {
         composited(with: overlay, at: position, overlayIsPainted: false)
     }
 
+    // Row reuse: `Opacity as composition.md` §117.
     /// ``composited(with:at:)`` for an overlay that has already stated every
     /// cell's field itself, `overlayIsPainted`, so the field it lands on is not
     /// asked for — in the lines or under its runs.
@@ -930,7 +932,7 @@ extension FrameBuffer {
     /// wide (``OverlayRowPieces``), and must leave each row as those pieces joined
     /// round the overlay's line. It may join pieces it kept from an earlier
     /// composite of the same base line, column, width and line width
-    /// (`OpacityRowReuse`, `Opacity as composition.md` §117). Not asked for an
+    /// (`OpacityRowReuse`). Not asked for an
     /// overlay that is not painted, or one at a negative column.
     package func composited(
         with overlay: Self, at position: (x: Int, y: Int), overlayIsPainted: Bool,
@@ -1267,6 +1269,7 @@ extension FrameBuffer {
     /// ANSI SGR reset sequence. Inlined to avoid depending on ANSIRenderer.
     static let ansiReset = "\u{1B}[0m"
 
+    // `88fede9c` took the O(n²) out of the append itself.
     /// Debug-only check of the ``lineWidths`` invariant: when non-`nil`, it must
     /// equal `buffer.lines.map(\.strippedLength)` (so a carried width is never
     /// allowed to drift from the line it describes).
@@ -1284,8 +1287,8 @@ extension FrameBuffer {
     /// between checking a stack in linear time and checking it in quadratic
     /// time: it grows ONE accumulator child by child, so re-measuring the whole
     /// buffer per append cost `N(N+1)/2` row measures to verify N rows — the
-    /// same O(n²) in the child count that `88fede9c` took out of the append
-    /// itself, put back by the check meant to guard it.
+    /// same O(n²) in the child count that the append itself avoids, put back
+    /// by the check meant to guard it.
     ///
     /// Skipping the prefix is not a weaker check. Three facts about the append
     /// make it the same check, spread out:

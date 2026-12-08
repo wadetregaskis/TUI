@@ -211,13 +211,13 @@ public enum Key: Hashable, Sendable {
     // Function keys
     case f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12
 
+    // See Documentation/Terminals/Terminal compatibility survey.md.
     /// VT220's extra function keys, the legacy CSI-tilde block 25…34.
     ///
     /// Real keys on DEC and full-size PC keyboards. On a Mac they are also
     /// what Apple Terminal sends for **Shift+F5…Shift+F12**, because it has no
     /// modifier encoding for function keys at all and re-codes the chord as a
-    /// different key — see ``KeyEvent/normalizingLegacyShiftedFunctionKeys()`` and
-    /// `Documentation/Terminals/Terminal compatibility survey.md`.
+    /// different key — see ``KeyEvent/normalizingLegacyShiftedFunctionKeys()``.
     case f13, f14, f15, f16, f17, f18, f19, f20
 
     /// The PC keyboard's Menu key (also called the Application key), which
@@ -637,6 +637,9 @@ extension KeyEvent {
         }
     }
 
+    // Startup exchanges fenced by `CSI 5 n` since 2026-10-05; see
+    // Documentation/Terminals/Terminal compatibility survey.md, "Asking the
+    // terminal — Device Attributes".
     /// F1 to F4 with a modifier, as xterm sends them: `CSI 1 ; m P` to
     /// `CSI 1 ; m S`, so Shift-F3 is `CSI 1;2 R`. Unmodified they come as SS3
     /// (`ESC O P`…, ``parseSS3Sequence(_:)``). Only that shape: the first
@@ -644,10 +647,8 @@ extension KeyEvent {
     ///
     /// `CSI 1;m R` is also a cursor-position report's shape, for row 1 and
     /// column m. It is read as F3 because TUI asks for no cursor report: its
-    /// startup exchanges have been fenced by the status report, `CSI 5 n`,
-    /// since 2026-10-05, for exactly this collision
-    /// (`Documentation/Terminals/Terminal compatibility survey.md`, "Asking the terminal —
-    /// Device Attributes"). Anything that sends `CSI 6 n` again has to take
+    /// startup exchanges are fenced by the status report, `CSI 5 n`, for
+    /// exactly this collision. Anything that sends `CSI 6 n` again has to take
     /// F3 out of here first, or its report arrives as a keystroke;
     /// `CursorReportRequestScanTests` fails if any code under `Sources/`
     /// spells the request.

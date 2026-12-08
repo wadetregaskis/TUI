@@ -14,6 +14,9 @@ import Musl
 
 // MARK: - Thread CPU Clock
 
+// Two changes were reverted on 2026-08-12/13 for wall-clock drift. Windows
+// stays on wall time: owner, 2026-11-20. See "The tests" in
+// Documentation/Windows port.md.
 /// CPU time consumed by the calling thread so far, in nanoseconds — or `nil`
 /// where the platform has no per-thread CPU clock.
 ///
@@ -27,8 +30,8 @@ import Musl
 /// spent running something else. On a machine that is not idle — the ordinary
 /// case — that turns an A/B of two binaries into an A/B of two *moments*: the
 /// binary that happened to run while a browser repainted looks slower. Two
-/// changes were reverted on 2026-08-12/13 because their effect could not be
-/// separated from exactly that drift. The render-performance tests met the
+/// changes were once reverted because their effect could not be separated
+/// from exactly that drift. The render-performance tests met the
 /// same thing from the other side: run inside the full suite, which keeps
 /// every core busy, a loop that takes 0.43 s alone read 1.1–1.6 s on CI
 /// runners and failed a budget nothing had changed.
@@ -43,12 +46,11 @@ import Musl
 ///
 /// ## Windows
 ///
-/// `nil`, so its callers read the wall clock there (owner, 2026-11-20: leave
-/// it on wall time). `GetThreadTimes` moves in whole scheduler ticks
+/// `nil`, so its callers read the wall clock there. `GetThreadTimes` moves in whole scheduler ticks
 /// (15.625 ms, measured), coarser than what is timed here, and
 /// `QueryThreadCycleTime` counts cycles, not time: converting them would take
 /// a rate measured once per process, which the no-singletons rule does not
-/// exempt. See "The tests" in Documentation/Windows port.md.
+/// exempt.
 ///
 /// ## Cost
 ///
