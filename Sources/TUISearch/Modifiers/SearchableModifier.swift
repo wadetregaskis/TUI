@@ -89,6 +89,9 @@ struct SearchableModifier<Content: View> {
         return presentationSync(searchStack)
     }
 
+    // Measured: `Tools/SwiftUIProbes/Search field focus and Escape/`. A
+    // deliberate deviation, approved by the owner on 2026-11-17 (`Deliberate
+    // deviations from SwiftUI.md`).
     /// The field, with the icon at its side, any tokens before it, and the
     /// clear button after it while it holds text.
     ///
@@ -100,11 +103,9 @@ struct SearchableModifier<Content: View> {
     /// the keyboard goes back to the content (``SearchDismissal/dismiss()``).
     /// On macOS, Escape in a window's search field (its cancel operation)
     /// empties it, ends the search and takes the focus out of it, empty or
-    /// not (measured with SwiftUI on macOS 15.8, `Tools/SwiftUIProbes/Search
-    /// field focus and Escape/`); there the focus goes to no view, which a
-    /// terminal's keyboard has no use for. A deliberate deviation, approved by
-    /// the owner on 2026-11-17 (`Deliberate deviations from SwiftUI.md`). Asked
-    /// after the field, through `onExitCommand`, so an open suggestions menu
+    /// not (measured with SwiftUI on macOS 15.8); there the focus goes to no
+    /// view, which a terminal's keyboard has no use for, so TUI keeps it in the
+    /// content instead. Asked after the field, through `onExitCommand`, so an open suggestions menu
     /// closes first.
     @ViewBuilder
     @MainActor private var fieldRow: some View {
@@ -148,9 +149,9 @@ struct SearchableModifier<Content: View> {
         }
     }
 
+    // Measured: `Tools/SwiftUIProbes/Search field clear button`.
     /// macOS's cancel button: a ✕ at the field's trailing end while it holds
-    /// text, which empties it (measured on macOS 15.8.1, `Tools/SwiftUIProbes/
-    /// Search field clear button`). Not a Tab stop, as macOS's is not in the
+    /// text, which empties it (measured on macOS 15.8.1). Not a Tab stop, as macOS's is not in the
     /// key view loop: its keyboard route is Ctrl-U, which kills everything
     /// before the caret, so with the caret at the end, where typing leaves
     /// it, empties the field.

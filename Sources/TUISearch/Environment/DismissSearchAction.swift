@@ -58,11 +58,12 @@ public struct DismissSearchAction: Sendable {
 
 // MARK: - The search a modifier holds
 
+// `ScrollViewReader`'s registry became an object for this reason in 2964e3e5.
 /// What ending one searchable's search does, kept by that modifier and handed
 /// to its content through the environment.
 ///
 /// An object the modifier holds in `@State` rather than a closure it builds,
-/// for the reason `ScrollViewReader`'s registry is one (`2964e3e5`): the
+/// for the reason `ScrollViewReader`'s registry is one: the
 /// environment value must be comparable, or it turns every memo off beneath
 /// it, and a closure cannot be compared. As a closure it was, and the whole of
 /// every searchable's content was drawn from scratch on every frame. One object
