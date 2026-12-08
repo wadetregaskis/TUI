@@ -322,6 +322,10 @@ Tools/BuildDocs/build-docs.sh            # add --analyze for every diagnostic
 
 # Check the doc links without building: seconds, the kinds --strict catches most
 python3 Tools/validate-doc-links.py
+
+# Check that no doc comment or article carries a ruling id, a date, a commit or a
+# path into Documentation/ (they go in a `//` comment above the doc comment)
+python3 Tools/validate-doc-ids.py
 ```
 
 > Use the script, not `swift package generate-documentation --target TUI`.

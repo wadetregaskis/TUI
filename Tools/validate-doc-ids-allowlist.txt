@@ -1,0 +1,20 @@
+# What Tools/validate-doc-ids.py reports but must stay: `path | token | reason`.
+# The token is the exact text the check reports (in quotes there). An entry covers every line of that file.
+# Add one only for text an app author is meant to read: a standard's name, a real file they run.
+
+# The catalogue's pointers to tools an app author runs from a TUI checkout.
+Sources/TUI/TUI.docc/Articles/KeepingYourAppFast.md | Tools/ | Tools/Profiling/README.md, how to profile a terminal app as TUI does
+Sources/TUI/TUI.docc/Articles/ModuleIndex.md | Tools/ | Tools/BuildDocs/build-docs.sh, which builds and previews this documentation
+Sources/TUI/TUI.docc/Articles/RunningInABrowser.md | Tools/ | Tools/Web and Tools/Site, the page and scripts that run an app in a browser
+Sources/TUI/TUI.docc/Articles/ShippingAnApp.md | Tools/ | Tools/check-span-compatibility.sh and Tools/DedupCheck, checks an app author runs on a program
+
+# Not records, though they look like them.
+Sources/Stress/Cases/CaseRows.swift | 2026-01-15 | the fixed instant the case draws, a value the doc states
+Sources/TUIApp/App/StdinArrivalStream.swift | RunningInABrowser.md | the catalogue's own article, by its file name
+Sources/TUICore/Concurrency/StackGuard.swift | BEFORE-AWAIT | a label in the program output the doc quotes
+Sources/TUICore/Concurrency/StackGuard.swift | AFTER-AWAIT | a label in the program output the doc quotes
+Sources/TUIFilePanels/Panel/FilePanelNameField.swift | notes.md | an example file name
+Sources/TUIFoundation/Rendering/TerminalImageStore.swift | owner, | the view that owns an image ("one owner, keyed by…")
+Sources/TUIFoundation/State/SceneStorage+Sessions.swift | 0123456789abcdef | an example session digest in a key
+Sources/TUIFoundation/Tooltip/TooltipState.swift | owner, | a slot published with no owner view
+Sources/TUIView/Rendering/RenderCache.swift | owner, | the tracker object's owner

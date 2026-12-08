@@ -361,6 +361,15 @@ jobs:
           python3 Tools/validate-doc-links.py --self-test
           python3 Tools/validate-doc-links.py
 
+      # Doc comments and the catalogue are for app authors: no ruling ids,
+      # dates, commit hashes or paths into Documentation/ (CLAUDE.md,
+      # "Documentation"). The record goes in a `//` comment instead. Its
+      # self-test first, as the checks around it have.
+      - name: Documentation carries no internal ids, dates or commits
+        run: |
+          python3 Tools/validate-doc-ids.py --self-test
+          python3 Tools/validate-doc-ids.py
+
   # ── macOS ──────────────────────────────────────────────────────────────────
   macos:
     name: ${{ matrix.name }}
