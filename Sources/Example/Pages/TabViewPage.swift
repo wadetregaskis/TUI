@@ -44,6 +44,8 @@ struct TabViewPage: View {
     // one binding behind both made flipping "Notifications" in the compact demo
     // silently flip "Online" in the bordered one.
     @State private var online = true
+    /// The page the paging demo shows.
+    @State private var pageSelection = 0
 
     // The nested demo: an outer strip whose tabs carry strips of their own.
     @State private var nestedOuter = 0
@@ -146,6 +148,18 @@ struct TabViewPage: View {
                 .tabViewStyle(.bordered)
             }
 
+            // iOS's paging view: no strip, a row of dots beneath. Tab to the
+            // dots, and ◀ ▶ turn the page.
+            DemoSection("page.tabView.pageStyle") {
+                TabView(selection: $pageSelection) {
+                    Tab(value: 0) { Text("page.tabView.pageWelcome") }
+                    Tab(value: 1) { Text("page.tabView.pageIndex") }
+                    Tab(value: 2) { Text("page.tabView.pageDone") }
+                }
+                .tabViewStyle(.page)
+                .indexViewStyle(.page(backgroundDisplayMode: .always))
+            }
+
             DemoSection("page.tabView.adjustable") {
                 VStack(alignment: .leading, spacing: 1) {
                     Picker("page.tabView.tabStripAlignment", selection: $headerAlignment) {
@@ -219,6 +233,7 @@ struct TabViewPage: View {
                     "page.tabView.helpFocusStrip",
                     "page.tabView.helpSwitchKeys",
                     "page.tabView.helpClickHeader",
+                    "page.tabView.helpTurnPages",
                 ]
             )
 

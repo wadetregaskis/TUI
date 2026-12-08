@@ -30,6 +30,7 @@ import TUIFoundation
 /// | ``sidebarAdaptable`` | A sidebar listing the tabs, its sections under their headers, beside the content; in a compact size class, ``compact``'s strip. |
 /// | ``compact`` | **TUI-specific.** One border-free row of chips; the active one is filled. |
 /// | ``bordered`` | **TUI-specific.** Box-drawn folder tabs joined to a box around the content; in a compact size class, ``compact``'s strip. |
+/// | ``page`` | One page at a time, with a row of dots beneath that marks which; ← and → turn the page. See ``PageTabViewStyle``. |
 ///
 /// The folder tabs of ``bordered`` and ``grouped`` minimize to the strip in a
 /// horizontally compact size class under ``View/tabBarMinimizeBehavior(_:)``'s
@@ -162,6 +163,9 @@ enum _TabStripLook: Equatable {
     case bordered
     /// No strip: a sidebar beside the content lists the tabs.
     case sidebar
+    /// No strip: one page at a time, with a row of dots beneath
+    /// (``PageTabViewStyle``).
+    case page
 }
 
 extension TabViewStyle {
@@ -171,6 +175,7 @@ extension TabViewStyle {
         switch self {
         case is BorderedTabViewStyle, is GroupedTabViewStyle: .bordered
         case is SidebarAdaptableTabViewStyle: .sidebar
+        case is PageTabViewStyle: .page
         default: .compact
         }
     }
@@ -188,6 +193,8 @@ extension EnvironmentValues {
         guard horizontalSizeClass == .compact else { return look }
         switch look {
         case .compact, .sidebar: return .compact
+        // Pages are pages in every size class, as on iPhone.
+        case .page: return .page
         case .bordered: return tabBarMinimizeBehavior.minimizesWhenCompact ? .compact : .bordered
         }
     }

@@ -36,6 +36,13 @@ the navigation bar's and the status bar's modifiers, `.hoverEffect`, the wheel p
 `Image(uiImage:)`, `@UIApplicationDelegateAdaptor`) and UIKit's own types, such as `UIColor`, `UIApplication`,
 `UIScreen`, `UIDevice` and the haptic feedback generators. Coming from SwiftUI has a section on them.
 
+**`TabView` has iOS's paging style, `.tabViewStyle(.page)`, and its index style, `.indexViewStyle(.page)`.** The tabs
+are pages, shown one at a time over a row of dots, `● ○ ○`, that marks the page on screen; there is no strip of
+titles. Tab to the dots, and ← and → turn the page, stepping over a disabled one. `.page(indexDisplayMode:)` hides
+the dots with `.never` (the tab view is then no Tab stop, and the app turns the pages through its selection) or shows
+them for a single page with `.always`; `.indexViewStyle(.page(backgroundDisplayMode:))` says when they sit on a chip
+of their own. The page turns at once, as a tab does.
+
 **A `Group`, an `if`/`else` or a bordered view an `if` removes from a lazy stack loses its state.** In a `LazyVStack`,
 `if show { Group { a; b } }`, `if show { if c { a } else { b } }` or `if show { field.border() }` hidden and shown
 again brought its views back with the state they had when they went: the text typed, a toggle's value, a scroll

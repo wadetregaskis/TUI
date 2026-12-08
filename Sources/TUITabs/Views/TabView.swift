@@ -43,6 +43,9 @@ import TUILists
 /// The strip is keyboard-navigable (`←`/`→`) when focused and responds to mouse
 /// clicks. Each tab's content keeps its own `@State` — switching tabs does not
 /// disturb another tab's editing state.
+///
+/// In the ``PageTabViewStyle`` there is no strip: the tabs are pages, shown one
+/// at a time over a row of dots, and the dots take the focus and the arrows.
 public struct TabView<SelectionValue: Hashable, Content: View>: View {
     /// The selection binding, or `nil` for a tab view built without one, which
     /// keeps its own (``implicitSelection``).
@@ -360,8 +363,9 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     /// its content too tall by each extra row's labels (and tops, in the
     /// bordered style).
     private func contentMeasureHeight(available: Int, context: RenderContext) -> Int {
-        // No strip at all beside a sidebar, which draws the tabs instead.
-        guard showsStrip(context) else { return context.availableHeight }
+        // No strip at all beside a sidebar, which draws the tabs instead, nor
+        // over pages, which have their row of dots beneath instead.
+        guard showsStrip(context) else { return max(0, context.availableHeight - pageIndexHeight(context)) }
         let rows =
             context.environment.tabViewHeaderWrap == .toContentWidth
             ? [Array(tabs.indices)] : stripRowGroups(style: .compact, available: available)
@@ -601,7 +605,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
             insets: insets, available: ctx.availableWidth, context: ctx)
         let panelWidth = max(widest, rows.map(compactRowWidth).max() ?? 0)
         return ViewSize(
-            width: panelWidth, height: stripChrome(rows, bordered: false) + contentHeight,
+            width: panelWidth, height: stripChrome(rows, bordered: false) + contentHeight + pageIndexHeight(ctx),
             isWidthFlexible: false, isHeightFlexible: false)
     }
 
@@ -650,9 +654,13 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         // for another and cleared every memo around the tab view.
         if !context.isMeasuring { stateStorage.markActive(context.identity) }
         // Beside a sidebar the strip is not drawn and is no focus stop: the
-        // sidebar's list takes the keys and the clicks.
-        if !context.isMeasuring, showsStrip(context) {
-            let geometry = navigationGeometry(context: context)
+        // sidebar's list takes the keys and the clicks. Pages have no strip,
+        // and their row of dots is the stop in its place, its ← and → turning
+        // the page; where the dots are hidden there is no stop, and the app
+        // turns the pages.
+        let pageIndexShown = pageIndexHeight(context) > 0
+        if !context.isMeasuring, showsStrip(context) || pageIndexShown {
+            let geometry = showsStrip(context) ? navigationGeometry(context: context) : (rows: [], centers: [:])
             handler.rows = geometry.rows
             handler.centers = geometry.centers
             FocusRegistration.register(
@@ -670,7 +678,8 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
             ? renderBordered(
                 selectedIndex: selected, isFocused: isFocused, palette: palette, context: context)
             : renderCompact(
-                selectedIndex: selected, isFocused: isFocused && showsStrip(context), palette: palette,
+                selectedIndex: selected, isFocused: isFocused && (showsStrip(context) || pageIndexShown),
+                palette: palette,
                 context: context)
         attachRevealRegion(
             to: &buffer, persistedFocusID: persistedFocusID, context: context)
@@ -909,7 +918,11 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     /// where it draws the selected tab's content alone — which is not there in
     /// a compact size class (``EnvironmentValues/tabStripLook``).
     func showsStrip(_ context: RenderContext) -> Bool {
-        context.environment.tabStripLook != .sidebar
+        switch context.environment.tabStripLook {
+        case .compact, .bordered: true
+        // Pages show a row of dots beneath instead (`TabViewPage.swift`).
+        case .sidebar, .page: false
+        }
     }
 
     /// The interior padding around each tab's content. An explicit
@@ -957,8 +970,10 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         // wide as the panel clamps to the panel and fills it (leftPad 0). Clamp
         // preserves the content's hit regions, so its controls stay clickable
         // once centred.
+        // Pages give up a row beneath them to their dots, where they are shown.
+        let indexHeight = pageIndexHeight(context)
         var contentCtx = contentContext(
-            context, stripHeight: stripChrome(rows, bordered: false), available: context.availableWidth)
+            context, stripHeight: stripChrome(rows, bordered: false) + indexHeight, available: context.availableWidth)
         let widths = selectedTabWidths(
             insets: insets, available: context.availableWidth, panelWidth: panelWidth,
             drawnHeight: contentCtx.availableHeight, context: context)
@@ -966,7 +981,10 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         // A pulled view in the tab is handed the request below the strip.
         let relay = PulledChromeRelay(
             context: context, linesAbove: stripChrome(rows, bordered: false),
-            linesBelow: { panelLinesBelowContent(insets: insets, available: context.availableWidth, context: context) },
+            linesBelow: {
+                panelLinesBelowContent(insets: insets, available: context.availableWidth, context: context)
+                    + indexHeight
+            },
             addressing: contentCtx.identity)
         if let relay { contentCtx = relay.contentContext(contentCtx) }
         let full = TUIView.renderToBuffer(
@@ -1034,6 +1052,12 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         // The strip opens the buffer, so its claims are already in the buffer's
         // coordinates; `appendVertically` has carried the panel's up, shifted.
         buffer.opacityRegions += claims
+        if indexHeight > 0 {
+            buffer.appendVertically(
+                pageIndexRow(
+                    selectedIndex: selectedIndex, isFocused: isFocused, width: panelWidth, palette: palette,
+                    context: context))
+        }
         attachTabClicks(to: &buffer, regions: regions, context: context)
         let drawn = buffer.reversedForActiveTab(
             isFocused: isFocused, region: regions.first { $0.index == selectedIndex }, isFolder: false,

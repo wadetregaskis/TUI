@@ -1,0 +1,164 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  TabViewPageStyleTests.swift
+//
+//  `.tabViewStyle(.page)`: one page at a time, a row of dots beneath, and ←/→
+//  turning the page while the dots have the focus.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+import Observation
+import Testing
+
+@testable import TUIFoundation
+import TUITabs
+import TUITesting
+
+/// The page the tab view shows, read and written by the tests.
+@Observable
+private final class Pages: @unchecked Sendable {
+    var page = 0
+}
+
+/// Three pages, the second with a button on it, in the paging style.
+private struct Pager: View {
+    let pages: Pages
+    var indexDisplayMode = PageTabViewStyle.IndexDisplayMode.automatic
+    var count = 3
+    var secondDisabled = false
+
+    var body: some View {
+        @Bindable var pages = pages
+        TabView(selection: $pages.page) {
+            ForEach(0..<count, id: \.self) { index in
+                Tab("Title\(index)", value: index) {
+                    VStack {
+                        Text("PAGE \(index)")
+                        if index == 1 { Button("Go") {} }
+                    }
+                }
+                .disabled(secondDisabled && index == 1)
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: indexDisplayMode))
+    }
+}
+
+@MainActor
+@Suite("A tab view in the page style shows one page at a time and turns it with the arrows")
+struct TabViewPageStyleTests {
+    private func app(_ pager: Pager, width: Int = 40, height: Int = 8) -> TestApp {
+        TestApp(width: width, height: height) { pager }
+    }
+
+    @Test("One page, no strip of titles, and a dot for each page beneath it")
+    func drawsOnePage() {
+        let app = app(Pager(pages: Pages()))
+        let text = app.screen.text
+        #expect(text.contains("PAGE 0") && !text.contains("PAGE 1") && !text.contains("PAGE 2"), "\(text)")
+        #expect(!text.contains("Title"), "a paging tab view drew its strip:\n\(text)")
+        #expect(text.contains("● ○ ○"), "\(text)")
+    }
+
+    @Test("Tab reaches the dots, and → and ← turn the page, stopping at the ends")
+    func arrowsTurnThePage() {
+        let pages = Pages()
+        let app = app(Pager(pages: pages))
+        app.press(.tab)
+        #expect(app.focusedID != nil)
+        app.press(.right)
+        #expect(pages.page == 1)
+        #expect(app.screen.contains("PAGE 1") && app.screen.contains("○ ● ○"), "\(app.screen.text)")
+        app.press(.right, times: 3)
+        #expect(pages.page == 2, "the last page turned past the end")
+        app.press(.left)
+        #expect(pages.page == 1)
+        #expect(app.screen.contains("PAGE 1"), "\(app.screen.text)")
+    }
+
+    @Test("The arrows step over a disabled page")
+    func disabledPageIsSteppedOver() {
+        let pages = Pages()
+        let app = app(Pager(pages: pages, secondDisabled: true))
+        app.press(.tab)
+        app.press(.right)
+        #expect(pages.page == 2)
+    }
+
+    @Test("The selection binding turns the page, and the dots follow it")
+    func bindingTurnsThePage() {
+        let pages = Pages()
+        let app = app(Pager(pages: pages))
+        pages.page = 2
+        #expect(app.screen.contains("PAGE 2") && app.screen.contains("○ ○ ●"), "\(app.screen.text)")
+    }
+
+    @Test("Automatic shows the dots only for more than one page; always shows them for one; never hides them")
+    func indexDisplayModes() {
+        let one = app(Pager(pages: Pages(), count: 1))
+        #expect(!one.screen.contains("●"), "\(one.screen.text)")
+        let always = app(Pager(pages: Pages(), indexDisplayMode: .always, count: 1))
+        #expect(always.screen.contains("●"), "\(always.screen.text)")
+        let never = app(Pager(pages: Pages(), indexDisplayMode: .never))
+        #expect(!never.screen.contains("●") && !never.screen.contains("○"), "\(never.screen.text)")
+        #expect(never.screen.contains("PAGE 0"), "\(never.screen.text)")
+    }
+
+    @Test("With the dots hidden the tab view is no Tab stop: the app turns its pages")
+    func hiddenIndexIsNoStop() {
+        let pages = Pages()
+        let app = app(Pager(pages: pages, indexDisplayMode: .never))
+        app.press(.tab)
+        #expect(app.focusedID == nil, "focused \(String(describing: app.focusedID))")
+        app.press(.right)
+        #expect(pages.page == 0)
+    }
+
+    @Test("A disabled paging tab view is no Tab stop, and the arrows turn nothing")
+    func disabledTabView() {
+        let pages = Pages()
+        let app = TestApp(width: 40, height: 8) { Pager(pages: pages).disabled(true) }
+        app.press(.tab)
+        #expect(app.focusedID == nil, "focused \(String(describing: app.focusedID))")
+        app.press(.right)
+        #expect(pages.page == 0)
+    }
+
+    @Test("A foreground style on the tab view reaches the page")
+    func foregroundStyleReachesThePage() {
+        let app = TestApp(width: 40, height: 8) { Pager(pages: Pages()).foregroundStyle(Color.rgb(200, 10, 10)) }
+        #expect(app.screen.style(of: "PAGE 0")?.foreground == .rgb(red: 200, green: 10, blue: 10))
+    }
+
+    @Test("The focus stays on the dots as the pages turn under it")
+    func focusStaysOnTheDots() {
+        let app = app(Pager(pages: Pages()))
+        app.press(.tab)
+        let dots = app.focusedID
+        app.press(.right)
+        #expect(app.focusedID == dots)
+        app.press(.right)
+        #expect(app.focusedID == dots)
+    }
+
+    @Test("A control on a page that turns away gives the focus up to the dots")
+    func focusRecoversWhenThePageTurnsAway() {
+        let pages = Pages()
+        let app = app(Pager(pages: pages))
+        app.press(.tab)
+        let dots = app.focusedID
+        #expect(dots != nil)
+        // The second page has a button: the next Tab stop.
+        pages.page = 1
+        #expect(app.screen.contains("PAGE 1"))
+        app.press(.tab)
+        let button = app.focusedID
+        #expect(button != nil && button != dots)
+        pages.page = 0
+        #expect(app.screen.contains("PAGE 0"))
+        #expect(app.focusedID == dots, "focused \(String(describing: app.focusedID))")
+        // And the keys still turn the page from where it landed.
+        app.press(.right)
+        #expect(pages.page == 1)
+    }
+}

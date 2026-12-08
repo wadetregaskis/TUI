@@ -1816,6 +1816,20 @@ private struct TabShapes: View {
                 Tab("Gear", image: "gear") { Text("gear") }
                 Tab(folders[0], image: "gear", role: .search) { Text("gear") }
             }
+            // iOS's paging view: one page at a time over a row of dots.
+            TabView(selection: $optionalTab) {
+                Tab(value: 1) { Text("welcome") }
+                Tab(value: 2) { Text("done") }
+            }
+            .tabViewStyle(.page)
+            .indexViewStyle(.page(backgroundDisplayMode: .always))
+            TabView {
+                Tab("One", image: "gear") { Text("one") }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .indexViewStyle(.page)
+            .tabViewStyle(PageTabViewStyle(indexDisplayMode: .automatic))
+            .indexViewStyle(PageIndexViewStyle(backgroundDisplayMode: .interactive))
         }
     }
 }
