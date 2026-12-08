@@ -57,9 +57,11 @@ private struct PopupApp: App {
     init(_ model: Model) { self.model = model }
 
     var body: some Scene {
+        // Regular size classes in any terminal, so the table keeps its columns and header.
         WindowGroup {
             if let model { PopupPage(model: model) }
         }
+        .inRegularSizeClasses()
     }
 }
 

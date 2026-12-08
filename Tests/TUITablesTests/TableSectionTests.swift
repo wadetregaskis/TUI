@@ -58,7 +58,8 @@ private struct ProduceApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if let produce { ProducePage(produce: produce) }
+            // Regular, so 40 columns keep the table's columns and header.
+            if let produce { ProducePage(produce: produce).inRegularSizeClasses() }
         }
     }
 }

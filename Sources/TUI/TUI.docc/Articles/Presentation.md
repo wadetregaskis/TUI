@@ -255,8 +255,9 @@ there chooses the `.cancel` button, which is an answer rather than a dismissal.
 
 ### Becoming a Full-Screen Cover
 
-Where an app writes `.compact` into `\.verticalSizeClass`, a sheet is
-presented as a full-screen cover, as SwiftUI's is on an iPhone in landscape.
+Where `\.verticalSizeClass` is `.compact` — in a terminal shorter than 24 rows,
+or where an app writes it — a sheet is presented as a full-screen cover, as
+SwiftUI's is on an iPhone in landscape.
 `presentationCompactAdaptation(.none)` or `(.sheet)` on its content keeps it a
 sheet, and `(.fullScreenCover)` makes it a cover in a horizontally compact
 class too. Becoming a cover is not a dismissal: `onDismiss` does not run, and
@@ -486,9 +487,10 @@ within it.
 ### In a compact size class
 
 On iOS a popover in a compact size class is presented as a sheet, and TUI
-does the same where an app writes `.compact` into `\.horizontalSizeClass` or
-`\.verticalSizeClass` — a terminal's classes are `.regular` otherwise, so
-nothing changes for an app that writes neither. The content decides otherwise
+does the same where `\.horizontalSizeClass` or `\.verticalSizeClass` is
+`.compact`: in a terminal narrower than 80 columns or shorter than 24 rows, or
+where an app writes `.compact`. An app that writes `.regular` keeps its
+popovers however small the terminal. The content decides otherwise
 with `presentationCompactAdaptation(_:)`: `.none` and `.popover` keep the
 popover, `.fullScreenCover` covers the content area, and
 `presentationCompactAdaptation(horizontal:vertical:)` answers each class

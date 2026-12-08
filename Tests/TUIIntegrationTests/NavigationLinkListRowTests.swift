@@ -44,7 +44,8 @@ struct NavigationLinkListRowTests {
         let content: AnyView
         init() { self.init(content: AnyView(EmptyView())) }
         init(content: AnyView) { self.content = content }
-        var body: some Scene { WindowGroup { content } }
+        // Regular size classes in any terminal, so the split view keeps its sidebar beside its detail.
+        var body: some Scene { WindowGroup { content }.inRegularSizeClasses() }
     }
 
     /// A headless app over `view`, with its frames 1/60 s apart.

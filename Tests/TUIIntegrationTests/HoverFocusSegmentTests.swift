@@ -187,6 +187,7 @@ struct HoverFocusSegmentTests {
 
     private struct SheetApp: App {
         var body: some Scene {
+            // Regular, so 10 rows keep a sheet a sheet, the picker behind it.
             WindowGroup {
                 Page(kind: .segmented)
                     .sheet(isPresented: .constant(true)) {
@@ -194,6 +195,7 @@ struct HoverFocusSegmentTests {
                     }
             }
             .focusFollowsPointer()
+            .inRegularSizeClasses()
         }
     }
 

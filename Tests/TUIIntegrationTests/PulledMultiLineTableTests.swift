@@ -15,6 +15,7 @@ import Testing
 
 @testable import TUI
 import TUITesting
+import TUITestSupport
 
 /// Counts cells built.
 @MainActor private final class Builds {
@@ -75,8 +76,10 @@ struct PulledMultiLineTableTests {
     private static func entries(_ count: Int) -> [Entry] { (0..<count).map { Entry(id: $0) } }
 
     private static func app(_ count: Int, builds: Builds? = nil, target: Int = 0, framed: Int? = nil) -> TestApp {
+        // Regular, so 30 columns keep the table's header line.
         TestApp(width: 30, height: 12) {
             MultiLineTablePage(entries: entries(count), builds: builds, target: target, framed: framed)
+                .inRegularSizeClasses()
         }
     }
 

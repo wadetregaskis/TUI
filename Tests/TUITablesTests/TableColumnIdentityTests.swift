@@ -90,9 +90,11 @@ private struct PeopleApp: App {
     }
 
     var body: some Scene {
+        // Regular size classes in any terminal, so the table keeps its columns and header.
         WindowGroup {
             Group { if let model { PeoplePage(model: model, page: page, minter: minter) } }
         }
+        .inRegularSizeClasses()
     }
 }
 

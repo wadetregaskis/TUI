@@ -84,7 +84,8 @@ struct HoverFocusListTests {
         }
 
         var body: some Scene {
-            WindowGroup { Page(kind: kind, count: count, selectionFollowsCursor: selectionFollowsCursor) }
+            // Regular size classes in any terminal, so a sheet stays a sheet over the page rather than a cover.
+            WindowGroup { Page(kind: kind, count: count, selectionFollowsCursor: selectionFollowsCursor) }.inRegularSizeClasses()
                 .focusFollowsPointer(follows)
         }
     }
@@ -199,6 +200,7 @@ struct HoverFocusListTests {
                         Button("Sheet") {}.focusID("sheet")
                     }
             }
+            .inRegularSizeClasses()
             .focusFollowsPointer()
         }
     }
@@ -214,7 +216,7 @@ struct HoverFocusListTests {
 
     private struct DisabledApp: App {
         var body: some Scene {
-            WindowGroup { Page(kind: .list).disabled(true) }
+            WindowGroup { Page(kind: .list).disabled(true) }.inRegularSizeClasses()
                 .focusFollowsPointer()
         }
     }

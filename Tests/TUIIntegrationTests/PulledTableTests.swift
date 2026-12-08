@@ -15,6 +15,7 @@ import Testing
 
 @testable import TUI
 import TUITesting
+import TUITestSupport
 
 /// Counts cells built.
 @MainActor private final class Builds {
@@ -68,8 +69,10 @@ private struct TablePage: View {
 @Suite("SCROLL-FIT pull: a Table under a title draws only the rows on screen, and reaches every one")
 struct PulledTableTests {
     private static func app(_ count: Int, builds: Builds? = nil, target: Int = 0, pulled: Bool = true) -> TestApp {
+        // Regular, so 30 columns keep the table's header line.
         TestApp(width: 30, height: 12) {
             TablePage(entries: (0..<count).map(Entry.init), builds: builds, target: target, pulled: pulled)
+                .inRegularSizeClasses()
         }
     }
 

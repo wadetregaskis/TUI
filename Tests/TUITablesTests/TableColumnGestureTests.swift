@@ -55,12 +55,14 @@ private struct ColumnsApp: App {
     init(_ columns: Columns) { self.columns = columns }
 
     var body: some Scene {
+        // Regular size classes in any terminal, so the table keeps its columns and header.
         WindowGroup {
             // The line of key hints, where the column mode says how to leave
             // it: a bare WindowGroup draws none.
             Group { if let columns { ColumnsPage(columns: columns) } }
                 .toolbar { ToolbarItem(placement: .bottomBar) { StatusBar() } }
         }
+        .inRegularSizeClasses()
     }
 }
 

@@ -32,6 +32,7 @@ private struct EdgesApp: App {
     init() {}
 
     var body: some Scene {
+        // Regular size classes in any terminal, so a sheet stays a sheet over the page rather than a cover.
         WindowGroup {
             Text("PAGE")
                 .sheet(isPresented: .constant(true)) {
@@ -53,6 +54,7 @@ private struct EdgesApp: App {
                     .toolbarVisibility(SheetProbe.shared.hidesButtonRow ? .hidden : .automatic, for: .bottomBar)
                 }
         }
+        .inRegularSizeClasses()
     }
 }
 
@@ -79,6 +81,7 @@ private struct PopoverInSheetApp: App {
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("SAVE") {} } }
                 }
         }
+        .inRegularSizeClasses()
     }
 }
 

@@ -329,9 +329,10 @@ struct NavigationSplitViewCollapseTests {
     @Test("A split narrowed into its stack keeps its detail's state for when it widens")
     func detailKeepsItsStateAcrossANarrowing() throws {
         // By width alone, with no size class written: under the room for two
-        // columns the split collapses with the sidebar on top.
+        // columns the split collapses with the sidebar on top. Regular size
+        // classes in any terminal, so it is the width that collapses it.
         let model = SplitModel()
-        let driver = Driver(CountingDetailColumns(model: model), width: 60)
+        let driver = Driver(CountingDetailColumns(model: model).inRegularSizeClasses(), width: 60)
         let bump = try #require(model.bump)
         for _ in 0..<3 { bump() }
         driver.frame()

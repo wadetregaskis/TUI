@@ -41,9 +41,11 @@ private struct FoldersApp: App {
     }
 
     var body: some Scene {
+        // Regular size classes in any terminal, so the tab view keeps its sidebar.
         WindowGroup {
             if let folders { FoldersPage(folders: folders, sidebar: sidebar) }
         }
+        .inRegularSizeClasses()
         .mouseSupport(.full)
     }
 }

@@ -702,9 +702,10 @@ nothing about follows its default visibility.
 
 ### In a Compact Size Class
 
-Where an app writes `.compact` into `\.horizontalSizeClass`, a table shows its
-first column alone, across its whole width, and no header line, as SwiftUI's
-table does on iPhone. The first column is the first the customization shows.
+Where `\.horizontalSizeClass` is `.compact` — in a terminal narrower than 80
+columns, or where an app writes it — a table shows its first column alone,
+across its whole width, and no header line, as SwiftUI's table does on iPhone.
+The first column is the first the customization shows.
 To say more in the room it has, read the size class and put more in that
 column, as SwiftUI's documentation suggests:
 

@@ -40,6 +40,7 @@ private struct ButtonsUnderSheetApp: App {
     init(sheet: SheetSwitch) { self.sheet = sheet }
 
     var body: some Scene {
+        // Regular size classes in any terminal, so a sheet stays a sheet over the page rather than a cover.
         WindowGroup {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -50,6 +51,7 @@ private struct ButtonsUnderSheetApp: App {
                 Text("no focus stops here")
             }
         }
+        .inRegularSizeClasses()
     }
 }
 
@@ -81,6 +83,7 @@ private struct MarkedRowsUnderSheetApp: App {
                 Text("no focus stops here")
             }
         }
+        .inRegularSizeClasses()
     }
 }
 

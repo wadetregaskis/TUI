@@ -34,8 +34,8 @@ import TUIFoundation
 ///
 /// The folder tabs of ``bordered`` and ``grouped`` minimize to the strip in a
 /// horizontally compact size class under ``View/tabBarMinimizeBehavior(_:)``'s
-/// `.automatic`, the default: TUI's size classes are `.regular` unless the
-/// app writes one, so by default they never do.
+/// `.automatic`, the default: in a terminal narrower than 80 columns, or
+/// where the app writes `.compact` into `\.horizontalSizeClass`.
 ///
 /// Measured on macOS 15.8: `.automatic` and `.tabBarOnly` both put a segmented
 /// tab bar in the window's toolbar, and `.grouped` is an `NSTabView` — the
@@ -114,8 +114,9 @@ nonisolated public struct GroupedTabViewStyle: TabViewStyle, Equatable, Sendable
 ///
 /// In a horizontally compact size class, as on iPhone, it draws the default
 /// strip of its tabs over the content instead: no sidebar-only tabs, no
-/// section headers. A terminal's size class is `.regular` unless the app
-/// writes `.compact` into `\.horizontalSizeClass`.
+/// section headers. A terminal's size class is compact where it is narrower
+/// than 80 columns, or where the app writes `.compact` into
+/// `\.horizontalSizeClass`.
 ///
 /// `Equatable` for the reason given under ``TabViewStyle``.
 nonisolated public struct SidebarAdaptableTabViewStyle: TabViewStyle, Equatable, Sendable {

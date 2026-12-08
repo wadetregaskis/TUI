@@ -38,7 +38,8 @@ private struct ProbeApp<Content: View>: App {
     // swiftlint:disable:next unavailable_function
     init() { fatalError("built with its content") }
     init(content: Content) { self.content = content }
-    var body: some Scene { WindowGroup { content } }
+    // Regular size classes in any terminal, so the tab bar is the bar it was.
+    var body: some Scene { WindowGroup { content }.inRegularSizeClasses() }
 }
 
 /// An app composite whose body runs are counted.

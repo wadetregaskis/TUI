@@ -20,11 +20,13 @@ import Observation
 import Testing
 
 import TUIApp
+import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
 import TUILists
 import TUITables
 import TUITesting
+import TUITestSupport
 
 private struct Row: Identifiable, Hashable, Sendable {
     let id: Int
@@ -65,6 +67,7 @@ struct FirstKeyFromEmptySelectionTests {
                 selected.single = nil
                 return .handled
             }
+                .inRegularSizeClasses()
         }
         app.press(.tab)
         return app
@@ -105,6 +108,7 @@ struct FirstKeyFromEmptySelectionTests {
                 ForEach(rows) { Text(verbatim: $0.name) }
             }
             .selectionFollowsCursor()
+                .inRegularSizeClasses()
         }
         app.press(.tab)
         app.press(.down)
@@ -185,6 +189,7 @@ struct FirstKeyFromEmptySelectionTests {
                 selected.multiple = []
                 return .handled
             }
+                .inRegularSizeClasses()
         }
         app.press(.tab)
         selected.multiple = [50]
@@ -305,6 +310,7 @@ struct FirstKeyFromEmptySelectionTests {
                 }
                 .selectionFollowsCursor()
             }
+                .inRegularSizeClasses()
         }
         try app.scroll(.down, by: 10, over: "a-0-")
         #expect(!app.screen.contains("a-0-"), "precondition: the wheel scrolled the rows")
@@ -391,6 +397,7 @@ extension FirstKeyFromEmptySelectionTests {
                     }
             }
             .selectionFollowsCursor()
+                .inRegularSizeClasses()
         }
         app.press(.tab)
         app.press(.delete)
@@ -408,6 +415,7 @@ extension FirstKeyFromEmptySelectionTests {
                 TableColumn("Name", value: \Node.id)
             }
             .selectionFollowsCursor()
+                .inRegularSizeClasses()
         }
         app.press(.tab)
         app.press(.right)
@@ -425,12 +433,14 @@ private struct PointerApp: App {
     init(selected: Selected, rows: [Row]) { (self.selected, self.rows) = (selected, rows) }
 
     var body: some Scene {
+        // Regular size classes in any terminal, so the table keeps its columns and header.
         WindowGroup {
             Table(rows, selection: Binding(get: { selected.single }, set: { selected.single = $0 })) {
                 TableColumn("Name", value: \Row.name)
             }
             .selectionFollowsCursor()
         }
+        .inRegularSizeClasses()
         .focusFollowsPointer()
     }
 }

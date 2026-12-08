@@ -47,9 +47,11 @@ private struct LedgerApp: App {
     init(_ ledger: Ledger) { self.ledger = ledger }
 
     var body: some Scene {
+        // Regular size classes in any terminal, so the table keeps its columns and header.
         WindowGroup {
             if let ledger { LedgerPage(ledger: ledger) }
         }
+        .inRegularSizeClasses()
     }
 }
 

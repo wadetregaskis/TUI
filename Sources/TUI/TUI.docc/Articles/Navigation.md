@@ -236,8 +236,9 @@ A link in a sidebar with no selection is disabled: a sidebar has no stack to pus
 
 ### In a compact size class
 
-Where an app writes `.compact` into `\.horizontalSizeClass` — for a narrow
-terminal, say — the split collapses into a stack, as SwiftUI's does on iPhone.
+Where `\.horizontalSizeClass` is `.compact` — in a terminal narrower than 80
+columns, or where an app writes it — the split collapses into a stack, as
+SwiftUI's does on iPhone.
 The sidebar starts on top, alone and at the full width. Choosing a row in a
 `List` or `Table` with a selection — <kbd>Return</kbd>, <kbd>Space</kbd> or a click —
 selects it and shows the next column, under the bar a pushed screen has: the

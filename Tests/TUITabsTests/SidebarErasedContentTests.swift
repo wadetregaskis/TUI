@@ -33,6 +33,8 @@ private struct FolderTabs: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        // Regular, so 70 columns keep the sidebar rather than the strip.
+        .inRegularSizeClasses()
     }
 }
 

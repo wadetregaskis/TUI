@@ -301,6 +301,7 @@ private struct NoteInspectorUnderSheetApp: App {
     init() { inspector = Passed(object: NoteInspector()) }
 
     var body: some Scene {
+        // Regular size classes in any terminal, so a sheet stays a sheet over the page rather than a cover.
         WindowGroup {
             VStack {
                 NoteLine(name: "page", inspector: inspector.object).equatable()
@@ -314,6 +315,7 @@ private struct NoteInspectorUnderSheetApp: App {
                 }
             }
         }
+        .inRegularSizeClasses()
     }
 }
 

@@ -127,8 +127,9 @@ import TUIFoundation
 /// column. Choosing a row in a `List` or `Table` with a selection, with Return,
 /// Space or a click, selects it and shows the next column, as tapping one does
 /// on iPhone.
-/// A terminal's size classes are `.regular` unless the app writes `.compact`
-/// into `\.horizontalSizeClass`. The split view collapses there, and wherever
+/// A terminal's horizontal size class is `.compact` where it is narrower than
+/// 80 columns, or where the app writes `.compact` into `\.horizontalSizeClass`.
+/// The split view collapses there, and wherever
 /// its width has no room for the columns it shows side by side, at 10 cells
 /// each and a divider between: three columns under 32 cells, two under 21.
 /// That is the stack SwiftUI's split view becomes on an iPad narrowed into a

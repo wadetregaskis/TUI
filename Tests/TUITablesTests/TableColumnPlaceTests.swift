@@ -46,9 +46,11 @@ private struct FilesApp: App {
     init(_ shown: Shown) { self.shown = shown }
 
     var body: some Scene {
+        // Regular size classes in any terminal, so the table keeps its columns and header.
         WindowGroup {
             Group { if let shown { FilesPage(shown: shown) } }
         }
+        .inRegularSizeClasses()
     }
 }
 

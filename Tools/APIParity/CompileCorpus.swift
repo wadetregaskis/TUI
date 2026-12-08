@@ -1959,6 +1959,30 @@ private struct ListSpacingShapes: View {
     }
 }
 
+// MARK: - Size classes
+
+// An iPhone-first layout: it reads both size classes, as an app reads them in
+// SwiftUI, and pins one where it wants the regular layout whatever the room.
+@MainActor
+private struct SizeClassLayout: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    var body: some View {
+        Group {
+            if horizontalSizeClass == .compact {
+                VStack { Text("Name"); Text("Size") }
+            } else {
+                HStack { Text("Name"); Text("Size") }
+            }
+            if verticalSizeClass == .regular {
+                Text("Details")
+            }
+        }
+        .environment(\.horizontalSizeClass, .regular)
+    }
+}
+
 // MARK: - Table row drag and drop
 
 @MainActor

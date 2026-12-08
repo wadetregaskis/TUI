@@ -3,7 +3,8 @@
 //
 //  `tabBarMinimizeBehavior(_:)` and `TabBarMinimizeBehavior`: whether a tab
 //  view's bar shrinks when it is short of room. In a terminal, a compact
-//  size class an app writes is that shortage (owner, TABBARMIN, option b).
+//  size class is that shortage (owner, TABBARMIN, option b), an app's or,
+//  since 2026-12-07 (E6), a narrow terminal's.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -19,12 +20,11 @@ import TUIFoundation
 /// window is short of room. SwiftUI's `.onScrollDown`, `.onScrollUp` and
 /// `.never` are iOS's alone, and are not offered.
 ///
-/// In TUI a tab view is short of room where the app writes a horizontally
-/// compact size class (`\.horizontalSizeClass`; decisions B3, B96): there a
-/// `.bordered` or `.grouped` tab view draws the one-row compact strip
-/// instead of its folder tabs over a box, as a `.sidebarAdaptable` one draws
-/// the strip instead of its sidebar. TUI's size classes are `.regular`
-/// unless the app writes one, so by default nothing minimizes.
+/// In TUI a tab view is short of room in a horizontally compact size class
+/// (`\.horizontalSizeClass`), which a terminal narrower than 80 columns has,
+/// as does any view the app writes one for: there a `.bordered` or `.grouped`
+/// tab view draws the one-row compact strip instead of its folder tabs over a
+/// box, as a `.sidebarAdaptable` one draws the strip instead of its sidebar.
 public struct TabBarMinimizeBehavior: Hashable, Sendable {
     /// Which behavior this is: a name, so a second one would compare apart.
     private let name: String

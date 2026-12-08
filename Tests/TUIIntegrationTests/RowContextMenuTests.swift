@@ -84,9 +84,11 @@ private struct RowsApp: App {
     init(_ rows: Rows) { self.rows = rows }
 
     var body: some Scene {
+        // Regular size classes in any terminal, so the table keeps its columns and header.
         WindowGroup {
             if let rows { RowsPage(rows: rows) }
         }
+        .inRegularSizeClasses()
         // Motion too, for the hover a list hears.
         .mouseSupport(.full)
     }

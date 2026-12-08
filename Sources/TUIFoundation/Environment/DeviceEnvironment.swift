@@ -5,11 +5,12 @@
 //  settings: scale, contrast, size class, type size, layout direction. A
 //  terminal fixes most of them, and every default here is what SwiftUI itself
 //  reports on macOS, read off a SwiftUI build (macOS 15.8, 2026-10-03) rather
-//  than assumed.
+//  than assumed — except the size classes, which follow the terminal's size
+//  as they would an iPhone's screen (deviation E6, at the end of this file).
 //
 //  Whether each one can be WRITTEN follows one rule: a write compiles only if
 //  TUI honours it the way SwiftUI on macOS does. Where macOS's own views
-//  ignore a write — a dynamic type size, a display scale, a size class — so do
+//  ignore a write — a dynamic type size, a display scale — so do
 //  TUI's, the value is a channel the app's own views can read, and it is
 //  settable. Where macOS's views would change what they draw and TUI's
 //  cannot yet — a right-to-left layout, a bolder legibility weight — the value
@@ -198,15 +199,38 @@ extension EnvironmentValues {
         set { self[DynamicTypeSizeKey.self] = newValue }
     }
 
-    /// The horizontal size class, ``UserInterfaceSizeClass/regular`` unless
-    /// something sets it — macOS's answer for any window.
+    // A deliberate deviation, E6 in `Documentation/SwiftUI parity/Deliberate
+    // deviations from SwiftUI.md` (owner, 2026-12-07); see
+    // `init(sizeClassesOfTerminalWidth:height:)` below.
+    /// The horizontal size class: ``UserInterfaceSizeClass/compact`` in a
+    /// terminal narrower than 80 columns, ``UserInterfaceSizeClass/regular``
+    /// otherwise, unless something sets it.
+    ///
+    /// It follows the terminal as it is resized, and a class written with
+    /// `.environment(\.horizontalSizeClass, …)` wins over it. Where it is
+    /// compact, TUI's views adapt as they would on a phone: a split view
+    /// collapses to a stack and a popover becomes a sheet.
+    ///
+    /// - Note: Differs from SwiftUI: on macOS both size classes are always
+    ///   regular. See <doc:DifferencesFromSwiftUI>.
     public var horizontalSizeClass: UserInterfaceSizeClass? {
         get { self[HorizontalSizeClassKey.self] }
         set { self[HorizontalSizeClassKey.self] = newValue }
     }
 
-    /// The vertical size class, ``UserInterfaceSizeClass/regular`` unless
-    /// something sets it — macOS's answer for any window.
+    // A deliberate deviation, E6 (owner, 2026-12-07), as for
+    // `horizontalSizeClass`.
+    /// The vertical size class: ``UserInterfaceSizeClass/compact`` in a
+    /// terminal shorter than 24 rows, ``UserInterfaceSizeClass/regular``
+    /// otherwise, unless something sets it.
+    ///
+    /// It follows the terminal as it is resized, and a class written with
+    /// `.environment(\.verticalSizeClass, …)` wins over it. Where it is
+    /// compact, a sheet fills the screen, as it would on a phone held
+    /// sideways.
+    ///
+    /// - Note: Differs from SwiftUI: on macOS both size classes are always
+    ///   regular. See <doc:DifferencesFromSwiftUI>.
     @inlinable
     public var verticalSizeClass: UserInterfaceSizeClass? {
         get { self[VerticalSizeClassKey.self] }
@@ -258,6 +282,49 @@ extension EnvironmentValues {
     /// Whether this device can present a remote immersive space: `false`.
     /// Read-only, as in SwiftUI.
     public var supportsRemoteScenes: Bool { false }
+}
+
+// MARK: - Size classes from the terminal's size
+
+// The size classes follow the terminal's size: compact under 80 columns across
+// or 24 rows high, regular otherwise. A deliberate deviation from SwiftUI on
+// macOS, where both are always `.regular`: the owner's ruling of 2026-12-07
+// (the iOS list, question 3), superseding B3's "change no default" of
+// 2026-10-12. Recorded as E6 in `Documentation/SwiftUI parity/Deliberate
+// deviations from SwiftUI.md`.
+extension UserInterfaceSizeClass {
+    /// The fewest columns a terminal has for its width to be regular: 80, the
+    /// width a terminal opens at, and the width TUI assumes where it knows none
+    /// (``EnvironmentValues/terminalWidth``).
+    package static let regularTerminalColumns = 80
+
+    /// The fewest rows a terminal has for its height to be regular: 24, for
+    /// the same reason (``EnvironmentValues/terminalHeight``).
+    package static let regularTerminalRows = 24
+
+    /// The class of a terminal `columns` wide.
+    package static func ofTerminal(columns: Int) -> Self {
+        columns < regularTerminalColumns ? .compact : .regular
+    }
+
+    /// The class of a terminal `rows` high.
+    package static func ofTerminal(rows: Int) -> Self {
+        rows < regularTerminalRows ? .compact : .regular
+    }
+}
+
+extension EnvironmentValues {
+    /// A root environment with the size classes of a terminal `width` ×
+    /// `height` cells, for everything the app writes to go over.
+    ///
+    /// Holds only a compact class: a regular one is the keys' default, so a
+    /// terminal at least 80 × 24 gives an empty environment, and a resize that
+    /// crosses neither threshold changes nothing in it.
+    package init(sizeClassesOfTerminalWidth width: Int, height: Int) {
+        self.init()
+        if UserInterfaceSizeClass.ofTerminal(columns: width) == .compact { horizontalSizeClass = .compact }
+        if UserInterfaceSizeClass.ofTerminal(rows: height) == .compact { verticalSizeClass = .compact }
+    }
 }
 
 // MARK: - Modifiers

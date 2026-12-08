@@ -16,6 +16,7 @@ import Testing
 
 @testable import TUI
 import TUITesting
+import TUITestSupport
 
 private struct Item: Identifiable {
     let id: Int
@@ -42,6 +43,8 @@ private struct ArrivalPage: View {
                 }
             }
         }
+        // Regular, so 40 columns keep the table's header line.
+        .inRegularSizeClasses()
     }
 }
 

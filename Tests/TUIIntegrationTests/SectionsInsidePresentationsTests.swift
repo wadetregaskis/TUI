@@ -17,6 +17,7 @@ import Testing
 
 import TUI
 import TUITesting
+import TUITestSupport
 
 /// What the controls below were asked to do, reachable from the views.
 @MainActor
@@ -39,6 +40,7 @@ struct SectionsInsidePresentationsTests {
 
     @Test("Tab reaches the controls of every .focusSection in a sheet")
     func focusSectionsInASheet() {
+        // Regular size classes in any terminal, so a sheet stays a sheet over the page rather than a cover.
         let app = TestApp(width: 60, height: 16) {
             Text(verbatim: "page")
                 .sheet(isPresented: .constant(true)) {
@@ -55,6 +57,7 @@ struct SectionsInsidePresentationsTests {
                         .focusSection()
                     }
                 }
+                .inRegularSizeClasses()
         }
         let seen = Set(tabStops(app, count: 8))
         #expect(seen.isSuperset(of: ["L1", "L2", "R1", "R2"]), "\(seen)")
@@ -71,6 +74,7 @@ struct SectionsInsidePresentationsTests {
                         Button("D1") {}.focusID("D1")
                     }
                 }
+                .inRegularSizeClasses()
         }
         let seen = Set(tabStops(app, count: 8))
         #expect(seen.isSuperset(of: ["S1", "D1"]), "\(seen)")
@@ -103,7 +107,7 @@ struct SectionsInsidePresentationsTests {
     @Test("A screen pushed in a sheet takes the focus, and Escape goes back to the link before it closes the sheet")
     func navigationStackInASheet() {
         let pressed = Pressed()
-        let app = TestApp(width: 50, height: 16) { StackSheet(pressed: pressed) }
+        let app = TestApp(width: 50, height: 16) { StackSheet(pressed: pressed).inRegularSizeClasses() }
         #expect(app.focusedID == "other")
         app.press(.tab)
         let link = app.focusedID
@@ -139,7 +143,7 @@ struct SectionsInsidePresentationsTests {
                 }
             }
         }
-        let app = TestApp(width: 50, height: 16) { Page() }
+        let app = TestApp(width: 50, height: 16) { Page().inRegularSizeClasses() }
         app.press(.tab)
         #expect(app.focusedID == "open")
         app.press(.enter)
@@ -166,6 +170,7 @@ struct SectionsInsidePresentationsTests {
                     }
                     .focusSection()
                 }
+                .inRegularSizeClasses()
         }
         _ = app.screen
         app.press(.character("g"), modifiers: .control)

@@ -202,9 +202,11 @@ enum ScrollFitMeasure {
         width: Int = 60, height: Int = 24, walk: Bool = true, burst: Int = 5
     ) -> ScrollFitResult {
         let probe = ScrollFitProbe()
+        // Regular size classes in any terminal, so the table keeps its columns and header.
         let app = TestApp(width: width, height: height) {
             ScrollFitCatalogue.root(subject, situation, rows: rows, probe: probe)
                 .environment(\.scrollChainingDelay, .zero)
+                .inRegularSizeClasses()
         }
         let first = app.screen
         let builtFirst = probe.built

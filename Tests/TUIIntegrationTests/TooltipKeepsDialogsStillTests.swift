@@ -12,7 +12,9 @@
 import Testing
 
 import TUI
+import TUIAppTestSupport
 import TUITesting
+import TUITestSupport
 
 @MainActor
 @Suite("A status-bar tooltip, the page and the dialogs over it")
@@ -48,6 +50,7 @@ struct TooltipKeepsDialogsStillTests {
         }
 
         var body: some Scene {
+            // Regular size classes in any terminal, so a sheet stays a sheet over the page rather than a cover.
             WindowGroup {
                 VStack {
                     Text("PAGE TOP")
@@ -55,6 +58,7 @@ struct TooltipKeepsDialogsStillTests {
                     Button("Go") {}.help("HELP FOR GO")
                 }
             }
+            .inRegularSizeClasses()
         }
     }
 
@@ -67,7 +71,7 @@ struct TooltipKeepsDialogsStillTests {
     /// rows split differently from an even one.
     @Test("A dialog with room to spare stays put as the tooltip shows", arguments: [20, 21])
     func staysPut(height: Int) {
-        let app = TestApp(width: 60, height: height) { SheetPage(rows: 3) }
+        let app = TestApp(width: 60, height: height) { SheetPage(rows: 3).inRegularSizeClasses() }
         let before = row(of: "SHEET TOP", in: app)
         #expect(before != nil, "\(app.screen)")
         app.press(.character("?"))
@@ -78,7 +82,7 @@ struct TooltipKeepsDialogsStillTests {
 
     @Test("A dialog the tooltip's rows would cover moves up just clear of them")
     func movesWhenItMust() throws {
-        let app = TestApp(width: 60, height: 20) { SheetPage(rows: 14) }
+        let app = TestApp(width: 60, height: 20) { SheetPage(rows: 14).inRegularSizeClasses() }
         app.press(.character("?"))
         app.advance(by: .seconds(1))
         let help = try #require(row(of: "HELP FOR GO", in: app), "\(app.screen)")

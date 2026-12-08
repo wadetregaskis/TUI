@@ -107,7 +107,8 @@ private final class Harness {
     private var now: Int64 = 0
 
     init<Page: View>(_ page: Page, width: Int, height: Int = 10) {
-        app = TestApp(width: width, height: height) { page }
+        // Regular size classes in any terminal, so the table keeps its columns and header.
+        app = TestApp(width: width, height: height) { page.inRegularSizeClasses() }
         frame()
         frame()
     }

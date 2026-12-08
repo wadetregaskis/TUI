@@ -52,26 +52,27 @@ private struct ThreeColumns: View {
 private struct ThreeColumnApp: App {
     static let visibility = Visibility(.all)
     init() {}
-    var body: some Scene { WindowGroup { ThreeColumns(visibility: Self.visibility) } }
+    // Regular size classes in any terminal, so the split view keeps its sidebar beside its detail.
+    var body: some Scene { WindowGroup { ThreeColumns(visibility: Self.visibility) }.inRegularSizeClasses() }
 }
 
 private struct ShownApp: App {
     static let visibility = Visibility(.all)
     init() {}
-    var body: some Scene { WindowGroup { ThreeColumns(visibility: Self.visibility) } }
+    var body: some Scene { WindowGroup { ThreeColumns(visibility: Self.visibility) }.inRegularSizeClasses() }
 }
 
 private struct DetailOnlyApp: App {
     static let visibility = Visibility(.detailOnly)
     init() {}
-    var body: some Scene { WindowGroup { ThreeColumns(visibility: Self.visibility) } }
+    var body: some Scene { WindowGroup { ThreeColumns(visibility: Self.visibility) }.inRegularSizeClasses() }
 }
 
 private struct RemovedContentButtonApp: App {
     static let visibility = Visibility(.all)
     init() {}
     var body: some Scene {
-        WindowGroup { ThreeColumns(visibility: Self.visibility, removesContentButton: true) }
+        WindowGroup { ThreeColumns(visibility: Self.visibility, removesContentButton: true) }.inRegularSizeClasses()
     }
 }
 
@@ -87,6 +88,7 @@ private struct TwoColumnApp: App {
             }
             .toolbar { ToolbarItem(placement: .primaryAction) { Text("ITEM") } }
         }
+        .inRegularSizeClasses()
     }
 }
 

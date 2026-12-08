@@ -15,6 +15,7 @@ import Testing
 @testable import TUIFoundation
 @testable import TUINavigation
 import TUITesting
+import TUITestSupport
 
 /// The size the split came out at, by reference so the frame's closure reaches it.
 @MainActor private final class SplitSize { var value: CellSize? }
@@ -42,8 +43,10 @@ struct NavigationSplitViewNaturalHeightTests {
     @Test("In a ScrollView a 60-row sidebar makes the split 60 lines, and the wheel reaches its last row")
     func scrollViewReachesTheSidebarsLastRow() {
         let size = SplitSize()
+        // Regular size classes in any terminal, so the split view keeps its sidebar beside its detail.
         let app = TestApp(width: 60, height: 24) {
             ScrollView { Self.split(sidebar: 60, detail: 1, size: size) }
+                .inRegularSizeClasses()
         }
         let first = app.screen
         #expect(size.value?.height == 60, "\(first)")
@@ -61,6 +64,7 @@ struct NavigationSplitViewNaturalHeightTests {
                 Self.split(sidebar: 3, detail: 5, size: size)
             }
             .fixedSize(horizontal: false, vertical: true)
+                .inRegularSizeClasses()
         }
         let screen = app.screen
         #expect(size.value?.height == 5, "\(screen)")
@@ -76,6 +80,7 @@ struct NavigationSplitViewNaturalHeightTests {
                 Self.split(sidebar: 9, detail: 2, visibility: .detailOnly, size: size)
             }
             .fixedSize(horizontal: false, vertical: true)
+                .inRegularSizeClasses()
         }
         let screen = app.screen
         #expect(size.value?.height == 2, "\(screen)")
@@ -91,6 +96,7 @@ struct NavigationSplitViewNaturalHeightTests {
                 Text("title")
                 Self.split(sidebar: 60, detail: 1, size: size)
             }
+                .inRegularSizeClasses()
         }
         let screen = app.screen
         #expect(size.value == CellSize(width: 60, height: 23), "\(screen)")
@@ -101,6 +107,7 @@ struct NavigationSplitViewNaturalHeightTests {
                 Text("title")
                 Self.split(sidebar: 3, detail: 1, size: short)
             }
+                .inRegularSizeClasses()
         }
         let shortScreen = shortApp.screen
         #expect(short.value == CellSize(width: 60, height: 23), "\(shortScreen)")

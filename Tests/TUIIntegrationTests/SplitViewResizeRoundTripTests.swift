@@ -13,6 +13,7 @@ import Testing
 
 import TUI
 import TUITesting
+import TUITestSupport
 
 @MainActor
 @Suite("A split view across a resize")
@@ -25,12 +26,14 @@ struct SplitViewResizeRoundTripTests {
 
     @Test("Narrowed and widened again, the dividers are back where they were")
     func roundTrip() {
+        // Regular size classes in any terminal, so the split view keeps its sidebar beside its detail.
         let app = TestApp(width: 50, height: 4) {
             HSplitView {
                 Text("LEFT")
                 Text("MIDDLE")
                 Text("RIGHT")
             }
+                .inRegularSizeClasses()
         }
         // Move the first divider: Tab to it, and five cells left.
         app.press(.tab)
@@ -61,6 +64,7 @@ struct SplitViewResizeRoundTripTests {
             } detail: {
                 Text("DETAIL")
             }
+                .inRegularSizeClasses()
         }
         // Tab to the divider and widen the sidebar ten cells.
         app.press(.tab)

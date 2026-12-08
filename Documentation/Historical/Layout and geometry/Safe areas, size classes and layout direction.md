@@ -8,8 +8,9 @@ deviation L10; right-to-left, deferred.*
 
 There is no safe area: `safeAreaInset` and `safeAreaBar` lay the bar beside
 the view (L10), and `safeAreaPadding` is padding, or a scroll view's content
-margin along the axes it scrolls. Size classes default to `.regular` and are
-the app's to set; where an app writes `.compact`, TUI adapts as iOS does (a
+margin along the axes it scrolls. Size classes follow the terminal's size
+(since 2026-12-07: compact under 80 columns or 24 rows), and an app's own
+write wins; where a class is `.compact`, TUI adapts as iOS does (a
 popover becomes a sheet, a split view collapses, a table shows its first
 column, a sidebar tab view becomes a strip). The layout direction is always
 left to right and is read-only; right-to-left support, with
@@ -42,8 +43,8 @@ with A3.
   text themselves, inconsistently, and only VTE lets an app turn that off.
 - **SA-B becomes worth building** only if toolbars want content scrolling under
   them, or the scroll-edge effects (refusal review O7) are to mean something.
-- **A terminal narrower than some width could report `.compact`** for free; the
-  run loop already publishes the size. Not asked for.
+- **A terminal narrower than some width reports `.compact`** since 2026-12-07
+  (B3, its last paragraph): under 80 columns, or 24 rows for the vertical class.
 
 ## The record
 
@@ -175,6 +176,17 @@ draws the default strip in a compact class, of the tabs a strip shows (no
 sidebar-only tabs, no section headers), reporting `.topBar` and no
 sections, and its core keeps its place so the selected tab's content keeps
 its state. The lane is done; what it left is listed under A21.
+
+**Superseded 2026-12-07, the default.** Asked again with the iOS list
+(question 3: keep `.regular` always, or derive the classes from the terminal's
+size?), the owner approved deriving them: each class is `.compact` where the
+terminal is narrower than 80 columns or shorter than 24 rows, and `.regular`
+otherwise, following resizes, with what an app writes still winning. The
+thresholds are the lane's (IOS-FEATURES-1): 80 × 24 is the size a terminal
+opens at and the size TUI assumes where it knows none. The run loop writes
+only a compact class, so a terminal of 80 × 24 or more costs nothing, and a
+resize that crosses neither threshold changes nothing in the environment.
+Recorded as deviation E6.
 
 ### B6. `safeAreaInset` puts the bar beside the view; there is no safe area
 

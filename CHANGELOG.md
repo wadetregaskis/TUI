@@ -56,6 +56,13 @@ the dots with `.never` (the tab view is then no Tab stop, and the app turns the 
 them for a single page with `.always`; `.indexViewStyle(.page(backgroundDisplayMode:))` says when they sit on a chip
 of their own. The page turns at once, as a tab does.
 
+**Changed: the size classes follow the terminal's size.** `\.horizontalSizeClass` is `.compact` in a terminal
+narrower than 80 columns, and `\.verticalSizeClass` in one shorter than 24 rows; otherwise both are `.regular`, as
+before. They change as the terminal is resized, so in a small terminal a split view collapses, a popover becomes a
+sheet, a sheet fills the screen, a table shows its first column and a tab view's bar becomes its one-row strip, as
+they would on a phone. A class an app writes with `.environment(_:_:)` still wins: write `.regular` at the root to
+keep the full layout however small the terminal.
+
 **Added: `.listRowSpacing(_:)` and `.listSectionSpacing(_:)`.** They put blank lines between a list's rows and
 after its sections: whole lines, since a terminal has no smaller step. `.listSectionSpacing` takes
 `ListSectionSpacing`'s `.default`, `.compact` or `.custom(_:)`, or a number, and works on a whole list or on one

@@ -30,10 +30,12 @@ struct PopoverReturnApp: App {
     static let log = PopoverKeyLog()
 
     var body: some Scene {
+        // Regular size classes in any terminal, so the popover stays a popover rather than a sheet.
         WindowGroup {
             PopoverReturnPage()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+        .inRegularSizeClasses()
     }
 }
 

@@ -82,25 +82,26 @@ private struct SplitPage: View {
 private struct InDetailApp: App {
     static let visibility = Visibility(.detailOnly)
     init() {}
-    var body: some Scene { WindowGroup { SplitPage(arrangement: .inDetail, visibility: Self.visibility) } }
+    // Regular size classes in any terminal, so the split view keeps its sidebar beside its detail.
+    var body: some Scene { WindowGroup { SplitPage(arrangement: .inDetail, visibility: Self.visibility) }.inRegularSizeClasses() }
 }
 
 private struct AroundSplitApp: App {
     static let visibility = Visibility(.detailOnly)
     init() {}
-    var body: some Scene { WindowGroup { SplitPage(arrangement: .aroundSplit, visibility: Self.visibility) } }
+    var body: some Scene { WindowGroup { SplitPage(arrangement: .aroundSplit, visibility: Self.visibility) }.inRegularSizeClasses() }
 }
 
 private struct RemovedApp: App {
     static let visibility = Visibility(.detailOnly)
     init() {}
-    var body: some Scene { WindowGroup { SplitPage(arrangement: .inRemovedSplit, visibility: Self.visibility) } }
+    var body: some Scene { WindowGroup { SplitPage(arrangement: .inRemovedSplit, visibility: Self.visibility) }.inRegularSizeClasses() }
 }
 
 private struct ShownApp: App {
     static let visibility = Visibility(.all)
     init() {}
-    var body: some Scene { WindowGroup { SplitPage(arrangement: .inDetail, visibility: Self.visibility) } }
+    var body: some Scene { WindowGroup { SplitPage(arrangement: .inDetail, visibility: Self.visibility) }.inRegularSizeClasses() }
 }
 
 /// The button in the top bar and the key hints in the bottom one.
@@ -118,6 +119,7 @@ private struct HintApp: App {
                 }
             }
         }
+        .inRegularSizeClasses()
     }
 }
 
@@ -138,6 +140,7 @@ private struct NestedApp: App {
                 }
             }
         }
+        .inRegularSizeClasses()
     }
 }
 

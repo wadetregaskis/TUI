@@ -21,6 +21,7 @@ import TUIApp
 @testable import TUIFoundation
 import TUITables
 import TUITesting
+import TUITestSupport
 
 private struct Entry: Identifiable, Sendable {
     let id: Int
@@ -44,6 +45,7 @@ private let groups = [2, 5, 30].enumerated().map { Group(id: $0.offset, rows: (1
 @Suite("Tables in a ScrollView are drawn at their rows' height")
 struct TableInScrollViewHeightTests {
     private func app(height: Int) -> TestApp {
+        // Regular size classes in any terminal, so the table keeps its columns and header.
         TestApp(width: 40, height: height) {
             ScrollView {
                 VStack {
@@ -58,6 +60,7 @@ struct TableInScrollViewHeightTests {
                     }
                 }
             }
+                .inRegularSizeClasses()
         }
     }
 
@@ -120,6 +123,7 @@ struct TableInScrollViewHeightTests {
                     }
                 }
             }
+                .inRegularSizeClasses()
         }
         _ = app.screen
         #expect(built.count < 500, "the first frame built \(built.count) cells")
@@ -155,6 +159,7 @@ struct TableInScrollViewHeightTests {
                     .frame(height: 9)
                 }
             }
+                .inRegularSizeClasses()
         }
         let framed = try #require(box(under: "Framed", in: app.screen), "\(app.screen)")
         #expect(framed.count == 9, "\(app.screen)")

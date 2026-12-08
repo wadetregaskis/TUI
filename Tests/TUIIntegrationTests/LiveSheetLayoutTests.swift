@@ -67,7 +67,8 @@ private struct DockedApp: App {
     }
 
     var body: some Scene {
-        WindowGroup { DockedPage(model: model, interaction: interaction, boxed: boxed) }
+        // Regular size classes in any terminal, so a sheet stays a sheet over the page rather than a cover.
+        WindowGroup { DockedPage(model: model, interaction: interaction, boxed: boxed) }.inRegularSizeClasses()
     }
 }
 
@@ -103,6 +104,7 @@ private struct ToolbarDockApp: App {
                 }
             }
         }
+        .inRegularSizeClasses()
     }
 }
 
@@ -137,6 +139,7 @@ private struct RowSheetApp: App {
                     }
             }
         }
+        .inRegularSizeClasses()
     }
 }
 
@@ -173,6 +176,7 @@ private struct RowItemSheetApp: App {
                     }
             }
         }
+        .inRegularSizeClasses()
     }
 }
 

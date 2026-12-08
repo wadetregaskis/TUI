@@ -66,6 +66,7 @@ private struct BranchPageApp: App {
     init(model: WindowedHoldModel, host: Host) { (self.model, self.host) = (model, host) }
 
     var body: some Scene {
+        // Regular size classes in any terminal, so a sheet stays a sheet over the page rather than a cover.
         WindowGroup {
             GeometryReader { proxy in
                 VStack(spacing: 0) {
@@ -74,6 +75,7 @@ private struct BranchPageApp: App {
                 }
             }
         }
+        .inRegularSizeClasses()
     }
 
     @ViewBuilder private var page: some View {
@@ -181,6 +183,7 @@ private struct RowHostedApp: App {
                 }
             }
         }
+        .inRegularSizeClasses()
     }
 
     private func presented(_ row: Int) -> Binding<Bool> {

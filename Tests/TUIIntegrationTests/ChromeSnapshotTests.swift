@@ -107,6 +107,8 @@ private struct HeaderSheetApp: App {
                     ToolbarItem(placement: .navigation) { Text("Header") }
                     ToolbarItem(placement: .bottomBar) { StatusBar() }
                 }
+                // Regular, so 14 rows keep the sheet a sheet over the page.
+                .inRegularSizeClasses()
         }
     }
 }

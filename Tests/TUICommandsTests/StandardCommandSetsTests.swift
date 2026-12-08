@@ -19,6 +19,7 @@ import Testing
 @testable import TUIFoundation
 import TUINavigation
 import TUITesting
+import TUITestSupport
 import TUITextInput
 
 // MARK: - Fixtures
@@ -32,7 +33,8 @@ private final class InspectorProbe: @unchecked Sendable {
 private struct SidebarApp: App {
     init() {}
     var body: some Scene {
-        WindowGroup { NavigationSplitView { Text("SIDEBAR") } detail: { Text("DETAIL") } }
+        // Regular, so 60 columns keep the split side by side, its sidebar shown.
+        WindowGroup { NavigationSplitView { Text("SIDEBAR") } detail: { Text("DETAIL") }.inRegularSizeClasses() }
             .commandsRemoved()
             .commands { SidebarCommands() }
     }

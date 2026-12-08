@@ -38,6 +38,7 @@ private struct BusyPageApp: App {
     init(model: HoldModel) { self.model = model }
 
     var body: some Scene {
+        // Regular size classes in any terminal, so a sheet stays a sheet over the page rather than a cover.
         WindowGroup {
             VStack(spacing: 0) {
                 Button("Save") { model.busy = true }
@@ -51,6 +52,7 @@ private struct BusyPageApp: App {
             }
             .modal(isPresented: model.busyBinding) { Text("Saving…") }
         }
+        .inRegularSizeClasses()
     }
 }
 
@@ -77,6 +79,7 @@ private struct SwitchedPageApp: App {
                 Text("elsewhere")
             }
         }
+        .inRegularSizeClasses()
     }
 }
 
@@ -117,6 +120,7 @@ private struct GlobalReaderPageApp: App {
                     .presentationBackgroundInteraction(.enabled)
                 }
         }
+        .inRegularSizeClasses()
     }
 }
 

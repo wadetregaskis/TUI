@@ -169,6 +169,8 @@ struct ScrollFitBaselineTests {
                     Text("after")
                 }
             }
+            // Regular, so 60 columns keep the table's columns and header.
+            .inRegularSizeClasses()
         }
     }
 

@@ -43,6 +43,7 @@ private struct BackdropNoteLine: View {
 /// reader with no focus of its own would see too.
 private struct SheetOverReaderApp: App {
     var body: some Scene {
+        // Regular size classes in any terminal, so a sheet stays a sheet over the page rather than a cover.
         WindowGroup {
             // The reader on the top row, clear of the sheet drawn in the middle.
             VStack {
@@ -54,6 +55,7 @@ private struct SheetOverReaderApp: App {
                 Button("in the sheet") {}.focusedValue(\.backdropNote, "sheet")
             }
         }
+        .inRegularSizeClasses()
     }
 }
 
@@ -67,6 +69,7 @@ private struct DimmedReaderApp: App {
                 Button("live") {}.focusedValue(\.backdropNote, "live")
             }
         }
+        .inRegularSizeClasses()
     }
 }
 

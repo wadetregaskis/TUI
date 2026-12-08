@@ -845,7 +845,7 @@ extension RenderLoop {
         }
 
         // Create render context with environment
-        var environment = buildEnvironment()
+        var environment = buildEnvironment(terminalWidth: width, terminalHeight: height)
         publishAnimationValues(
             into: &environment, pulsePhase: pulsePhase, cursorTimer: cursorTimer,
             animationScheduler: animationScheduler, frameNowNanos: frameNowNanos, frameDate: frameDate)
@@ -1151,9 +1151,16 @@ extension RenderLoop {
 
     /// Builds a complete ``EnvironmentValues`` with all managed subsystems.
     ///
+    /// - Parameters:
+    ///   - terminalWidth: The terminal's width in columns, for the size classes.
+    ///   - terminalHeight: The terminal's height in rows, likewise.
     /// - Returns: A fully populated environment.
-    func buildEnvironment() -> EnvironmentValues {
-        var environment = EnvironmentValues()
+    func buildEnvironment(terminalWidth: Int = 80, terminalHeight: Int = 24) -> EnvironmentValues {
+        // The size classes the terminal's size gives (deviation E6), first, so
+        // that everything the app writes, from `configureEnvironment` below to
+        // a scene's root and any view's `.environment(_:_:)`, goes over them.
+        // A terminal at least 80 × 24 writes nothing here.
+        var environment = EnvironmentValues(sizeClassesOfTerminalWidth: terminalWidth, height: terminalHeight)
         environment.statusBar = statusBar
         environment.appStatusBar = statusBar
         environment.windowChrome = windowChrome

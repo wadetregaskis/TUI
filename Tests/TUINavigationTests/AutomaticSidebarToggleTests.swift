@@ -78,37 +78,38 @@ private struct Page: View {
 private struct BarItemApp: App {
     static let visibility = Visibility(.all)
     init() {}
-    var body: some Scene { WindowGroup { Page(arrangement: .barItem, visibility: Self.visibility) } }
+    // Regular size classes in any terminal, so the split view keeps its sidebar beside its detail.
+    var body: some Scene { WindowGroup { Page(arrangement: .barItem, visibility: Self.visibility) }.inRegularSizeClasses() }
 }
 
 private struct HiddenSidebarApp: App {
     static let visibility = Visibility(.detailOnly)
     init() {}
-    var body: some Scene { WindowGroup { Page(arrangement: .barItem, visibility: Self.visibility) } }
+    var body: some Scene { WindowGroup { Page(arrangement: .barItem, visibility: Self.visibility) }.inRegularSizeClasses() }
 }
 
 private struct NoBarApp: App {
     static let visibility = Visibility(.detailOnly)
     init() {}
-    var body: some Scene { WindowGroup { Page(arrangement: .noBar, visibility: Self.visibility) } }
+    var body: some Scene { WindowGroup { Page(arrangement: .noBar, visibility: Self.visibility) }.inRegularSizeClasses() }
 }
 
 private struct RemovedApp: App {
     static let visibility = Visibility(.all)
     init() {}
-    var body: some Scene { WindowGroup { Page(arrangement: .removed, visibility: Self.visibility) } }
+    var body: some Scene { WindowGroup { Page(arrangement: .removed, visibility: Self.visibility) }.inRegularSizeClasses() }
 }
 
 private struct PlacedApp: App {
     static let visibility = Visibility(.all)
     init() {}
-    var body: some Scene { WindowGroup { Page(arrangement: .placedByPage, visibility: Self.visibility) } }
+    var body: some Scene { WindowGroup { Page(arrangement: .placedByPage, visibility: Self.visibility) }.inRegularSizeClasses() }
 }
 
 private struct HiddenBarApp: App {
     static let visibility = Visibility(.detailOnly)
     init() {}
-    var body: some Scene { WindowGroup { Page(arrangement: .hiddenBar, visibility: Self.visibility) } }
+    var body: some Scene { WindowGroup { Page(arrangement: .hiddenBar, visibility: Self.visibility) }.inRegularSizeClasses() }
 }
 
 /// A split nested in another's detail column: the outer one is the window's.
@@ -129,6 +130,7 @@ private struct NestedApp: App {
             }
             .toolbar { ToolbarItem(placement: .primaryAction) { Text("ITEM") } }
         }
+        .inRegularSizeClasses()
     }
 }
 

@@ -22,6 +22,7 @@ import Testing
 
 @testable import TUI
 import TUITesting
+import TUITestSupport
 
 private struct Item: Identifiable {
     let id: Int
@@ -82,8 +83,10 @@ private struct TitledTablePage: View {
 @Suite("SCROLL-FIT P6: a pulled Table's header and bar stay on screen, and arriving at it keeps the title")
 struct PulledTableChromeTests {
     private static func app(_ count: Int = 60, wide: Bool = true, framed: Int? = nil) -> TestApp {
+        // Regular size classes in any terminal, so the table keeps its columns and header.
         TestApp(width: 60, height: 24) {
             TitledTablePage(count: count, wide: wide, framed: framed, selection: Selection())
+                .inRegularSizeClasses()
         }
     }
 
@@ -168,7 +171,7 @@ struct PulledTableChromeTests {
     @Test("A click on the pinned header selects no row under it; the pinned bar scrolls the columns")
     func pinnedChromeTakesClicks() {
         let selection = Selection()
-        let app = TestApp(width: 60, height: 24) { TitledTablePage(count: 60, selection: selection) }
+        let app = TestApp(width: 60, height: 24) { TitledTablePage(count: 60, selection: selection).inRegularSizeClasses() }
         app.scroll(.down, by: 10, at: CellPoint(x: 5, y: 10))
         #expect(app.screen.lines[0].contains("Name") && app.screen.lines[23].contains("◀"), "\(app.screen)")
         app.click(at: CellPoint(x: 8, y: 0))
@@ -194,6 +197,7 @@ struct PulledTableChromeTests {
                     }
                 }
             }
+                .inRegularSizeClasses()
         }
         var seen: [String] = []
         for _ in 0..<30 {

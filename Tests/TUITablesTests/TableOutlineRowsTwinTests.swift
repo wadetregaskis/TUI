@@ -19,6 +19,7 @@ import Testing
 @testable import TUIFoundation
 @testable import TUITables
 import TUITesting
+import TUITestSupport
 @testable import TUIView
 
 private struct Node: Identifiable, Hashable, Sendable {
@@ -72,6 +73,7 @@ private struct Rows: TableRowContent {
 @Suite("A table's outline of row content answers by row")
 struct TableOutlineRowsTwinTests {
     private func app(_ model: Model) -> TestApp {
+        // Regular size classes in any terminal, so the table keeps its columns and header.
         TestApp(width: 40, height: 14) {
             Table(of: Node.self, selection: Binding(get: { model.selection }, set: { model.selection = $0 })) {
                 TableColumn("Name", value: \Node.id).width(.fit)
@@ -80,6 +82,7 @@ struct TableOutlineRowsTwinTests {
                 Rows(nodes: tree, model: model)
             }
             .selectionFollowsCursor()
+                .inRegularSizeClasses()
         }
     }
 

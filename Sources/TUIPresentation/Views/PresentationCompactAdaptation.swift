@@ -2,8 +2,8 @@
 //  PresentationCompactAdaptation.swift
 //
 //  How a presentation adapts to a compact size class (decisions A21, with
-//  B3's ruling: TUI follows a compact class an app writes, and changes no
-//  default): `PresentationAdaptation`, the `presentationCompactAdaptation`
+//  B3's ruling: TUI follows a compact class an app writes; since 2026-12-07,
+//  E6, a small terminal's too): `PresentationAdaptation`, the `presentationCompactAdaptation`
 //  modifiers that state one on presented content, and the rules a popover and
 //  a sheet follow.
 //
@@ -19,9 +19,10 @@ import TUIView
 /// Strategies for adapting a presentation to a different size class —
 /// SwiftUI's type of the same name.
 ///
-/// A terminal's size classes are `.regular` unless an app writes `.compact`
-/// into the environment (`\.horizontalSizeClass`, `\.verticalSizeClass`), and
-/// it is then, as on iOS, that a presentation adapts.
+/// A terminal's size classes are `.compact` where it is narrower than 80
+/// columns or shorter than 24 rows, or where an app writes `.compact` into the
+/// environment (`\.horizontalSizeClass`, `\.verticalSizeClass`), and it is
+/// then, as on iOS, that a presentation adapts.
 public struct PresentationAdaptation: Sendable, Hashable {
     /// The strategies, as an `enum` the presenters switch over.
     enum Kind: Hashable {
@@ -124,8 +125,9 @@ extension View {
     ///
     /// By default a popover becomes a sheet in a compact size class, and a
     /// sheet a full-screen cover in a vertically compact one. TUI's size
-    /// classes are `.regular` unless the app writes `.compact` into the
-    /// environment, so this changes nothing until it does.
+    /// classes are compact in a terminal narrower than 80 columns or shorter
+    /// than 24 rows, and wherever the app writes `.compact` into the
+    /// environment; elsewhere this changes nothing.
     ///
     /// - Parameter adaptation: The adaptation in either compact size class.
     /// - Returns: The view, stating how its presentation adapts.

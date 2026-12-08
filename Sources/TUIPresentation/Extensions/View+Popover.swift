@@ -38,8 +38,9 @@ extension View {
     ///     }
     /// ```
     ///
-    /// In a compact size class — which TUI's never is unless the app writes
-    /// one into the environment — it is presented as a sheet instead, as
+    /// In a compact size class — in a terminal narrower than 80 columns or
+    /// shorter than 24 rows, or where the app writes one into the
+    /// environment — it is presented as a sheet instead, as
     /// SwiftUI's is on iOS, or as the content's
     /// ``View/presentationCompactAdaptation(_:)`` asks.
     ///

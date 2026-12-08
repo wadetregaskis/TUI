@@ -24,6 +24,7 @@ private struct BothSidesApp: App {
     @MainActor static var showsInfo = true
     init() {}
     var body: some Scene {
+        // Regular size classes in any terminal, so the split view keeps its sidebar beside its detail.
         WindowGroup {
             NavigationSplitView {
                 Text("FOLDERS")
@@ -39,6 +40,7 @@ private struct BothSidesApp: App {
                 ToolbarItem(placement: .bottomBar) { StatusBar() }
             }
         }
+        .inRegularSizeClasses()
     }
 }
 

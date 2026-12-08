@@ -201,8 +201,9 @@ public struct ViewAlignedScrollTargetBehavior: ScrollTargetBehavior, Equatable, 
         let kind: Kind
 
         /// Limited along an axis whose size class is compact — as SwiftUI's
-        /// is — and not otherwise. TUI never sets a size class, so this is
-        /// `.never` unless the app makes one compact.
+        /// is — and not otherwise. A terminal's size class is compact where
+        /// it is narrower than 80 columns or shorter than 24 rows, or where
+        /// the app makes one compact.
         public static var automatic: Self { Self(kind: .automatic) }
 
         /// Always limited: a gesture scrolls at most a screenful of views.

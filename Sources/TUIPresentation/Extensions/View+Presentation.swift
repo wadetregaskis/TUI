@@ -327,8 +327,9 @@ extension View {
     /// background rather than as a sliding sheet, but a call site written against
     /// SwiftUI's `.sheet(isPresented:onDismiss:content:)` works unchanged.
     ///
-    /// In a vertically compact size class — which TUI's never is unless the
-    /// app writes one into the environment — it is presented as a full-screen
+    /// In a vertically compact size class — in a terminal shorter than 24
+    /// rows, or where the app writes one into the environment — it is
+    /// presented as a full-screen
     /// cover instead, as SwiftUI's is on an iPhone in landscape, or as the
     /// content's ``View/presentationCompactAdaptation(_:)`` asks.
     ///

@@ -19,6 +19,7 @@ import TUI
 @testable import TUIAppTestSupport
 @testable import TUIFoundation
 import TUITesting
+import TUITestSupport
 
 /// The widths each scroll view's content was laid out at, in order, a new
 /// entry only when one changed.
@@ -74,7 +75,8 @@ struct NestedScrollIndicatorPlacementTests {
         init(log: WidthLog) { self.log = log }
 
         var body: some Scene {
-            WindowGroup { Page(log: log) }
+            // Regular size classes in any terminal, so a sheet stays a sheet over the page rather than a cover.
+            WindowGroup { Page(log: log) }.inRegularSizeClasses()
                 .focusFollowsPointer()
         }
     }
@@ -82,7 +84,7 @@ struct NestedScrollIndicatorPlacementTests {
     @Test("Tabbing through the controls inside lays the outer content out once going in and once coming out")
     func tabbing() {
         let log = WidthLog()
-        let app = TestApp(width: 40, height: 14) { Page(log: log) }
+        let app = TestApp(width: 40, height: 14) { Page(log: log).inRegularSizeClasses() }
         app.advance(by: .milliseconds(20))
         #expect(app.focusedID == "before")
         let outside = log.outer.last
@@ -160,7 +162,7 @@ struct NestedScrollIndicatorPlacementTests {
         let log = WidthLog()
         let flag = SheetFlag()
         let binding = Binding(get: { flag.isUp }, set: { flag.isUp = $0 })
-        let app = TestApp(width: 40, height: 14) { SheetPage(log: log, isUp: binding) }
+        let app = TestApp(width: 40, height: 14) { SheetPage(log: log, isUp: binding).inRegularSizeClasses() }
         app.advance(by: .milliseconds(20))
         #expect(app.focusedID == "open")
         let settled = log.outer

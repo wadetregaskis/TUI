@@ -38,9 +38,11 @@ private struct TabsApp: App {
     init(_ tabs: Tabs) { self.tabs = tabs }
 
     var body: some Scene {
+        // Regular size classes in any terminal, so the tab view keeps its sidebar.
         WindowGroup {
             if let tabs { TabsPage(tabs: tabs) }
         }
+        .inRegularSizeClasses()
     }
 }
 
@@ -103,6 +105,7 @@ private struct StableSidebarApp: App {
         WindowGroup {
             if let page { page }
         }
+        .inRegularSizeClasses()
     }
 }
 

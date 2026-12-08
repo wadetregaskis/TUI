@@ -16,6 +16,7 @@ import Testing
 
 @testable import TUI
 import TUITesting
+import TUITestSupport
 
 /// Counts cells built, and keeps the content height the scroll view reports.
 @MainActor private final class FixedSizeProbe {
@@ -64,9 +65,11 @@ private struct FixedSizeTablePage: View {
 @Suite("SCROLL-FIT P5: .fixedSize climbs the ladder; in scroll content its table is pulled")
 struct PulledFixedSizeTests {
     private static func app(_ count: Int, probe: FixedSizeProbe = FixedSizeProbe(), pulled: Bool = true) -> TestApp {
+        // Regular size classes in any terminal, so the table keeps its columns and header.
         TestApp(width: 30, height: 12) {
             FixedSizeTablePage(entries: (0..<count).map(Entry.init), probe: probe, pulled: pulled)
                 .environment(\.scrollChainingDelay, .zero)
+                .inRegularSizeClasses()
         }
     }
 
@@ -211,8 +214,8 @@ struct PulledFixedSizeTests {
     /// cursor moves, though the window shows none of the rows it moves to.
     @Test("Outside a scroll view the table shows what the same table drawn whole shows")
     func showsTheWholeTablesTop() {
-        let pulled = TestApp(width: 30, height: 12) { RootPage(rows: 300) }
-        let whole = TestApp(width: 30, height: 12) { RootPage(rows: 300, framed: true) }
+        let pulled = TestApp(width: 30, height: 12) { RootPage(rows: 300).inRegularSizeClasses() }
+        let whole = TestApp(width: 30, height: 12) { RootPage(rows: 300, framed: true).inRegularSizeClasses() }
         #expect(pulled.screen.lines == whole.screen.lines, "\(pulled.screen)\n---\n\(whole.screen)")
         for step in 1...3 {
             _ = pulled.press(.tab)
@@ -233,6 +236,7 @@ struct PulledFixedSizeTests {
     func framePlacesItWhole() {
         let app = TestApp(width: 30, height: 12) {
             RootPage(rows: 300).frame(height: 12, alignment: .bottom)
+                .inRegularSizeClasses()
         }
         #expect(app.screen.contains("r299"), "\(app.screen)")
     }
@@ -308,6 +312,7 @@ struct PulledFixedSizeTests {
                 GeometryReader { proxy in Text(verbatim: "\(proxy.size.height)") }
                     .onGeometryChange(for: CellSize.self, of: { $0.size }, action: { size = $0 })
             }
+                .inRegularSizeClasses()
         }
         _ = app.screen
         #expect(size == CellSize(width: 30, height: 9), "\(String(describing: size))")
