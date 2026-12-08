@@ -87,11 +87,12 @@ extension ScenePresenter {
         window.showsModalPresentation = Self.showsModalPresentation(backdrop.environment.focusManager)
     }
 
+    // B-O9-4.
     /// Whether `focusManager`'s active section is a modal presentation — a
     /// sheet, a cover, an alert, a dialog, holding the window's keyboard — and
     /// not an open menu, which closes with the choice made in it: the menu
     /// bar's own, from which the Window menu's Close Window and a visibility
-    /// toggle's Hide are chosen, among them (B-O9-4).
+    /// toggle's Hide are chosen, among them.
     private static func showsModalPresentation(_ focusManager: FocusManager?) -> Bool {
         guard let focusManager else { return false }
         return focusManager.activeSectionIsModal && !focusManager.activeSectionIsMenu

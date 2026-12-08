@@ -12,13 +12,15 @@ import TUIFoundation
 
 // MARK: - The State
 
+// The owner (2026-11-08): "we should never force apps to have a menu bar …
+// Having other ways to adjust view settings, like themes, palettes,
+// accessibility settings, would be good."
 /// Whether the settings panel is up, which tab it shows, and the key it
 /// opens on: what the input chain and the scene presenter share, as
 /// ``KeyboardShortcutOverlay`` is for the list of shortcuts.
 ///
-/// The owner's (2026-11-08): "we should never force apps to have a menu bar
-/// … Having other ways to adjust view settings, like themes, palettes,
-/// accessibility settings, would be good." One per run, made by what runs the
+/// A way to adjust themes, palettes and accessibility settings that needs no
+/// menu bar. One per run, made by what runs the
 /// app. Nothing it holds is saved; TUI's own choices are, by
 /// ``ViewPreferenceOverrides``.
 /// Not `Sendable`: asked from key handlers and frames, all on the main actor.
@@ -27,8 +29,9 @@ final class SettingsPanel {
     /// (`Scene.settingsPanelKey(_:)`); adopted each frame.
     var key: Key? = SettingsPanel.defaultKey
 
+    // The owner, 2026-11-08.
     /// F2: TUI's keys together at the start of the row, after F1's list of
-    /// shortcuts (the owner, 2026-11-08).
+    /// shortcuts.
     static let defaultKey = Key.f2
 
     /// Whether the panel has a tab to show; adopted each frame. A panel
@@ -48,9 +51,10 @@ final class SettingsPanel {
     /// The tab shown, by its place in the strip.
     private(set) var selection = 0
 
+    // The owner's USET-EDIT, 2026-11-10.
     /// Whether TUI's tabs show the person's settings for all programs rather
     /// than this program's: Settings for All Programs… turns it on, and Done
-    /// or the panel closing turns it off (the owner's USET-EDIT, 2026-11-10).
+    /// or the panel closing turns it off.
     private(set) var editsAllPrograms = false
 
     /// The tab shown before the panel turned to the settings for all

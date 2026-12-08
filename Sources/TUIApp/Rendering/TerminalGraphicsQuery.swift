@@ -20,6 +20,8 @@ import WASILibc
 
 // MARK: - Asking whether pictures are possible
 
+// Konsole's and WezTerm's sources read 2026-11-01. Apple Terminal printing APC:
+// `Documentation/Terminals/Terminal compatibility survey.md`.
 /// The startup exchange that asks a terminal whether it can draw an image
 /// **into the cell grid**.
 ///
@@ -48,9 +50,9 @@ import WASILibc
 ///
 /// `OK` is not enough. A host that does not know the `U` key reads a virtual
 /// placement as a classic one, draws it at the cursor and answers `OK`: Konsole
-/// reads no `U` and acknowledges every `a=p` (source, 2026-11-01), and its
+/// reads no `U` and acknowledges every `a=p` (its source), and its
 /// placeholder cells would print as tofu. And a host may place a picture and
-/// answer nothing: WezTerm's `a=p` sends no reply (source, 2026-11-01). What
+/// answer nothing: WezTerm's `a=p` sends no reply (its source). What
 /// tells them apart is what a placement does to the **cursor**: a classic one
 /// moves it (unless `C=1`), a virtual one has no position to move it from. So
 /// four cursor reports go around the questions, read by ``parse(_:)``. Measured
@@ -60,7 +62,7 @@ import WASILibc
 /// ## Why it is not asked of everybody
 ///
 /// This is an APC sequence, and **Apple Terminal does not parse APC** — it
-/// prints the payload (measured; `Documentation/Terminals/Terminal compatibility survey.md`).
+/// prints the payload (measured).
 /// Two defences, because one is a table and tables go stale:
 ///
 /// 1. The exchange is skipped on a host identified as one that prints APC.
@@ -114,6 +116,7 @@ enum TerminalGraphicsQuery {
         0x6D, 0x0F, 0x07, 0x14, 0x00, 0x00, 0x00, 0xF0, 0x6E, 0x10, 0x00, 0x00, 0x01,
     ]
 
+    // `Documentation/Terminals/Ghostty VT reference adoption study.md`, K6.
     /// The exchange: transmit quietly, ask for a placement out loud, delete
     /// quietly; then offer a deflated transmission out loud and delete that
     /// too; tidy up, and fence with DSR so a silent terminal reports silence
@@ -131,8 +134,7 @@ enum TerminalGraphicsQuery {
     /// is on, and whether SCORC restores the SGR state is up to the terminal;
     /// DECSC saves the position and the SGR state, and every VT100 descendant
     /// reads it one way. Cosmetic here — no measured host leaves mode 69 on —
-    /// but the spelling with one meaning is the one to use
-    /// (`Documentation/Terminals/Ghostty VT reference adoption study.md`, K6).
+    /// but the spelling with one meaning is the one to use.
     static var request: String {
         "\u{1B}7"  // DECSC: save the cursor, in case the payload is printed
             + "\u{1B}[B"  // CUD: off row 1, so no report can be read as a key

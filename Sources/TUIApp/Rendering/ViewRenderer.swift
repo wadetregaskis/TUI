@@ -78,6 +78,7 @@ final class ViewRenderer {
     /// for the same test.
     let focusManager = FocusManager()
 
+    // Measured advances: `Documentation/Terminals/Terminal compatibility survey.md`.
     /// The host's cursor-advance model.
     ///
     /// This path skips the diff, the reuse cache and the whole frame pipeline —
@@ -85,8 +86,7 @@ final class ViewRenderer {
     /// whose cursor advance disagrees with a glyph's painted width disagrees
     /// however the bytes were produced, so a snapshot containing `⚙️` on
     /// Terminal.app puts the rest of its line one cell to the left without it.
-    /// See ``FrameDiffWriter/compensatingCursorAdvance(_:)``
-    /// and `Documentation/Terminals/Terminal compatibility survey.md`.
+    /// See ``FrameDiffWriter/compensatingCursorAdvance(_:)``.
     private let writer: FrameDiffWriter
 
     /// Creates a new ViewRenderer.

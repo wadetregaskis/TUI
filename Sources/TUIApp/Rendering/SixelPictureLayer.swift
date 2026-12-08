@@ -6,8 +6,8 @@
 
 import TUIFoundation
 
-/// Pictures drawn by Sixel, on a host with no Kitty graphics
-/// (`Terminal graphics protocols.md` §16).
+// See `Terminal graphics protocols.md` §16.
+/// Pictures drawn by Sixel, on a host with no Kitty graphics.
 ///
 /// The cells of a picture reach here as ``PicturePlacementLayer``'s do, from the
 /// writer, but the terminal holds nothing to place again: pixels are pixels until a

@@ -52,14 +52,15 @@ enum ScrollOutput: Int, Comparable, Sendable {
         }
     }
 
-    /// What `asked` comes to on a host, by what `Tools/TerminalProbes/scroll_region_probe.py`
-    /// measured; `nil` is nothing asked.
+    // Measured with `Tools/TerminalProbes/scroll_region_probe.py`. Owner's ruling
+    // O-34 (b) (2026-11-22): an unmeasured terminal has its rows written in place.
+    /// What `asked` comes to on a host, by what was measured; `nil` is nothing asked.
     ///
     /// - Only the hosts measured to do regions right move rows unasked: Apple
     ///   Terminal, iTerm2, Ghostty, Warp, and tmux, which redraws for its
     ///   client by the client's terminfo. Anything else, a terminal TUI did not
     ///   identify or one it did not measure scrolling on, has its rows written
-    ///   in place (owner 2026-11-22, O-34 (b)): one that ignored `CSI n S`
+    ///   in place: one that ignored `CSI n S`
     ///   would show old rows and new mixed, and correctness on an unmeasured
     ///   terminal beats bytes. A setting wins there, up to `exact`.
     /// - Where a host's display is not held, nothing fixed may be seen to move
@@ -410,8 +411,9 @@ extension ScrollPlan {
 
 // MARK: - The census
 
+// `Tools/Profiling/scroll_census.py` reads these lines.
 /// `TUI_SCROLL_CENSUS`: one tab-separated line per written frame, `-` for
-/// standard output or a path: what `Tools/Profiling/scroll_census.py` reads.
+/// standard output or a path.
 /// Costs nothing when unset but one stored optional's check per frame.
 @MainActor
 final class ScrollCensus {

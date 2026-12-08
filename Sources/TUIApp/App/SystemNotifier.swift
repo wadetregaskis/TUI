@@ -56,12 +56,13 @@ struct SystemNotifier: SystemNotificationBackend {
         /// Whether or not TUI can tell (`1`).
         case always
 
+        // The owner's ruling of 2026-11-10. Before it, this machine still
+        // posted notifications itself unless `TUI_SYSTEM_NOTIFICATIONS=0` was
+        // set as well.
         /// The setting `environment` asks for.
         ///
         /// `TUI_NOTIFICATIONS=0` comes first: it means no notifications at
-        /// all, not only none through the terminal (the owner's ruling of
-        /// 2026-11-10). Before, this machine still posted them itself unless
-        /// `TUI_SYSTEM_NOTIFICATIONS=0` was set as well, and someone who turns
+        /// all, not only none through the terminal: someone who turns
         /// notifications off means "none". `TUI_SYSTEM_NOTIFICATIONS` picks the
         /// route only while notifications are on.
         init(environment: [String: String]) {

@@ -8,6 +8,8 @@ import Foundation
 
 // MARK: - Asking whether ambiguous characters are drawn wide
 
+// One cell: `Documentation/Terminals/Terminal compatibility survey.md`, "Key
+// symbols". The cursor report fenced the startup exchanges until 2026-10-05.
 /// The startup probe that learns whether the terminal draws East Asian
 /// Ambiguous characters two cells wide, and the parser for its answer.
 ///
@@ -16,8 +18,7 @@ import Foundation
 /// Box drawing, arrows, `●`, Greek, Cyrillic and much of accented Latin-1
 /// are East Asian Ambiguous: their width is a terminal SETTING, not a property
 /// of the character. Every measured host draws them one cell with its default
-/// settings, and TUI claims one (`Documentation/Terminals/Terminal
-/// compatibility survey.md`, "Key symbols"). Where a host is set to draw them
+/// settings, and TUI claims one. Where a host is set to draw them
 /// wide, a row written whole is shifted but coherent; a span written by the
 /// cell diff (``ANSICellDiff/spans(_:)``) goes to the column TUI counted,
 /// which is left of where the row was drawn, and leaves the old glyphs beside
@@ -62,7 +63,7 @@ import Foundation
 /// for the same reason.
 ///
 /// Which hosts answer a cursor report truthfully: every measured one
-/// answered it (it fenced the startup exchanges until 2026-10-05). The one
+/// answered it (it once fenced the startup exchanges). The one
 /// recorded disagreement between a cursor report and the paint, Apple
 /// Terminal's internal column, is for composed emoji clusters, not for a
 /// single Ambiguous scalar, which it advanced one in agreement with its paint.

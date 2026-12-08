@@ -14,6 +14,7 @@ import Foundation
 import Synchronization
 import WinSDK
 
+// The Example had both DLLs loaded (2026-11-18).
 /// A hidden window whose only work is to hear that the session is ending — a
 /// logoff, a shutdown, a restart — and shut the app down in order, as
 /// `SIGTERM` does on POSIX (`SignalManager`).
@@ -21,7 +22,7 @@ import WinSDK
 /// The console sends `CTRL_LOGOFF_EVENT` and `CTRL_SHUTDOWN_EVENT` only to a
 /// process without `user32.dll` or `gdi32.dll` loaded (`SetConsoleCtrlHandler`'s
 /// documentation), and a TUI app has: the clipboard, the shell's opener and
-/// the console font's probe load them (the Example had, 2026-11-18). Such a
+/// the console font's probe load them. Such a
 /// process is told by `WM_QUERYENDSESSION` and `WM_ENDSESSION`, which the
 /// system sends to each top-level window, hidden ones included — not to a
 /// message-only window, which gets no broadcast — so this is one, never shown,

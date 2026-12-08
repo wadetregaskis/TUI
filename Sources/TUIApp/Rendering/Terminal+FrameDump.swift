@@ -40,18 +40,19 @@ extension Terminal {
         }
     }
 
+    // SCOSC and SCORC were used until 2026-10-05. Found by reading Ghostty's VT
+    // reference: `Documentation/Terminals/Ghostty VT reference adoption study.md`, K6.
     /// `message` in reverse video at the top-left corner, with the cursor put
     /// back where it was, and in the styling it was in, afterwards.
     ///
-    /// DECSC and DECRC (`ESC 7`, `ESC 8`), NOT SCOSC and SCORC (`CSI s`,
-    /// `CSI u`), which this used until 2026-10-05. DECRC restores the SGR
+    /// DECSC and DECRC (`ESC 7`, `ESC 8`), not SCOSC and SCORC (`CSI s`,
+    /// `CSI u`). DECRC restores the SGR
     /// attributes along with the position, so the frame the writer carried
     /// its styling across is in that styling again; whether SCORC restores
     /// SGR is up to the terminal. And `CSI s` is not SCOSC at all on a
     /// terminal with left-right margin mode (DEC mode 69) on: Ghostty's
     /// reference lists it as DECSLRM there, which would set margins instead
-    /// of saving anything. Found by reading Ghostty's VT reference
-    /// (`Documentation/Terminals/Ghostty VT reference adoption study.md`, K6).
+    /// of saving anything.
     ///
     /// Autowrap on for the notice and off again after it, where the app runs
     /// with it off (``outputModesOn``): a path in a deep working directory

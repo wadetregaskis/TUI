@@ -169,11 +169,11 @@ enum TerminalQueryReplies {
 
     // MARK: The status fence
 
+    // `Documentation/Terminals/Terminal compatibility survey.md`, "Asking the
+    // terminal for its colours".
     /// `CSI 5 n`, a device status report: sent last, its answer `CSI 0 n`
     /// says every query before it has answered or declined to. Every measured
-    /// host answered it, screen and Warp included
-    /// (`Documentation/Terminals/Terminal compatibility survey.md`, "Asking the terminal for
-    /// its colours").
+    /// host answered it, screen and Warp included.
     static let statusFence = "\u{1B}[5n"
 
     /// Whether `bytes` holds the status fence's reply, `CSI 0 n`, which ends

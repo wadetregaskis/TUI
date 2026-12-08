@@ -13,10 +13,12 @@ import TUIFoundation
 
 // MARK: - The Ledger
 
+// The window's title: refusal review P15; Ghostty adoption study, C2, "build
+// once, on the ledger". The progress bar: C3. The pointer's shape: C4.
+// Decisions HOSTLEDGER, B-HOSTLEDGER-1.
 /// What the app has set on the terminal emulator beyond the screen, and how to
-/// give it back: the window's title (refusal review P15; Ghostty adoption
-/// study, C2, "build once, on the ledger"), the progress bar (C3) and the
-/// pointer's shape (C4, ``pointerShape``).
+/// give it back: the window's title, the progress bar and the pointer's shape
+/// (``pointerShape``).
 ///
 /// The title is the window in front's: its scene's title, or a root
 /// `.navigationTitle` no top bar shows (`RenderLoop+HostState.swift`). It is
@@ -44,8 +46,7 @@ import TUIFoundation
 /// on (`RenderLoop+HostState.swift`); the pointer's shape is the app runner's,
 /// from the views under the pointer (`Terminal.showPointerShape(_:)`). Nothing
 /// here writes: each change returns the bytes it takes, for the caller to send
-/// with the frame, at once, or with the hand-back. (Decisions HOSTLEDGER,
-/// B-HOSTLEDGER-1.)
+/// with the frame, at once, or with the hand-back.
 struct TerminalHostState: Equatable {
     /// The window title (OSC 2): the sanitised title last sent, or `nil`
     /// while the terminal shows its own. Its first set is led by a save of
@@ -62,12 +63,12 @@ struct TerminalHostState: Equatable {
     private(set) var progressBar = TerminalHostSetting<ProgressReport>(
         unset: Self.removeProgressReport, reset: Self.removeProgressReport, unsetSettles: true)
 
+    // Decisions O12, B-O12-4.
     /// The pointer's shape (OSC 22): the host's name for the shape last
     /// sent, where the terminal takes one by name; `nil` where it is left
     /// alone. Unset mid-run by the host's own name for its pointer, and reset
     /// as the app leaves by the empty name (`PointerShapeHost.reset`), owed
-    /// from the first shape sent until that reset goes out (decisions O12,
-    /// B-O12-4).
+    /// from the first shape sent until that reset goes out.
     var pointerShape: TerminalHostSetting<String>?
 
     /// Whether a progress bar is sent again before the terminal can drop it
@@ -193,30 +194,31 @@ struct TerminalHostState: Equatable {
     /// `CSI 23 ; 2 t`: pop the window title from the title stack (XTWINOPS).
     static let restoreTitle = "\u{1B}[23;2t"
 
+    // As the Ghostty adoption study recommends (C2).
     /// `OSC 2 ; title ST`: the window title, in UTF-8, ended by `ESC \`.
-    /// `OSC 2` rather than `OSC 0`, which sets the icon name too, as the
-    /// Ghostty adoption study recommends (C2).
+    /// `OSC 2` rather than `OSC 0`, which sets the icon name too.
     static func setTitle(_ title: String) -> String {
         "\u{1B}]2;\(title)\u{1B}\\"
     }
 
+    // The Ghostty adoption study, C3.
     /// How long a progress bar may go unsent before it is sent again: five
     /// seconds, well inside the fifteen after which Ghostty removes a bar no
-    /// program has updated (the Ghostty adoption study, C3; iTerm2's limit is
-    /// unknown). tmux keeps one, measured, and is sent none again
+    /// program has updated (iTerm2's limit is unknown). tmux keeps one, measured, and is sent none again
     /// (``keepsProgressAlive``).
     static let progressKeepAliveNanos: Int64 = 5_000_000_000
 
     /// `OSC 9 ; 4 ; 0 ST`: no progress bar.
     static let removeProgressReport = "\u{1B}]9;4;0\u{1B}\\"
 
+    // The Ghostty adoption study, C6.
     /// `OSC 9 ; message ST`: a desktop notification carrying `message`
     /// (iTerm2's sequence, which Ghostty takes too), or `nil` where `message`
     /// is nothing but spaces once sanitised (``sanitizedText(_:)``), for which
     /// the bell rings instead. A message that starts with a digit is sent after
     /// a space: `OSC 9` carries ConEmu's commands as well — `9 ; 4 ; …` is a
     /// progress report — and a terminal that takes those would read a message
-    /// like `4;1;50 files` as one (the Ghostty adoption study, C6).
+    /// like `4;1;50 files` as one.
     static func notification(_ message: String) -> String? {
         let text = sanitizedText(message)
         guard text.contains(where: { !$0.isWhitespace }) else { return nil }
@@ -272,6 +274,7 @@ protocol HostStateKeeping: TerminalProtocol {
 
 // MARK: - One value outside the grid
 
+// Decisions HOSTLEDGER, B-HOSTLEDGER-3.
 /// One thing the app sets on the terminal outside its grid of cells — the
 /// window title, the progress bar, the pointer's shape — kept by the ledger
 /// (``TerminalHostState``): the value last sent, how to put the terminal's
@@ -291,7 +294,7 @@ protocol HostStateKeeping: TerminalProtocol {
 /// what is owed (``unsetSettles``: the title's and the bar's do; the
 /// pointer's does not). When a value is asked for (the title's cache of what
 /// was asked) and when the same is sent again (the bar's keep-alive) are the
-/// ledger's, beside it. Decisions HOSTLEDGER, B-HOSTLEDGER-3.
+/// ledger's, beside it.
 struct TerminalHostSetting<Value: Equatable>: Equatable {
     /// The bytes written ahead of a value set where the terminal shows its
     /// own: the title's save on the terminal's title stack, which its
@@ -306,13 +309,14 @@ struct TerminalHostSetting<Value: Equatable>: Equatable {
     /// (``isOwed``).
     let reset: String
 
+    // Decisions O12, B-O12-4.
     /// Whether ``unset`` gives the terminal back what it had before the app
     /// set anything, so nothing is owed after it: the title's restore, which
     /// pops the save (sent again, it would pop a title that is not the app's
     /// to give), and the bar taken down. Not the pointer's, which is the
     /// host's name for its own pointer, and which Ghostty reads as its arrow
     /// rather than the shell's I-beam: the reset stays owed from the first
-    /// shape until it goes out (decisions O12, B-O12-4), on every host alike.
+    /// shape until it goes out, on every host alike.
     let unsetSettles: Bool
 
     /// What the terminal was last sent: `.some(nil)` its own value, `nil`

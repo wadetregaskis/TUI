@@ -201,6 +201,7 @@ package final class HeadlessApp {
         }
     }
 
+    // Hunt TOOLS-3.
     /// The colour depth every pass of this app is walked at — each frame, each
     /// update between frames, and each event, whose handler may store a row
     /// in the render cache — unless the caller's task pins another
@@ -212,7 +213,7 @@ package final class HeadlessApp {
     /// sets), found the render cache spelled at 24 bits and emptied it, and
     /// the frame after it emptied it again: every memo and kept row rebuilt
     /// twice for a press, so a test counting bodies counted differently down a
-    /// pipe than in a terminal (hunt TOOLS-3). `nil` for Stress, whose session
+    /// pipe than in a terminal. `nil` for Stress, whose session
     /// pins its own depth around everything it does.
     package var drawnColorDepth: ColorDepth?
 
@@ -584,14 +585,15 @@ package final class HeadlessApp {
     /// How many bytes every frame so far has written to the terminal.
     package var bytesWritten: Int { terminal.bytesWritten }
 
+    // Rows in place on an unmeasured host: owner 2026-11-22, O-34 (b).
     /// Has the writer move rows with a scroll region, as it does on the hosts
     /// measured to do it right, unless `TUI_SCROLL_OUTPUT` asks otherwise.
     ///
     /// A headless app models no terminal, so its writer takes it for one TUI
-    /// has not measured and writes rows in place (owner 2026-11-22, O-34
-    /// (b)). Stress's recorded counts and its benches measure the writer as
-    /// it runs on Apple Terminal, iTerm2, Ghostty, Warp and tmux, and ask for
-    /// this, so they stay comparable with what they recorded before O-34.
+    /// has not measured and writes rows in place. Stress's recorded counts and
+    /// its benches measure the writer as it runs on Apple Terminal, iTerm2,
+    /// Ghostty, Warp and tmux, and ask for this, so they stay comparable with
+    /// what they recorded before unmeasured hosts wrote rows in place.
     package func movesRowsAsOnAMeasuredHost() {
         renderer.diffWriter.scrollOutput = ScrollOutput.configured ?? .exact
     }
@@ -782,9 +784,10 @@ final class InMemoryTerminal: HostStateKeeping {
     /// What the frames have set on this terminal beyond its cells.
     var hostState = TerminalHostState()
 
+    // The tool: `Tools/Profiling/scroll_verify.py`.
     /// `TUI_HEADLESS_STREAM`: every byte this terminal is sent, to a file, so
     /// a tool can play a session's output through a real terminal or a model of
-    /// one (`Tools/Profiling/scroll_verify.py`).
+    /// one.
     private let stream: FileHandle?
 
     init(width: Int, height: Int) {

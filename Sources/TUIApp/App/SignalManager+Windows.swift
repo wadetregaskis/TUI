@@ -133,6 +133,7 @@ final class SignalManager {
         return true
     }
 
+    // Measured 2026-11-21.
     /// Stops taking them. Idempotent.
     ///
     /// While the console's handler is still running an event it routed, the
@@ -140,7 +141,7 @@ final class SignalManager {
     /// every event on. Taking a handler out waits for every handler that is
     /// running to return, and a window's close keeps the handler waiting for
     /// this teardown (``handler``), so the teardown would wait out the system's
-    /// five seconds and be ended (measured 2026-11-21: closing conhost's
+    /// five seconds and be ended (measured: closing conhost's
     /// window, or Windows Terminal's, stalled the teardown here, and the
     /// process was ended without returning from `main`). Its process is
     /// ending, so the handler going with it costs nothing.

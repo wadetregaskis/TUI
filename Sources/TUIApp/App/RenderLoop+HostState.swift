@@ -12,15 +12,14 @@
 import TUIFoundation
 
 extension RenderLoop {
+    // The A28 design study (§9); decisions O9, B-O9-13.
     /// The title the terminal's window, or tab, shows while the window in
     /// front is drawn, or `nil` for the terminal's own.
     ///
-    /// A root `.navigationTitle` that no top bar shows, as the A28 design
-    /// study decided (§9: a title alone creates no top bar, and sets the
-    /// terminal's window title); else the window scene's own title —
+    /// A root `.navigationTitle` that no top bar shows (a title alone creates
+    /// no top bar, and sets the terminal's window title); else the window scene's own title —
     /// `WindowGroup("Notes") { … }`, `Window("Inspector", id: …)` — as on macOS,
     /// where a window's title is its navigation title, or its scene's.
-    /// Decisions O9, B-O9-13.
     var terminalWindowTitle: String? {
         let chrome = windowChrome
         if !chrome.title.isEmpty, !chrome.topBarShowsTitle { return chrome.title }

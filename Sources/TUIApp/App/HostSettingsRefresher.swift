@@ -18,7 +18,8 @@ struct HostSettings: Equatable, Sendable {
     /// The host's accessibility settings: Reduce Motion and its three siblings.
     var accessibility: AccessibilityPreferences = []
 
-    /// The host's spring-loading delay, where it states one (owner ruling B82).
+    // Owner's ruling B82: the host's spring-loading delay is read.
+    /// The host's spring-loading delay, where it states one.
     var springLoadingDelay: Duration?
 
     /// The host's double-click speed and text cursor blink, where it states them.

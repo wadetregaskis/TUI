@@ -6,6 +6,7 @@
 
 import TUIFoundation
 
+// Measured: `Documentation/Terminals/Terminal compatibility survey.md`.
 /// When the terminal is asked what colours it paints, after the startup
 /// exchange has closed.
 ///
@@ -16,8 +17,8 @@ import TUIFoundation
 /// request leaves the sixteen ANSI slots out, because tmux forwards OSC 4 to
 /// exactly one client and holds the fence about half a second when that client
 /// does not answer: 516–539 ms for a single slot and 515–542 ms for the whole
-/// startup batch, over 312 exchanges (measured, tmux 3.7c —
-/// `Documentation/Terminals/Terminal compatibility survey.md`). Half a second spent there is half
+/// startup batch, over 312 exchanges (measured, tmux 3.7c). Half a second
+/// spent there is half
 /// a second before anything is on screen. So they are asked for after the first
 /// frame instead, by ``noteFrameWritten()``.
 ///

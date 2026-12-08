@@ -41,6 +41,8 @@ extension RenderLoop {
         return statusBarTooltipText != shownBefore && statusBar.linesAboveItems.count != rowsBefore
     }
 
+    // Decisions-HELP A-HELP-1 (`TooltipState.held`; "Left open" for the
+    // replaced popover).
     /// Publishes the frame's hit-test regions, which re-resolves the hover
     /// under a resting pointer (`MouseEventDispatcher.setRegions`), holding a
     /// hover tooltip through a reshape its own rows in the bar caused.
@@ -50,7 +52,7 @@ extension RenderLoop {
     /// or goes (one they wouldn't stays put, `centredRow`), and the view under
     /// the resting pointer slides out from under it. The dispatcher reports
     /// that as the pointer leaving; to the tooltip it is not
-    /// (`TooltipState.held`, decisions-HELP A-HELP-1). Other hover observers
+    /// (`TooltipState.held`). Other hover observers
     /// and the controls hear the transitions as before: the pointer IS over
     /// something else now. On a page that fills the window the bar's rows
     /// cover the page's last rows instead of moving it, and a pointer resting
@@ -63,7 +65,7 @@ extension RenderLoop {
     /// after the walk, with its delay still to serve. The frame drawn showed
     /// the old panel, and nothing asked for a frame before the new candidate's
     /// delay ran out, so the old panel stayed up for as long as the delay
-    /// (decisions-HELP A-HELP-1, "Left open"). The next frame is asked for,
+    /// The next frame is asked for,
     /// as `requestTooltipFrames` asks for the bar's.
     ///
     /// - Parameters:

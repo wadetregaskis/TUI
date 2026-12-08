@@ -10,6 +10,7 @@ import TUIFoundation
 
 // MARK: - Window
 
+// Refusal review O9, ruled (b): secondary scenes are full-surface covers.
 /// A scene that presents its content in a single, unique window — mirrors
 /// SwiftUI's `Window`.
 ///
@@ -33,8 +34,7 @@ import TUIFoundation
 ///
 /// A terminal shows one surface, so the window fills it, in front of the
 /// windows already open, until it is dismissed or another is brought in front
-/// of it (refusal review O9, ruled (b): secondary scenes are full-surface
-/// covers stacked over the main one).
+/// of it: secondary scenes are full-surface covers stacked over the main one.
 public struct Window<Content: View>: Scene {
     /// The window, drawn as a window group of one is: the same chrome, the same
     /// root palette, the same rendering.

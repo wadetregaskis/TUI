@@ -9,6 +9,8 @@
 
 import TUIFoundation
 
+// The owner's A48: ⌃L is a list row's swipe actions. The redraw key's bytes:
+// Terminal compatibility survey, "The redraw key".
 /// TUI's Redraw: the frame writer forgets what it believes is on the screen,
 /// and the next frame writes every row whole, as after a resize
 /// (`RenderLoop.invalidateDiffCache()`).
@@ -22,12 +24,12 @@ import TUIFoundation
 ///
 /// The key is F5. Most full-screen programs repaint on ⌃L, but here ⌃L is a
 /// list row's swipe actions where the terminal does not report Shift on the
-/// arrows (the owner's A48). F5 is the key that means refresh or reload in
+/// arrows. F5 is the key that means refresh or reload in
 /// browsers, file managers and Windows; it is free among TUI's own keys (F1
 /// the list of keys, F2 the settings panel, F6 the toasts, F10 the menu
 /// bar); and, being a framework default in the chain's last layer, an app
 /// that binds F5 has it first, the menu item then naming no key. A terminal
-/// sends it as `ESC[15~` (Terminal compatibility survey, "The redraw key").
+/// sends it as `ESC[15~`.
 package enum ScreenRedraw {
     /// F5, the redraw where nothing of the app's takes it.
     package static let key = Key.f5

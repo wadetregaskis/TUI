@@ -33,11 +33,12 @@ extension TerminalClient {
         static let everySet: [Self] = (0...all.rawValue).map(Self.init(rawValue:))
     }
 
+    // The owner's `cat -v` readings of 2026-10-06: `Terminal compatibility
+    // survey.md`, "The three that share ⌃\\'s 0x1C".
     /// The chords `program` may send ⌃\\'s byte for in its legacy encoding.
     /// Under the kitty keyboard protocol the chords arrive apart everywhere.
     ///
-    /// The owner's `cat -v` readings of 2026-10-06 (Terminal compatibility survey.md,
-    /// "The three that share ⌃\\'s 0x1C"), on a US keyboard:
+    /// Read with `cat -v`, on a US keyboard:
     ///
     /// - Apple Terminal 2.14: ⌃⇧\\ sends 0x1C; ⌃4 sends nothing at all.
     /// - iTerm2 3.7.3 and Warp 0.2026.09.30: ⌃4 and ⌃⇧\\ both send 0x1C.

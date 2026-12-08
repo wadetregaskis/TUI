@@ -307,6 +307,7 @@ final class FrameDiffWriter {
 // MARK: - Internal API
 
 extension FrameDiffWriter {
+    // The rendering model became switchable at runtime in 0745a47b (2026-08-26).
     /// Converts a ``FrameBuffer`` into terminal-ready output lines.
     ///
     /// Each output line begins with the background color followed by `ESC[2K`
@@ -317,7 +318,7 @@ extension FrameDiffWriter {
     /// Building a row is pure — `buildLine` is a function of `(rawLine,
     /// terminalWidth, bgCode, reset)` and the rendering model in force. This
     /// entry point is not, and the model is why: which host's walk a row gets
-    /// became switchable at runtime in 0745a47b (2026-08-26), so the first
+    /// can switch at runtime, so the first
     /// thing here is to ask whether it moved since the last frame
     /// (`invalidateIfProgramChanged()`) and, when it did, call `invalidate()`
     /// — dropping the previous frame, the reuse cache, the cell cache and the
@@ -743,6 +744,11 @@ extension FrameDiffWriter {
         invalidate()
     }
 
+    // Measured with `row_probe.py`, retired 2026-08-28: `Tools/TerminalProbes/README.md`
+    // says what asks its question now; the record is in
+    // `Documentation/Terminals/Terminal compatibility survey.md`. Until
+    // 2026-09-24 the frame went through `restoringBackground(in:bgCode:reset:)`
+    // here; see the same survey.
     /// One row this writer has already built, with `run` showing `frame`.
     ///
     /// The animation tick, and the reason it lives here rather than at the call
@@ -752,10 +758,7 @@ extension FrameDiffWriter {
     /// row has never met that model — so on Terminal.app a row carrying `⚙️`
     /// painted correctly on the frame that rendered it and then shifted
     /// everything after the emoji one cell left on every tick of its pulse,
-    /// which is precisely what an uncompensated emission measures as
-    /// (`row_probe.py`, retired 2026-08-28 — `Tools/TerminalProbes/README.md`
-    /// says what asks its question now; the record is in
-    /// `Documentation/Terminals/Terminal compatibility survey.md`).
+    /// which is precisely what an uncompensated emission was measured to do.
     ///
     /// The compensation cannot move a cell — it erases, draws and steps, and
     /// writes no visible characters — so the splice arithmetic below is
@@ -781,7 +784,7 @@ extension FrameDiffWriter {
     /// not: that cell keeps the terminal's colour on every tick — the hole the
     /// erase exists to fill, put back by the erase.
     ///
-    /// Until 2026-09-24 the frame was put through ``restoringBackground(in:bgCode:reset:)``
+    /// The frame is not put through ``restoringBackground(in:bgCode:reset:)``
     /// here, compensated, and spliced over the one field the row showed under the
     /// run's first cell: the page after every reset, and before the first one
     /// whatever the render had drawn there. The page is wrong in any container that
@@ -789,7 +792,7 @@ extension FrameDiffWriter {
     /// breathed with its right cap in the page's colour inside the outer tab's
     /// surface — and what the render drew is wrong wherever the drawn frame gave a
     /// cell a field of its own: a `.plain` field's block caret, drawn visible,
-    /// never blinked off. See `Documentation/Terminals/Terminal compatibility survey.md`.
+    /// never blinked off.
     ///
     /// The fields come in read, not as the ground and the page to read them from:
     /// both are fixed from one render to the next, so the run loop reads them once

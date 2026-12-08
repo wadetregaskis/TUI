@@ -63,6 +63,9 @@ extension Terminal {
         byte == 0x5B || byte == 0x4F || String.isStringFamilyIntroducer(UInt32(byte))
     }
 
+    // Until 2026-11-22 this was a count of two reads (hunt H-21);
+    // `Documentation/Historical/Input, keys and gestures/Large pastes and
+    // over-long input sequences.md` has the choice of all three waits.
     /// How long a lone `ESC` is held before it is taken for the Escape key
     /// (the Escape-vs-sequence timeout), from when the parser first held it.
     /// Once it has run out the `ESC` is held for one more read still
@@ -74,14 +77,13 @@ extension Terminal {
     /// sequence split across reads by ssh or a multiplexer to finish, short
     /// enough that Escape still feels immediate.
     ///
-    /// A time, not a count of reads: until 2026-11-22 it was two reads that
-    /// made no progress, and the run loop's reads are not paced (any wake is
-    /// one), so a burst of wakes took an arrow's `ESC` for the Escape key
-    /// microseconds after it arrived and typed the rest, `[` and `A` (hunt
-    /// H-21; `Documentation/Historical/Input, keys and gestures/Large pastes
-    /// and over-long input sequences.md` has the choice of all three waits).
+    /// A time, not a count of reads. It was once two reads that made no
+    /// progress, and the run loop's reads are not paced (any wake is one), so
+    /// a burst of wakes took an arrow's `ESC` for the Escape key microseconds
+    /// after it arrived and typed the rest, `[` and `A`.
     static let bareEscWaitNanos: UInt64 = 50_000_000
 
+    // Until 2026-11-22 this was a count of 40 reads (hunt H-21, CORE2-2).
     /// How long an open bracketed paste may go without a byte before it is
     /// delivered anyway: a second from its last byte. Far longer than any gap
     /// inside a real paste, which arrives as a continuous stream, and short
@@ -99,13 +101,14 @@ extension Terminal {
     /// keystroke into the paste buffer, forever, and the app looked frozen to
     /// input while still rendering.
     ///
-    /// Until 2026-11-22 it was 40 reads that brought nothing, said to be a
+    /// It was once 40 reads that brought nothing, said to be a
     /// second at the loop's poll and two-thirds of one under a 60 Hz
     /// animation. Any wake of the loop is a read, though, so an app writing
     /// state from a task 200 times a second ended a paste after a pause of
-    /// 0.2 s and typed its rest (hunt H-21, CORE2-2).
+    /// 0.2 s and typed its rest.
     static let stalledPasteWaitNanos: UInt64 = 1_000_000_000
 
+    // Eight reads until 2026-11-22.
     /// How long an incomplete `ESC [` / `ESC O` (or a reply, or the skip of an
     /// over-long one) is held before it is dropped as a dead sequence, from
     /// when the parser first held it. Generous: a read-split sequence's tail
@@ -113,8 +116,8 @@ extension Terminal {
     /// real terminator is long present — we only get here for a sequence the
     /// terminal truly never finished. Until then we keep waiting rather than
     /// stranding its bytes (the leak that turned a split mouse report's `M`
-    /// into a keystroke). Eight reads until 2026-11-22, for the reason
-    /// ``bareEscWaitNanos`` gives.
+    /// into a keystroke). A time, not the count of reads it once was, for the
+    /// reason ``bareEscWaitNanos`` gives.
     static let deadSequenceWaitNanos: UInt64 = 200_000_000
 
     /// Tries to peel one complete regular (non-paste) event off the
@@ -203,6 +206,7 @@ extension Terminal {
         return bytes
     }
 
+    // A reply swallowed whole handed the prefix on until 2026-10-11.
     /// Meta-prefixed escape sequence ("option as meta key"): ESC + a full
     /// CSI/SS3 sequence, e.g. Option-Shift-Tab = ESC ESC [ Z. Assumes `input`
     /// starts with `ESC ESC`.
@@ -227,8 +231,8 @@ extension Terminal {
     /// - A terminal reply. Nothing prefixes one. An OSC, DCS, APC, PM or SOS
     ///   is told by its introducer, so the Escape goes at once, without
     ///   waiting for the reply to end; a CSI that is not a key (a DA answer)
-    ///   is told once it has. Until 2026-10-11 a reply swallowed whole handed
-    ///   the prefix to the event AFTER it (Escape, a reply and `a` in one read
+    ///   is told once it has. A reply swallowed whole once handed
+    ///   the prefix to the event after it (Escape, a reply and `a` in one read
     ///   was Option-a), and one skipped as over-long (``abandonSequence(_:)``)
     ///   took it along when its rest had not arrived.
     ///
@@ -276,6 +280,9 @@ extension Terminal {
         return nil
     }
 
+    // Owner's ruling CORE2-12 (b) (2026-11-23): `ESC` and a byte that names
+    // nothing does nothing. `ESC 0xC3 ESC [A` was Option+Up until 2026-10-18,
+    // and then an Escape nobody pressed until that ruling.
     /// Alt + a multi-byte character: a meta-sending terminal prefixes
     /// whatever the keyboard produced, ASCII or not (Option+ß under a German
     /// layout arrives as `ESC` + the two bytes of ß). Assumes `input` starts
@@ -286,10 +293,10 @@ extension Terminal {
     /// A lead the parser drops as mis-framed (its tail cut short by an `ESC`,
     /// or an orphan continuation byte) with nothing after it to take the
     /// prefix makes a chord that names no key: no event, the bytes consumed
-    /// (owner ruling CORE2-12 (b), 2026-11-23: `ESC` and a byte that names
-    /// nothing does nothing). Put back, the `ESC` became the prefix of the
-    /// sequence that cut the lead short, so `ESC 0xC3 ESC [A` was Option+Up
-    /// until 2026-10-18, and then an Escape nobody pressed until the ruling.
+    /// (`ESC` and a byte that names nothing does nothing). Put back, the `ESC`
+    /// became the prefix of the sequence that cut the lead short, so
+    /// `ESC 0xC3 ESC [A` was once Option+Up, and later an Escape nobody
+    /// pressed.
     /// Unlike ``tryExtractMetaPrefixed()``'s sequence cut short, which is the
     /// terminal's, an `ESC` before a byte of 0x80 or more is only ever Option
     /// on a character.
@@ -570,10 +577,11 @@ extension Terminal {
         return nil
     }
 
+    // `ESC [ [` was taken for a whole CSI until 2026-11-23.
     /// The Linux console's F1 to F5, `ESC [ [ A` to `ESC [ [ E` (terminfo
     /// `linux`): four bytes, the second `[` no final byte there. Assumes
-    /// `input` starts with `ESC [ [`. Until 2026-11-23 `ESC [ [` was taken for
-    /// a whole CSI and dropped, and the letter typed. Any other byte after the
+    /// `input` starts with `ESC [ [`. `ESC [ [` was once taken for a whole CSI
+    /// and dropped, and the letter typed. Any other byte after the
     /// second `[` leaves the three as they always were, a CSI no key spells.
     ///
     /// Apart from ``tryExtractCSI()``, which was at its complexity limit.
@@ -668,6 +676,7 @@ extension Terminal {
         return event
     }
 
+    // The bytes were copied into an array first until 2026-10-12.
     /// The paste event for the first `length` bytes of ``input``, which it
     /// reads where they lie and does not consume.
     ///
@@ -677,8 +686,8 @@ extension Terminal {
     /// (Latin-1) rather than dropped.
     ///
     /// The string is made straight from the buffer's storage, so it is the
-    /// one copy of the paste on its way to the app (``utf8Text(_:)``). Until 2026-10-12 the bytes
-    /// were copied into an array first: one more copy the size of the paste,
+    /// one copy of the paste on its way to the app (``utf8Text(_:)``). The bytes
+    /// were once copied into an array first: one more copy the size of the paste,
     /// alive with the buffer and the string, which made a 64 MiB paste peak
     /// at 3.6 times its size where it now peaks at 2.6 (measured, macOS 15;
     /// see ``inPasteMode``).
@@ -698,6 +707,7 @@ extension Terminal {
         unsafe String(validating: bytes, as: UTF8.self)
     }
 
+    // Both earlier spellings were replaced on 2026-10-11.
     /// `bytes` read a byte to a character, as Latin-1: what a paste that is
     /// not UTF-8 arrives as.
     ///
@@ -705,10 +715,10 @@ extension Terminal {
     /// one byte for each byte below 0x80, two for each above, sized exactly
     /// beforehand — so the decode holds the bytes and the string, and nothing
     /// else. Two earlier spellings each built an array on the way, though
-    /// neither reads as if it did. Mapping each byte to a `Character` (until
-    /// 2026-10-11) made an array of 16-byte `Character`s: 256 MiB for a paste
-    /// of 16 MiB. Appending `Unicode.Scalar`s to the string's
-    /// `unicodeScalars` (the same day) made one of 4-byte scalars: the
+    /// neither reads as if it did. Mapping each byte to a `Character` made an
+    /// array of 16-byte `Character`s: 256 MiB for a paste of 16 MiB. Appending
+    /// `Unicode.Scalar`s to the string's `unicodeScalars` made one of 4-byte
+    /// scalars: the
     /// standard library's `append(contentsOf:)` there is not inlinable, and
     /// its body maps the sequence to a `[UInt32]`, decodes that as UTF-32 into
     /// a second string and concatenates the two, so the reserved capacity was
@@ -775,6 +785,8 @@ extension Terminal {
         #endif
     }
 
+    // A sequence behind a dropped prefix waited for the next poll until
+    // 2026-11-22 (hunt H-21, CORE2-7).
     /// Peels sequences off the front of the buffer until one of them is
     /// something the app can be told about, and returns it — `nil` once the
     /// buffer runs out of complete sequences, or once paste mode opens.
@@ -797,10 +809,10 @@ extension Terminal {
     /// The same for bytes dropped with no event: a sequence a new `ESC` cut
     /// short, a mis-framed UTF-8 lead, the rest of an over-long sequence being
     /// skipped. What follows them is read at once rather than at the next
-    /// poll, and is a new sequence with a wait of its own: until 2026-11-22
-    /// a whole sequence behind a dropped prefix waited for the next poll, and
-    /// one still arriving inherited the wait the dropped one had run up, and
-    /// was dropped early and its tail typed (hunt H-21, CORE2-7). Each time
+    /// poll, and is a new sequence with a wait of its own. Once, a whole
+    /// sequence behind a dropped prefix waited for the next poll, and one
+    /// still arriving inherited the wait the dropped one had run up, and was
+    /// dropped early and its tail typed. Each time
     /// round drops at least a byte, so the loop ends.
     private func extractDeliverableEvent() -> TerminalInput? {
         while true {
@@ -832,13 +844,14 @@ extension Terminal {
         }
     }
 
+    // The browser page is `Tools/Web/site/index.html`.
     /// The size in an in-band resize report, `ESC [ 48 ; rows ; columns ; …  t`, or
     /// `nil` for any other sequence.
     ///
     /// What a terminal sends under mode 2048, and what stands in for SIGWINCH
     /// where there is no signal to send: wasip1 has neither, and the browser page
-    /// sends this down the keystroke ring (`Tools/Web/site/index.html`). TUI does
-    /// not ask for the mode, so nothing else sends it.
+    /// sends this down the keystroke ring. TUI does not ask for the mode, so
+    /// nothing else sends it.
     static func windowSizeReport(_ bytes: [UInt8]) -> (width: Int, height: Int)? {
         guard bytes.count > 5, bytes[0] == 0x1B, bytes[1] == 0x5B, bytes[bytes.count - 1] == 0x74 else { return nil }
         let fields = bytes[2..<(bytes.count - 1)].split(separator: 0x3B, omittingEmptySubsequences: false)
@@ -994,6 +1007,8 @@ extension Terminal {
         return nil
     }
 
+    // The limits went to 16 and 64 KiB on 2026-10-12. The quiet-pass count was
+    // found in review round 1 of lane PASTE2. Decisions PASTE, B-PASTE-2.
     /// Starts the dead-sequence wait again for the unfinished sequence at the
     /// front of the buffer, which a read has just added to, once it is longer
     /// than a read (``readChunk``).
@@ -1006,16 +1021,15 @@ extension Terminal {
     /// Started again by each read that adds to it, the wait is the one the
     /// skip of a sequence past its limit has (``skipAbandonedSequence()``),
     /// which took over every sequence at 4 KiB, a read, until the limits went
-    /// to 16 and 64 KiB on 2026-10-12. For a sequence between a read and its
+    /// to 16 and 64 KiB. For a sequence between a read and its
     /// limit the wait then counted only quiet passes, however many bytes came
-    /// between them (review round 1 of lane PASTE2): a reply arriving in
+    /// between them: a reply arriving in
     /// pieces, with pauses adding up to the wait (a slow link, under ssh; not
     /// measured), was dropped part way and its rest typed out as keys, a
     /// clipboard answer's base64 or a key report's digits.
     ///
     /// Shorter than a read, the wait is still timed from when the sequence was
-    /// first held, so typing after a lost sequence cannot make it longer
-    /// (decisions-PASTE, B-PASTE-2).
+    /// first held, so typing after a lost sequence cannot make it longer.
     private func restartWaitOfLongSequence(now: UInt64) {
         if input.count > Self.readChunk { heldSince = now }
     }

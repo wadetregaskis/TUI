@@ -22,15 +22,16 @@ import TUIFoundation
 /// How big the terminal is: the size to draw at, the window's own grid, and
 /// its cell's pixel aspect.
 extension Terminal {
+    // The variables winning is the owner's ruling of 2026-11-02.
     /// The size to draw at: an in-band report, then `COLUMNS` and `LINES`, each on
     /// its own axis, then what the terminal measures, then 80x24.
     ///
     /// A report comes first because a host that sends one (the browser page) starts
     /// its guest with the first size in `COLUMNS`/`LINES` and the later ones as
     /// reports. No terminal sends one unasked, and TUI doesn't ask, so everywhere
-    /// else the variables are the last word: the owner's ruling of 2026-11-02, which
-    /// means an export left over from a window since resized pins the size, and a
-    /// SIGWINCH finds nothing to change on an axis one of them states.
+    /// else the variables are the last word. So an export left over from a window
+    /// since resized pins the size, and a SIGWINCH finds nothing to change on an
+    /// axis one of them states.
     ///
     /// - Returns: A tuple with width and height in characters/lines.
     func getSize() -> (width: Int, height: Int) {

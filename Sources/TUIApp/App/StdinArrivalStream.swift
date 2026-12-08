@@ -168,6 +168,7 @@ final class StdinArrivalNotifier {
         #endif
     }
 
+    // The Linux CI lanes went deaf from 2026-09-29 to 10-01.
     /// One firing of the read source: wake the loop, unless the descriptor has
     /// reached end of file, in which case take the source down.
     ///
@@ -201,8 +202,7 @@ final class StdinArrivalNotifier {
     /// was cancelled, and from then on the app heard a key only when something
     /// else woke the loop. On a screen with nothing animating that is never —
     /// every Linux CI lane's PTY walk went deaf on such a page, a different
-    /// page from run to run, and no macOS lane ever did (2026-09-29 to
-    /// 10-01). So a 0 is a question for ``isAtEndOfInput(_:)``, which asks the
+    /// page from run to run, and no macOS lane ever did. So a 0 is a question for ``isAtEndOfInput(_:)``, which asks the
     /// descriptor itself.
     ///
     /// And so is any other count. CI run 105 (Linux 6.3 arm64) found a source
@@ -352,6 +352,8 @@ import WASILibc
 
 // MARK: - WebAssembly
 
+// The browser host's cut: `Tools/Web/site/wasi.js`. Fixed upstream in
+// swiftlang/swift#93586 (2026-11-03).
 /// The same waiter, built on `poll` instead of a dispatch source.
 ///
 /// The POSIX arm above races a readiness source against a `Task.sleep`, because
@@ -385,9 +387,9 @@ import WASILibc
 /// Progress page a demo's 500 ms `Task.sleep` paced the whole app at 3 frames a
 /// second. Nothing here can get round that, since whatever is ready to run is
 /// what the executor is not looking at. The browser's host does: it ends any sleep
-/// without a descriptor after 2 ms (`Tools/Web/site/wasi.js`), and the executor
+/// without a descriptor after 2 ms, and the executor
 /// goes round again. A host without that gets the stalls. Fixed upstream for
-/// releases after 6.4 (swiftlang/swift#93586, 2026-11-03; not on 6.4.x); the
+/// releases after 6.4 (swiftlang/swift#93586; not on 6.4.x); the
 /// cut in `wasi.js` stays for the toolchains before it. Users are told in
 /// `RunningInABrowser.md`.
 @MainActor

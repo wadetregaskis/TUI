@@ -74,6 +74,8 @@ extension RenderLoop {
         return onScreen
     }
 
+    // See `Documentation/Terminals/Terminal compatibility survey.md`, Apple
+    // Terminal.app, "Dead keys".
     /// Leaves the terminal's hidden cursor on `point`, the focused text
     /// control's insertion point, after a frame or a replay tick.
     ///
@@ -83,8 +85,7 @@ extension RenderLoop {
     /// where the frame's last write ended, the accent appeared somewhere on
     /// the row with no connection to the field, and moved what followed it;
     /// parked on the caret it appears where the accented letter will, as
-    /// marked text does in any Mac text field. See
-    /// `Documentation/Terminals/Terminal compatibility survey.md`, Apple Terminal.app, "Dead keys".
+    /// marked text does in any Mac text field.
     ///
     /// Moved only when something put it elsewhere — the write — or the point
     /// itself moved, so a frame that writes nothing writes nothing for this

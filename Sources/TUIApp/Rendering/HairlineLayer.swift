@@ -9,6 +9,7 @@ import TUIFoundation
 
 // MARK: - The lines between rows, as the terminal holds them
 
+// Probe: `Tools/TerminalProbes/hairline_probe.py`.
 /// The lines a `.hairline` list separator draws, kept in step with the
 /// terminal: one Kitty classic placement per run of marked cells the diff
 /// writer found in the frame (``HairlineMarker``), placed along the top edge of
@@ -18,7 +19,7 @@ import TUIFoundation
 ///
 /// A placement stays on screen until it is deleted — nothing the writer draws
 /// over it, and nothing a resize does, takes it away (Ghostty 1.3.1 and iTerm2
-/// 3.7.3, `Tools/TerminalProbes/hairline_probe.py`). So this keeps a model of
+/// 3.7.3). So this keeps a model of
 /// what the terminal holds, row by row, and each frame sends only the
 /// difference: a placement for a run that is new or has moved, a delete for
 /// one that has gone. A frame whose runs did not change sends nothing, and a
@@ -255,9 +256,10 @@ final class HairlineLayer {
         return true
     }
 
+    // Q8.
     /// What the terminal is owed before the app lets go of it — a suspend, a
     /// quit: every strip deleted with its placements, which on iTerm2 would
-    /// otherwise stay on the shell's screen (Q8). Forgets them, so the first
+    /// otherwise stay on the shell's screen. Forgets them, so the first
     /// frame after a resume sends what it places.
     func farewell() -> String {
         let out = forgetEverything()
@@ -265,11 +267,12 @@ final class HairlineLayer {
         return out
     }
 
+    // Q8.
     /// What ``farewell()`` would write now, without forgetting anything: a
     /// delete for every strip, with its placements. What a `SIGQUIT` owes for
     /// the hairlines (`Terminal.quitFarewell`), which skips the quit's
     /// teardown: on iTerm2 a strip left on the alternate screen shows on the
-    /// shell's (Q8). At most ``maximumStrips`` deletes.
+    /// shell's. At most ``maximumStrips`` deletes.
     var owedDeletes: String {
         var out = ""
         for strip in strips.values.sorted(by: { $0.id > $1.id }) {

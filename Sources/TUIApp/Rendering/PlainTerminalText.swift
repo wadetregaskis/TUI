@@ -39,9 +39,9 @@ package enum PlainTerminalText {
         return !charset.isEmpty && charset != "utf-8" && charset != "utf8"
     }
 
+    // `TUI_PLAIN_TEXT=transliterate` was built 2026-11-08 and a supported option since 2026-11-19.
     /// Whether text is spelled in ASCII before it's laid out, as well as folded here:
-    /// `TUI_PLAIN_TEXT=transliterate` (built 2026-11-08, a supported option since
-    /// 2026-11-19), so only when asked for by name. `你好` is then `ni hao`, six cells, which layout makes room for,
+    /// `TUI_PLAIN_TEXT=transliterate`, so only when asked for by name. `你好` is then `ni hao`, six cells, which layout makes room for,
     /// where folding here can only make it `niha`, in the four it was given.
     ///
     /// A value of the same variable rather than one of its own: it's the same question,
@@ -62,15 +62,15 @@ package enum PlainTerminalText {
         return isNeeded(in: environment) || spellsKeysForItsFont(in: environment) ? .keys : .none
     }
 
+    // The question-mark box: build 26300, read 2026-11-16; see *Terminal compatibility
+    // survey*, "Windows Terminal and the classic console".
     /// Whether the key symbols are spelled in ASCII for this terminal's font, though it
     /// shows Unicode: the classic Windows console, unless `TUI_PLAIN_TEXT=0`.
     ///
     /// Its default font, Consolas, has none of `⌃ ⌥ ⇧ ⌘ ↩ ⎋ ⌫`, and the console draws a
     /// glyph its font lacks only from a run of text that has characters the font has
     /// in it: a symbol in a colour of its own, as a shortcut hint draws its key, is a
-    /// box with a question mark in it (build 26300, read 2026-11-16; see *Terminal
-    /// compatibility survey*, "Windows Terminal and the classic console"). The words
-    /// themselves draw, so it is only the keys, as for a terminal that shows only ASCII.
+    /// box with a question mark in it (Windows build 26300). The words themselves draw, so it is only the keys, as for a terminal that shows only ASCII.
     ///
     /// Read from the environment, where the Device Attributes that name the console
     /// are put at startup (`App.seedDiscoveredHost(_:)`).

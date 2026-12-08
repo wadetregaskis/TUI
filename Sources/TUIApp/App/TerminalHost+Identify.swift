@@ -44,6 +44,7 @@ extension TerminalHost {
         return name
     }
 
+    // `Tools/Smoke/identity_smoke.py` holds this ordering.
     /// Records a host discovered at runtime, so every existing reader of
     /// ``isAppleTerminal`` and friends sees it.
     ///
@@ -55,8 +56,8 @@ extension TerminalHost {
     /// - Important: the detectors are `static let`, so each freezes on first
     ///   read. This must therefore run **before** anything reads one, which in
     ///   practice means before the render loop (and its `FrameDiffWriter`) is
-    ///   constructed. `Tools/Smoke/identity_smoke.py` is what holds that
-    ///   ordering: nothing in the type system can.
+    ///   constructed. A smoke test holds that ordering: nothing in the type
+    ///   system can.
     ///
     /// - Parameter name: a `TERM_PROGRAM`-style name, as
     ///   ``nameFromDeviceAttributes(_:)`` returns.

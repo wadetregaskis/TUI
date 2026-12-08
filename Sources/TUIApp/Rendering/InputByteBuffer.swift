@@ -18,16 +18,17 @@
 
 // MARK: - The bytes read from the terminal and not yet parsed
 
+// swift-collections' `UniqueDeque` held these bytes until 2026-10.
+// `Tools/check-span-compatibility.sh` says how a program stopped at launch on
+// macOS 15, and CI runs it so that it stays gone.
 /// The bytes ``Terminal`` has read from standard input and not yet parsed: one
 /// contiguous array whose live bytes are `storage[head..<tail]`.
 ///
-/// TUI's own rather than swift-collections' `UniqueDeque`, which held them
-/// until 2026-10. Linking DequeModule linked `libswiftCompatibilitySpan.dylib`,
-/// a library macOS has only from 26, so a TUI program copied out of `.build`
-/// stopped at launch on macOS 15 (`Tools/check-span-compatibility.sh`
-/// says how, and CI runs it so that it stays gone). For the same reason
-/// nothing here uses `Span`, `OutputSpan` or their kin: `read()` gets an
-/// `UnsafeMutableBufferPointer`.
+/// TUI's own rather than swift-collections' `UniqueDeque`. Linking DequeModule
+/// linked `libswiftCompatibilitySpan.dylib`, a library macOS has only from 26,
+/// so a TUI program copied out of `.build` stopped at launch on macOS 15. For
+/// the same reason nothing here uses `Span`, `OutputSpan` or their kin: `read()`
+/// gets an `UnsafeMutableBufferPointer`.
 ///
 /// What the parser asks of it, and what each costs:
 /// - A byte by its distance from the front: O(1).
@@ -252,6 +253,7 @@ struct InputByteBuffer {
         }
     }
 
+    // Decisions PASTE, B-PASTE-1 (the 32-bit limits below are from the code, not run).
     /// The capacity to grow `capacity` to for `required` bytes: half as much
     /// again, or `required` if that is more.
     ///
@@ -265,8 +267,7 @@ struct InputByteBuffer {
     /// buffer's own sums (`tail + needed`) overflow once its storage nears
     /// `Int.max`. So a paste
     /// past about 1.4 GiB can still end the process there, and one of 2 GiB,
-    /// which no `String` there could hold, must (decisions-PASTE, B-PASTE-1;
-    /// from the code, not run).
+    /// which no `String` there could hold, must.
     static func grownCapacity(from capacity: Int, toHold required: Int) -> Int {
         max(required, capacity + min(capacity / 2, Int.max - capacity))
     }

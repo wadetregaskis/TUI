@@ -11,6 +11,8 @@ import TUICore
 import TUIFoundation
 import TUITerminalHost
 
+// Measurements: "SGR-Pixels mouse" in
+// `Documentation/Terminals/Terminal compatibility survey.md`.
 /// The terminal's mouse reports in pixels rather than cells, asked for while
 /// something on screen wants the pointer's location within a cell
 /// (``MouseSupport/subCellLocations``) and given back when nothing does.
@@ -48,8 +50,7 @@ import TUITerminalHost
 ///
 /// Everything else in the framework hit-tests the whole cell this leaves in
 /// ``MouseEvent/x`` and ``MouseEvent/y``; only what reports a location to the app
-/// reads the fraction. See "SGR-Pixels mouse" in
-/// `Documentation/Terminals/Terminal compatibility survey.md`.
+/// reads the fraction.
 struct PixelMouseNegotiation {
     /// What is known of a host's pixel reports.
     struct Host: Equatable {

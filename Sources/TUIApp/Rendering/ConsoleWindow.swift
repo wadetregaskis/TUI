@@ -12,12 +12,13 @@
 import TUIFoundation
 import WinSDK
 
+// Measured 2026-11-20, build 26300.
 /// The window the classic Windows console (conhost) draws in, which a program
 /// in the console can measure, as it cannot measure a terminal's.
 ///
 /// The console's font size (``ConsoleFont/cellSize()``) is its cell at 96 dots
-/// an inch, whatever the display's scale. Measured 2026-11-20, build 26300, at
-/// 200%: Consolas names 8 × 16, and its window draws 120 × 30 cells in 1800 ×
+/// an inch, whatever the display's scale. Measured on build 26300, at 200%:
+/// Consolas names 8 × 16, and its window draws 120 × 30 cells in 1800 ×
 /// 960 pixels at 192 dots an inch, a cell of 15 × 32, which is 7.5 × 16 points.
 /// So the cell is taken from the window, in its pixels, and the window's dots
 /// an inch over 96 is how many of them make a point.

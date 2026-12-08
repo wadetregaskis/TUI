@@ -194,12 +194,13 @@ extension TerminalClient {
         }
     }
 
+    // See `Terminal compatibility survey.md`.
     /// Whether the handshake's answer is taken for playing frames, or only an
     /// explicit `TUI_GRAPHICS_PLAYBACK=1` or ``graphicsPlaybackSupport`` turns it on.
     ///
     /// `false` until someone has seen it draw: Ghostty 1.4.0 adds the frame and says
     /// which, and its source plays them, but an `OK` has misled this project before
-    /// and nobody has looked at the pixels (`Terminal compatibility survey.md`).
+    /// and nobody has looked at the pixels.
     /// Seeing panels B, C and F of `animation_probe.py` move on Ghostty is what would
     /// change this line.
     static let playbackTrustsHandshake = false
@@ -264,18 +265,19 @@ extension TerminalClient {
             graphics: graphicsSupported, program: current.program, reportsCellPixels: detectedCellPixels ?? false)
     }
 
+    // Measured 2026-10-08. See `Documentation/Terminals/Terminal compatibility survey.md`.
     /// The ladder behind ``hairlinesSupported``, posed on its inputs.
     ///
     /// The table is ONE host: Ghostty, measured on 1.3.1 to draw the line on
     /// the boundary, keep it through every rewrite TUI sends, delete it by
-    /// id and hold it still at 60 Hz (`hairline_probe.py`, 2026-10-08). And
+    /// id and hold it still at 60 Hz (`hairline_probe.py`). And
     /// only where the startup handshake said it places pictures, so a Ghostty
     /// that has them turned off is left alone, and where the terminal reported
     /// its cell's pixels, which the line's length is counted in. iTerm2 3.7.3
     /// drew the line too, in a pixel unit no query revealed, so a line there
     /// ends short of its row; kitty and WezTerm are unmeasured; Konsole hides
     /// the layer the line needs. Each is one `TUI_HAIRLINES=1` away from
-    /// being tried. See `Documentation/Terminals/Terminal compatibility survey.md`.
+    /// being tried.
     static func hairlinesSupported(
         override: Bool?, environment: [String: String], graphics: Bool, program: Program,
         reportsCellPixels: Bool
@@ -312,11 +314,12 @@ extension TerminalClient {
             graphics: graphicsSupported, program: current.program)
     }
 
+    // Measured 2026-10-26.
     /// The ladder behind ``picturesUnderTextSupported``, posed on its inputs.
     ///
     /// The table is ONE host: Ghostty, measured on 1.3.1 to draw a classic
     /// placement at `z=-1` below the glyphs and above a cell's default field
-    /// (`frost_over_image_card.py`'s panel D, 2026-10-26), and only where the
+    /// (`frost_over_image_card.py`'s panel D), and only where the
     /// startup handshake said it places pictures at all. iTerm2 3.7.6 refuses
     /// the placement and orders `z` otherwise; kitty is unmeasured. See the
     /// graphics notes §14.5.

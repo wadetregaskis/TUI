@@ -72,13 +72,14 @@ extension TerminalColorQuery {
     }
 
     #if os(Windows)
+        // Probed 2026-11-20.
         /// The classic console's report of itself, from its screen buffer's
         /// record (`GetConsoleScreenBufferInfoEx`); `nil` where standard output
         /// is no console.
         ///
         /// Only the classic console's: it answers none of the colour queries,
         /// OSC 10, 11 and 4 alike (`osc_colour_probe.py`, conhost of build
-        /// 26300, 2026-11-20), where Windows Terminal answers all of them. A
+        /// 26300), where Windows Terminal answers all of them. A
         /// pseudo console's record describes the pseudo console, not the
         /// terminal drawing it, so it is not asked there.
         static func classicConsoleReport() -> TerminalColorReport? {

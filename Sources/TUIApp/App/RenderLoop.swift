@@ -198,8 +198,9 @@ internal final class RenderLoop<A: App> {
     /// The status bar state (height, items, appearance).
     let statusBar: StatusBarState
 
+    // Refusal review O9.
     /// The app's windows: which are open, in what order, and how they share
-    /// the terminal (refusal review O9). The loop's own, like ``diffWriter``.
+    /// the terminal. The loop's own, like ``diffWriter``.
     let scenes = ScenePresenter()
 
     /// The rows the window's bars hold from frame to frame, which the scene's
@@ -298,12 +299,13 @@ internal final class RenderLoop<A: App> {
     /// draws none.
     let hairlines: HairlineLayer
 
+    // B-TLCTRL-6: read per frame, it was 5.9% of a frame.
     /// The underline and strikethrough styles the terminal draws, written at the
     /// root of every frame as ``EnvironmentValues/lineStyleSupport``: read once,
     /// when the loop is made, as ``diffWriter`` and ``hairlines`` read the host.
     /// `TerminalHost.program` reads the whole process environment, and asked at
-    /// every frame it was 5.9% of a frame of `session/case:timeline-tiles`
-    /// (B-TLCTRL-6). Nothing it reads changes under a running loop: TUI seeds
+    /// every frame it was 5.9% of a frame of `session/case:timeline-tiles`.
+    /// Nothing it reads changes under a running loop: TUI seeds
     /// `TUI_TERM_PROGRAM` before the loop is made (`identifyHost`), and the
     /// variables are read once (*Environment variables*). ``program``'s, unless
     /// a headless app or a test states it.
@@ -475,11 +477,11 @@ internal final class RenderLoop<A: App> {
     /// reason ``statedByVariables`` gives.
     var hostAccessibility: AccessibilityPreferences = []
 
+    // Owner's ruling B82: the user's delay wins over the host's.
     /// The spring-loading delay the user asked for with
     /// `TUI_SPRING_LOADING_DELAY`, as the app runner read it from the
     /// process, or `nil`: written at the root of every frame as
-    /// ``EnvironmentValues/springLoadingDelay``, over the host's own (owner
-    /// ruling B82). `nil` unless the runner says otherwise, for the reason
+    /// ``EnvironmentValues/springLoadingDelay``, over the host's own. `nil` unless the runner says otherwise, for the reason
     /// ``statedByVariables`` gives.
     private let springLoadingDelayRequested: Duration?
 

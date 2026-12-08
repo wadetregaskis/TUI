@@ -78,6 +78,7 @@ extension AppRunner {
         retakeTerminal(renderer: renderer)
     }
 
+    // Ghostty's store per screen: Q8 in `Terminal compatibility survey.md`.
     /// Takes the terminal back after an *external* `SIGSTOP` (`kill -STOP`,
     /// then `fg`), which cannot be caught, so nothing was handed back: the
     /// shell had the terminal in this process's raw mode, with every mode it
@@ -97,8 +98,7 @@ extension AppRunner {
     /// The pictures too are deleted and forgotten, as a hand-back does
     /// (`TerminalImageStore.handBack()`), so the first frame after sends them
     /// again: the shell had the screen, and a `clear` there (`ESC[2J`) frees
-    /// them on a host with a store per screen (Ghostty 1.3.1, Q8 in
-    /// `Terminal compatibility survey.md`).
+    /// them on a host with a store per screen (Ghostty 1.3.1).
     private func recoverFromExternalStop(renderer: RenderLoop<A>) {
         waitUntilForeground()
         terminal.applyMouseSupport(.disabled)
@@ -109,6 +109,7 @@ extension AppRunner {
         retakeTerminal(renderer: renderer)
     }
 
+    // Telling a host to let the pictures go: H-58.
     /// Hands the terminal back to the shell: the mouse mode off, the
     /// hairlines' strips, the pictures drawn under text, every picture the
     /// image store put in the terminal and the window title taken back, the
@@ -120,7 +121,7 @@ extension AppRunner {
     /// (`TerminalImageStore.handBack()`), so the first frame after
     /// ``retakeTerminal(renderer:)`` sends each picture on screen again: a
     /// terminal with a store per screen may have freed them with the alternate
-    /// screen, and one that kept them was told to let them go (H-58).
+    /// screen, and one that kept them was told to let them go.
     ///
     /// The mouse mode is set to `.none` here and NOT re-applied by
     /// ``retakeTerminal(renderer:)``: the loop re-evaluates the effective mode

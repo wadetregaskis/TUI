@@ -12,11 +12,13 @@ import TUIFoundation
 
 // MARK: - The Policy
 
+// Refusal review O9 was ruled (b) on 2026-10-12: secondary scenes are
+// full-surface covers, with room left for a real windowing model.
 /// How the app's open windows share the surface: where each is drawn.
 ///
-/// A terminal app has one surface, the terminal it runs in. Refusal review O9
-/// was ruled (b) on 2026-10-12: secondary scenes are full-surface covers stacked
-/// over the main one — and room is to be left for a real windowing model. So the
+/// A terminal app has one surface, the terminal it runs in. Secondary scenes
+/// are full-surface covers stacked over the main one — and room is to be left
+/// for a real windowing model. So the
 /// presenter asks a policy where the windows go, rather than deciding it, and a
 /// tiling or overlapping manager is a policy that answers otherwise, with the
 /// presenter, the actions and every scene's API unchanged.

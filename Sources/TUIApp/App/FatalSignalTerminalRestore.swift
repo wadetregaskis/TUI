@@ -21,6 +21,8 @@ import Musl
 
 // MARK: - Paying the terminal back on a signal
 
+// What a `SIGKILL` leaves and how to recover:
+// `Documentation/Terminals/Terminal compatibility survey.md`, "The kitty keyboard protocol".
 /// Writes what the terminal is owed when the process dies of a signal nothing
 /// else handles — a trap, a bad access, an abort, a `kill -HUP`, the user's
 /// `⌃\` — puts the shell's line discipline back, and then lets the signal do
@@ -111,8 +113,7 @@ import Musl
 /// `SIGINT` and `SIGTERM` are not here: the run loop's dispatch sources turn
 /// them into an orderly shutdown, which tears down on its way out (the PTY
 /// smoke kills with both). `SIGPIPE` is ignored, so it ends nothing. `SIGKILL`
-/// cannot be caught at all — see `Documentation/Terminals/Terminal compatibility survey.md`,
-/// "The kitty keyboard protocol", for what that leaves and how to recover.
+/// cannot be caught at all, so it leaves every debt above unpaid.
 ///
 /// ## Why a process-wide global
 ///
@@ -176,6 +177,7 @@ enum FatalSignalTerminalRestore {
     /// deletes a quit writes first (`Terminal.quitFarewell`).
     static let quitCapacity = capacity + Terminal.quitFarewellCapacity
 
+    // Arming cleared the slot first until 2026-11-29.
     /// One debt, in an atomic and plain memory, since a handler can take no
     /// lock: written only on the main actor, read by the handler, which may
     /// run on any thread at any moment. ``owed`` publishes what is written
@@ -185,7 +187,7 @@ enum FatalSignalTerminalRestore {
     /// Two slots, so arming again never passes through owing nothing: each
     /// arm writes the slot that is not owed and then owes it, in one store,
     /// and a signal at any moment finds the old debt or the new one, whole.
-    /// Clearing first, as this did until 2026-11-29, left the moment between
+    /// Clearing first, as this once did, left the moment between
     /// owing nothing — and the app re-arms just as a frame that changes what
     /// it owes has gone out (`Terminal.endFrame()`), the moment a crash on
     /// the first frame lands in. (A second arm while a handler is still
@@ -326,12 +328,14 @@ enum FatalSignalTerminalRestore {
     /// ``Debt`` has, and ``owedTermios`` says which is owed.
     nonisolated(unsafe) private static let savedTermios = UnsafeMutablePointer<termios>.allocate(capacity: 2)  // swiftlint:disable:this concurrency_escape
 
+    // Until 2026-11-29 an arm cleared it, wrote, and owed it again; the abort
+    // in between was CI run 118, Linux, Swift 6.2.
     /// Which slot of ``savedTermios`` is owed, plus one: zero when none is.
     /// Each arm writes the other slot and then owes it, in one store, so
-    /// arming again never passes through owing no termios. Until 2026-11-29
-    /// an arm cleared it, wrote, and owed it again, and an abort that landed
-    /// in between — as the app re-armed after its first frame — popped the
-    /// kitty flags but left the shell raw (CI run 118, Linux, Swift 6.2).
+    /// arming again never passes through owing no termios. An arm once cleared
+    /// it, wrote, and owed it again, and an abort that landed in between — as
+    /// the app re-armed after its first frame — popped the kitty flags but
+    /// left the shell raw.
     private static let owedTermios = Atomic<Int>(0)
 
     /// The slot of ``savedTermios`` the last arm wrote.

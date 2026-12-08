@@ -14,14 +14,14 @@ import TUIFoundation
 
 // MARK: - The Layout
 
+// The owner (2026-11-10) asked for this layout: sections whole where they fit,
+// wrapped into the next column where they don't, never scrolled sideways.
 /// The list's sections in columns: which rows of which section each column
 /// shows, top to bottom, with a blank row between one section and the next.
 ///
-/// The owner (2026-11-10): keep "each headered section as one column
-/// (possibly multiple headered sections in one column, if they're short
-/// enough)", but "wrap if the sections are long enough (better to wrap and use
-/// available horizontal space than require vertical scrolling)", and never
-/// scroll sideways. So:
+/// Each headed section stays one column, and short ones can share a column;
+/// but long sections wrap, since using the width beats scrolling down, and
+/// the list never scrolls sideways. So:
 ///
 /// - In as many columns as the width holds, the shortest layout that keeps
 ///   every section whole, in order, the columns filled from the left. It is

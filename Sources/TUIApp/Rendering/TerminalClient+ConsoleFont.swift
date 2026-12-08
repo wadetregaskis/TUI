@@ -10,6 +10,7 @@
 import TUIFoundation
 
 extension TerminalClient {
+    // Measured 2026-11-18.
     /// Whether the font `program` draws in has the quadrants
     /// `▘ ▝ ▖ ▗ ▚ ▞ ▙ ▛ ▜ ▟` (``EnvironmentValues/fontHasQuadrants``): the
     /// console's own answer in the classic Windows console, whose default
@@ -18,8 +19,7 @@ extension TerminalClient {
     ///
     /// Asked again whenever the console's window changes size, as it does when
     /// its font changes: `WINDOW_BUFFER_SIZE_EVENT`, with the window's cells
-    /// unchanged (measured 2026-11-18, the font set with
-    /// `SetCurrentConsoleFontEx`).
+    /// unchanged (measured, the font set with `SetCurrentConsoleFontEx`).
     static func fontHasQuadrants(_ program: Program) -> Bool {
         switch program {
         case .windowsConsole:

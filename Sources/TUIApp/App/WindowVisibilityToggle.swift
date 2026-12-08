@@ -11,6 +11,7 @@ import TUIFoundation
 
 // MARK: - The Toggle
 
+// Refusal review O9, ruled (b); decisions O9, B-O9-11.
 /// A specialized button for toggling the visibility of a window — mirrors
 /// SwiftUI's `WindowVisibilityToggle`.
 ///
@@ -23,14 +24,13 @@ import TUIFoundation
 /// }
 /// ```
 ///
-/// On one surface a window is shown while it is in front (refusal review O9,
-/// ruled (b)): the toggle reads "Hide *Title*" then, and closes the window as
+/// On one surface a window is shown while it is in front: the toggle reads "Hide *Title*" then, and closes the window as
 /// the Window menu's Close Window would; otherwise it reads "Show *Title*", and
 /// opens the window or brings it to the front. It is disabled where there is
 /// nothing it may do: for an identifier no `Window` scene has, and for a
 /// window in front the person may not close — the last one open, one whose
 /// content says `windowDismissBehavior(.disabled)`, or one showing a modal
-/// presentation. Decisions O9, B-O9-11.
+/// presentation.
 public struct WindowVisibilityToggle<Label: View> {
     /// The `Window` scene's identifier.
     let windowID: String

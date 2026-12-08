@@ -206,8 +206,9 @@ internal final class AppRunner<A: App> {
     /// measured, all of them.
     private var hostQuitByteAliases: TerminalClient.QuitByteAliases = .all
 
+    // Refusal review O1.
     /// The host's own settings — its accessibility settings — read at launch
-    /// and whenever the terminal regains the focus (refusal review O1). Internal so a test can
+    /// and whenever the terminal regains the focus. Internal so a test can
     /// stand in for the host; `nil` until ``run()`` makes it.
     var hostSettings: HostSettingsRefresher?
     let signals = SignalManager()

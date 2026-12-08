@@ -25,9 +25,10 @@ package protocol SceneCommandsDeclaration {
 /// catalogues the app's scenes (``SceneCatalog``): the app's, every scene's in
 /// declaration order, as SwiftUI's main menu has them.
 package struct SceneCommands {
+    // Probe: `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`.
     /// The modifiers whose commands count: each scene's innermost first (the
-    /// order SwiftUI adds their menus in, measured on macOS 15.8:
-    /// `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`), the scenes in declaration order.
+    /// order SwiftUI adds their menus in, measured on macOS 15.8), the scenes
+    /// in declaration order.
     package private(set) var declarations: [any SceneCommandsDeclaration] = []
 
     /// Whether the scenes' own commands count: a window scene's, which no

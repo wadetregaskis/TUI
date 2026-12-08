@@ -25,14 +25,15 @@ extension SystemNotifier {
     /// The app `osascript`'s `display notification` posts as.
     static let scriptEditorBundleID = "com.apple.ScriptEditor2"
 
+    // Read 2026-11-10. See *Terminal compatibility survey*, "Whether a
+    // notification appears".
     /// The bit of an app's `flags`, in the settings' `apps` list, that its
     /// "Allow notifications" switch sets.
     ///
-    /// Not documented. Read on macOS 15.8.3, 2026-11-10: every app whose
+    /// Not documented. Read on macOS 15.8.3: every app whose
     /// notifications were allowed in System Settings had it (Ghostty, iTerm2,
     /// Claude), and Script Editor, whose notifications macOS kept unshown, did
-    /// not (*Terminal compatibility survey*, "Whether a notification
-    /// appears"). Only "off" is read from it, and only to say so: a different
+    /// not. Only "off" is read from it, and only to say so: a different
     /// meaning costs a wrong diagnostic, never a notification.
     static let allowsNotificationsFlag = 1 << 25
 

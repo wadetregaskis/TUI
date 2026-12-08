@@ -12,6 +12,7 @@
 import Foundation
 import TUIFoundation
 
+// Hunt LOOP2-1: a `TestApp` forked `tmux list-clients` for each app inside tmux.
 /// The terminal a ``HeadlessApp`` draws for: what its writer compensates for,
 /// its hairline layer stacks against, its line styles, what the terminals in
 /// front of the person can render (`ClientCapabilities`), whether its rows are
@@ -23,20 +24,22 @@ import TUIFoundation
 /// a different one on each machine and none on CI, so a `TestApp` that read
 /// them drew `⬛︎` for a toggle in iTerm2 and `■` on CI, dropped a skin tone
 /// from iTerm2 and tmux, folded every row to ASCII under a Latin-1 locale, and
-/// forked `tmux list-clients` for each app inside tmux (hunt LOOP2-1).
+/// forked `tmux list-clients` for each app inside tmux.
 package enum HeadlessHost: Sendable {
     /// The terminal this process was started in, as an app's run loop reads
     /// it: what Stress draws for, since what it measures of the writer's
     /// output per host is deliberate.
     case process
 
+    // Owner's ruling O-02 (b) (2026-11-21): rows fold to ASCII only under the
+    // person's `TUI_PLAIN_TEXT`.
     /// A terminal TUI has measured nothing of, outside tmux and on this
     /// machine, whose glyphs and line styles are the ones a render that says
     /// nothing of its terminal gets (``EnvironmentValues``' own defaults): what
     /// a test draws for, the same on every machine. Its rows fold to ASCII
-    /// only under the person's `TUI_PLAIN_TEXT` (the owner's O-02 (b),
-    /// 2026-11-21), which a test run under it draws as an app run under it
-    /// would; never by the locale's character set.
+    /// only under the person's `TUI_PLAIN_TEXT`, which a test run under it
+    /// draws as an app run under it would; never by the locale's character
+    /// set.
     case unmeasured
 
     /// The program the writer, the hairline layer and the client-capability
@@ -58,12 +61,14 @@ package enum HeadlessHost: Sendable {
         }
     }
 
+    // REPLAY-ITERM (2026-11-29): read from the process, bold breathing
+    // differed between iTerm2/tmux and CI.
     /// Whether the terminal draws bold visibly, which a cursor row breathes by
     /// where there is no colour: the process's answer
     /// (``TerminalClient/drawsBold``, `nil` here), or not, as for any terminal
     /// TUI has not identified. Read from the process, a focused segment or
     /// date field breathed by its weight at `.noColor` in iTerm2 and tmux and
-    /// held still on CI (REPLAY-ITERM, 2026-11-29).
+    /// held still on CI.
     var drawsBold: Bool? {
         switch self {
         case .process: nil

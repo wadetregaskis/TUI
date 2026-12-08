@@ -4,6 +4,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// SwiftUI's behaviour, measured on macOS 15.8:
+// `Tools/SwiftUIProbes/Disabled between queued events`.
 /// Keeps the input behind a control's action unread until a frame has drawn the
 /// action.
 ///
@@ -14,9 +16,8 @@
 /// bunch like that over ssh, during a slow frame, and when a key repeats faster
 /// than the frame rate. SwiftUI applies the write first, for a click, Return,
 /// Space, a shortcut, a tap, a toggle, a link and `onSubmit`, and for a write made
-/// first thing in a `Task` (measured on macOS 15.8:
-/// `Tools/SwiftUIProbes/Disabled between queued events`), so a program written
-/// for it relies on that.
+/// first thing in a `Task` (measured on macOS 15.8), so a program written for
+/// it relies on that.
 ///
 /// So after an action the loop stops reading (`drainTerminalEvents`), gives a
 /// `Task` the action started its first slice, draws, and carries on from the next

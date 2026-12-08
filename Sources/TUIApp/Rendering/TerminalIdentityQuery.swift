@@ -9,6 +9,8 @@ import TUIFoundation
 
 // MARK: - Asking
 
+// The fence was `CSI 6 n` until 2026-10-05. Source for the change: Ghostty's VT
+// reference, via `Documentation/Terminals/Ghostty VT reference adoption study.md`, K4.
 /// The startup exchange that asks a terminal who it is.
 ///
 /// ## Why this exists
@@ -29,13 +31,12 @@ import TUIFoundation
 ///
 /// ## Why the fence is not the cursor report
 ///
-/// It was `CSI 6 n` until 2026-10-05, and that reply, `CSI row;column R`, is
+/// It was once `CSI 6 n`, and that reply, `CSI row;column R`, is
 /// the shape xterm gives a modified F3: Shift-F3 is `CSI 1;2 R`. A Shift-F3 or
 /// Ctrl-F3 pressed during the exchange therefore ENDED it, before DA2 had
 /// arrived — the terminal went unidentified, so uncompensated, and the key was
 /// lost. No key sends `CSI 0 n`, so a key now is just a key: it is handed back
-/// with the other bytes that are not replies. (Ghostty's VT reference, by way
-/// of `Documentation/Terminals/Ghostty VT reference adoption study.md`, K4.)
+/// with the other bytes that are not replies. (After Ghostty's VT reference.)
 ///
 /// **CSI queries only.** A DCS query (XTGETTCAP, `ESC P + q … ESC \`) is not
 /// safe here: Apple Terminal does not parse DCS and *prints the payload* —

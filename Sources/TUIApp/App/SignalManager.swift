@@ -71,6 +71,8 @@ private final class SignalRegistrationBarrier: Sendable {
 
 // MARK: - Signal Manager
 
+// Job control's terminal hand-back: `d05786d3` (2026-08-02). SIGPIPE ignored:
+// `7152761f` (2026-07-31).
 /// Manages POSIX signal handling for the application lifecycle via libdispatch
 /// signal sources, and on Windows the console's control events instead
 /// (`SignalManager+Windows.swift`).
@@ -78,12 +80,12 @@ private final class SignalRegistrationBarrier: Sendable {
 /// SIGWINCH (terminal resize), SIGINT / SIGTERM (graceful shutdown) and
 /// SIGTSTP / SIGCONT (job control: Ctrl-Z has to hand the terminal back BEFORE
 /// the process stops, or it strands the user's shell in raw mode on the
-/// alternate screen — `d05786d3`, 2026-08-02) are monitored with
+/// alternate screen) are monitored with
 /// `DispatchSource.makeSignalSource` on the main queue. SIGPIPE is the one
 /// signal here with no source: nothing wants to *observe* it, only to survive
 /// a clipboard helper or a pty reader that went away mid-write, so
 /// ``install(wake:)`` sets it to `SIG_IGN` process-wide and watches it no
-/// further (`7152761f`, 2026-07-31).
+/// further.
 ///
 /// Each source's handler runs on the main actor, sets an instance flag, and
 /// wakes the demand-driven run loop directly. There is no async-signal-safe C handler, no
@@ -354,6 +356,7 @@ final class SignalManager {
     /// the `SIGCONT` of the `fg` that ends it.
     private static let pausedForStop: [Int32] = [SIGTSTP, SIGCONT]
 
+    // H-59, APPRUN-8: `SIGCONT`'s source cancelled for the hand-off.
     /// Sets the signals up for the terminal being handed to another program
     /// (`AppRunner.handOffTerminal`): ⌃C, ⌃\\ and ⌃Z are signals again in the
     /// terminal's own settings, sent to every process in the foreground group,
@@ -374,7 +377,7 @@ final class SignalManager {
     /// `SIGCONT`'s source is cancelled too, so the `fg` that continues the
     /// app after a ⌃Z in the other program leaves nothing pending: the app
     /// takes the terminal back once, as the closure returns, and not a second
-    /// time for the continue (H-59, APPRUN-8). `SIGTERM` and `SIGWINCH` are
+    /// time for the continue. `SIGTERM` and `SIGWINCH` are
     /// watched as ever: a termination ends the app once the closure returns,
     /// and a resize repaints at the new size.
     func beginHandOff() {
@@ -393,6 +396,7 @@ final class SignalManager {
         resume(state)
     }
 
+    // H-59, APPRUN-2: stopping the app alone left its wrapper waiting.
     /// Stops the process for a suspend, the terminal handed back already, and
     /// returns once it runs again: after `fg` (or `bg`), or at once where
     /// nothing could continue it.
@@ -402,7 +406,7 @@ final class SignalManager {
     /// wrapper the app runs under — `sh -c`, `make run`, `git` running it as
     /// `$EDITOR` — stops with it, and the job-control shell above it sees its
     /// job stop and prints its prompt; stopping the app alone left the
-    /// wrapper waiting and the shell with no prompt (H-59, APPRUN-2). And
+    /// wrapper waiting and the shell with no prompt. And
     /// where the group is orphaned — the app is the terminal's own command,
     /// `xterm -e app` or `ssh -t host app`, with no shell to continue it — the
     /// kernel discards that stop (POSIX), so the app takes the terminal back
@@ -588,6 +592,7 @@ final class SignalManager {
 
 // MARK: - WebAssembly
 
+// Resize on a host: see `Documentation/WebAssembly port.md`.
 /// The same manager, on a platform with no signals to manage.
 ///
 /// wasip1 has no `signal`, no `kill`, and no notion of a process group, so
@@ -597,8 +602,8 @@ final class SignalManager {
 /// is conditionals around each of the six call sites in `App`.
 ///
 /// What is lost with the signals is worth naming: there is no resize
-/// notification (a host that can resize has to say so some other way — see
-/// `Documentation/WebAssembly port.md`), no Ctrl-C interrupt (the key reaches the
+/// notification (a host that can resize has to say so some other way), no
+/// Ctrl-C interrupt (the key reaches the
 /// app through stdin like any other, and the app's own bindings handle it),
 /// and no suspend/resume, which has no meaning in a browser tab.
 @MainActor

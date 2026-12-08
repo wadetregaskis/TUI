@@ -10,6 +10,10 @@ import TUIView
 
 // MARK: - Input Handler
 
+// Owner's ruling A53-KEYBOARD-DRAG: the keyboard carries a drag. Layer 0.5
+// since `6df636cd` (2026-07-31); layer 3.5 reached only on fall-through since
+// `2a106663` (2026-07-09); owner's ruling O-11 (a) (2026-11-21): an app's
+// shortcut on an arrow beats the focus system's move.
 /// Dispatches key events through a five-layer priority chain (layers 0–4) plus
 /// four refinements wedged between them — the ESC pre-route, a carried drag,
 /// layer 0.5 and layer 3.5, described after the list.
@@ -50,24 +54,22 @@ import TUIView
 /// - **A carried drag**, ahead of everything but a screen selection: while the
 ///   keyboard carries a drag (Ctrl-R on a focused `.draggable`), Tab and the
 ///   arrows move it among the stops that can take it, Return drops it and
-///   Escape puts it back (`DragAndDropSession.handleCarryKey(_:)`, owner
-///   ruling A53-KEYBOARD-DRAG).
+///   Escape puts it back (`DragAndDropSession.handleCarryKey(_:)`).
 /// - **Layer 0.5**, also ahead of the status bar: while a drag is in flight the
 ///   arrow and paging keys scroll whatever the pointer is OVER — that is how an
 ///   off-screen drop destination is reached without letting go, and every layer
-///   below would spend the key on the focused control instead (`6df636cd`,
-///   2026-07-31).
+///   below would spend the key on the focused control instead.
 /// - **Layer 3.5**, between the focus system and the default bindings: an
 ///   app's `.keyboardShortcut` fires — Return the default button and Escape the
 ///   cancel button, à la SwiftUI's `.keyboardShortcut(.defaultAction)` /
 ///   `.keyboardShortcut(.cancelAction)`, and any other key equivalent the
 ///   app registered. Reached only when the focused control let the key fall
-///   through (`2a106663`, 2026-07-09) — or when layer 0 skipped a focused text
+///   through — or when layer 0 skipped a focused text
 ///   control because the chord is an editing command that gives way to an app
 ///   shortcut on it (``KeyboardShortcutRegistry/hasAppShortcut(for:)``). An
 ///   arrow the focused control let go reaches it before the focus system can
 ///   move the focus with it, when the app bound a shortcut to that arrow, bare
-///   or with any modifier (the owner's ruling O-11 (a), 2026-11-21).
+///   or with any modifier.
 ///
 /// A ⌘ chord, which only the kitty keyboard protocol delivers, takes none of
 /// this: it reaches the focus path's `onKeyPress` handlers and the app's
@@ -317,10 +319,11 @@ extension InputHandler {
         }
     }
 
+    // Owner's ruling B63-KITTY (2026-10-26): Ctrl-Return is layered as macOS
+    // layers it.
     /// Ctrl-Return, which arrives as itself only where the terminal speaks the
     /// kitty keyboard protocol — every legacy encoding sends a plain CR, which
-    /// is Return and never comes here — offered as macOS layers it (owner
-    /// ruling B63-KITTY, 2026-10-26):
+    /// is Return and never comes here — offered as macOS layers it:
     ///
     /// 1. to the app: its key handlers on the way to the focused view, then
     ///    its keyboard shortcuts (an app's ⌘↩ is Ctrl-Return under
@@ -363,6 +366,7 @@ extension InputHandler {
         return dispatchPress(KeyEvent(key: .enter, alt: event.alt, phase: event.phase))
     }
 
+    // Decisions D1K, B-D1K-1: a ⌘ chord is kept from every bare-key layer here.
     /// The chain for a ⌘ chord, which only a terminal speaking the kitty
     /// keyboard protocol delivers: the focus path's `onKeyPress` handlers,
     /// which see `.command` in its modifiers as in SwiftUI, then the app's
@@ -373,7 +377,7 @@ extension InputHandler {
     /// field would type it, type select would search for it, the status bar,
     /// `t` and `a` and an `onKeyEvent` handler would fire. Keeping the chord
     /// from them is the one place that refusal is made, rather than in each
-    /// of them (decisions D1K, B-D1K-1).
+    /// of them.
     ///
     /// Not while an open drop-down holds the keyboard, as the focus path is
     /// not (``focusPathHearsKeys``): an app's shortcut must not fire from
@@ -659,17 +663,19 @@ extension InputHandler {
         return focusManager.activeSectionIsModal || escapeClaimGrabs
     }
 
+    // Owner's ruling B77-KEYTIME (2026-10-23): an open menu's type select takes
+    // every character, a row's own bare key equivalent included.
     /// Layer 2.5: offers `event` to the type select of the open menu holding
     /// the keyboard, if one is. It takes every character type select takes,
     /// whether or not a row answers to it, so no bare-key binding below hears
     /// one while a menu is open — a row's own bare key equivalent included,
-    /// the row being found by its title (the owner's ruling B77-KEYTIME,
-    /// 2026-10-23).
+    /// the row being found by its title.
     private func openMenuTypeSelect(_ event: KeyEvent) -> Bool {
         guard let menu = keyEventDispatcher.typeSelectTarget else { return false }
         return menu.typeSelect(event)
     }
 
+    // Hunt DND-9: a focused text input took the mid-drag navigation keys.
     /// Layer 0, with a text input focused: offers `event` to it, unless the
     /// input gives it up to an app shortcut (``textInputGivesWay(_:)``), and
     /// reports whether it was taken.
@@ -678,7 +684,7 @@ extension InputHandler {
     /// are offered it first. A `.draggable` takes no focus, so a field or
     /// editor focused before the drag still holds it, and took them — End
     /// moved its caret, Page Down paged its text — while the view under the
-    /// pointer, the one the drag was aimed into, never moved (hunt DND-9). The
+    /// pointer, the one the drag was aimed into, never moved. The
     /// navigators decline unless the pointer is over something the drag can
     /// land in, and every other key, typing included, stays the input's. Not
     /// for a carry, which the keyboard holds, and whose focus a text input it
@@ -743,14 +749,15 @@ extension InputHandler {
         return appShortcutClaims(event)
     }
 
+    // Owner's ruling O-11 (a) (2026-11-21): an app's shortcut on an arrow
+    // takes it before the focus system moves the focus.
     /// Whether an app's keyboard shortcut is registered on `event` where the
     /// focus is: the pane, page and modal section Layer 3.5 fires it for.
     ///
     /// Asked by a focused text input's Emacs chords (``textInputGivesWay(_:)``)
     /// and by the focus system before it moves the focus with an arrow the
     /// focused control left: an app's shortcut on an arrow, bare or with any
-    /// modifier, Shift included, takes it instead (the owner's ruling O-11 (a),
-    /// 2026-11-21).
+    /// modifier, Shift included, takes it instead.
     private func appShortcutClaims(_ event: KeyEvent) -> Bool {
         keyboardShortcuts.hasAppShortcut(
             for: event, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,

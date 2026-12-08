@@ -80,11 +80,12 @@ extension ScenePresenter {
         }
     }
 
+    // B-O9-4.
     /// Whether the person may close the window in front — the Window menu's
     /// Close Window, a visibility toggle's Hide, as Escape may: not the last
     /// one, whose closing would quit the app (the app menu's Quit does that),
     /// nor one whose content disabled its dismissal, nor one showing a modal
-    /// presentation, which an interactive dismissal leaves open (B-O9-4).
+    /// presentation, which an interactive dismissal leaves open.
     package var canCloseFrontWindow: Bool {
         guard windows.count > 1, let front else { return false }
         return front.closesInteractively && !front.showsModalPresentation

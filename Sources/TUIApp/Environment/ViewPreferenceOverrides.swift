@@ -107,6 +107,8 @@ package enum ViewPreference: CaseIterable, Hashable, Sendable {
 
 // MARK: - The Choices
 
+// The owner's USET-ORDER (2026-11-10): the seven layers' order. USET-SAVE: a
+// choice made this run is saved as it is made.
 /// TUI's own settings for this app, level by level: what the person chose in
 /// the View menu or the settings panel this run, what they saved for this
 /// program, and what they saved for all programs. The one model the two are
@@ -122,8 +124,7 @@ package enum ViewPreference: CaseIterable, Hashable, Sendable {
 /// | Control Style | a `ControlStyle`'s id (`String`) | the control style manager, or the app's state |
 /// | each ``ViewPreference`` | `Bool` | this, by preference |
 ///
-/// **Seven layers decide each, highest first** (the owner's USET-ORDER,
-/// 2026-11-10): this run's choice; the user's `TUI_*` variable; the scene's
+/// **Seven layers decide each, highest first**: this run's choice; the user's `TUI_*` variable; the scene's
 /// own statements; what the person saved for this program; what they saved
 /// for all programs; the computer's setting; TUI's default. The variable,
 /// the two saved levels and the computer's setting are resolved together at
@@ -138,8 +139,7 @@ package enum ViewPreference: CaseIterable, Hashable, Sendable {
 /// to its manager rather than through the root (``follow(_:)``), and a scene
 /// that states its own decides it outright.
 ///
-/// A choice made this run is saved for the program as it is made (USET-SAVE),
-/// under `TUISettings.<key>` in the program's store, so the next run starts
+/// A choice made this run is saved for the program as it is made, under `TUISettings.<key>` in the program's store, so the next run starts
 /// from it, at the fourth layer. The settings for all programs are a file of
 /// the person's (``AllProgramsSettingsFile``), read at launch and when the
 /// terminal regains the focus. A loop given no store keeps nothing: a test's,

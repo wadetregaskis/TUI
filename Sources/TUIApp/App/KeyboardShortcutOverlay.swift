@@ -77,8 +77,9 @@ struct ShortcutOverlayListing: Equatable {
         append(row, to: title)
     }
 
+    // Owner's ruling A-KEYHELP-1: a labelled `onKeyPress` lists its keys in one row.
     /// Adds one row for `keys`, called `title`, under `section`: a
-    /// labelled `onKeyPress`, whose keys share its label (A-KEYHELP-1). Each
+    /// labelled `onKeyPress`, whose keys share its label. Each
     /// key an earlier row names is left out of it, by ``add(_:to:)``'s rule,
     /// and the row with them; the rest are spelled side by side.
     mutating func add(keys: [String], title: String, to section: String) {

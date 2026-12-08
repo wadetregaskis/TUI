@@ -16,12 +16,12 @@ import TUIFoundation
 
 // MARK: - What a host's pixels are
 
+// Measured: `Terminal compatibility survey.md`, "A cell's size in points".
 /// How many of the pixels a terminal reports through `TIOCGWINSZ` make one
 /// point, on each axis.
 ///
 /// The reported "pixels" are not one unit across hosts, and that is the whole
-/// reason this exists. Measured on one Retina Mac (`Terminal compatibility survey.md`,
-/// "A cell's size in points"):
+/// reason this exists. Measured on one Retina Mac:
 ///
 /// | Host | `TIOCGWINSZ` per cell | in points |
 /// |---|---|---|

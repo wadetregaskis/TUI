@@ -66,14 +66,15 @@ extension Terminal {
         return nil
     }
 
+    // Each walk began at the sequence's start until 2026-10-12.
     /// Where a walk of the escape sequence at the front of the input buffer
     /// starts: at `offset`, or further on, where the last walk of the same
     /// sequence stopped without finding its end.
     ///
     /// The same sequence while the buffer's front has not moved
     /// (``InputByteBuffer/frontGeneration``): the bytes that walk read are
-    /// still there, unchanged, and none of them ended it. Until 2026-10-12
-    /// each walk began at the sequence's start, so one arriving a byte a read
+    /// still there, unchanged, and none of them ended it. Each walk once
+    /// began at the sequence's start, so one arriving a byte a read
     /// was read once a byte: quadratic in its length, which the cap, then
     /// 4 KiB, held small.
     func sequenceWalkStart(_ offset: Int) -> Int {
@@ -86,6 +87,9 @@ extension Terminal {
         sequenceWalk = (input.frontGeneration, offset)
     }
 
+    // `Documentation/Terminals/Terminal compatibility survey.md` has iTerm2's
+    // device attributes, at 33 bytes. Every family's limit was 4 KiB until
+    // 2026-10-12 (decisions PASTE, B-PASTE-2).
     /// The longest CSI the parser holds whole, 16 KiB. Past it the sequence
     /// is skipped as it arrives, to its final byte (``skipAbandonedSequence()``):
     /// never typed, and never held, so a terminal that starts one and never
@@ -98,13 +102,12 @@ extension Terminal {
     /// some two thousand characters; one longer is lost, not typed. Every CSI
     /// reply TUI asks for is under forty bytes: xterm's device attributes,
     /// `ESC[?63;1;2;4;6;9;15;16;18;21;22;28;29c`, the longest seen at 37
-    /// (`Documentation/Terminals/Terminal compatibility survey.md` has iTerm2's, at 33).
+    /// (iTerm2's is 33).
     ///
     /// A CSI is not only a key: DA, DSR and DECRPM answers arrive as CSIs, and
     /// the CSI walk's own 32-byte budget used to truncate a 37-byte
-    /// device-attributes reply mid-sequence and leak its tail as typing. From
-    /// then until 2026-10-12 every family's limit was 4 KiB
-    /// (decisions-PASTE, B-PASTE-2).
+    /// device-attributes reply mid-sequence and leak its tail as typing. After
+    /// that, every family's limit was 4 KiB for a time.
     static let maxControlSequenceBytes = 16 << 10
 
     /// The longest OSC, DCS, APC, PM or SOS the parser holds whole, 64 KiB.
@@ -139,12 +142,14 @@ extension Terminal {
         case string
     }
 
+    // The walks dropped the first 4 KiB until 2026-10-11. Decisions PASTE,
+    // B-PASTE-2: typing during the skip is skipped with it.
     /// Consumes what has arrived of the sequence ``abandonedSequence`` names,
     /// through its terminator, and returns whether it is over.
     ///
     /// A sequence that runs past its family's limit
     /// (``maxControlSequenceBytes``, ``maxStringSequenceBytes``) is no longer
-    /// held, but its rest is still not typing. Until 2026-10-11 the walks dropped the first
+    /// held, but its rest is still not typing. The walks once dropped the first
     /// 4 KiB and left the rest to the key parser, so a long enough reply —
     /// a clipboard answer's base64, a CSI of many parameters — spelled itself
     /// out as keys. This reads on to where the sequence ends:
@@ -169,8 +174,7 @@ extension Terminal {
     /// with pauses shorter than the wait between them, is not cut off part
     /// way and typed out however many pauses there are; the price is that
     /// typing during the skip — a key held to auto-repeat — keeps it going
-    /// and is skipped with it until the typing stops (decisions-PASTE,
-    /// B-PASTE-2).
+    /// and is skipped with it until the typing stops.
     func skipAbandonedSequence() -> Bool {
         guard let family = abandonedSequence else { return true }
         var index = 0

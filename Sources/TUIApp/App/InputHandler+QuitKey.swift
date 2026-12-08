@@ -49,12 +49,14 @@ enum QuitKeyBindings: Equatable {
 }
 
 extension InputHandler {
+    // Owner's rule (2026-10-06): ⌃\ is a hung app's way out, and an app's
+    // binding takes it from there.
     /// Which of the chords the user's quit key's byte could be the app
     /// DECLARES a binding on: what decides whether the driver's quit has to
     /// be masked (`Terminal.maskQuitKey(for:)`) so the byte reaches the app.
     /// Asked after every frame, whose render registered the bindings.
     ///
-    /// The owner's rule (2026-10-06): ⌃\ is a hung app's way out, and an app's
+    /// ⌃\ is a hung app's way out, and an app's
     /// binding takes it from there — on ⌃\, or on ⌃4, ⌃| or ⌃⇧\ where
     /// the terminal may send ⌃\\'s byte for that chord (`hostAliases`). With
     /// the byte, the chords count with Option too: a legacy encoding sends
@@ -117,6 +119,8 @@ extension InputHandler {
         return false
     }
 
+    // The coordinator's ruling, round 6: a ⌃\ nothing took goes round only to
+    // bindings on ⌃4, ⌃| or ⌃⇧\, so a number field cannot type a 4 for it.
     /// Offers `event` to the bindings the app declared for it and to nothing
     /// else — those ``declaresBinding(forAnyOf:)`` counts, in the chain's
     /// order: the focus path's `onKeyPress` on keys, the status bar's items,
@@ -132,8 +136,7 @@ extension InputHandler {
     /// ⌃\\ — a handler that hears every key (`onKeyEvent`,
     /// `onKeyPress(phases:action:)`) and one on a set of characters among
     /// them — and offered it again as ⌃4, a number field's `.decimalDigits`
-    /// would type a 4 for the user's quit key (the coordinator's ruling,
-    /// round 6).
+    /// would type a 4 for the user's quit key.
     ///
     /// - Returns: Whether one of them took it.
     @MainActor

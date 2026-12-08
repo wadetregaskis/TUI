@@ -132,10 +132,11 @@ extension ScenePresenter {
     /// File ▸ Close All's key, ⌥⌘W, as on macOS.
     package static let closeAllShortcut = KeyboardShortcut("w", modifiers: [.command, .option])
 
+    // Decisions O9, B-O9-12: a window scene has no key by default.
     /// The key that opens the window scene `entry`, if its
     /// `.keyboardShortcut` states one. A window scene has no key by default:
     /// SwiftUI's window group has ⌘N, through the File menu's New Window,
-    /// which a terminal app's menu bar does not have (decisions O9, B-O9-12).
+    /// which a terminal app's menu bar does not have.
     func shortcut(of entry: SceneCatalog.WindowEntry) -> KeyboardShortcut? {
         // A stated `nil` and none stated alike: no key.
         entry.configuration.keyboardShortcut.flatMap { $0 }
@@ -154,11 +155,12 @@ extension ScenePresenter {
         return settingsEntry?.configuration.keyboardShortcutFallback.flatMap { $0 }
     }
 
+    // The owner, 2026-11-19: a key that does not work is not shown.
     /// The key a menu item names for a scene opened on `shortcut`, with
     /// `fallback` beside it: the first the terminal can send as itself, as
     /// the environment resolves and reports keys (``arrives(_:commandKey:reporting:)``);
-    /// `nil` where neither arrives. The owner, 2026-11-19: a key that does
-    /// not work is not shown, and one that does is shown in its place.
+    /// `nil` where neither arrives. A key that does not work is not shown, and
+    /// one that does is shown in its place.
     package static func namedShortcut(
         _ shortcut: KeyboardShortcut?, fallback: KeyboardShortcut?, in environment: EnvironmentValues
     ) -> KeyboardShortcut? {

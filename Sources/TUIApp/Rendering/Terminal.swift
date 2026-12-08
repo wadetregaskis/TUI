@@ -158,6 +158,8 @@ final class Terminal: HostStateKeeping {
     /// to comfortably hold a frame's worth of bursty mouse events.
     static let readChunk = 4096
 
+    // One `readChunk` until 2026-10-10; written as one chunk and twice the reply
+    // limit until 2026-10-12, when the reply limits went to four and sixteen chunks.
     /// Initial — and steady-state minimum — capacity for ``input``:
     /// three ``readChunk``s, so a drain never has to grow the buffer under
     /// a sequence of up to one chunk that the parser is waiting on: every
@@ -175,7 +177,7 @@ final class Terminal: HostStateKeeping {
     /// the buffer, and so can paste content, which no limit bounds;
     /// ``consume(_:)`` gives the room back.
     ///
-    /// It was one ``readChunk`` until 2026-10-10. A drain asks for a
+    /// It was once one ``readChunk``. A drain asks for a
     /// whole chunk of free room, so ANY partial sequence left at the
     /// front — a read boundary through a mouse report, the lone `ESC`
     /// of an Escape key held a round — grew the buffer by half, and the
@@ -185,12 +187,16 @@ final class Terminal: HostStateKeeping {
     /// 3,096 bytes of a reply in one read, then a few more of its bytes,
     /// still grew it (the 1,000 bytes in front were fewer than the
     /// 3,106 to slide). It was written as one chunk and twice the reply
-    /// limit until 2026-10-12, when the reply limits went from one chunk to
-    /// four and sixteen: the baseline stayed where it was, since no reply
+    /// limit until the reply limits went from one chunk to four and
+    /// sixteen: the baseline stayed where it was, since no reply
     /// TUI asks for comes near a chunk, and a longer sequence's growth is
     /// given back.
     static let baselineCapacity = 3 * readChunk
 
+    // The paste limit: 1 MiB from 2026-05-28, 16 MiB from 2026-10-11, none from
+    // 2026-10-12; the stall timeout has been the way out since 2026-08-01.
+    // `Documentation/Historical/Input, keys and gestures/Large pastes and
+    // over-long input sequences.md`, B-PASTE-1.
     /// True while we're between the bracketed-paste start (`ESC[200~`)
     /// and end (`ESC[201~`) markers. Paste content is accumulated
     /// across as many `readEvent()` calls as it takes for the end
@@ -205,12 +211,11 @@ final class Terminal: HostStateKeeping {
     /// allocator keeps of freed storage: 2.6 times the paste, where a copy
     /// into an array on the way made it 3.6.)
     ///
-    /// Until 2026-10-12 there was a limit: 1 MiB from 2026-05-28, when it was
-    /// the one way out of a paste whose end marker was lost, and 16 MiB from
-    /// 2026-10-11, past which a paste arrived as its start. The stall timeout
-    /// has been that way out since 2026-08-01, and all the limit still did was
-    /// cap the memory a paste takes, which is what delivering it takes
-    /// (`Documentation/Historical/Input, keys and gestures/Large pastes and over-long input sequences.md`, B-PASTE-1).
+    /// There was once a limit: first 1 MiB, when it was the one way out of a
+    /// paste whose end marker was lost, and then 16 MiB, past which a paste
+    /// arrived as its start. The stall timeout had long been that way out, and
+    /// all the limit still did was cap the memory a paste takes, which is what
+    /// delivering it takes.
     var inPasteMode: Bool = false {
         didSet { pasteScanCursor = 0 }
     }
@@ -226,6 +231,8 @@ final class Terminal: HostStateKeeping {
     /// next.
     var pasteScanCursor: Int = 0
 
+    // A count of reads (`staleFrames`) until 2026-11-22 (hunt H-21; `Large pastes
+    // and over-long input sequences.md`).
     /// When the parser began waiting on what holds the front of the input
     /// buffer, on ``nowNanos``'s clock, or `nil` while it waits on nothing.
     ///
@@ -249,10 +256,9 @@ final class Terminal: HostStateKeeping {
     ///   front and the terminal really isn't sending anything more, it is
     ///   dropped, or one byte is consumed, to make progress.
     ///
-    /// Until 2026-11-22 a count of the reads that made no progress
-    /// (`staleFrames`), which the run loop does not pace: any wake of the loop
-    /// is a read, so a burst of wakes ran a wait out in microseconds (hunt
-    /// H-21; `Large pastes and over-long input sequences.md`).
+    /// A time, not the count of reads that made no progress it once was
+    /// (`staleFrames`). The run loop does not pace its reads: any wake of the
+    /// loop is a read, so a burst of wakes ran a wait out in microseconds.
     var heldSince: UInt64?
 
     /// The clock the parser's waits are timed on, in nanoseconds: read once
@@ -291,6 +297,7 @@ final class Terminal: HostStateKeeping {
     /// out to be a split sequence's introducer rather than the Escape key.
     var pendingAltEsc: Bool = false
 
+    // Decisions PASTE, B-PASTE-2.
     /// How far a walk of the escape sequence at the front of ``input`` read
     /// without finding where it ends, and the buffer's
     /// ``InputByteBuffer/frontGeneration`` then.
@@ -308,7 +315,7 @@ final class Terminal: HostStateKeeping {
     /// a limit's worth a pass (16 KiB for a CSI). Only the Escape key pressed
     /// straight before a sequence puts one there, and every sequence TUI
     /// expects is under a hundred bytes but a key report carrying a long
-    /// text (decisions-PASTE, B-PASTE-2).
+    /// text.
     var sequenceWalk = (frontGeneration: -1, stoppedAt: 0)
 
     /// The family of the over-long escape sequence whose rest the parser is
@@ -539,6 +546,7 @@ final class Terminal: HostStateKeeping {
         let writeGate = TerminalWriteGate()
     #endif
 
+    // Before 2026-10-06 a `SIGQUIT` left every image in the terminal.
     /// What a quit writes ahead of the hand-back, kept current for a
     /// `SIGQUIT`, which skips the teardown: a delete for each hairline strip
     /// (`HairlineLayer.owedDeletes`), which on iTerm2 would otherwise stay on
@@ -553,8 +561,8 @@ final class Terminal: HostStateKeeping {
     ///
     /// At most ``quitFarewellCapacity`` bytes, whole deletes only: the strips
     /// first (sixteen at most, a few hundred bytes), then about 140 images.
-    /// One more is left in the terminal by a `SIGQUIT`, as every image was
-    /// before 2026-10-06; an orderly quit deletes them all.
+    /// One more is left in the terminal by a `SIGQUIT`; an orderly quit
+    /// deletes them all.
     private(set) var quitFarewell = "" {
         didSet {
             if quitFarewell != oldValue { armSignalRestore() }
@@ -609,12 +617,13 @@ final class Terminal: HostStateKeeping {
     /// frame that draws a cell is held (see ``beginSynchronizedUpdate()``).
     private var synchronizedDrawsRow = false
 
+    // The plan in `Documentation/Terminals/Ghostty VT reference adoption study.md`,
+    // K3, made Apple Terminal's card the precondition.
     /// Whether autowrap stays on while the app runs: on Apple Terminal, until
     /// a card measures it there, and everywhere else it goes off
     /// (``outputModesOn``).
     ///
-    /// The plan made Apple Terminal's card the precondition
-    /// (`Documentation/Terminals/Ghostty VT reference adoption study.md`, K3): its phantom right-edge
+    /// Apple Terminal's card comes first: its phantom right-edge
     /// repaint (`FrameDiffWriter.repaintRightEdge`) and the peak its clip lets
     /// an over-advancer reach at the last cell were both written against a row
     /// that wraps. So it runs with the terminal's default, which it asserts
@@ -772,6 +781,8 @@ extension Terminal {
         // is requested.
     }
 
+    // The owner's rule (2026-10-06): the driver's quit is the backup that ends a
+    // hung app.
     /// Masks the user's quit key in the driver, or gives it back, for the
     /// app's declared `bindings` on the chords its byte could be
     /// (`InputHandler.quitKeyBindings(byte:hostAliases:)`), asked after
@@ -783,7 +794,7 @@ extension Terminal {
     /// them, as soon as the key is pressed. A hung app can't ask either, so what
     /// quits it then is ``quitKeyWatch``, which needs no driver.
     ///
-    /// The owner's rule (2026-10-06): the driver's quit is the backup that
+    /// The driver's quit is the backup that
     /// ends a hung app, and stays live unless the app binds the key — ⌃\\
     /// itself, or ⌃4, ⌃| or ⌃⇧\ where the terminal may send ⌃\\'s byte for
     /// them — and then the byte arrives as a key, which the app's bindings
@@ -917,6 +928,10 @@ extension Terminal {
         if exchangeTransport == nil { FatalSignalTerminalRestore.disarm() }
     }
 
+    // Apple Terminal's shapes: `Documentation/Terminals/Terminal compatibility
+    // survey.md`, "Asking the terminal — Device Attributes". Found by reading
+    // Ghostty's VT reference (`Documentation/Terminals/Ghostty VT reference
+    // adoption study.md`, K2; DECLRMM, which K6 names, joined in review).
     /// The terminal state a frame takes for granted, put back to the power-on
     /// defaults by ``enableRawMode()``, at startup and on every resume.
     ///
@@ -950,13 +965,11 @@ extension Terminal {
     /// None is restored on the way out: these are the defaults a shell
     /// expects. All five are shapes Apple Terminal consumes: `CSI r` has no
     /// `?` and no intermediate byte, `?69l`, `?6l` and `?1l` a `?` and no
-    /// intermediate (`Documentation/Terminals/Terminal compatibility survey.md`, "Asking the
-    /// terminal — Device Attributes"), and `ESC >` is a two-byte VT100
-    /// escape. Found by reading Ghostty's VT reference
-    /// (`Documentation/Terminals/Ghostty VT reference adoption study.md`, K2; DECLRMM, which K6 names,
-    /// joined in review).
+    /// intermediate, and `ESC >` is a two-byte VT100 escape.
     static let inheritedDefaults = "\u{1B}[r" + "\u{1B}[?69l" + "\u{1B}[?6l" + "\u{1B}[?1l" + "\u{1B}>"
 
+    // modifyCursorKeys: `Documentation/Terminals/Terminal compatibility survey.md`,
+    // "modifyCursorKeys (XTMODKEYS)".
     /// Turns off every input mode ``enableRawMode()`` turned on, in one write
     /// — the orderly teardown's, and the debt a signal pays
     /// (``armSignalRestore()``):
@@ -967,8 +980,7 @@ extension Terminal {
     ///   default is 2, what ``enableRawMode()`` sets, or whatever the user
     ///   configured. Not `CSI > 1 ; 0 m`: that SETS it, to 0, and every quit
     ///   changed how the user's xterm sent a modified arrow key. Read from
-    ///   ctlseqs, not measured (`Documentation/Terminals/Terminal
-    ///   compatibility survey.md`, "modifyCursorKeys (XTMODKEYS)");
+    ///   ctlseqs, not measured;
     /// - every mouse tracking mode this process might have enabled, and SGR
     ///   coordinates (a terminal ignores a disable for a mode that is not on);
     /// - focus reports, so the shell (or whatever runs after a suspend or
@@ -1011,6 +1023,8 @@ extension Terminal {
     /// (``pinnedGraphemeClustering``).
     static let graphemeClusteringOff = "\u{1B}[?\(TerminalModeQuery.graphemeClustering)l"
 
+    // Found by reading Ghostty's VT reference
+    // (`Documentation/Terminals/Ghostty VT reference adoption study.md`, K3).
     /// The output modes TUI runs in, set by ``enableRawMode()`` at startup
     /// and on every resume, and put back by ``outputModesOff``:
     ///
@@ -1027,8 +1041,7 @@ extension Terminal {
     ///   it. With autowrap off the row loses its own last cells instead. Costs
     ///   nothing per frame. `?`, no intermediate byte: the shape Apple Terminal
     ///   consumes, which matters because over ssh it is sent before the host
-    ///   is known. Found by reading Ghostty's VT reference
-    ///   (`Documentation/Terminals/Ghostty VT reference adoption study.md`, K3).
+    ///   is known.
     var outputModesOn: String {
         keepsAutowrap ? Self.autowrapOn : Self.autowrapOff
     }
@@ -1209,6 +1222,9 @@ extension Terminal {
         hostState.pointerShape?.forgetSent()
     }
 
+    // The Ghostty study's C5, the owner's Q1 answer, made app-wide once the
+    // screen selection, A13, shipped. See `Terminal compatibility survey.md`,
+    // "Shift-clicks reaching the app (XTSHIFTESCAPE)".
     /// XTSHIFTESCAPE asking for Shift-modified mouse events to be reported
     /// to the app (`CSI > 1 s`), rather than kept by the terminal for its own
     /// selection.
@@ -1216,14 +1232,11 @@ extension Terminal {
     /// Sent whenever TUI turns mouse reporting on, app-wide: Shift-click
     /// extends a list's or a text control's selection, and TUI draws its
     /// own screen selection by dragging, so the terminal's Shift-drag
-    /// selection is not what the app needs it for (the Ghostty study's C5,
-    /// the owner's Q1 answer, made app-wide once the screen selection, A13,
-    /// shipped). Ghostty honours it under its default
+    /// selection is not what the app needs it for. Ghostty honours it under its default
     /// `mouse-shift-capture = false` (its documentation; its `never` and
     /// `always` override the app); the other measured hosts document
     /// nothing, and are expected to ignore it. `TUI_SHIFT_CLICKS=0`
-    /// keeps it from being sent. See `Terminal compatibility survey.md`,
-    /// "Shift-clicks reaching the app (XTSHIFTESCAPE)".
+    /// keeps it from being sent.
     static let shiftEscapeOn = "\u{1B}[>1s"
 
     /// XTSHIFTESCAPE handing Shift back to the terminal (`CSI > 0 s`): sent
@@ -1316,6 +1329,10 @@ extension Terminal {
     /// `CSI ? 2026 l`: the terminal shows what the hold kept back.
     static let synchronizedUpdateEnd = "\u{1B}[?2026l"
 
+    // The flicker was measured 2026-10-29. tmux: `Tools/TerminalProbes/tmux_scroll_probe.py`.
+    // The hosts measured clean: `Documentation/Terminals/Terminal compatibility
+    // survey.md`, "Asking the terminal — Device Attributes"; see also
+    // "Synchronized output (mode 2026)" there.
     /// Begins this frame's synchronized update (DEC mode 2026, synchronized
     /// output) here: after the image transmissions, before the first cell.
     ///
@@ -1333,7 +1350,7 @@ extension Terminal {
     ///   content, and a long one reaches the terminal in several reads, so
     ///   Ghostty can paint the erased row before the rest arrives. A focused
     ///   toggle's breath beside a picture drawn in glyphs is about 2 KB, two
-    ///   reads of a macOS pty, and flickered so (measured 2026-10-29: an
+    ///   reads of a macOS pty, and flickered so (measured: an
     ///   unheld row every ~50 ms on the Example's Images page).
     /// - A frame that writes nothing goes out without it, as the parts either
     ///   side of the marker. Nothing is copied: with nothing before the
@@ -1346,21 +1363,19 @@ extension Terminal {
     ///
     /// Not sent under tmux: tmux 3.7c accepts a pane's hold and answers its end by
     /// repainting the whole pane at its client, so one changed cell cost 6,198
-    /// bytes against 38 (`Tools/TerminalProbes/tmux_scroll_probe.py`). The frame is
+    /// bytes against 38. The frame is
     /// one write, so what's lost is only tmux's guard against showing a pane
     /// between two reads of it.
     ///
     /// Otherwise sent to every host, as the startup's mode requests are. A terminal
     /// without the mode ignores it: `CSI ? Pm h` has a `?` and no intermediate
     /// byte, the shape measured clean on Apple Terminal, iTerm2, Ghostty and
-    /// Warp (`Documentation/Terminals/Terminal compatibility survey.md`, "Asking the terminal —
-    /// Device Attributes"). Not sent to a terminal that said at startup the
+    /// Warp. Not sent to a terminal that said at startup the
     /// mode does nothing here (DECRQM `0` or `4`, taken at its word:
     /// ``applyModeVerdicts(_:environment:)``); one that was not asked, Apple
     /// Terminal among them, is sent it. `TUI_SYNCHRONIZED_OUTPUT=0` turns it
     /// off, should a terminal take it badly, and `1` turns it on under tmux
-    /// and whatever the terminal said; see "Synchronized output (mode 2026)"
-    /// there.
+    /// and whatever the terminal said.
     ///
     /// Does nothing outside a frame, a second time in one, or when turned off.
     func beginSynchronizedUpdate() {

@@ -14,11 +14,12 @@ import Foundation
 import TUIFoundation
 import WinSDK
 
+// Measured 2026-11-18, build 26300.
 /// The font the classic Windows console (conhost) draws in.
 ///
 /// The console names its font (`GetCurrentConsoleFontEx`), and GDI says which
-/// glyphs a font of that name has (`GetGlyphIndicesW`). Measured 2026-11-18,
-/// build 26300: the console names Consolas, its default, and GDI finds none
+/// glyphs a font of that name has (`GetGlyphIndicesW`). Measured on build
+/// 26300: the console names Consolas, its default, and GDI finds none
 /// of the quadrants in it, matching the boxes the console draws for them; set
 /// to Cascadia Mono, the console names it at once, and GDI finds them all. A
 /// pseudo console (Windows Terminal's, an ssh server's) names Consolas as
@@ -36,10 +37,11 @@ enum ConsoleFont {
         return face.isEmpty ? nil : face
     }
 
+    // Measured 2026-11-18.
     /// The size, in pixels, of a cell of the console's font, or `nil` where
     /// standard output is no console or it states none: a pseudo console
     /// names its placeholder font at a width of 0, whatever its terminal
-    /// draws in. Measured 2026-11-18: Consolas 8 × 16, Cascadia Mono 7 × 16.
+    /// draws in. Measured: Consolas 8 × 16, Cascadia Mono 7 × 16.
     static func cellSize() -> TerminalCellPixels? {
         guard let size = current()?.dwFontSize, size.X > 0, size.Y > 0 else { return nil }
         return TerminalCellPixels(width: Int(size.X), height: Int(size.Y))
@@ -96,11 +98,12 @@ enum ConsoleFont {
         return has(TerminalSymbols.quadrants.filter { $0 != " " }, face: face) ?? true
     }
 
+    // Measured 2026-11-18, build 26300.
     /// Glyphs TUI draws, each with a glyph of the same shape and width that a
     /// console font may have instead: the pointers of a stepper, a slider, a
     /// disclosure and a panel's toggle, and an unselected radio button.
     /// Consolas and Lucida Console have none of the first and all of the
-    /// second; Cascadia Mono has both (measured 2026-11-18, build 26300).
+    /// second; Cascadia Mono has both (measured on build 26300).
     static let standInCandidates: [(glyph: Character, standIn: Character)] = [
         ("\u{25C0}", "\u{25C4}"),  // ◀ ◄
         ("\u{25B6}", "\u{25BA}"),  // ▶ ►

@@ -27,6 +27,7 @@ extension RenderLoop {
         return true
     }
 
+    // See `Terminal graphics protocols.md` §15.
     /// Hands the picture cells this frame sent as spaces
     /// (``FrameDiffWriter/imagePlaceholderRows``) to ``classicPictures``, as
     /// rectangles of their images' pixels.
@@ -36,8 +37,7 @@ extension RenderLoop {
     /// On a host that ignores a source rectangle a crop would draw the whole picture
     /// in the crop's cells: over whatever a modal or a clip left beside it. So each
     /// block that is not a whole picture is placed as an image of its own, of just
-    /// its pixels, sent here since the frame's other images have already gone
-    /// (`Terminal graphics protocols.md` §15).
+    /// its pixels, sent here since the frame's other images have already gone.
     ///
     /// - Returns: Whether the layer has placements and deletes to write in the
     ///   hold (``PicturePlacementLayer/place(on:startRow:rewritten:)``).

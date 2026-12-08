@@ -195,7 +195,8 @@ extension TerminalCapabilities {
         }
     }
 
-    /// How far the pointer-shape table (decisions O12) reaches `program`: the
+    // The pointer-shape table: decisions O12.
+    /// How far the pointer-shape table reaches `program`: the
     /// hosts it documents, Apple Terminal and Warp, which document none, and
     /// not GNOME Terminal or tmux, whose rows are unmeasured. iTerm2's and
     /// Ghostty's rows are measured; Apple Terminal's and Warp's are their

@@ -11,6 +11,8 @@ import TUIFoundation
 // MARK: - Public Modifier
 
 extension Scene {
+    // Where a copy goes: `Documentation/Terminals/Terminal compatibility
+    // survey.md`, "OSC 52 clipboard writes".
     /// Copies a selection made with the mouse as soon as the drag that made it
     /// ends, as tmux and iTerm2 do by default — a TUI setting with no
     /// SwiftUI counterpart.
@@ -20,9 +22,8 @@ extension Scene {
     /// the terminal takes it for its own selection, empty here), as on a Mac,
     /// where an accidental drag leaves the clipboard alone. With this, every
     /// selection the user drags or double-clicks goes to the clipboard at the
-    /// release, and the status bar says what became of it. See
-    /// `Documentation/Terminals/Terminal compatibility survey.md`, "OSC 52 clipboard writes",
-    /// for where a copy goes.
+    /// release, and the status bar says what became of it. Terminals differ in
+    /// where such a copy goes.
     ///
     /// ```swift
     /// WindowGroup { LogView() }

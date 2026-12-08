@@ -7,11 +7,13 @@
 import Foundation
 import TUIFoundation
 
+// Ghostty 2027 table measured 2026-08-26 on Ghostty 1.3.1. Apple Terminal's DECRQM
+// misparse: `Documentation/Terminals/Terminal compatibility survey.md`.
 /// Asking a terminal whether a DEC private mode is set, and reading the answer.
 ///
 /// Only one mode needs this today — 2027, grapheme clustering — and it needs it
 /// for a specific reason: **TUI's Ghostty advance model is only valid while
-/// mode 2027 is set.** Measured 2026-08-26 on Ghostty 1.3.1, resetting it moves
+/// mode 2027 is set.** Measured on Ghostty 1.3.1, resetting it moves
 /// six of eleven probed classes:
 ///
 /// | cluster | 2027 set | 2027 reset |
@@ -34,8 +36,7 @@ import TUIFoundation
 ///
 /// DECRQM is `CSI ? Ps $ p`: a private-parameter marker *and* an intermediate
 /// byte, which is precisely the shape Apple Terminal's parser fails to consume —
-/// it prints the final `p` on the user's screen. See
-/// `Documentation/Terminals/Terminal compatibility survey.md`. So this is asked only of a host
+/// it prints the final `p` on the user's screen. So this is asked only of a host
 /// already identified as one that answers it, never blind.
 enum TerminalModeQuery {
 

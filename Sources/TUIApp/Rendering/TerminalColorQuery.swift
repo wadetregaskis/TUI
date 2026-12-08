@@ -55,6 +55,8 @@ struct TerminalColorReport: Equatable, Sendable {
 
 // MARK: - Asking a terminal for its colours
 
+// `Documentation/Terminals/Terminal compatibility survey.md`, "Asking the
+// terminal for its colours".
 /// The requests that ask a terminal for its default foreground (OSC 10),
 /// background (OSC 11) and sixteen ANSI slots (OSC 4), and the parsers for
 /// what comes back.
@@ -95,8 +97,7 @@ struct TerminalColorReport: Equatable, Sendable {
 /// ## Why OSC and not DCS
 ///
 /// Apple Terminal parses OSC but not DCS or APC, and no measured host printed
-/// any of these queries (`Documentation/Terminals/Terminal compatibility survey.md`, "Asking
-/// the terminal for its colours").
+/// any of these queries.
 enum TerminalColorQuery {
 
     // MARK: Requests

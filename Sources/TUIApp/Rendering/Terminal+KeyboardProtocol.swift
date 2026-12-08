@@ -20,6 +20,8 @@ import WASILibc
 
 // MARK: - Asking whether the terminal speaks the kitty keyboard protocol
 
+// Apple Terminal 455.1: `Documentation/Terminals/Terminal compatibility survey.md`,
+// "Asking the terminal — Device Attributes".
 /// The exchange that asks a terminal whether it speaks the kitty keyboard
 /// protocol, and the sequences that turn it on and off.
 ///
@@ -36,8 +38,7 @@ import WASILibc
 /// their own, on the terminals that answered.
 ///
 /// `CSI ? u` carries a `?` and no intermediate byte, the shape measured clean on
-/// Apple Terminal 455.1 (`Documentation/Terminals/Terminal compatibility survey.md`, "Asking the
-/// terminal — Device Attributes"). It is not sent there anyway: Apple Terminal
+/// Apple Terminal 455.1. It is not sent there anyway: Apple Terminal
 /// does not speak the protocol, so the round trip could only cost.
 ///
 /// The flags are pushed (`CSI > flags u`), not set, and popped (`CSI < u`) on

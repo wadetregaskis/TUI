@@ -13,12 +13,13 @@
 import Synchronization
 import WinSDK
 
+// Measured 2026-11-18.
 /// Sleeps for a time on Windows to within a millisecond, as `Task.sleep` does
 /// elsewhere.
 ///
 /// Every wait on libdispatch's timers keeps Windows' 15.6 ms tick, whatever
-/// the process asks of the clock: measured 2026-11-18 (Swift 6.3.3, build
-/// 26300), 60 sleeps of 16 ms each took a mean of 30–31 ms with
+/// the process asks of the clock: measured with Swift 6.3.3 on build 26300,
+/// 60 sleeps of 16 ms each took a mean of 30–31 ms with
 /// `Task.sleep` (any clock, any tolerance) and 33 ms with `asyncAfter`, with
 /// or without `timeBeginPeriod(1)`; a high-resolution waitable timer
 /// (`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`) took 16.4–16.5, and needs no
