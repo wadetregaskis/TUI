@@ -29,13 +29,14 @@ struct ActiveChipCycle {
     /// decides how ``labelBright`` treats the accent's alpha.
     let labelDim: Color
 
+    // Opacity as composition §29: one claim per cell under a replayed run.
     /// The loud end of the breath: the accent, SPENT against the chip's surface and
     /// then floored so it stays readable there (a mid-tone accent on a mid-tone
     /// surface is the case that fails).
     ///
     /// Spent because the other end cannot carry: a breath between an opaque end and
     /// a translucent one has an alpha that moves with its phase, and the run the strip
-    /// leaves behind is replayed under ONE claim per cell (§29). Exact for a faded tint
+    /// leaves behind is replayed under ONE claim per cell. Exact for a faded tint
     /// on an opaque surface; under a faded SURFACE an approximation, since what the cell
     /// shows is that surface composited over whatever is behind it.
     ///

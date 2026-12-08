@@ -174,6 +174,7 @@ extension _TabViewCore {
         let context: RenderContext
     }
 
+    // Opacity as composition §56: the bordered strip claims what it paints.
     /// Draws the folder-tab strip: per row, a line of tab tops and its labels'
     /// lines (one, unless a label of the app's own draws more:
     /// ``labelRowHeight(_:)``), and under the last row the content box's top
@@ -187,7 +188,7 @@ extension _TabViewCore {
     /// Every line is a ``ClaimingRow``, for the reason the compact chips are: a wall
     /// is border ink on nothing, a label is ink on field, the mouth under the active
     /// tab is field and no ink — and the row that emits each run is the thing that
-    /// knows its column (§56).
+    /// knows its column.
     func folderStripRows(
         rows: [[Int]], selectedIndex: Int, chip: ActiveChipCycle, style: FolderStripStyle
     ) -> (
