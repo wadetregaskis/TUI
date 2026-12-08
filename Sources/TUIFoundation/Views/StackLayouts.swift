@@ -64,7 +64,7 @@ private func isFlexibleAcross(
 /// TUI's `VStack` keeps that `.center` default too (see its own doc comment) — only
 /// this `Layout`-value spelling does not, to fit more naturally into the terminal,
 /// which reads from the top left. Pass an explicit `alignment: .center` for the
-/// SwiftUI default.
+/// SwiftUI default. See <doc:DifferencesFromSwiftUI>.
 nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
     /// How subviews line up across the stack's width.
     public var alignment: HorizontalAlignment
@@ -237,7 +237,8 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
 /// See ``VStackLayout``'s doc comment: the same divergence, for the same reason
 /// — `.center` is SwiftUI's default (matching `HStack`, which TUI's own
 /// `HStack` keeps), but this `Layout`-value spelling defaults to `.top`
-/// instead, to fit more naturally into the terminal environment.
+/// instead, to fit more naturally into the terminal environment. See
+/// <doc:DifferencesFromSwiftUI>.
 nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
     /// How subviews line up across the stack's height.
     public var alignment: VerticalAlignment
@@ -513,7 +514,7 @@ extension ZStackLayout: Animatable {
 /// `ZStack`; TUI's `ZStack` keeps that `.center` default too — only this
 /// `Layout`-value spelling does not, deliberately, to fit more naturally into
 /// the terminal environment (the same reasoning as ``VStackLayout``'s and
-/// ``HStackLayout``'s alignment defaults).
+/// ``HStackLayout``'s alignment defaults). See <doc:DifferencesFromSwiftUI>.
 nonisolated public struct ZStackLayout: Layout, Sendable, Equatable {
     /// Where subviews sit within the stack's own frame.
     public var alignment: Alignment
