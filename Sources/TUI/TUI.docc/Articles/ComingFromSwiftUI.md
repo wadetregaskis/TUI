@@ -202,6 +202,12 @@ These have no meaning in a grid of cells, or aren't built yet, so using them is 
 | `.background(view)`, `.overlay(view)` | `.background { view }`, `.overlay { view }`. `.overlay(.red)` and `.background(.red)` take a style as they do in SwiftUI. |
 | `#Preview`, `PreviewProvider` | None: to see a view, run the app. Delete them, or, in a file you share with a SwiftUI app, wrap them in `#if !canImport(TUI)` (see "Sharing code with a SwiftUI app" below). |
 
+## iOS-only APIs
+
+TUI follows SwiftUI as it is on the Mac, but a lot of SwiftUI code is written for the iPhone first. Where iOS has its own name for something TUI does, that name works too: `ToolbarItem(placement: .navigationBarLeading)` and `.navigationBarTrailing` put an item at the ends of the top bar, as `.topBarLeading` and `.topBarTrailing` do.
+
+Most of the rest is a compile error that says why, and what to write instead. That covers the settings for an on-screen keyboard, such as `.keyboardType`, `.submitLabel` and `.textInputAutocapitalization`; the iPhone's navigation bar, status bar and haptics; the older `Alert` and `ActionSheet`; the bridges to UIKit, such as `UIViewRepresentable` and `Color(uiColor:)`; and UIKit's own names, such as `UIColor`, `UIApplication` and `UIScreen`. So `UIApplication.shared.open(url)` tells you to use `@Environment(\.openURL)`, and `.keyboardType(.numberPad)` points you at `.textContentType(.integer)`, which also keeps out anything that isn't a number.
+
 ## Accessibility
 
 A terminal has no accessibility tree, so `accessibilityLabel`, traits and VoiceOver have no counterpart. The display preferences work as in SwiftUI: read `\.accessibilityReduceMotion`, `\.accessibilityReduceTransparency`, `\.accessibilityDifferentiateWithoutColor` and `\.colorSchemeContrast`, and TUI's own controls follow them. The user sets them with `TUI_REDUCE_MOTION` and its relatives, with the system setting when they're at the machine the app runs on, or, in an app with a menu bar, from the View menu, which also has Breathing Focus, Spell Out Keys and Focus Follows Pointer (<doc:EnvironmentVariables>).

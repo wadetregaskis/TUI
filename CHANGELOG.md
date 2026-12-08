@@ -32,6 +32,16 @@ it. Nor did `Button(title, role:action:)`, `Button(title, systemImage:action:)` 
 and runs it on the main actor. A literal title is still a key that's looked up, and a closure written in place is still
 the main actor's wherever you write it.
 
+**iOS SwiftUI code compiles where TUI has the same thing, and otherwise says what to write instead.**
+`ToolbarItem(placement: .navigationBarLeading)` and `.navigationBarTrailing`, iOS's earlier names for `.topBarLeading`
+and `.topBarTrailing`, now place an item at the ends of the top bar. The commonest iOS-only spellings, which used to fail
+with "cannot find in scope" or "has no member", now fail with a message that says why a terminal has no use for them
+and names TUI's way to do the same: the on-screen keyboard's settings (`.keyboardType` points at `.textContentType`),
+the navigation bar's and the status bar's modifiers, `.hoverEffect`, the wheel picker styles, the older `Alert`,
+`ActionSheet` and `\.presentationMode`, the UIKit bridges (`UIViewRepresentable`, `Color(uiColor:)`,
+`Image(uiImage:)`, `@UIApplicationDelegateAdaptor`) and UIKit's own types, such as `UIColor`, `UIApplication`,
+`UIScreen`, `UIDevice` and the haptic feedback generators. Coming from SwiftUI has a section on them.
+
 **A `Group`, an `if`/`else` or a bordered view an `if` removes from a lazy stack loses its state.** In a `LazyVStack`,
 `if show { Group { a; b } }`, `if show { if c { a } else { b } }` or `if show { field.border() }` hidden and shown
 again brought its views back with the state they had when they went: the text typed, a toggle's value, a scroll
