@@ -56,6 +56,9 @@ struct EnvironmentClassAuditTests {
         "MenuRowSink": "mailbox kept by the menu's controller: rows publish into it",
         "ContainerReadNote": "mailbox kept by a scroll view: a containerRelativeFrame notes its read into it; the scroll view reads it, no row draws from it",
         "_TabMenuOpeners": "mailbox: each tab files its menu's opener into it every frame",
+        "TabBarVisibilityStatements":
+            "mailbox kept by a tab view (state storage): its tab's content states the strip's visibility into it as it draws, "
+                + "declaring a render side effect; only the tab view reads it, into a slot of its own",
         "SearchSelectionBox": "provider-kept box, its binding refreshed every render; the field reads it where it draws",
         "ModifierKeyMonitor": "service: its state is read through the monitor's own invalidation",
         "ScrollToRegistry": "mailbox: scroll targets are registered into it",
