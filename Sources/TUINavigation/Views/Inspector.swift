@@ -52,11 +52,12 @@ extension View {
         _InspectorModifier(content: self, isPresented: isPresented, inspector: content())
     }
 
+    // SwiftUI compatibility guide §2.1: interface measurements are `Int`, not `CGFloat`.
     /// Sets a fixed, preferred width for the inspector containing this view.
     /// Mirrors SwiftUI's `inspectorColumnWidth(_:)`.
     ///
     /// Apply it to the inspector's **content**. The width is in columns, as a
-    /// terminal measures (§2.1 of the compatibility doc). As on macOS, a fixed
+    /// terminal measures. As on macOS, a fixed
     /// width is where the column starts, and the reader can still move the
     /// divider.
     ///
