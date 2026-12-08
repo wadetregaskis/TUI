@@ -40,9 +40,10 @@ import TUIView
     /// dispatcher is gone — built once per walk by its callers (the
     /// continuations here, the edge walk in `StackEdgeFocusStop.swift` and a
     /// pulled column's entry walk in `StackPulledFocusEntry.swift`), not once
-    /// per row. Row state behaves as for any other
-    /// rendered-but-off-screen row; neither the real ring nor any live input
-    /// service is touched, and no `onAppear` runs.
+    /// per row. A row the walk passes keeps none of the state its drawing
+    /// made (``StateStorage/beginThrowawayDraw()``), and the row it stops at
+    /// keeps its state as a drawn row does; neither the real ring nor any live
+    /// input service is touched, and no `onAppear` runs.
     /// Returns `nil` when nothing within `cap` rows registers; with no cap,
     /// the walk goes on to the end of `rows`.
     func nearestFocusableRow(
@@ -77,6 +78,11 @@ import TUIView
         var steps = 0
         while rows.contains(probe), steps < cap ?? Int.max {
             let registered = scratch.registrationCount
+            // A row looked at only to see whether Tab can stop at it keeps
+            // none of the state its drawing made, unless it is the stop: a walk
+            // over a long run of a lazy stack's rows left the state of every
+            // row it passed, which nothing prunes from a lazy stack.
+            isolated.stateStorage?.beginThrowawayDraw()
             _ = child(probe).render(
                 width: width, height: viewportHeight, context: probeContext)
             // Asked directly now, rather than inferred from the side effect of
@@ -84,7 +90,9 @@ import TUIView
             // `canBeFocused` false — the ring filters it at move time), so
             // "registered anything" would be the wrong question; a row that
             // registered nothing needs no asking.
-            if scratch.registrationCount != registered, scratch.hasFocusableElement { return probe }
+            let stops = scratch.registrationCount != registered && scratch.hasFocusableElement
+            isolated.stateStorage?.endThrowawayDraw(keeping: stops)
+            if stops { return probe }
             probe += direction
             steps += 1
         }
