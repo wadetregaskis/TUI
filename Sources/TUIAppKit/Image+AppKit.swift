@@ -15,6 +15,8 @@
     import TUIFoundation
 
     extension Image {
+        // Decisions B43, recorded in
+        // `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
         /// Creates a SwiftUI image from an AppKit image instance — mirrors
         /// SwiftUI's `init(nsImage:)`.
         ///
@@ -34,8 +36,7 @@
         /// > the old picture, where SwiftUI shows the new one. Make a new
         /// > `NSImage` for a new picture. Noticing an edit in place would mean
         /// > hashing the pixels on every frame, at a cost in proportion to the
-        /// > picture's size. See `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`
-        /// > (decisions B43).
+        /// > picture's size.
         ///
         /// - Parameter nsImage: The AppKit image to wrap.
         public init(nsImage: NSImage) {

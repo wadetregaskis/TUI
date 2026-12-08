@@ -101,6 +101,8 @@
         }
     }
 
+    // Decisions B43: an image the app hands over is named by its object's
+    // address and drawn out once.
     /// The colours and pictures read out of compiled catalogues, kept for the
     /// process.
     ///
@@ -109,7 +111,7 @@
     /// appearance, kept so a frame pays a dictionary read. A picture costs
     /// more: `Bundle.image(forResource:)` makes a new `NSImage` at every call
     /// (measured), and an image the app hands over is named by its object's
-    /// address and drawn out once (decisions B43), so without this every frame
+    /// address and drawn out once, so without this every frame
     /// would be a new picture, drawn out again. Each is rendered once, under
     /// the appearance TUI chooses variants by, to a `CGImage` that is kept.
     enum CompiledCatalog {

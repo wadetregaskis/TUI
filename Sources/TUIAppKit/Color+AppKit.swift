@@ -16,6 +16,8 @@ import TUIFoundation
 
 #if canImport(AppKit)
     extension Color {
+        // Decisions B-D6M-4: colours a dynamic pair cannot hold are taken at
+        // the appearance in force, as is every pair past the table's 65,536.
         /// Creates a colour from an AppKit colour.
         ///
         /// The colour is read in sRGB. A dynamic AppKit colour — a catalogue's
@@ -29,8 +31,7 @@ import TUIFoundation
         /// A dynamic colour whose two values differ in opacity, or one that is
         /// not a plain colour in sRGB (a pattern), is taken at the appearance in
         /// force when this runs instead: a `Color` keeps one opacity. So is every
-        /// dynamic colour once a process has made 65,536 different pairs. See
-        /// decisions B-D6M-4.
+        /// dynamic colour once a process has made 65,536 different pairs.
         ///
         /// - Parameter nsColor: The colour to convert.
         public init(nsColor: NSColor) {
