@@ -189,6 +189,7 @@ ToolbarPlacement | struct ToolbarPlacement
 ToolbarPlacement.accessoryBar(id:) | static func accessoryBar<ID>(id: ID) -> ToolbarPlacement where ID : Hashable
 ToolbarPlacement.automatic | static var automatic: ToolbarPlacement { get }
 ToolbarPlacement.bottomBar | static var bottomBar: ToolbarPlacement { get }
+ToolbarPlacement.tabBar | static var tabBar: ToolbarPlacement { get }
 ToolbarPlacement.windowToolbar | static var windowToolbar: ToolbarPlacement { get }
 ToolbarRole | conforms to Swift.Equatable
 ToolbarRole | conforms to Swift.Sendable
@@ -217,6 +218,7 @@ View.statusBarItems(_:_:) | nonisolated func statusBarItems(_ composition: Statu
 View.statusBarItems(context:_:) | nonisolated func statusBarItems(context: String, @StatusBarItemBuilder _ builder: () -> [any StatusBarItemProtocol]) -> some View
 View.statusBarItems(context:items:) | nonisolated func statusBarItems(context: String, items: [any StatusBarItemProtocol]) -> some View
 View.statusBarSystemItems(theme:appearance:returnKey:escapeKey:) | nonisolated func statusBarSystemItems(theme: Bool = false, appearance: Bool = false, returnKey: Bool = true, escapeKey: Bool = true) -> some View
+View.toolbar(_:for:) | nonisolated func toolbar(_ visibility: Visibility, for bars: ToolbarPlacement...) -> some View
 View.toolbar(content:) | nonisolated func toolbar<Content>(@ToolbarContentBuilder content: () -> Content) -> some View where Content : ToolbarContent
 View.toolbar(content:) | nonisolated func toolbar<Content>(@ViewBuilder content: () -> Content) -> some View where Content : View
 View.toolbar(id:content:) | nonisolated func toolbar<Content>(id: String, @ToolbarContentBuilder content: () -> Content) -> some View where Content : CustomizableToolbarContent

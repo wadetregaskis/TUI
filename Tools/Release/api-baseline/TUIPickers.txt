@@ -85,6 +85,11 @@ MenuPickerStyle | conforms to Swift.Equatable
 MenuPickerStyle | conforms to Swift.Sendable
 MenuPickerStyle | struct MenuPickerStyle
 MenuPickerStyle.init() | init()
+NavigationLinkPickerStyle | conforms to PickerStyle
+NavigationLinkPickerStyle | conforms to Swift.Equatable
+NavigationLinkPickerStyle | conforms to Swift.Sendable
+NavigationLinkPickerStyle | struct NavigationLinkPickerStyle
+NavigationLinkPickerStyle.init() | init()
 PalettePickerStyle | conforms to PickerStyle
 PalettePickerStyle | conforms to Swift.Equatable
 PalettePickerStyle | conforms to Swift.Sendable
@@ -124,6 +129,7 @@ Picker.init(sources:selection:content:label:currentValueLabel:) | nonisolated in
 PickerStyle.automatic | static var automatic: DefaultPickerStyle { get } [extension where Self == DefaultPickerStyle]
 PickerStyle.inline | static var inline: InlinePickerStyle { get } [extension where Self == InlinePickerStyle]
 PickerStyle.menu | static var menu: MenuPickerStyle { get } [extension where Self == MenuPickerStyle]
+PickerStyle.navigationLink | static var navigationLink: NavigationLinkPickerStyle { get } [extension where Self == NavigationLinkPickerStyle]
 PickerStyle.palette | static var palette: PalettePickerStyle { get } [extension where Self == PalettePickerStyle]
 PickerStyle.radioGroup | static var radioGroup: RadioGroupPickerStyle { get } [extension where Self == RadioGroupPickerStyle]
 PickerStyle.segmented | static var segmented: SegmentedPickerStyle { get } [extension where Self == SegmentedPickerStyle]

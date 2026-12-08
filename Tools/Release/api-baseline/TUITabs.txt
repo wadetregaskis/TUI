@@ -52,9 +52,35 @@ GroupedTabViewStyle | conforms to Swift.Sendable
 GroupedTabViewStyle | conforms to TabViewStyle
 GroupedTabViewStyle | nonisolated struct GroupedTabViewStyle
 GroupedTabViewStyle.init() | init()
+IndexViewStyle | @MainActor @preconcurrency protocol IndexViewStyle
+IndexViewStyle.page | @MainActor static var page: PageIndexViewStyle { get } [extension where Self == PageIndexViewStyle]
+IndexViewStyle.page(backgroundDisplayMode:) | @MainActor static func page(backgroundDisplayMode: PageIndexViewStyle.BackgroundDisplayMode) -> PageIndexViewStyle [extension where Self == PageIndexViewStyle]
 Optional | conforms to TabContent [where Wrapped : TabContent]
 Optional.TabValue | typealias TabValue = Wrapped.TabValue [extension where Wrapped : TabContent]
 Optional.body | @MainActor var body: Wrapped? { get } [extension where Wrapped : TabContent]
+PageIndexViewStyle | conforms to IndexViewStyle
+PageIndexViewStyle | conforms to Swift.Equatable
+PageIndexViewStyle | conforms to Swift.Sendable
+PageIndexViewStyle | nonisolated struct PageIndexViewStyle
+PageIndexViewStyle.BackgroundDisplayMode | conforms to Swift.Equatable
+PageIndexViewStyle.BackgroundDisplayMode | conforms to Swift.Sendable
+PageIndexViewStyle.BackgroundDisplayMode | struct BackgroundDisplayMode
+PageIndexViewStyle.BackgroundDisplayMode.always | static let always: PageIndexViewStyle.BackgroundDisplayMode
+PageIndexViewStyle.BackgroundDisplayMode.automatic | static let automatic: PageIndexViewStyle.BackgroundDisplayMode
+PageIndexViewStyle.BackgroundDisplayMode.interactive | static let interactive: PageIndexViewStyle.BackgroundDisplayMode
+PageIndexViewStyle.BackgroundDisplayMode.never | static let never: PageIndexViewStyle.BackgroundDisplayMode
+PageIndexViewStyle.init(backgroundDisplayMode:) | init(backgroundDisplayMode: PageIndexViewStyle.BackgroundDisplayMode = .automatic)
+PageTabViewStyle | conforms to Swift.Equatable
+PageTabViewStyle | conforms to Swift.Sendable
+PageTabViewStyle | conforms to TabViewStyle
+PageTabViewStyle | nonisolated struct PageTabViewStyle
+PageTabViewStyle.IndexDisplayMode | conforms to Swift.Equatable
+PageTabViewStyle.IndexDisplayMode | conforms to Swift.Sendable
+PageTabViewStyle.IndexDisplayMode | struct IndexDisplayMode
+PageTabViewStyle.IndexDisplayMode.always | static let always: PageTabViewStyle.IndexDisplayMode
+PageTabViewStyle.IndexDisplayMode.automatic | static let automatic: PageTabViewStyle.IndexDisplayMode
+PageTabViewStyle.IndexDisplayMode.never | static let never: PageTabViewStyle.IndexDisplayMode
+PageTabViewStyle.init(indexDisplayMode:) | init(indexDisplayMode: PageTabViewStyle.IndexDisplayMode = .automatic)
 SceneStorage.init(wrappedValue:_:store:) | init(wrappedValue: Value = TabViewCustomization(), _ key: String, store: UserDefaults? = nil) where Value == TabViewCustomization
 SidebarAdaptableTabViewStyle | conforms to Swift.Equatable
 SidebarAdaptableTabViewStyle | conforms to Swift.Sendable
@@ -231,8 +257,11 @@ TabViewStyle.automatic | @MainActor static var automatic: DefaultTabViewStyle { 
 TabViewStyle.bordered | @MainActor static var bordered: BorderedTabViewStyle { get } [extension where Self == BorderedTabViewStyle]
 TabViewStyle.compact | @MainActor static var compact: CompactTabViewStyle { get } [extension where Self == CompactTabViewStyle]
 TabViewStyle.grouped | @MainActor static var grouped: GroupedTabViewStyle { get } [extension where Self == GroupedTabViewStyle]
+TabViewStyle.page | @MainActor static var page: PageTabViewStyle { get } [extension where Self == PageTabViewStyle]
+TabViewStyle.page(indexDisplayMode:) | @MainActor static func page(indexDisplayMode: PageTabViewStyle.IndexDisplayMode) -> PageTabViewStyle [extension where Self == PageTabViewStyle]
 TabViewStyle.sidebarAdaptable | @MainActor static var sidebarAdaptable: SidebarAdaptableTabViewStyle { get } [extension where Self == SidebarAdaptableTabViewStyle]
 TabViewStyle.tabBarOnly | @MainActor static var tabBarOnly: TabBarOnlyTabViewStyle { get } [extension where Self == TabBarOnlyTabViewStyle]
+View.indexViewStyle(_:) | nonisolated func indexViewStyle<S>(_ style: S) -> some View where S : IndexViewStyle
 View.tabBarMinimizeBehavior(_:) | nonisolated func tabBarMinimizeBehavior(_ behavior: TabBarMinimizeBehavior) -> some View
 View.tabViewContentPadding(_:) | nonisolated func tabViewContentPadding(_ insets: EdgeInsets) -> some View
 View.tabViewContentPadding(_:) | nonisolated func tabViewContentPadding(_ length: Int) -> some View
