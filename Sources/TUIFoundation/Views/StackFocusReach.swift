@@ -29,12 +29,15 @@ import TUIView
     // D (2026-12-07 and 12-08), as the walk in from an edge was by LAZY-EDGE
     // (owner, 2026-11-17). A cost on the frame a key is pressed is fine; one
     // on every frame is not. Capped at 64, a run of 65 rows with nothing to
-    // focus stopped Tab at the run and wrapped it.
-    /// How far past the focused row the continuation probe reaches on every
-    /// frame, per direction, when the focus is IN the stack. Past it, a run of
-    /// rows with nothing to focus is walked to its end, however long, once,
-    /// and the answer kept until the focus moves, the rows change or, where
-    /// they carry no data signature, a key is pressed
+    // focus stopped Tab at the run and wrapped it. The probe within the reach
+    // ran on every frame until LAZY-1206 D2 (2026-12-08): 0.16 ms a frame
+    // nobody touched, +28% on lazy-tab-10k.
+    /// How far past the focused row the continuation probe reaches, per
+    /// direction, when the focus is IN the stack. The probe runs again only
+    /// on a frame something changed (``nearFocusContinuation(focused:direction:count:state:rows:keys:changes:walk:)``).
+    /// Past it, a run of rows with nothing to focus is walked to its end,
+    /// however long, once, and the answer kept until the focus moves, the rows
+    /// change or, where they carry no data signature, a key is pressed
     /// (``farFocusContinuation(from:focused:direction:count:state:rows:keys:walk:)``),
     /// so the frames the focus stays put walk no further than this. The walk
     /// in from an edge, when the focus stands just outside the stack, has no
@@ -129,12 +132,16 @@ import TUIView
         // Read only where the rows carry no signature: a key that changes
         // rows that carry one changes their version.
         let keys = rows == nil ? context.environment.focusManager?.keyGeneration ?? 0 : 0
+        let changes = context.renderCache?.invalidationGeneration
         var stops: [Int] = []
         for direction in [-1, 1] {
-            // The rows within reach are asked on every frame, as one there
-            // that comes to hold a control (a toggle beside it enables it)
-            // must be the next stop at once; past them, the walk is kept.
-            if let stop = walk(focused, direction, 0..<count, Self.focusReachProbeCap)
+            // The rows within reach are asked again on any frame that changed
+            // something, as one there that comes to hold a control (a toggle
+            // beside it enables it) must be the next stop at once; past them,
+            // the walk is kept until the rows change.
+            if let stop = nearFocusContinuation(
+                focused: focused, direction: direction, count: count, state: state, rows: rows, keys: keys,
+                changes: changes, walk: walk)
                 ?? farFocusContinuation(
                     from: focused + direction * Self.focusReachProbeCap, focused: focused, direction: direction,
                     count: count, state: state, rows: rows, keys: keys, walk: walk)
@@ -145,8 +152,39 @@ import TUIView
         return stops
     }
 
+    /// The focusable row nearest the focused row at `focused` in `direction`
+    /// within the probe's reach (``focusReachProbeCap``), or `nil` when there
+    /// is none there. Probed once and kept
+    /// (``StackWindowState/nearContinuations``) until the focus moves, the
+    /// rows' count or version changes, a key arrives where the rows carry no
+    /// data signature, or the render cache drops anything (`changes`,
+    /// ``RenderCache/invalidationGeneration``: any `@State` or `@Observable`
+    /// write, a focus move, an environment change). So a row within reach that
+    /// comes to hold a control, whatever gave it one, is the next stop from
+    /// the frame it is drawn with it, and a frame that changed nothing asks
+    /// only the row found, to see it still has something to focus. With no
+    /// render cache to ask (`changes` `nil`), it is probed on every frame.
+    /// `keys` is as for ``farFocusContinuation(from:focused:direction:count:state:rows:keys:walk:)``.
+    func nearFocusContinuation(
+        focused: Int, direction: Int, count: Int, state: StackWindowState, rows: AnyEquatableBox?,
+        keys: UInt64, changes: Int?, walk: (Int, Int, Range<Int>, Int?) -> Int?
+    ) -> Int? {
+        guard (0..<count).contains(focused + direction) else { return nil }
+        guard let changes else { return walk(focused, direction, 0..<count, Self.focusReachProbeCap) }
+        let key = StackWindowState.ReachKey(
+            version: rows.map { state.rowsVersion.token(for: $0) }, keys: keys, changes: changes, count: count,
+            focused: focused)
+        if let kept = state.nearContinuations[direction], kept.key == key {
+            guard let stop = kept.stop else { return nil }
+            if let again = walk(stop - direction, direction, stop..<(stop + 1), 1) { return again }
+        }
+        let stop = walk(focused, direction, 0..<count, Self.focusReachProbeCap)
+        state.nearContinuations[direction] = (key, stop)
+        return stop
+    }
+
     /// The focusable row nearest the focused row at `focused` in `direction`,
-    /// past `start`, the last row the per-frame probe reached, however far; or
+    /// past `start`, the last row the probe reached, however far; or
     /// `nil` when there is none. Walked once for the focused row and the rows'
     /// version and kept (``StackWindowState/farContinuations``): on the frames
     /// after, only the row found is asked again, to see it still has

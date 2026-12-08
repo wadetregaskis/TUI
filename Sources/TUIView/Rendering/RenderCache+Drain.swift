@@ -86,6 +86,7 @@ extension RenderCache {
         by identity: ViewIdentity, keepingSizes: Bool, includingDescendants: Bool, includingAncestors: Bool
     ) {
         if !keepingSizes { sizeClearGeneration &+= 1 }
+        invalidationGeneration &+= 1
         stats.subtreeClears &+= 1
         // A body kept across frames goes with its view and what is below it,
         // never with what is above: nothing below a view changes its body.
@@ -141,6 +142,7 @@ extension RenderCache {
         // It marks afresh: what a re-check verified before says nothing of it.
         revalidation.forgetVerifiedRoots()
         sizeClearGeneration &+= 1
+        invalidationGeneration &+= 1
         stats.subtreeClears &+= 1
         plainMemo.frameBodies.drop(at: writer, includingDescendants: true)
         var chain = Set<Int>()
@@ -225,6 +227,7 @@ extension RenderCache {
         byEachOf writers: Set<ViewIdentity>, softly soft: Set<ViewIdentity> = [], keptOnly: Set<ViewIdentity> = []
     ) {
         sizeClearGeneration &+= writers.count
+        invalidationGeneration &+= writers.count
         stats.subtreeClears &+= writers.count
         for writer in writers { plainMemo.frameBodies.drop(at: writer, includingDescendants: !keptOnly.contains(writer)) }
         let anyRawWriter = writers.contains(where: \.isRawRooted)

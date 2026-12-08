@@ -124,7 +124,8 @@ of disabled controls, the focus went back to the start of the stack, or left it,
 by keyboard. They now go however far, as in a `VStack`. The run is looked through on the frame the focus moves, and
 not again while the focus stays put and the rows' data is the same; rows whose data isn't `Equatable` are looked
 through again after each key, and on no frame without one. The rows looked at keep no state, run no `onAppear` and
-leave nothing behind. Tab past 99,999 rows of text takes up to 0.15 s in a release build, and up to
+leave nothing behind. A frame that changes nothing asks none of the rows beside the focused one either, where it
+used to ask up to 64 each way. Tab past 99,999 rows of text takes up to 0.15 s in a release build, and up to
 0.8 s where the rows' data isn't `Equatable`.
 
 **A `@FocusState` or a `.defaultFocus` naming a row a `LazyVStack` has not built focuses it.** A lazy stack builds only

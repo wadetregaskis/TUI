@@ -136,6 +136,17 @@ struct LazyStackFocusReachTests {
         }
     }
 
+    /// `count` rows whose buttons `model` says, by their index (`signed`) or
+    /// by elements that cannot be compared.
+    private static func modelApp(count: Int, model: ReachModel, log: ReachLog, signed: Bool) -> TestApp {
+        guard signed else { return unsignedApp(count: count, model: model, log: log) }
+        let app = TestApp(width: 40, height: 14) {
+            ReachPage(rows: ForEach(0..<count, id: \.self) { ModelRow(index: $0, model: model, log: log) })
+        }
+        app.advance(by: .milliseconds(30))
+        return app
+    }
+
     /// The rows the focus ring's walks looked at in each of `frames` frames
     /// nobody pressed a key for, the clock moved a step: drawn or served by
     /// the render cache alike.
@@ -232,6 +243,42 @@ struct LazyStackFocusReachTests {
         #expect(frames == Self.idleFrameRows(twin, twinLog), "\(frames.map(\.count)) rows drawn a frame")
         _ = page.press(.tab)
         #expect(page.focusedID == "b10000", "\(page.focusedID ?? "nil")")
+    }
+
+    @Test(
+        "A frame nobody touched asks only the rows Tab would stop at, not the rows within reach of the focus",
+        arguments: [true, false])
+    func idleFramesProbeOnlyTheStops(signed: Bool) {
+        let log = ReachLog()
+        let app = Self.modelApp(count: 100, model: ReachModel(buttons: [0, 10, 40]), log: log, signed: signed)
+        _ = app.press(.tab)
+        #expect(app.focusedID == "b0", "\(app.focusedID ?? "nil")")
+        // Nothing above row 0; below it, the stop at row 10 asked again, as
+        // the walk past the reach asks its stop: the 9 rows between are not.
+        #expect(Self.idleFrameWalks(app) == [1, 1, 1, 1, 1])
+        _ = app.press(.tab)
+        #expect(app.focusedID == "b10", "\(app.focusedID ?? "nil")")
+        #expect(Self.idleFrameWalks(app) == [2, 2, 2, 2, 2])
+        _ = app.press(.tab)
+        #expect(app.focusedID == "b40", "\(app.focusedID ?? "nil")")
+    }
+
+    @Test(
+        "A row within reach that a change with no key gives a control is the next stop",
+        arguments: [true, false])
+    func probeAgainAfterAChange(signed: Bool) {
+        let log = ReachLog()
+        let model = ReachModel(buttons: [0, 50])
+        let app = Self.modelApp(count: 100, model: model, log: log, signed: signed)
+        _ = app.press(.tab)
+        #expect(app.focusedID == "b0", "\(app.focusedID ?? "nil")")
+        _ = Self.idleFrameWalks(app, frames: 2)
+        // As a timer or a click would: no key, the rows' data the same. Row
+        // 30 is past the screen, so only the probe can find it.
+        model.buttons.insert(30)
+        _ = Self.idleFrameWalks(app, frames: 2)
+        _ = app.press(.tab)
+        #expect(app.focusedID == "b30", "\(app.focusedID ?? "nil")")
     }
 
     @Test("Rows with no data signature are walked again after a key, so a row a key gave a control is the next stop")

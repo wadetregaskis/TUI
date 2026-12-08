@@ -202,6 +202,15 @@ import TUIStyling
     /// been dropped, carries this number and compares it.
     public internal(set) var sizeClearGeneration = 0
 
+    /// How many clears this cache has made, whole or of a subtree, sizes kept
+    /// or not: every `@State` and `@Observable` write drained, every focus move
+    /// and environment change applied. A frame that changed nothing a drawing
+    /// can show moves it not at all, so something kept OUTSIDE the cache that
+    /// a change to any view could make stale carries this number and compares
+    /// it — the focus ring's probe beside a lazy stack's focused row
+    /// (`_VStackCore.nearFocusContinuation`).
+    package internal(set) var invalidationGeneration = 0
+
     /// Forgets every size memoized AT `identity` — in the cross-frame table,
     /// and in this pass's under `measureGeneration` — and nothing else: no
     /// buffer, no ancestor, no descendant, no generation moves. What is next
@@ -1514,6 +1523,7 @@ extension RenderCache {
     /// ``clearAffected(by:keepingSizes:includingDescendants:)``.
     public func clearAll() {
         clearGeneration &+= 1
+        invalidationGeneration &+= 1
         stats.clears &+= 1
         logDebug("CLEAR ALL (\(entries.count) entries)")
         plainMemo.noteCleared()

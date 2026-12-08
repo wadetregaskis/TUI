@@ -247,6 +247,26 @@ final class StackWindowState {
         var farContinuations:
             [Int: (version: DataVersion.Token?, keys: UInt64, count: Int, focused: Int, stop: Int?)] = [:]
 
+        /// What the probe beside the focused row found in each direction
+        /// (+1, −1) within its reach (`nil`, nothing there), by everything a
+        /// change to it would move (``ReachKey``), so a frame that changed
+        /// nothing asks only the row found (`_VStackCore.nearFocusContinuation`).
+        var nearContinuations: [Int: (key: ReachKey, stop: Int?)] = [:]
+
+        /// What the probe beside the focused row is kept by: the rows' version
+        /// (``rowsVersion``) or, for rows with no data signature, the keys that
+        /// had arrived (``FocusManager/keyGeneration``); the clears the render
+        /// cache had made (``RenderCache/invalidationGeneration``), which any
+        /// write a row's drawing could show moves; the rows' count; and the
+        /// focused row.
+        struct ReachKey: Equatable {
+            let version: DataVersion.Token?
+            let keys: UInt64
+            let changes: Int
+            let count: Int
+            let focused: Int
+        }
+
         /// The search of an app's lazy stack under way, for each store, for
         /// the row a waiting value binds, a slice of it a pass
         /// (`StackBoundFocusSeek.swift`).
