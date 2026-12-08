@@ -2803,7 +2803,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         /// — so each sits at the assembled line it was appended to, whatever
         /// the rows did.
         var chromeRuns: [AnimatedCellRun] = []
-        /// …and their claims, placed the same way (§53).
+        // Opacity as composition §53: the text scroll indicators claim what they paint.
+        /// …and their claims, placed the same way.
         var chromeClaims: [OpacityRegion] = []
         // Drawn iff a line was RESERVED — see `ScrollRowWindow.reservesAbove`. The
         // count is legitimately 0 under `alwaysShowsVerticalTextIndicators`.
@@ -3557,7 +3558,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         /// The indicators' own runs, at the assembled lines they were appended
         /// to — the rows slide past them, so those positions are final.
         var chromeRuns: [AnimatedCellRun] = []
-        /// …and their claims, placed the same way (§53).
+        // Opacity as composition §53: the text scroll indicators claim what they paint.
+        /// …and their claims, placed the same way.
         var chromeClaims: [OpacityRegion] = []
         if indicators.above {
             let indicator = renderScrollIndicator(
@@ -4554,7 +4556,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             set: { [weak handler] in handler?.transientColumnWidths[key] = $0 })
     }
 
-    // Decisions B-D4T-7: every table with a header resizes its columns.
+    // Decisions B-D4T-7: every table with a header resizes its columns. Per-gap
+    // regions replayed every frame: lane LISTSPERF.
     /// A press on the gap after a column's title — its right edge — and the
     /// drag it starts, which resizes the column, within its bounds, the width
     /// going where ``columnResizer(for:bounds:customization:handler:)`` says:
@@ -4568,7 +4571,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// frame drew it (`gesture`). A region and a handler of each gap's own,
     /// as there were, were a registration and a region per column of every
     /// table with a header on every frame, which on a table a memo serves
-    /// were replayed and moved on every frame too (lane LISTSPERF). The gaps
+    /// were replayed and moved on every frame too. The gaps
     /// are found at the press instead.
     @MainActor
     private func headerGapEvent(
@@ -4637,7 +4640,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         handler.columnFocus.flatMap { key in columns.firstIndex { $0.columnKey == key } }
     }
 
-    // Decisions B-D4T-7.
+    // Decisions B-D4T-7. The 3.1% measured in lane LISTSPERF.
     /// What the column keys reach (``TableColumnEditing``) — `nil` for a table
     /// with no header; one that lists no column for a table with no column a
     /// user may do anything to. Without a customization binding the keys pick
@@ -4649,7 +4652,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// this pass's columns, and find the column a key names when it is
     /// pressed. Worked out as it was made — the keys listed, the columns
     /// filed by key — it was 3.1% of a frame of the `table` scenario, which
-    /// has no binding and no key pressed (lane LISTSPERF).
+    /// has no binding and no key pressed.
     private func columnEditing(
         _ handler: ItemListHandler<Value.ID>, context: RenderContext
     ) -> TableColumnEditing? {
@@ -5864,6 +5867,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             content, width: max(1, width), maxLines: column.lineLimit, mode: column.truncationMode)
     }
 
+    // The 0.2% measured in lane LISTSPERF.
     /// A `String` or plain `Text` cell as the `Text` it would be, when the
     /// style cascade has something to say to a cell's text — `.bold()` or
     /// `.textCase(_:)` on the table, `.style(.control(.table))`: drawn as that
@@ -5885,7 +5889,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     ///
     /// `@inline(__always)`: asked of every cell, and on almost every table
     /// answered by the flag alone, which was cheaper than the call made to
-    /// read it (0.2% of a frame of the `table` scenario, lane LISTSPERF).
+    /// read it (0.2% of a frame of the `table` scenario).
     @inline(__always)
     private func cascadedTextCell(
         _ column: _TableColumnSpec<Value>, for item: Value, context: RenderContext
@@ -7989,13 +7993,14 @@ private struct _TableHeaderView: View, Renderable {
     /// line at all, so the rows begin under the top border.
     let line: String?
 
+    // Opacity as composition §33: `Table` and `List`, three paints per row.
     /// What the header's own colours owe, in the line's columns.
     ///
     /// The header is painted in `foregroundSecondary`, which is a re-SPELLING of the
     /// palette's foreground and carries its alpha — so a theme that fades its text
     /// fades the header, and the claim has to travel with the line rather than being
-    /// derived from it later. `_TableContentView`'s twin, added for the same reason
-    /// (§33) one commit apart.
+    /// derived from it later. `_TableContentView`'s twin, added for the same
+    /// reason.
     let claims: [OpacityRegion]
 
     /// The cells after the line, as the rows draw them (`TableTrailingInset`).
