@@ -249,11 +249,12 @@ nonisolated struct _ToolbarBarStatementModifier<Content: View>: View, Renderable
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
+// Probe: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// Names its content so a z-index or a container value (a `.tag`) written
 /// inside it still reaches the container around it — see `_ToolbarModifier`'s
 /// conformance. It also hands on the members of a group it is written on, each
 /// inside a copy of it, as SwiftUI puts a modifier written on a group round
-/// each member (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// each member.
 @MainActor extension _ToolbarBarStatementModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {

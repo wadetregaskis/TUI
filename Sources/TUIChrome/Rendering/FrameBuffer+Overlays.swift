@@ -45,12 +45,14 @@ extension FrameBuffer {
             reusing: rows)
     }
 
+    // `Opacity as composition.md` §109 (the caller asks for the punched runs'
+    // renders) and §116, §117 (row reuse).
     /// ``compositingOverlays(maxWidth:maxHeight:palette:images:)``, gathering in
     /// `punched` each run of what is below a layer that the layer shows differently
     /// from step to step (``FrameBuffer/runsShowingThrough(_:at:)``). A layer lands
     /// on it and punches it, as a `ZStack`'s later child does, so it is owed a render
     /// at each of its steps; this runs after the walk with no render context to ask
-    /// from, so the caller asks (`Opacity as composition.md` §109).
+    /// from, so the caller asks.
     ///
     /// A centred layer is centred in `centringHeight` rows, where given, and
     /// moved up from there only as far as `maxHeight` needs
@@ -60,8 +62,7 @@ extension FrameBuffer {
     /// `rows` is what this site's compositing made of each row last frame: the
     /// page's resolution, each modal's veil and each layer's splice answer an
     /// unchanged row from it, as the screen root's resolution does
-    /// (``OverlayRowReuse``, `Opacity as composition.md` §116, §117). `nil`
-    /// rebuilds every row.
+    /// (``OverlayRowReuse``). `nil` rebuilds every row.
     package func compositingOverlays(
         maxWidth: Int, maxHeight: Int, palette: any Palette, images: TerminalImageStore?,
         punching punched: inout [AnimatedCellRun], centringHeight: Int? = nil, reusing rows: OverlayRowReuse? = nil

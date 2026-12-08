@@ -11,6 +11,8 @@ import TUIFoundation
 
 // MARK: - Notification Desktop Delivery
 
+// Which terminals post a notification: `Documentation/Terminals/Terminal
+// compatibility survey.md`, "Progress and attention".
 /// Whether a notification is also posted on the desktop — outside the
 /// terminal, where the person sees it from another window or app — as well as
 /// drawn as a toast.
@@ -35,9 +37,7 @@ import TUIFoundation
 /// — nothing reports whether the person saw it, and its buttons are the
 /// toast's alone — and carries the message as text, with its control
 /// characters dropped. ``EnvironmentValues/terminalCapabilities``'
-/// `.notifications` says whether this terminal posts one. See
-/// `Documentation/Terminals/Terminal compatibility survey.md`, "Progress and
-/// attention".
+/// `.notifications` says whether this terminal posts one.
 ///
 /// TUI-specific: SwiftUI has no toast, and a Mac app posts its own
 /// notifications, which a program in a terminal cannot reach.

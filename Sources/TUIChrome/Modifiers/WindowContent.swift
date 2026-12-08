@@ -51,6 +51,8 @@ func windowContent(
     return result.clamped(toWidth: width, height: height)
 }
 
+// The owner (2026-11-10): tips "should only move windows / dialogs / etc if
+// _necessary_".
 /// The row a page `extent` rows tall starts on in a content area of `height`
 /// rows that has `centringHeight` with no tooltip in the status bar: centred
 /// in those, and moved up only as far as it must to end within `height`.
@@ -58,8 +60,7 @@ func windowContent(
 /// The bar grows upwards for a tooltip. Centred in the rows left, a page
 /// shorter than the window moved up a row and back as help came and went;
 /// centred in the rows it has without one, it stays where it is unless the
-/// tooltip's rows would cover it (the owner, 2026-11-10: tips "should only
-/// move windows / dialogs / etc if _necessary_"), as a dialog over it does
+/// tooltip's rows would cover it, as a dialog over it does
 /// (`OverlayLayer.placed(maxWidth:maxHeight:centringHeight:)`). A page that
 /// fills the area is laid out in it, and starts at the top either way.
 func centredRow(extent: Int, within height: Int, centringIn centringHeight: Int) -> Int {

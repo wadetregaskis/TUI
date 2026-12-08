@@ -13,10 +13,11 @@ import TUIFoundation
 
 // MARK: - The Items
 
-/// The toolbar items a sheet or a full-screen cover hosts at its edges
-/// (decisions D5C, B-D5C-3's fuller version): the items a `.toolbar` anywhere
-/// in the presented content declares, and its `.toolbarVisibility` statements
-/// for the two rows.
+// Decisions D5C, B-D5C-3's fuller version. The rows' heights are last frame's
+// answer by the A28 study's policy P2.
+/// The toolbar items a sheet or a full-screen cover hosts at its edges: the
+/// items a `.toolbar` anywhere in the presented content declares, and its
+/// `.toolbarVisibility` statements for the two rows.
 ///
 /// A presentation keeps one for its life (TUIPresentation's presenter, in
 /// its state), and draws round its content:
@@ -31,7 +32,7 @@ import TUIFoundation
 ///
 /// The rows' heights have to be known before the content is laid out, and the
 /// content is what declares their items, so they are LAST frame's answer, as
-/// the window's bars' are (the A28 study's policy P2): the frame is drawn at
+/// the window's bars' are: the frame is drawn at
 /// the rows reserved, and a change is adopted the next frame, which is asked
 /// for. A presentation's first frame has no last frame: it seeds the rows
 /// from a measure of its content, so a sheet opens with its rows.

@@ -10,8 +10,9 @@
 
 import TUIFoundation
 
+// The owner, 2026-10-28, afternoon list #41.
 /// A customizable toolbar's item in the bar while its customization panel is
-/// open (the owner, 2026-10-28, afternoon list #41): no control — its own
+/// open: no control — its own
 /// regions go, as an inert item's do, so a click does nothing — but a thing
 /// to drag, under the open hand.
 ///

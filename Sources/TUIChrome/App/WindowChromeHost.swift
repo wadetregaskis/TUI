@@ -452,21 +452,23 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
         return centered
     }
 
+    // `Opacity as composition.md` §96.2 (an anchored layer's fades) and §106
+    // (fades resolved against the page behind the card); A53-KEYBOARD-DRAG
+    // (the keyboard's carry cues).
     /// `preview` as the card it is lifted as: on the page's colour, which the
     /// compositor paints under its blanks (``OverlayLayer/isOpaque``), and with every
     /// fade inside it spent against that — the card is behind them.
     ///
     /// Here, where the card is made, because the compositor cannot: it spends a
     /// layer's fades against its surface only for a centred one, since an anchored
-    /// layer may carry its presenter's fade, which has to take the surface with it
-    /// (`Opacity as composition.md` §96.2). A drag preview has no presenter — it is
-    /// made here, at the root, from what a row or a view drew — so every fade it
-    /// carries is its content's own. Left to the compositor they were resolved
+    /// layer may carry its presenter's fade, which has to take the surface with it.
+    /// A drag preview has no presenter — it is made here, at the root, from what a
+    /// row or a view drew — so every fade it carries is its content's own. Left to the compositor they were resolved
     /// against the page BEHIND the card: below one half the page's glyphs won the
-    /// faded cells, through the card (§106). Nothing to spend, nothing built.
+    /// faded cells, through the card. Nothing to spend, nothing built.
     /// A drag the keyboard carries: a `‹` after each stop it can reach, but
     /// the one it is at, pointing at the stop, and the status bar's Return and
-    /// Escape naming what they do to it (A53-KEYBOARD-DRAG).
+    /// Escape naming what they do to it.
     ///
     /// `‹` (U+2039) is East Asian Width Neutral, one cell on every host.
     @MainActor private static func markCarry(

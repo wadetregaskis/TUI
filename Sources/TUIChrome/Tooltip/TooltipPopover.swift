@@ -12,6 +12,8 @@ import TUIStyling
 
 // MARK: - TooltipPopover
 
+// The placement rules are those of `Documentation/Controls and
+// presentation/Tooltips and help in a terminal.md` §5.
 /// Builds and attaches the ``TooltipStyle/popover`` presentation.
 ///
 /// ## Why this is not modelled on `.popover`
@@ -26,12 +28,12 @@ import TUIStyling
 /// a focused control that steals nothing. What is shared with the drop-down menu
 /// is only the geometry — `OverlayLayer.placed(maxWidth:maxHeight:)` clamps to
 /// the screen and flips above the anchor when the panel would overflow the
-/// bottom, given `anchorHeight`. That is rules 1–3 of
-/// `Documentation/Controls and presentation/Tooltips and help in a terminal.md` §5, already built and already tested.
+/// bottom, given `anchorHeight`. That is the design's placement rules 1–3,
+/// already built and already tested.
 ///
 /// ## What is deliberately not implemented yet
 ///
-/// §5's rules 4 and 5 — prefer a placement not under the pointer, and re-wrap
+/// The design's rules 4 and 5 — prefer a placement not under the pointer, and re-wrap
 /// to a narrower box before rejecting a placement. Neither exists in
 /// `placed(maxWidth:maxHeight:)`, both are new constraints on it rather than
 /// uses of it, and rule 4 is explicitly ranked below 1–3 by the design. The

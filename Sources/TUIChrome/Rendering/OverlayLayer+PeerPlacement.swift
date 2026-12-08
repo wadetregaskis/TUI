@@ -11,6 +11,8 @@ import TUICore
 import TUIFoundation
 
 extension OverlayLayer {
+    // The rules and the order of places are `Tooltips and help in a
+    // terminal.md` §5 (covering its own view: rule 3).
     /// `layers` with every peer panel (a layer with a
     /// ``OverlayLayer/peerPlacement``) moved to a place of its own, or removed
     /// when there is none. Every other layer comes back as it was, in its
@@ -25,12 +27,11 @@ extension OverlayLayer {
     /// - is beside its view: below or above it sharing at least one column, or
     ///   to its right or left sharing at least one row and no further from it
     ///   than the panel is wide, so it reads as that view's;
-    /// - covers neither its own view (`Tooltips and help in a terminal.md` §5,
-    ///   rule 3) nor a panel already placed;
+    /// - covers neither its own view nor a panel already placed;
     ///
     /// and of those, the one covering the fewest cells of the OTHER panels'
     /// views, then the fewest of the places the panels still to come would
-    /// take first (directly below their views), then the first in §5's order:
+    /// take first (directly below their views), then the first in this order:
     /// below, above, right, left, each nearest the spot aligned with the view.
     /// The look-ahead is what lets a column of one-row views keep every panel:
     /// without it the first panel took the right-hand side of the rows the

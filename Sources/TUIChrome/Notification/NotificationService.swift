@@ -193,6 +193,8 @@ public final class NotificationService: Sendable {
         owned(by: NotificationOwner(window: window, presentation: nil))
     }
 
+    // CHROME-4: a toast posted as its window closed was never shown and kept
+    // the animation task waking.
     /// Hands the toasts of the windows `serials`, which have closed, to no
     /// window: the window in front draws them, under anything presented over
     /// it, and their clocks run (`ScenePresenter.close(_:)`).
@@ -202,7 +204,7 @@ public final class NotificationService: Sendable {
     /// never does — serials are never reused — so "Saved" posted as a window
     /// closed was never shown, never expired, was kept for the life of the
     /// process, and kept the toasts' animation task waking four times a second
-    /// with nothing to draw (CHROME-4). Handing it on, rather than dropping it,
+    /// with nothing to draw. Handing it on, rather than dropping it,
     /// keeps the message.
     package func handOnToasts(ofClosedWindows serials: [Int]) {
         reown(where: { $0.owner?.window.map(serials.contains) == true }, to: { _ in nil })
@@ -509,6 +511,7 @@ extension NotificationService {
 // MARK: - Environment
 
 extension EnvironmentValues {
+    // `current` is A-APPSTATE-2's one queue for the process.
     /// The notification service for posting and managing notifications.
     ///
     /// Read by the scene, which draws the active entries over its content.
@@ -535,8 +538,8 @@ extension EnvironmentValues {
     ///
     /// A running app's is ``NotificationService/current``. A `TestApp`'s is a
     /// queue of its own, on its test clock, as it has its own `@AppStorage`
-    /// store and undo manager: every `TestApp` drawing `current` (A-APPSTATE-2's
-    /// one queue for the process) drew the toasts of the tests running beside
+    /// store and undo manager: every `TestApp` drawing `current` (the one
+    /// queue for the process) drew the toasts of the tests running beside
     /// it, and stamped them by the machine's clock while its frames ran on the
     /// test's. So a test sees what its app posts here; a post through `current`
     /// goes to the process's queue, which no `TestApp` draws.

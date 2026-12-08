@@ -147,9 +147,10 @@ struct _ToolbarCustomizationPanel: View {
     }
 }
 
+// The owner, 2026-10-28, afternoon list #40.
 /// The handle a panel row is dragged by: up or down, the item moves a place
 /// for every row the pointer crosses, among the others in its place, as the
-/// arrows move it (the owner, 2026-10-28, afternoon list #40). Not a focus
+/// arrows move it. Not a focus
 /// stop: the arrows are the keyboard's way.
 ///
 /// Measured in the window's cells, not the grip's own: the grip moves with

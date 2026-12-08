@@ -7,13 +7,14 @@
 import TUIFoundation
 
 extension FocusManager {
+    // The owner's split-view reading of A19's design C: the page behind a live
+    // sheet is laid out in the rows above it.
     /// Posts how many rows the sheet presented in section `id` docks at the
     /// bottom of the content area — asked by its presenter every frame it is
     /// drawn.
     ///
-    /// The page behind a live sheet is laid out in the rows above it (the
-    /// owner's split-view reading of A19's design C), so the page's height
-    /// depends on a presentation declared INSIDE the page. Learnt by walking
+    /// The page behind a live sheet is laid out in the rows above it, so the
+    /// page's height depends on a presentation declared INSIDE the page. Learnt by walking
     /// the tree, that is the circularity a piece of chrome must not have: the
     /// walk that learns it was laid out at the wrong height, and has to be
     /// thrown away. So the presenter posts a resolver instead, and the root

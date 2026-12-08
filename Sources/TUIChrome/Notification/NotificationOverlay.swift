@@ -139,6 +139,8 @@ enum NotificationOverlay {
         return layers
     }
 
+    // CHROME-9: a toast posted from a closing sheet B stayed B's, and so sat
+    // dimmed under sheet A with its clock stopped.
     /// Hands the toasts of this window's presentations that have closed to
     /// the presentation holding the keyboard now, or to the window where none
     /// does.
@@ -147,7 +149,7 @@ enum NotificationOverlay {
     /// anything presented over it. Sheet B, presented over sheet A, posts
     /// "Removed" and closes: the toast was still B's, so A — presented under
     /// B, not over it — covered it, drawn dimmed under A's veil with its clock
-    /// stopped until A closed too (CHROME-9). As A's it is on top of A, and
+    /// stopped until A closed too. As A's it is on top of A, and
     /// under a sheet presented over A later. Here rather than at each kind of
     /// presentation's dismissal: a sheet, an alert, a dialog and a popover all
     /// close by giving their focus section back (`isPresentationUp(_:)`).
@@ -258,6 +260,7 @@ enum NotificationOverlay {
             self.context = drawing
         }
 
+        // CHROME-3: a double click on a fading toast's Undo ran it twice.
         /// What choosing a button on the toast of `id` does with its action:
         /// runs it, dismisses the toast and moves the focus on.
         ///
@@ -265,7 +268,7 @@ enum NotificationOverlay {
         /// for `NotificationTiming.fadeOutDuration` drawn as it was, its
         /// layer keeping its buttons and their hit regions, so a second click
         /// in that moment — a double click on Undo — reached a live button and
-        /// ran the action again (CHROME-3). Checked here, against the service
+        /// ran the action again. Checked here, against the service
         /// at the click, rather than by drawing a dismissed toast's buttons
         /// disabled, which would change how its fade looks.
         func choose(_ id: NotificationID) -> @MainActor (@escaping @MainActor @Sendable () -> Void) -> Void {
@@ -280,6 +283,7 @@ enum NotificationOverlay {
         }
     }
 
+    // CHROME-6: newest first, a burst's older toasts expired unseen.
     /// The toasts of one channel's `entries`, `width` cells wide, stacked
     /// with the newest nearest `placement`'s edge: first on the top edge, last
     /// on the bottom.
@@ -290,8 +294,8 @@ enum NotificationOverlay {
     /// them), so each is shown for its whole duration once there is room.
     ///
     /// Oldest first because the waiting is fair that way. Newest first, the
-    /// older toasts of a burst aged unseen and expired before any room came
-    /// (CHROME-6); with their clocks stopped they would instead have waited
+    /// older toasts of a burst aged unseen and expired before any room came;
+    /// with their clocks stopped they would instead have waited
     /// for as long as new posts kept coming, and a toast drawn and then pushed
     /// off by a newer one would come back half way through its life. Oldest
     /// first, a toast once drawn stays drawn until it goes, and each waits only
