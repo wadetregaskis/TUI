@@ -140,6 +140,7 @@ extension Palette {
     }
 }
 
+// Hunt H-93, STYLE-8: every striped row paid for the choice before this.
 /// Everything ``Palette/stripeFill(over:at:)`` reads, by value, and the stripes
 /// it chose for them: the ground as given (the choice compares it with the page
 /// and composites the text over it) and resolved, the depth, the terminal's
@@ -148,7 +149,7 @@ extension Palette {
 /// that matches is the same choice, and this answers before the share of the
 /// accent is found by halving, the ladder is asked, the row fills are placed and
 /// the coarse terminal's key is built — which every striped row a list drew paid
-/// before (hunt H-93, STYLE-8), and at truecolour with nothing kept at all.
+/// before, and at truecolour with nothing kept at all.
 ///
 /// Cleared past 256 entries: an app has a handful of palettes, each over a
 /// handful of grounds, at one depth.

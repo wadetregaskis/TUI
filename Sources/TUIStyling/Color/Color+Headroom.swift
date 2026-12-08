@@ -7,6 +7,8 @@
 //  License: MIT
 
 extension Color {
+    // Not offering `Color.ResolvedHDR`, `resolveHDR(in:)` and `exposureAdjust(_:)`:
+    // `parity-map.json`, decisions A16.
     /// Creates a new color with specified HDR content headroom — mirrors
     /// SwiftUI's `headroom(_:)`.
     ///
@@ -25,7 +27,7 @@ extension Color {
     ///
     /// SwiftUI's other HDR API — `Color.ResolvedHDR`, `resolveHDR(in:)` and
     /// `exposureAdjust(_:)` — is not offered, since each would have to pretend
-    /// to a range no terminal draws (`parity-map.json`, decisions A16).
+    /// to a range no terminal draws.
     ///
     /// - Parameter headroom: The headroom value to associate with the new
     ///   color. Not stored: nothing a terminal draws could read it.

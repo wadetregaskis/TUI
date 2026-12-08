@@ -7,17 +7,18 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// A blend with no RGB between its ends: `Documentation/Colour and styling/Opacity as
+// composition.md` §75.
 /// What a highlight drawn behind content paints: a fill, a breath between two fills,
 /// or reverse video over a stated pair.
 ///
 /// A highlight is a tint — the accent, or a text tier, blended into the page. Where
 /// that tint or the ground has no RGB (``Color/default``, or a colour of the terminal's
 /// own that it has not reported), the blend has no RGB between its ends: every share of
-/// it is one end or the other (`Documentation/Colour and styling/Opacity as composition.md` §75). Below
-/// half that is the ground, which says nothing at all; at half or more it is a solid
-/// colour whose contrast with the content on top of it nobody can check. Reverse video
-/// is the one highlight a terminal paints legibly whatever colours it keeps, so that is
-/// what such a site draws instead.
+/// it is one end or the other. Below half that is the ground, which says nothing at
+/// all; at half or more it is a solid colour whose contrast with the content on top of
+/// it nobody can check. Reverse video is the one highlight a terminal paints legibly
+/// whatever colours it keeps, so that is what such a site draws instead.
 ///
 /// `@usableFromInline` (the module split's tier 2): the `@inlinable`
 /// `RowBackground.tint(_:)` takes one, for every selected row a list or a table
@@ -30,10 +31,11 @@ package enum HighlightFill: Equatable, Sendable {
     /// A breath between two fills, for a site that can animate one.
     case pulse(dim: Color, bright: Color)
 
+    // See `Documentation/Terminals/Terminal compatibility survey.md`, "Reverse video
+    // (SGR 7)".
     /// Reverse video (SGR 7) over `ink` on `field`, both of which are STATED beside the
     /// 7. A bare 7 exchanges the colours in force, and after a reset those are the
-    /// terminal's own pair rather than the palette's
-    /// (`Documentation/Terminals/Terminal compatibility survey.md`, "Reverse video (SGR 7)").
+    /// terminal's own pair rather than the palette's.
     case reversed(ink: Color, field: Color)
 
     /// A breath with one end in reverse video, the other a fill (`nil` is the reversed

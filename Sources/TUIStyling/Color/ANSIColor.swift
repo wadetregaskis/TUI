@@ -65,6 +65,8 @@ public enum ANSIColor: UInt8, Sendable, CaseIterable {
 
     // MARK: - xterm's values
 
+    // See "What an ANSI colour actually paints" in
+    // `Documentation/Terminals/Terminal compatibility survey.md`.
     /// xterm's conventional RGB for this slot.
     ///
     /// Not what the slot measures as. The user's terminal profile decides what a
@@ -72,8 +74,7 @@ public enum ANSIColor: UInt8, Sendable, CaseIterable {
     /// reported for it, or as nothing until it has. This table is kept where a
     /// number is needed and nothing is measured: quantising RGB to sixteen colours,
     /// and reading a slot the terminal has not reported as a value, as a colour
-    /// editor does. See "What an ANSI colour actually paints" in
-    /// `Documentation/Terminals/Terminal compatibility survey.md`.
+    /// editor does.
     public var xtermRGB: (red: UInt8, green: UInt8, blue: UInt8) {
         switch self {
         case .black: return (0, 0, 0)

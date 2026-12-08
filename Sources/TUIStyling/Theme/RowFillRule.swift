@@ -9,12 +9,12 @@
 
 import Foundation
 
+// Reference: `Tools/RowFillValues/rule.py`.
 /// The row fills (``RowFills``) of a palette whose fills were not chosen at coding
 /// time: a custom palette, the terminal's own colours, a `.tint` subtree.
 ///
-/// One-for-one with `Tools/RowFillValues/rule.py`, its reference, which also
-/// explains each step. The names here are that file's, so the two read side by
-/// side: S is the selected row, F the unselected cursor row's breath, B the
+/// One-for-one with its reference script, which also explains each step. The
+/// names here are that script's, so the two read side by side: S is the selected row, F the unselected cursor row's breath, B the
 /// selected cursor row's; `lift` is L\* away from the page toward the text; `near`
 /// and `sure` are two estimates of CIEDE2000 from L\* and OKLab, one for placing a
 /// colour and one for checking it. `RowFillRuleTests` holds this to the
@@ -281,7 +281,9 @@ final class RowFillRule {
         pushed = push(accent, Double(amount) / count)
     }
 
-    /// The rule's check of H0-H5 at truecolour (H6 holds by the path's cap).
+    // Invariants H0-H5, in `rule.py`'s terms; H6 holds by the path's cap.
+    /// The rule's check of its hard invariants at truecolour, but for the one
+    /// the path's cap already keeps.
     func holdsTrue(_ selection: Swatch, _ focus: (Swatch, Swatch), _ emphasis: (Swatch, Swatch)) -> Bool {
         let (focusFrames, emphasisFrames) = (frames(focus.0, focus.1), frames(emphasis.0, emphasis.1))
         let floor = Self.apartFloor
@@ -415,9 +417,10 @@ final class RowFillRule {
             breath: min(lift(focus.top, focus.dim), lift(emphasis.top, emphasis.dim)), selectionStep: iS)
     }
 
-    /// The truecolour look, `rule.py`'s `rule_true`: the first that holds H0-H5
-    /// with both breaths at least 12 L\*, else the one that holds them and breathes
-    /// most.
+    // "The hard invariants" are H0-H5 in `rule.py`'s terms.
+    /// The truecolour look, `rule.py`'s `rule_true`: the first that holds the hard
+    /// invariants with both breaths at least 12 L\*, else the one that holds them and
+    /// breathes most.
     ///
     /// Variants, in order: the secondary text's 1.5:1 cap, then none; then the ●'s
     /// margin dropped; then the accent at full HSL saturation; then the same without

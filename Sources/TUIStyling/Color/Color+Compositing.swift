@@ -49,6 +49,8 @@ extension Color {
         return UInt8((encoded * 255).rounded())
     }
 
+    // The numbers and the reversal: `Documentation/Colour and styling/Opacity as
+    // composition.md`, rule 5.
     /// This colour composited at `opacity` over `surface`, in **linear
     /// light** — physical alpha blending.
     ///
@@ -67,9 +69,7 @@ extension Color {
     /// near enough perceptually uniform (ratio 1.66×), which is why it is the
     /// space every 8-bit compositor mixes in, and what SwiftUI is measured to
     /// use. `View.opacity(_:)`, the transition dissolve and every style
-    /// derivation therefore go through ``opacity(_:over:)``; see
-    /// `Documentation/Colour and styling/Opacity as composition.md`, rule 5, for the numbers and
-    /// the reversal.
+    /// derivation therefore go through ``opacity(_:over:)``.
     ///
     /// Its ends follow ``lerp(_:_:phase:)``'s rule, weighted the same way: at an
     /// opacity of 1 this is the colour as it is spelled and at 0 the surface, and

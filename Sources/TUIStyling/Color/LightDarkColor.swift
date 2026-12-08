@@ -96,17 +96,18 @@ extension Color {
     }
 }
 
+// The owner's ruling B-D6M-1 (option 3, 2026-10-24) allows this table, and
+// CLAUDE.md's "No Singletons" rule records the grant beside it.
 /// Every (light, dark) pair of RGB values a ``Color/ColorValue/lightDark(_:)``
 /// colour has been made of in this process, each at the place its colours
 /// carry.
 ///
 /// ## Why a process-wide table, under "No Singletons"
 ///
-/// The owner's ruling B-D6M-1 (option 3, 2026-10-24) and the grant recorded
-/// beside CLAUDE.md's rule: a `Color` is five bytes, room for one RGB value
-/// and not two, and a colour made in a view body must reach its second value
-/// where it is drawn, with no environment to look it up in. So its pair is
-/// here, and the colour holds the place. What makes this safe as a
+/// A `Color` is five bytes, room for one RGB value and not two, and a colour
+/// made in a view body must reach its second value where it is drawn, with
+/// no environment to look it up in. So its pair is here, and the colour
+/// holds the place. What makes this safe as a
 /// process-wide value is that it is an INTERNER, keyed by the value:
 ///
 /// - The key is the pair itself, not a bundle, a catalogue or a name, so

@@ -47,6 +47,8 @@ public struct BorderStyle: Sendable, Hashable {
     /// Right T-junction character (┤).
     public let rightT: Character
 
+    // Terminal.app's hairline seams between full blocks are recorded in
+    // `Documentation/Terminals/Terminal compatibility survey.md`.
     /// Whether this style's glyphs are opaque — paint the cell in the border's
     /// colour as well as the glyph.
     ///
@@ -60,9 +62,8 @@ public struct BorderStyle: Sendable, Hashable {
     ///
     /// True only for ``block``. `U+2588` does not cover its cell on every
     /// terminal — Terminal.app leaves hairline seams between adjacent full
-    /// blocks, recorded in `Documentation/Terminals/Terminal compatibility survey.md` — and
-    /// painting the cell the same colour as the glyph makes the pixels the
-    /// glyph misses the right colour anyway. `TrackConfiguration.block` has
+    /// blocks — and painting the cell the same colour as the glyph makes the
+    /// pixels the glyph misses the right colour anyway. `TrackConfiguration.block` has
     /// always done this; a border made of the same glyph has the same problem.
     ///
     /// It must stay false for ``none``, whose whole contract is that whatever

@@ -8,6 +8,7 @@
 
 // MARK: - Color Scheme
 
+// Recorded in `Documentation/SwiftUI parity/SwiftUI compatibility guide.md` §2.5.
 /// Whether the surroundings are light or dark.
 ///
 /// Read it from the environment to choose between two things an app draws:
@@ -25,7 +26,7 @@
 /// colours where the palette leaves the page to the terminal, and ``light``
 /// where nothing said anything. A view pins it for its subtree by writing it
 /// (`.environment(\.colorScheme, .dark)`), and a whole appearance is a palette —
-/// `.palette(_:)` — as `Documentation/SwiftUI parity/SwiftUI compatibility guide.md` §2.5 records.
+/// `.palette(_:)`.
 public enum ColorScheme: CaseIterable, Hashable, Sendable {
     /// Dark content on a light page.
     case light

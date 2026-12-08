@@ -6,6 +6,8 @@
 
 // MARK: - The Terminal's Own Colours
 
+// See `Documentation/Colour and styling/Opacity as composition.md` §75–§91 and
+// `Documentation/Terminals/Terminal compatibility survey.md`.
 /// The palette that names no colour of its own: every role is a colour the user's
 /// terminal decides.
 ///
@@ -50,9 +52,7 @@
 /// Once the terminal answers, every one of those measures and the palette behaves like
 /// any other: the tiers dim toward the reported page, faces are tints again and the
 /// highlights are fills. The colours are still *emitted* as slots and 39/49, so they keep
-/// following the user's profile; the report only says what they paint. See
-/// `Documentation/Colour and styling/Opacity as composition.md` §75–§91 and
-/// `Documentation/Terminals/Terminal compatibility survey.md`.
+/// following the user's profile; the report only says what they paint.
 ///
 /// ```swift
 /// WindowGroup { ContentView() }

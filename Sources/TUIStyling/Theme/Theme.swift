@@ -187,11 +187,11 @@ extension Palette {
 
     // MARK: - UI Element Defaults
 
+    // On the 256-colour cube: `Documentation/Terminals/Terminal compatibility survey.md`.
     /// The wash behind a focused control. Defaults to the tertiary foreground
     /// at 30% *composited over* the background rather than made translucent —
     /// terminals have no alpha, so the blend has to be resolved to a concrete
-    /// cell colour (see ``Color/opacity(_:over:)``, and
-    /// `Documentation/Terminals/Terminal compatibility survey.md` on the 256-colour cube).
+    /// cell colour (see ``Color/opacity(_:over:)``).
     ///
     /// Over a background with no RGB (``Color/default``, or the terminal's own
     /// before it has reported it) there is no colour 30% of the way to show, so
@@ -458,6 +458,8 @@ extension Palette {
         return Self.quietest(best, steppedFrom: base, separation: separation)
     }
 
+    // Owner, E10, 2026-10-17: 15, so Man Page's surface tables keep their cream on a
+    // 256-colour terminal.
     /// The quieter of a hue-preserving step and a neutral one, when the
     /// terminal's palette makes the hue-preserving step shout.
     ///
@@ -482,9 +484,9 @@ extension Palette {
     /// for: a step that keeps its hue reads as the palette's own, where a grey
     /// beside a coloured page reads as a foreign colour. 15 lets Man Page's
     /// surface tables keep their cream (`d7d787`) on a 256-colour terminal,
-    /// where 10 (twice the usual separation) turned them grey (owner, E10,
-    /// 2026-10-17); the near-black greens and the amber that needed the grey
-    /// overshoot by far more and still get it.
+    /// where 10 (twice the usual separation) turned them grey; the near-black
+    /// greens and the amber that needed the grey overshoot by far more and still
+    /// get it.
     static var inHueOvershootAllowance: Double { 15 }
 
     static func quietest(

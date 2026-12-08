@@ -8,6 +8,8 @@
 //  License: MIT
 
 extension Color {
+    // Probe: `Tools/SwiftUIProbes/Named colours by scheme/namedcolours.swift`,
+    // and its `.out`.
     /// One of SwiftUI's named colours whose value follows the colour scheme:
     /// `Color.red`, `.blue` and the eleven others with a light and a dark value.
     ///
@@ -24,9 +26,7 @@ extension Color {
     ///
     /// The values are measured, not guessed: `Color.resolve(in:)` under a light
     /// and a dark `EnvironmentValues` on macOS 15.8.1, which agree with
-    /// `NSColor.systemRed` and friends under the aqua and darkAqua appearances
-    /// (`Tools/SwiftUIProbes/Named colours by scheme/namedcolours.swift`, and
-    /// its `.out`).
+    /// `NSColor.systemRed` and friends under the aqua and darkAqua appearances.
     public enum SystemColor: UInt8, Sendable, CaseIterable {
         case red
         case orange

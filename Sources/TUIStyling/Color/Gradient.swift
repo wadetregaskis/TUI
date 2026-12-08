@@ -11,6 +11,8 @@
 
 // MARK: - Gradient
 
+// The measurements: `Documentation/Colour and styling/Gradients where a colour is
+// accepted.md` §1.
 /// A colour ramp: colours at positions, interpolated piecewise between them.
 ///
 /// The same type SwiftUI names, with the same two initialisers and the same
@@ -29,9 +31,8 @@
 ///
 /// ## What a stop list means
 ///
-/// Three behaviours, each **measured against SwiftUI** rather than assumed
-/// (`Documentation/Colour and styling/Gradients where a colour is accepted.md` §1) and each pinned
-/// by a test here:
+/// Three behaviours, each **measured against SwiftUI** rather than assumed,
+/// and each pinned by a test here:
 ///
 /// - **Order does not matter.** An unsorted list renders as if sorted, so
 ///   `red@0.8, blue@0.2` is a blue-to-red ramp.

@@ -19,9 +19,10 @@ extension RowFills {
         return UInt32(red) << 16 | UInt32(green) << 8 | UInt32(blue)
     }
 
-    /// Apple Terminal's sixteen, as its OSC 4 replies reported them (455.1, "Basic",
-    /// 2026-09-14; `Documentation/Terminals/Terminal compatibility survey.md`): the other table the
-    /// shipped palettes carry picks for.
+    // Measured 2026-09-14; recorded in
+    // `Documentation/Terminals/Terminal compatibility survey.md`.
+    /// Apple Terminal's sixteen, as its OSC 4 replies reported them (455.1, "Basic"):
+    /// the other table the shipped palettes carry picks for.
     static let appleTable: [UInt32] = [
         0x000000, 0x990000, 0x00A600, 0x999900, 0x0000B3, 0xB300B3, 0x00A6B3, 0xBFBFBF,
         0x666666, 0xE60000, 0x00D900, 0xE6E600, 0x0000FF, 0xE600E6, 0x00E6E6, 0xE6E6E6,

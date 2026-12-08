@@ -48,6 +48,7 @@ public struct Color: Sendable, Hashable {
     /// The internal color value.
     public let value: ColorValue
 
+    // See `Documentation/Colour and styling/Opacity as composition.md`.
     /// How opaque this colour is, 0 (invisible) through 255 (fully opaque).
     ///
     /// ## Why a byte and not a `Double`
@@ -71,8 +72,7 @@ public struct Color: Sendable, Hashable {
     /// assert it is opaque (see `Color+ANSICodes.swift`), so a translucent
     /// colour that reaches one without that split is a debug failure rather
     /// than a silently opaque cell. The public spellings are ``clear``,
-    /// ``opacity(_:)`` and the `opacity:` initialisers. See
-    /// `Documentation/Colour and styling/Opacity as composition.md`.
+    /// ``opacity(_:)`` and the `opacity:` initialisers.
     public var alpha: UInt8 = 255
 
     /// Whether this colour is fully opaque — the common case, and the one every
@@ -347,6 +347,8 @@ public struct Color: Sendable, Hashable {
 
     // MARK: - Semantic Colors
 
+    // See "What an ANSI colour actually paints" in
+    // `Documentation/Terminals/Terminal compatibility survey.md`.
     /// These are the SwiftUI-shaped spellings of the palette roles below, and
     /// they mean exactly those roles — they are not fixed colours that happen
     /// to be named after them.
@@ -358,8 +360,7 @@ public struct Color: Sendable, Hashable {
     /// predict** — `SGR 34` selects slot 4 of the user's scheme, which they are
     /// free to make orange. A colour the framework chooses on the user's behalf
     /// has to be either a palette role, which the app's theme defines, or
-    /// ``default``, which is explicitly the user's own. See "What an ANSI
-    /// colour actually paints" in `Documentation/Terminals/Terminal compatibility survey.md`.
+    /// ``default``, which is explicitly the user's own.
     ///
     /// Being semantic, they resolve at render time and return `nil` from
     /// ``rgbComponents`` until they do — see ``resolve(with:)``.
@@ -496,15 +497,15 @@ public struct Color: Sendable, Hashable {
         return (reported.red, reported.green, reported.blue)
     }
 
+    // See "What an ANSI colour actually paints" in
+    // `Documentation/Terminals/Terminal compatibility survey.md`.
     /// Whether the TERMINAL decides what this colour paints, rather than its
     /// components: the sixteen slots, `.default`, 256-colour indices 0-15 (the
     /// same sixteen slots, spelled by index), and the two carried cases, SGR 39
     /// and 49.
     ///
     /// Indices 16-255, the cube and the grey ramp, count as ordinary RGB, being
-    /// conventionally fixed; see "What an ANSI colour actually paints" in
-    /// `Documentation/Terminals/Terminal compatibility survey.md`. A semantic colour is not one
-    /// until it is resolved.
+    /// conventionally fixed. A semantic colour is not one until it is resolved.
     package var isTerminalDefined: Bool {
         switch value {
         case .ansi, .terminalDefault, .terminalForeground, .terminalBackground: return true
@@ -604,6 +605,8 @@ extension Color {
         }
     }
 
+    // Bold drawn as the bright twin: "What an ANSI colour actually paints" in
+    // `Documentation/Terminals/Terminal compatibility survey.md`.
     /// One of the terminal's sixteen colour slots, by name: `Color.ansi(.red)`,
     /// `Color.ansi(.brightBlack)`.
     ///
@@ -621,8 +624,7 @@ extension Color {
     /// with a slot takes the heavier end rather than a colour between, a contrast
     /// floor leaves it as asked, and a focus breath in it holds still. It still
     /// emits its slot's code either way. Bold may draw a standard slot's text in its
-    /// bright twin on some terminals; see "What an ANSI colour actually paints" in
-    /// `Documentation/Terminals/Terminal compatibility survey.md`.
+    /// bright twin on some terminals.
     ///
     /// `Color.palette256(1)` is the same slot spelled by index, which stays `38;5;1`
     /// where the terminal has 256 colours, and measures the same way.

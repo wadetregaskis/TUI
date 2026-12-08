@@ -120,7 +120,8 @@ extension RowFillRule {
         return (ordered(entries), ordered(greys))
     }
 
-    /// The rule's check of H0-H5 and H7 on a 256-colour terminal.
+    // Invariants H0-H5 and H7, in `Tools/RowFillValues/rule.py`'s terms.
+    /// The rule's check of its hard invariants on a 256-colour terminal.
     func holds256(
         _ selection: Swatch, _ focus: (Swatch, Swatch), _ emphasis: (Swatch, Swatch)
     ) -> Bool {

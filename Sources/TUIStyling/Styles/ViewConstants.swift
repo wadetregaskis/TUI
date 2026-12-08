@@ -47,15 +47,15 @@ public enum ViewConstants {
     /// truecolour top.
     public static let rowBreathPeakContrastFloor: Double = 2.0
 
+    // The bare-label button on 256-colour Apple Terminal was seen 2026-10-15.
     /// The least contrast a rounded-rectangle button's lines keep against the
     /// surface they are drawn on, at rest.
     ///
     /// The button has no face — its lines are all there is of it — so they
     /// must show at rest, at the colours the terminal can draw: the border's
     /// ink, drawn without a floor, met the page on 256-colour Apple Terminal
-    /// and the button was a bare label until it took the focus (seen
-    /// 2026-10-15). Lower than ``labelContrastFloor``: a line is a shape, not
-    /// text to be read.
+    /// and the button was a bare label until it took the focus. Lower than
+    /// ``labelContrastFloor``: a line is a shape, not text to be read.
     public static let buttonOutlineContrastFloor: Double = 2.0
 
     /// Background opacity for selected (but unfocused) rows.
@@ -66,13 +66,13 @@ public enum ViewConstants {
     /// ``alternatingRowContrast`` off the ground, up to this.
     public static let alternatingRowBackground: Double = 0.15
 
+    // The owner's ruling, 2026-10-16: Green's stripe on Apple Terminal too
+    // strong, Basic's too faint.
     /// The contrast ratio an alternating row's stripe aims at off the rows'
     /// ground, at every depth: a guide for the eye across many columns, which
-    /// needs to show and nothing more (the owner's ruling, 2026-10-16: Green's
-    /// stripe on Apple Terminal too strong, Basic's too faint). The same step
-    /// off a surface table's body as off the page, so a surface table's
-    /// stripes sit a step above its rows as a plain table's sit a step above
-    /// the page.
+    /// needs to show and nothing more. The same step off a surface table's
+    /// body as off the page, so a surface table's stripes sit a step above its
+    /// rows as a plain table's sit a step above the page.
     public static let alternatingRowContrast: Double = 1.15
 
     /// Accent opacity for focus borders and indicator caps in their dim state.

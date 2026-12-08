@@ -4,6 +4,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Compiler bug reported as "binding a task-local whose value is a function
+// crashes at -O", 2026-11-21; 6.2 and 6.4 are fine.
 /// A function a test binds to a task-local to hear of something the code under
 /// test reports: `DroppedMember.reporter`, `ANSIRenderer.translucentReporter`,
 /// `AlignmentGuideRun.guideErrorReporter`, `EditorLayout.buildReporter`.
@@ -11,8 +13,7 @@
 /// A struct holding the function, not the function, for a compiler bug: binding
 /// a task-local whose value is a function crashes in `swift_task_localValuePush`
 /// where Swift 6.3 optimised the code (`-O`), as a release build of the tests
-/// is (report "binding a task-local whose value is a function crashes at -O",
-/// 2026-11-21; 6.2 and 6.4 are fine). Called as the function was.
+/// is (Swift 6.2 and 6.4 are fine). Called as the function was.
 ///
 /// In TUIStyling, below every module that reports, so the colour derivations
 /// can report through it as the render path does.

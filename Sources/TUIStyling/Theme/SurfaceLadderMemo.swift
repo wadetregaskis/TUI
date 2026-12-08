@@ -9,6 +9,7 @@
 import Foundation
 import Synchronization
 
+// Hunt H-93: the page's field alone had been 7.4% of a page of 200 fields.
 /// The rungs of the surface ladder a palette has derived — its field, its
 /// plane and every step `Palette.surface(steppedFrom:separation:)` has taken —
 /// keyed on everything the derivation reads, by value, as `RowFills.ruled`
@@ -32,8 +33,7 @@ import Synchronization
 /// rows, a lifted surface and a stripe's fallback one each, on every render,
 /// for the same answer every time; with the page's field alone kept, they
 /// walked the ladder a step at a time, each step quantised and measured, on
-/// every frame (hunt H-93; the page's case alone had been 7.4% of a page of
-/// 200 fields).
+/// every frame (the page's case alone had been 7.4% of a page of 200 fields).
 ///
 /// A dictionary rather than the last answer alone, so the rungs under two
 /// palettes in one frame — a theme preview — do not thrash it into a silent

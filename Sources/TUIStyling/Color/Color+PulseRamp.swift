@@ -207,6 +207,8 @@ extension Color {
         return kept.reversed()
     }
 
+    // Reference: `Tools/RowFillValues/generate.py`'s `cube_ramp`; the shipped
+    // palettes' ramps are pinned against it.
     /// The breath between two cube entries: the two ends, with at most one
     /// middle step between them.
     ///
@@ -227,9 +229,6 @@ extension Color {
     /// would be the cube's darkest tinted entry, which is where the selected
     /// row sits. The text stays legible on the middle: its lightness is
     /// between the ends', and so is its contrast with the text.
-    ///
-    /// `Tools/RowFillValues/generate.py`'s `cube_ramp` is the reference; the
-    /// shipped palettes' ramps are pinned against it.
     static func cubeRamp(from dim: UInt8, to bright: UInt8) -> [Color] {
         guard dim != bright else { return [.palette256(dim)] }
         let dimRGB = palette256ToRGB(dim)

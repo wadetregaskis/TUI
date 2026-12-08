@@ -7,12 +7,13 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// The sources below were read on 2026-11-01.
 /// What the environment says the person running the program wants of colour:
 /// `NO_COLOR`, `FORCE_COLOR`, `CLICOLOR_FORCE` and `CLICOLOR`.
 ///
 /// # The sources
 ///
-/// Read on 2026-11-01:
+/// What each one says:
 ///
 /// - no-color.org: `NO_COLOR` present and not empty, whatever its value, stops
 ///   ANSI colour being added. It says nothing against bold, underline or italic.
