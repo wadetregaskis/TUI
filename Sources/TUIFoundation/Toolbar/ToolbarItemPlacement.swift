@@ -15,9 +15,9 @@
 ///
 /// | Placement | Where |
 /// |---|---|
-/// | ``navigation``, ``topBarLeading`` | top bar, leading |
+/// | ``navigation``, ``topBarLeading``, ``navigationBarLeading`` | top bar, leading |
 /// | ``principal`` | top bar, centre, in place of the title |
-/// | ``automatic``, ``primaryAction``, ``topBarTrailing`` | top bar, trailing |
+/// | ``automatic``, ``primaryAction``, ``topBarTrailing``, ``navigationBarTrailing`` | top bar, trailing |
 /// | ``secondaryAction`` | top bar, trailing, before the primary items |
 /// | ``confirmationAction``, ``cancellationAction``, ``destructiveAction`` | top bar, trailing (macOS's reading outside a sheet) |
 /// | ``bottomBar``, ``status`` | bottom bar |
@@ -111,6 +111,19 @@ public struct ToolbarItemPlacement: Equatable {
     /// Places the item in the trailing edge of the top bar — SwiftUI's iOS
     /// spelling of ``primaryAction``.
     public static var topBarTrailing: Self { Self(role: .topBarTrailing) }
+
+    // SwiftUI soft-deprecates both earlier names, `deprecated: 100000.0`, which warns
+    // no one yet; these say the same, on the one platform TUI's attributes can name.
+
+    /// Places the item in the leading edge of the top bar — SwiftUI's earlier
+    /// iOS name for ``topBarLeading``, which it means exactly.
+    @available(macOS, deprecated: 100000.0, message: "Use topBarLeading instead.")
+    public static var navigationBarLeading: Self { topBarLeading }
+
+    /// Places the item in the trailing edge of the top bar — SwiftUI's earlier
+    /// iOS name for ``topBarTrailing``, which it means exactly.
+    @available(macOS, deprecated: 100000.0, message: "Use topBarTrailing instead.")
+    public static var navigationBarTrailing: Self { topBarTrailing }
 
     /// The item is placed in the keyboard section: the bottom bar's leading
     /// end, while a text input — a `TextField`, a `SecureField`, a

@@ -3793,6 +3793,26 @@ private struct ZoomFromRows: View {
     }
 }
 
+/// The top bar's ends as iOS code from before iOS 17 names them. SwiftUI
+/// soft-deprecated these names for `.topBarLeading` and `.topBarTrailing`,
+/// which mean the same; TUI has both.
+@MainActor
+private struct EarlierTopBarNames: View {
+    var body: some View {
+        NavigationStack {
+            Text("Inbox")
+                .navigationTitle("Mail")
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) { Button("Edit") {} }
+                    ToolbarItem(placement: .navigationBarTrailing) { Button("Compose") {} }
+                    ToolbarItemGroup(placement: .navigationBarTrailing) {
+                        Button("Filter") {}
+                    }
+                }
+        }
+    }
+}
+
 // MARK: - A property wrapper that keeps what update() derives
 
 /// The commonest non-trivial `DynamicProperty`: it reads the environment and

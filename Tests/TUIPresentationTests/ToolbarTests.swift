@@ -51,6 +51,29 @@ private struct PlacementsApp: App {
     }
 }
 
+/// The top bar's two ends, by iOS's names: the current ones, or with
+/// `earlierNames` SwiftUI's earlier ones.
+private struct TopBarEndsApp: App {
+    var earlierNames = false
+
+    init() {}
+
+    init(earlierNames: Bool) {
+        self.earlierNames = earlierNames
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            Text("PAGE")
+                .navigationTitle("TITLE")
+                .toolbar {
+                    ToolbarItem(placement: earlierNames ? .navigationBarLeading : .topBarLeading) { Text("LEAD") }
+                    ToolbarItem(placement: earlierNames ? .navigationBarTrailing : .topBarTrailing) { Text("TRAIL") }
+                }
+        }
+    }
+}
+
 /// A principal item, which takes the title's place.
 private struct PrincipalApp: App {
     init() {}
@@ -187,6 +210,19 @@ struct ToolbarTests {
         #expect(bottom.contains("BOTTOM") && bottom.contains("STATUS"), "the bottom bar: \(screen)")
         #expect(!top.contains("BOTTOM") && !top.contains("STATUS"))
         #expect(!bottom.contains("TITLE"), "the title is the top bar's: \(bottom)")
+    }
+
+    @Test("iOS's earlier names for the top bar's ends place an item where the current names do")
+    func earlierTopBarNames() throws {
+        #expect(ToolbarItemPlacement.navigationBarLeading == .topBarLeading)
+        #expect(ToolbarItemPlacement.navigationBarTrailing == .topBarTrailing)
+        let screen = rows(settled(TopBarEndsApp(earlierNames: true)))
+        let top = screen[1]
+        let lead = try #require(top.range(of: "LEAD"), "\(screen)")
+        let title = try #require(top.range(of: "TITLE"), "\(screen)")
+        #expect(lead.lowerBound < title.lowerBound, "leading, before the title: \(top)")
+        #expect(top.hasSuffix("TRAIL │"), "at the trailing end: \(top)")
+        #expect(screen == rows(settled(TopBarEndsApp(earlierNames: false))), "the same screen as the current names")
     }
 
     @Test("A principal item takes the title's place, in the middle of the bar")

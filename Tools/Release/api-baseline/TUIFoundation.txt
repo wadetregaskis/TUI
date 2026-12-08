@@ -4814,6 +4814,8 @@ ToolbarItemPlacement.confirmationAction | static var confirmationAction: Toolbar
 ToolbarItemPlacement.destructiveAction | static var destructiveAction: ToolbarItemPlacement { get }
 ToolbarItemPlacement.keyboard | static var keyboard: ToolbarItemPlacement { get }
 ToolbarItemPlacement.navigation | static var navigation: ToolbarItemPlacement { get }
+ToolbarItemPlacement.navigationBarLeading | static var navigationBarLeading: ToolbarItemPlacement { get } [deprecated: soft]
+ToolbarItemPlacement.navigationBarTrailing | static var navigationBarTrailing: ToolbarItemPlacement { get } [deprecated: soft]
 ToolbarItemPlacement.primaryAction | static var primaryAction: ToolbarItemPlacement { get }
 ToolbarItemPlacement.principal | static var principal: ToolbarItemPlacement { get }
 ToolbarItemPlacement.secondaryAction | static var secondaryAction: ToolbarItemPlacement { get }
