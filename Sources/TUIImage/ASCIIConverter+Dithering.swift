@@ -469,6 +469,8 @@ struct PixelQuantiser {
         return quantized
     }
 
+    // Opacity as composition §41.2: the dither carried a transparent pixel's error at
+    // full strength.
     /// The part of `old` → `new` this mode's neighbours can actually make up,
     /// as a per-channel delta — see `dither`.
     ///
@@ -488,7 +490,7 @@ struct PixelQuantiser {
     /// as it always did, and no coverage carries none. Benign until now only because
     /// `ASCIIConverter` flattens over black before it ever gets here, which makes every
     /// coverage 255 and the scale the identity — and that is also why this cannot move
-    /// an existing pixel. §41.2.
+    /// an existing pixel.
     @inline(__always)
     private static func carriedError(
         from old: RGBA, to new: RGBA, neutral: Bool
