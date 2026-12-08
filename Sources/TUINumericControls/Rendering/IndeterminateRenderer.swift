@@ -403,13 +403,14 @@ enum IndeterminateRenderer {
     /// barberPole's frames are one per step, and this long at the least.
     static let frameTicks = 2
 
+    // Opacity as composition §31.4: the decline this goes past.
     /// Whether every colour this bar could paint is opaque.
     ///
     /// **The condition for pre-rendering the cycle at all**, and the reason is the
     /// run rather than the colours: an ``AnimatedCellRun`` carries frames and no
     /// alpha, and a sweep MOVES — a given column is lit in some frames and unlit in
     /// others — so one static region cannot describe every frame unless every colour
-    /// any frame can paint shares one alpha. §31.4 stopped there and left the bar
+    /// any frame can paint shares one alpha. Stopping there would leave the bar
     /// loud. It need not: a `Spinner` whose frames a run cannot express already
     /// falls back to `requestAnimation`, and a bar can do the same, where each frame
     /// is rendered with its own exact claim.

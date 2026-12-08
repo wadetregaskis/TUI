@@ -818,6 +818,7 @@ extension TrackRenderer {
         }
     }
 
+    // Opacity as composition §31.2 and §36: the per-cell ramp, a track's a row early.
     /// Colours `text` cell by cell across gradient `stops`.
     ///
     /// `span` is how many cells the gradient is measured across — the whole
@@ -826,8 +827,8 @@ extension TrackRenderer {
     /// ramp and the rest is simply not reached; that is what makes a gradient
     /// read as a scale rather than as a fade.
     ///
-    /// A translucent gradient stop is honourable here for the reason §36 later made
-    /// the 2-D ramps honourable too, arriving a row early: a track is ONE row, so a
+    /// A translucent gradient stop is honourable here, as it is in a 2-D ramp, and
+    /// more simply: a track is ONE row, so a
     /// per-cell alpha is a run of one-cell rectangles rather than a grid, and the
     /// resolver folds them the same way it folds any other claim.
     private static func gradientCells(
