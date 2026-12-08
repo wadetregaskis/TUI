@@ -135,4 +135,17 @@ struct TerminalModeClaimTests {
         #expect(!output.bytes.contains("\u{1B}[?2027h"))
         #expect(!terminal.pinsGraphemeClusteringOnResume)
     }
+
+    // MARK: - In-band resize (2048)
+
+    @Test("In-band resize's answer is kept as a verdict, and nothing is sent for it: TUI does not use the mode yet")
+    func inBandResizeRecorded() {
+        let verdicts = Self.claimed(2048, 2)
+        #expect(verdicts[2048] == TerminalClient.ModeVerdict(supported: true, provenance: .queried))
+        let (terminal, output) = ScriptedTerminalOutput.terminal()
+        terminal.applyModeVerdicts(verdicts, environment: [:])
+        terminal.enableRawMode()
+        defer { terminal.disableRawMode() }
+        #expect(!output.bytes.contains("?2048"))
+    }
 }

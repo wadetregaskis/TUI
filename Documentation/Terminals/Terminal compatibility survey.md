@@ -456,6 +456,9 @@ default settings, 2026-12-06. WezTerm ran with `front_end = "WebGpu"`: its OpenG
   TUI asks at run time either way.
 - **OSC 8 is swallowed, not shown to be honoured**: `hyperlink_probe.py` measures parsing; whether a link opens is a
   person's check, not done. `TerminalClient.honoursHyperlinks` stays off for all four.
+- **Their advance records measured nothing**: every cluster, `a` included, reads `0` in all four
+  (`data/<terminal>-*-advance.json`), so the cursor reports did not move between cluster and cluster. They cannot show
+  a mode 2027 answer wrong, and need taking again before anything reads them.
 - **Advance and paint.** Both screens' DSR advances are recorded and read by nothing: a cursor report says how far the
   terminal advanced, not what it painted, and none of these four has a pixel record. No width repair is made for any
   of them, and none has a `TerminalClient.Program` model.
@@ -801,6 +804,9 @@ order-of-magnitude.
     model of, whose widths TUI takes to be clustered (`TerminalWidthTraits.composing`); never on another modelled
     host, measured as it comes. No width trait follows from a `0`: the two non-clustering hosts measured (xterm.js,
     conhost) advance differently from each other (स्त्र 3 and 5; `TerminalClient.widthTraits`).
+  - 2048: recorded only. TUI does not set in-band resize: on a native host its report would outrank `COLUMNS`/`LINES`
+    and race SIGWINCH (`Terminal.getSize`), so using it needs its own design. Contour answers `reset`; Rio, Tabby,
+    WezTerm, Windows Terminal and conhost `0`; the others are unmeasured.
 - Asked again on resize, resume, tmux client or theme change, focus regained and a `997` report; late replies are merged
   by `TerminalColorRefresher` (`Tools/Smoke/colour_query_smoke.py`).
 
