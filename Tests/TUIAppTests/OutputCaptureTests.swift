@@ -191,8 +191,13 @@ struct OutputCaptureTests {
         let result = try #require(
             await #expect(processExitsWith: .success, observing: [\.standardOutputContent]) {
                 // A drain that stopped would block the write for ever: the
-                // alarm's signal ends the child instead, as a failure.
-                alarm(60)
+                // alarm's signal ends the child instead, as a failure. Five
+                // minutes, not one: beside a busy machine (a test run among
+                // builds) one run of 40 took 42 s where 1 to 2 s is usual,
+                // and one in a full suite passed 60. The drain writes to a
+                // spool file in the temporary directory, so a slow disk is the
+                // likely cause; a drain that has stopped still fails.
+                alarm(300)
                 await MainActor.run {
                     guard let capture = OutputCapture.start(capturesError: false) else { exit(10) }
                     let bytes = (0..<(2 * 1024 * 1024)).map { UInt8(truncatingIfNeeded: $0 % 251) }
