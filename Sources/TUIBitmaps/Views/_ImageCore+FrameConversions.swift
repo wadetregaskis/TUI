@@ -15,6 +15,8 @@ import TUIStyling
 // MARK: - Converting ahead
 
 extension _ImageCore {
+    // The owner's report (2026-11-10, item 21): the ball went choppy on turning
+    // Shape-aware or Dithering on.
     /// A playing picture's frame that has no conversion at `settings`: starts
     /// converting every frame at them, off the main actor, unless that is under
     /// way already, and returns what to draw while it is — this frame as it was
@@ -26,9 +28,9 @@ extension _ImageCore {
     /// A frame was converted the first time it showed, on the main actor, in
     /// the render that showed it. A conversion that takes longer than a frame
     /// of the animation made every frame of the first time round late, and
-    /// again every time a setting changed: the owner saw the bouncing ball go
-    /// "very choppy for a few seconds" on turning Shape-aware on, and a little
-    /// on turning Dithering on (2026-11-10, item 21). Measured with
+    /// again every time a setting changed: the bouncing ball went very choppy
+    /// for a few seconds on turning Shape-aware on, and a little on turning
+    /// Dithering on. Measured with
     /// `ImageHarness --image` at 140 × 45 cells: a shape-aware frame of the
     /// ball took 5 to 8 ms in a release build and 200 to 300 ms in a debug
     /// one (`swift run Example`), against a frame every 33 to 80 ms, and the

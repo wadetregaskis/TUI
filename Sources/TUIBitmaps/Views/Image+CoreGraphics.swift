@@ -15,6 +15,8 @@
     import TUIImage
 
     @MainActor extension Image {
+        // Decisions B43, recorded in
+        // `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
         /// Creates a labeled image based on a Core Graphics image instance —
         /// mirrors SwiftUI's `init(_:scale:orientation:label:)`.
         ///
@@ -34,8 +36,7 @@
         /// > only a statement of the mechanism; but a new `CGImage` that happens
         /// > to reuse a freed one's address is a new name only because the view
         /// > holds the image it drew for as long as it draws it. Comparing the
-        /// > pixels instead would mean hashing them on every frame. See
-        /// > `Documentation/SwiftUI parity/SwiftUI compatibility guide.md` (decisions B43).
+        /// > pixels instead would mean hashing them on every frame.
         ///
         /// - Parameters:
         ///   - cgImage: The base graphical image.

@@ -167,6 +167,8 @@ extension _ImageCore {
         }
     }
 
+    // Found in the Materials clip (2026-10-27); the owner (2026-10-28): keep
+    // it, configurable down to none.
     /// The phase of a file that decodes on the frame that first draws it,
     /// decoded here: a file of at most `settings.synchronousDecodeLimit` bytes
     /// (`imageSynchronousDecodeLimit`, 256 KB unless an app says otherwise)
@@ -176,11 +178,11 @@ extension _ImageCore {
     ///
     /// A picture from a file drew a placeholder on its first frames while a
     /// task decoded it, so a small icon flashed in, and an app wanting it at
-    /// once had to decode it itself (the Materials clip, 2026-10-27). A small
-    /// file decodes in a few milliseconds, within a frame, so it draws on the
-    /// first, as a SwiftUI `Image` of a local picture does. A larger one still
-    /// loads in a task, so the frame does not wait on it. The owner
-    /// (2026-10-28): keep it, configurable down to none.
+    /// once had to decode it itself. A small file decodes in a few
+    /// milliseconds, within a frame, so it draws on the first, as a SwiftUI
+    /// `Image` of a local picture does. A larger one still loads in a task, so
+    /// the frame does not wait on it. An app can lower the limit, down to
+    /// none.
     ///
     /// The picture's size is `settings.pictureSize` where the view read it
     /// from the header, and read from the header here otherwise.
@@ -209,6 +211,7 @@ extension _ImageCore {
         return size <= limit
     }
 
+    // Measured 2026-11-28 with ImageHarness `--path decode` (release).
     /// The most pixels a picture is decoded at on the frame that first draws
     /// it (``smallFilePhase(path:settings:)``): a megapixel, 2^20.
     ///
@@ -216,7 +219,7 @@ extension _ImageCore {
     /// a diagram, a chart, a screenshot — deflates to almost nothing, so a
     /// 6000 × 6000 PNG of one colour is about 120 KB, well under the 256 KB
     /// limit, and decoding it is 144 MB of RGBA. Measured with ImageHarness
-    /// `--path decode` (release, 2026-11-28) on flat PNGs, ImageIO decodes 1 MP
+    /// `--path decode` (release) on flat PNGs, ImageIO decodes 1 MP
     /// in about 4.5 ms, 6 MP (3000 × 2000) in 25 ms and 36 MP in 150 ms, and
     /// stb_image in 3.8, 21 and 133 ms. A frame is 16.7 ms, so about a megapixel
     /// is what a frame can pay for one picture on either decoder, with room for

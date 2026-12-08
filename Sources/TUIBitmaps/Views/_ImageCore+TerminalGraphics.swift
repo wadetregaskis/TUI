@@ -93,10 +93,10 @@ extension _ImageCore {
         return abs(keptDrawn.width - freshDrawn.width) <= 1 && abs(keptDrawn.height - freshDrawn.height) <= 1
     }
 
+    // The owner's PICTURE-ASPECT (2026-10-28): the three fits below.
     /// How a picture's pixels are fitted to its cell box. The box is whole
     /// cells, so its aspect is the picture's only to within a cell, and the
-    /// pixels sent decide what that rounding does to the picture (the
-    /// owner's PICTURE-ASPECT, 2026-10-28):
+    /// pixels sent decide what that rounding does to the picture:
     enum PixelFit: Equatable {
         /// The picture's own aspect, never distorted: the terminal fits it to
         /// the box with its aspect kept, leaving up to half a cell blank on one

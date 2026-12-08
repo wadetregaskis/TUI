@@ -10,6 +10,8 @@ import Foundation
 import TUIFoundation
 
 extension Color {
+    // Decisions B-D6M-1 and B-D6M-4, recorded in `Documentation/Historical/Colour
+    // and styling/Named colours, asset catalogues and dark values.md`.
     /// Creates a color from a color set that you indicate by name — mirrors
     /// SwiftUI's `init(_:bundle:)`.
     ///
@@ -40,8 +42,7 @@ extension Color {
     /// > its colour chosen when it is made instead, by the colour scheme a view
     /// > reads where nothing has set a palette: a `Color` has room for one
     /// > opacity, and a system colour already follows the scheme by itself. So
-    /// > does every set once a process has made 65,536 different pairs. See
-    /// > `Documentation/Historical/Colour and styling/Named colours, asset catalogues and dark values.md` (B-D6M-1, B-D6M-4).
+    /// > does every set once a process has made 65,536 different pairs.
     ///
     /// - Parameters:
     ///   - name: The name of the color resource to look for.
