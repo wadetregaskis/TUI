@@ -450,22 +450,14 @@ struct FileImporterPanelTests {
         let fixture = try FilePanelFixture()
         defer { fixture.remove() }
         let caller = FilePanelCaller()
-        let driver = FilePanelDriver(width: 80, height: 24) { panel(fixture, caller: caller) }
+        // Regular size classes: under 24 rows the vertical class is compact,
+        // and the panel a full-screen cover, which has no size of its own to
+        // clamp (`savedSizeIsKeptUnderACover` below). This is the sheet's.
+        let driver = FilePanelDriver(width: 80, height: 24) { panel(fixture, caller: caller).inRegularSizeClasses() }
         let keys = FilePanelRequest.sizeStorageKeys(for: nil, isSave: false)
         driver.storage.setValue(300, forKey: keys.width)
         driver.storage.setValue(100, forKey: keys.height)
-
-        /// The panel's width and height as drawn, from its bottom corners (the
-        /// right one is the resize grip, `╝`) and its top-left one, or `nil`
-        /// where a corner is off the screen.
-        func drawnSize() -> (width: Int, height: Int)? {
-            let rows = driver.screen().split(separator: "\n", omittingEmptySubsequences: false).map(Array.init)
-            guard let top = rows.firstIndex(where: { $0.contains("╭") }),
-                let bottom = rows.lastIndex(where: { $0.contains("╝") }),
-                let left = rows[bottom].firstIndex(of: "╰"), let right = rows[bottom].firstIndex(of: "╝")
-            else { return nil }
-            return (right - left + 1, bottom - top + 1)
-        }
+        func drawnSize() -> (width: Int, height: Int)? { Self.drawnSize(driver.screen(), corner: "╝") }
 
         await driver.waitFor("notes.md")
         let opened = try #require(drawnSize(), "the whole panel is on the screen")
@@ -480,5 +472,47 @@ struct FileImporterPanelTests {
         driver.app.resize(width: 320, height: 110)
         let grown = try #require(drawnSize())
         #expect(grown.width == 300 && grown.height == 100, "the saved size comes back where it fits")
+    }
+
+    @Test("In a short terminal the panel covers it, and a saved size comes back in a taller one")
+    func savedSizeIsKeptUnderACover() async throws {
+        // Under 24 rows the vertical size class is compact, from the terminal's
+        // size, and a sheet a full-screen cover, as on an iPhone on its side:
+        // the panel takes the whole terminal, with no resize grip, and the size
+        // the user gave it waits for a terminal tall enough for a sheet.
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        let caller = FilePanelCaller()
+        let driver = FilePanelDriver(width: 80, height: 24) { panel(fixture, caller: caller) }
+        let keys = FilePanelRequest.sizeStorageKeys(for: nil, isSave: false)
+        driver.storage.setValue(300, forKey: keys.width)
+        driver.storage.setValue(100, forKey: keys.height)
+        await driver.waitFor("notes.md")
+        #expect(Self.drawnSize(driver.screen(), corner: "╝") != nil, "a sheet at 80 × 24, with its grip")
+
+        driver.app.resize(width: 60, height: 20)
+        let screen = driver.screen()
+        #expect(Self.drawnSize(screen, corner: "╝") == nil, "a cover has no resize grip:\n\(screen)")
+        let covered = try #require(Self.drawnSize(screen, corner: "╯"), "the cover is on the screen:\n\(screen)")
+        #expect(covered.width == 60 && covered.height == 20, "the cover takes the whole terminal:\n\(screen)")
+        #expect(driver.storage.entry(forKey: keys.width, as: Int.self).value == 300, "covering is not saving")
+        #expect(driver.storage.entry(forKey: keys.height, as: Int.self).value == 100)
+
+        driver.app.resize(width: 320, height: 110)
+        let grown = try #require(Self.drawnSize(driver.screen(), corner: "╝"))
+        #expect(grown.width == 300 && grown.height == 100, "the saved size comes back in a sheet")
+    }
+
+    /// The panel's width and height as drawn in `screen`, from its bottom
+    /// corners (the right one `corner`: the resize grip, `╝`, on a sheet, and
+    /// a plain `╯` on a cover) and its top-left one, or `nil` where a corner is
+    /// off the screen.
+    private static func drawnSize(_ screen: String, corner: Character) -> (width: Int, height: Int)? {
+        let rows = screen.split(separator: "\n", omittingEmptySubsequences: false).map(Array.init)
+        guard let top = rows.firstIndex(where: { $0.contains("╭") }),
+            let bottom = rows.lastIndex(where: { $0.contains(corner) }),
+            let left = rows[bottom].firstIndex(of: "╰"), let right = rows[bottom].firstIndex(of: corner)
+        else { return nil }
+        return (right - left + 1, bottom - top + 1)
     }
 }

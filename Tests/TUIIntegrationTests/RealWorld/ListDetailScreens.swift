@@ -15,6 +15,7 @@ import Testing
 import TUI
 @testable import TUIAppTestSupport
 import TUITesting
+import TUITestSupport
 
 private struct Contact: Identifiable, Hashable, Sendable {
     let id: Int
@@ -94,7 +95,24 @@ struct ListDetailScreens {
 
     @Test("Three columns: Tab reaches each, the long middle one scrolls to its end", arguments: TerminalSize.all)
     func threeColumns(size: TerminalSize) {
-        let app = TestApp(width: size.width, height: size.height) { MailPage() }
+        // Under 80 columns the horizontal size class is compact, from the
+        // terminal's size, and the split collapses into a stack, as on an
+        // iPhone. `threeColumnsSideBySide` holds the columns side by side
+        // there, in a regular class.
+        threeColumns(size: size, regular: false)
+    }
+
+    @Test("Three columns side by side in a regular class, at 40 columns", arguments: [TerminalSize(width: 40, height: 12)])
+    func threeColumnsSideBySide(size: TerminalSize) {
+        threeColumns(size: size, regular: true)
+    }
+
+    /// Tab reaches each column of the mail page at `size`, its size classes
+    /// regular or the terminal's, and End the long middle one's last row.
+    private func threeColumns(size: TerminalSize, regular: Bool) {
+        let app = TestApp(width: size.width, height: size.height) {
+            if regular { MailPage().inRegularSizeClasses() } else { MailPage() }
+        }
         LayoutSanity.check(app, "launch")
         var seen: Set<String> = []
         for step in 0..<6 {
@@ -102,11 +120,11 @@ struct ListDetailScreens {
             app.press(.tab)
             LayoutSanity.check(app, "Tab ×\(step + 1)")
         }
-        if size.width < 32 {
-            // Too narrow for three columns side by side, the split is a stack
-            // with the mailboxes on top, and choosing one shows its messages.
-            // Before, the columns drew 32 wide, and Tab reached a divider past
-            // the screen's edge.
+        if size.width < 32 || (!regular && size.width < 80) {
+            // Too narrow for three columns side by side, or horizontally
+            // compact, the split is a stack with the mailboxes on top, and
+            // choosing one shows its messages. Before, the columns drew 32
+            // wide, and Tab reached a divider past the screen's edge.
             for _ in 0..<6 where app.focusedID != "mailboxes" { app.press(.tab) }
             app.press(.enter)
             LayoutSanity.check(app, "a mailbox chosen")

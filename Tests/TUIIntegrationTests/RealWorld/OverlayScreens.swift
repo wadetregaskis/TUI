@@ -15,6 +15,7 @@ import Testing
 import TUI
 @testable import TUIAppTestSupport
 import TUITesting
+import TUITestSupport
 
 private struct Order: Identifiable, Sendable {
     let id: Int
@@ -149,16 +150,38 @@ struct OverlayScreens {
     @Test("A popover from the bottom-right corner lies on the screen and takes the focus",
           arguments: TerminalSize.all)
     func cornerPopover(size: TerminalSize) {
-        let app = TestApp(width: size.width, height: size.height) { CornerPopoverPage() }
+        // Under 80 columns or 24 rows a size class is compact, from the
+        // terminal's size, and the popover a sheet, as on an iPhone.
+        // `cornerPopoverRegular` holds the popover there, in regular classes.
+        cornerPopover(size: size, regular: false)
+    }
+
+    @Test("A popover from the bottom-right corner, in regular size classes in a small terminal",
+          arguments: [TerminalSize(width: 20, height: 6), TerminalSize(width: 40, height: 12)])
+    func cornerPopoverRegular(size: TerminalSize) {
+        cornerPopover(size: size, regular: true)
+    }
+
+    /// The corner popover at `size`, its size classes regular or the
+    /// terminal's: on the screen, and its toggle focused.
+    private func cornerPopover(size: TerminalSize, regular: Bool) {
+        let app = TestApp(width: size.width, height: size.height) {
+            if regular { CornerPopoverPage().inRegularSizeClasses() } else { CornerPopoverPage() }
+        }
         for _ in 0..<3 where app.focusedID != "filters" { app.press(.tab) }
         #expect(app.focusedID == "filters")
         app.press(.enter)
         LayoutSanity.check(app, "the popover up")
-        // A popover leaves the focus until a first key finds its content
-        // ("Dialogs and pickers", decisions B14): Tab is that key.
-        app.press(.tab)
-        LayoutSanity.check(app, "Tab into the popover")
-        #expect(app.focusedID == "unread", "Tab did not reach the popover's toggle: \(app.focusedID ?? "none")")
+        if regular || (size.width >= 80 && size.height >= 24) {
+            // A popover leaves the focus until a first key finds its content
+            // ("Dialogs and pickers", decisions B14): Tab is that key.
+            app.press(.tab)
+            LayoutSanity.check(app, "Tab into the popover")
+            #expect(app.focusedID == "unread", "Tab did not reach the popover's toggle: \(app.focusedID ?? "none")")
+        } else {
+            // A sheet, which gives its content the focus as it opens.
+            #expect(app.focusedID == "unread", "the sheet's toggle has no focus: \(app.focusedID ?? "none")")
+        }
         if size.width >= 40 { LayoutSanity.expectNotSilentlyCut(app, "Unread only", "the toggle") }
         app.press(.escape)
         LayoutSanity.check(app, "the popover gone")
