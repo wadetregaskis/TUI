@@ -162,11 +162,11 @@ extension ViewIdentity {
         ViewIdentity(node: node.appending(.branch(label)))
     }
 
+    // The routing answer of "Locating things without drawing them" §5a.
     /// The identity-chain step directly below `ancestor` on this identity's
-    /// chain — the routing answer of "Locating things without drawing them"
-    /// §5a: a container at depth *d* holding a target's identity reads step
-    /// *d+1* and knows which child leads there, in O(depth), with nothing
-    /// measured or drawn.
+    /// chain, by which a container routes without drawing: one at depth *d*
+    /// holding a target's identity reads step *d+1* and knows which child
+    /// leads there, in O(depth), with nothing measured or drawn.
     ///
     /// Returns `nil` when `ancestor` is not on this chain (the target is
     /// `notMine`) or when the step below is a conditional branch (containers

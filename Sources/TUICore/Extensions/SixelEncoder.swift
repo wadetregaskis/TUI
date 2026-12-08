@@ -7,13 +7,14 @@
 import Synchronization
 
 // See `Terminal graphics protocols.md` §6, §16.
+// The ordered dither's cost: §6.4 of the Sixel notes.
 /// Sixel: RGBA pixels as the escape that draws them at the cursor, for a terminal
 /// with no Kitty graphics.
 ///
 /// Pure, with no terminal I/O and nothing platform-specific, so it builds wherever
 /// `TUICore` does, Windows included.
 ///
-/// No dither: an ordered one cost 37% more bytes on a photograph (§6.4), and two
+/// No dither: an ordered one cost 37% more bytes on a photograph, and two
 /// rectangles of one picture would have to agree on its phase to show no seam.
 package enum SixelEncoder {
 
@@ -354,8 +355,9 @@ package enum SixelEncoder {
 
     // MARK: - The glyphs for a picture its pixels have to wait for
 
+    // The byte counts: "Terminal graphics protocols" §6.4.
     /// `rgba` as half blocks, one string a cell, for a block over the frame's byte
-    /// bound: about 40 bytes a cell against about 400 to 950 of pixels (§6.4). Each
+    /// bound: about 40 bytes a cell against about 400 to 950 of pixels. Each
     /// states its colours; the caller resets after the last it writes.
     package static func halfBlocks(
         rgba: [UInt8], width: Int, height: Int, columns: Int, rows: Int, background: Background?

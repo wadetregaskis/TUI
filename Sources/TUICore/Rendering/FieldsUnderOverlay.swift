@@ -177,6 +177,7 @@ extension String {
 }
 
 extension String {
+    // The dropped glyph: "Opacity as composition" §85, §107.
     /// This overlay line with every cell that states no field of its own, or states
     /// `ESC[49m`, drawn over `under[k]` at its column `k`, where some of those fields
     /// are the terminal's own foreground (``SGRState/Colour/terminalForegroundField``).
@@ -188,8 +189,8 @@ extension String {
     /// ink as its background code, an indexed or RGB one as itself). A cell whose ink
     /// is the terminal's own foreground too has no spelling for its ink there, and is
     /// that ink on that ink: its glyph cannot be seen, and is dropped with the
-    /// attributes that ink a blank cell, as a blend drops one (`Opacity as composition`
-    /// §85, §107). Every other cell is drawn over its field as
+    /// attributes that ink a blank cell, as a blend drops one. Every other cell is
+    /// drawn over its field as
     /// ``paintedOver(fieldsUnder:)`` draws it: a colour, the terminal's own background
     /// (a stated 49, and a 49 of the cell's own over no field), or none.
     ///

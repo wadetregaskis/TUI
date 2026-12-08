@@ -91,6 +91,7 @@ extension String {
 }
 
 extension String {
+    // The terminal's own background under an overlay: "Opacity as composition" §107.
     /// The field a cell in `state` SHOWS, `slot` being what its background slot holds
     /// as a row still to be written reads it: that, unless the cell is reversed.
     ///
@@ -102,8 +103,7 @@ extension String {
     /// kind (``SGRState/Colour/terminalForegroundField``), which the painter draws by
     /// reversing the cell laid on it, or as the RGB the terminal reported for it, where
     /// the caller knows one (`terminalForeground`, asked only then). Read off the slot
-    /// there too, an overlay over it took the terminal's own background (`Opacity as
-    /// composition` §107).
+    /// there too, an overlay over it took the terminal's own background.
     static func shownField(
         of state: SGRState, slot: SGRState.Colour?, terminalForeground: () -> SGRState.Colour?
     ) -> SGRState.Colour? {

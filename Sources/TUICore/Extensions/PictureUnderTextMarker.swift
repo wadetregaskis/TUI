@@ -8,15 +8,17 @@ import Synchronization
 
 // MARK: - A picture under a cell's glyph, carried by the cell
 
+// Graphics notes §14.2 (the block behind each letter) and §14.5 (Ghostty's
+// classic placement under text).
 /// The mark a glyph over a frosted picture leaves on its cell, where the
 /// terminal can draw a picture under text: which image to lay under the
 /// glyph, and which pixels of it the cell covers.
 ///
 /// A cell drawing a glyph cannot also be a picture's placeholder, so a glyph
 /// over a picture under a translucent layer stood on the frosted copy's
-/// average colour — a block behind each letter (graphics notes §14.2). Where
+/// average colour — a block behind each letter. Where
 /// the terminal draws a Kitty *classic* placement under text (`z=-1`, below
-/// the glyphs and above the cells' default field: Ghostty, §14.5), the cell
+/// the glyphs and above the cells' default field: Ghostty), the cell
 /// instead holds no field of its own and carries this mark; the diff writer
 /// reads the marked runs back off the finished frame
 /// (``extracting(_:)``) and lays the image under each, cropped to the
@@ -142,6 +144,7 @@ package enum PictureUnderTextMarker {
 
 extension KittyGraphics {
 
+    // The hosts measured: "Terminal graphics protocols" §14.5.
     /// Whether the terminal painting this app's output draws a Kitty classic
     /// placement under text — below the glyphs, above a cell's default field
     /// (`z=-1`) — so a glyph over a frosted picture can stand on the picture
@@ -150,9 +153,9 @@ extension KittyGraphics {
     ///
     /// A table of hosts somebody measured, ANDed with the handshake, as
     /// ``isHairlineSupported`` is: Ghostty today. iTerm2 3.7.6 refuses the
-    /// placement and orders `z` differently; kitty is unmeasured (graphics
-    /// notes §14.5). **Defaults to `false`**: everywhere else the glyph stands
-    /// on the average colour, as it always has.
+    /// placement and orders `z` differently; kitty is unmeasured. **Defaults to
+    /// `false`**: everywhere else the glyph stands on the average colour, as it
+    /// always has.
     public static var isPictureUnderTextSupported: Bool {
         get { taskPictureUnderTextSupported ?? processPictureUnderTextSupported.load(ordering: .relaxed) }
         set { processPictureUnderTextSupported.store(newValue, ordering: .relaxed) }
