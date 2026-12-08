@@ -38,6 +38,10 @@ struct CorpusHandlerValuesView: View {
 
     var body: some View {
         VStack {
+            Button(title, action: closure)
+            Button(title, role: .destructive, action: closure)
+            Button(title, systemImage: "star", action: closure)
+            Button(title, systemImage: "star", role: .destructive, action: closure)
             Button("Save", action: closure)
             Button("Delete", role: .destructive, action: closure)
             Button("Star", systemImage: "star", action: closure)
@@ -45,6 +49,7 @@ struct CorpusHandlerValuesView: View {
             Button(action: closure) { Text("Label") }
             Button(role: .cancel, action: closure) { Text("Label") }
             Button(role: .cancel, action: closure)
+            Button(title, action: mainActorClosure)
             Button("Save", action: mainActorClosure)
             Button(action: mainActorClosure) { Text("Label") }
             Menu(title, content: { Text("Item") }, primaryAction: closure)
@@ -66,6 +71,10 @@ struct CorpusHandlerValuesView: View {
     title: String, closure: @escaping () -> Void, hover: @escaping (Bool) -> Void
 ) -> some View {
     VStack {
+        Button(title, action: closure)
+        Button(title, role: .destructive, action: closure)
+        Button(title, systemImage: "star", action: closure)
+        Button(title, systemImage: "star", role: .destructive, action: closure)
         Button("Save", action: closure)
         Button(action: closure) { Text("Label") }
         Text("Hover").onHover(perform: hover)
@@ -77,10 +86,15 @@ struct CorpusHandlerValuesView: View {
 nonisolated func corpusHandlerValuesNonisolated(
     title: String, closure: @escaping () -> Void, hover: @escaping (Bool) -> Void
 ) {
+    _ = Button(title, action: closure)
+    _ = Button(title, role: .destructive, action: closure)
+    _ = Button(title, systemImage: "star", action: closure)
+    _ = Button(title, systemImage: "star", role: .destructive, action: closure)
     _ = Button("Save", action: closure)
     _ = Button("Delete", role: .destructive, action: closure)
     _ = Button("Star", systemImage: "star", action: closure)
     _ = Button("Star", systemImage: "star", role: .destructive, action: closure)
+    _ = Button(title.dropFirst(), action: closure)
     _ = Button(action: closure) { Text("Label") }
     _ = Button(role: .cancel, action: closure) { Text("Label") }
     _ = Text("Hover").onHover(perform: hover)

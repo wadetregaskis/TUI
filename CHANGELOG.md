@@ -23,13 +23,22 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 drew a warning in the Swift 5 mode, though SwiftUI takes it. Now each takes it and runs it on the main actor. A closure
 written in place is still the main actor's wherever you write it.
 
+**A closure held in a variable can be a button's action with a `String` title, and a hover action or an animation
+completion, as in SwiftUI.** `Button(title, action: closure)`, with `title` a `String` and `closure` a plain
+`() -> Void`, didn't compile in the Swift 6 language mode and drew a warning in the Swift 5 mode, though SwiftUI takes
+it. Nor did `Button(title, role:action:)`, `Button(title, systemImage:action:)` or
+`Button(title, systemImage:role:action:)`, nor `.onHover(perform:)`, `.onContinuousHover(perform:)`,
+`withAnimation(_:_:completion:)` or `Transaction.addAnimationCompletion(_:)` given such a closure. Now each takes it
+and runs it on the main actor. A literal title is still a key that's looked up, and a closure written in place is still
+the main actor's wherever you write it.
+
 **A `Group`, an `if`/`else` or a bordered view an `if` removes from a lazy stack loses its state.** In a `LazyVStack`,
 `if show { Group { a; b } }`, `if show { if c { a } else { b } }` or `if show { field.border() }` hidden and shown
 again brought its views back with the state they had when they went: the text typed, a toggle's value, a scroll
 position. One view in an `if` started afresh, as in SwiftUI, and now so does every view such structure holds, with a
 transition written on it or not.
 
-**Custom Views and Coming from SwiftUI now describe building views off the main actor as it is.** Custom Views opened by saying a view can only be built on the main actor, which its own later section contradicted, and both articles still described `View` as not `@preconcurrency`. A view of your own with a generic field or an `init` of its own, built in a nonisolated function, draws a warning, as in SwiftUI. One limitation remains, to be fixed: `Button(title, action: closure)` with a `String` variable and a plain closure doesn't compile in the Swift 6 language mode, and Coming from SwiftUI says what to write until it does.
+**Custom Views and Coming from SwiftUI now describe building views off the main actor as it is.** Custom Views opened by saying a view can only be built on the main actor, which its own later section contradicted, and both articles still described `View` as not `@preconcurrency`. A view of your own with a generic field or an `init` of its own, built in a nonisolated function, draws a warning, as in SwiftUI.
 
 **A new article, Drawing Your Own Views, shows every way to make a view look the way you want.** It starts with composing views, moves on to shapes, gradients, canvases and pictures, and ends with a view that draws its own cells through `Renderable`, with what such a view gives up and how to wrap it in one that holds its state and takes its keys. Every sample in it is compiled and checked by a test.
 

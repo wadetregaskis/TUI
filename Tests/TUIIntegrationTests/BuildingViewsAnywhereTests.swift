@@ -8,8 +8,11 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 import TUI
+import TUIStrings
+import TUITesting
 
 @testable import TUIFoundation
 @testable import TUITestSupport
@@ -108,6 +111,42 @@ private func button(action: @escaping () -> Void) -> Button {
     Button("Add", action: action)
 }
 
+/// Buttons with a `String` title and an action that is a plain closure VALUE,
+/// as SwiftUI takes them: each form whose `String` title used to refuse one.
+private func titledButtons(_ titles: [String], action: @escaping () -> Void) -> some View {
+    VStack {
+        Button(titles[0], action: action)
+        Button(titles[1], role: .destructive, action: action)
+        Button(titles[2], systemImage: "star", action: action)
+        Button(titles[3], systemImage: "star", role: .destructive, action: action)
+    }
+}
+
+/// The same forms with a literal title, which must still be a key looked up.
+private func keyedButtons(action: @escaping () -> Void) -> some View {
+    VStack {
+        Button("test.handler-values.open", action: action)
+        Button("test.handler-values.delete", role: .destructive, action: action)
+        Button("test.handler-values.star", systemImage: "star", action: action)
+        Button("test.handler-values.remove", systemImage: "star", role: .destructive, action: action)
+    }
+}
+
+/// Where each press of the buttons above ran.
+private final class PressThreads {
+    var onMainThread: [Bool] = []
+}
+
+/// An actor of an app's own, for an action isolated to it.
+@globalActor
+private actor PressActor {
+    static let shared = PressActor()
+}
+
+private func elsewhereButton(_ title: String, action: @escaping @PressActor () -> Void) -> Button {
+    Button(title, action: action)
+}
+
 // MARK: - A view of one's own
 
 private struct Titled<Content: View> {
@@ -180,6 +219,44 @@ struct BuildingViewsAnywhereTests {
         var ran = false
         button { ran = true }.action()
         #expect(ran)
+    }
+
+    @Test("A plain closure value given to a button with a String title runs on the main actor when pressed")
+    func plainActionValue() throws {
+        let threads = PressThreads()
+        let titles = ["Open", "Delete", "Star", "Remove"]
+        let app = TestApp(width: 40, height: 8) {
+            titledButtons(titles) { threads.onMainThread.append(Thread.isMainThread) }
+        }
+        for title in titles {
+            try app.click(title)
+        }
+        #expect(threads.onMainThread == [true, true, true, true], "\(app.screen)")
+    }
+
+    @Test("A literal title given with a plain closure value is still a key looked up")
+    func keyWithPlainActionValue() {
+        let words = [
+            "test.handler-values.open": "Opened word", "test.handler-values.delete": "Deleted word",
+            "test.handler-values.star": "Starred word", "test.handler-values.remove": "Removed word",
+        ]
+        // Keys no other test draws or registers.
+        LocalizationService.shared.register(translations: [LocalizationService.shared.stringLanguage: words])
+        let drawing = drawn(keyedButtons {})
+        for (key, word) in words {
+            #expect(drawing.contains(word), "\(key) not looked up:\n\(drawing)")
+        }
+    }
+
+    @Test("An action isolated to another actor runs there when its button is pressed")
+    func otherActorAction() async {
+        let (presses, continuation) = AsyncStream.makeStream(of: Void.self)
+        elsewhereButton("Elsewhere") {
+            PressActor.shared.preconditionIsolated()
+            continuation.yield()
+        }.action()
+        var iterator = presses.makeAsyncIterator()
+        #expect(await iterator.next() != nil)
     }
 
     @Test("Many tasks making one keyed Text make equal ones")
