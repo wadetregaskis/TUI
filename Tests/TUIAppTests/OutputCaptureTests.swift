@@ -87,7 +87,7 @@ struct OutputCaptureTests {
             (.standardOutput, Array("three".utf8)), (.standardError, long),
         ]
         for (stream, bytes) in writes {
-            bytes.withUnsafeBytes { spool.append(stream, $0) }
+            spool.append(stream, bytes[...])
         }
         var read: [(CapturedStream, [UInt8])] = []
         spool.forEachRecord { stream, payload, _ in
@@ -132,7 +132,7 @@ struct OutputCaptureTests {
             (CapturedStream.standardOutput, "1o "), (.standardError, "2e "), (.standardOutput, "3o "),
             (.standardError, "4e "), (.standardError, "5e "), (.standardOutput, "6o"),
         ] {
-            Array(text.utf8).withUnsafeBytes { spool.append(stream, $0) }
+            spool.append(stream, Array(text.utf8)[...])
         }
         spool.close()
         let output = try ReplayPipe.make(), error = try ReplayPipe.make(), both = try ReplayPipe.make()
@@ -311,7 +311,7 @@ private struct KeptRecords {
 
     /// The capture's observer, called on the drain's thread once a record is
     /// in the file.
-    var observer: @Sendable (CapturedStream, UnsafeRawBufferPointer) -> Void {
+    var observer: @Sendable (CapturedStream, Data) -> Void {
         let semaphore = semaphore
         return { _, _ in semaphore.signal() }
     }

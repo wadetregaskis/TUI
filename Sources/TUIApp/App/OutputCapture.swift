@@ -91,7 +91,7 @@ final class OutputCapture {
     ///     thread.
     static func start(
         spoolPath: String = OutputSpool.newPath(), capturesError: Bool = isatty(2) == 1,
-        observer: (@Sendable (CapturedStream, UnsafeRawBufferPointer) -> Void)? = nil
+        observer: (@Sendable (CapturedStream, Data) -> Void)? = nil
     ) -> OutputCapture? {
         _ = unsafe fflush(stdout)
         _ = unsafe fflush(stderr)
@@ -256,8 +256,8 @@ final class OutputCapture {
 
     /// Writes all of `bytes` to `descriptor`.
     nonisolated private static func writeOut(_ bytes: Data, to descriptor: Int32) {
-        bytes.withUnsafeBytes { buffer in
-            guard let base = buffer.bindMemory(to: UInt8.self).baseAddress else { return }
+        unsafe bytes.withUnsafeBytes { buffer in
+            guard let base = unsafe buffer.bindMemory(to: UInt8.self).baseAddress else { return }
             unsafe Terminal.writeAll(base, buffer.count, through: { unsafe Foundation.write(descriptor, $0, $1) })
         }
     }
@@ -273,9 +273,8 @@ private struct Drain: Sendable {
     let spool: OutputSpool
 
     func run() {
-        let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: OutputSpool.maximumPayload, alignment: 1)
+        var buffer = [UInt8](repeating: 0, count: OutputSpool.maximumPayload)
         defer {
-            buffer.deallocate()
             for descriptor in [output, error, wake] where descriptor >= 0 { close(descriptor) }
         }
         var sources: [(descriptor: Int32, stream: CapturedStream)] = [(output, .standardOutput)]
@@ -292,10 +291,10 @@ private struct Drain: Sendable {
                 return
             }
             for index in sources.indices where open[index] && targets[index].revents != 0 {
-                open[index] = readOnce(sources[index], into: buffer)
+                open[index] = readOnce(sources[index], into: &buffer)
             }
             if targets[sources.count].revents != 0 {
-                drainWhatIsLeft(sources, open: open, into: buffer)
+                drainWhatIsLeft(sources, open: open, into: &buffer)
                 return
             }
             if !open.contains(true) { return }
@@ -305,12 +304,12 @@ private struct Drain: Sendable {
     /// Reads `source` once, keeping what it read. Returns whether it is still
     /// open: `false` at its end or on an error.
     private func readOnce(
-        _ source: (descriptor: Int32, stream: CapturedStream), into buffer: UnsafeMutableRawBufferPointer
+        _ source: (descriptor: Int32, stream: CapturedStream), into buffer: inout [UInt8]
     ) -> Bool {
         while true {
-            let count = unsafe read(source.descriptor, buffer.baseAddress, buffer.count)
+            let count = buffer.withUnsafeMutableBytes { unsafe read(source.descriptor, $0.baseAddress, $0.count) }
             if count > 0 {
-                spool.append(source.stream, UnsafeRawBufferPointer(rebasing: buffer[0..<count]))
+                spool.append(source.stream, buffer[0..<count])
                 return true
             }
             if count < 0, errno == EINTR { continue }
@@ -322,7 +321,7 @@ private struct Drain: Sendable {
     /// written before standard output and standard error were put back.
     private func drainWhatIsLeft(
         _ sources: [(descriptor: Int32, stream: CapturedStream)], open: [Bool],
-        into buffer: UnsafeMutableRawBufferPointer
+        into buffer: inout [UInt8]
     ) {
         var open = open
         while open.contains(true) {
@@ -333,7 +332,7 @@ private struct Drain: Sendable {
             if ready < 0, errno == EINTR { continue }
             guard ready > 0 else { return }
             for index in sources.indices where open[index] && targets[index].revents != 0 {
-                open[index] = readOnce(sources[index], into: buffer)
+                open[index] = readOnce(sources[index], into: &buffer)
             }
         }
     }

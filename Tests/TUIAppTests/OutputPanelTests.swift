@@ -25,8 +25,8 @@ struct OutputPanelTests {
         let spool = OutputSpool(path: OutputSpool.newPath())
         for index in 0..<count {
             let stream: CapturedStream = (index / run).isMultiple(of: 2) ? .standardOutput : .standardError
-            Array("line ".utf8).withUnsafeBytes { spool.append(stream, $0) }
-            Array("\(index)\n".utf8).withUnsafeBytes { spool.append(stream, $0) }
+            spool.append(stream, Array("line ".utf8)[...])
+            spool.append(stream, Array("\(index)\n".utf8)[...])
         }
         return spool
     }
@@ -60,7 +60,7 @@ struct OutputPanelTests {
         for (stream, text) in [
             (CapturedStream.standardOutput, "half "), (.standardError, "warning\n"), (.standardOutput, "rest\nnext"),
         ] {
-            Array(text.utf8).withUnsafeBytes { spool.append(stream, $0) }
+            spool.append(stream, Array(text.utf8)[...])
         }
         let lines = OutputSpoolLines(spool: spool)
         lines.refresh()
@@ -72,7 +72,7 @@ struct OutputPanelTests {
                 CapturedLine(stream: .standardOutput, text: "next"),
             ])
         // More arrives: the open line goes on, and the count follows.
-        Array(" more\n".utf8).withUnsafeBytes { spool.append(.standardOutput, $0) }
+        spool.append(.standardOutput, Array(" more\n".utf8)[...])
         #expect(lines.refresh())
         #expect(lines.lineCount == 4)
         #expect(lines.line(at: 3)?.text == "next more")
@@ -88,7 +88,7 @@ struct OutputPanelTests {
         let counts = CapturedOutputCounts()
         let panel = OutputPanel(spool: spool, counts: counts, notifications: service, requestFrame: {})
         for _ in 0..<5 {
-            Array("oops\n".utf8).withUnsafeBytes { _ = counts.note(.standardError, $0) }
+            _ = counts.note(.standardError, Data("oops\n".utf8))
             panel.noteOutput()
         }
         #expect(service.activeEntries().count == 1)
@@ -96,7 +96,7 @@ struct OutputPanelTests {
         #expect(OutputPanel.toastMessage(lines: 5).contains("5"))
         service.dismissAll()
         service.clear()
-        Array("again\n".utf8).withUnsafeBytes { _ = counts.note(.standardError, $0) }
+        _ = counts.note(.standardError, Data("again\n".utf8))
         panel.noteOutput()
         #expect(service.activeEntries().count == 1, "a new one, once the first has gone")
     }
@@ -106,7 +106,7 @@ struct OutputPanelTests {
     @Test("A burst of standard error asks the main actor once")
     func oneHopPerBurst() {
         let counts = CapturedOutputCounts()
-        let asks = (0..<10).map { _ in Array("x\n".utf8).withUnsafeBytes { counts.note(.standardError, $0) } }
+        let asks = (0..<10).map { _ in counts.note(.standardError, Data("x\n".utf8)) }
         #expect(asks.filter { $0 }.count == 1)
     }
 }

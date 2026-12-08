@@ -32,7 +32,7 @@ extension AppRunner {
             let counts = CapturedOutputCounts()
             // On the drain's thread: counted there, and the main actor told
             // once a burst, never once a write.
-            let observer: @Sendable (CapturedStream, UnsafeRawBufferPointer) -> Void = { [weak self] stream, bytes in
+            let observer: @Sendable (CapturedStream, Data) -> Void = { [weak self] stream, bytes in
                 guard counts.note(stream, bytes) else { return }
                 Task { @MainActor in self?.outputPanel?.noteOutput() }
             }

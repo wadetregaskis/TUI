@@ -68,7 +68,7 @@ final class OutputCapture {
     /// `OutputCapture.swift`'s.
     static func start(
         spoolPath: String = OutputSpool.newPath(), capturesError: Bool = isatty(2) == 1,
-        observer: (@Sendable (CapturedStream, UnsafeRawBufferPointer) -> Void)? = nil
+        observer: (@Sendable (CapturedStream, Data) -> Void)? = nil
     ) -> OutputCapture? {
         _ = unsafe fflush(stdout)
         _ = unsafe fflush(stderr)
@@ -146,15 +146,12 @@ final class OutputCapture {
     /// Reads `descriptor` until its end, keeping each read: on a thread of its
     /// own.
     nonisolated private static func drain(_ descriptor: Int32, _ stream: CapturedStream, into spool: OutputSpool) {
-        let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: OutputSpool.maximumPayload, alignment: 1)
-        defer {
-            buffer.deallocate()
-            _ = _close(descriptor)
-        }
+        var buffer = [UInt8](repeating: 0, count: OutputSpool.maximumPayload)
+        defer { _ = _close(descriptor) }
         while true {
-            let count = unsafe _read(descriptor, buffer.baseAddress, UInt32(buffer.count))
+            let count = buffer.withUnsafeMutableBytes { unsafe _read(descriptor, $0.baseAddress, UInt32($0.count)) }
             guard count > 0 else { return }
-            spool.append(stream, UnsafeRawBufferPointer(rebasing: buffer[0..<Int(count)]))
+            spool.append(stream, buffer[0..<Int(count)])
         }
     }
 
@@ -222,8 +219,8 @@ final class OutputCapture {
         let output = GetStdHandle(STD_OUTPUT_HANDLE)
         let error = GetStdHandle(STD_ERROR_HANDLE)
         spool.forEachRecord { stream, payload, _ in
-            payload.withUnsafeBytes { bytes in
-                guard var base = bytes.bindMemory(to: UInt8.self).baseAddress else { return }
+            unsafe payload.withUnsafeBytes { bytes in
+                guard var base = unsafe bytes.bindMemory(to: UInt8.self).baseAddress else { return }
                 var left = bytes.count
                 while left > 0 {
                     let written = unsafe StandardHandle.write(

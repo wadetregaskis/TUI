@@ -55,9 +55,9 @@ final class OutputSpool: Sendable {
     /// thread per stream appends.
     private let state = Mutex(State())
 
-    /// Called with each record as it is appended, on the thread that appended
-    /// it: what keeps the running app's count (``OutputCapture``).
-    private let observer: (@Sendable (CapturedStream, UnsafeRawBufferPointer) -> Void)?
+    /// Called with each record's payload as it is appended, on the thread that
+    /// appended it: what keeps the running app's count (``OutputCapture``).
+    private let observer: (@Sendable (CapturedStream, Data) -> Void)?
 
     /// Called once, with the file's path, once the file exists: what tells the
     /// crash path where it is.
@@ -77,7 +77,7 @@ final class OutputSpool: Sendable {
     ///   - observer: Called with each record appended.
     ///   - created: Called once the file exists.
     init(
-        path: String, observer: (@Sendable (CapturedStream, UnsafeRawBufferPointer) -> Void)? = nil,
+        path: String, observer: (@Sendable (CapturedStream, Data) -> Void)? = nil,
         created: (@Sendable (String) -> Void)? = nil
     ) {
         self.path = path
@@ -102,16 +102,16 @@ final class OutputSpool: Sendable {
     /// Appends `bytes` from `stream` as one record, making the file first if
     /// this is the first. Bytes past ``maximumPayload`` go as further records.
     /// Nothing once the file could not be made, or after ``close()``.
-    func append(_ stream: CapturedStream, _ bytes: UnsafeRawBufferPointer) {
-        var rest = bytes[...]
+    func append(_ stream: CapturedStream, _ bytes: ArraySlice<UInt8>) {
+        var rest = bytes
         while !rest.isEmpty {
-            let part = UnsafeRawBufferPointer(rebasing: rest.prefix(Self.maximumPayload))
+            let part = rest.prefix(Self.maximumPayload)
             rest = rest.dropFirst(part.count)
             appendRecord(stream, part)
         }
     }
 
-    private func appendRecord(_ stream: CapturedStream, _ payload: UnsafeRawBufferPointer) {
+    private func appendRecord(_ stream: CapturedStream, _ payload: ArraySlice<UInt8>) {
         var record = Data(capacity: Self.headerLength + payload.count)
         record.append(contentsOf: Self.header(stream, count: payload.count))
         record.append(contentsOf: payload)
@@ -136,7 +136,7 @@ final class OutputSpool: Sendable {
             return madeNow
         }
         if madeNow { created?(path) }
-        observer?(stream, payload)
+        observer?(stream, record.dropFirst(Self.headerLength))
     }
 
     /// A record's header: the stream's letter, the length in eight hex digits,

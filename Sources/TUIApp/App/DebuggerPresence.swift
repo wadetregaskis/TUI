@@ -30,11 +30,11 @@ enum DebuggerPresence {
     /// wasip1, which has no debugger to attach.
     static func isAttached() -> Bool {
         #if canImport(Darwin)
-            var info = kinfo_proc()
-            var size = MemoryLayout<kinfo_proc>.stride
+            var info = unsafe kinfo_proc()
+            var size = unsafe MemoryLayout<kinfo_proc>.stride
             var name: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
             guard unsafe sysctl(&name, UInt32(name.count), &info, &size, nil, 0) == 0 else { return false }
-            return info.kp_proc.p_flag & P_TRACED != 0
+            return unsafe info.kp_proc.p_flag & P_TRACED != 0
         #elseif os(Linux) || os(Android)
             // `/proc` reports a length of zero, so it is read to its end.
             guard let handle = FileHandle(forReadingAtPath: "/proc/self/status") else { return false }

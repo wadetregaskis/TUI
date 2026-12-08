@@ -29,7 +29,7 @@ final class CapturedOutputCounts: Sendable {
 
     /// Counts a record kept from `stream`: returns whether the main actor
     /// should be told, which it is once for each burst of records.
-    func note(_ stream: CapturedStream, _ bytes: UnsafeRawBufferPointer) -> Bool {
+    func note(_ stream: CapturedStream, _ bytes: Data) -> Bool {
         if stream == .standardError {
             let lines = max(1, bytes.reduce(0) { $0 + ($1 == 0x0A ? 1 : 0) })
             errorLines.wrappingAdd(lines, ordering: .relaxed)
