@@ -323,16 +323,18 @@ struct _DatePickerCore: View, Renderable, Layoutable {
         measureFixedByRendering(self, proposal: proposal, context: context)
     }
 
+    // Opacity as composition §29.2 and §68.4 (one claim for every frame of the run)
+    // and §86 and §89 (a reversal claims nothing).
     /// The active component's cell on its block — one description, used for
     /// the frame drawn now and for every frame of the run that replays it.
     ///
     /// The ink is the opaque spelling; its alpha is claimed by `claimCell` below,
     /// once, which is right for every frame because only the BLOCK breathes here
     /// and `accentFillPulse` spends a faded accent at both ends, so no frame of
-    /// this run states a translucent colour of its own (§29.2, §68.4).
+    /// this run states a translucent colour of its own.
     ///
     /// Reversed, both sides are stated opaque beside the 7 and the cell claims
-    /// nothing at all, as every reversal does (§86, §89).
+    /// nothing at all, as every reversal does.
     private static func activeCell(
         _ text: String, on block: HighlightFill, underlined: Bool, palette: any Palette
     ) -> String {
