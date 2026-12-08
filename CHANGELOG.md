@@ -85,7 +85,8 @@ measured but not modelled, and any terminal that answered XTVERSION. Never Apple
 nor through tmux or another session keeper. TUI takes the terminal at its word, unless it has measured that terminal
 answering that mode wrongly, and `TerminalClientQuirks` shows what it said and what TUI made of it. A terminal that
 sends the question back is not asked again. A terminal that says synchronized output does nothing there has no frame
-held (GNOME Terminal, the classic console and Tabby say so); `TUI_SYNCHRONIZED_OUTPUT=1` still holds them.
+held (GNOME Terminal, the classic console and Tabby say so); `TUI_SYNCHRONIZED_OUTPUT=1` still holds them. One that
+says bracketed paste does nothing is not asked for it again when the app resumes.
 
 **A terminal named by its environment but not modelled by TUI is asked who it is too.** XTVERSION and its Device
 Attributes ride the first exchange it is already sent, so no extra round trip: its reply makes it safe to ask about its

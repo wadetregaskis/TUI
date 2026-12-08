@@ -76,4 +76,17 @@ struct TerminalModeClaimTests {
         frame(on: terminal)
         #expect(output.bytes.contains(Terminal.synchronizedUpdateBegin))
     }
+
+    // MARK: - Bracketed paste (2004)
+
+    @Test(
+        "Bracketed paste is asked for again on a resume unless the terminal says it does nothing here",
+        arguments: [(0, false), (2, true), (4, false)])
+    func bracketedPaste(value: Int, asked: Bool) {
+        let (terminal, output) = ScriptedTerminalOutput.terminal()
+        terminal.applyModeVerdicts(Self.claimed(2004, value), environment: [:])
+        terminal.enableRawMode()
+        defer { terminal.disableRawMode() }
+        #expect(output.bytes.contains("\u{1B}[?2004h") == asked)
+    }
 }

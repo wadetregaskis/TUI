@@ -19,6 +19,9 @@ extension Terminal {
     /// - Synchronized output (2026): a terminal that says the mode does
     ///   nothing has no frame held (``synchronizesOutput``), unless
     ///   `TUI_SYNCHRONIZED_OUTPUT=1` holds them anyway.
+    /// - Bracketed paste (2004): a terminal that says the mode does nothing is
+    ///   not asked for it again (``setsBracketedPaste``), on a resume. A paste
+    ///   then arrives as typed keys, as it would anyway.
     ///
     /// - Parameter environment: Where the person's `TUI_*` switches are
     ///   read, which beat the terminal's word.
@@ -28,5 +31,6 @@ extension Terminal {
         {
             synchronizesOutput = false
         }
+        if verdicts[TerminalModeReport.bracketedPaste]?.supported == false { setsBracketedPaste = false }
     }
 }

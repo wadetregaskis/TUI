@@ -56,6 +56,12 @@ final class Terminal: HostStateKeeping {
     /// ``disableRawMode()`` its only reader.
     var pinnedGraphemeClustering = false
 
+    /// Whether ``enableRawMode()`` asks for bracketed paste (mode 2004): yes,
+    /// unless the terminal said at startup that the mode does nothing here
+    /// (``applyModeVerdicts(_:environment:)``). The startup's own request goes
+    /// before that answer; a resume's does not.
+    var setsBracketedPaste = true
+
     /// The mouse tracking mode last sent to the terminal.
     ///
     /// `applyMouseSupport` consults this to decide whether to emit a
@@ -694,7 +700,8 @@ extension Terminal {
         // are wrapped in ESC[200~ ... ESC[201~ markers. This allows the
         // application to detect pasted text and insert it as a single
         // bulk operation instead of processing each character individually.
-        writeImmediate("\u{1B}[?2004h")
+        // Not where the terminal said the mode does nothing here.
+        if setsBracketedPaste { writeImmediate("\u{1B}[?2004h") }
 
         // Ask for focus reports (mode 1004): `ESC [ I` when the window, tab or
         // pane gains focus and `ESC [ O` when it loses it, which the run loop

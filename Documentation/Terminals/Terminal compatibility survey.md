@@ -793,6 +793,8 @@ order-of-magnitude.
   WezTerm and Windows Terminal for 2031 and 2048) is of a mode no record shows the terminal having, and every `1`–`3`
   of one no record shows it lacking. What each verdict changes:
   - 2026: `0` or `4` holds no frame (below, "Synchronized output").
+  - 2004: `0` or `4` and bracketed paste is not asked for again on a resume (the startup's request went before the
+    answer). No measured terminal answers so.
 - Asked again on resize, resume, tmux client or theme change, focus regained and a `997` report; late replies are merged
   by `TerminalColorRefresher` (`Tools/Smoke/colour_query_smoke.py`).
 
