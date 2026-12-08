@@ -75,16 +75,18 @@ public struct TableColumn<RowValue: Identifiable, Sort: SortComparator, Content:
     /// The column header title.
     let title: String
 
+    // Measured in lane TEXTFMT.
     /// The header's words where its key or `Text` reads the clock — a
     /// `\(date, style: .relative)` in it — and `nil` otherwise: the table reads
     /// them at each frame it draws, as SwiftUI's header stays live (measured
-    /// on macOS 15.8, lane TEXTFMT). ``title`` is their reading when built.
+    /// on macOS 15.8). ``title`` is their reading when built.
     var liveTitle: LiveWords?
 
+    // Decisions B-PARITYMISC-3: a header draws its key's Markdown styles.
     /// The header's key drawn as a `Text` of it draws, where its Markdown
     /// styles some of it (`**Name** *x*`), and `nil` otherwise: the header then
-    /// draws those styles over its own, as SwiftUI's does (decisions
-    /// B-PARITYMISC-3). ``title`` is its words.
+    /// draws those styles over its own, as SwiftUI's does. ``title`` is its
+    /// words.
     var styledTitle: Text?
 
     /// How this column is sized.

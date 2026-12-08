@@ -10,10 +10,11 @@
 import TUIFoundation
 import TUIStyling
 
+// Decisions A-SPF-1 (one ink per run of cells); decisions-SPF2 B-SPF2-2 (an
+// ancestor's reversal shows the spacing in the cells' ink).
 /// Writes one line of a table row's ink: the selection mark in its colour, then
 /// each cell in the cells' ink, stated ONCE for every run of cells whose text
-/// carries no escapes of its own and closed once at the run's end (decisions
-/// A-SPF-1).
+/// carries no escapes of its own and closed once at the run's end.
 ///
 /// A row opened every cell with the ink and closed it again — a reset, or SGR 39
 /// under a still fill — so an eight-column row spent about 207 bytes of escapes
@@ -34,8 +35,7 @@ import TUIStyling
 /// a table nested in a `List` row, or in a view cell of another table's row,
 /// that reverses where its palette's highlight cannot be measured shows the
 /// spacing between its cells in their ink and its blank marks in the reversal's,
-/// where it showed the reversal's and the mark's — its glyphs unchanged
-/// (decisions-SPF2 B-SPF2-2).
+/// where it showed the reversal's and the mark's — its glyphs unchanged.
 ///
 /// It keeps a close per run where the shared ink could show:
 /// - after a cell whose text carries escapes of its own (a styled `Text`, a view
@@ -86,12 +86,13 @@ struct TableRowInk {
         closeIsReset = close == ANSIRenderer.reset
     }
 
+    // Decisions B-SPF2-2: a reversal fills the blanks with the ink in force.
     /// The ink of a row drawn under `background`: closed by SGR 39 under a still
     /// fill and a reset otherwise, shared everywhere but under a reversal, along
     /// a row whose ramp bands it, and in a table drawn inside a `List` row
     /// (`insideListRow`): a list's cursor row may reverse its content where the
     /// palette's highlight cannot be measured, and a reversal fills the blanks
-    /// between cells with whatever ink is in force (decisions B-SPF2-2).
+    /// between cells with whatever ink is in force.
     ///
     /// `bold` says the introducer states bold — the cells under a bold
     /// legibility weight — which SGR 39 would leave running past the cells: so

@@ -9,8 +9,9 @@
 
 // MARK: - The window
 
+// Decisions TABLE-HSCROLL.
 /// Which of a table's columns are drawn when their minimum widths do not fit
-/// beside one another, and how wide (decisions TABLE-HSCROLL).
+/// beside one another, and how wide.
 ///
 /// SwiftUI's table on macOS scrolls sideways once its columns' minimum widths
 /// exceed its own, by points. A terminal's table scrolls by whole columns: the

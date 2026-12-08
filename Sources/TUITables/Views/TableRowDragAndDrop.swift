@@ -255,6 +255,9 @@ enum _TableRowDragRegions {
         let height: Int
     }
 
+    // A53-KEYBOARD-DRAG: the drawn rows' drags are offered to the keyboard.
+    // Decisions DRAG-SELECTION (2026-10-27): a drag carries the selection, the
+    // Mac's way.
     /// Registers, over each drawn row its traits ask for: a drag handle that
     /// carries the row's payload out, with the row's own line as the picture,
     /// and a drop zone that hands the row the drops it takes, the row drawn
@@ -268,11 +271,11 @@ enum _TableRowDragRegions {
     /// The drawn rows' drags are offered to the keyboard as well
     /// (``ItemListHandler/offerRowDrags(_:selectedPayloads:context:)``): Copy
     /// takes the cursor row's payload, and the pick-up chord carries it as this
-    /// handle's drag would, in both the selection with it (A53-KEYBOARD-DRAG).
+    /// handle's drag would, in both the selection with it.
     /// Makes the drag just begun from row `grabbed` carry the table's selection,
     /// in the table's order, where that row is one of several selected; Shift
     /// held as it began extends the selection to the row first, as a
-    /// Shift-click does (decisions DRAG-SELECTION, 2026-10-27: the Mac's way).
+    /// Shift-click does, the Mac's way.
     /// Every row's payload is in its traits, so nothing has to be drawn.
     ///
     /// The drag's picture stacks the carried rows' lines (`preview`), as many

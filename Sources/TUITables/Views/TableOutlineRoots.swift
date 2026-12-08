@@ -124,6 +124,7 @@ extension _TableOutline {
 
 // MARK: - Kept from pass to pass
 
+// Finding M6-2, from tuitree: an opened branch costs its own rows.
 /// A `Table(_:children:)`'s outline, kept at the table's identity while its
 /// roots and its open branches are the same, so a pass that changes neither —
 /// a cursor move, a scroll, a selection — makes none.
@@ -133,7 +134,7 @@ extension _TableOutline {
 /// the open branches do (``_TableOutline/splicing(_:to:expansion:)``): the
 /// rows beneath a branch that opened or closed put in or taken out, the rest
 /// kept, so a key that opens one branch of a big open tree costs that
-/// branch's rows rather than every open one (finding M6-2, from tuitree).
+/// branch's rows rather than every open one.
 @MainActor
 final class _TableOutlineCache<Value: Identifiable> {
     private var roots: _TableOutlineRoots<Value>?

@@ -129,11 +129,13 @@ extension TableColumnContent {
 // MARK: - Type select
 
 extension TableColumnContent {
+    // Owner ruling TABLE-ANYCOL (b), 2026-12-01: type select finds a row by
+    // any of its cells, row by row.
     /// Takes the column's cells out of type select: a row is found by its
-    /// other columns' cells alone (owner ruling TABLE-ANYCOL (b), 2026-12-01,
-    /// has a row found by any of its cells, row by row). What a file panel's
-    /// Size, Date Modified and Kind columns say, so that typing finds an item
-    /// by its name alone, as a macOS panel's does.
+    /// other columns' cells alone, where otherwise any of its cells finds it,
+    /// row by row. What a file panel's Size, Date Modified and Kind columns
+    /// say, so that typing finds an item by its name alone, as a macOS
+    /// panel's does.
     ///
     /// TUI's own, and not public: an app takes one cell out with
     /// `.typeSelectEquivalent("")` on its view, as in SwiftUI. Here because the

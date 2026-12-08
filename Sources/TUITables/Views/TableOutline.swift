@@ -490,8 +490,10 @@ struct _TableOutlineSource<Value: Identifiable>: View {
 
 // MARK: - Insertions between an outline's rows
 
+// Decisions B80. Probe: `Tools/SwiftUIProbes/Hierarchical table
+// insertions/outlineinsert.swift`.
 /// Where the loops of a hierarchical table's shown rows take payloads in
-/// between their rows (decisions B80): a `ForEach`'s
+/// between their rows: a `ForEach`'s
 /// `.dropDestination(for:action:)` or `.onInsert(of:perform:)`, among the
 /// roots or the rows of an open branch.
 ///
@@ -503,8 +505,7 @@ struct _TableOutlineSource<Value: Identifiable>: View {
 /// does not take the payload. A loop under a closed branch has no shown rows
 /// and takes nothing.
 ///
-/// Measured on macOS 15.8 (`Tools/SwiftUIProbes/Hierarchical table
-/// insertions/outlineinsert.swift`): a drop SwiftUI's outline proposes among
+/// Measured on macOS 15.8: a drop SwiftUI's outline proposes among
 /// a branch's rows goes to the loop of those rows, at its offset among them,
 /// and one among the roots to the roots' loop. A terminal's drop slot is a
 /// line between rows, with no indentation to say how deep it is aimed, which

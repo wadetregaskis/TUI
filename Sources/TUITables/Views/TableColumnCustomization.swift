@@ -9,6 +9,7 @@ import TUIFoundation
 
 // MARK: - TableColumnCustomization
 
+// Decisions B-D4T-7: every column of every macOS table resizes (measured).
 /// A representation of the state of the columns in a table.
 ///
 /// Bind a table to one with a `columnCustomization:` initializer, and give the
@@ -46,7 +47,7 @@ import TUIFoundation
 /// takes away the gestures it names.
 ///
 /// Resizing needs neither a binding nor an identifier, as on macOS, where
-/// every column of every table resizes (measured, decisions B-D4T-7): a
+/// every column of every table resizes (measured): a
 /// width given to a column this records nothing for — a column with no
 /// identifier, or any column of a table bound to none — is kept by the table
 /// itself, for as long as it is shown, by the column's identifier, or by its

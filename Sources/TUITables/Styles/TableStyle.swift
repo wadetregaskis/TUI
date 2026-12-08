@@ -169,7 +169,9 @@ nonisolated public struct BorderedTableStyle: TableStyle, Equatable, Sendable {
     }
 }
 
-/// TUI's own table style, and a PROTOTYPE to try: the table told from the
+// Whether TUI's default table should look like this is the owner's open
+// question: decisions A29, and A-D6L-1 in the D6L decisions.
+/// TUI's own table style, and a prototype to try: the table told from the
 /// text around it by a surface of its own rather than by a border. The
 /// header and rows inset a cell from the edges, as under ``InsetTableStyle``,
 /// on the surface a `TabView`'s body is drawn on — one plane's step off what
@@ -182,8 +184,7 @@ nonisolated public struct BorderedTableStyle: TableStyle, Equatable, Sendable {
 ///
 /// SwiftUI has no such style: a macOS table needs none, its window drawing a
 /// table's rows on a field of their own. Whether TUI's default should look
-/// like this is the owner's open question (decisions A29, and A-D6L-1 in the
-/// D6L decisions); the name may change, or go, when it is answered.
+/// like this is still open; the name may change, or go, when it is settled.
 ///
 /// `Equatable` for the reason given under ``TableStyle``.
 nonisolated public struct SurfaceTableStyle: TableStyle, Equatable, Sendable {

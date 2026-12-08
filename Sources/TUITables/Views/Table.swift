@@ -571,8 +571,9 @@ private enum StateIndex {
     /// A `Table(_:children:)`'s outline, kept while its roots and open
     /// branches are the same (``_TableOutlineCache``).
     static let outlineCache = 5
+    // SCROLL-FIT design P4.
     /// What a pulled table of multi-line rows keeps between frames: the
-    /// anchor its rows are walked from (``PulledRows``, SCROLL-FIT P4).
+    /// anchor its rows are walked from (``PulledRows``).
     static let pulledRows = 6
     /// The `.fit` columns' kept walks (``_TableFitRecords``), which outlive
     /// the render cache's entry: a write sweeps that, and a hidden tab's pass
@@ -868,11 +869,12 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         }
     }
 
+    // Decisions B-D4T-7.
     /// Gives the columns the widths a user gave them where no customization
     /// records them (``ItemListHandler/transientColumnWidths``): a table with
     /// no customization binding, or a column with no identifier. Read off the
     /// table's handler without making one: a table nobody has resized pays a
-    /// state lookup and nothing else (decisions B-D4T-7).
+    /// state lookup and nothing else.
     private mutating func applyKeptWidths(_ context: RenderContext) {
         guard let handler = existingHandler(context) else { return }
         let widths = handler.transientColumnWidths
@@ -920,10 +922,11 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         sections != nil || columns.contains { $0.lineLimit > 1 }
     }
 
+    // Decisions B3: a compact-class table hides its headers, as SwiftUI's does.
     /// The lines the column header takes: one, or none under
     /// `.tableColumnHeaders(.hidden)` and in a horizontally compact size
     /// class, where SwiftUI's table "automatically hides headers and all
-    /// columns after the first" (decisions B3).
+    /// columns after the first".
     private func headerLines(_ environment: EnvironmentValues) -> Int {
         environment.tableColumnHeadersVisibility == .hidden || environment.horizontalSizeClass == .compact ? 0 : 1
     }
@@ -974,12 +977,14 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             - trailingPadding(environment, showsBar: showsBar)
     }
 
+    // Owner's ruling (2026-10-16): no blank cell after a surface table's
+    // vertical scrollbar.
     /// The cells between the rows' last column and the table's edge: one,
     /// as before them — except beside a `.surface` table's vertical scrollbar,
     /// none. A bordered table's blank cell after the bar mirrors the one before
     /// the rows, inside a frame; a surface table has no frame, and the
     /// column of surface past the bar read as the table running on past its
-    /// own edge (the owner's ruling, 2026-10-16).
+    /// own edge.
     private func trailingPadding(_ environment: EnvironmentValues, showsBar: Bool) -> Int {
         showsBar && environment.tableStyle.builtInChrome == .surface ? 0 : Self.containerPadding.trailing
     }
@@ -1191,13 +1196,15 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             isWidthFlexible: fillsWidth, isHeightFlexible: context.hasExplicitHeight)
     }
 
+    // A-SCROLLFIT-2, SCROLL-FIT design 2a: a horizontal scroll view proposes
+    // its own height to its content.
     /// The viewport's height, when this table stands in a horizontal scroll
     /// view's content, given a height, and is asked how tall it would be with
     /// nothing to stop it (no height proposed, offered the natural-extent
     /// ladder's budget); `nil` anywhere else.
     ///
-    /// A horizontal scroll view proposes its own height to its content
-    /// (A-SCROLLFIT-2, SCROLL-FIT design 2a), so a table there is that height
+    /// A horizontal scroll view proposes its own height to its content,
+    /// so a table there is that height
     /// and scrolls its own rows, as in SwiftUI. It answers the budget,
     /// flexibly, so the ladder reads it as filling what it is offered, as a
     /// `List` answers (`_ListCore.sizeThatFits`), and is measured at the
@@ -2621,6 +2628,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return height
     }
 
+    // `.scrollIndicators(.visible)` reserves both lines since d1c54212.
     /// Whether the "N more above / below" lines are this table's indicator:
     /// not when a scrollbar marks the hidden rows instead, and not when the
     /// view's indicators are hidden outright.
@@ -2630,7 +2638,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// also be an input to it — and under the default `.automatic` a table that
     /// turns out to fit reserves nothing either way, having nothing hidden to
     /// announce. Under `.scrollIndicators(.visible)` it reserves both lines
-    /// whatever is hidden (`d1c54212`), which is a reservation this answer gates
+    /// whatever is hidden, which is a reservation this answer gates
     /// — see `alwaysReservesIndicatorLines` below — but does not decide.
     ///
     /// `contentHeight` is the CONTENT AREA, and it must not be the row area.
@@ -2645,6 +2653,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 .fitting(contentHeight: contentHeight).text
     }
 
+    // The single-line path's capture notes are 017683fa's.
     /// The multi-line path's indicator chrome, published to the handler, and
     /// the furthest scroll offset the wrapped heights allow — the one number
     /// both flags depend on, handed back for the overscroll settle below.
@@ -2652,8 +2661,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// Sync both chrome flags in case the rows switch between the single-line
     /// and multi-line paths across frames (the single-line resolve sets them
     /// from ITS chrome; stale values would mis-budget the focus-reveal
-    /// arithmetic). Same divergence class as the `017683fa` capture notes on
-    /// the single-line path.
+    /// arithmetic). Same divergence class as the capture notes on the
+    /// single-line path.
     private func syncIndicatorChrome(
         _ handler: ItemListHandler<Value.ID>, showsScrollbar: Bool, rowArea: Int,
         contentHeight: Int, context: RenderContext,
@@ -3959,6 +3968,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return -clip.front
     }
 
+    // Fixed in 5d9fbaf2, which put both views on one band builder.
     /// Hands this frame's drawn row geometry to the shared publisher.
     ///
     /// `yStart` lands in ``ItemListHandler/DrawnBand/yStart``'s space: lines
@@ -3973,9 +3983,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// tidiness point: the rule it states — bands must include the slide — is
     /// the one `multiLineRowBands` was written without, and it was written that
     /// way while the rule was sitting on someone else's function where nobody
-    /// writing a second publisher would read it. (Fixed in 5d9fbaf2, which put
-    /// both views on one band builder; kept here as the reason the rule lives
-    /// on the function it governs.)
+    /// writing a second publisher would read it. (Fixed since, by putting both
+    /// views on one band builder; kept here as the reason the rule lives on
+    /// the function it governs.)
     @discardableResult
     private func publishRowBands(
         handler: ItemListHandler<Value.ID>,
@@ -4287,11 +4297,13 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return gesture
     }
 
+    // Decisions O12, B-O12-6 (controls set their own pointer shapes);
+    // decisions LISTSPERF, B-LISTSPERF-1 (the table's handler takes the press).
     /// A column's resize arrow over the gap after it, where TUI's controls
-    /// set their own shapes (decisions O12, B-O12-6): the gaps a drag resizes
-    /// — a gap there is, after a column that is not the last and may be
-    /// resized. They take no events of their own (the table's handler takes a
-    /// press on one, decisions LISTSPERF, B-LISTSPERF-1), so each is a shape
+    /// set their own shapes: the gaps a drag resizes — a gap there is, after
+    /// a column that is not the last and may be resized. They take no events
+    /// of their own (the table's handler takes a press on one), so each is a
+    /// shape
     /// alone, filed as `.pointerStyle(_:)` files one; nothing at all where the
     /// host's own pointer is not trusted to come back.
     private func fileGapPointerShapes(
@@ -4430,6 +4442,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         }
     }
 
+    // Owner ruling B-D4X-7-17 (2026-10-23): a cell's scope stays in its cell;
+    // it had reached the whole row, so a click on another column's text
+    // selected nothing. B-D4X-7: a scope around the table spans the row.
     /// Inside an enabled `textSelection(_:)`, a press on a row's text is the
     /// text's (`PressRole.rows`), as in `_ListCore`. Filed only where one is in
     /// force: around the table, or inside its cells — `Text(name).textSelection(.enabled)`
@@ -4441,11 +4456,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// press on it is under the scope's own region (the table carries a view
     /// cell's regions up, ``_TableRowPayload``), and the selection keeps to
     /// that region. A press on the row's other text is under no scope, and is
-    /// the row's click (owner ruling B-D4X-7-17, 2026-10-23: the cell's
-    /// modifier reached the whole row, so a click on another column's text
-    /// selected nothing). An enabled scope around the table still makes the
-    /// whole row's text selectable, kept to the row and crossing its columns
-    /// (B-D4X-7).
+    /// the row's click. An enabled scope around the table still makes the
+    /// whole row's text selectable, kept to the row and crossing its columns.
     @MainActor
     private func fileSelectableRows(
         for id: HitTestRegion.HandlerID, state: PopulatedRenderState, dispatcher: MouseEventDispatcher,
@@ -4522,10 +4534,11 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return laidOut
     }
 
+    // Decisions B-D4T-7.
     /// Where `column`'s width goes when a user resizes it within `bounds`: the
     /// customization, for a column with an identifier in a table bound to
     /// one; the table's own state otherwise
-    /// (``ItemListHandler/transientColumnWidths``, decisions B-D4T-7).
+    /// (``ItemListHandler/transientColumnWidths``).
     private static func columnResizer(
         for column: _TableColumnSpec<Value>, bounds: ClosedRange<Int>,
         customization: Binding<TableColumnCustomization<Value>>?, handler: ItemListHandler<Value.ID>
@@ -4541,11 +4554,12 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             set: { [weak handler] in handler?.transientColumnWidths[key] = $0 })
     }
 
+    // Decisions B-D4T-7: every table with a header resizes its columns.
     /// A press on the gap after a column's title — its right edge — and the
     /// drag it starts, which resizes the column, within its bounds, the width
     /// going where ``columnResizer(for:bounds:customization:handler:)`` says:
     /// on every table with a header, where there is a gap, and the column may
-    /// be resized (decisions B-D4T-7). `true` for an event of that gesture;
+    /// be resized. `true` for an event of that gesture;
     /// `nil` for any other, which goes on to the rest of the table's handler.
     ///
     /// Run by the table's own handler (``containerMouseHandler(state:context:focusManager:dispatcher:contentColumns:contentLines:rowContentLeft:previewLine:)``),
@@ -4623,11 +4637,12 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         handler.columnFocus.flatMap { key in columns.firstIndex { $0.columnKey == key } }
     }
 
+    // Decisions B-D4T-7.
     /// What the column keys reach (``TableColumnEditing``) — `nil` for a table
     /// with no header; one that lists no column for a table with no column a
     /// user may do anything to. Without a customization binding the keys pick
     /// a column and resize it, and move nothing and open no menu, as the
-    /// pointer resizes there and does nothing else (decisions B-D4T-7).
+    /// pointer resizes there and does nothing else.
     ///
     /// Made on every pass of every table with a header, and asked only when a
     /// column key arrives, so it works nothing out ahead: its closures hold
@@ -5364,11 +5379,11 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return (squeezed, context)
     }
 
+    // Decisions TABLE-HSCROLL.
     /// This table as it draws when its columns do not fit beside one another
     /// — the window of them on screen (``horizontalWindow``) — and the context
     /// to draw it in, its height less the horizontal scrollbar's line; `nil`
-    /// where they fit at the width the rows have here (decisions
-    /// TABLE-HSCROLL).
+    /// where they fit at the width the rows have here.
     ///
     /// The columns do not fit when their minimum widths
     /// (``minimumColumnWidths(columnsWidth:gutter:context:)``) do not; the
@@ -5941,10 +5956,11 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 isDrawn: { drawn.contains($0) }))
     }
 
+    // Owner ruling WINDOWED-GLIDE b, 2026-12-06.
     /// Fades in the rows of `state` an animated change put in, over `widths.row`
     /// cells of their lines (``arrivingAndGlidingRows(_:width:room:context:)``),
     /// and moves the rows it moved among the others where their glides have
-    /// got to (owner ruling WINDOWED-GLIDE b, 2026-12-06): each drawn off its
+    /// got to: each drawn off its
     /// band, over the rows there, its own lines `widths.content` cells of
     /// blank, and its runs, claims, cells' regions and band moved with it — so
     /// a click lands on the row under the pointer. Only a line's content cells
@@ -6041,6 +6057,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         context.withChildIdentity(erasedType: _TableColumnSpec<Value>.self, key: identityKey(item.id))
     }
 
+    // Decisions D5G, B-D5G-2: a cell's markers come up with its regions.
     /// The context a view cell renders under: its own identity — the row's,
     /// then the column's — so a view with `@State` in a cell keeps it per row
     /// and per column; the cell's rectangle as the space on offer; and the
@@ -6049,8 +6066,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     ///
     /// And no carried geometry origin. The cell is composed as text, and the
     /// markers it drew come up with its regions (``_TableRowPayload``), so the
-    /// frame's owners find a view in it where the row draws it (decisions D5G,
-    /// B-D5G-2): a reader there predicts the origin and is corrected on its
+    /// frame's owners find a view in it where the row draws it: a reader
+    /// there predicts the origin and is corrected on its
     /// first frame, then reads what was found. Carried, the table's own
     /// origin reached every cell — no row or column placed — and every
     /// container in a cell worked out placements no better than the origin.
@@ -6162,6 +6179,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             reading: { .whole(text($0, $1)) }, whole: text)
     }
 
+    // Owner ruling TABLE-ANYCOL (b), 2026-12-01; measured with
+    // `Tools/SwiftUIProbes/Type select by a row's text (HUNT-TYPESELECT)/typeselect.swift`.
+    // Until then only the first column's cell was read.
     /// The text a typed prefix matches a row's cell in `column` by: the value
     /// of a key-path column, the text a view cell states with
     /// `typeSelectEquivalent(_:)` (an empty one takes that cell alone out),
@@ -6169,10 +6189,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// nothing (the row may be far out of sight).
     ///
     /// A row answers to any of its cells, read in column order, row by row,
-    /// as a macOS table's does (owner ruling TABLE-ANYCOL (b), 2026-12-01;
-    /// measured, `Tools/SwiftUIProbes/Type select by a row's text
-    /// (HUNT-TYPESELECT)/typeselect.swift`). Until then only the first
-    /// column's cell was read.
+    /// as a macOS table's does (measured).
     ///
     /// - Parameters:
     ///   - probe: The table's context as a measure, asking view cells for the
@@ -6225,6 +6242,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return probe
     }
 
+    // The compiler bug is reduced and pinned in
+    // `Tools/CompilerBugs/ArrayEquatableCastWarning`.
     /// The rows boxed for comparison, when the row type can be compared —
     /// `nil` when it cannot, which is what makes the memo below decline rather
     /// than guess. The same question, and the same answer, as
@@ -6235,14 +6254,15 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// choice. Wherever `Foundation` is imported, 6.2.4 warns "conditional cast
     /// from `[T]` to `any Equatable` always succeeds" for any array type; it
     /// does not always succeed, and at runtime it correctly fails for an
-    /// element type that is not `Equatable`. Reduced and pinned in
-    /// `Tools/CompilerBugs/ArrayEquatableCastWarning`, and the behaviour the
-    /// memo depends on is pinned again by `TableFitColumnMemoTests`, which
+    /// element type that is not `Equatable`. The behaviour the memo depends
+    /// on is pinned by `TableFitColumnMemoTests`, which
     /// renders a table of un-comparable rows and counts the scans.
     private static func rowsSignature<Rows>(of rows: Rows) -> AnyEquatableBox? {
         (rows as? any Equatable).map { AnyEquatableBox($0) }
     }
 
+    // 324 µs measured 2026-09-21. PERFCASE-F1: an appended row re-read every
+    // row; PERFCASE-F2: so did a switch to a tab whose table had been pruned.
     /// The width a `.fit` column needs: the widest of its header and every one
     /// of its cell values, kept across frames for as long as the rows have not
     /// changed.
@@ -6250,7 +6270,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// The scan is O(rows) — all of them, not just the visible ones, so the
     /// column does not change width as the table scrolls — and it runs more
     /// than once a frame, because the analytic size and the render each ask.
-    /// On five thousand rows that is 324 µs a frame for ONE column (2026-09-21),
+    /// On five thousand rows that is 324 µs a frame for one column,
     /// whether or not anything about the table moved.
     ///
     /// This is the question `_ListCore.widestRowWidth` asks of a `List`, so it
@@ -6281,9 +6301,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// A miss here is not a walk of every row: it falls back to the column's
     /// record in `@State` (``keptFitWidth(of:cappedAt:signature:context:)``),
     /// which the writes that sweep this entry do not reach. Without it, the
-    /// write that appends a row read every row again (PERFCASE-F1), and so did
-    /// every switch to a tab whose table the hidden frames had pruned from the
-    /// cache (PERFCASE-F2).
+    /// write that appends a row read every row again, and so did every switch
+    /// to a tab whose table the hidden frames had pruned from the cache.
     private func fitWidth(
         of column: _TableColumnSpec<Value>, cappedAt cap: Int?, context: RenderContext
     ) -> Int {
@@ -6605,9 +6624,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
 
     // MARK: - Header Rendering
 
+    // Probe: `Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out`.
     /// The titles are drawn in the ``View/foregroundStyle(_:)-(S)`` in force,
-    /// as the cells are and as SwiftUI's header is (measured on macOS 15.8,
-    /// `Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out`):
+    /// as the cells are and as SwiftUI's header is (measured on macOS 15.8):
     /// one colour, a ramp's representative. Without one, the palette's tier.
     /// Only a style the app stated (``EnvironmentValues/statedForegroundStyle``),
     /// as every control's own drawing reads it: a container's default for the
@@ -7531,6 +7550,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         /// The row's full width in cells — what the ramp was measured across.
         let width: Int
 
+        // Probe: `Tools/SwiftUIProbes/List pinned headers and row stripes/phase.swift`.
         /// The stripe this row wears, or `nil` for none: the frame's stripe
         /// (`frameStripe(context:palette:)`) on every other row, counting from
         /// the first however far the table has scrolled, so the stripes stay on
@@ -7540,7 +7560,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         /// phase a macOS table draws (measured on macOS 15.8 by sampling each
         /// row's background in an offscreen `NSHostingView`, under `.automatic`,
         /// `.inset` and `.bordered` alike: rows 1, 3 and 5 tinted, 0, 2 and 4 the
-        /// base; `Tools/SwiftUIProbes/List pinned headers and row stripes/phase.swift`).
+        /// base).
         let stripe: Color?
 
         /// - Parameter frameStripe: What this frame's striped rows wear, or `nil`
@@ -7656,12 +7676,13 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return (indicator.glyph, indicator.color, background)
     }
 
+    // Decisions A29.
     /// What this frame's striped rows paint behind themselves: the stripe over
     /// the surface the table sits on (``RowBackground/alternatingStripe(palette:over:)``'s
     /// colour), or `nil` where no row stripes — under
     /// `.alternatingRowBackgrounds(.disabled)`, or at a depth that draws none. A
     /// table stripes by default, as a macOS `Table` does under every style
-    /// (measured; decisions A29).
+    /// (measured).
     ///
     /// Derived ONCE per frame, by each path that composes rows, and handed to
     /// every row in its ``RowPaint`` and to the row memo's frame key — one
@@ -8063,8 +8084,9 @@ struct PulledTableLines {
 }
 
 extension _TableCore {
-    /// A table's lines as SCROLL-FIT's pull reads them (designs P3, P4 and
-    /// P6): the chrome above its rows (a border, the header), its rows — one
+    // SCROLL-FIT designs P3, P4 and P6.
+    /// A table's lines as a scroll view's pull reads them: the chrome above
+    /// its rows (a border, the header), its rows — one
     /// line each, or of varying height on the multi-line layout (lines above
     /// one, or sections) — and the chrome below (the horizontal scrollbar's
     /// line, `bar`, where its columns do not fit across, and a border); or
@@ -8216,7 +8238,8 @@ extension _TableCore {
         return buffer
     }
 
-    /// A pulled table of multi-line rows (design P4): the band its rows of
+    // SCROLL-FIT design P4.
+    /// A pulled table of multi-line rows: the band its rows of
     /// varying height make for the request, walked from the table's anchor
     /// (`PulledRowBand.swift`), drawn as the table draws itself framed to
     /// those rows from the first, its top clipped, and cut to the band.
@@ -8312,9 +8335,9 @@ extension _TableCore {
         handler.isScrollEnabled = false
     }
 
+    // SCROLL-FIT design 2c, B-SCROLLFIT-9.
     /// A pulled table's header and horizontal scrollbar, pinned to the scroll
-    /// view's top and bottom edges while its rows are under them (SCROLL-FIT
-    /// 2c, B-SCROLLFIT-9): a copy of each, taken from `drawn` — the table
+    /// view's top and bottom edges while its rows are under them: a copy of each, taken from `drawn` — the table
     /// framed to the band's rows, `drawnRowLines` lines of them — as a section
     /// pins its header and footer (``OverlayLayer/scrollPinned(_:at:edge:travel:)``),
     /// at its place in the band's lines, `bandLines` of the table's: above the

@@ -86,13 +86,14 @@ struct _TableColumnSpec<Value> {
         customizationID != nil && !(disabledCustomizationBehavior?.contains(behavior) ?? false)
     }
 
+    // Decisions B-D4T-7: macOS resizes every column of every table (measured).
     /// The widths a user may resize this column to, from its declaration — or
     /// `nil` for one that cannot be resized: a fixed width, as SwiftUI's
     /// `width(_:)` is (measured: its minimum and maximum are that width), or
     /// one whose `disabledCustomizationBehavior` names resizing. An identifier
-    /// is not needed: macOS resizes every column of every table (measured,
-    /// decisions B-D4T-7), and a width no customization can record is kept by
-    /// the table (``ItemListHandler/transientColumnWidths``).
+    /// is not needed: macOS resizes every column of every table (measured),
+    /// and a width no customization can record is kept by the table
+    /// (``ItemListHandler/transientColumnWidths``).
     func resizeBounds(upTo widest: Int) -> ClosedRange<Int>? {
         guard !(disabledCustomizationBehavior?.contains(.resize) ?? false) else { return nil }
         switch width {
