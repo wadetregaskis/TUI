@@ -363,11 +363,11 @@ extension TerminalClient {
     /// Read once, as the app starts: set it in your `App`'s `init`.
     @MainActor public static var pointerShapeSupport: Bool?
 
+    // See Terminal compatibility survey, "Pointer shapes (OSC 22)".
     /// Whether `pointerStyle(_:)` changes the pointer in the terminal
     /// painting this app's output — the override, then the environment, then
     /// the table of documented hosts (Ghostty from 1.0.0, kitty, foot, iTerm2
-    /// from 3.5.0, xterm). See *Terminal compatibility survey*, "Pointer
-    /// shapes (OSC 22)".
+    /// from 3.5.0, xterm).
     ///
     /// A view reads it as `\.terminalCapabilities`'
     /// ``TerminalCapabilities/Feature/pointerShapes``: supported where this is

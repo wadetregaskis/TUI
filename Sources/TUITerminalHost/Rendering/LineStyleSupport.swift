@@ -9,6 +9,7 @@
 //  License: MIT
 
 // Measured by the owner, 2026-10-18, with `line_style_card.py`.
+// Terminal compatibility survey, "Underline shapes and colours".
 /// Which of SGR's line styles a terminal draws as asked: the underline's
 /// shapes (`4:2` to `4:5`) and colour (SGR 58), and whether that colour
 /// reaches a strikethrough.
@@ -19,8 +20,7 @@
 /// backgrounds 42 to 45, and Warp draws no curly, dotted or dashed line.
 /// What text asks for is reduced to what the terminal draws before it is
 /// spelled: a shape it lacks becomes the plain line of SGR 4, and a colour it
-/// lacks the text's own. See *Terminal compatibility survey*, "Underline
-/// shapes and colours".
+/// lacks the text's own.
 package struct LineStyleSupport: Equatable, Sendable {
     /// Whether SGR `4:2` draws a double underline.
     package var doubleUnderline: Bool

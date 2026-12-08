@@ -95,13 +95,13 @@ package enum TerminalHost {
         supportsEmojiChrome(for: program)
     }
 
-    // Seen 2026-10-15.
+    // Seen 2026-10-15. See Terminal compatibility survey.
     /// Whether this terminal draws a Block Elements glyph (U+2580–259F) the
     /// full height of its line. Apple Terminal draws them from the font,
     /// short of the line (seen: a three-row button of half blocks
     /// and quadrants came apart into bands there and held together in
     /// Ghostty), where Ghostty, iTerm2, kitty and WezTerm draw them as
-    /// shapes of their own. See *Terminal compatibility survey*.
+    /// shapes of their own.
     package static func blockElementsFillTheLine(for program: TerminalClient.Program) -> Bool {
         switch program {
         case .appleTerminal:
@@ -117,15 +117,15 @@ package enum TerminalHost {
     }
 
     // Measured 2026-10-17 with `scrollbar_arrow_card.py`. An unmeasured terminal draws
-    // them well: the owner's default, FB6.
+    // them well: the owner's default, FB6. See Terminal compatibility survey,
+    // "A double-width scrollbar's arrows".
     /// Whether this terminal draws the corner triangles `◢ ◣ ◤ ◥`
     /// (U+25E2–25E5) edge to edge in their cells, so that two side by side
     /// read as ONE arrow — a double-width scrollbar's end. Apple Terminal
     /// and Warp take them from the font, short of the cell's edges, and the
     /// pair breaks apart (measured with `scrollbar_arrow_card.py`; Ghostty
     /// and iTerm2 draw them as shapes). A terminal not measured is taken to
-    /// draw them well. See *Terminal
-    /// compatibility survey*, "A double-width scrollbar's arrows".
+    /// draw them well.
     package static func cornerTrianglesFillTheCell(for program: TerminalClient.Program) -> Bool {
         switch program {
         // Windows Terminal draws them from the font, short of the cell, and

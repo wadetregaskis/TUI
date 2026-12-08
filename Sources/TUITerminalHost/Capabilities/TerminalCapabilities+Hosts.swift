@@ -11,7 +11,8 @@
 
 extension TerminalCapabilities {
     // The owner read `line_style_card.py` on the four macOS terminals on 2026-10-18;
-    // Windows Terminal and conhost were read on 2026-11-16.
+    // Windows Terminal and conhost were read on 2026-11-16. See Terminal
+    // compatibility survey, "Underline shapes and colours".
     /// What the table of measured terminals says of `program`'s text
     /// decorations, every other feature undetermined.
     ///
@@ -23,8 +24,7 @@ extension TerminalCapabilities {
     /// strikethrough is from the same readings, where Apple Terminal and
     /// conhost alone drew none. Every other terminal is undetermined: GNOME
     /// Terminal has not been read, an unidentified one cannot be, and tmux draws a style in each
-    /// terminal attached that can and a plain line in the others. See
-    /// *Terminal compatibility survey*, "Underline shapes and colours".
+    /// terminal attached that can and a plain line in the others.
     package static func textDecorations(of program: TerminalClient.Program) -> Self {
         guard let record = lineStyleRecord(of: program) else { return nothingKnown }
         let styles = TerminalHost.lineStyles(for: program)
