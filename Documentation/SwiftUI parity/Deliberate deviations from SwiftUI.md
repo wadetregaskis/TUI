@@ -300,8 +300,11 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **TUI:** a lazy stack draws only the rows in its window: on its own, the
   rows that fit; as a `ScrollView`'s direct content, the visible viewport. A
   row out of the window keeps its state (see F1). The cross-axis size hugs the
-  widest row placed. A lazy stack nested below other scroll content is not
-  windowed. `LazyVGrid` and `LazyHGrid` measure every subview. `List` is the
+  widest row placed. Nested below other scroll content (under a heading in a
+  `VStack`, beside views in an `HStack`, in a box, a `Grid` cell or a row of
+  an outer lazy stack) it is windowed too: the container hands it the part
+  the viewport shows (§2.8's pull). It is drawn whole only in a container that
+  does not pass the viewport on, as §2.8 lists. `LazyVGrid` and `LazyHGrid` measure every subview. `List` is the
   container built to scale.
   SwiftUI's Tab reaches only the rows it has made, and wraps round them
   without scrolling, focus sections or none (measured,

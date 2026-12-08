@@ -102,7 +102,12 @@ stack draws what it would with the parts as its children, but for:
   its header, not above each row).
 - **The stack windows by section.** A section in the band draws all of its
   rows, as before this lane; a section written in an unpinned stack's content
-  is taken apart, and the stack windows over its rows.
+  is taken apart, and the stack windows over its rows. *Superseded by
+  SCROLL-FIT:* a section kept whole now draws only its rows on screen too,
+  pinned or not. Checked 2026-12-08 (LAZY-1206 G): a `LazyVStack` of
+  `ForEach(0..<5) { Section { ForEach(0..<2_000) { … } } }` in a 10-line
+  scroll view ran fewer than 100 of its 10,000 rows' `onAppear`, with
+  `pinnedViews: .sectionHeaders` and without.
 - **A loop's section under an `if` is kept whole too**, empty while the `if`
   holds nothing: `ForEach(groups) { g in if g.visible { Section … } }`, an
   `if`/`else` with a section in one arm and a section, nothing or one view in

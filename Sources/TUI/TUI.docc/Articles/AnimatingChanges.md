@@ -266,8 +266,9 @@ leaving by its own transition plays where it was, drawn only where it paints,
 while the rows below glide up over it; a `List`'s or a `Table`'s row removed
 goes at once. A row the change brings on screen from past the edge of the
 viewport glides in from there with the rows beside it. A scroll moves no row,
-nor do the rows a scroll view keeps where they are when rows come above them. `View.transitionSpace(_:)` holds an `if`'s room until its removal has
-played, for an app that wants the views around to stand still.
+nor do the rows a scroll view keeps where they are when rows come above them.
+`View.transitionSpace(_:)` holds an `if`'s room until its removal has played,
+for an app that wants the views around to stand still.
 
 A **removal** needs something to play it, because the view is gone from the
 tree by the time anything notices. The picture the view drew on its last frame
