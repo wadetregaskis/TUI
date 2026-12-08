@@ -8,10 +8,11 @@ import TUI
 import TUICore
 import TUIWidthCorpus
 
+// The probes: `Tools/TerminalProbes/`.
 /// One grapheme cluster worth showing, and why it is worth showing.
 ///
-/// The list IS ``TerminalWidthCorpus`` — the same clusters the probes in
-/// `Tools/TerminalProbes/` measure on real terminals, pinned identical to
+/// The list IS ``TerminalWidthCorpus`` — the same clusters the terminal
+/// probes measure on real terminals, pinned identical to
 /// their JSON by `WidthCorpusParityTests`. No count is quoted: the corpus
 /// grows whenever something new is worth doubting (69 rows, then 78, then 116
 /// when the complex scripts arrived), and a number here would only ever be
