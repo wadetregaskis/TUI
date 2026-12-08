@@ -25,13 +25,14 @@ public enum SidebarRowSize: Hashable, Sendable {
 }
 
 extension EnvironmentValues {
+    // Decisions B74: read-only, so a write fails to compile rather than being ignored.
     /// The current size of sidebar rows: always ``SidebarRowSize/medium``.
     ///
     /// Read-only, where SwiftUI's is settable: on macOS a write forces a
     /// sidebar's rows, and the `Label`s in them, to that size. A terminal row
     /// is one line of one font and cannot be made smaller or larger, so a
     /// write would be accepted and ignored; left out, it fails to compile
-    /// instead (decisions B74). SwiftUI's own answer off macOS is the same
+    /// instead. SwiftUI's own answer off macOS is the same
     /// `.medium`, and there it ignores a write.
     public var sidebarRowSize: SidebarRowSize { .medium }
 }

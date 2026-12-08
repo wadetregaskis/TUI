@@ -65,12 +65,12 @@ extension ItemListHandler {
         carryCursor(to: min(itemCount - 1, lastLandingRow(orElse: itemCount - 1)))
     }
 
+    // Probe: `Tools/SwiftUIProbes/Bug-hunt parity items (1116B)/sections.swift`.
     /// Starts the cursor on the first row it can land on, once, on the first
     /// frame with rows, where it would start on a row the selection cannot
     /// name — a section's header. SwiftUI's keyboard never stands on a
     /// header: from no selection, Down selects the first section's first
-    /// item (measured, `Tools/SwiftUIProbes/Bug-hunt parity items
-    /// (1116B)/sections.swift`). Started on row 0, the cursor sat on the
+    /// item (measured). Started on row 0, the cursor sat on the
     /// first header, where Space and Return did nothing until Down. Render
     /// pass only, after ``keepCursorOnTheRows()``; a cursor already on a
     /// landable row — the first item, or a selection written before the

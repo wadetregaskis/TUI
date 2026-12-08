@@ -78,12 +78,13 @@ extension View {
     }
 }
 
+// Until 2026-11-08 two statements on one row added up.
 /// One `listRowInsets` statement: the edges it names and the inset on each.
 ///
 /// A wrapper rather than a plain `padding` call so that a statement inside it
 /// can take an edge back: the row's insets are one setting, and of two
 /// statements on one row the inner one wins on the edges both name, as
-/// SwiftUI's does (until 2026-11-08 the two added up). So each pads only the
+/// SwiftUI's does. So each pads only the
 /// edges no statement inside it names (``innerEdges``), and pads nothing at
 /// all — the content drawn as it is — when that leaves no inset, as `nil`
 /// always did.
@@ -325,13 +326,14 @@ nonisolated struct _ListRowBackgroundView<Content: View, Background: View>: View
         return result.replacingLines(result.lines).withRegions(of: foreground)
     }
 
+    // Opacity as composition.md §109: a shorter row keeps only the runs on the lines it keeps.
     /// Repeats the backdrop's own lines to cover the whole row — a one-line
     /// `Color` fills a three-line row, which is what "behind the row" means.
     ///
     /// Its runs repeat with the lines, each copy of a line carrying its own: left on
     /// the first copy, an animating background's copies held the drawn frame between
     /// renders. A row shorter than the backdrop keeps only the runs on the lines it
-    /// keeps (`Opacity as composition.md` §109).
+    /// keeps.
     private func filled(_ buffer: FrameBuffer, toWidth width: Int, height: Int) -> FrameBuffer {
         guard !buffer.lines.isEmpty else { return FrameBuffer(emptyWithHeight: height) }
         let lines = (0..<height).map { row -> String in
@@ -375,11 +377,11 @@ extension FrameBuffer {
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension _ListRowInsetsView: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {
@@ -389,11 +391,11 @@ extension FrameBuffer {
     var wrappedContent: Content { content }
 }
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension _ListRowColorView: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {
@@ -403,11 +405,11 @@ extension FrameBuffer {
     var wrappedContent: Content { content }
 }
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension _ListRowBackgroundView: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {

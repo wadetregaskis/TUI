@@ -20,9 +20,10 @@ package struct _TableRowDrop {
     /// Performs the drop with the payloads it accepts.
     package let perform: ([Any]) -> Void
 
+    // Written out since module split steps C2 (TUITables) and C3 (TUITabs).
     /// The memberwise initializer, written out: a synthesized one is internal,
-    /// and a table in TUITables makes these (module split, step C2), and a
-    /// tab's drop destination in TUITabs (step C3).
+    /// and a table in TUITables makes these, and a tab's drop destination in
+    /// TUITabs.
     package init(accepts: @escaping (Any) -> Bool, perform: @escaping ([Any]) -> Void) {
         self.accepts = accepts
         self.perform = perform

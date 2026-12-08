@@ -274,6 +274,7 @@ extension ItemListHandler {
     }
 }
 
+// Module split step C2: `@usableFromInline` for TUITables.
 /// The rule for where a scrolled row viewport is drawn from, shared by `List`
 /// and `Table` so it cannot drift between them (the `Table`'s window resolver
 /// learned it first, and the `List` spent a line on "▲ 1 more row above"
@@ -282,7 +283,7 @@ extension ItemListHandler {
 /// `@usableFromInline`, and ``absorbing(offset:topClip:firstRowHeight:)``
 /// `@inlinable`, for
 /// ``ScrollRowWindow/resolve(scrollOffset:count:contentHeight:topClip:drawsTextIndicators:alwaysDrawsIndicators:height:)``,
-/// which a `Table` in TUITables inlines (module split step C2).
+/// which a `Table` in TUITables inlines.
 @usableFromInline
 enum ScrollWindowOrigin {
 

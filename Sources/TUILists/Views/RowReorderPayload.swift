@@ -27,20 +27,23 @@ package final class RowReorderGrabPoint {
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _yCell = 0
 
+    // Written out since module split step C2.
     /// Written out: a class's implicit initializer is internal, and a table in
-    /// TUITables makes one per reorder press (module split, step C2).
+    /// TUITables makes one per reorder press.
     package init() {}
 }
 
+// `package` since module split step C2.
 /// The payload a ``RowReorderFeedback/cursor`` drag carries.
 ///
 /// Not public, and empty on purpose: it exists only to satisfy
 /// ``DragAndDropSession``, and no client's `dropDestination` can name — and
 /// therefore accept — it, so floating a row over the app can never be mistaken
 /// for a drop. The row is placed by the control it belongs to, on release.
-/// `package` since step C2 of the module split, so that a table in
-/// TUITables can make one; an app still cannot name it.
+/// `package`, so that a table in TUITables can make one; an app still
+/// cannot name it.
 package struct RowReorderPayload {
-    /// Written out: a synthesized one is internal (module split, step C2).
+    // Written out since module split step C2.
+    /// Written out: a synthesized one is internal.
     package init() {}
 }

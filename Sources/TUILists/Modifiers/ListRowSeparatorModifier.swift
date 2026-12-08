@@ -6,13 +6,14 @@
 
 import TUIFoundation
 
+// Decisions A47 (separators reported through renderReportingSeparator).
 /// Carries ``View/listRowSeparator(_:edges:)``'s arguments to the list the row
 /// is in, and renders its content unchanged.
 ///
 /// Reported as the row renders, against the list row rendering now — or, written
 /// outside any row, the default of the lists below — through
 /// `renderReportingSeparator(_:change:sections:context:)`, which the tint and the
-/// section modifiers share (`ListSeparators.swift`; decisions A47). The arguments
+/// section modifiers share (`ListSeparators.swift`). The arguments
 /// are stored so the modifier compares equal only to itself — an `EquatableView`
 /// above it must not treat two differently-configured rows as the same view.
 nonisolated package struct ListRowSeparatorModifier<Content: View>: View {
@@ -58,11 +59,11 @@ extension ListRowSeparatorModifier: Equatable where Content: Equatable {
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index can look through this
 /// wrapper instead of stopping at it. It also hands on the members of a group
 /// it is written on, each inside a copy of it, as SwiftUI puts a modifier
-/// written on a group round each member (`Tools/SwiftUIProbes/Modified groups
-/// (GROUP-WRAPPERS)/`).
+/// written on a group round each member.
 @MainActor extension ListRowSeparatorModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     package func rewrapping<V: View>(_ view: V) -> any View {

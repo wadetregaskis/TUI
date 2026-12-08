@@ -286,11 +286,12 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
         return AnyHashable(id)
     }
 
+    // Decisions B-D6L-4; probe:
+    // Tools/SwiftUIProbes/List pinned headers and row stripes/phase.swift.
     /// Where the row at `index` stands among the list's content rows — the
     /// index `ListStyle.alternatingRowColors` stripes by — counted exactly as the
     /// composers count: every row but a section's header and footer, on across
-    /// the sections, as a macOS list counts them (decisions B-D6L-4, measured
-    /// with `Tools/SwiftUIProbes/List pinned headers and row stripes/phase.swift`).
+    /// the sections, as a macOS list counts them (measured).
     ///
     /// The composers walk only the visible window, so on their own they know a
     /// row's place in the WINDOW and nothing else. Their count used to start at
@@ -319,8 +320,9 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
         return index - low
     }
 
+    // Decisions A45: pinned section headers.
     /// The section header pinned over the top of the rows when the row at
-    /// `index` is the first one drawn (decisions A45): the nearest header above
+    /// `index` is the first one drawn: the nearest header above
     /// it with no footer between them. `nil` for a header itself — it is drawn
     /// where it is — and for a row above every section or past a section's
     /// footer, which belongs to no header.
@@ -390,11 +392,12 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
         return content
     }
 
+    // TYPESELECT-FAST: no box kept for a search.
     /// The content box of the row at `index` for type select to read: the box
     /// this frame built, else one made for the reading and not kept — so a
     /// search through ten thousand rows keeps none of them, as
     /// ``probeRefusals(at:)`` keeps none, and the frame does not hold and
-    /// free a box a row (TYPESELECT-FAST).
+    /// free a box a row.
     func typeSelectContent(at index: Int) -> LazyListRowContent {
         materialized[index]?.content ?? materializedContent[index] ?? makeContent(at: index)
     }
@@ -441,7 +444,8 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
     var minimumRowHeight = 1
     var minimumHeaderHeight: Int?
 
-    /// What a row's separator is decided from (decisions A47): the defaults
+    // Decisions A47: row separators.
+    /// What a row's separator is decided from: the defaults
     /// written above the list, the collector its rows report to, whether the
     /// list's look draws hairlines, and whether `.automatic` shows a separator
     /// under that look and the list's style (`ListSeparatorStyle`). `nil`
@@ -468,12 +472,13 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
         return rowSpacing
     }
 
+    // Decisions A47, A-D6L-2: `.automatic` follows the look.
     /// The separator the row at `index` — drawn as `box` — draws below itself,
     /// or `nil`. Never below the last row or a footer; a section's header or
     /// last row by its section's edge, every other row by its own `.bottom`
     /// over the list-wide default. `.automatic` is the look's: hidden under a
     /// rule, which costs a row, and SwiftUI's default under a hairline, which
-    /// costs none (decisions A47, A-D6L-2).
+    /// costs none.
     ///
     /// Asked of every row whose buffer is read — the hug walk's included — so it
     /// asks no row its TYPE, which for a tagged looped row is a build of the row
@@ -652,8 +657,9 @@ private enum StateIndex {
     /// The row menu — the selection menu's — and what it was opened on
     /// (``RowMenuState``).
     static let rowMenu = -82
+    // The pull is SCROLL-FIT's.
     /// Whether the rows were found taller than a line (``ListPulledPitch``),
-    /// for a list SCROLL-FIT's pull draws a band of (`_ListCore+Pulled.swift`).
+    /// for a list a scroll view's pull draws a band of (`_ListCore+Pulled.swift`).
     static let pulledPitch = -83
     /// The rows' version (``DataVersion``), which the widest-row entry is
     /// compared by (`_ListCore.widestRowMemoKey`): kept here, where the writes
@@ -1046,13 +1052,14 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         }.max() ?? 0
     }
 
+    // HUNT-FITWIDTH (2026-12-01): a row of two links measured again, as buttons.
     /// A row's width as the list draws it, for ``widestRow(of:environment:spelling:)``.
     ///
     /// Measured as row `row` of the walk's collector (``RowEditRestrictions/measuringRow``),
     /// where its links note themselves, and measured again if it holds two or more: such a
     /// row draws them as buttons, each its own Tab stop (`drawingRowLinksAsButtons`), where a
     /// row of one link draws it as its label. Measured once, as labels, a list sized to fit
-    /// was narrower than the buttons it drew, and cut them (HUNT-FITWIDTH, 2026-12-01). The
+    /// was narrower than the buttons it drew, and cut them. The
     /// first measure is kept by no memo, its links having noted themselves
     /// (`_NavigationLinkCore.noteToMeasuredRow`), so the second measures them afresh.
     private func rowWidth(of content: LazyListRowContent, row: Int, restrictions: RowEditRestrictions?) -> Int {
@@ -1163,9 +1170,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         offset: Int, topClip: Int, reservesAbove: Bool, reservesBelow: Bool, headerAbove: Bool
     )
 
+    // Decisions B-D5G-9: the list answers `.scrollView` for its rows.
     /// The list's frame, drawn as the owner of `.scrollView` for its rows, as
-    /// SwiftUI's list is itself the scroll view its rows are in (decisions
-    /// B-D5G-9): a reader in a row asking `.scrollView` is answered in the
+    /// SwiftUI's list is itself the scroll view its rows are in: a reader in a row asking `.scrollView` is answered in the
     /// list's content window, not by a scroll view around the list.
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // In a navigation stack's covered root, no rows, their state, the
@@ -1562,6 +1569,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
 
     // MARK: - Empty-state placeholder
 
+    // Owner #18 (2026-10-23): the placeholder past the gutter, in the secondary ink.
     /// Builds the empty-state content for a list with no rows. The
     /// placeholder is padded out to the available width so an empty list
     /// keeps its full size instead of collapsing to the title's width.
@@ -1569,7 +1577,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// It stands where a row's text would, past the gutter the rows keep for
     /// their selection mark, in the secondary ink: it says why the list is
     /// empty and is not a row, where flush against the border in the rows'
-    /// ink it read as an accident (owner #18, 2026-10-23).
+    /// ink it read as an accident.
     ///
     /// Too long for the list's width, it wraps onto as many of the list's
     /// `height` rows as it needs, as a `Text` would, the last ending in an
@@ -1815,11 +1823,12 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         )
     }
 
+    // Decisions B-D2S-4: a band around the window, as a lazy stack draws.
     /// The lines a list that does not clip (`scrollClipDisabled`) draws past
     /// its frame: the row before the window's first and the one after its
-    /// last, as a lazy stack draws a band around its viewport (decisions
-    /// B-D2S-4) — each with the lines of the window's edge row the window cut,
-    /// so the rows run on from the frame without a gap. Composed as the
+    /// last, as a lazy stack draws a band around its viewport — each with the
+    /// lines of the window's edge row the window cut, so the rows run on from
+    /// the frame without a gap. Composed as the
     /// window's rows are, at `rowWidth`, the cursor's and the selection's
     /// looks included. `nil` where the list clips, which is nearly always, on
     /// a measure, and while a reorder is in hand.
@@ -2045,9 +2054,10 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         inout [String], inout [VisibleRowRange], inout [RowRun], inout [OpacityRegion], Int
     ) -> Void
 
+    // Owner's ruling WINDOWED-GLIDE b (2026-12-06): a list's rows glide as a lazy stack's do.
     /// Moves the rows an animated change moved among the others where their
-    /// glides have got to, as a lazy stack's rows glide (owner ruling
-    /// WINDOWED-GLIDE b, 2026-12-06; ``WindowedRowFade/lineGlides(of:)``):
+    /// glides have got to, as a lazy stack's rows glide
+    /// (``WindowedRowFade/lineGlides(of:)``):
     /// each one's lines drawn off its band, over the rows there, its band left
     /// blank, and its band, runs and claims moved with it — so a click lands
     /// on the row drawn under the pointer. Each row is placed by its first
@@ -2117,6 +2127,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         return count
     }
 
+    // It used to return `overflowing` as well. Commit f55a9f92 gave that answer its
+    // one true home on the handler (`drawsScrollIndicators`, the conjunction with the
+    // indicator style), which left the flag returned and read by nobody.
     /// Fetches (or creates) the persistent ``ItemListHandler``
     /// and syncs its per-frame inputs to match the current
     /// rows, selection bindings, focus state, and disabled
@@ -2133,11 +2146,6 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// drag state. That ordering — box, row count, borrowed drop row, and only
     /// then "do the rows fit" — is the whole reason this returns more than the
     /// handler.
-    ///
-    /// It used to return `overflowing` as well. `f55a9f92` gave that answer its
-    /// one true home on the handler (`drawsScrollIndicators`, the conjunction
-    /// with the indicator style), which left the flag returned and read by
-    /// nobody — a warning on every build.
     /// Hands the handler what the rows reported as they rendered.
     private func applyRowReports(
         _ editRestrictions: RowEditRestrictions, source: RowSource<SelectionValue>,
@@ -2178,12 +2186,13 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         }
     }
 
+    // HUNT-TYPESELECT (2026-11-30): installed before type select moves the cursor.
     /// Installs what the keys that act on rows no frame has drawn ask them by,
     /// over this frame's rows: a probe that draws each as a measure for what it
     /// refuses. Weak on the handler, which holds it.
     ///
     /// Installed as the frame resolves its handler, before type select moves
-    /// the cursor (HUNT-TYPESELECT, 2026-11-30). Type select moves it inside
+    /// the cursor. Type select moves it inside
     /// the render, and where the selection follows the cursor the row it lands
     /// on is probed: with the probe the last frame left, that was the last
     /// frame's rows, measured in the last walk's context, under its
@@ -2271,10 +2280,11 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         }
     }
 
+    // Decisions B76: the list, not a fold, takes the initial focus.
     /// Reserves the list's own place in the focus ring before its rows are extracted, so it
     /// comes ahead of every control its section headers and eager rows draw as
     /// they are — a `Section(isExpanded:)` fold, a `.sectionActions` button —
-    /// and the list, not a fold, takes the initial focus (decisions B76).
+    /// and the list, not a fold, takes the initial focus.
     ///
     /// The handler is the one ``resolvePopulatedHandler(source:persistedFocusID:stateStorage:context:contentHeight:)``
     /// goes on to configure, made here when it is new. A reservation
@@ -2713,8 +2723,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             } : nil
     }
 
+    // Decisions A45 (pinned headers); SCROLL-FIT P6b (a pulled list's).
     /// `rows`, with the header of the section the window opens in ahead of them
-    /// where it pins over their top (decisions A45). The composers draw it
+    /// where it pins over their top. The composers draw it
     /// first and take the lines it drew from the top of the rows below
     /// (``PinnedHeaderCover``), so it is paired with a range like any row, its
     /// payloads land where it is drawn, and the lines it covers stop being the
@@ -2724,8 +2735,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// A pulled list's window opens where its band does, not at its own top,
     /// and the header pinned to the scroll view is pinned chrome's: the header
     /// its band placed (``PulledListHeader``), drawn ahead of the rows covering
-    /// none of them (`WindowOrigin.headerAbove`), for the scroll view to pin
-    /// (SCROLL-FIT P6b), or none.
+    /// none of them (`WindowOrigin.headerAbove`), for the scroll view to pin,
+    /// or none.
     private func pinningSectionHeader(
         over rows: [(index: Int, row: SelectableListRow<SelectionValue>)], source: RowSource<SelectionValue>,
         origin: Int, handler: ItemListHandler<SelectionValue>, style: any ListStyle, pulled: ListPulledRows?
@@ -2739,8 +2750,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         return [(index: header.index, row: source.row(at: header.index))] + rows
     }
 
+    // Decisions A45: pinned section headers.
     /// The header pinned over the rows when the window opens at `origin`, and
-    /// its height in lines (decisions A45) — what the draw puts ahead of the
+    /// its height in lines — what the draw puts ahead of the
     /// window and what the keyboard reveal keeps the cursor below, one rule for
     /// both. `nil` where none pins:
     ///
@@ -3709,9 +3721,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         }
     }
 
+    // Owner's ruling B78-VISIBILITY: section actions shown under the pointer.
     /// A hover observer over the list, where a section has actions: they are
-    /// drawn while the pointer is over their section (owner ruling
-    /// B78-VISIBILITY), as macOS shows them. A move asks for a frame only when
+    /// drawn while the pointer is over their section, as macOS shows them. A move asks for a frame only when
     /// it crosses into another section. An observer, not an ordinary region,
     /// so the clicks and the wheel still reach the list and the rows beneath
     /// it (`MouseEventDispatcher.registerHoverObserver(in:_:)`). A list with
@@ -3738,6 +3750,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             HitTestRegion(offsetX: 0, offsetY: 0, width: buffer.width, height: buffer.height, handlerID: observerID))
     }
 
+    // The 11.3% of a `megalist` frame was blamed leaf-by-leaf on 2026-09-22.
     /// One walk over the drawn rows, carrying up everything a row's own buffer
     /// owes the list: its hit-test regions, its overlay layers, its opacity
     /// regions.
@@ -3746,7 +3759,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// out of the environment, re-deriving the same content column, and
     /// re-copying the same row out of the same two arrays. On a `megalist`
     /// frame, whose plain `Text` rows have none of the three, they were 11.3%
-    /// of the frame between them (blamed leaf-by-leaf, 2026-09-22) to walk 36
+    /// of the frame between them to walk 36
     /// rows three times and find nothing each time. The per-payload bodies
     /// below are unchanged and still carry their own reasoning; only the walk
     /// is shared.
@@ -4337,13 +4350,14 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         return hit.rowIndex
     }
 
+    // Census D-13: a block of rows held a line high.
     /// The line of row `rowIndex` that a press at `lineY` (a line of the
     /// list's content) holds the row by: the press's offset into the row's
     /// band, kept to the row's content lines. A row's separator is its last
     /// line, and the floating copy carries no rule, so a press on the rule
     /// holds the row by its last line of content. Measured past it, a block of
     /// several rows — whose preview is tall enough for the point to stay in
-    /// it — hung a line high (census D-13).
+    /// it — hung a line high.
     private static func grabLine(
         of rowIndex: Int, pressedAt lineY: Int, in handler: ItemListHandler<SelectionValue>,
         rows: [(index: Int, row: SelectableListRow<SelectionValue>)]
@@ -4904,6 +4918,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         var outlines: [any OutlineRowActivating] = []
     }
 
+    // Decisions B15: a row of several views per element.
     /// The owner record for a `ForEach` that IS a list's whole content, or
     /// `nil` when it carries neither action.
     ///
@@ -4912,7 +4927,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// against it answers immediately.
     ///
     /// - Parameter rowsPerElement: The list rows each element draws — one, or
-    ///   a row's several views (decisions B15) — as the caller already asked
+    ///   a row's several views — as the caller already asked
     ///   the loop.
     private static func editOwner<V: View>(
         of content: V, rows: Range<Int>, rowsPerElement: Int
@@ -5060,8 +5075,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         return ExtractedRows(rows: rows, editOwners: editOwners, outlines: outlines)
     }
 
+    // Owner's ruling B78-VISIBILITY: when a section's actions show.
     /// A section's header line, with its actions drawn on it while the section
-    /// is in use (owner ruling B78-VISIBILITY): the focused list's cursor is on
+    /// is in use: the focused list's cursor is on
     /// one of its rows (`span`, header to footer), the pointer is over it, or
     /// the focus is on one of the actions themselves — which is how Tab from
     /// the list reaches them and keeps them while it is there. A keyboard user
@@ -5156,12 +5172,13 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         }
     }
 
+    // Decisions A-D6L-2: the hairline next to a highlight is a look call left to the owner.
     /// The hairline `row`, just drawn, leaves along the top of the row drawn
     /// after it: its separator, where that is a hairline and the terminal
     /// draws one. None from a row painted in the focus or selection fill, nor
     /// into one (at the call): a line across a highlight reads as a seam in
-    /// it. Whether macOS draws one there is unmeasured, so this is a look call
-    /// left to the owner (decisions A-D6L-2). None at ``ColorDepth/noColor``
+    /// it. Whether macOS draws one there is unmeasured, so this is TUI's own
+    /// choice. None at ``ColorDepth/noColor``
     /// either: the line would be a picture in the border's colour.
     private static func hairline(
         below row: SelectableListRow<SelectionValue>, isHighlighted: Bool
@@ -5508,6 +5525,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         var lineWidth: Int?
     }
 
+    // A run that did not fit was dropped whole until 2026-09-26.
     /// One animated run positioned within the lines being assembled: `y` is the
     /// index of the line it sits on, and everything else is what the run will
     /// carry once that line's final position is known.
@@ -5525,8 +5543,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// cannot change, and it has nothing to leave. Not FITTING is geometry — past the
     /// row's width, or past what a badged row's first line keeps of the content — and
     /// there the run is CUT to the cells that fit, as a clipping container cuts one: the
-    /// columns it keeps mean what the child said they meant. Dropped whole, as it was
-    /// until 2026-09-26, a spinner on a badged row froze at the glyph it was drawn with,
+    /// columns it keeps mean what the child said they meant. Dropped whole, a spinner
+    /// on a badged row would freeze at the glyph it was drawn with,
     /// since a producer that leaves a run stops asking to be rendered.
     ///
     /// The row's lines are carried through where the cut-off cells' runs are not, so a
@@ -5673,11 +5691,12 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         }
     }
 
+    // Decisions B72: the badge's prominence, as measured.
     /// The badge `row` draws on its first line, in its capsule (``ListBadgeCapsule``),
     /// and the ink its text is drawn in — `nil` for a row with none to show (only a
     /// content row draws one). Both by the prominence written around the row's own
     /// `.badge(_:)`, else the one in the list's environment — the environment the
-    /// badge is written in, as measured (decisions B72): the claim and the bytes both
+    /// badge is written in, as measured: the claim and the bytes both
     /// draw in it.
     private func drawnBadge(
         of row: SelectableListRow<SelectionValue>, context: RenderContext, palette: any Palette
@@ -5702,6 +5721,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         return BadgedLineFit(line: line, fitted: placement.fitted, budget: placement.budget)
     }
 
+    // The hole in the cursor row: `Opacity as composition.md` §86.1.
     /// `rendered` — a still row, drawn — with its content's fades spent against the
     /// row's REVERSAL where the row reverses (`FrameBuffer.resolvingOpacity(onReversal:
     /// palette:)`), over the finished lines and the runs grounded on them, and so
@@ -5712,7 +5732,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// line it paints: spent before the painting, the row would reverse the spent
     /// cells a second time. Carried up past it instead, a label faded below one half
     /// met the reversal's field at the root as its own and lost it to the page — a
-    /// hole in the cursor row (`Opacity as composition.md` §86.1).
+    /// hole in the cursor row.
     private func spentOnReversal(
         _ rendered: RenderedRow, of background: RowBackground, row: SelectableListRow<SelectionValue>,
         badge: DrawnBadge?, rowWidth: Int, palette: any Palette
@@ -5789,11 +5809,12 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         }
     }
 
+    // `Opacity as composition.md` §105.
     /// `claims` — a still row's own, from ``SelectableRowClaims`` — with those it owes
     /// for a TRANSLUCENT `fill` said of the fill alone, cell by cell, over the row's
     /// lines as it paints them (`unpainted`, asked only for such a fill): the fill the
     /// cell shows where the row leaves it the field, beneath the content's own field
-    /// where it states one (`Opacity as composition.md` §105). One claim over both, the
+    /// where it states one. One claim over both, the
     /// row's fill — attached before its content's claims — gave a label faded in the
     /// row its own layer, full strength, and faded a field the content stated.
     private static func cuttingTranslucentFill(
@@ -5990,12 +6011,12 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         return .alternatingStripe(palette: palette, over: context.environment.enclosingSurface)
     }
 
+    // Decisions A45; probe: Tools/SwiftUIProbes/List pinned headers and row stripes/pin.swift.
     /// Whether a list in `style` pins its section headers over the top of its
-    /// rows as they scroll (decisions A45): every style but `.sidebar`, as on
+    /// rows as they scroll: every style but `.sidebar`, as on
     /// macOS, where the table view under `.automatic`, `.plain`, `.inset` and
     /// `.bordered` floats its group rows and under `.sidebar` does not
-    /// (measured, macOS 15.8: `NSTableView.floatsGroupRows`; the probe is
-    /// `Tools/SwiftUIProbes/List pinned headers and row stripes/pin.swift`).
+    /// (measured, macOS 15.8: `NSTableView.floatsGroupRows`).
     /// Footers pin under none.
     static func pinsSectionHeaders(_ style: any ListStyle) -> Bool {
         !(style is SidebarListStyle)
@@ -6125,7 +6146,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
 
 // MARK: - Pinned section header
 
-/// A section header pinned over the top of a list's rows (decisions A45), as
+// Decisions A45 (pinned headers); SCROLL-FIT P6b (a pulled list's).
+/// A section header pinned over the top of a list's rows, as
 /// the composers meet it: drawn FIRST, ahead of the window — it is the one
 /// entry whose index is below the window's origin — and every line it drew a
 /// line taken off the top of the rows after it, a row it covers wholly drawing
@@ -6140,7 +6162,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
 ///
 /// A pulled list's header covers nothing (`coversRows` false): drawn above
 /// the rows, it is copied and pinned by the scroll view around the list,
-/// which covers what it lands on (SCROLL-FIT P6b).
+/// which covers what it lands on.
 struct PinnedHeaderCover {
     /// The pinned header's row index, when the first entry drawn is one.
     let pinned: Int?

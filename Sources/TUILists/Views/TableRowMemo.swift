@@ -95,8 +95,9 @@ package struct TableRowFrameKey: Equatable {
     /// that changed only the tone a `TabView` lifts its body onto — went on
     /// serving every kept striped row in the old surface's stripe.
     package let stripe: Color?
+    // Decisions TABLE-HSCROLL: a table scrolled sideways.
     /// Which column the row starts at: the first, but in a table scrolled
-    /// sideways (decisions TABLE-HSCROLL), whose window of columns can be as
+    /// sideways, whose window of columns can be as
     /// wide, column for column, as another.
     package let firstColumn: Int
     /// Which property each column draws, in the order drawn (`nil` for a
@@ -133,8 +134,9 @@ package struct TableRowFrameKey: Equatable {
     /// identity, but the bytes depend on it, and a `Bool` costs nothing.
     package let insideListRow: Bool
 
+    // Written out since module split step C2.
     /// The memberwise initializer, written out: a synthesized one is internal,
-    /// and a table in TUITables makes these (module split, step C2).
+    /// and a table in TUITables makes these.
     package init(
         columnWidths: [Int], columnSpacing: Int, gutter: Int, rowWidth: Int, ink: Color,
         selectedMark: RowSelectionIndicator, unselectedMark: RowSelectionIndicator, stripe: Color?,
@@ -201,11 +203,12 @@ package struct TableRowMemoLine {
     /// Whether the row drew faint, refusing selection
     /// (`.selectionDisabled()`), which its cells do not say.
     @usableFromInline let isDimmed: Bool
+    // Decisions A29: a table stripes by default.
     /// The row as drawn without a stripe and with one, each kept once the row
     /// has been drawn at that parity: composed there, or drawn there again
     /// from ``cells`` (`Table.renderRow`'s `atParity`).
     ///
-    /// A table stripes by default (decisions A29), and a stripe follows the
+    /// A table stripes by default, and a stripe follows the
     /// row's POSITION (`.alternatingRowBackgrounds()`): one row inserted or
     /// removed above the window moves every row below it to the other parity,
     /// a newest-first log on every entry it gains, and a row that keeps moving

@@ -133,14 +133,15 @@ nonisolated public struct List<SelectionValue: Hashable & Sendable, Content: Vie
     /// Binding for multi-selection (Set of IDs).
     let multiSelection: Binding<Set<SelectionValue>>?
 
+    // Hunt item LISTS-3: a mode read off the first frame's binding.
     /// The kind of selection, from the initializer called: `.multi` for a `Set`
     /// binding even when the binding is `nil`.
     ///
     /// Not read off which binding is set: SwiftUI's edit-mode idiom,
     /// `List(selection: isEditing ? $picked : nil)`, first draws a list with
     /// no binding and later gives it a `Set`, and a mode derived from the
-    /// first frame made it a single-selection list that never selected
-    /// (hunt item LISTS-3). The handler takes it again every frame
+    /// first frame made it a single-selection list that never selected.
+    /// The handler takes it again every frame
     /// (`ItemListHandler.adoptSelectionMode(_:)`).
     let selectionMode: SelectionMode
 

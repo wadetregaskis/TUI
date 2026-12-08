@@ -27,7 +27,8 @@ struct _SidebarSectionDrag {
     let mover: ObjectIdentifier
 }
 
-/// Moves a ``_SidebarSectionList``'s movable sections (decisions B79): with a
+// Decisions B79: a sidebar's sections moved.
+/// Moves a ``_SidebarSectionList``'s movable sections: with a
 /// section's header focused — its fold — the list's pick-up chord (Ctrl-R),
 /// then the arrows, Home or End, then Return puts it down where it now is, and
 /// Escape — or the focus leaving the header — puts it back; the list's move

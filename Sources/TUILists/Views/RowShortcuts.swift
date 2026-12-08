@@ -22,21 +22,23 @@ import TUIFoundation
 /// Cases will be added as more row operations arrive; that is a semantic-version
 /// event, not a reason to avoid switching over this exhaustively.
 public enum RowAction: Hashable, CaseIterable, Sendable {
+    // The owner's ruling HE-LISTESC (2026-12-05); Deliberate deviations from
+    // SwiftUI, V12.
     /// Select every selectable row, or, when every one is selected already,
     /// deselect them all (multi-selection lists only). A row under
     /// `.selectionDisabled()` is not counted.
     ///
     /// - Note: The toggle is TUI's: macOS's ⌘A, which this stands in for, only
-    ///   selects (the owner's HE-LISTESC, 2026-12-05; *Deliberate deviations
-    ///   from SwiftUI*, V12).
+    ///   selects.
     case selectAll
 
+    // The owner's ruling HE-LISTESC (2026-12-05); Deliberate deviations from
+    // SwiftUI, V12.
     /// Deselect every row (multi-selection lists only).
     ///
     /// - Note: TUI's own: SwiftUI has no key that deselects all, and Escape,
     ///   which once cleared a selection here, keeps it and goes on, as
-    ///   SwiftUI's does (the owner's HE-LISTESC, 2026-12-05; *Deliberate
-    ///   deviations from SwiftUI*, V12).
+    ///   SwiftUI's does.
     case deselectAll
 
     /// Turn extend-selection mode on or off, so the arrow keys grow the

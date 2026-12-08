@@ -106,10 +106,10 @@ extension View {
 
 // MARK: - Each Member of a Group
 
-/// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
-/// container round the group still lays out, lists or lays out as form rows
-/// each member, this modifier on each.
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
+/// SwiftUI puts a modifier written on a group round each of its members, so
+/// the container round the group still lays out, lists or lays out as form
+/// rows each member, this modifier on each.
 @MainActor extension _SelectionContextMenuModifier: ContentRewrapping {
     var wrappedContent: Content { content }
 

@@ -54,6 +54,7 @@ package struct _SidebarSection: Identifiable {
     }
 }
 
+// Decisions B-LISTS-2: the memo keyed by the whole element.
 /// One row of a ``_SidebarSection``: its place, and what it draws.
 ///
 /// The list's loop keys its rows by place — a row keeps its `@State` and its
@@ -61,7 +62,7 @@ package struct _SidebarSection: Identifiable {
 /// so a row is served from the memo only while ``look`` is unchanged. Keyed
 /// by its place alone, the memo served a row drawn from data the place does
 /// not carry, after that data changed: a tab's old title, or the opener of a
-/// context menu the tab no longer has (decisions B-LISTS-2).
+/// context menu the tab no longer has.
 package struct _SidebarRow: Equatable {
     /// The row's place: what the list's `row` draws and its selection names.
     package let place: Int
@@ -99,6 +100,7 @@ struct _SidebarPlace: Hashable {
     let place: Int
 }
 
+// Decisions B79: a sidebar's sections moved.
 /// A `.sidebar` `List` of sections, each under its header with its actions,
 /// its rows drawn by `row` from their places: the list a `.sidebarAdaptable`
 /// tab view (TUITabs) lists its tabs in.
@@ -118,7 +120,7 @@ struct _SidebarPlace: Hashable {
 /// Where the list is handed a way to write their order (`moveSections`), a
 /// person moves its movable sections — from the keyboard on a section's
 /// header, or by dragging the header onto another — as macOS lets a sidebar's
-/// sections be dragged (``_SidebarSectionMover``, decisions B79).
+/// sections be dragged (``_SidebarSectionMover``).
 ///
 /// Built here rather than by the tab view: ``View/sectionActions(content:)``'s
 /// `some View` names `_SectionActionsView`, internal to this module, so in
@@ -207,12 +209,13 @@ package struct _SidebarSectionList<Row: View> {
         if let footer { footer }
     }
 
+    // SIDEBAR-GRAD (2026-12-05): the 36% of Stress `sidebar-tabs`' frame.
     /// What the rows draw, compared: each section's id, header, rows (each a
     /// place and its look, `_SidebarRow`), whether it moves and whether it is
     /// folded, in the order shown. What the list keeps the width of its widest
     /// row against, which a `.sidebarAdaptable` tab view's sidebar asks for
     /// on every measure and every draw: walking every tab to answer was 36% of
-    /// Stress `sidebar-tabs`' frame (SIDEBAR-GRAD, 2026-12-05).
+    /// Stress `sidebar-tabs`' frame.
     ///
     /// `nil` — measured afresh on every ask, as before — where a part of the
     /// rows cannot be compared: the sidebar's own header or footer, a

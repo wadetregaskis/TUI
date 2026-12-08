@@ -33,6 +33,16 @@ extension ItemListHandler {
         if key == .space { toggleFocusedRow() } else { chooseFocusedRow() }
     }
 
+    // Link rows: measured in `Tools/SwiftUIProbes/NavigationLink as a list
+    // row/links.out`, case B. Return clearing the row came back to was
+    // LIST-RETURN-AFTER-POP (2026-11-30). Space clearing: `SwiftUI
+    // compatibility guide.md` §2.11. This narrowing of deviation V1
+    // (`Deliberate deviations from SwiftUI.md`) for a link row in a stack was
+    // confirmed by the owner 2026-11-30 (V1-LINKROW a).
+    // Button rows: measured in `Tools/SwiftUIProbes/Return on a List row that
+    // is a Button/buttonrows.out`; the deviation was approved by the owner
+    // 2026-11-30 (NR-BUTTONROW (b); `Deliberate deviations from SwiftUI.md`,
+    // V11).
     /// What Return does to the focused row where the list has no action for
     /// it, and a tree's Return on a leaf, which has no branch to disclose:
     /// what Space does (``toggleFocusedRow()``), except on a selected row
@@ -40,15 +50,11 @@ extension ItemListHandler {
     /// again and leaves the row selected, where toggling would clear the
     /// selection and follow nothing.
     ///
-    /// SwiftUI keeps a stack's list row selected over the push and the pop
-    /// (`Tools/SwiftUIProbes/NavigationLink as a list row/links.out`, case B),
-    /// and Return on it pushes again. Toggling here, the row the user came
-    /// back to was the one row in the list Return could not follow: the
-    /// second Return cleared it (LIST-RETURN-AFTER-POP, 2026-11-30). Space
-    /// still clears it, the list's way back to nothing selected
-    /// (`SwiftUI compatibility guide.md` §2.11). This narrowing of deviation
-    /// V1 (`Deliberate deviations from SwiftUI.md`) for a link row in a stack
-    /// was confirmed by the owner 2026-11-30 (V1-LINKROW a).
+    /// SwiftUI keeps a stack's list row selected over the push and the pop,
+    /// and Return on it pushes again. Were Return to toggle here, the row the
+    /// user came back to would be the one row in the list Return could not
+    /// follow: the second Return would clear it. Space still clears it, the
+    /// list's way back to nothing selected.
     ///
     /// Where choosing the row followed no link, and the row's only focusable
     /// control is a `Button` (the row's content, or one beside text and
@@ -56,11 +62,9 @@ extension ItemListHandler {
     /// presses it, in a list with a selection or without one; a disabled
     /// button does nothing. In a list with a selection the row's selection
     /// changes first, as it does on any row. SwiftUI's Return on such a row
-    /// presses nothing (`Tools/SwiftUIProbes/Return on a List row that is a
-    /// Button/buttonrows.out`): a deliberate deviation, approved by the owner
-    /// 2026-11-30 (NR-BUTTONROW (b); `Deliberate deviations from SwiftUI.md`,
-    /// V11), so that what a click on the row's button does has a key: no
-    /// interaction is the mouse's alone. Space only selects.
+    /// presses nothing: TUI differs on purpose, so that what a click on the
+    /// row's button does has a key: no interaction is the mouse's alone.
+    /// Space only selects.
     @MainActor
     package func chooseFocusedRow() {
         let index = focusedIndex
@@ -94,11 +98,12 @@ extension ItemListHandler {
         button.press()
     }
 
+    // A sidebar's re-click clearing: `SwiftUI compatibility guide.md` §2.11.
     /// Whether choosing the row at `index` by Return or a click follows its
     /// link again rather than toggling its selection: a selected row holding a
     /// link the list follows (``followRowLink(at:)``). A row reports a link
     /// only where a stack is around the list, so a sidebar's re-click still
-    /// clears its selection (`SwiftUI compatibility guide.md` §2.11).
+    /// clears its selection.
     private func followsLinkAgain(at index: Int) -> Bool {
         rowLinks[index] != nil && compactColumnAdvance == nil && isSelected(at: index)
     }
@@ -140,6 +145,7 @@ extension ItemListHandler {
         anchorOnSelection(at: focusedIndex)
     }
 
+    // Measured: `Tools/SwiftUIProbes/NavigationLink as a list row/links.out`.
     /// Follows the `NavigationLink` in the row at `index`, if it holds one,
     /// when choosing the row was a choice of it: always in a list with no
     /// selection, and in one with a selection only when the row is now selected
@@ -150,7 +156,7 @@ extension ItemListHandler {
     /// SwiftUI's selection and a row's link are one gesture: a row chosen in a
     /// `List` in a `NavigationStack` is selected and its link followed, whether
     /// or not the list has a selection, and whichever of the row's views the
-    /// link is (`Tools/SwiftUIProbes/NavigationLink as a list row/links.out`).
+    /// link is.
     /// A row in a split view's column has no stack to follow into, and is only
     /// selected: the link reports nothing there. Nor does a list with a
     /// selection in the column on top of a collapsed split follow one, though a
@@ -167,6 +173,8 @@ extension ItemListHandler {
         return true
     }
 
+    // Re-selection as the restore: owner decision, 2026-07-31,
+    // `Documentation/Layout and scrolling/Scroll anchoring.md` §3.1.
     /// The §1.2 shadow-switch: **selecting a row turns an EDGE anchor into a
     /// Row anchor** on that row, so a follow-the-log view stops chasing the
     /// tail and holds what the user just picked.
@@ -182,11 +190,11 @@ extension ItemListHandler {
     /// from an edge rather than a gesture the user can reach for: once a scroll
     /// had released the view to `.window`, selecting a row did nothing, so there
     /// was no way back to row-anchoring at all. **Re-selection IS the restore**
-    /// (owner decision, 2026-07-31, `Documentation/Layout and scrolling/Scroll anchoring.md` §3.1) —
-    /// which requires that it work precisely when the view has departed, since
-    /// that is the only time there is anything to restore. The rationale the old
-    /// guard carried — "the user never asked for anchoring" — is the *declared
-    /// Window* case, and that is still excluded below.
+    /// — which requires that it work precisely when the view has departed,
+    /// since that is the only time there is anything to restore. The
+    /// rationale the old guard carried — "the user never asked for
+    /// anchoring" — is the *declared Window* case, and that is still excluded
+    /// below.
     ///
     /// A code-set `.top`/`.bottom` is overwritten too, on the same reading of
     /// the spec: an app that programmatically re-asserted "follow the log" and a
@@ -247,8 +255,10 @@ extension ItemListHandler {
         writeMultiSelection(span)
     }
 
+    // Owner's ruling O-04 (2026-11-21): undrawn rows are asked before a key
+    // acts on them.
     /// Has the rows in `rows` that no frame has drawn report what they refuse
-    /// before a key acts on them (owner ruling O-04, 2026-11-21): each drawn
+    /// before a key acts on them: each drawn
     /// as a measure, which registers nothing, through the probe the `List`
     /// installs over its rows (``ItemListHandler/refusalProbe``). A row kept
     /// as refusing is asked again only `evenIfKept`, which the edit keys ask
@@ -267,12 +277,13 @@ extension ItemListHandler {
         !selectionDisabledRows.contains(row)
     }
 
+    // The toggle: the owner's HE-LISTESC (2026-12-05); *Deliberate deviations
+    // from SwiftUI*, V12.
     /// ⌃A (``RowAction/selectAll``): selects every selectable row, or, when
     /// every one is selected already, deselects them all, so the chord a
     /// legacy encoding sends for ⌃⇧A deselects too. A `.selectionDisabled()`
     /// row is not counted: a selection holding every other row is every row.
-    /// The toggle is TUI's; macOS's ⌘A only selects (the owner's HE-LISTESC,
-    /// 2026-12-05; *Deliberate deviations from SwiftUI*, V12).
+    /// The toggle is TUI's; macOS's ⌘A only selects.
     func toggleSelectAll() {
         guard selectionMode == .multi else { return }
         let all = allSelectableIDs()
@@ -283,9 +294,9 @@ extension ItemListHandler {
         }
     }
 
+    // The cursor staying: A-FIRSTKEY-3.
     /// ⌃⇧A (``RowAction/deselectAll``): nothing selected. The user's own
-    /// clear, so the cursor stays where it is (A-FIRSTKEY-3), and extend mode
-    /// ends.
+    /// clear, so the cursor stays where it is, and extend mode ends.
     func deselectAll() {
         guard selectionMode == .multi else { return }
         writeMultiSelection([])
@@ -293,12 +304,12 @@ extension ItemListHandler {
         isExtendingSelection = false
     }
 
+    // Measuring every undrawn row: owner's ruling O-04 (b), 2026-11-21.
     /// Every selectable row's id: every content row but the
     /// `.selectionDisabled()` ones. The one deliberate O(total)
     /// id materialisation on the windowed `List` path — user-initiated,
     /// never per-frame — and, for the same reason, a measure of every row no
-    /// frame has drawn, to ask it whether it refuses (owner ruling O-04 (b),
-    /// 2026-11-21).
+    /// frame has drawn, to ask it whether it refuses.
     private func allSelectableIDs() -> Set<SelectionValue> {
         learnRefusals(of: selectableIndices.isEmpty ? IndexSet(integersIn: 0..<itemCount) : IndexSet(selectableIndices))
         var all = Set<SelectionValue>()
@@ -315,6 +326,7 @@ extension ItemListHandler {
         return all
     }
 
+    // Single-selection toggling: `SwiftUI compatibility guide.md` §2.11.
     /// Applies macOS mouse-selection semantics for a click on `index`:
     ///
     /// - plain click — the clicked row becomes the SOLE selection (and the
@@ -328,7 +340,7 @@ extension ItemListHandler {
     /// Single-selection mode toggles instead — a DELIBERATE divergence from
     /// macOS, for the same reason the line above gives: no terminal reports the
     /// command key, so the platform's own way of clearing a selection is not
-    /// available to reproduce. See `SwiftUI compatibility guide.md` §2.11. The
+    /// available to reproduce. The
     /// keyboard path (Space toggles at the focus cursor) is unchanged.
     /// Whether a release stamped `clickCount` on `row` completes a
     /// multi-click ON THAT ROW.
@@ -470,11 +482,11 @@ extension ItemListHandler {
         }
     }
 
+    // Placed always drawn, unplaced never: the owner, 2026-11-16.
     /// Returns whether the item at the given index is focused: drawn as the
     /// cursor's row while the list holds the focus. None is from no row
     /// (``cursorIsUnplaced``), as a macOS list with nothing selected draws
-    /// none: a placed cursor is always drawn, and an unplaced one never is
-    /// (the owner, 2026-11-16).
+    /// none: a placed cursor is always drawn, and an unplaced one never is.
     ///
     /// - Parameter index: The item index.
     /// - Returns: True if the item is focused.

@@ -325,14 +325,15 @@ extension ItemListHandler {
         }
     }
 
+    // Probe: `Tools/SwiftUIProbes/Escape in a focused list or field (HUNT-ESCAPE)/`.
+    // Escape cleared a non-empty selection here until the owner's HE-LISTESC
+    // (2026-12-05).
     /// Escape ends extend mode, TUI's own (``RowAction/extendSelection``).
     /// Otherwise it is NOT consumed, a selection or none: it falls through to
     /// what is around the list, a page's back, an `.onExitCommand` or a
     /// sheet's dismissal, as SwiftUI's `List` and `Table` let it go on macOS
-    /// with rows selected (measured, `Tools/SwiftUIProbes/Escape in a focused
-    /// list or field (HUNT-ESCAPE)/`). It cleared a non-empty selection here
-    /// until the owner's HE-LISTESC (2026-12-05); ⌃⇧A and ⌃A on a selection of
-    /// every row do that now.
+    /// with rows selected (measured). To clear a selection, use ⌃⇧A, or ⌃A on
+    /// a selection of every row.
     private func handleEscapeKey() -> Bool {
         guard isExtendingSelection else { return false }
         isExtendingSelection = false

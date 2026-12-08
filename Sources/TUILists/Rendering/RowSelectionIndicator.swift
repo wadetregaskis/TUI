@@ -9,6 +9,7 @@ import TUIFoundation
 
 // MARK: - What a selectable row's line owes
 
+// `@usableFromInline` since module split step C2.
 /// The claims one line of a selectable row owes for the translucent colours it
 /// painted.
 ///
@@ -18,9 +19,10 @@ import TUIFoundation
 /// is one more rule that must not be written out twice.
 ///
 /// `@usableFromInline`: ``claims(line:width:cells:ink:mark:fill:)`` is
-/// `@inlinable` (module split, step C2).
+/// `@inlinable`.
 @usableFromInline
 package enum SelectableRowClaims {
+    // `@inlinable`, with only the opaque test, since module split step C2.
     /// - Parameters:
     ///   - line: Which of the row's lines this is, in the row's own coordinates.
     ///   - width: The row's full width — what a background fill covers.
@@ -49,7 +51,7 @@ package enum SelectableRowClaims {
     /// (`OpacityBlend.displayedInk(of:defaultForeground:)`). An ink claim on such a
     /// cell lets what is behind it through where the row drew a pad.
     ///
-    /// `@inlinable`, and only the opaque test (module split, step C2): a table
+    /// `@inlinable`, and only the opaque test: a table
     /// in TUITables asks this for every row it composes, and nearly every
     /// row is opaque, so its caller answers that in place, as it did while
     /// one module compiled both; a translucent row calls

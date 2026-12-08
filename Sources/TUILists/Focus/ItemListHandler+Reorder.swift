@@ -65,6 +65,7 @@ extension ItemListHandler {
         return span
     }
 
+    // Hunt item LISTS-4: a block of several rows ran past the span's end.
     /// `slot` clamped to the closed-up positions `count` rows of `span` can
     /// land at as one block: `span.lowerBound` through `span.upperBound - count`.
     ///
@@ -75,7 +76,7 @@ extension ItemListHandler {
     /// block of several ran past the span's end: in a `Section`, End drew the
     /// slot under the next section's header and the drop left the cursor on
     /// it, and in a flat list the extra places were a dead zone that Up had to
-    /// climb back out of (hunt item LISTS-4). The rows in hand are always all
+    /// climb back out of. The rows in hand are always all
     /// inside the span (``heldRows(grabbing:)``), so none of them shifts its
     /// `lowerBound`.
     func clampedSlot(_ slot: Int, in span: Range<Int>, holding count: Int) -> Int {
@@ -570,9 +571,10 @@ extension ItemListHandler {
         return true
     }
 
+    // Owner's ruling O-04 (c), 2026-11-21: ask an undrawn cursor row first.
     /// Asks the cursor row whether it refuses to move before a move chord
     /// acts on it, where this frame did not draw it — the wheel scrolls it
-    /// away without moving the cursor (owner ruling O-04 (c), 2026-11-21).
+    /// away without moving the cursor.
     private func learnMoveRefusalOfFocusedRow() {
         guard onMove != nil, itemCount > 0 else { return }
         learnRefusals(of: IndexSet(integer: clampedRowIndex(focusedIndex)), evenIfKept: true)
@@ -665,7 +667,7 @@ extension ItemListHandler {
     /// for why those three are one question.
     ///
     /// Shared by `List` and `Table`: the index arithmetic is the same for both,
-    /// and it is subtle enough (every index here is CLOSED-UP, which is also what
+    /// and it is subtle enough (every index here is closed-up, which is also what
     /// `move(from:to:)` produces) that having it twice is how the two drift.
     ///
     /// `excluding` names the rows that have left the list without the list
@@ -985,6 +987,7 @@ extension ItemListHandler {
         return endsWithSlot ? (front: overrun, back: 0) : (front: 0, back: overrun)
     }
 
+    // `Table` measured `yStart` from the first row line until 2026-08-22.
     /// The frame's bands, from the entries it drew and where they landed.
     ///
     /// One builder for both views, because ``DrawnBand/yStart``'s contract —
@@ -1010,10 +1013,10 @@ extension ItemListHandler {
     ///     the floor is the whole difference between trimming a slid row and
     ///     putting it on the indicator's line.
     ///
-    ///     `Table` measured `yStart` from the first ROW line until 2026-08-22,
-    ///     subtracting the indicator out in its mouse closure instead; that was
-    ///     self-consistent within a frame and wrong across frames, because it
-    ///     put the origin on a line the scroll moves. What survives a scroll is
+    ///     Measuring `yStart` from the first ROW line instead, and subtracting
+    ///     the indicator out in the mouse closure, is self-consistent within a
+    ///     frame and wrong across frames, because it puts the origin on a line
+    ///     the scroll moves. What survives a scroll is
     ///     the interior's first CONTENT line, and holding a pointer position
     ///     across frames (``ItemListHandler/lastReorderContentY``) needs an
     ///     origin that does.
@@ -1168,7 +1171,7 @@ extension ItemListHandler {
     /// Where the dragged row would land — what `.dimmed` and `.cursor` open a
     /// slot for (a faint copy of the row, and an empty gap, respectively).
     ///
-    /// The slot is a CLOSED-UP index: the row's prospective final position, with
+    /// The slot is a closed-up index: the row's prospective final position, with
     /// the source already taken out. See ``reorderClosedUpIndex(_:source:)``.
     ///
     /// `nil` when nothing is dragging, when `.live` is moving the data instead,

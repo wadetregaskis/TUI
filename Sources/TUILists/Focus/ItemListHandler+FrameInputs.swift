@@ -11,6 +11,8 @@ import TUIFoundation
 
 extension ItemListHandler {
 
+    // Commit 017683fa found every anchor behaviour missing from Table while
+    // List had them all (the first of the four misses described below).
     /// Captures into the handler everything a row viewport's EVENTS will need
     /// from the environment, which is nowhere near where they run.
     ///
@@ -25,7 +27,7 @@ extension ItemListHandler {
     /// `_TableCore.buildMultiLineContent` for multi-line ones. A capture added to
     /// one and not the others is silently dead on the paths that missed it, and
     /// nothing fails — which is a bug class this project has shipped four times:
-    /// `017683fa` found EVERY anchor behaviour missing from Table while its twin
+    /// one fix found every anchor behaviour missing from Table while its twin
     /// List had them all; `.scrollDisabled` reached only the multi-line Table
     /// path when it shipped; the chaining delay reached three of four viewports;
     /// and a stale `keyboardMoveIsLive` survived a Table's switch between its own

@@ -56,14 +56,15 @@ extension ItemListHandler {
         return chosenPosition.isResized
     }
 
+    // Owner's ruling RESIZE-FOCUS (a), 2026-12-01: reveal the focused row on a
+    // resize; recorded as R17 in `Documentation/SwiftUI parity/Deliberate
+    // deviations from SwiftUI.md`.
     /// Keeps the focused row in view on a frame laid out at a new size, and
     /// records where the frame's clamps and reveals left the position.
     ///
     /// The reveal is a deliberate difference from AppKit, whose table does not
-    /// scroll to its selected row when its window is resized (RESIZE-FOCUS (a),
-    /// owner, 2026-12-01; R17 in `Documentation/SwiftUI parity/Deliberate
-    /// deviations from SwiftUI.md`). Only for a list that holds the focus, and
-    /// a forced scroll, which a larger size undoes.
+    /// scroll to its selected row when its window is resized. Only for a list
+    /// that holds the focus, and a forced scroll, which a larger size undoes.
     func settleChosenPosition(revealingFocus: Bool) {
         if revealingFocus, isFocusEngaged, itemCount > 0 { ensureFocusedItemVisible() }
         chosenPosition.settle(scrollChoice)

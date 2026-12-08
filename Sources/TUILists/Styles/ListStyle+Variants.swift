@@ -65,6 +65,8 @@ public struct SidebarListStyle: ListStyle, Equatable, Sendable {
 
 // MARK: - Surface
 
+// The open question of TUI's default list look: decisions A46, and A-D6L-1 in the
+// D6L decisions.
 /// TUI's own list style, and a PROTOTYPE to try: the list told from the
 /// text around it by a surface of its own rather than by a border. The rows
 /// inset a cell from the edges, as under ``InsetListStyle``, on the surface a
@@ -73,8 +75,8 @@ public struct SidebarListStyle: ListStyle, Equatable, Sendable {
 ///
 /// SwiftUI has no such style: a macOS list needs none, its window drawing a
 /// list's rows on a field of their own. Whether TUI's default should look
-/// like this is the owner's open question (decisions A46, and A-D6L-1 in the
-/// D6L decisions); the name may change, or go, when it is answered.
+/// like this is still an open question; the name may change, or go, when it
+/// is answered.
 ///
 /// `Equatable` for the reason given under ``ListStyle``.
 public struct SurfaceListStyle: ListStyle, Equatable, Sendable {

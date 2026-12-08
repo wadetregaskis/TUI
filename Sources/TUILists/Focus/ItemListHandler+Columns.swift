@@ -13,10 +13,11 @@ import TUIFoundation
 
 // MARK: - What the keys reach
 
+// Decisions B-D4T-7: which columns the keyboard may move, hide or open the menu on.
 /// A table's column customization as the keyboard reaches it: built each frame
 /// by a table with a header, from the columns it is showing — every one it may
 /// resize, and with a ``TableColumnCustomization`` bound, every one it may
-/// move, hide or open the menu on (decisions B-D4T-7). One that lists no
+/// move, hide or open the menu on. One that lists no
 /// column is no customization at all: the keys go on to the rows.
 ///
 /// Every member is asked when a key arrives, not when the table builds it, so
@@ -46,8 +47,9 @@ package struct TableColumnEditing {
     /// the focus without ending the mode.
     package let menuIsOpen: () -> Bool
 
+    // Module split, step C2.
     /// The memberwise initializer, written out: a synthesized one is internal,
-    /// and a table in TUITables makes these (module split, step C2).
+    /// and a table in TUITables makes these.
     package init(
         currentColumns: @escaping () -> [String], move: @escaping (_ id: String, _ delta: Int) -> Void,
         resize: @escaping (_ id: String, _ delta: Int) -> Void, openMenu: @escaping (_ id: String) -> Void,

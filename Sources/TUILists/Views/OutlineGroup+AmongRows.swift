@@ -106,11 +106,12 @@ struct ListedOutlines<ID: Hashable>: OutlineRowActivating {
 
 // MARK: - A branch's own links
 
+// Owner's ruling OUTLINE-LINKFACE (a) (2026-12-01): a branch's Return opens and
+// closes it. Measured as drawn since HUNT-FITWIDTH.
 /// A list's branch row, measured and drawn as a row whose links are its own
 /// controls (``RowEditRestrictions/drawingRowWithOwnLinks(_:)``): buttons
-/// that report nothing to the list, whose Return opens and closes the branch
-/// (owner ruling OUTLINE-LINKFACE (a), 2026-12-01). Measured as it is drawn,
-/// so a list sized to fit holds it (HUNT-FITWIDTH).
+/// that report nothing to the list, whose Return opens and closes the branch.
+/// Measured as it is drawn, so a list sized to fit holds it.
 struct _OutlineBranchLinks<Content: View>: View, Renderable, Layoutable {
     let content: Content
 

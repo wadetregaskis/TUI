@@ -9,6 +9,7 @@ import TUIFoundation
 
 // MARK: - Which rows are on screen
 
+// `@usableFromInline` since module split step C2.
 /// The rows visible at a scroll offset, and what is hidden either side of them.
 ///
 /// One rule, asked three ways. `_ListCore` needs the rows themselves and its
@@ -28,11 +29,11 @@ import TUIFoundation
 ///
 /// `@usableFromInline`, with its fields and an explicit initializer, so that
 /// ``resolve(scrollOffset:count:contentHeight:topClip:drawsTextIndicators:alwaysDrawsIndicators:height:)``
-/// can be `@inlinable`: a `Table` in TUITables calls it (module split step
-/// C2), and an `@inlinable` member of a type that is only `package` gets no
-/// body another module can inline (CONTRIBUTING.md, "Crossing a module
-/// boundary"). `Sendable` is stated, since the compiler infers it only for a
-/// type that is not usable from inline code.
+/// can be `@inlinable`: a `Table` in TUITables calls it, and an `@inlinable`
+/// member of a type that is only `package` gets no body another module can
+/// inline (CONTRIBUTING.md, "Crossing a module boundary"). `Sendable` is
+/// stated, since the compiler infers it only for a type that is not usable
+/// from inline code.
 @usableFromInline
 package struct ScrollRowWindow: Sendable {
     /// The rows on screen.
@@ -49,6 +50,7 @@ package struct ScrollRowWindow: Sendable {
     @usableFromInline package let showsBelow: Bool
     /// Lines of the top row hidden above the viewport, after any absorb.
     @usableFromInline package let topClip: Int
+    // One off-by-one this rule produced: commit f55a9f92.
     /// Whether a line was taken out of the content area for an "N more above"
     /// indicator — and therefore whether one must be DRAWN.
     ///
@@ -59,7 +61,7 @@ package struct ScrollRowWindow: Sendable {
     /// ``EnvironmentValues/alwaysShowsVerticalTextIndicators`` asked for the
     /// affordance rather than for a hint. Reserved and drawn are ONE answer, so
     /// they cannot disagree — which is the shape of every off-by-one this rule
-    /// has produced (`f55a9f92`, and a blank line at the bottom of a table).
+    /// has produced (a blank line at the bottom of a table, among others).
     @usableFromInline package let reservesAbove: Bool
     /// The same for the "N more below" line.
     @usableFromInline package let reservesBelow: Bool
@@ -80,6 +82,7 @@ package struct ScrollRowWindow: Sendable {
         self.reservesBelow = reservesBelow
     }
 
+    // `@inlinable` since module split step C2 put a `Table`'s call sites in TUITables.
     /// Resolves the window.
     ///
     /// - Parameters:
@@ -119,8 +122,8 @@ package struct ScrollRowWindow: Sendable {
     /// with the same closure-per-row shape as the value memo's; inlined, every
     /// list and table shape measures indistinguishable.
     ///
-    /// `@inlinable` too, since module split step C2 put two of the three call
-    /// sites, a `Table`'s, in TUITables: `@inline(__always)` alone does not
+    /// `@inlinable` too, since two of the three call sites, a `Table`'s, are
+    /// in TUITables: `@inline(__always)` alone does not
     /// cross a module boundary, so each table frame called this out of line and
     /// its `height` closure indirectly for every row entering the window (a
     /// release `Stress` showed both call sites in `_TableCore`). Everything the

@@ -10,6 +10,9 @@ import TUIView
 
 // MARK: - OutlineGroup
 
+// A click anywhere on the row discloses in a list with no selection binding since
+// commit 8c363353. Which terminals forward Option on an arrow key:
+// Documentation/Terminals/Terminal compatibility survey.md.
 /// A tree, drawn from a collection and a key path to each element's children.
 ///
 /// ```swift
@@ -44,7 +47,7 @@ import TUIView
 ///
 /// Where nothing WILL claim the text, that reasoning says the row is free: in a
 /// ``List`` with no selection binding a click anywhere on the row discloses it,
-/// since the click has no selection to make (`8c363353`). A child view with a
+/// since the click has no selection to make. A child view with a
 /// click handler of its own still wins, and a bare `OutlineGroup` — in a
 /// `VStack`, a `ScrollView` — still discloses only from its triangle.
 ///
@@ -75,9 +78,8 @@ import TUIView
 ///
 /// - Note: ⌥-arrow depends on the terminal forwarding Option on an arrow key,
 ///   which not all of them do — Apple Terminal spends ⌥←/⌥→ on its own
-///   word-motion bindings unless "Use Option as Meta key" is on. See
-///   `Documentation/Terminals/Terminal compatibility survey.md`. Plain Right and Left reach
-///   every branch regardless; the Option form is an accelerator, never the
+///   word-motion bindings unless "Use Option as Meta key" is on. Plain Right and
+///   Left reach every branch regardless; the Option form is an accelerator, never the
 ///   only way in.
 ///
 /// The glyphs and the indent step are ``DisclosureGroup``'s. A leaf's label
@@ -400,6 +402,7 @@ struct OutlineNode<Element, ID: Hashable> {
 // MARK: - One row per visible node
 
 @MainActor extension OutlineGroup: ChildViewProvider where Leaf: View {
+    // Each one of the list's rows since OUTLINE-MIXED.
     /// One child per visible node, keyed by the node's id — so a stack lays the
     /// tree out as a column of siblings, and each row's own state follows its
     /// node rather than its position. The nodes are the kept ones
@@ -407,7 +410,7 @@ struct OutlineNode<Element, ID: Hashable> {
     /// open branches change.
     ///
     /// Taken apart by a list's own walk, among the list's other rows, each is
-    /// one of the list's rows (`listedRowsWalk(in:)`, OUTLINE-MIXED).
+    /// one of the list's rows (`listedRowsWalk(in:)`).
     package func childViews(context: RenderContext) -> [ChildView] {
         let expansion = expansion(context: context)
         let branchesUnder = listedRowsWalk(in: context)
@@ -482,12 +485,13 @@ struct _OutlineRow<Element, ID: Hashable, Leaf: View> {
         }
     }
 
+    // Commit e42fcef2 narrowed a list's branch target to the triangle.
     /// A branch's row: the triangle and the label — and, in a bare outline, the label
     /// discloses too.
     ///
     /// Inside a `List` only the TRIANGLE toggles, not the whole row: the rest of the row
     /// is the list's, which is what lets it select the node the triangle discloses
-    /// (e42fcef2 narrowed the target for exactly that). A bare `OutlineGroup` has no list
+    /// (the target was narrowed for exactly that). A bare `OutlineGroup` has no list
     /// to claim the text, and the narrowing left a click on it doing nothing at all. So
     /// there, and only there, the row gets a click target of its own — BEHIND its content,
     /// so the triangle and anything interactive in the label keep their clicks. In a list

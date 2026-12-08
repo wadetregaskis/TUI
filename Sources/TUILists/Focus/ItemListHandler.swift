@@ -20,6 +20,13 @@ public enum SelectionMode: Sendable {
 
 // MARK: - Item List Handler
 
+// Escape measured in `Tools/SwiftUIProbes/Escape in a focused list or field
+// (HUNT-ESCAPE)/`. Escape cleared a non-empty selection until the owner's
+// ruling HE-LISTESC (2026-12-05), which gave that to Ctrl+Shift+A and to
+// Ctrl+A on a selection of every row; *Deliberate deviations from SwiftUI*,
+// V12.
+// The `package` storage below is from the module split, step C2; the release
+// `Stress` measurement before it is d6bf4600d.
 /// A reusable focus handler for list and table components.
 ///
 /// `ItemListHandler` consolidates the navigation and selection logic shared by
@@ -70,12 +77,9 @@ public enum SelectionMode: Sendable {
 ///
 /// Escape keeps the selection and goes on, to a page's "back", an
 /// `.onExitCommand` or a sheet's dismissal, as SwiftUI's `List` and `Table` on
-/// macOS pass it on (measured, `Tools/SwiftUIProbes/Escape in a focused list
-/// or field (HUNT-ESCAPE)/`). It cleared a non-empty selection until the
-/// owner's ruling HE-LISTESC (2026-12-05), which gave that to Ctrl+Shift+A and
-/// to Ctrl+A on a selection of every row; both are TUI's (macOS's ⌘A only
-/// selects, and SwiftUI has no key that deselects all), recorded in
-/// *Deliberate deviations from SwiftUI*, V12.
+/// macOS pass it on. Ctrl+Shift+A, and Ctrl+A on a selection of every row,
+/// clear the selection instead; both are TUI's (macOS's ⌘A only selects, and
+/// SwiftUI has no key that deselects all).
 ///
 /// A `Table` with a `sortOrder` binding adds Ctrl+S (sort by the next sortable
 /// column, wrapping) and Ctrl+D (reverse the direction) — the keyboard route to
@@ -85,16 +89,16 @@ public enum SelectionMode: Sendable {
 /// list adds Ctrl+R to pick the focused row up, after which the movement keys
 /// move its landing slot and Return/Escape place it or put it back.
 ///
-/// The module split (step C2): a table in TUITables drives this class, so
-/// what the table reaches, and what witnesses the class's protocols, is
-/// `package`. A class's stored property that another module can see keeps a
-/// run-time exclusivity check on every access, its own module's included
+/// The module split: a table in TUITables drives this class, so what the
+/// table reaches, and what witnesses the class's protocols, is `package`. A
+/// class's stored property that another module can see keeps a run-time
+/// exclusivity check on every access, its own module's included
 /// (CONTRIBUTING.md, "Crossing a module boundary"), so such a property is
 /// private storage under a `package` accessor, not `@inlinable`. Four are
 /// `package` and stored: ``tableRowMemo`` and ``returningRows``, which a
 /// table reads (and the first changes in place) for every row it draws, and
 /// ``reorder`` and ``outlineActivation``. A release `Stress` already checked
-/// every access to each before the step (d6bf4600d: `swift_beginAccess` at
+/// every access to each before they were widened (`swift_beginAccess` at
 /// the property's field offset, in this module's own functions), and the
 /// optimiser decides per property, all or nothing, so widening them adds no
 /// check where they are used, and both modules read them in place rather
@@ -104,9 +108,9 @@ public enum SelectionMode: Sendable {
 /// own, for its property descriptor, each with a check of its own (nothing
 /// calls them, but they are code), while private storage under an accessor
 /// is usually statically enforced. Of twelve such properties of this class
-/// that step C2 tried both ways, ten lost every check; ``reorder`` and
-/// ``outlineActivation`` kept theirs, in their accessors, which this module
-/// then called where it had read them in place, so they are stored.
+/// tried both ways, ten lost every check; ``reorder`` and ``outlineActivation``
+/// kept theirs, in their accessors, which this module then called where it
+/// had read them in place, so they are stored.
 package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusable, ScrollableOffsetState,
     ScrollbarDragExtentHolding
 {
@@ -208,6 +212,8 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// appearing (`scrollIndicatorsFlash`); stamped by ``syncFrameInputs``.
     package var indicatorFlash = ScrollIndicatorFlash()
 
+    // Access sites counted in a release `Stress` before module split step C2
+    // (d6bf4600d).
     /// A `Table`'s composed row lines, kept across frames.
     ///
     /// Here, rather than in the render cache, for the reason `TableRowMemo.swift`
@@ -219,10 +225,10 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     ///
     /// `package` and stored, not under an accessor: every access to it is
     /// dynamically enforced already, at least 6 `swift_beginAccess` sites in a
-    /// release `Stress` before step C2 (d6bf4600d; see this class's note on the
-    /// module split). A table in TUITables asks and changes it for every row it
-    /// draws, in place; under a getter and setter each change would copy the
-    /// store's dictionary.
+    /// release `Stress` (see this class's note on the module split). A table
+    /// in TUITables asks and changes it for every row it draws, in place;
+    /// under a getter and setter each change would copy the store's
+    /// dictionary.
     package var tableRowMemo = TableRowMemoStore<SelectionValue>()
 
     /// The chord → action map this list's keys dispatch through, resolved from
@@ -402,10 +408,11 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// wrapping or rendering its off-screen rows.
     var rowHeight: ((Int) -> Int)?
 
+    // Pinned headers: decisions A45.
     /// The section header pinned over the top of the rows when row `i` is the
     /// first drawn, and its height in lines — or `nil` where nothing pins
-    /// there. Set every frame by a `List` whose style pins its headers
-    /// (decisions A45), `nil` everywhere else. ``ensureFocusedItemVisible()``
+    /// there. Set every frame by a `List` whose style pins its headers,
+    /// `nil` everywhere else. ``ensureFocusedItemVisible()``
     /// keeps the cursor below the header: the lines it covers are lines the
     /// cursor's row is not drawn on.
     var pinnedSectionHeader: ((Int) -> (index: Int, height: Int)?)?
@@ -701,11 +708,12 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _headerColumnsWidest = 1
 
+    // Decisions B-D4T-7.
     /// The widths a user gave a `Table`'s columns where no customization
     /// records them — a table with no customization binding, or a column with
     /// no identifier — by the table's column key (its identifier, else its
     /// place among the declared columns). The table's own state, as SwiftUI
-    /// keeps them in its outline view (decisions B-D4T-7): for as long as the
+    /// keeps them in its outline view: for as long as the
     /// table is shown, and gone with it.
     package var transientColumnWidths: [String: Int] {
         get { _transientColumnWidths }
@@ -734,15 +742,17 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _horizontalScroll: TableHorizontalScroll?
 
+    // Access sites counted in a release `Stress` before module split step C2
+    // (d6bf4600d).
     /// The tree inside this list, when there is one — see
     /// ``OutlineRowActivating``. Left and Right collapse and expand through it.
     ///
     /// `package` and stored, not under an accessor: every access to it is
     /// dynamically enforced already, at least 6 `swift_beginAccess` sites in a
-    /// release `Stress` before step C2 (d6bf4600d; see this class's note on the
-    /// module split). A list and a table set it on every frame; as private storage
-    /// under an accessor it kept its check, in the accessor, and those writes
-    /// became calls.
+    /// release `Stress` (see this class's note on the module split). A list
+    /// and a table set it on every frame; as private storage under an
+    /// accessor it kept its check, in the accessor, and those writes became
+    /// calls.
     package var outlineActivation: (any OutlineRowActivating)?
 
     /// Opens or closes the branch the cursor is on.
@@ -937,9 +947,10 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
         return deletableRowSpan(index)
     }
 
+    // Kept by row id: owner's ruling O-04, 2026-11-21.
     /// LIST ROWS carrying `.deleteDisabled()`, republished each frame by the
     /// `List` from what its rows reported as they drew, kept across frames by
-    /// row id (``rowRefusalMemory``, owner ruling O-04, 2026-11-21).
+    /// row id (``rowRefusalMemory``).
     ///
     /// List rows, not offsets into the row's own collection: this is compared
     /// against ``focusedIndex``, which is a list row. The two are the same
@@ -971,19 +982,21 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// `Table`, whose restrictions are its rows' own.
     var refusalProbe: ((IndexSet, Bool) -> Void)?
 
+    // Asking undrawn rows on the key: owner's ruling O-04, 2026-11-21. The
+    // navigation keys asking too: owner's ruling, 2026-12-06, which lifted the
+    // exemption for navigation.
     /// List rows carrying `.selectionDisabled()`. Same publication
     /// as ``deleteDisabledRows`` — reported by the row as it renders and kept
     /// by row id; absent means allowed. Select All and a Shift span ask every
     /// row they take that no frame has drawn (``learnRefusals(of:evenIfKept:)``,
-    /// a measure per row, on the key — owner ruling O-04, 2026-11-21), and a
+    /// a measure per row, on the key), and a
     /// key that selects the cursor row asks that row. Unlike the other two,
     /// this restriction also governs navigation: ``moveFocus(by:wrap:)`` will
     /// not land the cursor on a row named here, so a `.selectionDisabled()`
     /// row is skipped by Up/Down/Page Up/Page Down and Home/End, in addition
     /// to refusing Enter/Space and a click (``toggleSelectionAtFocusedIndex()``).
     /// Those keys ask a row no frame has drawn before they land on it, the
-    /// same way (owner ruling, 2026-12-06, which lifted the exemption for
-    /// navigation): a build for a key whose row is off screen, and none for a
+    /// same way: a build for a key whose row is off screen, and none for a
     /// row the memory keeps (``LandingAsk``).
     package var selectionDisabledRows: Set<Int> { get { _selectionDisabledRows } set { _selectionDisabledRows = newValue } }
 
@@ -1029,11 +1042,12 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// See ``movableSpan(of:)``.
     var movableRowSpan: ((Int) -> Range<Int>?)?
 
+    // Decisions B15.
     /// The rows that move together with a given row: the rows of the element
-    /// it draws, for a `ForEach` whose rows are several views each (decisions
-    /// B15) — a reorder picks all of them up and lands them only between
-    /// elements. Installed by `_ListCore` every frame; `nil` means every row
-    /// moves alone, which is a `Table`'s shape and every other list's. See
+    /// it draws, for a `ForEach` whose rows are several views each — a
+    /// reorder picks all of them up and lands them only between elements.
+    /// Installed by `_ListCore` every frame; `nil` means every row moves
+    /// alone, which is a `Table`'s shape and every other list's. See
     /// ``reorderGroup(of:)``.
     var reorderGroupSpan: ((Int) -> Range<Int>)?
 
@@ -1052,15 +1066,17 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _onSort: ((RowAction) -> Void)?
 
+    // Access sites counted in a release `Stress` before module split step C2
+    // (d6bf4600d).
     /// The state of an in-flight mouse reorder drag, or `nil`. See
     /// ``ItemListHandler/dragReorder(toContentY:)`` for the state machine.
     ///
     /// `package` and stored, not under an accessor: every access to it is
     /// dynamically enforced already, at least 36 `swift_beginAccess` sites in a
-    /// release `Stress` before step C2 (d6bf4600d; see this class's note on the
-    /// module split). TUILists reads it in place on every frame (List's and a
-    /// table's row composition); as private storage under an accessor it kept its
-    /// check, in the accessor, and those reads became calls.
+    /// release `Stress` (see this class's note on the module split). TUILists
+    /// reads it in place on every frame (List's and a table's row
+    /// composition); as private storage under an accessor it kept its check,
+    /// in the accessor, and those reads became calls.
     package var reorder: RowReorder?
 
     /// What a reorder drag shows, synced from `environment.rowReorderFeedback`
@@ -1172,11 +1188,12 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _focusedIndex: Int = 0
 
+    // Space leaving it placed: A-FIRSTKEY-3.
     /// Whether anything has put the cursor where it is: a key, a click, a
     /// swipe, the pointer while the focus follows it, a selection the app
     /// wrote or started with. False at first, and again once the app empties
     /// the selection (``followWrittenSelection()``); Space emptying it is the
-    /// user's own act, and leaves it placed (A-FIRSTKEY-3). Read only under
+    /// user's own act, and leaves it placed. Read only under
     /// `.selectionFollowsCursor()`, where a cursor placed nowhere is on no row
     /// (``cursorIsUnplaced``).
     var cursorIsPlaced = false
@@ -1262,10 +1279,11 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
         }
     }
 
+    // Design: `Scroll anchoring.md` §6.
     /// The rows the person scrolled to, kept apart from the rows a size forced
     /// on the list — the clamp of a taller viewport, the reveal of the focused
     /// row on a shorter one — so a terminal shrunk and grown again shows them
-    /// again (`Scroll anchoring.md` §6, ``resumeChosenPosition(width:)``).
+    /// again (``resumeChosenPosition(width:)``).
     var chosenPosition = ChosenPosition<ListScrollChoice, CellSize>()
 
     /// How many LINES of the top visible row (``scrollOffset``) are scrolled
@@ -1435,6 +1453,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// write it.
     var lastExternalDropContentY: Int?
 
+    // Until 2026-08-29 a hover cleared this on every newly-named line.
     /// The scroll offset the slot was last resolved at — by the auto-scroll
     /// retarget, or by a hover that had a band to read — or `nil` when the
     /// standing answer is one the retarget should replace.
@@ -1452,10 +1471,10 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// So a hover that landed ON a band writes the current offset here rather
     /// than clearing it: it has answered from the pointer's own position, and
     /// the retarget can only replace that with a derived one. Clearing it on
-    /// every newly-named line (which is what this did until 2026-08-29) did not
-    /// avoid the flip, only its frequency — the render after each mouse movement
-    /// still overrode the pointer, so the gap sat one line above the cursor on
-    /// the bottom row of a full list.
+    /// every newly-named line does not avoid the flip, only its frequency —
+    /// the render after each mouse movement still overrides the pointer, so
+    /// the gap sits one line above the cursor on the bottom row of a full
+    /// list.
     ///
     /// `nil` only for a hover that landed on no band at all. The pointer that
     /// starts auto-scroll is by definition on chrome, and there the hover's own
@@ -1478,6 +1497,8 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _drawing: HandlerDrawing?
 
+    // Access sites counted in a release `Stress` before module split step C2
+    // (d6bf4600d).
     /// Rows whose picture is still flying home, drawn BLANK where they belong.
     ///
     /// A cancelled reorder puts its rows back the instant the button comes up,
@@ -1499,8 +1520,8 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     ///
     /// `package` and stored, not under an accessor: every access to it is
     /// dynamically enforced already, at least 8 `swift_beginAccess` sites in a
-    /// release `Stress` before step C2 (d6bf4600d; see this class's note on the
-    /// module split). A table in TUITables asks it for every row it draws.
+    /// release `Stress` (see this class's note on the module split). A table
+    /// in TUITables asks it for every row it draws.
     package var returningRows: IndexSet = []
 
     /// Drops any blanking left over from a flight that has already landed.
@@ -1542,8 +1563,9 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _hoveredBarCell: Int?
 
+    // Owner's ruling B78-VISIBILITY.
     /// The first row of the section with actions that the pointer is over, or
-    /// `nil`: that section's actions are drawn (owner ruling B78-VISIBILITY).
+    /// `nil`: that section's actions are drawn.
     var hoveredSectionRow: Int?
 
     /// The rows of each section with actions in the last frame drawn, header
@@ -1660,6 +1682,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (``rememberTopRow()``).
     var heldTopItemCount = 0
 
+    // Found in the SCROLLANCHOR review (S4) and lane SCROLLB's review.
     /// How many more frames ``holdTopRow()`` waits for rows this list moved
     /// itself through ``onMove`` — a move chord, a drop, a live drag's step,
     /// which placed the cursor on the row it moved and revealed it — to reach
@@ -1669,14 +1692,14 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// A wait of frames, not one frame: an `onMove` that applies the move
     /// later (`Task { await store.move(…) }`) draws the key's frame with the
     /// rows unmoved, and the moved rows a frame after, which were held — the
-    /// cursor landed on the old top row (the SCROLLANCHOR review, S4).
+    /// cursor landed on the old top row.
     ///
     /// And no longer than ``movedRowsWaitNanos`` of the frame clock
     /// (``awaitMovedRows(atNanos:)``): only frames that find the top row in
     /// place spend the wait, so a move below the top row, which leaves it in
     /// place, left a list that drew nothing more waiting for good — and a
     /// change above the top row seconds later, by anything else, was taken
-    /// for the move and not held (lane SCROLLB's review).
+    /// for the move and not held.
     var movedRowsPendingFrames = 0
 
     /// When the wait for a move of the list's own ends, on the frame clock:
@@ -1772,13 +1795,14 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// not put a highlight on a row the user never chose.
     var isFocusEngaged = false
 
+    // The storage went private in module split step C2.
     /// Binding for single selection mode (optional ID).
     ///
     /// The getter is `@inline(__always)` for ``isSelected(at:)``, which every
     /// drawn row of a list or table asks (through ``drawsSelected(at:)``):
-    /// once the storage went private behind it (module split, step C2),
-    /// release builds called this getter there out of line (why the optimiser
-    /// declines is not established). The attribute reaches callers in this
+    /// once the storage went private behind it, release builds called this
+    /// getter there out of line (why the optimiser declines is not
+    /// established). The attribute reaches callers in this
     /// module only. Reading `_singleSelection` directly in `isSelected`
     /// instead is not the same: that read spans `Binding.wrappedValue`'s
     /// getter, and a release build then checks every access to both

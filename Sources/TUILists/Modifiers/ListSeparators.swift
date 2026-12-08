@@ -160,12 +160,12 @@ func renderReportingSeparator<Content: View>(
     return TUIView.renderToBuffer(defaulting(content, change: change, sections: sections), context: context)
 }
 
+// HUNT-DEPTH (2026-12-05): measured bare, a list noted its erased rows at depths the drawing did not.
 /// `content`'s size, measured as ``renderReportingSeparator(_:change:sections:context:)``
 /// draws it: in a list row bare, and outside one under the defaults it
 /// writes. Measured bare outside one too, it was measured an environment
 /// application shallower than it was drawn, so a list under a separator
-/// default noted its erased rows at depths the drawing did not (HUNT-DEPTH,
-/// 2026-12-05).
+/// default noted its erased rows at depths the drawing did not.
 @MainActor
 func measureReportingSeparator<Content: View>(
     _ content: Content, change: ListSeparatorChange, sections: Bool, proposal: ProposedViewSize,

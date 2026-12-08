@@ -43,10 +43,11 @@ extension ItemListHandler {
         seenSelection = .multiple(multiSelection.wrappedValue)
     }
 
+    // Hunt item LISTS-3: a list given a `Set` binding later never selected.
     /// Takes this frame's selection mode, as the bindings are taken: a list
     /// made with no binding and later given a `Set` one, as SwiftUI's
     /// `List(selection: isEditing ? $picked : nil)` is, keeps one handler, and
-    /// with the mode it was made with it never selected (hunt item LISTS-3).
+    /// with the mode it was made with it never selected.
     ///
     /// A change drops the range anchor and extend mode, which belonged to the
     /// other kind of selection, and what was seen of it: the selection the
@@ -62,6 +63,9 @@ extension ItemListHandler {
         seenSelection = nil
     }
 
+    // The first frame's follow is stage 1 of `Documentation/Historical/Lists,
+    // tables and tabs/The first key from an empty selection.md`. The owner kept
+    // the keys' moves selecting apart (APPFB-1).
     /// Moves the cursor onto a selection the app wrote since the last frame,
     /// or started with (the first frame, with nothing seen yet): for a single
     /// selection onto its row, and for a multiple one onto its first row in
@@ -71,9 +75,8 @@ extension ItemListHandler {
     /// whose rows are not among the rows leave it where it is. Render pass
     /// only, once the selection binding and the rows' ids are this frame's.
     ///
-    /// The first frame's is stage 1 of
-    /// `Documentation/Historical/Lists, tables and tabs/The first key from an empty selection.md`:
-    /// noted as seen and nothing more, a selection the app started with left
+    /// The first frame follows too. Noted as seen and nothing more, a
+    /// selection the app started with left
     /// the cursor on row 0, so with row 5 selected the first Down went to
     /// row 1 (and under `.selectionFollowsCursor()` selected it), where macOS's
     /// goes to row 6. In both modes, since without the modifier the cursor
@@ -83,7 +86,7 @@ extension ItemListHandler {
     ///
     /// With `.selectionFollowsCursor()` and without it: SwiftUI's next arrow
     /// goes on from the selection whoever wrote it, its cursor being the
-    /// selection, and what the owner kept apart (APPFB-1) is the keys'
+    /// selection, and what TUI keeps apart is the keys'
     /// moves selecting, which this is not. The row is not scrolled to, as a
     /// macOS table's is not: `scrollTo` does that.
     ///
@@ -136,6 +139,9 @@ extension ItemListHandler {
         seenSelection == nil && bottomFollowCursor != nil
     }
 
+    // Hunt item LISTS-5. Page keys follow `Documentation/Historical/Lists, tables
+    // and tabs/The first key from an empty selection.md`; Shift with an arrow
+    // from no row is that doc's open stage 5.
     /// The app emptied the selection (not the first frame, where nothing was
     /// seen to empty): the cursor goes with it, as macOS's does, so under
     /// `.selectionFollowsCursor()` the next Down selects the first row and Up
@@ -145,14 +151,12 @@ extension ItemListHandler {
     /// list's starts, the first row it may land on: the keys that start from
     /// the index rather than asking whether the cursor is placed went on from
     /// the forgotten row, so Page Down selected a page below it and Page Up a
-    /// page above, where
-    /// `Documentation/Historical/Lists, tables and tabs/The first key from an empty selection.md`
-    /// has Page Down select a page below the first row and Page Up the first
-    /// (hunt item LISTS-5). A carry, so nothing is placed or drawn. The range
-    /// anchor is a position too, and goes: kept, Shift with an arrow went on
-    /// spanning from the forgotten row, and from the carried cursor would
-    /// have spanned every row back to it. Shift with an arrow from no row is
-    /// that doc's open stage 5; it now starts as a fresh list's does. Not
+    /// page above, where a fresh list's Page Down selects a page below the
+    /// first row and its Page Up the first. A carry, so nothing is placed or
+    /// drawn. The range anchor is a position too, and goes: kept, Shift with
+    /// an arrow went on spanning from the forgotten row, and from the carried
+    /// cursor would have spanned every row back to it. Shift with an arrow
+    /// from no row now starts as a fresh list's does. Not
     /// where the Bottom anchor parked the cursor on the
     /// tail (``bottomFollowCursor``), which is the place a fresh
     /// bottom-anchored list's starts from, and which moved elsewhere would

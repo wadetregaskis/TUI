@@ -10,6 +10,7 @@
 import TUIFoundation
 import TUIView
 
+// SIDEBAR-GRAD (2026-12-05): the width kept against the rows' signature.
 /// The rows of a list, `content`, with `signature`: what they draw, compared,
 /// as their builder knows it — the sidebar a `.sidebarAdaptable` tab view
 /// lists its tabs in (``_SidebarSectionList``).
@@ -22,7 +23,7 @@ import TUIView
 /// were read and measured whole at every ask: the tab view's sidebar was
 /// asked about ten times a frame, 36% of Stress `sidebar-tabs`' frame. Their
 /// builder can say what they draw. The list keeps the width against that,
-/// and serves it without reading the rows (SIDEBAR-GRAD, 2026-12-05).
+/// and serves it without reading the rows.
 ///
 /// Transparent: the list takes it off before it reads anything from its
 /// content (``ListRowsPassThrough``), as it takes off a `Group`, and the rows

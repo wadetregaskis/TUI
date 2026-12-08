@@ -181,11 +181,11 @@ extension ItemListHandler {
         bottomFollowCursor = focusedIndex
     }
 
-    /// The top-row hold (``ScrollWindowHold/topRow``, `Documentation/Layout and
-    /// scrolling/Scroll anchoring.md` §5): moves ``scrollOffset`` by however
-    /// many rows were inserted or removed above the row remembered at the top
-    /// (``rememberTopRow()``), so it — and the rows on screen with it — keeps
-    /// its line, as SwiftUI's lazy stacks keep theirs. When that row itself
+    // Design: `Documentation/Layout and scrolling/Scroll anchoring.md` §5.
+    /// The top-row hold (``ScrollWindowHold/topRow``): moves ``scrollOffset``
+    /// by however many rows were inserted or removed above the row remembered
+    /// at the top (``rememberTopRow()``), so it — and the rows on screen with
+    /// it — keeps its line, as SwiftUI's lazy stacks keep theirs. When that row itself
     /// went, the row that followed it takes its place — unless it is still
     /// right after that place, or the row before it right before, where only
     /// the row's id changed (and not where the row before it now sits right

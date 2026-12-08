@@ -10,10 +10,10 @@
 import TUIFoundation
 
 extension ItemListHandler {
+    // Owner question A48: "roughly 150–300 ms, unmeasured".
     /// How far apart two wheel ticks may come and still be one swipe: a
     /// trackpad's swipe arrives as a burst of ticks a few milliseconds apart,
-    /// and a pause longer than this starts another (estimated, owner question
-    /// A48: "roughly 150–300 ms, unmeasured").
+    /// and a pause longer than this starts another (estimated, not measured).
     static var swipeBurstGapNanos: UInt64 { 250_000_000 }
 
     /// Takes a horizontal wheel tick over list row `row` at `now` as part of a

@@ -151,9 +151,9 @@ package enum RowContextMenuHost {
         /// What a press that opened the menu does besides: focus the container.
         package let opened: @MainActor () -> Void
 
+        // Written out since module split step C2.
         /// The memberwise initializer, written out: a synthesized one is
-        /// internal, and a table in TUITables makes these (module split,
-        /// step C2).
+        /// internal, and a table in TUITables makes these.
         package init(
             open: @escaping @MainActor (_ row: Int?, _ x: Int, _ y: Int) -> Bool,
             isOpen: @escaping @MainActor () -> Bool, contentColumns: Range<Int>,

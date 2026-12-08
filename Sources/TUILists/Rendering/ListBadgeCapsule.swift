@@ -10,10 +10,12 @@
 import TUICore
 import TUIFoundation
 
+// Decisions B72; owner's ruling B72-CAPSULE (c) (2026-10-23): the capsule in the
+// control family, none round a `.decreased` badge.
 /// What a list row's badge is drawn in round its text: the capsule macOS draws
 /// a `.standard` and an `.increased` badge in, in the control family in force,
 /// and nothing round a `.decreased` one, which macOS draws as plain text
-/// (measured on 15.8; decisions B72; owner, B72-CAPSULE (c), 2026-10-23).
+/// (measured on macOS 15.8).
 ///
 /// | control family | `.standard`, `.increased` | `.decreased` |
 /// |---|---|---|

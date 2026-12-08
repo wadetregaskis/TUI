@@ -25,11 +25,13 @@ enum OutlineStateIndex {
     static let visibleNodes = 1
 }
 
+// Kept as `Table(_:children:)`'s outline is: decisions B-FP2-5. The one-root
+// case: finding LISTS-6.
 /// An outline's visible nodes, kept at its identity while its roots and its
 /// open branches are the same: a pass that changes neither, a scroll, a
 /// cursor move or a selection, flattens nothing, and the list then builds the
 /// rows it draws and no others. As `Table(_:children:)`'s outline is kept
-/// (`_TableOutlineCache`, decisions B-FP2-5), and by the same test of
+/// (`_TableOutlineCache`), and by the same test of
 /// "the same roots": one array buffer, held here so that no other array can
 /// take its address, of values whose children are stored in them. Any other
 /// tree (a class's nodes, children a computed property gives, the bindings of
@@ -39,7 +41,7 @@ enum OutlineStateIndex {
 /// One root is the exception to "one buffer": `OutlineGroup(root, children:)`
 /// puts its root in an array of its own each time it is made, so the buffer
 /// was new every time the body around it was evaluated, and the whole open
-/// tree was walked again on every cursor move (finding LISTS-6). For one root
+/// tree was walked again on every cursor move. For one root
 /// the test is the root's id and its children's buffer, which the kept root
 /// holds: a change anywhere beneath the root copies that buffer, so it is the
 /// same buffer only while every row beneath is the same. The root's other
@@ -220,14 +222,15 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
         return same.flatMap { $0 } ?? false
     }
 
+    // A leaf's link followed from the row: PL-LINKFACE (a), and owner's ruling
+    // OUTLINE-LINKFACE (a) (2026-12-01).
     /// One row's box: its size and its drawing, both made only when the list
     /// asks for them.
     ///
     /// Drawn as list row `listRow`, stamped as every other row of a list is
     /// (``RowEditRestrictions/currentRowIndex``), so what it holds reports to
     /// the list: a leaf's `NavigationLink` is drawn as its label and followed
-    /// from the row, by Return, Space or a click, as PL-LINKFACE (a) has any
-    /// other row's (owner ruling OUTLINE-LINKFACE (a), 2026-12-01), and a row
+    /// from the row, by Return, Space or a click, as any other row's is, and a row
     /// of two links or more keeps them as buttons
     /// (`drawingRowLinksAsButtons(_:row:identity:in:)`). A branch's links are
     /// its own controls, buttons that report nothing, as the row draws them

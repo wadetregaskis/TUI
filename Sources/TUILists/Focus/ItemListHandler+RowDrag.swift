@@ -30,6 +30,7 @@ package struct RowDragOffer {
 }
 
 extension ItemListHandler {
+    // DRAG-SELECTION: a drag from one of several selected rows carries them all.
     /// Offers the drawn rows' drags to the keyboard, this frame: the cursor
     /// row's is what Copy copies and the pick-up chord carries
     /// (``pickUpFocusedRowDrag()``). Copy answers on the container's stop, as
@@ -37,7 +38,7 @@ extension ItemListHandler {
     /// drew one.
     ///
     /// On a row that is one of several selected, Copy takes the selection, as a
-    /// drag from it does (DRAG-SELECTION): `selectedPayloads`, for a container
+    /// drag from it does: `selectedPayloads`, for a container
     /// that knows every row's, and otherwise on the next frame, which draws the
     /// selected rows to ask them (``RowDragOffer/selectionCopy``).
     @MainActor

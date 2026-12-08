@@ -80,6 +80,7 @@ nonisolated struct _SectionActionsView<Content: View, Actions: View>: View {
         section.extractSectionContentRows(context: context.withChildIdentity(type: Content.self))
     }
 
+    // Owner's ruling B78-VISIBILITY: section actions are drawn only while the section is in use.
     /// The section's header and footer, with the actions for the header's
     /// line: flush against the row's trailing edge in a list that fills its
     /// width — the width the row is drawn at, where the list puts a row's
@@ -89,8 +90,8 @@ nonisolated struct _SectionActionsView<Content: View, Actions: View>: View {
     /// alone on the header's line. Actions that draw nothing leave the header
     /// as it was.
     ///
-    /// The list draws them only while the section is in use (owner ruling
-    /// B78-VISIBILITY), through ``SectionInfo/headerActions``; until then the
+    /// The list draws them only while the section is in use, through
+    /// ``SectionInfo/headerActions``; until then the
     /// header holds their cells blank, as MEASURED rather than drawn — a
     /// drawing registers them as focus stops — so the rows under a headerless
     /// section and a hugging list's width stay put as they come and go.

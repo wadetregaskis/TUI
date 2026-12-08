@@ -46,9 +46,10 @@ public enum ListRowType<SelectionValue: Hashable & Sendable>: Sendable, Equatabl
 }
 
 extension ListRowType {
+    // Decisions B-D6L-4: stripes counted as a macOS list counts them.
     /// Whether a list's stripe count counts this row: every row but a
     /// section's header and footer, on across the sections, as a macOS list
-    /// counts them (decisions B-D6L-4) — a row the selection cannot name
+    /// counts them — a row the selection cannot name
     /// too, which is drawn as a content row is.
     var countsAsStripedRow: Bool {
         switch self {

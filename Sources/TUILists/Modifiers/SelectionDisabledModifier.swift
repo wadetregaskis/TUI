@@ -6,6 +6,8 @@
 
 import TUIFoundation
 
+// Owner's ruling O-04 (2026-11-21): the list keeps a row's report by its id until the row drops it.
+// Owner's ruling, 2026-12-06: Up/Down, the paging keys and Home/End route round an undrawn disabled row.
 /// A modifier that disables selection for a view within a List.
 ///
 /// When applied to a list row, `.selectionDisabled()` refuses to let that row
@@ -18,14 +20,14 @@ import TUIFoundation
 /// rather than by inspecting the row's structure, so a modifier written
 /// outside this one (`.selectionDisabled(_:).padding()`) still counts. The
 /// list keeps what a row reported by its id from frame to frame, until the
-/// row draws without it or leaves the data (owner ruling O-04, 2026-11-21).
+/// row draws without it or leaves the data.
 /// Select All, a Shift span and a key that selects the cursor row first draw
 /// any row they take that no frame has drawn, as a measure, so it can report;
 /// Up/Down, Page Up/Page Down and Home/End route around a
 /// `.selectionDisabled()` row drawn or not, asking each row they would land
 /// on that no frame has drawn and the list keeps nothing about the same way
-/// (owner ruling, 2026-12-06; `ItemListHandler.moveFocus(by:wrap:)`,
-/// `firstLandableRow(orElse:)`, `LandingAsk`).
+/// (`ItemListHandler.moveFocus(by:wrap:)`, `firstLandableRow(orElse:)`,
+/// `LandingAsk`).
 ///
 /// ## Usage
 ///
@@ -46,8 +48,9 @@ import TUIFoundation
     /// Whether selection is disabled.
     @usableFromInline let isDisabled: Bool
 
+    // Module split, step C3.
     /// The memberwise initializer, spelled out to be `@inlinable` for
-    /// ``View/selectionDisabled(_:)``, which is (module split, step C3).
+    /// ``View/selectionDisabled(_:)``, which is `@inlinable` too.
     @inlinable
     init(content: Content, isDisabled: Bool) {
         self.content = content
@@ -137,11 +140,11 @@ extension SelectionDisabledModifier: Equatable where Content: Equatable {
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension SelectionDisabledModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     @usableFromInline package func rewrapping<V: View>(_ view: V) -> any View {

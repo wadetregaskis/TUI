@@ -19,17 +19,18 @@ enum RowRefusalKey: Hashable {
     case place(Int)
 }
 
+// Owner's ruling O-04 (2026-11-21): keep refusals across frames by row id.
+// Hunt findings LISTS-1 and LISTS-2: the off-screen refusals this fixed.
 /// The refusals a `List`'s rows reported as they drew, kept across frames by
-/// row id (owner ruling O-04, 2026-11-21), so that only a row no frame has
-/// drawn is unknown.
+/// row id, so that only a row no frame has drawn is unknown.
 ///
 /// A row reports what it refuses only as it renders (``RowEditRestrictions``
 /// explains why it cannot be read off the row's structure), and the list
 /// draws only its window. Rebuilt from each frame's rows alone, the list
 /// forgot a locked row the moment it scrolled away: Delete removed a
 /// `.deleteDisabled()` row whose cursor row had been wheeled out of sight, and
-/// Select All selected the `.selectionDisabled()` rows off screen (hunt
-/// findings LISTS-1 and LISTS-2). Kept here, a refusal stands until its row
+/// Select All selected the `.selectionDisabled()` rows off screen. Kept
+/// here, a refusal stands until its row
 /// draws again without reporting it, or leaves the data.
 ///
 /// Only refusing rows are kept, so a list whose rows refuse nothing keeps

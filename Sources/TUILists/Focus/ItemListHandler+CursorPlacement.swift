@@ -19,10 +19,11 @@
 import TUIFoundation
 
 extension ItemListHandler {
+    // V2: without the modifier, the cursor is apart from the selection.
     /// Whether the cursor is on no row: under `.selectionFollowsCursor()`,
     /// with nothing having placed it since the list began or since the app
     /// emptied the selection (``cursorIsPlaced``). Without the modifier the
-    /// cursor is apart from the selection, and always on a row (V2).
+    /// cursor is apart from the selection, and always on a row.
     var cursorIsUnplaced: Bool { selectionFollowsCursor && !cursorIsPlaced }
 
     /// The cursor as a key finds it, for ``followCursor(from:)`` and type

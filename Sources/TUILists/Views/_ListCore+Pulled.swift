@@ -39,7 +39,8 @@ struct ListPulledRows {
     }
 }
 
-/// How a pulled list of rows of varying height (design P4) places its rows:
+// Design P4: a pulled list of rows of varying height.
+/// How a pulled list of rows of varying height places its rows:
 /// asked by the list's frame once its rows are extracted at the width they
 /// are drawn at (``resolve(pitch:key:ordinal:)``), so that a row's pitch is
 /// the height the list draws it at, and read back after the list is drawn.
@@ -53,8 +54,9 @@ final class ListPulledVariable {
     /// With no request, how far down the list the first frame's measuring
     /// walk draws.
     let reach: Int
-    /// Whether the list pins its section headers (decisions A45: every style
-    /// but `.sidebar`, and not while a row is held for a reorder).
+    // Decisions A45: which styles pin their section headers.
+    /// Whether the list pins its section headers: every style but `.sidebar`,
+    /// and not while a row is held for a reorder.
     let pinsHeaders: Bool
 
     /// The band, once placed (with a request).
@@ -118,9 +120,10 @@ final class ListPulledVariable {
     }
 }
 
-/// The section header pinned over a pulled list's rows (decisions A45, SCROLL-FIT
-/// P6b): the header of the section the band's first row is in, drawn above
-/// the rows as the list draws it and copied as a top scroll pin
+// Decisions A45; SCROLL-FIT P6b: a pulled list's pinned header.
+/// The section header pinned over a pulled list's rows: the header of the
+/// section the band's first row is in, drawn above the rows as the list
+/// draws it and copied as a top scroll pin
 /// (``OverlayLayer/scrollPinned(_:at:edge:travel:isOpaque:)``), as a pulled
 /// table pins its header, so the scroll view draws it at the viewport's top
 /// while its section's rows are under it, the section's last row pushes it
@@ -168,7 +171,8 @@ struct PulledListHeader {
     }
 }
 
-/// A list's lines as SCROLL-FIT's pull reads them: the chrome above its rows
+// The pull is SCROLL-FIT's.
+/// A list's lines as a scroll view's pull reads them: the chrome above its rows
 /// (a border, a borderless title), its rows, the chrome below.
 struct ListPulledLines {
     /// How many rows the list holds.
@@ -212,8 +216,9 @@ struct ListPulledLines {
     }
 }
 
+// The uniform hypothesis is B-SCROLLFIT-3's.
 /// A pulled list's state: whether its rows were found to be other than one
-/// line each, once in its life — B-SCROLLFIT-3's uniform hypothesis, refuted
+/// line each, once in its life — the uniform hypothesis, refuted
 /// for good, after which its rows are walked as rows of varying height — and
 /// what that walk keeps between frames.
 @MainActor
@@ -305,6 +310,7 @@ extension _ListCore {
         return lines.top + rows.estimatedRowsHeight(count: lines.count) + lines.bottom
     }
 
+    // SCROLL-FIT P7; the baseline's `listPlain fixedSize`.
     /// The list's height when it is asked how tall it would be with nothing
     /// to stop it — no height proposed, offered the natural-extent ladder's
     /// budget, given none — and is not pulled: `.fixedSize` outside a scroll
@@ -312,8 +318,7 @@ extension _ListCore {
     /// content's height, as a pulled list's measure answers it (rows of
     /// varying height at the running pitch of those measured, else a line
     /// each), where it took the budget: 4,096 lines in a scroll view, and
-    /// under `.fixedSize` the height it was offered (SCROLL-FIT P7, the
-    /// baseline's `listPlain fixedSize`). `nil` anywhere else. Not filed as a
+    /// under `.fixedSize` the height it was offered. `nil` anywhere else. Not filed as a
     /// band: with no viewport to pull against it is drawn whole (design 2f).
     func naturalHeight(proposal: ProposedViewSize, context: RenderContext) -> Int? {
         guard proposal.height == nil, !context.hasExplicitHeight,

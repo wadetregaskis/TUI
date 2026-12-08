@@ -10,6 +10,7 @@
 import TUIFoundation
 
 extension _ListCore {
+    // ANYVIEW-FLIP (2026-12-05): the widest-row walk now publishes too.
     /// `rowContext` with the rows' `containerRelativeFrame` container
     /// published: `width`, the width a row gets, and `listHeight` less the
     /// list's border.
@@ -30,7 +31,7 @@ extension _ListCore {
     /// `Text`), noted `Text` there at the place where the drawing's outer
     /// `AnyView` noted `AnyView`, and whichever walk came first in a pass
     /// changed the type the other had left, which cleared the list's kept
-    /// widest row (ANYVIEW-FLIP, 2026-12-05).
+    /// widest row.
     static func publishingRowsContainer(
         _ rowContext: RenderContext, width: Int, listHeight: Int, noting: Bool
     ) -> RenderContext {

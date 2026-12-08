@@ -134,8 +134,9 @@ extension ItemListHandler {
     }
 }
 
+// TYPESELECT-FAST: the memo; TSFAST-LEASE: it holds the scans' leases.
 /// What type select read of a list's or table's rows during one typing burst,
-/// kept for the burst's next key (TYPESELECT-FAST).
+/// kept for the burst's next key.
 ///
 /// A key read every row from the cursor to its match, and typing on after a
 /// prefix no row starts with read every row again, each key: on 10,000 rows
@@ -148,7 +149,7 @@ extension ItemListHandler {
 /// `@Observable` change, a locale or a host switched, takes it. An
 /// `@Observable` change to a row the scan read off the window reaches it only
 /// while the scope that read it lives, so the memo holds the scans' leases
-/// (``leases``; TSFAST-LEASE). That leaves
+/// (``leases``). That leaves
 /// what every row the render cache keeps leaves: a row closure whose answer
 /// changes with nothing written that the cache sees. And it lasts one burst,
 /// not the life of the rows: a pause that starts a new prefix starts a new

@@ -12,8 +12,9 @@ import TUIFoundation
 
 // MARK: - What the table publishes
 
+// Decisions TABLE-HSCROLL.
 /// Where a `Table` whose columns' minimum widths do not fit is scrolled
-/// sideways (decisions TABLE-HSCROLL).
+/// sideways.
 ///
 /// It scrolls by whole columns: the first column drawn is always drawn from
 /// its first cell, and the window starts at one of ``stops``. ``axis`` holds

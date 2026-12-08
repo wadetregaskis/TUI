@@ -60,9 +60,10 @@ extension ItemListHandler {
     /// every row's refusals as it builds them, and needs none.
     var asksUndrawnRowsBeforeLanding: Bool { refusalProbe != nil }
 
+    // Owner's ruling (2026-12-06): a key never lands on a selection-disabled row.
     /// Whether the cursor may land on `index`, as ``isLandable(_:)`` answers,
     /// asking the row first where no frame has drawn it and nothing is kept
-    /// about it (owner ruling, 2026-12-06): a key never lands on a
+    /// about it: a key never lands on a
     /// `.selectionDisabled()` row, drawn or not. `step` is the direction the
     /// key's walk goes on in if this row refuses, so the rows asked with it are
     /// the ones the walk reaches next.
