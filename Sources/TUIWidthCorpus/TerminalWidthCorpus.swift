@@ -6,9 +6,9 @@
 
 // MARK: - The width corpus
 
+// The JSON copy: `Tools/TerminalProbes/data/width-corpus.json`.
 /// The curated grapheme clusters every width question in this project is asked
-/// about — the same list, in the same order, as
-/// `Tools/TerminalProbes/data/width-corpus.json`.
+/// about — the same list, in the same order, as the probes' JSON copy.
 ///
 /// It exists twice on purpose and is pinned to stay identical
 /// (`WidthCorpusParityTests`): the Python probes measure the JSON on real
