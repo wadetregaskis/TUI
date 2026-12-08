@@ -82,8 +82,9 @@ extension ItemListHandler {
         hasOpened = true
     }
 
-    /// Jumps to an edge the app just *wrote* into the binding — §3.2's
-    /// `anchor(to:)`. Only the change jumps; the standing policy afterwards is
+    // Scroll anchoring §3.2: the code-side restore, `anchor(to:)`.
+    /// Jumps to an edge the app just *wrote* into the binding: the code-side
+    /// restore. Only the change jumps; the standing policy afterwards is
     /// positional, so the user can still scroll away from the edge.
     ///
     /// A first sighting is the list appearing rather than the app writing, and

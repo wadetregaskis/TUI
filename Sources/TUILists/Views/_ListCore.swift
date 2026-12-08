@@ -1091,6 +1091,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         /// section headers, and a reorder's slot (row index `reorderSlotRowIndex`).
         /// An entry the frame took back off screen, at either end, has no range.
         let visibleRowYRanges: [VisibleRowRange]
+        // Opacity as composition §67: a row cut through its top carried its payload a line low.
         /// The window's rows, the DRAWN ones first: `visibleRows[i]` is the row
         /// `visibleRowYRanges[i]` was drawn from, for every `i` the ranges have.
         /// That is what lets the `attach*` passes `zip` the two to carry each row's
@@ -1106,7 +1107,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         /// The pairing is by ROW; a row cut partway through its top — by the reorder
         /// clip or a slide — says so in its range's `linesCutAbove`, which every
         /// payload consumer adds to the scroll's own clip. Read from the row's own top
-        /// instead, the payload sat as many lines low as were cut (§67).
+        /// instead, the payload sat as many lines low as were cut.
         let visibleRows: [(index: Int, row: SelectableListRow<SelectionValue>)]
 
         /// The rows' `.dropDestination(for:action:)` insertion action, if any —
@@ -1120,11 +1121,12 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         /// How many columns a row's own content occupies, past the gutter —
         /// the clip limit for anything positioned in the row's coordinates.
         var rowContentWidth = 0
+        // Opacity as composition §69.4: where a dropped run degrades.
         /// What a row's CONTENT owes in opacity, where that is not simply its
         /// buffer's own regions — keyed by row index, in each row buffer's own
         /// coordinates, and empty on nearly every frame. A row listed here attaches
         /// these INSTEAD of its buffer's regions (`RenderedRow.contentClaims`): today,
-        /// its buffer's own followed by what its dropped runs said about alpha (§69.4).
+        /// its buffer's own followed by what its dropped runs said about alpha.
         ///
         /// Apart from the list's own claims so the attach can put them down AFTER
         /// those: the resolver takes a cell's layer from the first region over it,
@@ -1137,6 +1139,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         var overflow: (above: [String], below: [String])?
     }
 
+    // Opacity as composition §67: a row cut through its top carried its payload a line low.
     /// Where an entry the frame drew landed, and how much of its own top went.
     ///
     /// `linesCutAbove` is the row's OWN lines cut from its top AFTER it was drawn:
@@ -1145,7 +1148,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// origin row alone, and every consumer adds it itself. Both move a row's payload
     /// the same way: the drawn lines start at row-local `topClip + linesCutAbove`, so
     /// a consumer reading from the row's own top lands its payload that many lines
-    /// LOW (§67).
+    /// LOW.
     private typealias VisibleRowRange = (
         rowIndex: Int, yStart: Int, height: Int, linesCutAbove: Int,
         type: ListRowType<SelectionValue>
@@ -3389,6 +3392,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             claims.isEmpty ? claims : claims.filter { $0.offsetY < lines.count })
     }
 
+    // Opacity as composition §54: a back clip left the list's own claims past the rows.
     /// Clips a reorder frame's overrun — away from the SLOT, never through it.
     ///
     /// WHICH end gives way, and by how much, is
@@ -3402,7 +3406,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// The claims were the one that did not. A cursor row the clip cut through
     /// left the claims its fill had on the lines cut past the rows — on the "N
     /// more below" line and the border — because `slidClaims` drops nothing when
-    /// nothing is overscrolled (§54).
+    /// nothing is overscrolled.
     private func clipReorderOverrun(
         lines: inout [String], ranges: inout [VisibleRowRange],
         pulseRuns: inout [RowRun], claims: inout [OpacityRegion], budget: Int
@@ -5287,8 +5291,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 rowWidth: rowWidth, indicator: indicator, badgeColumns: badgeColumns, badgeInk: badgeInk)
         }
 
+        // Opacity as composition §96.1: a list row's own fill.
         /// The row's content, with its fades spent against the fill the row paints
-        /// under it (§96.1): once for a still fill, per colour for a breath.
+        /// under it: once for a still fill, per colour for a breath.
         let content = ListRowContent(row.buffer, background: background, palette: palette)
 
         /// The widest content line laid in this row, read as the lines are made:
@@ -5331,6 +5336,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             return Self.marking(drawn, for: hairlineAbove, rowWidth: rowWidth, palette: palette)
         }
 
+        // Opacity as composition §69.4: where a dropped run degrades.
         /// The row content's own runs, moved past the leading pad this renderer
         /// adds, as far as the row keeps the cells they were drawn over:
         ///
@@ -5342,7 +5348,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         ///
         /// What is cut off is dropped, and a dropped run is a FROZEN animation: a
         /// producer that leaves a run behind stops asking to be re-rendered. What it
-        /// said about ALPHA is left behind (§69.4).
+        /// said about ALPHA is left behind.
         ///
         /// The badged line is fitted only for a row with a run on it: the fit is a
         /// second derivation beside the one the line is drawn through, and nearly no
@@ -5512,11 +5518,12 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         /// draws around it, from the same derivation `Table` calls.
         var claims: [OpacityRegion] = []
 
+        // Opacity as composition §69.4: where a dropped run degrades.
         /// What the row's CONTENT owes in opacity, in the ROW BUFFER's coordinates,
         /// where that is not simply its buffer's own regions — `nil` for nearly every
         /// row, which is exactly those. Attached in their place: today, the buffer's
         /// own followed by what its child runs said about ALPHA for the ones this row
-        /// kept the lines of and dropped, the order the resolver needs (§69.4).
+        /// kept the lines of and dropped, the order the resolver needs.
         var contentClaims: [OpacityRegion]?
 
         /// The visible width of every line in ``lines`` and every frame of
@@ -5526,6 +5533,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     }
 
     // A run that did not fit was dropped whole until 2026-09-26.
+    // Opacity as composition §69.4: where a dropped run degrades.
     /// One animated run positioned within the lines being assembled: `y` is the
     /// index of the line it sits on, and everything else is what the run will
     /// carry once that line's final position is known.
@@ -5550,8 +5558,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// The row's lines are carried through where the cut-off cells' runs are not, so a
     /// run stating its alpha per frame would take the only statement about those cells
     /// with it, and they would render at full strength. That part degrades to what a
-    /// static claim would have said: right at the frame the render drew, frozen after
-    /// (§69.4). A badged line's regions leave here whole, and `renderRow` cuts them to the
+    /// static claim would have said: right at the frame the render drew, frozen
+    /// after. A badged line's regions leave here whole, and `renderRow` cuts them to the
     /// content the badge kept, being the only one that knows where that ends.
     ///
     /// A truncated badged line ends in an ellipsis the child never drew, in the state

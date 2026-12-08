@@ -238,7 +238,8 @@ extension ItemListHandler {
         rememberAnchorRow(checked: checkedAnchor)
     }
 
-    /// Re-resolves this frame's overscroll allowance (§1.5) — how far past its
+    // Scroll anchoring §1.5: overscroll and underscroll.
+    /// Re-resolves this frame's overscroll allowance — how far past its
     /// edges this view may be pushed — in the LINES the excursion is drawn in.
     ///
     /// Runs every frame: a `.viewport`-relative allowance moves with the

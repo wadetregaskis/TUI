@@ -1580,8 +1580,9 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _anchorPositionBinding: Binding<ScrollAnchor<AnyHashable>?>?
 
+    // Scroll anchoring §1.2: the shadow-switch and the modes it names.
     /// The anchor mode the view DECLARED (from `defaultScrollAnchor`), synced
-    /// each render. Read by ``anchorOnSelection(at:)`` to scope the §1.2
+    /// each render. Read by ``anchorOnSelection(at:)`` to scope the
     /// shadow-switch to the edge modes the spec names.
     var declaredAnchorMode: ScrollAnchorMode = .window
 
@@ -1625,8 +1626,9 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// per-frame hold doesn't rescan the whole list once the row settles.
     var anchorHeldOrdinal: Int?
 
+    // Scroll anchoring §3.2: the code-side restore, `anchor(to:)`.
     /// The bound anchor as of the last render, so a *change* can be detected
-    /// and jumped to (§3.2's `anchor(to:)`). Outer optional = "never seen yet";
+    /// and jumped to. Outer optional = "never seen yet";
     /// inner = the binding's own `nil`. See ``applyAnchorHold()``.
     var lastBoundAnchor: ScrollAnchor<AnyHashable>??
 

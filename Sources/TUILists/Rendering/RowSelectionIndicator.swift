@@ -23,6 +23,8 @@ import TUIFoundation
 @usableFromInline
 package enum SelectableRowClaims {
     // `@inlinable`, with only the opaque test, since module split step C2.
+    // Opacity as composition §23.2 (one rectangle for two colours) and §27 (two claims
+    // on one cell).
     /// - Parameters:
     ///   - line: Which of the row's lines this is, in the row's own coordinates.
     ///   - width: The row's full width — what a background fill covers.
@@ -38,11 +40,11 @@ package enum SelectableRowClaims {
     ///
     /// Three rectangles rather than one, and they must not be merged. The mark and the
     /// text are different colours: a merged INK rectangle would resolve the ● at the
-    /// text's alpha, which is §23.2's mistake in a different shape. The fill is a
+    /// text's alpha, a mistake made once before in a different shape. The fill is a
     /// different CHANNEL, so its rectangle overlaps both and that is correct — an
     /// ink-only region carries `fieldOpacity: 1` and a field-only one carries
     /// `inkOpacity: 1`, and the resolver multiplies across every region covering a
-    /// cell (§27). This is `.foregroundStyle(…).background(…)` in row form.
+    /// cell. This is `.foregroundStyle(…).background(…)` in row form.
     ///
     /// The gap cell between the mark and the text is deliberately covered by the FILL
     /// claim only. It is a bare space, which draws no glyph: no ink of its own in a

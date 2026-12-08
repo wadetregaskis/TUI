@@ -21,10 +21,11 @@ struct ListRowContent {
     /// The row's content, as its child rendered it.
     let buffer: FrameBuffer
 
+    // Opacity as composition §22: a translucent `.listRowBackground` is not a backdrop.
     /// The opaque colour the row paints under the content in the frame being drawn,
     /// where the content has a fade to spend on it — `nil` where the row spends none
-    /// of them: no fill, a reversal, a translucent tint, which is not a backdrop yet
-    /// (§22), or content with nothing asking what is behind it
+    /// of them: no fill, a reversal, a translucent tint, which is not a backdrop yet,
+    /// or content with nothing asking what is behind it
     /// (``FrameBuffer/hasFadeOnWhatIsBehind``).
     let fill: Color?
 

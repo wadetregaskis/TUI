@@ -174,8 +174,9 @@ extension ItemListHandler {
     }
 
     // Re-selection as the restore: owner decision, 2026-07-31,
-    // `Documentation/Layout and scrolling/Scroll anchoring.md` §3.1.
-    /// The §1.2 shadow-switch: **selecting a row turns an EDGE anchor into a
+    // `Documentation/Layout and scrolling/Scroll anchoring.md` §3.1. The shadow-switch
+    // is that document's §1.2.
+    /// The shadow-switch: **selecting a row turns an EDGE anchor into a
     /// Row anchor** on that row, so a follow-the-log view stops chasing the
     /// tail and holds what the user just picked.
     ///
