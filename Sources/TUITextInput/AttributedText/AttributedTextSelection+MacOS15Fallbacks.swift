@@ -42,6 +42,7 @@ enum AttributedTextSelectionMacOS15Fallbacks {
 
     // MARK: Tracking a change
 
+    // Cost measured as in the G3 design's §9.
     /// Approximates `transform(updating:body:)` with index tracking: runs
     /// `body`, then finds what it changed as the one span between the
     /// longest common start and end of the text before and after, and moves
@@ -65,7 +66,7 @@ enum AttributedTextSelectionMacOS15Fallbacks {
     /// after read into two `String`s; and one pass over their UTF-8 to find
     /// the common start and end and count scalars. 2.6 to 2.9 ms in all for
     /// one insert into a 3 MB document shaped as `bigtext`'s (macOS 15.8.3,
-    /// -O; the design's §9), where Foundation's work is per change and bound.
+    /// -O), where Foundation's work is per change and bound.
     static func transform<E: Error>(
         _ text: inout AttributedString,
         updating ranges: [Range<AttributedString.Index>],

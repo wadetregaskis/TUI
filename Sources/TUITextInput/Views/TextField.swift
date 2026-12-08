@@ -790,10 +790,11 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
         return LocalizationService.shared.string(for: LocalizationKey.StatusBar.submit)
     }
 
+    // Measured in lane TEXTFMT.
     /// This field with its live placeholder read at the frame's date, having
     /// asked the run loop for a frame at its next change; `nil` when the
     /// placeholder is not live, which is one check of its runs. SwiftUI's
-    /// placeholder stays live (measured on macOS 15.8, lane TEXTFMT).
+    /// placeholder stays live (measured on macOS 15.8).
     func withLivePromptRead(in context: RenderContext, measuring: Bool) -> Self? {
         guard let read = prompt?.readingLive(declaringIn: context, measuring: measuring) else { return nil }
         var copy = self
@@ -986,6 +987,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
             disclosureRange: disclosureRange)
     }
 
+    // Opacity as composition §39: a surface stepped off a faded page is faded.
     /// Everything a field's line owes, in the line's own columns.
     ///
     /// Three sources, each in a different frame, which is the whole reason this is one
@@ -994,7 +996,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
     /// CAPS' need the finished line's width, because the trailing one sits at its end;
     /// and the ▾'s sit past the content. A faded `.style(.control(.textField))` foreground, a
     /// theme that faded the field surface, and a faded page whose surface now carries
-    /// its alpha (§39) all arrive here rather than being spent on the escape.
+    /// its alpha all arrive here rather than being spent on the escape.
     static func attachFieldClaims(
         to buffer: inout FrameBuffer, content: [OpacityRegion], chrome: FieldChrome,
         disclosure: [OpacityRegion], contentStart: Int, textWidth: Int

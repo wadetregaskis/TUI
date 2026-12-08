@@ -13,6 +13,7 @@ import Foundation
 import TUIFoundation
 
 // Decisions B-ATTRED-10: the run's 8-byte layout.
+// The attributed editor design, §8.6.
 /// Where a stretch of highlighting starts in its line, and what it is drawn
 /// in: a UTF-8 offset from the line's start (without its break) and a style
 /// of ``EditorHighlightStyles``, 8 bytes in all. A run lasts to
@@ -20,7 +21,7 @@ import TUIFoundation
 ///
 /// Not ranges: a highlighter's runs cover the line, and the gaps between its
 /// tokens are runs of ``EditorHighlightStyles/none``, as tree-sitter's
-/// adapter fills them (§8.6).
+/// adapter fills them.
 struct EditorHighlightRun: Equatable, Sendable {
     var utf8Offset: Int32
     var style: UInt16

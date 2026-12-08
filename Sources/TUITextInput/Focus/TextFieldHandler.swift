@@ -492,7 +492,8 @@ extension TextFieldHandler {
         return count
     }
 
-    // H-48: a character standing alone with no width.
+    // H-48: a character standing alone with no width. Measured: Terminal
+    // compatibility survey, "Zero-width characters a text input holds".
     /// What a text field draws for `character`: a tab as one space (since a
     /// raw tab would move the terminal's cursor to its next tab stop), any
     /// other control character as a replacement character `\u{FFFD}` so escape
@@ -509,9 +510,7 @@ extension TextFieldHandler {
     /// the field's closing cap drawn a column to the left and a caret on it
     /// drawing nothing; Apple Terminal 455.1 advances both one cell, so the
     /// same row was right there by accident (`advance_probe.py`'s
-    /// `zerowidth_` rows, Terminal compatibility survey, "Zero-width
-    /// characters a text input holds"). The stand-in takes one cell on every
-    /// host. A mark or joiner merged into the character before it is part of
+    /// `zerowidth_` rows). The stand-in takes one cell on every host. A mark or joiner merged into the character before it is part of
     /// THAT character, whose width is its base's, so `"e\u{301}"` and a ZWJ
     /// emoji sequence are drawn as they are.
     ///

@@ -240,14 +240,15 @@ struct TextFieldContentRenderer: FieldTextLayout {
             scrollStart: content.scrollStart)
     }
 
+    // Opacity as composition §26.1: the opaque-bytes, alpha-in-a-claim pairing.
     /// The coalescing accumulator a focused field's cells are written into:
     /// consecutive same-coloured cells become ONE escape run, and each run leaves
     /// behind the claim its colours owe.
     ///
     /// A type rather than six locals and two closures, because it is one thing —
     /// and because the two halves have to agree: the bytes state the OPAQUE
-    /// spelling and the claim carries the real alpha, which is the pairing §26.1
-    /// describes, and keeping them in one `flush` is what stops them drifting.
+    /// spelling and the claim carries the real alpha, the pairing every painted
+    /// colour uses, and keeping them in one `flush` is what stops them drifting.
     ///
     /// Claims are per RUN rather than one rectangle for the field, because a
     /// focused field's cells genuinely differ: the selection's FIELD is opaque by
@@ -663,6 +664,8 @@ struct TextFieldContentRenderer: FieldTextLayout {
             insertionColumn: insertionColumn, scrollStart: scrollStart)
     }
 
+    // Opacity as composition §29.2 (frames that want per-phase alpha) and §29 (the
+    // breathing label, settled the same way).
     /// The caret's blink cycle and the five colours its frames pick between —
     /// everything the frames need that does not depend on where the caret landed.
     ///
@@ -675,11 +678,11 @@ struct TextFieldContentRenderer: FieldTextLayout {
     /// alpha by construction: the blink-OFF frame draws the underlying character in
     /// the text colour, which the cascade may have faded, while the blink-ON frame
     /// draws the caret's own colour, which is opaque. One static region over those
-    /// cells would fade the caret glyph along with the character — the §29.2 case
-    /// that genuinely wants per-phase alpha, reached by the one control that has a
+    /// cells would fade the caret glyph along with the character — the case that
+    /// genuinely wants per-phase alpha, reached by the one control that has a
     /// per-cell animation over app-coloured text.
     ///
-    /// Spending is not a *guess* here, unlike the breathing label §29 settles the
+    /// Spending is not a *guess* here, unlike a breathing label that spends the
     /// same way: a styled field PAINTS its own surface, so `background` is literally
     /// what is behind this ink and compositing over it gives the same answer the
     /// resolver would have given a claim. Only a `.plain` field — which emits no
@@ -737,6 +740,7 @@ struct TextFieldContentRenderer: FieldTextLayout {
     /// The four colours the caret picks between, gathered so the frame builder
     /// takes one parameter rather than four.
     struct CaretColors {
+        // Opacity as composition §61.2: where a faded well's alpha was lost.
         /// The field's surface, or `nil` for a plain field with none — the
         /// caret's own cells then take what is behind the field, exactly as
         /// the rest of the line does.
@@ -744,7 +748,7 @@ struct TextFieldContentRenderer: FieldTextLayout {
         /// As AUTHORED, alpha intact. ``caretCells(_:shape:cells:underlying:colors:)``
         /// spells it opaque where it paints it and reports the alpha back, so the bytes
         /// and the claim beside them come from the one colour. It used to be stored
-        /// already spelled, which is where a faded well's alpha was lost (§61.2).
+        /// already spelled, which is where a faded well's alpha was lost.
         let background: Color?
 
         /// What a BLOCK caret punches its character out in. The surface where

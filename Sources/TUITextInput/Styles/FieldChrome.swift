@@ -29,13 +29,14 @@ struct FieldChrome {
     /// The field's surface colour, or `nil` when the style draws none.
     let surface: Color?
 
+    // Opacity as composition §39: a surface stepped off a faded page is faded.
     /// The colour the caps are painted in, or `nil` for a style that draws none.
     ///
     /// Kept beside the bytes because the bytes state its OPAQUE spelling and the alpha
     /// has to reach the compositor separately — see ``claims(lineWidth:)``. It is the
     /// field surface, or the surface lerped toward the accent while hovered, so a
     /// palette that fades its page fades these too now that a derived surface carries
-    /// the page's alpha (§39).
+    /// the page's alpha.
     let capColor: Color?
 
     /// Cells before the content starts — the leading cap, or none.
@@ -196,6 +197,7 @@ struct FieldChrome {
         return (open, close)
     }
 
+    // Opacity as composition §30: the six controls that read the style cascade.
     /// What the caps owe on a field line `lineWidth` cells wide.
     ///
     /// Here rather than at the two call sites, because the trailing cap's column is
@@ -205,7 +207,7 @@ struct FieldChrome {
     ///
     /// Half-block caps have no background of their own, so they make an INK claim;
     /// line caps are drawn on the field's surface, and claim it too. The rest of the
-    /// surface is claimed by the content renderer, which is what paints it (§30).
+    /// surface is claimed by the content renderer, which is what paints it.
     func claims(lineWidth: Int) -> [OpacityRegion] {
         guard let capColor, width > 0 else { return [] }
         return [
