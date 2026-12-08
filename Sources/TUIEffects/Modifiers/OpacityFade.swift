@@ -54,6 +54,7 @@ enum OpacityFade {
             line, surface: surface, defaultForeground: defaultForeground, fade: fade)
     }
 
+    // Opacity as composition §91: reverse video inks a blank cell too.
     /// `line` rewritten by `fade`, with every glyph whose ink is the unreported
     /// page, on that page, made blank.
     ///
@@ -65,7 +66,7 @@ enum OpacityFade {
     /// A blank takes as many cells as the glyph did. Underline, blink and strike
     /// ink a blank cell in the foreground colour (rule 6), so they are cleared
     /// across the blanks and put back after them. Reverse video inks one too, in
-    /// the INK colour, so it is cleared with them (§91).
+    /// the INK colour, so it is cleared with them.
     ///
     /// A reversed cell is judged in the colours it DISPLAYS: its stated field is
     /// the ink the viewer sees, and its stated ink the fill. Where either is
