@@ -11,6 +11,8 @@
 import TUIApp
 import TUIFoundation
 
+// Refusal review O9, ruled (b); the owner's panel, 2026-11-08: the settings
+// panel is a sheet over the window in front.
 /// A scene that presents an interface for viewing and modifying an app's
 /// settings — mirrors SwiftUI's `Settings`.
 ///
@@ -36,8 +38,7 @@ import TUIFoundation
 /// them). F2, ``EnvironmentValues/openSettings``, a ``SettingsLink``, the menu
 /// bar's Settings… and its key — ⌘, through `commandKey`, or the one the
 /// scene's `.keyboardShortcut` states — present the panel as a sheet over the
-/// window in front (refusal review O9, ruled (b); the owner's panel,
-/// 2026-11-08); Escape, F2, Done, or `dismiss()` inside it, closes it. On
+/// window in front; Escape, F2, Done, or `dismiss()` inside it, closes it. On
 /// macOS it is a window of its own, which a terminal cannot open beside
 /// another. Its modifiers — `.environment`, a palette — reach its content
 /// alone.
