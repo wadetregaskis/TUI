@@ -46,8 +46,10 @@ import TUIView
     ///   to the row again. Only that row is asked again, to see it still has
     ///   something to focus; a row before it that comes to have something with
     ///   the data unchanged is not seen until the data changes, as for a stack
-    ///   with nothing to focus. Rows with no data signature are walked each
-    ///   time.
+    ///   with nothing to focus. Rows with no data signature, whose change
+    ///   nothing would tell, are walked again on the frame after each key,
+    ///   which may have changed them, and on no frame nobody pressed one: a
+    ///   walk on every frame is a cost on every frame.
     /// - The scroll view may draw its content more than once in a frame (a
     ///   reveal, a band that did not cover the offset), and each drawing asks
     ///   again: the answer is kept for the frame
@@ -73,8 +75,11 @@ import TUIView
         }
         let isolated = probeContext(context)
         let direction = edge == .top ? 1 : -1
+        // Read only where the rows carry no signature: a key that changes
+        // rows that carry one changes their version.
+        let keys = version == nil ? context.environment.focusManager?.keyGeneration ?? 0 : 0
         var stop: Int?
-        if let version, let kept = state.edgeStopsByVersion[edge], kept.version == version, kept.count == count {
+        if let kept = state.edgeStopsByVersion[edge], kept.version == version, kept.keys == keys, kept.count == count {
             // The row found for these rows, if it still has something to focus.
             stop = nearestFocusableRow(
                 from: kept.stop - direction, direction: direction, within: kept.stop..<(kept.stop + 1), cap: 1,
@@ -86,7 +91,7 @@ import TUIView
                 child: child, width: width, viewportHeight: viewportHeight, isolated: isolated)
         }
         if stop == nil { state.focuslessRows = (version, rows, count) }
-        state.edgeStopsByVersion[edge] = version.flatMap { version in stop.map { (version, count, $0) } }
+        state.edgeStopsByVersion[edge] = stop.map { (version, keys, count, $0) }
         if let frame {
             var kept = state.edgeStopsOfFrame.flatMap { $0.frame == frame && $0.count == count ? $0 : nil }
                 ?? (frame: frame, count: count, stops: [:])

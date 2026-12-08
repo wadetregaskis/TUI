@@ -227,12 +227,14 @@ final class StackWindowState {
         /// again (`_VStackCore.edgeFocusStop`).
         var edgeStopsOfFrame: (frame: UInt64, count: Int, stops: [VerticalEdge: Int?])?
 
-        /// The row the last walk in from each edge found, by the rows' version
-        /// (``rowsVersion``) and count, so a walk asked again on every frame
-        /// the focus stands beside the stack asks only that row again
-        /// (`_VStackCore.edgeFocusStop`). Nothing for rows with no data
-        /// signature.
-        var edgeStopsByVersion: [VerticalEdge: (version: DataVersion.Token, count: Int, stop: Int)] = [:]
+        /// The row the last walk in from each edge found, by the rows' count
+        /// and version (``rowsVersion``), or for rows with no data signature
+        /// (`version` `nil`) the keys that had arrived
+        /// (``FocusManager/keyGeneration``), so a walk asked again on every
+        /// frame the focus stands beside the stack asks only that row again
+        /// (`_VStackCore.edgeFocusStop`).
+        var edgeStopsByVersion:
+            [VerticalEdge: (version: DataVersion.Token?, keys: UInt64, count: Int, stop: Int)] = [:]
 
         /// The search of an app's lazy stack under way, for each store, for
         /// the row a waiting value binds, a slice of it a pass

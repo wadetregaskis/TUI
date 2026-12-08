@@ -270,6 +270,13 @@ public final class FocusManager {
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _lastInputSource: InputSource = .keyboard
 
+    /// How many keys have arrived, one more for each
+    /// (``noteInputSource(_:)``): what a windowed stack whose rows carry no
+    /// data signature keeps the row its walk in from an edge found by, so the
+    /// walk is made again on the frame after a key, which may have changed
+    /// the rows, and on no other (`_VStackCore.edgeFocusStop`).
+    package private(set) var keyGeneration: UInt64 = 0
+
     /// Where an input event came from — see ``lastInputSource``.
     package enum InputSource {
         case keyboard
@@ -1283,6 +1290,7 @@ extension FocusManager {
     /// app's event funnel, before the event reaches any handler.
     package func noteInputSource(_ source: InputSource) {
         _lastInputSource = source
+        if case .keyboard = source { keyGeneration &+= 1 }
     }
 
     /// Declares that `id` may rest with nothing focused — see

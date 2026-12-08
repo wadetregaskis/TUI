@@ -2305,7 +2305,8 @@ the stack in wherever the focus stands beside it, so the key lands on the row. T
 focus has all its rows asked once, on the first frame the focus stands beside it, and again only when its data
 changes (a button over 10,000 lines of text: 10,014 rows built on that frame). The first key after launch, read before
 a second frame is drawn, and a Tab behind another key in the same batch that moved the focus, still go the old way,
-with no frame showing the focus on the way.
+with no frame showing the focus on the way. Where the rows' data isn't `Equatable`, the way in to the row found is
+looked through again on the frame after each key, and not on every frame the focus stands beside the stack.
 
 **Tab from a control above a `LazyVStack` in the same `ScrollView` reaches the stack's first row however far
 down.** With a button over the stack — `ScrollView { VStack { Button(…); LazyVStack { … } } }` — Tab from the button
