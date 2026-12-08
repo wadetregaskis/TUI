@@ -175,9 +175,16 @@ struct BoundFocusSeek {
         // data id of: the usual idiom, `.focused($focus, equals: item.id)`,
         // binds the row keyed by the value, so one row is built and nothing
         // walked.
+        // Only on a search's first pass: the row has been drawn then, and a
+        // value that is no row's id reads every row's key to say so, which a
+        // search did again on each of its frames.
         var located: Set<Int> = []
         if let locate = lazy.locate {
-            for ordinal in Set(seeking.compactMap { locate(identityKey($0.value)) }).sorted() where ordinal < count {
+            let starting = seeking.filter { seek in
+                lazy.state.boundFocusSearches[seek.store].map { !$0.isFor(seek, count: count, version: lazy.version) }
+                    ?? true
+            }
+            for ordinal in Set(starting.compactMap { locate(identityKey($0.value)) }).sorted() where ordinal < count {
                 located.insert(ordinal)
                 draw(ordinal)
             }
