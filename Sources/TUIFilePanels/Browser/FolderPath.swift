@@ -11,11 +11,12 @@ import Foundation
 import TUIFoundation
 
 extension URL {
+    // The lost drive measured 2026-11-18.
     /// This location as a file panel names it: `standardizedFileURL`, its `.`
     /// and `..` taken out, everywhere but Windows.
     ///
     /// On Windows Foundation's standardizing loses the drive at its root
-    /// (Swift 6.3.3 and 6.4.2, measured 2026-11-18): `C:\` became the folder
+    /// (measured with Swift 6.3.3 and 6.4.2): `C:\` became the folder
     /// `C:` inside the working directory, and so did `C:\Users`'s parent, so a
     /// panel could never show a drive's root, nor go up to one. There the
     /// panel takes the `.` and `..` out itself and keeps the drive

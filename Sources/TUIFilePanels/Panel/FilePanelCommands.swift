@@ -12,6 +12,10 @@ import Foundation
 import TUICore
 import TUIFoundation
 
+// xterm's convention for ⌃2, ⌃3 and ⌃. is unmeasured, and Apple Terminal's
+// stripped ↑ and ↓ modifiers are recorded under "Keys a sheet's grabber uses":
+// Documentation/Terminals/Terminal compatibility survey.md. The status bar
+// names only a chord that arrives: the owner, 2026-11-19.
 /// One of a file panel's chords: the keys Finder and a macOS open or save
 /// panel give the same things, written with ⌘ as macOS writes them and
 /// resolved through the app's ``EnvironmentValues/commandKey`` (⌃ by
@@ -33,19 +37,17 @@ import TUIFoundation
 /// letter is a C0 byte, which has no case, so Shift is lost on it and ⌃⇧P
 /// arrives as ⌃P (`KeyboardReporting.reportsShiftedKeys`); ⌃2, ⌃3 and ⌃.
 /// have no byte of their own, and by xterm's convention, which TUI has not
-/// measured (Documentation/Terminals/Terminal compatibility survey.md), many
-/// terminals send ⌃2 as NUL (dropped), ⌃3 as Escape (which cancels) and ⌃.
-/// as a plain `.`; and macOS takes ⌃↑ and ⌃↓ for Mission Control in every
-/// terminal, as Apple Terminal strips the modifiers from ↑ and ↓ (the
-/// survey's "Keys a sheet's grabber uses"). Under the kitty keyboard protocol they all arrive,
+/// measured, many terminals send ⌃2 as NUL (dropped), ⌃3 as Escape (which
+/// cancels) and ⌃. as a plain `.`; and macOS takes ⌃↑ and ⌃↓ for Mission
+/// Control in every terminal, as Apple Terminal strips the modifiers from ↑
+/// and ↓. Under the kitty keyboard protocol they all arrive,
 /// but where the terminal keeps one for itself (Windows Terminal keeps ⌃⇧P,
 /// ⌃⇧N, ⌃⇧D, ⌃⇧A and ⌃⇧., `KeyboardReporting.keptChords`). So the panel's
 /// typed keys — Backspace, `~`, `/`, `+`, `=`, `>` and Escape — stay its
 /// portable route (an `onKeyPress` on the rows, heard before a list's
 /// type-to-select would take the character), and the status bar names a
 /// chord only where it arrives, and the typed key where it does not: ⌃⇧P or
-/// `=` for the preview (``FilePanel/statusItems(viewMode:createsFolders:commandKey:reporting:)``,
-/// the owner, 2026-11-19).
+/// `=` for the preview (``FilePanel/statusItems(viewMode:createsFolders:commandKey:reporting:)``).
 enum FilePanelCommand: CaseIterable {
     case listView, columnsView, togglePreview, enclosingFolder, openSelection, goToFolder
     case home, desktop, downloads, documents, applications, newFolder, toggleHiddenFiles, cancel
@@ -102,10 +104,11 @@ enum FilePanelCommand: CaseIterable {
         return trigger
     }
 
+    // The bar names only a key that works: the owner, 2026-11-19.
     /// The first chord the terminal `reporting` sends as itself, as the
     /// status bar names it under `commandKey` (`⌃⇧P`); `nil` where none
     /// arrives, or no key stands in for ⌘. Still bound where it does not: the
-    /// bar names only a key that works (the owner, 2026-11-19).
+    /// bar names only a key that works.
     func shownShortcut(commandKey: CommandKeyBinding, reporting: KeyboardReporting) -> String? {
         shortcuts.lazy.compactMap { $0.resolved(commandKey: commandKey) }.first(where: reporting.delivers)?
             .displayString

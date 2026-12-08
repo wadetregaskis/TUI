@@ -14,8 +14,9 @@ import Foundation
     import UniformTypeIdentifiers
 #endif
 
+// Decisions B-FP2-7.
 /// What kind of item a file panel's row is, for its icon: few enough that
-/// each looks unlike the rest (decisions B-FP2-7).
+/// each looks unlike the rest.
 enum FileKind: Sendable, CaseIterable {
     case folder, application, alias, pdf, image, audio, video, archive, code, text, document
 

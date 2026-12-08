@@ -39,10 +39,10 @@ struct FilePanelListView: View {
         }
     }
 
+    // Decisions B-FP2-5.
     /// The table, with one selection binding or the other, `width` cells wide:
     /// an outline, whose folders open in place, however many rows the folder
-    /// has — a table's outline costs what the rows it draws cost
-    /// (decisions B-FP2-5).
+    /// has — a table's outline costs what the rows it draws cost.
     @ViewBuilder private func table(width: Int) -> some View {
         Group {
             if allowsMultipleSelection {

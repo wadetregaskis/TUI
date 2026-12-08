@@ -13,12 +13,13 @@ import Foundation
 import WinSDK
 
 extension DirectoryListing {
+    // `FileManager`'s behaviour measured 2026-11-18.
     /// The items of `directory`, each with what its row is made of, from the
     /// folder's enumeration (`FindFirstFileExW`): the attributes, the size and
     /// the time of each, which the file system keeps in the folder.
     ///
-    /// Not `FileManager`, which on Windows (Swift 6.3.3 and 6.4.2, measured
-    /// 2026-11-18) reads each item by opening it:
+    /// Not `FileManager`, which on Windows (measured with Swift 6.3.3 and
+    /// 6.4.2) reads each item by opening it:
     /// - A file the system holds open (`pagefile.sys`, `NTUSER.DAT`) and a
     ///   junction whose folder denies listing (`Application Data`, `My
     ///   Documents`, kept in each profile for old programs) failed to read, and
@@ -87,12 +88,13 @@ extension DirectoryListing {
         return items
     }
 
+    // Timing measured 2026-11-20.
     /// What Windows calls a file of `name`'s type, in its own words and
     /// language, as Explorer's Type column does ("Text Document", "TOML
     /// File"); `nil` where it says nothing. Asked of the extension alone
     /// (`SHGetFileInfoW` with `SHGFI_USEFILEATTRIBUTES`, which opens nothing),
     /// once a listing for each: about 160 µs an answer, off the main thread and
-    /// without COM (measured 2026-11-20).
+    /// without COM (measured).
     private static func typeName(of name: String, kept: inout [String: String?]) -> String? {
         let ext = (name as NSString).pathExtension.lowercased()
         if let known = kept[ext] { return known }

@@ -250,10 +250,11 @@
 
         // MARK: Private
 
+        // WasmKit's `rename` measured 2026-11-10.
         /// Whether `.atomic` writes through a temporary and a replace, or in
         /// place. In place on WASI: `rename` over what is there answers "Not
         /// supported" under WasmKit, so the temporary could never take the old
-        /// node's place, and a save wrote nothing (measured 2026-11-10;
+        /// node's place, and a save wrote nothing (measured;
         /// `Data.writeAtomicallyWherePossible(to:)` says more).
         private static var replacesAtomically: Bool {
             #if canImport(WASILibc)

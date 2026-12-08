@@ -10,8 +10,9 @@
 import TUIFoundation
 import TUIPickers
 
+// Decisions B-FP2-6.
 /// How a file panel shows a folder: two of the four views Finder and a macOS
-/// panel offer, as a terminal can draw them (decisions B-FP2-6).
+/// panel offer, as a terminal can draw them.
 ///
 /// Kept in the app's storage, so a panel opens in the view the last one was
 /// left in: app-wide, or under a `fileDialogCustomizationID(_:)` its own, as

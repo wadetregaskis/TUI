@@ -22,6 +22,7 @@ enum ShellShortcut {
         (name as NSString).pathExtension.caseInsensitiveCompare("lnk") == .orderedSame
     }
 
+    // Shortcut targets measured 2026-11-20.
     /// The file or folder the shortcut at `path` leads to, where it leads to
     /// one that exists: `nil` for a shortcut to something with no path (File
     /// Explorer's, a Control Panel item's) and for one whose target is gone, so
@@ -30,7 +31,7 @@ enum ShellShortcut {
     /// Read as the shell stores it (`IShellLinkW`, loaded through
     /// `IPersistFile`), its environment strings expanded (`%USERPROFILE%`), and
     /// never resolved (`IShellLinkW::Resolve`), which can search the disk for a
-    /// moved target or show a dialog. Measured 2026-11-20: shortcuts to a
+    /// moved target or show a dialog. Measured: shortcuts to a
     /// folder, a file and an environment string read as their paths; a
     /// missing target's path is answered, and is refused here; File Explorer's
     /// answers `S_FALSE` and no path.
