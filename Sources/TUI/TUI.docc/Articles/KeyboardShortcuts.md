@@ -630,9 +630,7 @@ Most full-screen programs redraw on ⌃L, but in TUI ⌃L reveals a list row's
 swipe actions where the terminal doesn't report Shift on the arrows. F5 means
 refresh in browsers, file managers and Windows, and none of TUI's other keys
 use it. It's a default binding, so an app that binds F5 has it, and the menu
-item then shows no key. See "The redraw key" in
-`Documentation/Terminals/Terminal compatibility survey.md` for what each
-terminal sends.
+item then shows no key.
 
 ## The List of Shortcuts
 
@@ -698,8 +696,7 @@ WindowGroup { EditorView() }
 ```
 
 F1 was chosen over ⇧F1 and ⌃F1 because those don't reach an app everywhere: Apple
-Terminal sends nothing for ⇧F1, and macOS keeps ⌃F1 by default. See "The list of
-keyboard shortcuts' key" in `Documentation/Terminals/Terminal compatibility survey.md`.
+Terminal sends nothing for ⇧F1, and macOS keeps ⌃F1 by default.
 
 ## The Settings Panel
 
@@ -778,8 +775,7 @@ These are app-wide, read from any scene; the `Settings` scene's statement wins,
 then the window scenes' in the order you declare them. With no tab at all, F2
 does nothing and the menu bar has no Settings….
 
-F2 was chosen to sit beside F1, TUI's other key. See "The settings panel's
-keys" in `Documentation/Terminals/Terminal compatibility survey.md`.
+F2 was chosen to sit beside F1, TUI's other key.
 
 ## The Menu Bar's Keys
 

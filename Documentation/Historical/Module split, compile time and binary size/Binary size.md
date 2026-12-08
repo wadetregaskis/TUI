@@ -2070,3 +2070,12 @@ to compile without making lookups slower".
 D3 (front-coding the names, still open) replaces `nameStarts` with one start
 per block — 265 entries at blocks of 32 — which removes this cost too, so this
 is best decided with D3.
+
+## A program on TUIApp alone: what the article leaves undated
+
+The catalogue's *Choosing products* article says a hello world on `TUIApp` alone gave some of its saving back. The
+dates, which the article no longer carries (an app author's page holds no internal dates):
+
+- 2026-10-31: `TUIApp` began linking `TUIPresentation` for its quit dialog. With Swift 6.2.4 the hello world went from
+  8,742,344 to 9,059,544 stripped bytes (+3.6%).
+- 2026-11-08: `TUIApp` began linking `TUIForms` and `TUIPickers` as well, for the settings panel. Not measured.
