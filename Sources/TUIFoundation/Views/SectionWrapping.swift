@@ -14,6 +14,10 @@ import TUIView
 
 // MARK: - The Question
 
+// Measured: Tools/SwiftUIProbes/Modified sections (SECTION-WRAPPERS)/.
+// SECTION-WRAPPERS, 2026-12-06: before this one question, each container asked a protocol a
+// wrapper had to conform to, conditionally on its content, and a wrapper that missed one —
+// .foregroundStyle, .tint and .disabled among some thirty — made the section one plain view.
 /// Whether a view of `type` is a section: a `Section`, or one under any
 /// number of modifiers, each of which a section stays a section through.
 ///
@@ -22,7 +26,7 @@ import TUIView
 /// its footer rows of its own, a menu sets it off with separators under its
 /// header — and the modifier reaches each of its parts: `.disabled(true)`
 /// disables each of its menu items
-/// (`Tools/SwiftUIProbes/Modified sections (SECTION-WRAPPERS)/`). Here a
+/// (measured). Here a
 /// modifier is one of three kinds of view, and each is looked through:
 ///
 /// - a ``ContentRewrapping`` wrapper — `.foregroundStyle`, `.tint`,
@@ -34,11 +38,6 @@ import TUIView
 ///   modifiers of `TUILists` (`.sectionActions`, `.listSectionSeparator`),
 ///   which say how in a ``SectionWrapping`` conformance;
 /// - the `Section` itself (``SectionPartsProviding``).
-///
-/// Before this one question, each container asked a protocol a wrapper had to
-/// conform to, conditionally on its content, and a wrapper that missed one —
-/// `.foregroundStyle`, `.tint` and `.disabled` among some thirty — made the
-/// section one plain view (SECTION-WRAPPERS, 2026-12-06).
 ///
 /// A fact about the type, answered once per type and kept, as
 /// ``typeMayBeSection(_:)`` is: a menu asks it of every item.

@@ -158,10 +158,10 @@ extension View {
         gesture(TapGesture(count: count).onEnded { action() })
     }
 
+    // Internal by the owner's ruling of 2026-10-12: no deprecated SwiftUI API.
     /// The tap with its space given as a ``CoordinateSpace`` value — the form
     /// SwiftUI deprecated for the protocol one, internal here: what the
-    /// public form attaches by (owner's ruling of 2026-10-12, no deprecated
-    /// SwiftUI API).
+    /// public form attaches by.
     nonisolated func onTapGesture(
         count: Int = 1, coordinateSpace: CoordinateSpace = .local,
         perform action: @escaping (CGPoint) -> Void
@@ -169,6 +169,8 @@ extension View {
         gesture(SpatialTapGesture(count: count, coordinateSpace: coordinateSpace).onEnded { action($0.location) })
     }
 
+    // Cells as the location's unit: §2.2 of
+    // `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
     /// Adds an action to perform when this view recognizes a tap gesture, and
     /// provides the action with the location of the interaction.
     ///
@@ -182,7 +184,7 @@ extension View {
     ///
     /// The ``SpatialTapGesture`` it attaches with ``gesture(_:including:)``: the
     /// location is the click's release, a `CGPoint` as SwiftUI's is, measured in
-    /// cells (§2.2 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`).
+    /// cells.
     ///
     /// - Parameters:
     ///   - count: The number of taps or clicks required to trigger the action

@@ -11,6 +11,8 @@ import Foundation
 
 // MARK: - The Session's Keys
 
+// Design: `Documentation/Historical/State and dynamic properties/Scene storage
+// per terminal session.md`.
 /// Where a ``SceneStorage`` keeps its values for one terminal session, and
 /// the record of the sessions a store holds, which bounds them.
 ///
@@ -18,8 +20,6 @@ import Foundation
 /// (``StorageBackend/sceneStateStore``): the session's, under
 /// ``key(_:session:)``, and the one last saved from any session, under its
 /// plain key. It reads the session's, else the last saved, else its default.
-/// See
-/// `Documentation/Historical/State and dynamic properties/Scene storage per terminal session.md`.
 enum SceneStorageSessions {
     /// The key a session keeps `scopedKey` (the window's namespace and the
     /// declared key) under: `@`, a fixed-length digest of the session, a dot
@@ -53,14 +53,14 @@ enum SceneStorageSessions {
     /// keys can be it.
     static let ledgerKey = "@sessions"
 
+    // The owner, 2026-11-08: "let's not put any limit on how many sessions
+    // there can be. If it somehow becomes a problem, such as for performance,
+    // then we will address that as it rises".
     /// How long a session that wrote nothing is kept: 30 days, longer than a
     /// window is left alone and still come back to, short enough that a
     /// terminal's ended sessions do not pile up.
     ///
-    /// The only bound: there is no cap on how many sessions a store keeps
-    /// (the owner, 2026-11-08: "let's not put any limit on how many sessions
-    /// there can be. If it somehow becomes a problem, such as for performance,
-    /// then we will address that as it rises").
+    /// The only bound: there is no cap on how many sessions a store keeps.
     static let sessionLifetime: TimeInterval = 30 * 24 * 60 * 60
 
     /// How stale a session's last-written stamp may grow before a write

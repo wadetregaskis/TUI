@@ -134,8 +134,8 @@ extension OffsetView: Animatable {
     }
 }
 
-/// Motion: under reduce motion an animated change of offset jumps to its end
-/// (owner decision A-D3M-1).
+// Owner decision A-D3M-1.
+/// Motion: under reduce motion an animated change of offset jumps to its end.
 @MainActor extension OffsetView: SpatialAnimatable {}
 
 // MARK: - Seeing Through the Wrapper

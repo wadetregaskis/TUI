@@ -142,10 +142,11 @@ nonisolated struct ModifierKeyAlternateModifier<Content: View, Alternate: View>:
         return TUIView.renderToBuffer(alternate, context: alternateContext(context))
     }
 
+    // Decisions-D1K B-D1K-2.
     /// Walks the modified view while its alternate stands in for it, into a
     /// picture nobody sees: its state stays active, and its lifecycle goes on
     /// — an `onDisappear` does not run, nor a `.task` restart, at every tap
-    /// of the key (decisions-D1K B-D1K-2). Out of the focus ring and every key
+    /// of the key. Out of the focus ring and every key
     /// channel, as a backdrop is (`isolatedForBackground()`), and asking for no
     /// frame (`withThrowawayFrameDemand`): the alternate is what is drawn,
     /// and takes the keys.
@@ -207,10 +208,10 @@ nonisolated struct ModifierKeyAlternateModifier<Content: View, Alternate: View>:
 
 // MARK: - Each Member of a Group
 
+// Measured: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
-/// container round the group still lays out, lists or lays out as form rows
-/// each member, this modifier on each.
+/// (measured), so the container round the group still lays out, lists or lays
+/// out as form rows each member, this modifier on each.
 @MainActor extension ModifierKeyAlternateModifier: ContentRewrapping {
     var wrappedContent: Content { content }
 

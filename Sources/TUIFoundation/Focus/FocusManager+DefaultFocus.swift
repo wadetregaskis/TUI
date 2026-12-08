@@ -40,18 +40,19 @@ extension FocusManager {
         focusDefaultValues.filter { !appliedDefaultFocus.contains($0.key) }.mapValues(\.value)
     }
 
+    // Owner's ruling O-13 (a), 2026-11-21: re-apply neither priority on a render (until then
+    // `.userInitiated` re-applied its default on every pass). Probe:
+    // Tools/SwiftUIProbes/Default focus priority (H-70)/. Far rows: DEFAULTFOCUS-FAR.
     /// Applies each store's declared default focus — the initial focus, after
     /// which the user is in control, at either priority. Called from
     /// ``endRenderPass()`` once every `.focused` binding for the frame has
     /// registered.
     ///
-    /// `.userInitiated` re-applied its default on every pass until the owner's
-    /// ruling O-13 (a), 2026-11-21: SwiftUI, measured on macOS 15, re-applies
-    /// neither priority on a render, and Tab, a click or a `@FocusState` write
-    /// keeps the focus where it put it (`Tools/SwiftUIProbes/Default focus
-    /// priority (H-70)/`).
+    /// Neither priority is re-applied on a later pass: SwiftUI, measured on
+    /// macOS 15, re-applies neither on a render, and Tab, a click or a
+    /// `@FocusState` write keeps the focus where it put it.
     ///
-    /// A default is a ONE-SHOT: it is consumed on the first pass
+    /// A default is a one-shot: it is consumed on the first pass
     /// it is declared, whether or not its target has a bound control yet. If the
     /// target is present it takes focus; if it is not (a conditionally-shown
     /// control, or a row an app's lazy stack has not made) the shot is spent and
@@ -59,7 +60,7 @@ extension FocusManager {
     /// to yank focus off the user's later choice. A row a column the framework
     /// windows has not drawn is present: on that pass the column looks for the
     /// row bound to the default's value and draws it
-    /// (`StackBoundFocusSeek.swift`, DEFAULTFOCUS-FAR), as the column drawn
+    /// (`StackBoundFocusSeek.swift`), as the column drawn
     /// whole would have drawn it.
     /// **Two live declarations resolve to ONE focus, in a defined order.** There
     /// is a single `focusedID` for the app, so applying every declaration meant

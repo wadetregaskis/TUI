@@ -189,6 +189,7 @@ struct TargetLayoutSpans: Equatable, Sendable {
 
 // MARK: - The protocol
 
+// Measured: decisions-D2S B-D2S-2.
 /// A type that defines where a scrollable view's scrolling comes to rest.
 /// Matches SwiftUI's protocol of the same name.
 ///
@@ -221,7 +222,7 @@ struct TargetLayoutSpans: Equatable, Sendable {
 /// - ``List`` and ``Table`` honour the two built-in ones: `.paging` makes every
 ///   step a page, and `.viewAligned` scrolls by whole rows. A behaviour of the
 ///   app's own is not consulted there — SwiftUI's `List` on macOS consults none
-///   at all (measured; decisions-D2S B-D2S-2).
+///   at all (measured).
 public protocol ScrollTargetBehavior {
     /// The properties of a scroll target behaviour.
     typealias Properties = ScrollTargetBehaviorProperties
@@ -285,8 +286,9 @@ struct _FreeScrollTargetBehavior: ScrollTargetBehavior, Equatable {
     func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {}
 }
 
+// Module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct ScrollTargetBehaviorKey: EnvironmentKey {
     // Computed: a behaviour is not `Sendable` (SwiftUI's protocol is not), so a
@@ -364,6 +366,7 @@ extension EnvironmentValues {
 }
 
 extension View {
+    // Decisions B29: rows reported whether or not they are marked.
     /// Marks this layout's children as the views a scroll view settles on and
     /// reads its position from. Matches SwiftUI's
     /// `scrollTargetLayout(isEnabled:)`.
@@ -388,8 +391,7 @@ extension View {
     /// and the columns of a horizontal one in a scroll view that scrolls only
     /// across, lazy or eager, to those whether or not they are marked
     /// (``ScrollPosition/viewID(type:)`` says which content that is), so there
-    /// the common pairing reads back as it does in SwiftUI with or without it
-    /// (decisions B29).
+    /// the common pairing reads back as it does in SwiftUI with or without it.
     ///
     /// The views found are the rows of a vertical stack and the columns of a
     /// horizontal one — lazy or eager — that is the scroll view's content, or

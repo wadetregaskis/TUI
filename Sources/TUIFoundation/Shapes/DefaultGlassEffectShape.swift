@@ -30,8 +30,9 @@ nonisolated public struct DefaultGlassEffectShape: Shape {
     /// A glass's shape is filled.
     public static var role: ShapeRole { .fill }
 
+    // Decisions B-W1-6.
     /// Fills whatever it is offered, from nothing, as every shape does unless
-    /// it says otherwise — in TUI's layout terms (decisions B-W1-6).
+    /// it says otherwise — in TUI's layout terms.
     ///
     /// - Parameter proposal: The space offered, in cells.
     /// - Returns: Nothing fixed, flexible both ways.

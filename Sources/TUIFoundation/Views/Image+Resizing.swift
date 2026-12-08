@@ -76,10 +76,11 @@
     }
 }
 
+// Module split step B5c: inlined into TUIBitmaps.
 /// How ``Image/resizable(capInsets:resizingMode:)`` said to resize an image.
 ///
 /// `@usableFromInline`, with its fields, so that ``slices`` and ``filling``
-/// inline into TUIBitmaps (module split step B5c), whose `_ImageCore` asks
+/// inline into TUIBitmaps, whose `_ImageCore` asks
 /// them of every image it draws, every frame: each is less work than the call.
 /// An `@inlinable` member of a type that is only `package` is not serialized
 /// for another module to inline.

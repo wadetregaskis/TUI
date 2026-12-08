@@ -10,13 +10,14 @@
 import TUICore
 
 extension _ButtonStyleBody {
+    // Hunt HUNT-DEPTH (2026-12-05): the probe's note was the drawing's other one.
     /// Whether a plain face's label fills its offer, asked of the label as
     /// ``renderViewLabel(_:context:)`` draws it: under the ink it is drawn in
     /// (and, where the label breathes, the picture hold), so the probe is as
     /// many environment applications deep as the drawing. Asked of the bare
     /// label it was one or two shallower, and a link's erased label noted its
     /// type at depths the drawing did not, so with `AnyView`s nested in it a
-    /// probe's note was the drawing's other one (HUNT-DEPTH, 2026-12-05). The
+    /// probe's note was the drawing's other one. The
     /// colour is the resting one: it changes the cells' ink, never their count.
     func plainLabelFills(
         _ labelView: AnyView, proposal: ProposedViewSize, context measureContext: RenderContext

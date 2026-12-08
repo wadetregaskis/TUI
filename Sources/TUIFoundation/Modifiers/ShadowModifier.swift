@@ -61,6 +61,7 @@ private enum AnimationSlot {
     static let colour = 1
 }
 
+// Owner decision A-D3M-1.
 /// The radius and the offset move, in whole cells, so a change of either
 /// inside ``withAnimation(_:_:)`` grows or slides the shadow rather than
 /// jumping it, as SwiftUI's does.
@@ -68,7 +69,7 @@ private enum AnimationSlot {
 /// The offset is motion and the radius is not: where motion is reduced a
 /// change of the offset alone jumps to its end and starts nothing, as an
 /// `.offset` beside it does, and a change of the radius still grows the
-/// shadow, with the offset at its end meanwhile (owner decision A-D3M-1).
+/// shadow, with the offset at its end meanwhile.
 extension ShadowModifier: PartlySpatialAnimatable {
     nonisolated var animatableData: AnimatablePair<Double, AnimatablePair<Double, Double>> {
         get { AnimatablePair(Double(style.radius), AnimatablePair(Double(style.x), Double(style.y))) }
@@ -105,6 +106,7 @@ extension ShadowModifier: PartlySpatialAnimatable {
 }
 
 extension View {
+    // Cells: `Deliberate deviations from SwiftUI.md`, C10. The snap: `Opacity as composition.md` §75.
     /// Adds a shadow to this view — mirrors SwiftUI's
     /// `shadow(color:radius:x:y:)`, in whole cells.
     ///
@@ -127,8 +129,7 @@ extension View {
     /// **The units are cells.** A ported `.shadow(radius: 8)` is eight cells —
     /// as wide, across, as `.padding(8)` — where SwiftUI's is eight points, so
     /// a ported shadow is far larger and wants its numbers cut down; a radius of
-    /// 1 or 2 with an offset of a cell or two reads as a shadow
-    /// (`Deliberate deviations from SwiftUI.md`, C10).
+    /// 1 or 2 with an offset of a cell or two reads as a shadow.
     ///
     /// Layout is unaffected, as in SwiftUI: the view reports its own size, and
     /// the shadow past its edges is drawn there at the view's place in the
@@ -137,9 +138,8 @@ extension View {
     /// among them, cuts it at its edge, as SwiftUI's does.
     ///
     /// A shadow needs a backdrop with a colour to darken: over a page whose
-    /// colour the terminal has not reported, a blend snaps to the heavier side
-    /// (`Opacity as composition.md` §75), so a shadow lighter than half shows
-    /// nothing there.
+    /// colour the terminal has not reported, a blend snaps to the heavier side,
+    /// so a shadow lighter than half shows nothing there.
     ///
     /// - Parameters:
     ///   - color: The shadow's color: black at a third by default, as in

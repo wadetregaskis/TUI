@@ -43,8 +43,9 @@ nonisolated package struct FocusPathModifier<Content: View>: View {
     /// `KeyEventDispatcher.declaresFocusPathBinding(forAnyOf:focusedIdentity:)`.
     var declares: ((KeyEvent) -> Bool)?
 
+    // A-KEYHELP-1: a labelled `onKeyPress`.
     /// The keys and label F1's list of the keys in force shows for the
-    /// handler: a labelled `onKeyPress`'s (A-KEYHELP-1), or `nil` for a
+    /// handler: a labelled `onKeyPress`'s, or `nil` for a
     /// handler the list does not show.
     var listed: KeyPressListing?
 
@@ -162,12 +163,12 @@ enum FocusPathRegistrar {
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
+// Groups: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`): each member's
-/// copy hears a key while the focus is on that member.
+/// SwiftUI puts a modifier written on a group round each member: each
+/// member's copy hears a key while the focus is on that member.
 @MainActor extension FocusPathModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     package func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
@@ -186,10 +187,11 @@ enum FocusPathRegistrar {
 
 // MARK: - In a Form
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A key press handler or a command written on a form row — `Picker(…)
 /// .onKeyPress(.space) { … }` — goes around the row the form lays out, which
-/// keeps its place, as SwiftUI's form keeps it (measured, `Tools/SwiftUIProbes/Form rows`). Every
-/// control in the row renders below it, so it is on their focus path still.
+/// keeps its place, as SwiftUI's form keeps it (measured). Every control in
+/// the row renders below it, so it is on their focus path still.
 @MainActor extension FocusPathModifier: FormRowRewrapping {
     package func rewrappingFormRow<V: View>(_ row: V) -> any View {
         FocusPathModifier<V>(content: row, stage: stage, declares: declares, listed: listed, bind: bind)

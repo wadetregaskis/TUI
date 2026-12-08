@@ -69,6 +69,7 @@ extension FocusManager {
         return true
     }
 
+    // FORM-WINDOW-2.
     /// Drops the cached pictures of the scroll container a key not its own
     /// has just scrolled: its own buffers and those containing it, its sizes
     /// kept, as the wheel's report drops them (`HandlerDrawing.changed()`).
@@ -80,7 +81,7 @@ extension FocusManager {
     /// change — was served from its memo as stored. Page Down with nothing
     /// focused moved a grouped `Form` that is its own scroll view, inside a
     /// view of the app's own, the first time, and then drew that page on
-    /// every press after (FORM-WINDOW-2): its offset went on moving, out of
+    /// every press after: its offset went on moving, out of
     /// sight. A control the focus stays in draws its own memo afresh, and
     /// the wheel reports its scroll view itself.
     private func invalidateScrolledRender(of scroller: any ScrollableOffsetState) {

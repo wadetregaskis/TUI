@@ -24,11 +24,12 @@ extension Path {
         /// Which subpath it belongs to, counting moves from zero.
         var subpath: Int
 
+        // H-86, LEAF-12: the copy of `points` was a heap array per point.
         /// The point at `t` along it, `0…1`.
         ///
         /// De Casteljau's construction on locals for a line, a quadratic and a
         /// cubic, not on a copy of `points`: a curve is flattened a point at a
-        /// time, and the copy was a heap array per point (H-86, LEAF-12). The
+        /// time, and the copy was a heap array per point. The
         /// same sums in the same order as the general loop below, so the same
         /// bits.
         func point(at t: CGFloat) -> CGPoint {

@@ -10,6 +10,7 @@ import Foundation
 
 // MARK: - onKeyPress
 
+// The `label` parameter: the owner's ruling A-KEYHELP-1 (2026-11-20).
 /// SwiftUI's `onKeyPress`: an action that hears a key press **while the focus
 /// is on this view or inside it**, as SwiftUI's does.
 ///
@@ -30,10 +31,10 @@ import Foundation
 ///   a `label`, TUI's own parameter, defaulted to `nil` so SwiftUI's calls are
 ///   unchanged: a labelled handler's keys are listed under the label in the
 ///   list of the keys in force that F1 shows, in the section of the page,
-///   while its view is on the screen and not disabled (the owner's ruling
-///   A-KEYHELP-1, 2026-11-20). The other two, on a set of characters and on
-///   any key, take none: they name no key the list could show. To list keys a
-///   catch-all hears, give those keys a handler of their own.
+///   while its view is on the screen and not disabled. The other two, on a
+///   set of characters and on any key, take none: they name no key the list
+///   could show. To list keys a catch-all hears, give those keys a handler
+///   of their own.
 ///
 ///   ```swift
 ///   Board()
@@ -166,6 +167,8 @@ extension View {
         onKeyPress(phases: phases, where: { _ in true }, declared: false, action: action)
     }
 
+    // Control chords declared only where a key names one: the coordinator's
+    // ruling, 2026-10-06.
     /// The focus-path modifier every `onKeyPress` is: a handler on the
     /// key-press stage that hears a press `matches` accepts, in `phases`.
     ///
@@ -186,7 +189,7 @@ extension View {
     ///   a press matches on its key alone, and `KeyPress(⌃4).key` is `"4"`.
     ///   Declared, a PIN field's digits would mask the user's quit key, whose
     ///   byte some terminals send for ⌃4, and be offered ⌃\\ again as ⌃4,
-    ///   typing a 4 for it (the coordinator's ruling, 2026-10-06).
+    ///   typing a 4 for it.
     /// - Parameter listed: The keys and label F1's list shows for the
     ///   handler, or `nil` for one it does not list.
     nonisolated private func onKeyPress(

@@ -73,9 +73,10 @@ extension FocusManager {
     struct RecoveryTarget {
         let element: Focusable
         let sectionID: String
+        // B35.
         /// Whether the focus it takes over was the manager's own untouched
         /// choice (``FocusScopeRegistry/autoFocusedID``), so the neighbour it
-        /// recovers to is the manager's choice too (B35). A handoff never is:
+        /// recovers to is the manager's choice too. A handoff never is:
         /// the app named it.
         var isAutomatic = false
     }
@@ -94,10 +95,11 @@ extension FocusManager {
             element: neighbour, sectionID: section.id, isAutomatic: focusScopes.autoFocusedID == droppedID)
     }
 
+    // B35.
     /// Focuses `target`, which recovery chose for a focus that was dropped: as
     /// the manager's own choice where the focus it takes over was one
     /// (``RecoveryTarget/isAutomatic``), so it stays nobody's until something
-    /// happens to it (B35), and as an explicit focus otherwise.
+    /// happens to it, and as an explicit focus otherwise.
     ///
     /// ``unregister(_:)``'s recovery. The end of a pass makes the same choice
     /// inline; unregister used to focus explicitly whatever it recovered to, so
@@ -150,6 +152,7 @@ extension FocusManager {
         sweepSectionTablesIfGrown()
     }
 
+    // HUNT-ESCAPE.
     /// Where a control that has left `ring` would stand in it: just after the nearest
     /// control that stood BEFORE it in last frame's ring and is still here, or at the
     /// top when none is.
@@ -171,7 +174,7 @@ extension FocusManager {
     /// (``AutomaticFocusDeclining``). With nothing to anchor on, the walk could
     /// only start at the top, and the top of a searchable page is its field: the
     /// Example's Lists page, opened from its menu, started in its search field,
-    /// which took the first Escape (HUNT-ESCAPE). The same choice
+    /// which took the first Escape. The same choice
     /// ``chooseFocusAfresh()`` asks for, found here without being asked.
     private func departedPosition(of droppedID: String, in ring: [Focusable]) -> Int? {
         let lastRing = previousSections.first(where: { $0.id == activeSectionIdentifier })?.focusables.map(\.focusID)
@@ -194,6 +197,7 @@ extension FocusManager {
 // MARK: - Handoffs
 
 extension FocusManager {
+    // Made `@usableFromInline` in module split step A3.
     /// Records that the control `focusID` hands its focus to the control bound to
     /// `value` in the `@FocusState` store `store` when it can no longer hold it.
     ///
@@ -202,7 +206,7 @@ extension FocusManager {
     /// itself registered, so a control that stops registering stops declaring.
     ///
     /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-    /// reaches it (module split step A3).
+    /// reaches it.
     @usableFromInline
     func registerFocusHandoff(from focusID: String, store: String, value: AnyHashable) {
         focusHandoffs[focusID] = FocusHandoff(store: store, value: value, generation: focusRenderGeneration)

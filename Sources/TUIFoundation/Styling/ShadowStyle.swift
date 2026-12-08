@@ -11,6 +11,7 @@
 
 import TUIStyling
 
+// A radius in cells is `Deliberate deviations from SwiftUI.md` C10.
 /// A style to use when rendering shadows — mirrors SwiftUI's `ShadowStyle`.
 ///
 /// SwiftUI blurs, tints and offsets a view's per-pixel alpha. A cell has one
@@ -25,8 +26,8 @@ import TUIStyling
 ///   beyond its edge, by a step of `1 / (radius + 1)` a cell, so a radius of
 ///   `0` is a hard shadow the shape of the view and a radius of `3` fades out
 ///   over three cells. A ported `radius: 8` is eight cells — as wide, across,
-///   as `.padding(8)` — which is much more than SwiftUI's eight points
-///   (`Deliberate deviations from SwiftUI.md`, C10). A radius past 32 cells is
+///   as `.padding(8)` — which is much more than SwiftUI's eight points.
+///   A radius past 32 cells is
 ///   drawn as 32, since a shadow costs the square of its radius.
 /// - **A drop shadow** is drawn behind the view, over what is behind it: where
 ///   the view paints a field of its own the shadow is hidden, and everywhere

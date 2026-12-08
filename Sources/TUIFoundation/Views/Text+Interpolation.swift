@@ -47,12 +47,13 @@ struct StyledArgument: Hashable, Sendable {
 // MARK: - Splicing
 
 @MainActor extension MarkdownTemplate {
+    // Measured 2026-10-18.
     /// ``filled(by:)`` for a key with styled arguments: the spans' words, with
     /// each styled argument's runs spliced in where its placeholder stands.
     ///
     /// A spliced run keeps its own attributes and takes what it leaves unset
     /// from the span around it (`TextStyle.merged(over:)`), and its own link
-    /// over the span's — SwiftUI's order (measured 2026-10-18 on macOS 15: an
+    /// over the span's — SwiftUI's order (measured on macOS 15: an
     /// italic `Text` inside `**…**` draws bold and italic, a `.bold(false)`
     /// one plain). Neighbouring runs of one style and link merge, as in
     /// ``filledBySpans(by:)``; a live run stays one of its own.

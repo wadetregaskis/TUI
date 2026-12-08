@@ -205,6 +205,7 @@ extension _ButtonStyleBody {
 }
 
 extension _ButtonStyleBody {
+    // THEME-16, 2026-11-10.
     /// Whether this focused button's focus is drawn only in the colours it rests in, at
     /// the terminal's colour depth (``RenderContext/breathDrawsAsResting(dim:bright:resting:)``):
     /// a face's caps or whole face breathe from the face to the accent, an outline's
@@ -212,8 +213,7 @@ extension _ButtonStyleBody {
     /// its own colour dimmed. A plain button's ● says the focus without colour.
     ///
     /// Silver Aerogel's accent is its page at 16 colours, as its face is, so a focused
-    /// view-label button, a prominent one and a `.button` toggle drew as at rest
-    /// (THEME-16, 2026-11-10).
+    /// view-label button, a prominent one and a `.button` toggle drew as at rest.
     func focusDrawsAsResting(context: RenderContext) -> Bool {
         let ink = viewLabelInk(context: context)
         let accent = ink.palette.accent.spendingAlpha(over: ink.face)
@@ -236,10 +236,11 @@ extension _ButtonStyleBody {
         return context.breathDrawsAsResting(dim: ink.face, bright: accent, resting: ink.face)
     }
 
+    // THEME-16, 2026-11-10.
     /// Whether this disabled button's label is drawn in the colour the same button's
     /// label rests in enabled, at the terminal's colour depth
     /// (``RenderContext/drawsAsResting(_:_:)``): its grey says nothing there. Six
-    /// palettes' grey is a resting button's label at 16 colours (THEME-16, 2026-11-10).
+    /// palettes' grey is a resting button's label at 16 colours.
     func greyDrawsAsEnabled(context: RenderContext) -> Bool {
         let enabled = Self(
             configuration: ButtonStyleConfiguration(
@@ -279,12 +280,13 @@ extension RenderContext {
         ColorDepth.current == .noColor || environment.accessibilityDifferentiateWithoutColor
     }
 
+    // The owner's ruling of 2026-11-10 (THEME-16).
     /// Whether `state`, the colour a control says a state in, draws as `resting`, the
     /// colour the same cells have without it, at the terminal's colour depth
     /// (``ColorDepth/current``): the state's colour says nothing there.
     ///
-    /// The owner's ruling of 2026-11-10 (THEME-16): rounded to a 16-colour terminal's
-    /// sixteen, some palettes' states land on their resting colour — Silver Aerogel's
+    /// Rounded to a 16-colour terminal's sixteen, some palettes' states land on
+    /// their resting colour — Silver Aerogel's
     /// accent is its page, so a focused slider's arrows drew as resting ones, and six
     /// palettes' disabled grey is a resting button's label. Where it does, the control
     /// falls back to the cue it draws without colour, automatically, for every palette:
@@ -363,12 +365,13 @@ extension RenderContext {
 }
 
 extension Color {
+    // THEME-16.
     /// Whether this colour, faded toward `ground` as a disabled control fades a hue it
     /// keeps (by ``ViewConstants/disabledForeground``: a disabled editor's runs, a
     /// disabled slider's track), draws as itself at the terminal's colour depth
     /// (``ColorDepth/current``), though the fade shows at 24-bit: a 16- or 256-colour
     /// terminal rounds both to one entry, so the fade says nothing there, and the
-    /// control falls back to faint, as where THEME-16's grey rounds to its enabled
+    /// control falls back to faint, as where a palette's grey rounds to its enabled
     /// colour (``RenderContext/drawsAsResting(_:_:)``). Not a colour the fade leaves
     /// as it was, the ground itself, which says nothing at any depth. Asked of a
     /// resolved colour: the fade of a semantic one is its resolution's.

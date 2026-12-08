@@ -81,11 +81,11 @@ extension View {
     }
 }
 
+// Measured: `Tools/SwiftUIProbes/Traits through layers and menus (H-63)/traits.out`. The layout
+// priority the hunt sourced first: `Tools/SwiftUIProbes/Layout priority/priority.out`,
+// `after-background`.
 /// The base's traits are the view's, through `.background { }` as through
-/// `.overlay { }` (``OverlayModifier``'s conformance says why; measured,
-/// `Tools/SwiftUIProbes/Traits through layers and menus (H-63)/traits.out`).
-/// The layout priority the hunt sourced first: `Tools/SwiftUIProbes/Layout
-/// priority/priority.out`, `after-background`.
+/// `.overlay { }` (``OverlayModifier``'s conformance says why; measured).
 @MainActor extension BackgroundLayerModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }

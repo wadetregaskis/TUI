@@ -8,9 +8,11 @@ import TUICore
 
 // MARK: - Anchor mode
 
+// The four modes of Documentation/Layout and scrolling/Scroll anchoring.md §1.1.
+// Module split step A3.
 /// Which policy a scrollable applies to its persisted anchor when the data
-/// changes underneath it — the four modes of `Documentation/Layout and scrolling/Scroll anchoring.md`
-/// §1.1, made explicit rather than implied by which render path happens to run.
+/// changes underneath it — four modes, made explicit rather than implied by
+/// which render path happens to run.
 ///
 /// | Mode | Meaning |
 /// |---|---|
@@ -34,8 +36,8 @@ import TUICore
 /// can only yield ``top``, ``bottom`` or ``window``, since a declaration has no
 /// way to name which row it means.
 ///
-/// `@usableFromInline`: the type of the `@inlinable` `EnvironmentValues.declaredAnchorModes`
-/// (module split step A3).
+/// `@usableFromInline`: the type of the `@inlinable`
+/// `EnvironmentValues.declaredAnchorModes`.
 ///
 /// `Sendable` stated, as it was inferred while the type was not usable from
 /// inline code: the compiler infers it only for types that are not.
@@ -46,6 +48,7 @@ package enum ScrollAnchorMode: Equatable, Sendable {
     case row
     case window
 
+    // Module split step A3.
     /// The mode a scrollable runs in given its ``EnvironmentValues/defaultScrollAnchor``.
     ///
     /// `nil` — no anchor asked for — is ``window``, the spec's default. A
@@ -54,8 +57,8 @@ package enum ScrollAnchorMode: Equatable, Sendable {
     /// 0.75 threshold matches the bottom-affinity test the scroll view
     /// already applies, so the two cannot drift apart.
     ///
-    /// `@usableFromInline`: the `@inlinable` `EnvironmentValues.declaredAnchorModes` calls it
-    /// (module split step A3).
+    /// `@usableFromInline`: the `@inlinable`
+    /// `EnvironmentValues.declaredAnchorModes` calls it.
     @usableFromInline
     static func resolved(defaultScrollAnchor anchor: UnitPoint?) -> Self {
         guard let y = anchor?.y else { return .window }

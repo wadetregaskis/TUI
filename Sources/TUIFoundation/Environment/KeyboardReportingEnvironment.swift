@@ -8,6 +8,8 @@ import TUICore
 
 // MARK: - KeyboardReporting
 
+// Which terminals speak the protocol: Documentation/Terminals/Terminal compatibility survey.md,
+// "The kitty keyboard protocol".
 /// What the terminal reports about the keyboard beyond the keys themselves,
 /// as the kitty keyboard protocol's negotiation at startup left it.
 ///
@@ -25,9 +27,8 @@ import TUICore
 ///
 /// Fixed for the run: the terminal is asked once, before the first frame. A
 /// user can keep TUI from asking — leaving every terminal in its legacy
-/// encodings — with `TUI_KEYBOARD_PROTOCOL=0`.
-/// See `Documentation/Terminals/Terminal compatibility survey.md`, "The kitty keyboard
-/// protocol", for which terminals say they speak it.
+/// encodings — with `TUI_KEYBOARD_PROTOCOL=0`. Terminals differ in whether
+/// they speak it.
 package struct KeyboardReporting: Hashable, Sendable {
     /// Whether the terminal speaks the kitty keyboard protocol and took at
     /// least one of the enhancements TUI asked for.
@@ -92,12 +93,12 @@ package struct KeyboardReporting: Hashable, Sendable {
     /// A terminal speaking only its legacy encodings: none of the above.
     package static let legacy = Self(flags: [])
 
+    // Owner, 2026-11-19: the one rule for whether a key is named where the app lists its keys.
     /// Whether the terminal sends `shortcut`, as a command key resolved it, as
     /// itself — not as another key that matches some other binding, and not
     /// as nothing: the one rule for whether a key is named anywhere the app
     /// lists its keys (a menu's key column, the status bar, F1's list), which
-    /// names one that does arrive in its place where there is one (the owner,
-    /// 2026-11-19).
+    /// names one that does arrive in its place where there is one.
     ///
     /// Never a chord the terminal keeps for itself (``keptChords``). Under the
     /// kitty keyboard protocol's disambiguate mode every chord arrives as

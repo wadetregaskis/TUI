@@ -221,14 +221,15 @@ private struct _TimelineViewCore<Schedule: TimelineSchedule, Content: View>: Vie
         return (TimelineViewDefaultContext(date: entry ?? now, cadence: .live), next, contentContext)
     }
 
+    // Reported in tuiarcade's TUI-FEEDBACK.md, M2 item 4.
     /// ``resolve(now:)``, held between an animation schedule's entries.
     ///
     /// An animation schedule's entries count from the date they are asked
     /// from, so resolved afresh at every render its first entry is that
     /// render's own date: a `.animation(minimumInterval: 0.2)` timeline beside
     /// a 60 Hz one, or below anything else drawn sixty times a second, saw a
-    /// new date at every frame, and its content stepped at the faster rate
-    /// (tuiarcade's TUI-FEEDBACK.md, M2 item 4). SwiftUI hands the content the
+    /// new date at every frame, and its content stepped at the faster rate.
+    /// SwiftUI hands the content the
     /// schedule's current entry, and a re-evaluation between two entries sees
     /// the same date. So the entry a render resolves is kept at this identity
     /// with the end of the lattice period it fell in — the instant the

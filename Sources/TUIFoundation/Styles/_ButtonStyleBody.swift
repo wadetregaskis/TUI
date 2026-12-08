@@ -48,16 +48,17 @@ struct _ButtonStyleBody: View, Renderable {
             isSized: true)
     }
 
+    // Probe: `Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out`.
+    // Colouring macOS's bordered buttons too was approved by the owner on 2026-11-18
+    // (FGSWEEP; Deliberate deviations from SwiftUI.md).
     /// The label colour the app stated for this button, or `nil` for the
     /// style's own: a `.style(.control(.button))` cascade foreground, else the
     /// ``View/foregroundStyle(_:)-(S)`` in force (one colour, a ramp's
     /// representative), in that order, as a ``Text`` takes them. It is drawn as
     /// stated in every button style, as SwiftUI's borderless, plain and link
     /// buttons draw it on macOS and its bordered ones on iOS (macOS's bordered
-    /// buttons, AppKit's, do not; measured on macOS 15.8,
-    /// `Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out`).
-    /// Colouring the bordered ones too is a deliberate deviation from macOS,
-    /// approved by the owner on 2026-11-18 (*Deliberate deviations*).
+    /// buttons, AppKit's, do not; measured on macOS 15.8).
+    /// Colouring the bordered ones too is a deliberate deviation from macOS.
     /// A destructive role's error colour stays load-bearing, and wins over both.
     private func statedForeground(_ cascaded: StyleAttributes, in environment: EnvironmentValues) -> Color? {
         configuration.role == .destructive ? nil : cascaded.foreground ?? environment.statedForegroundStyle?.representative
@@ -812,12 +813,13 @@ struct _ButtonStyleBody: View, Renderable {
         }
     }
 
+    // The @State collision below is 778699f5's collision class, missed here.
     /// Where a plain variant draws a `@ViewBuilder` label, and at what width.
     ///
     /// Under a child identity: the plain path renders the caller's label
     /// directly (the standard path's HStack pushes one implicitly), and at the
     /// core's identity a composite label's @State landed on the
-    /// focusID/isHovered slots — 778699f5's collision class, missed here.
+    /// focusID/isHovered slots.
     ///
     /// Offered what the chrome leaves (``chromeWidth(for:)``), as the string
     /// path's `fitLabel` offers its text. Offered the whole width, a label as

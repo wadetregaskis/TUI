@@ -133,15 +133,16 @@ extension ShapeStyle {
         _OpacityShapeStyle(base: self, opacity: opacity)
     }
 
+    // See `Documentation/Colour and styling/Gradients where a colour is accepted.md` §4.
+    // Image paint probe: `Tools/SwiftUIProbes/Image paint/`.
     /// This style resolved over a rectangle of `rect`'s size, whatever the
     /// thing being painted actually measures.
     ///
     /// It fixes the ramp's **scale**, not its **origin**: every leaf still
     /// anchors the ramp at itself, so three stacked rows under a vertical
     /// gradient `.in(_:)` a tall rect all render alike. That is measured
-    /// SwiftUI behaviour, not a simplification — see
-    /// `Documentation/Colour and styling/Gradients where a colour is accepted.md` §4, where it is
-    /// why `.in(_:)` cannot express "one ramp spanning a set of views".
+    /// SwiftUI behaviour, not a simplification, and it is why `.in(_:)`
+    /// cannot express "one ramp spanning a set of views".
     /// ``View/gradientExtent(_:)`` is the modifier that can, and it wins over
     /// this one because it names an origin as well as a size.
     ///
@@ -152,7 +153,7 @@ extension ShapeStyle {
     /// An ``ImagePaint`` reads the other half: its tiles start at the
     /// rectangle's origin, in cells from the top-leading corner of what is
     /// filled, and the rectangle's size changes nothing — as SwiftUI's do,
-    /// measured on macOS 15.8 (`Tools/SwiftUIProbes/Image paint/`).
+    /// measured on macOS 15.8.
     ///
     /// - Parameter rect: The rectangle to resolve in: a ramp reads its size,
     ///   an image paint its origin.
@@ -162,6 +163,7 @@ extension ShapeStyle {
     }
 }
 
+// The guess `Documentation/Colour and styling/Opacity as composition.md` exists to remove.
 /// ``ShapeStyle/opacity(_:)``'s style. Fades its base and hands back what comes
 /// back, so it composes with everything — including a gradient, whose every stop
 /// is faded rather than only the two the eye lands on.
@@ -170,8 +172,8 @@ extension ShapeStyle {
 /// — mix each colour toward the page's background and answer with a concrete
 /// colour. Two things were wrong with that once `Color` could carry an alpha.
 ///
-/// It was the guess `Documentation/Colour and styling/Opacity as composition.md` exists to remove: a
-/// style faded here is composited at the CELL, over whatever is actually behind
+/// It was a guess: a
+/// style faded here is composited at the cell, over whatever is actually behind
 /// it, and the palette's background is only that when nothing else is. A faded
 /// label over a coloured panel came out mixed toward the page.
 ///

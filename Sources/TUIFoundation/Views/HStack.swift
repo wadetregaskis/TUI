@@ -38,11 +38,14 @@ nonisolated public struct HStack<Content: View>: View {
     /// The content of the stack.
     public let content: Content
 
+    // Decisions B20: spacing resolved per pair.
     /// Whether the stack was given `spacing: nil`, so a gap beside a child
-    /// that states a preference is what the pair asks for (decisions B20).
+    /// that states a preference is what the pair asks for.
     /// After the content, so no byte is left undefined ahead of it.
     let resolvesSpacingPerPair: Bool
 
+    // Deliberate deviation L21: a negative spacing pulls a child back no further
+    // than the start of the stack.
     /// Creates a horizontal stack with the specified options.
     ///
     /// - Parameters:
@@ -54,8 +57,8 @@ nonisolated public struct HStack<Content: View>: View {
     ///     horizontal half of ``ViewSpacing``.
     ///     A negative spacing overlaps neighbours, the later on top, as in
     ///     SwiftUI; it pulls a child back no further than the start of the
-    ///     stack (a deliberate deviation, L21: SwiftUI moves it past the
-    ///     stack's edge).
+    ///     stack (a deliberate deviation: SwiftUI moves it past the stack's
+    ///     edge).
     ///   - content: A ViewBuilder that defines the children.
     public init(
         alignment: VerticalAlignment = .center,
@@ -154,9 +157,10 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
     /// (``RenderContext/drawsNoLazyRows()``).
     let isLazyContainer: Bool
 
+    // Decisions B20: spacing resolved per pair.
     /// - Parameter resolvesSpacingPerPair: Whether `spacing` is the default a
     ///   stack was given `nil` for, so a gap beside a child that states a
-    ///   spacing preference is what the pair asks for (decisions B20).
+    ///   spacing preference is what the pair asks for.
     package init(
         alignment: VerticalAlignment, spacing: Int, resolvesSpacingPerPair: Bool = false,
         overflow: StackOverflow, pinnedViews: PinnedScrollableViews = [], isLazyContainer: Bool = false,
@@ -176,10 +180,11 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         fatalError("_HStackCore renders via Renderable")
     }
 
+    // Decisions B20: spacing resolved per pair.
     /// The gaps between `children`, this row's resolved for this walk: every
     /// one the row's `spacing`, unless the row was given `nil` and a child
     /// states a spacing preference — then each gap beside such a child is the
-    /// distance the pair asks for (decisions B20).
+    /// distance the pair asks for.
     ///
     /// Asked of no child at all where the content's type holds nothing that
     /// can state one (``View/_statesSpacingPreference``, a compile-time
@@ -189,17 +194,19 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         return StackGaps(uniform: spacing, stating: children, along: .horizontal, context: context)
     }
 
+    // Probe: `Tools/SwiftUIProbes/ViewThatFits widths and spacers across the axis
+    // (H-62, H-64)/fits.out`. Hunt 11-20, LAYOUT-8: the one-row floor put a blank
+    // line between them.
     /// Whether a row of `children` has no rows at all: every one a spacer, or
     /// a view that draws nothing (``drawsNothing(_:)``), and at least one a
     /// spacer. `spacersAlone` is the first half, which the caller has already
     /// answered off the sizes it measured.
     ///
     /// SwiftUI's `HStack { Spacer() }` is no rows tall and as wide as it is
-    /// given (measured: `Tools/SwiftUIProbes/ViewThatFits widths and spacers
-    /// across the axis (H-62, H-64)/fits.out`), so its idiom for a full-width
-    /// column, `VStack(spacing: 0) { Text("a"); HStack { Spacer() };
-    /// Text("b") }`, puts "b" right under "a". Floored at one row, TUI put a
-    /// blank line between them (hunt 11-20, LAYOUT-8).
+    /// given (measured), so its idiom for a full-width column,
+    /// `VStack(spacing: 0) { Text("a"); HStack { Spacer() }; Text("b") }`, puts
+    /// "b" right under "a". Floored at one row, TUI put a blank line between
+    /// them.
     ///
     /// Any other child keeps the one-row floor, a flexible one above all: a
     /// `Color`, a shape or a frame with no fixed height reports no height of

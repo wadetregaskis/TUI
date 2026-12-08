@@ -15,6 +15,7 @@ import TUICore
 import TUIView
 
 extension View {
+    // Refusal review P3: `.contentShape(Rectangle())` changes nothing.
     /// Defines the content shape for hit testing.
     ///
     /// The shape fills the view's frame, and the view takes the pointer only
@@ -34,7 +35,7 @@ extension View {
     /// A ``Rectangle`` keeps the whole frame, which is what a view's hit area
     /// already is here — a click on a spacer or a padding inside a tappable
     /// stack reaches it — so the common `.contentShape(Rectangle())` changes
-    /// nothing, as it changes no pixel on macOS (refusal review P3).
+    /// nothing, as it changes no pixel on macOS.
     ///
     /// A shape reaches the modifiers whose frame is its own: `.contentShape`
     /// then `.onTapGesture`, or a `Button` whose label it shapes; a

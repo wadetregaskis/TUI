@@ -11,6 +11,7 @@
 import TUICore
 
 @MainActor extension _VStackCore {
+    // B-SCROLLFIT-13: drawn whole below a container that does not pull.
     /// `windowSizeThatFits` for anchored (large, variable) content: the
     /// total is the running estimate, exact at the endpoints; width and
     /// flexibility come from a bounded sample. Estimation here is honest —
@@ -23,8 +24,8 @@ import TUICore
     /// in an `HStack`, in a box, a `Grid` cell or an app's `Layout` — where it is
     /// drawn as a band from its own anchor, never into the height answered here.
     ///
-    /// Not where none does: below a container that does not pull
-    /// (B-SCROLLFIT-13), or in a `Layout` or `Grid` filed as drawn whole, whose
+    /// Not where none does: below a container that does not pull,
+    /// or in a `Layout` or `Grid` filed as drawn whole, whose
     /// places the pull cannot serve. There it is drawn whole, by `renderWindow`'s
     /// append-while-fits walk, into the height its parent gives it, which is
     /// the height measured here — so it is measured over the rows its budget
@@ -220,6 +221,8 @@ import TUICore
         return (sampled.prefix(prefix), answersWhole ? max(0, total) : min(total, max(0, heightLimit)))
     }
 
+    // See "What ships" under §6b of Documentation/Layout and scrolling/Locating things without
+    // drawing them.md, which also says why a count of rows built can move.
     /// Every row a stack drawn WHOLE will draw under `heightLimit`, measured,
     /// and the height they take — `reachedRowSlots`, the same fit test the
     /// append-while-fits walk makes, so the two cannot disagree about where the
@@ -245,9 +248,7 @@ import TUICore
     /// 4,402, each the same in three runs of the probe that counted it — one
     /// walk of each at the width the content is drawn at, since the
     /// scrollbar's first round asks the other width only a screenful
-    /// (`contentOverflowsCanvas`) — see "What ships" under §6b of
-    /// `Documentation/Layout and scrolling/Locating things without drawing them.md`, which also
-    /// says why a count of rows built can move.
+    /// (`contentOverflowsCanvas`).
     private func reachedRows(
         _ children: ChildViewCollection, built: [ChildView], proposal: ProposedViewSize,
         heightLimit: Int, context: RenderContext

@@ -25,16 +25,16 @@ extension LifecycleManager {
         currentNesting[presented.path] = base.path
     }
 
+    // Probes: Tools/SwiftUIProbes/Stacked presentations (HUNT-PRESENT) step 3, and
+    // Tools/SwiftUIProbes/Navigation identities (H-69) 3A and 3C.
     /// `disappeared`, in the order their callbacks run: each view after the
     /// views inside it, and the rest in the order the frame before drew them
     /// (`drawnOrder`, each token where it was first drawn).
     ///
     /// SwiftUI's order, as measured: a sheet dismissed with a sheet presented
     /// from it up runs the inner content's `onDisappear` first, then the
-    /// outer's (`Tools/SwiftUIProbes/Stacked presentations (HUNT-PRESENT)`,
-    /// step 3), and a navigation stack popped by two screens at once runs the
-    /// lower screen's first (`Tools/SwiftUIProbes/Navigation identities
-    /// (H-69)`, 3A and 3C). It was the order of a `Set`, which changes from run
+    /// outer's, and a navigation stack popped by two screens at once runs the
+    /// lower screen's first. It was the order of a `Set`, which changes from run
     /// to run.
     ///
     /// What is inside what is read from the tokens: a lifecycle modifier's

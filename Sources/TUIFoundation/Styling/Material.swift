@@ -11,16 +11,19 @@
 import TUICore
 import TUIStyling
 
+// The frost is the owner's ruling O5-FROSTED (b); see `Opacity as composition.md` §111.
+// Owner's ruling (2026-10-26): glass stays frosty when the window is inactive, a
+// little more opaque.
 /// A background material type — mirrors SwiftUI's `Material`.
 ///
 /// SwiftUI's materials blur what is behind them and tint it. A cell grid has
 /// no sub-cell detail to blur, so a material here frosts and tints: what is
 /// behind it loses its glyphs, each cell takes the average colour of a box of
 /// cells around it, and a palette surface at a fraction of its opacity is
-/// composited over that, cell by cell. That is its frost (owner ruling
-/// O5-FROSTED (b), ``Paint/frosted(_:_:)``): text behind a material shows as
+/// composited over that, cell by cell. That is its frost
+/// (``Paint/frosted(_:_:)``): text behind a material shows as
 /// its colours, blurred and tinted, rather than as letters between the words on
-/// it (`Opacity as composition.md` §111).
+/// it.
 ///
 /// The five thicknesses are five opacities and five boxes, ``ultraThin`` the
 /// most see-through and the least blurred and ``ultraThick`` the least
@@ -35,9 +38,7 @@ import TUIStyling
 ///
 /// A material that does not appear active stays frosted, its surface half way
 /// from its own opacity to opaque: SwiftUI's materials go flat in an inactive
-/// window, and here that read as the frost having broken (owner ruling,
-/// 2026-10-26: glass stays frosty when the window is inactive, a little more
-/// opaque). Whether one appears active is ``MaterialActiveAppearance``'s to
+/// window, and here that read as the frost having broken. Whether one appears active is ``MaterialActiveAppearance``'s to
 /// say — by default whether the scene does (``EnvironmentValues/appearsActive``).
 /// Every material is opaque, and frosts nothing, where the user asked for
 /// reduced transparency (``EnvironmentValues/accessibilityReduceTransparency``).
@@ -106,16 +107,17 @@ public struct Material: Sendable, Equatable, Hashable {
 extension Material: ShapeStyle {
     public typealias Resolved = Never
 
+    // The frost is the owner's ruling O5-FROSTED (b).
     /// The surface, at this material's opacity while it appears active and
     /// opaque while it does not.
     ///
     /// The colour stays semantic, so the material follows a palette change as
     /// every palette colour does.
     ///
-    /// While it is translucent it is FROSTED (``Paint/frosted(_:_:)``): what is
+    /// While it is translucent it is frosted (``Paint/frosted(_:_:)``): what is
     /// behind it loses its glyphs and each cell takes its box's average colour,
-    /// and the surface is laid over that — a cell's reading of a material's blur
-    /// (owner ruling O5-FROSTED (b)). The box is this thickness's, or what
+    /// and the surface is laid over that — a cell's reading of a material's blur.
+    /// The box is this thickness's, or what
     /// ``EnvironmentValues/materialFrost`` sets.
     public func paint(in environment: EnvironmentValues) -> Paint {
         let colour = surface(isBar ? Color.palette.statusBarBackground : Color.palette.background, in: environment)
@@ -146,10 +148,11 @@ extension Material: ShapeStyle {
         return appearance.appearsActive(in: environment)
     }
 
+    // Owner's ruling (2026-10-26): never flat while inactive.
     /// The opacity of this material's surface while it does not appear
     /// active: half way from its own to opaque. Still translucent, so still
     /// frosted — what is behind it shows less, as an inactive window's glass
-    /// is quieter — and never flat, which read as a bug (owner, 2026-10-26).
+    /// is quieter — and never flat, which read as a bug.
     var inactiveOpacity: Double { opacity + (1 - opacity) / 2 }
 }
 

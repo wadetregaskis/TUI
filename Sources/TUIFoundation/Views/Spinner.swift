@@ -358,6 +358,7 @@ extension SpinnerStyle {
 
 // MARK: - Spinner
 
+// Spliced as a run since 99b91c0f.
 /// An animated loading indicator.
 ///
 /// `Spinner` displays a continuously animating indicator to communicate
@@ -371,7 +372,7 @@ extension SpinnerStyle {
 /// below) — and the spinner leaves one ``AnimatedCellRun`` over its
 /// own cells for the run loop to splice at the style's interval (at the speed set
 /// for spinners, see below) — no re-render,
-/// no re-measure, nothing asked of this view (`99b91c0f`). Only a
+/// no re-measure, nothing asked of this view. Only a
 /// ``SpinnerStyle/custom(_:)`` sequence whose frames are not all one width
 /// escapes that, since a run must claim exactly the cells every frame fills; it
 /// falls back to asking the loop to re-render at the style's rate, and takes its

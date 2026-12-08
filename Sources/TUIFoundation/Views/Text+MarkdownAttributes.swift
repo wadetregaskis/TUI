@@ -9,12 +9,13 @@
 //  License: MIT
 
 @MainActor extension Text {
+    // Deliberate deviation T3.
     /// This text with the inline Markdown `attributes` applied, each key as
     /// the `Text` modifier it names applies it.
     ///
     /// The keys, which SwiftUI's `Text` does not read — Foundation's parse
     /// keeps them for an attribute scope that declares them, and SwiftUI's
-    /// declares none of these — are TUI's own (Deliberate deviations T3):
+    /// declares none of these — are TUI's own:
     ///
     /// | Key | Value | As |
     /// |---|---|---|

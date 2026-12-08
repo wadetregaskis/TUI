@@ -9,8 +9,9 @@
 
 // MARK: - A labelled key press
 
+// Owner's ruling A-KEYHELP-1 (2026-11-20): a label parameter on `onKeyPress`.
 /// What F1's list shows for an `onKeyPress` given a `label`: the keys it names
-/// and what they do (the owner's ruling A-KEYHELP-1, 2026-11-20).
+/// and what they do.
 ///
 /// Only the overloads that name their keys take a label: one on a set of
 /// characters, or on any key, names no key the list could show.

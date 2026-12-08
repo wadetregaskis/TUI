@@ -60,9 +60,9 @@ nonisolated public struct Spacer: View, Equatable, Sendable {
     /// runtime `as? SpacerProtocol` cast. See ``View/_isSpacer``.
     @MainActor public static var _isSpacer: Bool { true }
 
+    // Measured: Tools/SwiftUIProbes/Stack spacing per pair/distances.out.
     /// A spacer states a spacing preference: none, on every edge (measured
-    /// on SwiftUI: `spacer|box` is 0 apart either way —
-    /// `Tools/SwiftUIProbes/Stack spacing per pair/distances.out`).
+    /// on SwiftUI: `spacer|box` is 0 apart either way).
     @MainActor public static var _statesSpacingPreference: Bool { true }
 
     /// The length a spacer with no `minLength` is never shorter than along
@@ -135,10 +135,11 @@ extension ChildView {
         return FrameBuffer(emptyWithHeight: count)
     }
 
+    // Hunt 11-20, CORE1-1.
     /// ``minLength`` as a spacer outside a stack is sized by it: held, as
     /// `init` holds it (the property is a public `var`), and none if negative.
     /// `Spacer(minLength: -1)` alone measured -1 by -1 and trapped the blank
-    /// buffer it rendered (hunt 11-20, CORE1-1).
+    /// buffer it rendered.
     private var heldMinLength: Int? {
         minLength.map { max(0, $0.heldToStatedLength) }
     }

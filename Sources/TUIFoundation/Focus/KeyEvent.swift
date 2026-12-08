@@ -8,11 +8,12 @@ import TUICore
 
 // MARK: - Key Event Handler
 
+// Made `@usableFromInline` in module split step A3.
 /// Global key event handler.
 ///
 /// Views can register handlers that are called when keys are pressed.
 /// Handlers are processed in reverse order (most recent first).
-/// `@usableFromInline`: the type of an `@inlinable` environment accessor (module split step A3).
+/// `@usableFromInline`: the type of an `@inlinable` environment accessor.
 @usableFromInline
 package final class KeyEventDispatcher {
     /// One registration: the handler and the focus section it rendered in.

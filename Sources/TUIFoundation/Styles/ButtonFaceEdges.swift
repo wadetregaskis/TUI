@@ -384,14 +384,15 @@ enum SolidRaster: Equatable, Sendable {
         self = !drawsQuadrants ? .wholeCells : cornerTrianglesFillTheCell ? .cornerTriangles : .quadrants
     }
 
+    // PLAIN-LINE, 2026-11-11.
     /// The raster the terminal `environment` describes draws; in whole cells
     /// wherever text is spelled in ASCII (`TUI_PLAIN_TEXT`).
     ///
     /// Folded at output a quadrant is `#`, as every block is, so a three-row
     /// face's rows above and below its label were its corners in `#`
     /// (`##    ##`) round cells of its colour. In whole cells the face is its
-    /// colour alone, as Apple Terminal draws it, and has no glyph to fold
-    /// (PLAIN-LINE, 2026-11-11). A shape's fill keeps its quadrants, as the
+    /// colour alone, as Apple Terminal draws it, and has no glyph to fold.
+    /// A shape's fill keeps its quadrants, as the
     /// `#` of a shape: only a control's face is chosen here.
     init(_ environment: EnvironmentValues) {
         guard !environment.textSpelling.isASCII else {
@@ -466,12 +467,13 @@ extension _ButtonStyleBody {
         }
     }
 
+    // The owner's "giant plusses", 2026-10-24.
     /// A three-row solid circle `width` cells wide, a row of cells at a time.
     ///
     /// Three rows sampled as any other shape left a disc a plus: the ellipse's
     /// rows above and below its label were stairs of quadrants (`▗▟███▙▖`),
-    /// and in whole cells only the middle three cells (`··███··`) — the
-    /// owner's "giant plusses", 2026-10-24. So the circle is drawn as a
+    /// and in whole cells only the middle three cells (`··███··`): giant
+    /// plusses. So the circle is drawn as a
     /// pixel artist draws one, from the cells the terminal has:
     ///
     /// - the label's row is the one-row circle's, `▐ … ▌`, its ends half a

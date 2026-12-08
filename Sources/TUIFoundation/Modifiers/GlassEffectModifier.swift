@@ -11,6 +11,7 @@ import TUICore
 import TUIView
 
 extension View {
+    // No blur: Deliberate deviations C11.
     /// Applies a glass effect to this view — mirrors SwiftUI's
     /// `glassEffect(_:in:)`.
     ///
@@ -45,8 +46,7 @@ extension View {
     /// dots under `.braille`.
     ///
     /// No blur: a cell has nothing below it to blur, so what is behind shows
-    /// through tinted, glyphs and all (Deliberate deviations C11). ``Glass/identity``
-    /// draws nothing.
+    /// through tinted, glyphs and all. ``Glass/identity`` draws nothing.
     ///
     /// You typically use this modifier with a ``GlassEffectContainer``, which
     /// draws the glass of views near one another as one shape.
@@ -61,13 +61,14 @@ extension View {
     }
 }
 
+// Decisions A40's finding.
 /// `StateStorage` property indices for ``_GlassEffect``'s record (a static on
 /// a generic type cannot be stored, so this lives at file scope).
 ///
 /// The record is kept at a child identity of the glass's own
 /// (``GlassHoverRecord``), not at the identity it draws its content at: marking
 /// that one live would keep the `@State` of whatever else is drawn there
-/// (`StateStorage.StateKey`'s table, and decisions A40's finding).
+/// (`StateStorage.StateKey`'s table).
 private enum GlassEffectStateIndex {
     /// Whether the pointer is over interactive glass.
     static let isHovered = 0
@@ -247,10 +248,10 @@ nonisolated struct _GlassEffect<Content: View, S: Shape>: View {
 
 // MARK: - Each Member of a Group
 
+// Measured: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
-/// container round the group still lays out, lists or lays out as form rows
-/// each member, this modifier on each.
+/// (measured), so the container round the group still lays out, lists or lays
+/// out as form rows each member, this modifier on each.
 @MainActor extension _GlassEffect: ContentRewrapping {
     var wrappedContent: Content { content }
 

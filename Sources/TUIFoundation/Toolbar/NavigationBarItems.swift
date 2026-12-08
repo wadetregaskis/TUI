@@ -10,9 +10,9 @@
 
 // MARK: - The Items
 
+// The A28 design study, §9: "a pushed screen's top items go in the stack's own bar".
 /// The top-bar items the screen a navigation stack shows declared this walk,
-/// which the stack's bar draws instead of the window's top bar (the A28 design
-/// study, §9: "a pushed screen's top items go in the stack's own bar").
+/// which the stack's bar draws instead of the window's top bar.
 ///
 /// One per stack, kept by its coordinator for the stack's life, so the
 /// environment value that carries it is the same object every frame. The

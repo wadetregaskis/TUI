@@ -29,6 +29,7 @@ import TUIView
 ///
 /// Bounded by ``capacity``: past it, the item shown longest ago goes.
 package struct KeptItemContents {
+    // Before the owner's ruling SHEET-ITEM-STATE (2026-11-16), every switched-to item started fresh.
     /// How many items left behind keep their content's state.
     ///
     /// Each is retained every frame the presentation is up — a subtree root
@@ -38,7 +39,7 @@ package struct KeptItemContents {
     /// rows would otherwise keep a thousand editors. Sixteen covers going back
     /// and forth between a handful of items, which is what keeping them is
     /// for; one shown longer ago than that starts fresh, as every switched-to
-    /// item did before the ruling.
+    /// item did before items kept their state.
     package static let capacity = 16
 
     /// An item left behind: its key, where its content was drawn, and the

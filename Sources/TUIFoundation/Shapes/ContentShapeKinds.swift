@@ -7,6 +7,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// `contextMenuPreview` and `hoverEffect` declined: refusal review O8.
 /// A kind for the content shape of a view — mirrors SwiftUI's
 /// `ContentShapeKinds`.
 ///
@@ -21,7 +22,7 @@
 /// focus ring a shape could give its outline, and a screen reader reads a
 /// terminal from its text, not from accessibility frames — and its
 /// `contextMenuPreview` and `hoverEffect`, unavailable on macOS, are declined
-/// with the effects they shape (refusal review O8). Each fails to compile
+/// with the effects they shape. Each fails to compile
 /// rather than shape nothing.
 public struct ContentShapeKinds: OptionSet, Sendable {
     public var rawValue: Int

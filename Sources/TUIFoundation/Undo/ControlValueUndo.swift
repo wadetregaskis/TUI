@@ -10,8 +10,8 @@
 import Foundation
 import TUICore
 
-/// A built-in control's undo of the values a person gives it (owner,
-/// 2026-10-26: undo for every built-in control that changes a value).
+// Owner's ruling (2026-10-26): undo for every built-in control that changes a value.
+/// A built-in control's undo of the values a person gives it.
 ///
 /// TUI-specific: SwiftUI's controls register nothing with the undo manager,
 /// and leave it to the app. Here a change a person makes — not one the app

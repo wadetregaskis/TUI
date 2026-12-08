@@ -133,11 +133,12 @@ extension EnvironmentValues {
 
 // MARK: - The registry
 
+// Made `@usableFromInline` in module split step A3.
 /// The focus scopes and default-focus preferences a pass declared, and which
 /// of them have had their one initial say.
 ///
 /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-/// reaches it (module split step A3).
+/// reaches it.
 @usableFromInline
 final class FocusScopeRegistry {
     /// Where each scope rendered, this walk.
@@ -174,12 +175,13 @@ final class FocusScopeRegistry {
     var focusIsOwed = false
     var focusAtPassEnd: String?
 
+    // B35.
     /// The control the focus manager focused by itself — the first of a
     /// section, the first left when the focus was dropped, or the neighbour an
     /// untouched choice recovers to when it leaves, at a pass's end or
     /// unregistered by the app (`FocusManager.focusRecovered(_:)`) — while nothing
     /// has happened to that focus since: not a focus anyone asked for, so a
-    /// preference that comes due later may take its place (B35).
+    /// preference that comes due later may take its place.
     ///
     /// Kept across frames, and ended by the first real focus event: any move
     /// of the focus (`FocusManager.focusedID`'s `didSet`, which a Tab, a click
@@ -221,8 +223,9 @@ final class FocusScopeRegistry {
         offered.insert(namespace)
     }
 
+    // Made `@usableFromInline` in module split step A3.
     /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-    /// reaches it (module split step A3).
+    /// reaches it.
     @usableFromInline
     func declarePreference(_ namespace: Namespace.ID, focusID: String) {
         guard preferences[namespace] == nil else { return }
@@ -268,20 +271,22 @@ extension FocusManager {
         }
     }
 
+    // B35.
     /// Input reached the focused control: a key offered to it, or taken by an
     /// `onKeyPress` on its way there, or a press or wheel over it that a
     /// handler took (``notePointerInput(_:consumed:regions:)``). From now on
     /// its focus counts as held, even where the manager chose it, so a
-    /// preference that comes due later leaves it alone (B35).
+    /// preference that comes due later leaves it alone.
     package func noteInputToFocusedControl() {
         focusScopes.autoFocusedID = nil
         // And an edit it holds against a wandering pointer, if it takes text.
         focusScopes.inputHeldID = currentFocusedID
     }
 
+    // B35.
     /// A mouse press or wheel that a handler took, over the control the
     /// manager focused by itself, is input that reached it, as a key offered to
-    /// it is (B35). A click on a control mostly focuses it, which ends the
+    /// it is. A click on a control mostly focuses it, which ends the
     /// choice already (``focus(_:)``); a wheel scrolls a list without asking
     /// for the focus, so a scope that appeared later took the focus from under
     /// someone scrolling.
@@ -350,13 +355,14 @@ extension FocusManager {
 
 // MARK: - The offer a preferring view makes
 
+// Made `@usableFromInline` in module split step A3.
 /// The preference `.prefersDefaultFocus(_:in:)` offers the first focusable
 /// control below it, which claims it through `FocusRegistration` — the same
 /// shape as `FocusHandoffOffer`, for the same reason: the preferred control's
 /// focus id is its own, and only it knows it.
 ///
 /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-/// reaches it (module split step A3).
+/// reaches it.
 @usableFromInline
 final class PreferredFocusOffer {
     let namespace: Namespace.ID
@@ -368,11 +374,12 @@ final class PreferredFocusOffer {
         self.namespace = namespace
     }
 
+    // Made `@usableFromInline` in module split step A3.
     /// The namespace if `identity` may claim the preference — because nothing
     /// has yet, or because this identity already did. Render pass only.
     ///
     /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-    /// reaches it (module split step A3).
+    /// reaches it.
     @usableFromInline
     func claim(_ identity: ViewIdentity) -> Namespace.ID? {
         if let claimant, claimant != identity { return nil }
@@ -386,11 +393,12 @@ private struct PreferredFocusOfferKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Made `@usableFromInline` in module split step A3.
     /// The default-focus preference offered to the first focusable in the
     /// subtree, set by `.prefersDefaultFocus(_:in:)`.
     ///
     /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-    /// reaches it (module split step A3).
+    /// reaches it.
     @usableFromInline
     var preferredFocusOffer: PreferredFocusOffer? {
         get { self[PreferredFocusOfferKey.self] }
@@ -495,11 +503,11 @@ nonisolated struct _PrefersDefaultFocusModifier<Content: View>: View {
 
 // MARK: - Seeing Through the Wrappers (the READ direction)
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Each names its content so a container asking for a z-index or an alignment
 /// guide can look through it instead of stopping at it. It also hands on the
 /// members of a group it is written on, each inside a copy of it, as SwiftUI
-/// puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// puts a modifier written on a group round each member.
 @MainActor extension _FocusScopeModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
@@ -528,9 +536,10 @@ nonisolated struct _PrefersDefaultFocusModifier<Content: View>: View {
 @MainActor extension _PrefersDefaultFocusModifier: DrawsContentUnchanged {}
 
 extension MouseEventDispatcher {
+    // B35.
     /// ``dispatch(_:)``, then ``FocusManager/notePointerInput(_:consumed:regions:)``:
     /// the app's mouse funnel in one call, so an event that reached the
-    /// control the manager focused by itself ends that choice's standing (B35).
+    /// control the manager focused by itself ends that choice's standing.
     ///
     /// - Parameters:
     ///   - event: The event, in the screen's coordinates.
@@ -546,9 +555,10 @@ extension MouseEventDispatcher {
 
 // MARK: - In a Form
 
+// Probe: Tools/SwiftUIProbes/Form rows.
 /// A focus scope, or a preference for the default focus in one, written on a
 /// form row goes around the row the form lays out, which keeps its place, as
-/// SwiftUI's form keeps a row under the modifiers measured (`Tools/SwiftUIProbes/Form rows`).
+/// SwiftUI's form keeps a row under the modifiers measured.
 @MainActor extension _FocusScopeModifier: FormRowRewrapping {
     func rewrappingFormRow<V: View>(_ row: V) -> any View {
         _FocusScopeModifier<V>(content: row, namespace: namespace)

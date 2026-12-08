@@ -270,11 +270,11 @@ public struct NavigationBackButtonHiddenKey: PreferenceKey {
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension PreferenceModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
@@ -293,8 +293,9 @@ public struct NavigationBackButtonHiddenKey: PreferenceKey {
 
 // MARK: - In a Form
 
+// Probe: Tools/SwiftUIProbes/Form rows.
 /// A preference written on a form row is set by the row the form lays out,
-/// which keeps its place, as SwiftUI's form keeps it (measured, `Tools/SwiftUIProbes/Form rows`).
+/// which keeps its place, as SwiftUI's form keeps it (measured).
 @MainActor extension PreferenceModifier: FormRowRewrapping {
     func rewrappingFormRow<V: View>(_ row: V) -> any View {
         PreferenceModifier<V, K>(content: row, value: value)
@@ -311,8 +312,8 @@ public struct NavigationBackButtonHiddenKey: PreferenceKey {
 
 // MARK: - Each Member of a Group
 
-/// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
+/// SwiftUI puts a modifier written on a group round each of its members, so the
 /// container round the group still lays out, lists or lays out as form rows
 /// each member, this modifier on each.
 @MainActor extension OnPreferenceChangeModifier: ContentRewrapping {
@@ -332,8 +333,8 @@ public struct NavigationBackButtonHiddenKey: PreferenceKey {
 
 // MARK: - Each Member of a Group
 
-/// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
+/// SwiftUI puts a modifier written on a group round each of its members, so the
 /// container round the group still lays out, lists or lays out as form rows
 /// each member, this modifier on each.
 @MainActor extension TransformPreferenceModifier: ContentRewrapping {

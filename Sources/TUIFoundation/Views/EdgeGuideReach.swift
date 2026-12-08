@@ -11,13 +11,15 @@
 import TUICore
 import TUIView
 
+// Decisions B19 (an app's own view answers with its body) and A-GUIDE-2 (a
+// stack of several views reports no edge or centre guide).
 /// Whether a view of `type` may report an edge or centre guide (`.leading`,
 /// `.center`, `.trailing`, `.top`, `.bottom`) out of itself, from its type
 /// alone — whether ``explicitGuide(of:_:in:context:)`` can answer one.
 ///
 /// ``View/_providesAlignmentGuide`` says whether a view may report any guide,
-/// and since B19 a view of the app's own answers with its body. A stack of
-/// several views reports no edge or centre guide (A-GUIDE-2), so a guide set
+/// and a view of the app's own answers with its body. A stack of several
+/// views reports no edge or centre guide, so a guide set
 /// on a view inside one can only leave as a baseline or a custom guide — but
 /// the witness cannot tell the kinds apart, and said "may" for every row type
 /// holding a guide anywhere. A lazy stack, aligning its rows on an edge or the

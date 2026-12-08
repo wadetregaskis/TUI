@@ -40,14 +40,14 @@ struct TabEntryState {
 }
 
 extension FocusManager {
+    // Owner, 2026-11-17: "use last frame's Tab order"; and 2026-11-18: "(b)".
     /// The edges of the subtree at `path` the focus is coming into it by from
     /// outside it: the edges a windowed stack in it walks in from to its first
     /// or last row with something to focus (``ScrollContentWindow/focusBeyond``).
     ///
     /// Two questions, one asked before the key and one after:
     ///
-    /// - **Before** (owner, 2026-11-17: "use last frame's Tab order"; and
-    ///   2026-11-18: "(b)"): would the next Tab (`.top`) or Shift-Tab
+    /// - **Before**: would the next Tab (`.top`) or Shift-Tab
     ///   (`.bottom`) from the focused control, outside the subtree, come into
     ///   it, or pass over it? Played over last frame's ring
     ///   (``lastFrameTabEdges(intoSubtreeAt:ownStopAt:)``), it lands on a

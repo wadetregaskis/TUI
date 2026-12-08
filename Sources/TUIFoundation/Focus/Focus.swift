@@ -117,16 +117,18 @@ public final class FocusManager {
         }
     }
 
+    // See Documentation/Layout and scrolling/Scroll anchoring.md §6.
     /// The focus across a resize: what a pass's end drops and hands back, and
     /// how the person's moves of it are told from the manager's
-    /// (`FocusManager+ResizedAway.swift`, `Scroll anchoring.md` §6).
+    /// (`FocusManager+ResizedAway.swift`).
     var resizeFocus = ResizeFocusState()
 
+    // Owner's ruling NR-CLICKFOCUS (a), 2026-11-30.
     /// Where the focus was before a click on a `Button` moved it to the
     /// button (``focusForClick(id:)``), while it is still there and no key has
     /// reached it: what a screen the click pushes, or a surface it presents,
     /// hands the focus back to when it goes (``activateSection(id:focusBoundary:revertsClickFocus:)``),
-    /// rather than the button (owner ruling NR-CLICKFOCUS (a), 2026-11-30).
+    /// rather than the button.
     private var clickFocusOrigin: ClickFocusOrigin?
 
     /// See ``clickFocusOrigin``.
@@ -139,14 +141,15 @@ public final class FocusManager {
         let focusedID: String?
     }
 
+    // Owner's ruling O-12 (a), 2026-11-21, narrowing I5 in Documentation/SwiftUI parity/
+    // Deliberate deviations from SwiftUI.md.
     /// The section whose focus the app resigned — an `@FocusState` set to
     /// `nil` or `false` while one of its controls held the focus — and which
     /// the manager therefore leaves without one: ``register(_:inSection:)``
     /// and ``endRenderPass()`` make no automatic first-control choice there.
     /// Cleared the moment the focus lands anywhere, by Tab, an arrow, a click
-    /// or the app, as in SwiftUI, where nothing is focused until then (the
-    /// owner's ruling O-12 (a), 2026-11-21, narrowing I5 in "Deliberate
-    /// deviations from SwiftUI"). A sheet presented meanwhile is another
+    /// or the app, as in SwiftUI, where nothing is focused until then. A
+    /// sheet presented meanwhile is another
     /// section, and focuses its first control as ever.
     var resignedSectionID: String?
 
@@ -472,11 +475,12 @@ public final class FocusManager {
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _focusedValues = FocusedValueRegistry()
 
+    // Made `@usableFromInline` in module split step A3.
     /// The focus scopes and default-focus preferences on screen — see
     /// `FocusScope.swift`.
     ///
     /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-    /// reaches it (module split step A3).
+    /// reaches it.
     @usableFromInline let focusScopes = FocusScopeRegistry()
 
     /// Creates a new focus manager instance.
@@ -876,14 +880,15 @@ extension FocusManager {
         onFocusChange?()
     }
 
+    // Owner's ruling NR-CLICKFOCUS (a), 2026-11-30.
     /// Focuses the `Button` a click pressed, by ID, as ``focus(id:)`` does,
     /// remembering where the focus was before it (``clickFocusOrigin``).
     ///
     /// A screen the click pushes, or a surface it presents (a sheet, a
     /// full-screen cover, a popover, an alert), gives the focus back there when
     /// it goes, not to the button: the user did not move the focus, the
-    /// pointer pressed a button on the way to the screen (owner ruling
-    /// NR-CLICKFOCUS (a), 2026-11-30). A key reaching the button first, or the
+    /// pointer pressed a button on the way to the screen. A key reaching the
+    /// button first, or the
     /// focus leaving it, forgets the origin, so a push the keyboard activates
     /// still comes back to the control that activated it.
     ///
@@ -1082,6 +1087,7 @@ extension FocusManager {
         return true
     }
 
+    // Owner's ruling O-11 (a), 2026-11-21: any modifier, Shift included.
     /// Dispatches a key event through the focus system, offering it to
     /// `commands` between the focused element and the focus system's own use
     /// of the key.
@@ -1095,7 +1101,7 @@ extension FocusManager {
     /// keyboard shortcut on it, when `appShortcutClaims` says there is one,
     /// rather than to moving the focus: this then answers `false`, and the
     /// caller's shortcut layer fires it. Bare or with any modifier, Shift
-    /// included (the owner's ruling O-11 (a), 2026-11-21). SwiftUI has no
+    /// included. SwiftUI has no
     /// arrow focus fallback for a shortcut to lose the key to, so a
     /// `.keyboardShortcut(.rightArrow)` must not lose it here either.
     ///

@@ -379,9 +379,10 @@ private enum TaskStateIndex {
 /// Body deliberately empty: ``OnceAcrossMembers`` has the whole implementation.
 @MainActor extension TaskModifier: GridRowProviding where Content: GridRowProviding {}
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// An appearance, a disappearance or a task written on a form row is the row's
 /// the form lays out, which keeps its place, as SwiftUI's form keeps it
-/// (measured, `Tools/SwiftUIProbes/Form rows`).
+/// (measured).
 @MainActor extension OnAppearModifier: FormRowRewrapping {
     func rewrappingFormRow<V: View>(_ row: V) -> any View {
         OnAppearModifier<V>(content: row, action: action, anchor: anchor)

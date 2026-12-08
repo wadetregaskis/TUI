@@ -14,6 +14,7 @@ import TUIView
 
 // MARK: - Geometry Coordinator
 
+// The correction: G1 of the design study.
 /// The bookkeeping behind the views that need to know where a view ended up:
 /// scroll visibility (`onScrollVisibilityChange`), the coordinate spaces
 /// (`GeometryProxy.frame(in:)`, `bounds(of:)`, a gesture located in a named
@@ -30,7 +31,7 @@ import TUIView
 /// A view whose content is BUILT from an answer (a `GeometryReader`) is
 /// answered, while it renders, with what its owner found last frame; the owner
 /// checks that against where it finds the view now, and draws its subtree
-/// once more when they differ (G1 of the design study: the correction). What
+/// once more when they differ: the correction. What
 /// is REPORTED — a callback fired — waits for the frame to end, so a view a
 /// frame draws more than once reports once, and reports what was finally
 /// drawn.
@@ -203,6 +204,7 @@ package final class GeometryCoordinator {
     /// The walk's registrations as they stand now.
     var walkMark: WalkMark { WalkMark(asks: askOrder.count, observers: observerOrder.count) }
 
+    // The stale registrations: SCROLL-20.
     /// Unregisters every ask and observer registered since `mark`, for a
     /// subtree to be drawn again in the same walk (``RenderWalkCheckpoint``).
     ///
@@ -210,7 +212,7 @@ package final class GeometryCoordinator {
     /// only the first drawing drew — a band of rows the scroll view replaced —
     /// would otherwise stay registered: its reporter called at the frame's end
     /// with what no owner found, and its ask keeping ``unansweredTotal`` above
-    /// zero, so every owner after scanned what it drew for it (SCROLL-20).
+    /// zero, so every owner after scanned what it drew for it.
     func rewind(to mark: WalkMark) {
         if askOrder.count > mark.asks {
             for id in askOrder[mark.asks...] {

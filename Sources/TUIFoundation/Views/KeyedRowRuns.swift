@@ -15,8 +15,9 @@
 /// order the splice emits them.
 @MainActor
 package enum KeyedRowRun {
+    // Decisions B15: a row of several views.
     /// A `ForEach`'s rows, each keyed by its element: `rowsPerElement` of them
-    /// from every element — one, or a row's several views (decisions B15) —
+    /// from every element — one, or a row's several views —
     /// or, `nil`, as many as each element's row makes, placed by their keys.
     case loop(any KeyedLoop, rowsPerElement: Int?)
     /// An `OutlineGroup`'s rows: one per VISIBLE node, which only the outline's

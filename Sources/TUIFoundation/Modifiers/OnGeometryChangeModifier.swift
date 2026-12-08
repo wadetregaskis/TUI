@@ -10,6 +10,7 @@ import TUICore
 import TUIView
 
 extension View {
+    // Decisions A2, the owner's answer 7.
     /// Calls `action` with a value derived from this view's geometry, whenever
     /// that value changes.
     ///
@@ -37,7 +38,7 @@ extension View {
     /// declared with ``View/coordinateSpace(_:)``, `.scrollView` — is run again
     /// once the frame is done, against where that space's owner found the
     /// view, and the action fires then: the view's position is only known once
-    /// its ancestors have placed it (decisions A2, the owner's answer 7). A
+    /// its ancestors have placed it. A
     /// view no owner can find — inside a `Table` cell, which composes its
     /// cells as text — is answered with where it was last found, or the
     /// origin, and still fires.
@@ -152,8 +153,9 @@ nonisolated struct OnGeometryChangeModifier<Content: View, T: Equatable>: View {
         return buffer
     }
 
+    // SCROLL-FIT P5b.
     /// The size the view came out at: its drawing's — or the whole height of
-    /// content a scroll view or a column pulls (SCROLL-FIT P5b), which draws
+    /// content a scroll view or a column pulls, which draws
     /// only the band of its lines on screen and says how tall it is in its
     /// reply (`PulledBandRequest.answer`, `sliceTotalHeight`), as SwiftUI
     /// reports the frame of a view part of which is scrolled off. Read off the
@@ -166,6 +168,7 @@ nonisolated struct OnGeometryChangeModifier<Content: View, T: Equatable>: View {
         return CellSize(width: buffer.width, height: total)
     }
 
+    // Measured: `Tools/SwiftUIProbes/Effect and update ordering/geofeedback.out`.
     /// Calls `action` when `value` differs from the one last reported at
     /// `key` — and on the first report, with the same value as old and new.
     ///
@@ -177,7 +180,7 @@ nonisolated struct OnGeometryChangeModifier<Content: View, T: Equatable>: View {
     /// reported before the last — `A → B → A`, an action whose write moves
     /// the view back to where it was — is refused, with SwiftUI's warning,
     /// and taken as seen, so the action is not called for it this frame or
-    /// the next (measured, `Tools/SwiftUIProbes/Effect and update ordering/geofeedback.out`).
+    /// the next (measured).
     /// There is no count: a value that keeps changing is reported each walk.
     private static func report(
         _ value: T, at key: StateStorage.StateKey, in storage: StateStorage, action: @escaping (T, T) -> Void
@@ -236,8 +239,9 @@ private struct GeometryReport<T> {
 
 // MARK: - In a Form
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A geometry action written on a form row watches the row the form lays out,
-/// which keeps its place, as SwiftUI's form keeps it (measured, `Tools/SwiftUIProbes/Form rows`).
+/// which keeps its place, as SwiftUI's form keeps it (measured).
 @MainActor extension OnGeometryChangeModifier: FormRowRewrapping {
     func rewrappingFormRow<V: View>(_ row: V) -> any View {
         OnGeometryChangeModifier<V, T>(content: row, transform: transform, action: action)

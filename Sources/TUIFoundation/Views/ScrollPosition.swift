@@ -113,12 +113,12 @@ public struct ScrollPosition: Equatable {
     /// The id type this position was created for, if one was named.
     let idType: IDType?
 
+    // Measured: Tools/SwiftUIProbes/Scroll position bound to a changing value.
     /// Bumped by every `scrollTo`, so a scroll view can tell a fresh request
     /// from the same request still sitting there. Without it, asking twice for
     /// the same row after scrolling away by hand would be indistinguishable
     /// from not asking at all. SwiftUI's position has the same property: a
-    /// `scrollTo` of a copy makes it unequal to the copy (measured,
-    /// `Tools/SwiftUIProbes/Scroll position bound to a changing value`).
+    /// `scrollTo` of a copy makes it unequal to the copy (measured).
     ///
     /// The token is half of what tells requests apart, not all of it: every
     /// initializer starts it at 1, so two positions made with different
@@ -516,13 +516,13 @@ package struct ScrollPositionTracking {
     var lastRequest: ScrollPosition.Request?
     /// The row last reported, or asked for by a plain `id:` binding.
     var lastReportedID: AnyHashable?
+    // Measured: Tools/SwiftUIProbes/Bug-hunt parity items (1116B)/scrollid.swift.
     /// Whether a plain `id:` binding still reads the row the APP wrote: from
     /// its seek until the user scrolls, the row at the anchor is not written
     /// back over it. SwiftUI's binding keeps the id the app wrote — with no
     /// anchor the row is sought by the least move and may land at the bottom
     /// — and reads the row at the top again only after the user scrolls
-    /// (measured, `Tools/SwiftUIProbes/Bug-hunt parity items
-    /// (1116B)/scrollid.swift`). Written back at once, the app's id was lost,
+    /// (measured). Written back at once, the app's id was lost,
     /// and writing it again moved nothing.
     var holdsAskedID = false
 

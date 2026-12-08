@@ -14,6 +14,8 @@ import TUICore
 import TUIStyling
 
 extension Text {
+    // Measured: Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/ (nested.out among them).
+    // The unanimated style is deliberate deviation T10, decisions WL-Q1.
     /// Sets the style of the text displayed by this view — mirrors SwiftUI's
     /// `Text.foregroundStyle(_:)`.
     ///
@@ -25,13 +27,12 @@ extension Text {
     /// level named by ``View/foregroundStyle(_:_:)`` plays no part in a text's
     /// own: under `.foregroundStyle(.red, .blue)` the text's `.secondary` is
     /// still the secondary red, where a `View`'s `.foregroundStyle(.secondary)`
-    /// draws blue (measured, macOS 15.8.3: #FF9C96,
-    /// `Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/`). Under a
+    /// draws blue (measured, macOS 15.8.3: #FF9C96). Under a
     /// view's own level with no style above it — a `VStack`'s
     /// `.foregroundStyle(.secondary)` — a text's level replaces that level
     /// rather than fading it further: its `.secondary` is the palette's
     /// secondary tier and its `.primary` the foreground, as SwiftUI's are
-    /// (#808080 and #272727, `nested.out`). Under a level of a colour it is a
+    /// (#808080 and #272727). Under a level of a colour it is a
     /// level of that level: below `.foregroundStyle(.red)`, a view's
     /// `.secondary` makes a text's own `.secondary` red at a quarter (#FFCDCA).
     /// Any other style — `.tint`, `.foreground`, a gradient — is resolved where
@@ -46,7 +47,7 @@ extension Text {
     /// ```
     ///
     /// When a text states its style twice, the first one written wins, as in
-    /// SwiftUI (measured, the same probe): `.foregroundStyle(.red)
+    /// SwiftUI (measured): `.foregroundStyle(.red)
     /// .foregroundStyle(.blue)` is red. A level written first is a level of
     /// the style written after it, as of a style above:
     /// `.foregroundStyle(.secondary).foregroundStyle(.blue)` is the secondary
@@ -57,7 +58,7 @@ extension Text {
     ///   once, where ``View/foregroundStyle(_:)-(S)``'s fades: nothing here asks the
     ///   animator, and asking it would cost a lookup in every `Text` on every
     ///   frame. Wrap the text — `VStack { Text(…) }.foregroundStyle(…)` — to
-    ///   fade it (Deliberate deviations T10, decisions WL-Q1).
+    ///   fade it.
     ///
     /// - Parameter style: The style to draw the text in.
     /// - Returns: A new text with the style applied.

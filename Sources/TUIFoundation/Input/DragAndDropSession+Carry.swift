@@ -12,6 +12,7 @@ import TUICore
 import TUIStrings
 
 extension DragAndDropSession {
+    // A disabled destination among the stops: owner 2026-11-23, H35-DROP (c).
     /// A drag the keyboard carries.
     ///
     /// It is the pointer's drag (``active``), driven by a pointer of its own:
@@ -28,9 +29,9 @@ extension DragAndDropSession {
     /// unrelated list, because unrelated lists are not among them.
     ///
     /// A destination under `.disabled(true)` is among them too, though it is
-    /// no focus stop, since the pointer drops there (owner 2026-11-23,
-    /// H35-DROP (c)): the carry is at it without the focus, which waits at the
-    /// origin meanwhile (``unfocusedStop``).
+    /// no focus stop, since the pointer drops there: the carry is at it
+    /// without the focus, which waits at the origin meanwhile
+    /// (``unfocusedStop``).
     package struct Carry {
         /// The focus stop it was picked up from.
         let origin: String
@@ -382,12 +383,12 @@ extension DragAndDropSession {
 
 // MARK: - A row's drag
 
-/// A list or table row's drag, offered to the keyboard through its container
-/// (A53-KEYBOARD-DRAG): a row is no focus stop of its own — the list is — so
+// A53-KEYBOARD-DRAG; the whole selection: DRAG-SELECTION.
+/// A list or table row's drag, offered to the keyboard through its container:
+/// a row is no focus stop of its own — the list is — so
 /// the container answers for its cursor row. Copy takes the row's payload,
 /// and the container's pick-up chord (Ctrl-R) carries it, as a drag from the
-/// row would: the whole selection, where the row is one of several selected
-/// (DRAG-SELECTION).
+/// row would: the whole selection, where the row is one of several selected.
 ///
 /// A `.draggable` in a list row reports one to its list as it draws
 /// (`RowEditRestrictions.rowDrags`); a container that knows its rows'

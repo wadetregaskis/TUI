@@ -185,8 +185,9 @@ struct ScrollContentWindow: Hashable {
         }
     }
 
+    // SCROLL-FIT's pull.
     /// What ``offset`` counts from, for a view pulled by a column above it
-    /// (SCROLL-FIT, `StackPulledColumn.swift`): its own position, its top, or
+    /// (`StackPulledColumn.swift`): its own position, its top, or
     /// its end. A scroll view's window counts from the view's own position.
     var edge = PullEdge.position
 
@@ -203,6 +204,8 @@ struct ScrollContentWindow: Hashable {
     /// it as the outermost stack does (`StackPulledColumn.swift`).
     var holdsDesignatedRow = false
 
+    // Owner's ruling LAZY-EDGE (2026-11-17): looked for however far, no time cap; owner, 2026-11-18,
+    // "(b)": the column walks the stack in before the key where nothing on screen is focusable.
     /// The edges of a pulled view the focused control stands just past — the
     /// control is the next one after the view's last, or the one before its
     /// first — or none. Set by the column above (`StackPulledColumn.swift`):
@@ -210,19 +213,19 @@ struct ScrollContentWindow: Hashable {
     /// that Shift-Tab from a button below a stack whose last rows are off
     /// screen goes to the stack's last row, as it does when every row is drawn,
     /// rather than to the last row on screen. Looked for however far from that
-    /// edge, as for ``focusEntry`` (LAZY-EDGE, owner 2026-11-17), where last
+    /// edge, as for ``focusEntry``, where last
     /// frame's Tab order says the key comes in; where the rows on screen have
     /// nothing to focus, the column walks the stack in by ``focusEntry``, before
-    /// the key, where the key would pass over it (owner, 2026-11-18: "(b)").
+    /// the key, where the key would pass over it.
     var focusBeyond: VerticalEdge.Set = []
 
+    // Owner's ruling LAZY-EDGE (2026-11-17): walked in however far.
     /// The edges the focus is coming into the scroll content by from outside
     /// the scroll view (``FocusManager/tabEntryEdges(intoSubtreeAt:ownStopAt:)``),
     /// set by the scroll view and handed on by a column to its children from
     /// that edge inward, up to the first with something to focus
     /// (`_VStackCore.entryChildren(_:frame:viewportHeight:context:)`): a stack walks in from
-    /// such an edge to its first focusable row, however far (LAZY-EDGE, owner
-    /// 2026-11-17).
+    /// such an edge to its first focusable row, however far.
     var focusEntry: VerticalEdge.Set = []
 
     /// The scroll content's lines above the stack that consumes this window,
@@ -444,7 +447,7 @@ final class ScrollContentReply: Hashable {
         resolvedOffsetIsHold = isHold
     }
 
-    /// The content lines a FULL-HEIGHT reply drew for real, when it drew only
+    /// The content lines a full-height reply drew for real, when it drew only
     /// some: the full walk under 256 rows (`renderViewportWindow`) returns the
     /// whole canvas, but only the rows around the offset it was given are
     /// drawn and the rest are blank placeholders. A slice needs no such
@@ -553,7 +556,8 @@ package struct ScrollToRequest: Sendable, Hashable {
     /// (0 = top, 0.5 = centre, 1 = bottom).
     package var anchor: UnitPoint?
 
-    /// A focus reveal's target (SCROLL-FIT design 1e), or `nil`: the control
+    // SCROLL-FIT design 1e.
+    /// A focus reveal's target, or `nil`: the control
     /// the focus names, sought by its route — each container finds the child
     /// the id's path leads to — rather than by a key. ``key`` is then the same
     /// id, which no row carries. Made by the scroll view for a control it

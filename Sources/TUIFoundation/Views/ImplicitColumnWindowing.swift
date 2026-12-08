@@ -37,9 +37,10 @@ private struct DrawsContainerRowsWholeKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // SCROLL-FIT P8 windowed these containers' rows.
     /// Whether the containers with no lazy counterpart draw every row however
-    /// many there are, as before SCROLL-FIT P8: the eager twin a test
-    /// compares a windowed container's drawing with. Not an app's option.
+    /// many there are, as they did before rows were windowed: the eager twin a
+    /// test compares a windowed container's drawing with. Not an app's option.
     package var drawsContainerRowsWhole: Bool {
         get { self[DrawsContainerRowsWholeKey.self] }
         set { self[DrawsContainerRowsWholeKey.self] = newValue }
@@ -77,6 +78,7 @@ nonisolated package struct _WindowingImplicitColumn<Content: View>: View, Render
         return measureChild(content, proposal: proposal, context: column)
     }
 
+    // Owner's ruling O-14 (c) (2026-11-21): the column is taken whatever the count.
     /// The content as a column that pulls its views, when it is several of
     /// them and one is a loop past the lazy stack's threshold, in scroll
     /// content: `GroupBox { header; ForEach(rows) }`. Its views are the
@@ -90,7 +92,7 @@ nonisolated package struct _WindowingImplicitColumn<Content: View>: View, Render
     /// The views' identities are the column's, not those the views stacked
     /// whole take. Where none may be a section the column is taken whatever
     /// the loop's count, so they keep them as it crosses the threshold
-    /// (O-14 (c), ``TupleView/columnOfSeveral(alignment:spacing:pinning:sectionLoops:in:)``).
+    /// (``TupleView/columnOfSeveral(alignment:spacing:pinning:sectionLoops:in:)``).
     @MainActor private func columnOfSeveral(context: RenderContext) -> (any View)? {
         guard context.scrollContentOriginDepth != 0, !context.environment.drawsContainerRowsWhole,
             !context.environment.drawsListSectionChrome
@@ -198,11 +200,11 @@ protocol SectionLoopRowsCounting {
 @MainActor extension ForEach: SectionLoopRowsCounting where Content: View {
     var mayCountSectionLoops: Bool { Content.self is any SectionLoopRowsCounting.Type }
 
+    // SCROLL-FIT design, record S7: why sampling each section stays.
     /// A loop of sections: each element's section built, its rows counted —
     /// a section value, not one of its rows. Of anything else, `nil`, with
     /// nothing built; and of more sections than `limit`, which a lazy stack
-    /// windows by their count, sampling each section it measures whole (the
-    /// SCROLL-FIT design's S7 record says why that stays).
+    /// windows by their count, sampling each section it measures whole.
     func sectionLoopRows(upTo limit: Int, in context: RenderContext) -> Int? {
         guard Content.self is any SectionLoopRowsCounting.Type else { return nil }
         let data = data(in: context)
@@ -274,6 +276,8 @@ protocol SectionLoopRowsCounting {
         columnOfSeveral(alignment: .leading, spacing: 0, pinning: false, sectionLoops: false, in: context)
     }
 
+    // H-71: the column came and went at the threshold. Owner's ruling O-14 (c)
+    // (2026-11-21): it is taken whatever the count.
     /// These views as a column laid out at `alignment` and `spacing`, when
     /// one is a loop, whatever its count. `nil` otherwise; and, `pinning` (the
     /// loop's lazy stack pins its sections) or `sectionLoops` (the stack's
@@ -289,10 +293,9 @@ protocol SectionLoopRowsCounting {
     /// views stacked whole are. Taken only past the threshold, it came and
     /// went as a filtered loop crossed it, both ways, and every one of these
     /// views — a filter field beside the loop, with its focus — and every row
-    /// started afresh at each crossing (H-71). So it is taken whatever the
-    /// count (the owner's O-14 (c), 2026-11-21): one change of identity, when
-    /// an app first runs on this, and none after. A loop at or below the
-    /// threshold is drawn under the step as it was drawn without it: a lazy
+    /// started afresh at each crossing. So it is taken whatever the count: one
+    /// change of identity, when an app first runs on this, and none after. A
+    /// loop at or below the threshold is drawn under the step as it was drawn without it: a lazy
     /// stack's as a lazy stack of its own
     /// (``_VStackCore/implicitColumn(of:context:rowCount:isContainersColumn:)``),
     /// a windowing container's stacked whole (`ForEach.staysWhole(in:)`).
@@ -367,6 +370,7 @@ package struct ImplicitColumnRowLayout: Equatable, Sendable {
     /// the threshold is still drawn as a lazy stack under the column, which
     /// draws every row of so few — unless ``takesFewApart``.
     var windowsAnyCount = false
+    // H71-SECTIONS: a small stack of sections cost 13 to 23% a frame.
     /// Whether a loop the column would draw as a lazy stack that draws every
     /// row — at or below the threshold, ``windowsAnyCount`` unset — is taken
     /// apart into the column's own rows instead (`ForEach.staysWhole(in:)`):
@@ -375,7 +379,7 @@ package struct ImplicitColumnRowLayout: Equatable, Sendable {
     /// loop's step, so nothing changes as the loop crosses the threshold;
     /// taken apart, the column lays them out in its own walk, as the section
     /// laid out whole did, where the lazy stack's exact walk over a few rows
-    /// cost a small stack of sections 13 to 23% a frame (H71-SECTIONS).
+    /// cost a small stack of sections 13 to 23% a frame.
     var takesFewApart = false
 }
 
@@ -435,6 +439,7 @@ extension RenderContext {
 }
 
 extension _VStackCore {
+    // Owner's ruling O-14 (c) (2026-11-21): the column is taken whatever the count.
     /// A lazy stack whose content is several views, one of them a loop past
     /// the threshold, in scroll content — `LazyVStack { header; ForEach(rows)
     /// }` — as the column of those views a windowing container's content of
@@ -459,7 +464,7 @@ extension _VStackCore {
     ///
     /// The rows' identities are the column's, not those the rows had taken
     /// apart. The column is taken whatever the loop's count, so they keep
-    /// them as it crosses the threshold (O-14 (c)) — pinned or not, marked
+    /// them as it crosses the threshold — pinned or not, marked
     /// `scrollTargetLayout()` or not, its rows read back or not — except
     /// where a section beside the loop may hold a long loop of its own
     /// (``TupleView/columnOfSeveral(alignment:spacing:pinning:sectionLoops:in:)``),
@@ -570,6 +575,7 @@ extension View {
         return false
     }
 
+    // Owner's ruling O-14 (c) (2026-11-21): the column is taken whatever the count.
     /// A loop drawn as a windowing container's column stays one child of the
     /// column of several views it stands in (`_ImplicitColumnOfSeveral`),
     /// drawn as its lazy stack, rather than handing the column every row.
@@ -577,7 +583,7 @@ extension View {
     /// or an `if`'s among them. Anywhere else — a stack it is the content of —
     /// it is taken apart as always.
     ///
-    /// Whatever its count (O-14 (c)): the column is taken for a loop of any
+    /// Whatever its count: the column is taken for a loop of any
     /// count, and the rows are this loop's whether it draws them as a lazy
     /// stack or stacked whole, so they keep their identities as the count
     /// crosses the threshold. Taken apart below it, they were the column's.

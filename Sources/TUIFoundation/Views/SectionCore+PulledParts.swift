@@ -27,28 +27,28 @@ struct OwningStack {
 }
 
 extension _SectionCore {
+    // The owner's O-14 (c), 2026-11-21, for a section written out; H71-SECTIONS (b), 2026-11-24, for
+    // sections a loop makes, as in SwiftUI. Exact placement: the SCROLL-FIT design's S7.
     /// The section as a column of its parts, at a step of its own
     /// (``_ImplicitColumnOfSeveral``), when it is one of a lazy stack's own
     /// sections down a column and its content is a loop, of any count, in
     /// scroll content (``sectionContentLoopWindows(_:whateverItsCount:in:)``);
     /// `nil` otherwise, and the section lays its parts out whole.
     ///
-    /// Whatever the loop's count, and whether the section is written out in
-    /// the stack's content — `LazyVStack { Section { ForEach(results) } header:
-    /// { TextField(…) } }` — or made there by a loop — `ForEach(groups) {
-    /// Section { ForEach(group.rows) } }` — so its parts keep their identities
-    /// as its loop, or the rows of the stack's sections together, cross the
-    /// threshold. Laid out whole at or below it and drawn as the column past
-    /// it, a filter in the header lost the focus at each crossing and every
-    /// row its state (the owner's O-14 (c), 2026-11-21, for a section written
-    /// out; H71-SECTIONS (b), 2026-11-24, for sections a loop makes, as in
-    /// SwiftUI). The column does not price its rows by a sample for it: at
-    /// or below the threshold, where the stack's sections' loops together
-    /// are within it too (`windowsAnyCount` unset), the column takes the
-    /// loop's rows as its own (``ImplicitColumnRowLayout/takesFewApart``) and
-    /// lays them out in its one walk, so the section measures, places and
-    /// costs as laid out whole, and a stack of many small sections keeps its
-    /// exact placement (the SCROLL-FIT design's S7).
+    /// Whatever the loop's count, and whether the section is written out in the
+    /// stack's content — `LazyVStack { Section { ForEach(results) } header: {
+    /// TextField(…) } }` — or made there by a loop — `ForEach(groups) { Section
+    /// { ForEach(group.rows) } }` — so its parts keep their identities as its
+    /// loop, or the rows of the stack's sections together, cross the threshold.
+    /// Laid out whole at or below it and drawn as the column past it, a filter
+    /// in the header lost the focus at each crossing and every row its state.
+    /// Sections a loop makes keep them in SwiftUI too. The column does not
+    /// price its rows by a sample for it: at or below the threshold, where the
+    /// stack's sections' loops together are within it too (`windowsAnyCount`
+    /// unset), the column takes the loop's rows as its own
+    /// (``ImplicitColumnRowLayout/takesFewApart``) and lays them out in its one
+    /// walk, so the section measures, places and costs as laid out whole, and a
+    /// stack of many small sections keeps its exact placement.
     ///
     /// The column lays the parts out as the stack would, at its alignment and
     /// spacing. Otherwise its loop, one of the column's views, is drawn as a

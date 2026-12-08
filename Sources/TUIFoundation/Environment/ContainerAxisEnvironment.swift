@@ -83,13 +83,13 @@ extension EnvironmentValues {
         set { self[ContainerAxisKey.self].pinnedSections = newValue }
     }
 
+    // Probe: Tools/SwiftUIProbes/Flexible frames/ideal-placed.out.
     /// Whether the view laying this one out offered it no width — SwiftUI's
     /// unspecified proposal, which a frame with an ideal width answers with
     /// that ideal (`FlexibleFrameView.isOfferedNoWidth(in:)`).
     ///
     /// Set by `.fixedSize()` for its content. Passed on as SwiftUI passes an
-    /// unspecified width on, measured (`Tools/SwiftUIProbes/Flexible
-    /// frames/ideal-placed.out`): by a modifier, which lays its content out
+    /// unspecified width on, as measured: by a modifier, which lays its content out
     /// where it is itself (`.padding`, `.border`, a background's base), by a
     /// row, which lays its views along the width it was not offered, and by a
     /// stack or a layout of statically one view; cleared by what offers its
@@ -111,6 +111,7 @@ extension EnvironmentValues {
 }
 
 extension RenderContext {
+    // Time Profiler, 2026-11-28: `churn` spent 3.9% of its frame copying the column's table here.
     /// This context with ``EnvironmentValues/containerAxis`` set, for a stack
     /// to hand its children.
     ///
@@ -140,8 +141,8 @@ extension RenderContext {
     /// And where it is written, siblings share it: each of a column's rows
     /// publishes the same relationship from the same environment, and each
     /// copied the column's whole table to — `churn`'s 300 rows, in the
-    /// measure and again in the draw, 3.9% of its frame (Time Profiler,
-    /// 2026-11-28). Within a pass the first row's copy is handed to the rest
+    /// measure and again in the draw, 3.9% of its frame (Time Profiler).
+    /// Within a pass the first row's copy is handed to the rest
     /// (``DerivedEnvironments``): the same values, in one storage.
     package func publishingContainerAxis(_ axis: Axis, passesNoWidthOn: Bool = false) -> Self {
         var copy = self

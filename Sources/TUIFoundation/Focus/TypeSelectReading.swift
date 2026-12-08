@@ -53,6 +53,7 @@ package struct TypeSelectQuery {
         TypeSelectBuffer.answers(text, to: wanted, count: count)
     }
 
+    // SEARCH-MENU-PERF.
     /// Whether a row whose text begins `beginning` answers to the prefix —
     /// exactly what ``answers(_:)`` says of the whole text — or `nil` where
     /// that depends on what follows.
@@ -76,7 +77,7 @@ package struct TypeSelectQuery {
     /// counted: a row it answers is never upgraded to its whole text
     /// (``answers(_:whole:upgrade:)``), so it is asked again on every key of
     /// a burst, and counting the characters there first was a seventh of a
-    /// frame of the Stress case list-typeselect (SEARCH-MENU-PERF).
+    /// frame of the Stress case list-typeselect.
     package func answers(beginning: String) -> Bool? {
         if rulesOut(beginning: beginning) { return false }
         guard reaches(beginning[...], from: beginning.startIndex) else { return nil }
@@ -93,6 +94,7 @@ package struct TypeSelectQuery {
         return TypeSelectBuffer.starts(beginning[...], with: wanted, count: count) ? true : nil
     }
 
+    // SEARCH-MENU-PERF.
     /// Whether no text that begins with `beginning` answers to the prefix,
     /// read off the beginning's plain ASCII bytes: its start differs from the
     /// prefix at a character it holds whole, and so does its first word where
@@ -101,7 +103,7 @@ package struct TypeSelectQuery {
     /// Where the prefix runs past the beginning, the answer was left to the
     /// whole text, drawn: on a 10,000-row list of a title, a spacer and a
     /// detail, every row whose title is shorter than a long prefix was drawn
-    /// to be read, whatever its first letter (SEARCH-MENU-PERF).
+    /// to be read, whatever its first letter.
     ///
     /// A byte of the beginning that is ASCII and no carriage return, with an
     /// ASCII byte after it in the beginning, is a whole character of any text

@@ -10,6 +10,8 @@
 
 import TUIView
 
+// Weak-reference retain/release count taken 2026-09-27. Made `@usableFromInline` in module
+// split step A3.
 /// The cached pictures of a control that draws part of itself from its handler
 /// object, captured where the control registers the input that moves that
 /// state.
@@ -50,13 +52,12 @@ import TUIView
 /// a `List` or `Table` stamps its handler with this on every render, and the
 /// first weak reference to the cache puts every retain and release of it, for
 /// the rest of its life, through the runtime's slow path — 20,111 a frame on
-/// the `app-shapes` sidebar, where nothing else referenced it weakly
-/// (counted 2026-09-27).
+/// the `app-shapes` sidebar, where nothing else referenced it weakly.
 ///
 /// `@usableFromInline`, with ``init(_:)``, ``changed()`` and an `@inlinable`
 /// ``reportingChanges(to:around:)``: the `@inlinable`
 /// `MouseEventDispatcher.register(in:reportingChangesTo:_:)` builds one and
-/// calls that, with its own generic arguments (module split step A3).
+/// calls that, with its own generic arguments.
 @usableFromInline
 package struct HandlerDrawing {
     private let handle: RenderCache.Handle?

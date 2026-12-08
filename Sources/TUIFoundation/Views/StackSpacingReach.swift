@@ -11,6 +11,7 @@
 import TUICore
 import TUIView
 
+// Found in review of decisions B-BITEMS1-3.
 /// Whether a view of `type` may state a spacing preference on its edges along
 /// `axis` — its leading and trailing edges for `.horizontal`, its top and
 /// bottom ones for `.vertical` — from its type alone.
@@ -23,8 +24,7 @@ import TUIView
 /// one are spacers states nothing a row can read. Asked through the witness
 /// alone, a row beside `struct SideBar: View { var body: some View { VStack {
 /// Text("side"); Spacer() } } }` evaluated `SideBar`'s body again and
-/// resolved its column on every walk, to find nothing (found in review of
-/// decisions B-BITEMS1-3).
+/// resolved its column on every walk, to find nothing.
 ///
 /// `true` wherever the type does not say otherwise — `false` skips a walk
 /// that would have found nothing, so a `true` too many costs only that walk.

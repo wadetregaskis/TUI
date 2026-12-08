@@ -11,6 +11,7 @@
 import Foundation
 
 extension LocalizedStringKey.StringInterpolation {
+    // A table column's header keeps it live too: B51-LIVE.
     /// Appends a formatted date to a string interpolation — mirrors SwiftUI's
     /// `appendInterpolation(_:style:)`.
     ///
@@ -22,7 +23,7 @@ extension LocalizedStringKey.StringInterpolation {
     /// does: it reads it again at each frame it is drawn, and asks for a frame
     /// at each change. So do the controls that draw a title key as its `Text`
     /// — a button's and a colour picker's title, a field's placeholder, a
-    /// toggle's label — and a table column's header (B51-LIVE). What takes the
+    /// toggle's label — and a table column's header. What takes the
     /// key only for its string — a navigation title, an alert's title, as
     /// SwiftUI's do (measured) — reads it once, when it is built.
     ///
@@ -60,6 +61,7 @@ extension LocalizedStringKey.StringInterpolation {
                 countsDown: countsDown, showsHours: showsHours))
     }
 
+    // Attributed output contributes its characters: decisions B88.
     /// Appends a time data source's value through a discrete format style,
     /// kept up to date — mirrors SwiftUI's `appendInterpolation(_:format:)`
     /// over a `TimeDataSource`.
@@ -71,7 +73,7 @@ extension LocalizedStringKey.StringInterpolation {
     /// Live in the `Text` the key makes, as `Text(_:format:)` over the source
     /// is, and read once, when built, by anything else that takes the key. An
     /// attributed output contributes its characters, as every interpolated
-    /// format does (decisions B88).
+    /// format does.
     ///
     /// - Parameters:
     ///   - source: The source of the value to format, such as `.currentDate`.

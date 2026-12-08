@@ -10,10 +10,11 @@
 
 // MARK: - Drag Configuration
 
+// Owner ruling B-BITEMS1-1.
 /// The behavior of the drag, proposed by the dragging source — SwiftUI's
 /// `DragConfiguration`.
 ///
-/// Applied with ``View/dragConfiguration(_:)`` (owner ruling B-BITEMS1-1).
+/// Applied with ``View/dragConfiguration(_:)``.
 /// TUI's drags stay inside the app, so ``operationsWithinApp`` is the one that
 /// counts. A macOS 26 API, written from its documentation: nothing about it
 /// could be measured on macOS 15.8.
@@ -129,11 +130,12 @@ public struct DragConfiguration: CustomDebugStringConvertible, Sendable {
 
 // MARK: - Drop Configuration
 
+// Decisions A53: `dropConfiguration(_:)` is an open question.
 /// Describes the behavior of the drop — SwiftUI's `DropConfiguration`, the
 /// operation a drop destination chooses.
 ///
 /// The value exists; the `dropConfiguration(_:)` modifier that asks a
-/// destination for one is an open question (decisions A53). A macOS 26
+/// destination for one is an open question. A macOS 26
 /// API, written from its documentation.
 public struct DropConfiguration {
     /// The drop operation that the drop chooses to perform.
@@ -156,13 +158,14 @@ public struct DropConfiguration {
 
 // MARK: - Previews Formation
 
+// Decisions A53: the formation modifiers are an open question.
 /// Describes the way the dragged previews are visually composed — SwiftUI's
 /// `DragDropPreviewsFormation`. Both drag sources and drop destinations can
 /// specify their desired preview formation.
 ///
 /// The value exists; the `dragPreviewsFormation(_:)` and
-/// `dropPreviewsFormation(_:)` modifiers that apply one are an open question
-/// (decisions A53), so their spellings do not compile here.
+/// `dropPreviewsFormation(_:)` modifiers that apply one are an open question,
+/// so their spellings do not compile here.
 public struct DragDropPreviewsFormation: Hashable, Sendable, CustomStringConvertible {
     /// Which formation this is.
     private let name: String
@@ -190,6 +193,7 @@ public struct DragDropPreviewsFormation: Hashable, Sendable, CustomStringConvert
 // MARK: - Applying a configuration
 
 extension View {
+    // Owner ruling B-BITEMS1-1: a copy by default, a move for a row reorder.
     /// Configures the drags that begin inside this view: the operations their
     /// source allows — SwiftUI's `dragConfiguration(_:)`.
     ///
@@ -198,8 +202,7 @@ extension View {
     /// modifier the terminal delivers flipping the two — narrowed to these:
     /// the other of the two where only that is allowed, and refused where
     /// neither is. The preview's badge names it. Without a configuration a
-    /// drag allows a copy; a row reorder allows a move (owner ruling
-    /// B-BITEMS1-1).
+    /// drag allows a copy; a row reorder allows a move.
     ///
     /// - Parameter configuration: The operations the drags allow.
     /// - Returns: A view whose drags carry the configuration.

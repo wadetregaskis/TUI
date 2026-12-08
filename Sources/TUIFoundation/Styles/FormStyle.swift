@@ -91,10 +91,11 @@ public struct FormStyleConfiguration {
     /// A view that is the content of the form.
     public let content: Content
 
+    // `Form` is TUIForms' since module split step C6, TUITextInput's from step
+    // B7 until then.
     /// The memberwise initializer, spelled out because the synthesized one is
-    /// internal and `Form` (TUIForms since step C6, TUITextInput from
-    /// step B7 until then) makes these. Not public: SwiftUI's `FormStyleConfiguration` publishes
-    /// no initializer either.
+    /// internal and `Form` (in TUIForms) makes these. Not public: SwiftUI's
+    /// `FormStyleConfiguration` publishes no initializer either.
     package init(content: Content) {
         self.content = content
     }

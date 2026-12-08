@@ -17,6 +17,7 @@ import TUIView
 
 // MARK: - The style
 
+// Probe: `Tools/SwiftUIProbes/Image paint/` (macOS 15.8).
 /// A shape style that fills a shape by repeating a region of an image —
 /// mirrors SwiftUI's `ImagePaint`.
 ///
@@ -24,7 +25,7 @@ import TUIView
 /// drawn at its size in points — the image's size in points times the
 /// region's share of it — times `scale`, and repeated across and down from the
 /// top-leading corner of what is filled, as SwiftUI repeats it (measured on
-/// macOS 15.8, `Tools/SwiftUIProbes/Image paint/`). Each cell takes the
+/// macOS 15.8). Each cell takes the
 /// region's colour over the cell, averaged; a cell is a point's worth of
 /// columns as the terminal's cell is points (``EnvironmentValues/imageCellPoints``),
 /// so a 64-point tile in a terminal whose cell is 8 × 16 points is eight

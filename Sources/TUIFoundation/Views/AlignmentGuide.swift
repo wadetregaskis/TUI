@@ -260,10 +260,11 @@ package enum AlignmentGuideQuery {
         }
     }
 
+    // Decisions A-GUIDE-2: SwiftUI's rule, measured.
     /// Whether the guide is an edge or the centre of its axis, which a
     /// container of several views places them by and reports none of, where a
     /// text baseline or a custom guide travels on out of it: SwiftUI's rule,
-    /// measured (decisions A-GUIDE-2).
+    /// measured.
     var isEdgeOrCentre: Bool {
         switch self {
         case .horizontal(let alignment): alignment.isEdgeOrCentre
@@ -271,12 +272,13 @@ package enum AlignmentGuideQuery {
         }
     }
 
+    // Decisions A-GUIDE-2: which stacks report which guides.
     /// Whether a container whose content is a value of `Content` keeps this
     /// guide to itself: an edge or centre guide, unless the content is
     /// statically one view — SwiftUI's stacks report every guide of
     /// `VStack { G }` and `VStack { G; EmptyView() }`, and no edge or centre
     /// guide of `VStack { G; S }`, a `ForEach` of one row or an `if`
-    /// (``staticViewListCount(_:)``; decisions A-GUIDE-2).
+    /// (``staticViewListCount(_:)``).
     @MainActor
     func staysInside<Content: View>(contentOf _: Content.Type) -> Bool {
         isEdgeOrCentre && staticViewListCount(Content.self) != 1
@@ -496,18 +498,19 @@ struct AlignmentGuideRun {
     /// The extent the run occupies along the axis.
     let extent: Int
 
+    // Measured 2026-10-11 (a guide used as given) and 2026-10-12 (a canvas
+    // to 100,000 rows); decisions B-GUIDE-2.
     /// The furthest, in cells, one guide falling short of another may push a
     /// child along the run: 2^20 (1,048,576), unless the
     /// `TUI_MAX_ALIGNMENT_PUSH` environment variable says otherwise
     /// (``maximumPush(environment:)``).
     ///
     /// SwiftUI uses a guide exactly as given, inside its own view or not
-    /// (measured 2026-10-11: a 1-wide view whose leading guide is 25 indents
-    /// its sibling by 25), so nothing here holds a guide to its view's size,
-    /// and a canvas that places its views by guide — a `ZStack` in a vertical
-    /// `ScrollView` putting each item at `.alignmentGuide(.top) { _ in -row }`
-    /// — can be a million rows tall, as SwiftUI's can (measured 2026-10-12 to
-    /// 100,000 rows; decisions B-GUIDE-2).
+    /// (measured: a 1-wide view whose leading guide is 25 indents its sibling
+    /// by 25), so nothing here holds a guide to its view's size, and a canvas
+    /// that places its views by guide — a `ZStack` in a vertical `ScrollView`
+    /// putting each item at `.alignmentGuide(.top) { _ in -row }` — can be a
+    /// million rows tall, as SwiftUI's can (measured to 100,000 rows).
     ///
     /// What is bounded is the push, because a push past this is a logic error,
     /// not a layout: a guide is caller arithmetic, and a runaway expression (a
@@ -557,6 +560,7 @@ struct AlignmentGuideRun {
         return min(cells, largestMaximumPush)
     }
 
+    // Decisions B-GUIDE-1: `holdsChildrenInside: false` draws the overhang.
     /// Resolves placement from already-merged guide positions.
     ///
     /// Every child's guide is put on one line: the run's merged guide
@@ -582,8 +586,7 @@ struct AlignmentGuideRun {
     ///     far edge of a region too small for it is pulled back inside — `true`
     ///     for a caller that cannot draw past the region. `false` keeps every
     ///     guide on the line, and the caller draws the overhang past the edge
-    ///     (`FrameBuffer.placedHorizontallyDrawingOverhang(inWidth:offset:isMeasuring:)`;
-    ///     decisions B-GUIDE-1).
+    ///     (`FrameBuffer.placedHorizontallyDrawingOverhang(inWidth:offset:isMeasuring:)`).
     ///   - regionGuide: The region's own guide, given its final extent.
     static func resolve(
         resolved: [Double],
@@ -712,6 +715,7 @@ struct AlignmentGuideRun {
         return Int(offset.rounded(.down))
     }
 
+    // Measured 2026-10-11, 135 placements: SwiftUI uses a guide as given.
     /// `value` as a cell coordinate: the view's own origin when it is not
     /// finite, and otherwise `value`, as given.
     ///
@@ -726,7 +730,7 @@ struct AlignmentGuideRun {
     /// A finite guide is NOT held to its own view. It used to be held to
     /// `[-w, 2w]` of the view's extent `w`, on the premise that a guide is a
     /// position inside its view, so a 1-wide view's guide of 5 indented its
-    /// sibling by 2. SwiftUI uses it as given (measured 2026-10-11, 135
+    /// sibling by 2. SwiftUI uses it as given (measured over 135
     /// placements), so a finite guide passes through, and what bounds the run
     /// is how far it pushes a child (``maximumPush``), with every conversion
     /// to `Int` saturating.
@@ -876,6 +880,7 @@ func horizontalGuideRun(
 
 // MARK: - Placing a Single Child
 
+// Probe: `Tools/SwiftUIProbes/Alignment guides/guide2.out`, `guide5.out`.
 /// The horizontal offset at which to place `view` in a fixed-width region so
 /// its explicit guide meets the region's — or `nil` when it set no guide.
 ///
@@ -884,8 +889,7 @@ func horizontalGuideRun(
 /// `.frame(alignment:)`, `.overlay(alignment:)`, `.background(alignment:)`.
 /// There is no run to merge, so the child's guide simply meets the region's,
 /// wherever that puts it: SwiftUI places a single child at the region's guide
-/// less its own, outside the region if need be (measured,
-/// `Tools/SwiftUIProbes/Alignment guides/guide2.out`, `guide5.out`: in
+/// less its own, outside the region if need be (measured: in
 /// `.frame(width: 20, alignment: .leading)` a 6-wide view whose leading guide
 /// is 5 is at -5, and with `.trailing` and guide 0 at 20). The caller draws
 /// what falls outside past the region

@@ -7,6 +7,7 @@
 import Foundation
 import Synchronization
 
+// Bug hunt FENV-2, 2026-11-20: each store used to keep its own copy.
 /// One ``JSONFileStorage`` for each file, held weakly, handed to every store
 /// that asks for that file.
 ///
@@ -15,8 +16,8 @@ import Synchronization
 /// `@AppStorage("theme", store: UserDefaultsStorage(suiteName: "prefs"))`
 /// makes a store with every view, and each one used to load the file and keep
 /// a copy of its own: a write through one reached another only when that one
-/// loaded the file again, its readers heard nothing, and the two saves raced
-/// (bug hunt FENV-2, 2026-11-20). Through this table every store over one file
+/// loaded the file again, its readers heard nothing, and the two saves raced.
+/// Through this table every store over one file
 /// stands on one backing — one copy of the file, one save queue, one
 /// ``StoredKey`` for each key, one scene-state store — so a write through any
 /// of them is read through every other at once and redraws whoever reads the

@@ -66,7 +66,8 @@ extension GestureArena {
         /// again before then, it is no longer departed, and carries on.
         var isDeparted = false
 
-        /// Given up at its view's disable (decisions B-F2-2): cancelled then,
+        // Decisions B-F2-2: a gesture is given up at its view's disable.
+        /// Given up at its view's disable: cancelled then,
         /// so a `@GestureState` it updated reset, and out of the running —
         /// unless it had won the press, in which case it holds what it holds,
         /// as a departed one does, until the next event of the left button

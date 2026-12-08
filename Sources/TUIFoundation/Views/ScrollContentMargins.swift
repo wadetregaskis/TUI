@@ -298,6 +298,8 @@ extension _ScrollViewCore {
         return (context.publishingContainerSize(container), width, height, textLines, bar)
     }
 
+    // Scroll lane review 3: the page a line taller than the step; decisions SCROLL B-SCROLL-2:
+    // a view with no behaviour decides an .automatic bar after the container is published.
     /// The container size a `containerRelativeFrame` in the content sizes
     /// against: the viewport, less the content's margins, as SwiftUI's is
     /// (measured) — and less the "N more" lines when they are reserved out of
@@ -309,18 +311,17 @@ extension _ScrollViewCore {
     /// sized against the viewport, ten-line pages in an eight-line window
     /// stopped two lines further into each page at every step.
     ///
-    /// A horizontal bar's row (and its indicator margin) comes off it too
-    /// where the bar is known before the container is published
+    /// A horizontal bar's row (and its indicator margin) comes off it too where
+    /// the bar is known before the container is published
     /// (``horizontalBarDecidedFirst(viewport:context:)``): `.visible`, which
     /// draws it always, or a pager's `.automatic` one, decided first by a
     /// measure of the content's width. The step takes the row off the window,
     /// so a page sized against the whole viewport was a line taller than the
-    /// step and each stop showed a line more of the page before (scroll lane
-    /// review 3). A scroll view with no behaviour decides an `.automatic` bar
-    /// after the container is published, by measuring the content in it, so
-    /// its container is the viewport's height whether the bar comes or not
-    /// (decisions SCROLL B-SCROLL-2). The pair is asked with the bar as known
-    /// here.
+    /// step and each stop showed a line more of the page before. A scroll view
+    /// with no behaviour decides an `.automatic` bar after the container is
+    /// published, by measuring the content in it, so its container is the
+    /// viewport's height whether the bar comes or not. The pair is asked with
+    /// the bar as known here.
     func containerSize(viewport: CellSize, context: RenderContext) -> CellSize {
         let bar = horizontalBarDecidedFirst(viewport: viewport, context: context)
         return containerSize(
@@ -341,26 +342,26 @@ extension _ScrollViewCore {
         return CellSize(width: container.width, height: max(0, container.height - taken))
     }
 
+    // Decisions FU2 B-FU2-2 (the pager's bar decided first) and SCROLL B-SCROLL-2 (only a pager pays).
     /// Whether this view's horizontal bar is drawn, as far as it is known
     /// before the content's container is published — and so whether its row
     /// comes off the container (``containerSize(viewport:context:)``) and the
     /// render's bar rounds start with it (`resolveScrollbars`).
     ///
-    /// `.visible` draws it always. An `.automatic` one comes with overflow,
-    /// and for a view under a scroll target behaviour that scrolls across — a
-    /// pager — it is decided here, by a measure of the content's width at the
-    /// whole viewport: wider, and the bar is drawn whatever else the rounds
-    /// decide. Without it the container was the viewport's height and the
-    /// bar's row came off only the window, so a two-axis pager's
-    /// container-sized pages were a line taller than the step and drifted by
-    /// it at each stop (decisions FU2 B-FU2-2). Content that fits the whole
-    /// width and overflows only once a vertical bar takes its column is left
-    /// for the rounds, and drifts as before.
+    /// `.visible` draws it always. An `.automatic` one comes with overflow, and
+    /// for a view under a scroll target behaviour that scrolls across — a pager
+    /// — it is decided here, by a measure of the content's width at the whole
+    /// viewport: wider, and the bar is drawn whatever else the rounds decide.
+    /// Without it the container was the viewport's height and the bar's row
+    /// came off only the window, so a two-axis pager's container-sized pages
+    /// were a line taller than the step and drifted by it at each stop. Content
+    /// that fits the whole width and overflows only once a vertical bar takes
+    /// its column is left for the rounds, and drifts as before.
     ///
     /// Only a pager pays the measure: elsewhere a container-sized page a line
-    /// taller than the window is scrolled to like any other line (decisions
-    /// SCROLL B-SCROLL-2). It is asked in a measure generation keyed by the
-    /// height of the container it publishes, as
+    /// taller than the window is scrolled to like any other line. It is asked
+    /// in a measure generation keyed by the height of the container it
+    /// publishes, as
     /// ``contentOverflowsWindow(viewport:horizontalBar:context:)`` asks, so
     /// neither serves the render answers given under another container — and
     /// where no bar comes the two ask the same question and share the answer.

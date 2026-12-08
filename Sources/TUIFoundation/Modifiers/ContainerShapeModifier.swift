@@ -143,13 +143,14 @@ nonisolated struct _ContainerShapeView<Content: View>: View {
         measureChild(content, proposal: proposal, context: Self.measured(context))
     }
 
+    // HUNT-DEPTH, 2026-12-05: the measure noted the content one shallower than the drawing.
     /// `context` one environment application deeper, as the drawing hands
     /// its content (``RenderContext/publishingContainerShape(_:)``) — bumped
     /// by hand, since a measure publishes no shape. Measured at the
     /// container's own depth, the content's environment slots and erased
     /// views were noted one shallower than the drawing notes them, and with
     /// `AnyView`s nested at this identity the measure's outer note was the
-    /// drawing's inner one (HUNT-DEPTH, 2026-12-05).
+    /// drawing's inner one.
     fileprivate static func measured(_ context: RenderContext) -> RenderContext {
         var deeper = context
         deeper.environmentApplicationDepth += 1
@@ -274,10 +275,10 @@ extension ContainerRelativeShape: EnvironmentResolvedShape {
 
 // MARK: - Each Member of a Group
 
+// Measured: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
-/// container round the group still lays out, lists or lays out as form rows
-/// each member, this modifier on each.
+/// (measured), so the container round the group still lays out, lists or lays
+/// out as form rows each member, this modifier on each.
 @MainActor extension _ContainerShapeView: ContentRewrapping {
     var wrappedContent: Content { content }
 

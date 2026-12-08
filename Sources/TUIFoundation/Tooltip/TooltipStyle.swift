@@ -61,6 +61,7 @@ public enum TooltipTrigger: Sendable, Equatable, CaseIterable {
     /// its help.
     case onFocus
 
+    // See `Documentation/Controls and presentation/Tooltips and help in a terminal.md` §5.
     /// Every tooltip in the subtree, all at once, for as long as the subtree is on
     /// screen — a first-launch tour, or a "show me what all this is" key.
     ///
@@ -74,8 +75,7 @@ public enum TooltipTrigger: Sendable, Equatable, CaseIterable {
     /// drawn over the others, and the view under the pointer, then the focused
     /// one, is placed first, so pointing at a view or focusing it brings its
     /// panel back. A presentation's panels (a sheet's, a popover's) are placed
-    /// among themselves, over the page's as the presentation is. See
-    /// `Documentation/Controls and presentation/Tooltips and help in a terminal.md` §5.
+    /// among themselves, over the page's as the presentation is.
     case always
 }
 

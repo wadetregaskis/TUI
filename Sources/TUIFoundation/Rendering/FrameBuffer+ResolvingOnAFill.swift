@@ -19,10 +19,11 @@ import TUIStyling
 
 extension FrameBuffer {
 
+    // See Documentation/Colour and styling/Opacity as composition.md §122.
     /// Whether anything on this buffer fades in a way whose answer depends on what
     /// is behind the faded cells: a layer's opacity below 1, or a cycle of one; a
     /// field's own alpha below 1; a blend mode, at any strength, which combines the
-    /// cells with what is behind them (`Opacity as composition.md` §122); a run whose
+    /// cells with what is behind them; a run whose
     /// frames owe a translucent field.
     ///
     /// An ink's own alpha is not one. It is paint on the cell's own field, and the
@@ -151,6 +152,7 @@ extension FrameBuffer {
         return claims
     }
 
+    // See Documentation/Colour and styling/Opacity as composition.md §85, §86.1 and §101.
     /// This buffer — content a painter has just drawn in REVERSE VIDEO, its lines
     /// and its runs' grounds, restating `ESC[7;<ink>;<field>m` after every reset as
     /// it paints — with its opacity spent against the reversal, where anything in it
@@ -162,11 +164,11 @@ extension FrameBuffer {
     /// over the finished lines, where the reversal is already in force under every
     /// cell: the blend reads each cell as the row draws it, exchanged (rule 6), and
     /// spells its answer in the exchanged colours, the 7 only where they have no
-    /// spelling without it (§85). A painter that restated its reversal over the spent
+    /// spelling without it. A painter that restated its reversal over the spent
     /// span afterwards would reverse those cells a second time, so this is the last
-    /// thing the painter does to them (`Opacity as composition.md` §86.1).
+    /// thing the painter does to them.
     ///
-    /// The runs it blends drop their ground, as every blended run does (§101): the tick
+    /// The runs it blends drop their ground, as every blended run does: the tick
     /// then restates no reversal over frames that already carry theirs.
     ///
     /// - Parameters:

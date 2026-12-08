@@ -17,17 +17,18 @@ private struct ContainerRelativeSizeKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Decisions B6: no safe area. `@usableFromInline` since module split step A3.
     /// The size of the nearest container — the window's content area, a scroll
     /// view's or a list's viewport — or `nil` outside every one.
     ///
     /// A frame is not a container (measured in SwiftUI: inside a
     /// `.frame(width: 120)` in a 200-wide window a quarter is still 50), so
     /// only the containers SwiftUI names publish it. There is no safe area to
-    /// subtract (decisions B6).
+    /// subtract.
     ///
     /// `@usableFromInline`: the `@inlinable`
     /// ``RenderContext/publishingContainerSize(_:noting:)`` sets it and names
-    /// its key path (module split step A3).
+    /// its key path.
     @usableFromInline
     var containerRelativeSize: CellSize? {
         get { self[ContainerRelativeSizeKey.self] }
@@ -36,6 +37,7 @@ extension EnvironmentValues {
 }
 
 extension RenderContext {
+    // `@inlinable` since module split step A3, for the modules that leave the substrate from B5.
     /// This context with ``EnvironmentValues/containerRelativeSize`` set to
     /// `size`, for a container to hand its content.
     ///
@@ -48,8 +50,8 @@ extension RenderContext {
     /// reason: the cache answers a slot once per pass, so a measure offered
     /// some other size would be the one compared from frame to frame.
     ///
-    /// `@inlinable` (module split step A3): every container that hands its
-    /// content a size calls it, in modules that leave the substrate from B5.
+    /// `@inlinable`: every container that hands its content a size calls it,
+    /// in modules other than this one.
     @inlinable
     package func publishingContainerSize(_ size: CellSize, noting: Bool = true) -> Self {
         var copy = self
@@ -173,10 +175,11 @@ extension View {
     }
 }
 
+// Owner ruling B-D2S-6: such content keeps a page whose size cannot vary.
 /// Whether a scroll view's content sizes itself against the container the
 /// scroll view publishes — a `containerRelativeFrame` down the scroll axis —
-/// which the scroll view hands its content and reads back (owner ruling
-/// B-D2S-6): content that does keeps a page whose size cannot vary, so the
+/// which the scroll view hands its content and reads back: content that does
+/// keeps a page whose size cannot vary, so the
 /// "N more" pair is reserved out of it under a behaviour; content that does
 /// not lets the pair come and go, and a page vary with it.
 ///
@@ -209,10 +212,10 @@ extension EnvironmentValues {
 
 // MARK: - Each Member of a Group
 
+// Measured: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
-/// container round the group still lays out, lists or lays out as form rows
-/// each member, this modifier on each.
+/// (measured), so the container round the group still lays out, lists or lays
+/// out as form rows each member, this modifier on each.
 @MainActor extension _ContainerRelativeFrame: ContentRewrapping {
     var wrappedContent: Content { content }
 

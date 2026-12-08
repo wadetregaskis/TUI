@@ -19,6 +19,7 @@ private struct SheetCornerRadiusKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // The shapes' B-W1-2.
     /// The corner radius the presented sheet's box takes, set by the modal host
     /// when the content named one with `presentationCornerRadius(_:)` — `nil`
     /// for the appearance's corners.
@@ -27,7 +28,7 @@ extension EnvironmentValues {
     /// outermost box (a `Dialog`, a `Panel`, a `.border()`) is the sheet, so the
     /// radius reaches that box, as ``sheetDetentHeight`` does, and that box
     /// consumes it for its children. A radius is read as the box-drawing tier
-    /// reads one (the shapes' `B-W1-2`): zero is a square corner, `┌`; any other
+    /// reads one: zero is a square corner, `┌`; any other
     /// a rounded one, `╭`.
     package var sheetCornerRadius: CGFloat? {
         get { self[SheetCornerRadiusKey.self] }

@@ -25,23 +25,23 @@
 // MARK: - What a framework scroller leaves to the page
 
 extension _ScrollViewCore {
+    // Scroll lane review 3, the class of e85278da0: app scroll settings reached framework scrollers.
     /// The settings an app states for ITS scroll views, as this view takes
     /// them: from the environment, or — for a framework scroller
     /// (``ScrollView/asChrome()``: a tall inline menu's column, a sheet's, a
     /// dialog body's) — none.
     ///
-    /// They reach a framework scroller because nothing between the page and
-    /// it resets them: a `.defaultScrollAnchor(.bottom)` or an
+    /// They reach a framework scroller because nothing between the page and it
+    /// resets them: a `.defaultScrollAnchor(.bottom)` or an
     /// `.anchorPosition($anchor)` on a page held a tall inline menu's column at
     /// its last item and wrote the menu's anchor into the app's binding; a
     /// `.scrollPosition($position)` sought the menu to the app's row; and an
     /// `onScrollGeometryChange` / `onScrollPhaseChange` on the page heard
-    /// whichever scroller drew first claim it, a menu's included (scroll lane
-    /// review 3, the class of e85278da0). The framework scroller reads none of
-    /// them and passes them on untouched, so its content still reads them for
-    /// its own scrollables, as the other settings ``ScrollView/asChrome()``
-    /// lists. One accessor per setting, so every site that reads one asks
-    /// this view rather than the environment.
+    /// whichever scroller drew first claim it, a menu's included. The framework
+    /// scroller reads none of them and passes them on untouched, so its content
+    /// still reads them for its own scrollables, as the other settings
+    /// ``ScrollView/asChrome()`` lists. One accessor per setting, so every site
+    /// that reads one asks this view rather than the environment.
     func pageAnchorPosition(_ environment: EnvironmentValues) -> AnchorPositionBinding? {
         isChrome ? nil : environment.anchorPosition
     }
@@ -198,6 +198,7 @@ extension _ScrollViewCore {
         return (requested, seekingTail)
     }
 
+    // Decisions B27-ANIMATING.
     /// Adopts a bound anchor the app just *wrote*: `.top` jumps to the top,
     /// `.bottom` to the tail. §3.2 promises that writing an edge into the
     /// binding is `anchor(to:)`, and only the CHANGE can mean that — holding
@@ -211,8 +212,8 @@ extension _ScrollViewCore {
     /// `seekingTail` rather than an offset, so the post-render re-glue lands on
     /// the real tail instead of a pre-render estimate of it.
     ///
-    /// Written inside an animation, the jump is a glide to that edge instead
-    /// (decisions B27-ANIMATING), landing as the jump would have: at the top,
+    /// Written inside an animation, the jump is a glide to that edge instead,
+    /// landing as the jump would have: at the top,
     /// or through the tail seek. `viewport` is the content area it starts in.
     func adoptWrittenAnchor(handler: ScrollViewHandler, viewport: CellSize, context: RenderContext) {
         guard !context.isMeasuring else { return }
@@ -357,6 +358,7 @@ extension _ScrollViewCore {
         return min(room, Int(cells: (anchor.y * Double(room)).rounded(.down)))
     }
 
+    // Measured: decisions D2S B-D2S-1.
     /// How many columns across the viewport this frame draws content NARROWER
     /// than it: the ``ScrollAnchorRole/alignment`` anchor's `x` of the room
     /// left over, rounded down to a column — `0` for content that fills the
@@ -364,7 +366,7 @@ extension _ScrollViewCore {
     /// does not scroll across. The vertical shift's twin
     /// (``alignmentShift(handler:viewportHeight:context:)``), as SwiftUI places
     /// short content by `y` on a vertical view and narrow content by `x` on a
-    /// horizontal one (measured, decisions D2S B-D2S-1); on a view that
+    /// horizontal one (measured); on a view that
     /// scrolls both ways each axis is placed by its own coordinate, where
     /// SwiftUI adds the room to a position already centred and draws the
     /// content past its bounds — not copied.

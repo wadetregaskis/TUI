@@ -123,6 +123,7 @@ private enum PulledPlace {
         cache.pullConsumers.note(context.identity, as: kind)
     }
 
+    // FORM-WINDOW-2.
     /// `size`, the measure of a stack over `collection`, once this stack is
     /// filed as pulled or withdrawn. A large stack bands its own rows
     /// wherever a request reaches it (``isPulledWhereItStands(context:)``),
@@ -138,7 +139,7 @@ private enum PulledPlace {
     /// each of a few: a grouped form's column of sections and rows, a short
     /// one of controls above a long loop. Asked of the first alone, a form
     /// whose long section came second was never a pulled column, and that
-    /// section drew every row of it on screen (FORM-WINDOW-2). Not every stack
+    /// section drew every row of it on screen. Not every stack
     /// estimated however few its rows (``estimatesWhateverItsCount``): a
     /// section's loop is one closure's, and asking each of its hundred rows on
     /// every measure cost a lazy stack of 100 sections of 100 (`section-loop`)
@@ -637,12 +638,13 @@ private enum PulledPlace {
         return result
     }
 
-    /// The children the band leaves out that are drawn all the same, for
-    /// their regions and their places in the focus ring, with no lines: every
-    /// one of an eager column's (B-SCROLLFIT-14: its children exist as
-    /// SwiftUI's do), and a lazy column's focused row and pending focus
-    /// target. A pulled one is handed a request that does not move while it
-    /// stays off the band, so its memo holds (B-SCROLLFIT-2).
+    // B-SCROLLFIT-14 (an eager column's children exist as SwiftUI's do); B-SCROLLFIT-2.
+    /// The children the band leaves out that are drawn all the same, for their
+    /// regions and their places in the focus ring, with no lines: every one of
+    /// an eager column's (its children exist as SwiftUI's do), and a lazy
+    /// column's focused row and pending focus target. A pulled one is handed a
+    /// request that does not move while it stays off the band, so its memo
+    /// holds.
     private func drawOffBand(
         _ drawn: [PulledPiece], frame: PulledColumnFrame, window: ScrollContentWindow, into result: inout FrameBuffer,
         bandTop: Int, width: Int, context: RenderContext

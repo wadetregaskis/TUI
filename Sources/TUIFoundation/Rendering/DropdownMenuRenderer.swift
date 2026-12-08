@@ -43,7 +43,7 @@ package enum DropdownMenu {
         /// already carrying its leading marker/padding; the renderer fits it
         /// to the menu width and applies the highlight background.
         ///
-        /// `claims` is what that text owes the compositor, in ROW-LOCAL
+        /// `claims` is what that text owes the compositor, in row-local
         /// columns — 0 is the interior's first column, and `offsetY` is always
         /// 0 — because the producer knows which cells it painted in a faded
         /// colour and only the renderer knows where the row lands. It places
@@ -588,11 +588,12 @@ package enum DropdownMenu {
         )
     }
 
+    // See Documentation/Colour and styling/Opacity as composition.md §79.
     /// The colour a still highlight fills with, or `nil` for one that fills with no
     /// colour of its own.
     ///
     /// A `.pulse` takes its bright end, which is what such a breath holds anyway
-    /// wherever it cannot be measured (`Documentation/Colour and styling/Opacity as composition.md` §79).
+    /// wherever it cannot be measured.
     private static func fillColor(_ highlight: HighlightFill) -> Color? {
         switch highlight {
         case .fill(let color): return color

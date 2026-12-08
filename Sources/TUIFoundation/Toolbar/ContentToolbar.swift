@@ -91,6 +91,7 @@ private struct TabViewSidebarToolbarKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Hunt H-91: left in place, it kept every memo in every tab's content from serving.
     /// The toolbar a `.sidebarAdaptable` tab view's sidebar draws at its foot
     /// (``View/contentToolbar(for:content:)``), or `nil` for none.
     ///
@@ -100,8 +101,8 @@ extension EnvironmentValues {
     /// memo below the tab view off. Only the sidebar reads it, and it draws
     /// it every frame. A view cannot be compared by a stamp either, so the
     /// sidebar clears it for what it draws (TUITabs' `_TabSidebarLayout`):
-    /// left in place, it kept every memo in every tab's content from serving
-    /// (H-91). Between this modifier and the sidebar it stays, uncomparable,
+    /// left in place, it kept every memo in every tab's content from serving.
+    /// Between this modifier and the sidebar it stays, uncomparable,
     /// so no memo there serves a sidebar drawn with another toolbar. Below,
     /// the sidebar hands it on, under a key no stamp compares, to a sidebar
     /// tab view nested in a tab, which draws it where it has none of its own

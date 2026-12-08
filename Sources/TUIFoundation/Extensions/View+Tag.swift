@@ -42,12 +42,13 @@ nonisolated struct _TaggedView<Content: View>: View {
 
 // MARK: - Re-checked as a row
 
+// Option C; RECHECK-FIELDS.
 /// Equal when its content is, and its tag is the same value of the same type
 /// (`AnyHashable/isSameValue(as:)`) with the same `includeOptional`: all a
 /// tag draws from, and all a list or a picker reads of it. So a tagged row,
 /// `Text(name).tag(id)` in a `List(selection:)` or a picker's options, is
 /// `Equatable` when its content is, and re-checked after a write above it
-/// rather than drawn again (Option C; RECHECK-FIELDS).
+/// rather than drawn again.
 ///
 /// Not the synthesized `==`: an `AnyHashable`'s calls `1`, `Int8(1)` and `1.0`
 /// equal, which a selection of one of those types matches differently
@@ -164,6 +165,7 @@ extension View {
 
 // MARK: - Reading a tag
 
+// Probe: `Tools/SwiftUIProbes/NavigationLink as a list row/links.out`.
 /// A view carrying a `.tag(_:)`, minus its content type.
 ///
 /// The `BadgeCarrying` shape from `BadgeModifier`: a private protocol the
@@ -175,7 +177,7 @@ extension View {
 ///
 /// `.tag(_:)` is one conformer. A `NavigationLink(value:)` is the other: in a
 /// list with a selection its value names its row, unless a `.tag(_:)` outside it
-/// names another (`Tools/SwiftUIProbes/NavigationLink as a list row/links.out`).
+/// names another, as SwiftUI's does.
 /// Unlike a tag it is no container value, so ``ContainerValues/tag(for:)`` does
 /// not see it. `nil` when this instance carries none: a link to a view, or to a
 /// `nil` value.
@@ -190,6 +192,8 @@ package protocol TagCarrying {
     }
 }
 
+// Until 2026-10-18 only an outermost `.tag(_:)` was read, and such a row fell
+// back on its ordinal or its element's id.
 /// The selection value `view`'s `.tag(_:)` names — `nil` when it carries no
 /// tag, or one that cannot be expressed as `Value`.
 ///
@@ -198,8 +202,7 @@ package protocol TagCarrying {
 /// value, and SwiftUI documents a value as "unaffected by views that aren't
 /// containers", so `Text("a").tag("a").padding()` names "a". The outermost
 /// `.tag(_:)` wins where there are several, as the outermost write of a
-/// container value does. Until 2026-10-18 only an outermost `.tag(_:)` was
-/// read, and such a row fell back on its ordinal or its element's id.
+/// container value does.
 ///
 /// Gated by the static witness ``View/_providesContainerValues``, a
 /// compile-time constant chain: a row type with no tag inside it answers

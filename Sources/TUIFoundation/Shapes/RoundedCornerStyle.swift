@@ -13,14 +13,14 @@ import Foundation
 
 // MARK: - RoundedCornerStyle
 
+// Measured with a `Tools/SwiftUIProbes`-style probe in the session notes, W1.
 /// Defines the shape of a rounded rectangle's corners — mirrors SwiftUI's
 /// `RoundedCornerStyle`.
 ///
 /// Both styles reach the same edges at the same distance from the corner along
 /// the box's sides as SwiftUI's paths do (measured: `RoundedRectangle`'s path
-/// in a 20 × 10 rectangle, `Tools/SwiftUIProbes`-style probe in the session
-/// notes, W1). In a terminal the two differ by less than a sub-cell unit at any
-/// radius a cell grid can show, so a box drawn in lines rounds its corners the
+/// in a 20 × 10 rectangle). In a terminal the two differ by less than a
+/// sub-cell unit at any radius a cell grid can show, so a box drawn in lines rounds its corners the
 /// same way — `╭` — whichever style is asked for: that is quantisation, not a
 /// dropped request.
 public enum RoundedCornerStyle: Hashable, Sendable {

@@ -39,6 +39,7 @@ nonisolated public struct VStack<Content: View>: View {
     /// The content of the stack.
     public let content: Content
 
+    // Deliberate deviation L21.
     /// Creates a vertical stack with the specified options.
     ///
     /// - Parameters:
@@ -48,7 +49,7 @@ nonisolated public struct VStack<Content: View>: View {
     ///     ``ViewSpacing``.
     ///     A negative spacing overlaps neighbours, the later on top, as in
     ///     SwiftUI; it pulls a child back no further than the start of the
-    ///     stack (a deliberate deviation, L21: SwiftUI moves it past the
+    ///     stack (a deliberate deviation: SwiftUI moves it past the
     ///     stack's edge).
     ///   - content: A ViewBuilder that defines the children.
     public init(
@@ -99,10 +100,11 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
     /// navigation stack's covered root draws no rows of
     /// (``RenderContext/drawsNoLazyRows()``).
     let isLazyContainer: Bool
+    // FORM-WINDOW-2.
     /// Whether this lazy stack's rows are not one closure's, so that each of
     /// a few is asked whether it holds a pulled stack, not the first alone
     /// (``filingPulled(_:_:measureContext:context:)``): a windowed grouped
-    /// form's column, whose rows are sections and rows (FORM-WINDOW-2).
+    /// form's column, whose rows are sections and rows.
     let rowsAreUnalike: Bool
 
     package init(

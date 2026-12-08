@@ -123,8 +123,9 @@ private struct HorizontalSizeClassKey: EnvironmentKey {
     static let defaultValue: UserInterfaceSizeClass? = .regular
 }
 
+// Made `@usableFromInline` in module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct VerticalSizeClassKey: EnvironmentKey {
     @usableFromInline static let defaultValue: UserInterfaceSizeClass? = .regular
@@ -145,6 +146,7 @@ private struct LegibilityWeightKey: EnvironmentKey {
 // MARK: - The values
 
 extension EnvironmentValues {
+    // Owner's ruling P5 (c): Increase contrast read as Reduce Motion is.
     /// The contrast of the colour scheme: ``ColorSchemeContrast/increased``
     /// where the user asked for more, ``ColorSchemeContrast/standard`` — macOS's
     /// answer under the default setting — otherwise.
@@ -153,7 +155,7 @@ extension EnvironmentValues {
     /// `TUI_INCREASE_CONTRAST=1` in the environment the app runs in, or the
     /// host's Increase contrast (GNOME's high contrast) where TUI is sure the
     /// user is at this machine, as for
-    /// ``EnvironmentValues/accessibilityReduceMotion`` (owner ruling P5 (c)).
+    /// ``EnvironmentValues/accessibilityReduceMotion``.
     /// TUI's own drawing does not change with it: its palettes hold their
     /// contrast floors either way. Read-only, as in SwiftUI;
     /// `_colorSchemeContrast` writes it, as SwiftUI's does.

@@ -38,6 +38,7 @@ extension FrameBuffer {
         /// whether the blended answer needs the 7 back to be spelled at all
         /// (``spelledWithReverseWhereNeeded(_:)``).
         var isReversed = false
+        // Until 2026-09-24 such a cell read as no `background`; see Opacity as composition §95.
         /// Whether the line STATES the terminal's own field here — an `ESC[49m`
         /// still in force, not yet undone by a reset or a colour — rather than
         /// naming none.
@@ -45,10 +46,10 @@ extension FrameBuffer {
         /// Such a cell's `background` is ``Color/terminalBackground``, and its
         /// `style` says 49: a field of its own, which on a page with an RGB is not
         /// the page (a row opens on the page, and 49 puts the terminal's own in its
-        /// place). Until 2026-09-24 it read as no `background`, the same cell to the
-        /// blend as one naming none, so a fade let what was behind it show at every
-        /// alpha, and passed through it was spelled however was shortest, a reset
-        /// included (`Opacity as composition` §95). What this flag still answers is
+        /// place). Read as no `background`, it would be the same cell to the blend
+        /// as one naming none, so a fade would let what was behind it show at every
+        /// alpha, and passed through it would be spelled however was shortest, a
+        /// reset included. What this flag still answers is
         /// where a run's frame takes the field from, because the painters around a
         /// run disagree about a stated 49 (`blendedSpan`'s `fieldsFrom` and
         /// `fieldsUnderStatedDefault`).
@@ -870,6 +871,7 @@ extension FrameBuffer {
         return result
     }
 
+    // Owner, 2026-10-27: levels may meet on one colour; none disappears.
     /// The ink to draw instead of `blended` — a translucent `ink` at `inkAlpha`
     /// over `field` — where the display's colours cannot show it, and whether to
     /// draw it faint; `nil` where `blended` shows as it is.
@@ -881,7 +883,7 @@ extension FrameBuffer {
     /// as a fainter ink: the one thing between the ink and the page that 16 colours
     /// offer. At 256 the levels only vanish, and the palette has colours between, so
     /// the ink steps toward full strength until it lands on one that is not the
-    /// field's. Levels may meet on one colour; none disappears (owner, 2026-10-27).
+    /// field's. Levels may meet on one colour; none disappears.
     /// Truecolour draws what it is given.
     static func legibleFaintInk(
         _ blended: Color?, ink: Color, inkAlpha: Double, field: Color

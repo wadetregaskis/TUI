@@ -172,12 +172,13 @@ extension AttributeDynamicLookup {
 }
 
 extension AttributedSubstring {
+    // Why not `runs`: `Documentation/Windows port.md`, "Toolchain".
     /// The alignment this stretch's paragraph is drawn with: SwiftUI's
     /// `alignment` where the platform has it, else TUI's
     /// `paragraphAlignment`; `nil` where it states neither. Read off a
     /// substring rather than a `Runs.Run`, as `Text(AttributedString)` reads
     /// its attributes, since a program on Windows that uses `runs` does not
-    /// link (`Documentation/Windows port.md`, "Toolchain").
+    /// link.
     package var drawnParagraphAlignment: TextAlignment? {
         #if canImport(CoreText)
             if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *), let alignment = self.alignment {

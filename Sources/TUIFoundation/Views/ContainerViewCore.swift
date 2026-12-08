@@ -462,6 +462,9 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
         return container
     }
 
+    // Until 2026-10-24 each box registered a hover observer and filed the
+    // scope by journal, which a memoized row replayed every frame: Stress
+    // `modifiers` +28.7% warm.
     /// Files the box's interior, inside its border, as a selection scope
     /// (``TextSelectionScope/container``): a drag that starts inside selects
     /// only what is inside, not the border, the title in it, or the page
@@ -471,9 +474,7 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
     /// One region a bordered box, under the reserved
     /// ``HitTestRegion/HandlerID/selectionInterior`` id: no handler, no
     /// dictionary entry and no journal entry, so a box served from the memo
-    /// replays nothing for it. Until 2026-10-24 each box registered a hover
-    /// observer and filed the scope by journal, which a memoized row replayed
-    /// every frame: Stress `modifiers` +28.7% warm. Nothing where the app said
+    /// replays nothing for it. Nothing where the app said
     /// ``TextSelectionScope/pane`` or while measuring.
     private func fileInterior(of buffer: inout FrameBuffer, context: RenderContext) {
         guard !context.isMeasuring, buffer.width > 2, buffer.height > 2,

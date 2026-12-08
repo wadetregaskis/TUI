@@ -37,6 +37,7 @@ public struct FocusInteractions: OptionSet, Sendable {
 }
 
 extension View {
+    // The `.focusable` entry: `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
     /// Marks this view as able to receive focus.
     ///
     /// A focusable view becomes a Tab stop and can be bound with `@FocusState`
@@ -46,13 +47,11 @@ extension View {
     /// `false` is the other half of the parameter and not merely the absence of
     /// the first: it takes the content OUT of the ring, so a control that
     /// registers a stop of its own — a `Button`, a `TextField` — stops being a
-    /// Tab stop and stops answering Return. See the `.focusable` entry in
-    /// `Documentation/SwiftUI parity/SwiftUI compatibility guide.md` for the two ways that differs
-    /// from SwiftUI, both of which follow from a terminal modifier addressing a
-    /// SUBTREE where SwiftUI addresses one node: it reaches every control
-    /// inside, and it is ADDITIVE — an inner `.focusable(true)` does not re-open
-    /// a subtree an ancestor closed, exactly as `.disabled(false)` cannot
-    /// re-enable one.
+    /// Tab stop and stops answering Return. It differs from SwiftUI in two ways,
+    /// both of which follow from a terminal modifier addressing a SUBTREE where
+    /// SwiftUI addresses one node: it reaches every control inside, and it is
+    /// ADDITIVE — an inner `.focusable(true)` does not re-open a subtree an
+    /// ancestor closed, exactly as `.disabled(false)` cannot re-enable one.
     ///
     /// While the view holds the focus it draws the standard focus tint behind
     /// its cells, breathing on the shared clock as a list's cursor row does:
@@ -330,11 +329,11 @@ nonisolated struct FocusableModifier<Content: View>: View {
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
+// Groups: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension FocusableModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }

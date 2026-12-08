@@ -4,12 +4,12 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Measured: `Tools/SwiftUIProbes/Flexible frames/frame.out`. Deviations L16: the ideal height.
 /// One axis of a flexible frame — its minimum, ideal and maximum — and
 /// SwiftUI's rule for what the frame offers its content along it and how
 /// large the frame is around what comes back.
 ///
-/// The rule, measured (`Tools/SwiftUIProbes/Flexible frames/frame.out`) and as
-/// SwiftUI documents it: the frame offers its content its own offer, or its
+/// The rule, measured and as SwiftUI documents it: the frame offers its content its own offer, or its
 /// ideal when it was offered nothing, held to the maximum. Its size is then
 /// the content's, raised to the minimum where the content is smaller than the
 /// offer and grown to the offer, up to the maximum, where the content is
@@ -34,7 +34,7 @@
 /// nothing, is its content's height, where SwiftUI's is the ideal: a stack asks
 /// every child its natural height by offering it none, so that ask is not
 /// SwiftUI's unspecified proposal, and answering the ideal there would lay
-/// such a frame out at its ideal in every column (deviations L16).
+/// such a frame out at its ideal in every column.
 struct FlexibleFrameAxis {
     let minimum: Int?
     let ideal: Int?
@@ -120,12 +120,13 @@ struct FlexibleFrameAxis {
         return Swift.max(0, result)
     }
 
+    // Measured: `Tools/SwiftUIProbes/Flexible frames/frame.out`, the `[ideal]` rows.
     /// The frame's extent around content `content` long when it is offered
     /// nothing at all: its ideal, where it has one — held to its minimum and
     /// maximum already, as the initialiser orders them — and otherwise
-    /// ``extent(content:offer:)`` with no offer. SwiftUI's rule, measured
-    /// (`Tools/SwiftUIProbes/Flexible frames/frame.out`, the `[ideal]` rows:
-    /// `short ideal 10` is 10, `short min 10 ideal 20` 20).
+    /// ``extent(content:offer:)`` with no offer. SwiftUI's rule, measured: an
+    /// ideal of 10 around a short content is 10, a minimum of 10 and an ideal
+    /// of 20 is 20.
     func extentOfferedNothing(content: Int) -> Int {
         guard let ideal else { return extent(content: content, offer: nil) }
         return Swift.max(0, ideal)

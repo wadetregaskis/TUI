@@ -191,8 +191,9 @@ package protocol WindowedListRowExtractor {
     /// or an `if`/`else` is not, exactly as a badge under one is not.
     var listRowsAreSections: Bool { get }
 
+    // Decisions B15: a row of several views.
     /// How many list rows each element makes — one for a row of one view, the
-    /// row's views for a row of several (`Group { a; b }`, decisions B15) — or
+    /// row's views for a row of several (`Group { a; b }`) — or
     /// `nil` when that depends on each element, and the list reads the rows
     /// from the child walk instead.
     var listRowsPerElement: Int? { get }
@@ -636,9 +637,10 @@ extension ListRowsPassThrough {
 // MARK: - ForEach's rows among other rows
 
 @MainActor extension ForEach where Content: View {
+    // Decisions A47: separator guides.
     /// Reports the separator guides the row `build(element)` makes sets
-    /// (``HorizontalAlignment/listRowSeparatorLeading``, `…Trailing`;
-    /// decisions A47) against list row `row` — building the row only where
+    /// (``HorizontalAlignment/listRowSeparatorLeading``, `…Trailing`) against
+    /// list row `row` — building the row only where
     /// `Content`'s type can hold a guide, so every other row is answered by one
     /// static check.
     static func reportSeparatorGuides(
@@ -654,10 +656,11 @@ extension ListRowsPassThrough {
 }
 
 @MainActor extension ForEach: KeyedRowProvider, KeyedLoop where Content: View {
+    // Decisions B15: a row of several views.
     /// This loop's rows, as the flattening emits them: one child per element,
-    /// the same number of each element's views (a row of several, decisions
-    /// B15), or as many as each element's row makes — placed by their keys,
-    /// which every one of them carries — in order; see ``FlattenedRowIDs``.
+    /// the same number of each element's views (a row of several), or as many
+    /// as each element's row makes — placed by their keys, which every one of
+    /// them carries — in order; see ``FlattenedRowIDs``.
     package func appendKeyedRowRuns(to runs: inout KeyedRowRuns, sectionsWhole: Bool) {
         let shape = rowShape(sectionWholeness: sectionsWhole ? .all : .apart)
         guard shape != .none else { return }

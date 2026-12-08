@@ -6,6 +6,7 @@
 
 // MARK: - The rows of a flattened container
 
+// Decisions B15: a row of several views.
 /// The selection value of each row of a container whose children arrive
 /// FLATTENED — a `Section`'s or a `List`'s content that mixes a `ForEach` with
 /// hand-written rows (or with a second `ForEach`, or wraps one in a modifier),
@@ -44,7 +45,7 @@
 /// lost step with the flattening.
 ///
 /// A loop whose rows make a number of views only each row knows — `Text(name);
-/// if flagged { Text("!") }`, a loop in a row (decisions B15) — cannot be
+/// if flagged { Text("!") }`, a loop in a row — cannot be
 /// counted from its data, but every view of such a row carries its element's
 /// key (`ChildView.keyedAsMember`). So it is placed by its keys instead: each
 /// element in turn owns the run of keyed children carrying its key, which may

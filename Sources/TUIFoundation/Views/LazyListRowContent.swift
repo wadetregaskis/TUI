@@ -46,8 +46,9 @@ package final class ListRowRamp {
     }
 }
 
-/// What decides a list row's separator once the row has rendered (decisions
-/// A47): the list's row source, which knows the defaults written above the list
+// Decisions A47: a row's separator decided after it renders.
+/// What decides a list row's separator once the row has rendered: the list's
+/// row source, which knows the defaults written above the list
 /// and what the row reported (``LazyListRowContent/separatorDecider``).
 @MainActor
 package protocol ListRowSeparatorDeciding: AnyObject {
@@ -84,6 +85,7 @@ package protocol ListRowSeparatorDeciding: AnyObject {
 package final class LazyListRowContent {
     private var thunk: ((GradientFrame?, BackgroundProminence) -> (buffer: FrameBuffer, badge: ListRowBadge?))?
 
+    // Measured at c181ec0f9, the last commit before the module split.
     /// The row's render, once it has one: what ``buffer`` and ``badge`` lend.
     ///
     /// `@usableFromInline`, so internal rather than `private`, for those two
@@ -106,8 +108,8 @@ package final class LazyListRowContent {
     /// nothing per property, so one `swift_beginAccess` on a property shows
     /// that every access to it is checked, and this one has them inside one
     /// module: in a release `Stress`, this class's functions check it at 14
-    /// sites in 13 functions before the change (9 in 8 at the pre-split
-    /// c181ec0f9), each at its field offset, and at c181ec0f9 the list's row
+    /// sites in 13 functions before the change (9 in 8 before the module
+    /// split), each at its field offset, and before the split the list's row
     /// code kept a check on each read it inlined. So the widening adds no
     /// check. Do not copy it for a property with no such check, whose
     /// accesses are statically enforced, such as the storage under
@@ -178,9 +180,10 @@ package final class LazyListRowContent {
         return padded
     }
 
+    // Decisions A47: a section's own separator preference.
     /// The section edge whose separator is the line under this row, where it is
     /// one — a section's header (its `.top` edge) or its last row (its `.bottom`)
-    /// — with that section's own preference for it (decisions A47). Set by the
+    /// — with that section's own preference for it. Set by the
     /// list's extraction; `nil` for every other row, whose line is its own.
     package var sectionSeparator: (edge: VerticalEdge, visibility: Visibility, tint: Color?)? {
         get { _sectionSeparator }
@@ -305,6 +308,7 @@ package final class LazyListRowContent {
     /// says no id.
     private var _ownID: AnyHashable?
 
+    // TYPESELECT-FAST: the probe may answer with how the words begin.
     /// The row's type-select text when the row's view is at hand to ask —
     /// its stated equivalent, or its first line drawn as a measure — or `nil`
     /// for a row handed over already drawn, whose drawn first line is its text
@@ -313,7 +317,7 @@ package final class LazyListRowContent {
     /// Asked with `readsValue`, it reads the row's view first where the view
     /// says its words without being drawn
     /// (`typeSelectReading(ofRowValue:context:)`), and may answer with how
-    /// they begin (TYPESELECT-FAST): what type select asks first
+    /// they begin: what type select asks first
     /// (``typeSelectReading``). Asked without, it answers with the whole text.
     /// One closure for both: a second would be one more allocation for every
     /// row of every frame, asked of none but the rows type select reads.
@@ -322,11 +326,13 @@ package final class LazyListRowContent {
         set { _typeSelectProbe = newValue }
     }
 
+    // Owner's ruling O-04 (2026-11-21): a key learns an undrawn row's refusals
+    // by a probe.
     /// Draws the row's view as a measure that reports what it refuses —
     /// `.deleteDisabled()`, `.moveDisabled()`, `.selectionDisabled()` — to the
     /// list, through ``RowEditRestrictions/probingRefusals(ofRow:_:)``, and
     /// registers nothing: what a key acting on a row no frame has drawn learns
-    /// its refusals by (owner ruling O-04, 2026-11-21). `nil` for a row handed
+    /// its refusals by. `nil` for a row handed
     /// over already drawn, which reported as it drew.
     package var refusalProbe: (() -> Void)? { get { _refusalProbe } set { _refusalProbe = newValue } }
 
@@ -516,14 +522,16 @@ package final class LazyListRowContent {
         return cached!.badge?.value
     }
 
+    // Decisions B72: a row's badge prominence.
     /// The prominence written around the row's badge, inside the row — `nil`
-    /// where none is, so the list's own applies (decisions B72). Renders the
+    /// where none is, so the list's own applies. Renders the
     /// row first if need be, as ``badge`` does.
     package var badgeProminence: BadgeProminence? {
         resolveIfNeeded()
         return cached!.badge?.prominence
     }
 
+    // Stress `app-shapes/mail-client`, 2026-11-29: 2.8% of the frame.
     /// The row's badge and the prominence written around it, rendering the row
     /// only if there is no other way to ask — as ``widthWithoutRendering``
     /// answers the width. The render's own badge is read off the same view
@@ -533,8 +541,8 @@ package final class LazyListRowContent {
     /// For a list hugging its rows, which asks every row it holds on every
     /// frame its width is not kept: through ``badge`` a row that could carry
     /// one was drawn whole to be asked, where every other row is measured.
-    /// That was 2.8% of `app-shapes/mail-client`'s frame (Stress, 2026-11-29),
-    /// its sidebar's five badged mailboxes drawn to be asked.
+    /// That was 2.8% of a mail client's frame in a stress test, its sidebar's
+    /// five badged mailboxes drawn to be asked.
     package var badgeWithoutRendering: ListRowBadge? {
         if let cached { return cached.badge }
         if let probeBadge { return probeBadge() }

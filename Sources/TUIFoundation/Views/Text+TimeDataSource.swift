@@ -12,6 +12,7 @@
 import Foundation
 
 extension Text {
+    // Decisions B88.
     /// Creates a text view that displays the current system time as defined by
     /// the given format style, keeping the text up to date as time progresses —
     /// mirrors SwiftUI's `init(_:format:)` over a `TimeDataSource`.
@@ -27,8 +28,7 @@ extension Text {
     /// reads "in 5 minutes" is drawn again in a minute, not every frame. The
     /// output is drawn as the one-off `Text(_:format:)` draws it: any of
     /// SwiftUI's attributes a style sets show, at every frame, and Foundation's
-    /// own field attributes are ignored as SwiftUI ignores them (decisions
-    /// B88).
+    /// own field attributes are ignored as SwiftUI ignores them.
     ///
     /// SwiftUI's reduced-luminance redaction has nothing to act on in a
     /// terminal, which has no always-on display.

@@ -356,9 +356,9 @@ nonisolated struct GestureAttachment<Content: View, G: Gesture>: View {
 /// Body deliberately empty: ``ContentRewrapping`` has the whole implementation.
 @MainActor extension GestureAttachment: GridRowProviding where Content: GridRowProviding {}
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A gesture written on a form row is the gesture of the row the form lays
-/// out, which keeps its place, as SwiftUI's form keeps it (measured,
-/// `Tools/SwiftUIProbes/Form rows`).
+/// out, which keeps its place, as SwiftUI's form keeps it (measured).
 @MainActor extension GestureAttachment: FormRowRewrapping {
     func rewrappingFormRow<V: View>(_ row: V) -> any View {
         GestureAttachment<V, G>(content: row, gesture: gesture, mask: mask, priority: priority)

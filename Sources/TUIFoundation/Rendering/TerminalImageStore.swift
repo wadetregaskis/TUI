@@ -68,6 +68,7 @@ package protocol ImageStoreSignature: Equatable {
 
 // MARK: - The images this app has put in the terminal
 
+// Until 2026-10-27 the old image was deleted first and the new one sent on the same id.
 /// Owns every image TUI has transmitted to the terminal, and is the only
 /// thing that deletes one.
 ///
@@ -119,11 +120,11 @@ package protocol ImageStoreSignature: Equatable {
 /// one at a resolution its new box needs — gets it under a FRESH id, and its
 /// old image is deleted only after the frame's cells stop naming it
 /// (``takeDeletes()``, which the run loop writes inside the frame's
-/// synchronized-update hold). Until 2026-10-27 the old image was deleted
-/// first and the new one sent on the same id, ahead of the hold: the picture
-/// was blank for as long as the new bytes took to travel — 2.5 s for a
-/// 720×550 photo while a split view's divider was dragged — and then the new
-/// picture drew for a frame in the old cells, in the old layout. Now the old
+/// synchronized-update hold). Were the old image deleted first and the new
+/// one sent on the same id, ahead of the hold, the picture would be blank
+/// for as long as the new bytes took to travel — 2.5 s for a 720×550 photo
+/// while a split view's divider was dragged — and then the new picture
+/// would draw for a frame in the old cells, in the old layout. Instead the old
 /// picture stays on screen until the cells naming the new one replace it, in
 /// one held update.
 ///
@@ -244,6 +245,7 @@ package final class TerminalImageStore {
 
     // MARK: - Drawing
 
+    // `_ImageCore` moved to TUIBitmaps in module split step B5c.
     /// The placeholder rows for `token`'s image, transmitting it first if the
     /// terminal does not already have exactly this picture at exactly this
     /// size.
@@ -277,8 +279,8 @@ package final class TerminalImageStore {
     /// and hand the rest to the non-generic
     /// ``placeholderRows(token:signature:bucket:columns:rows:pixels:)``.
     /// `@inlinable`, so the erasure happens in the caller's module, specialised
-    /// for its signature: a picture's (`_ImageCore`, TUIBitmaps since module
-    /// split step B5c) runs once a frame for every image drawn with terminal
+    /// for its signature: a picture's (`_ImageCore`, in TUIBitmaps) runs once
+    /// a frame for every image drawn with terminal
     /// graphics, and a call to a generic method in another module would run
     /// unspecialised, the erasure through the signature's metadata. The class,
     /// ``AnyImageSignature`` and ``ImageStoreSignature`` are
@@ -391,13 +393,13 @@ package final class TerminalImageStore {
 
     // MARK: - Derived copies
 
+    // See Documentation/Images and terminal graphics/Terminal graphics protocols.md §14.
     /// `cell` of a picture, re-pointed at the picture changed by `transform` —
     /// transmitting that copy first if the terminal does not have it — or `nil`
     /// for a picture this store did not put there.
     ///
     /// For a translucent layer over a picture: what the cells under it draw
-    /// is the picture with the layer already applied (`Terminal graphics
-    /// protocols.md` §14).
+    /// is the picture with the layer already applied.
     package func derived(
         _ cell: KittyGraphics.PlaceholderCell, by transform: ImageTransform
     ) -> KittyGraphics.PlaceholderCell? {
@@ -698,6 +700,7 @@ package final class TerminalImageStore {
         pending = handBack()
     }
 
+    // Q8 in Documentation/Terminals/Terminal compatibility survey.md; H-58.
     /// Gives back every image and forgets them all, for a hand-back of the
     /// terminal — a ⌃Z, a hand-off to another program, the recovery from an
     /// external stop, a quit: the deletes (``farewell(fitting:)``), to be
@@ -711,8 +714,7 @@ package final class TerminalImageStore {
     /// id: a view asks for its picture as on any frame and is told the terminal
     /// has none. Kept, the store answered with the cells alone, naming images a
     /// terminal with a store per screen had freed with the screen (Ghostty
-    /// 1.3.1, Q8 in `Terminal compatibility survey.md`): every picture blank
-    /// until its signature changed (H-58).
+    /// 1.3.1): every picture blank until its signature changed.
     ///
     /// The deletes go even where the terminal would have kept the images
     /// (iTerm2's one store for both screens; Ghostty 1.4.0): sent again, they

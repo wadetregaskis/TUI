@@ -9,6 +9,8 @@
 
 // MARK: - Tiling a Slot's Keyed Children With Its Runs
 
+// Decisions D1S, B-D1S-5: the earlier of two loops placed by their keys takes
+// a row both could have made.
 /// The keyed children of one slot of a flattened container, in order, to be
 /// tiled by the runs that made them (`KeyedRowRun`): which span of the
 /// children each run made.
@@ -34,8 +36,8 @@
 /// comes after them. Where more than one tiling exists — a loop placed by its
 /// keys beside another such loop or an outline, ending on a key the next one's
 /// rows start with — each such run takes as many rows as it can, the earlier
-/// first, so the earlier of two such loops takes a row both could have made
-/// (decisions D1S, B-D1S-5). After the last provider that cannot be seen into
+/// first, so the earlier of two such loops takes a row both could have made.
+/// After the last provider that cannot be seen into
 /// it is the same: the runs there start as early as they can be placed, taking
 /// as many rows as they can from that provider, and then each takes as many
 /// as it can, the earlier first. The greedy two-pass placement this replaced

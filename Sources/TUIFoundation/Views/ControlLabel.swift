@@ -25,6 +25,8 @@ enum _ControlLabel {
         return AnyView(dimmed(label, context: context))
     }
 
+    // ANYVIEW-FLIP (2026-12-05): measured bare, the label's erased views were
+    // noted at the wrong depth.
     /// Whether `label` is width-flexible, measured where
     /// ``dimmingWhenDisabled(_:context:controlDisabled:)`` draws it: dimmed
     /// with a disabled control, under the control's disabled state
@@ -33,7 +35,7 @@ enum _ControlLabel {
     /// (`AnyView.contentContext`). Measured bare at the drawing's own depth,
     /// the label's erased views and environment slots were noted where the
     /// drawing's `AnyView` notes its own — `AnyView` there and the label's
-    /// type here, when the label is erased too (ANYVIEW-FLIP, 2026-12-05).
+    /// type here, when the label is erased too.
     ///
     /// Not through the `AnyView` itself: a memo cannot serve an erased view's
     /// measure, and every labelled control's measure missed once more.
@@ -44,12 +46,14 @@ enum _ControlLabel {
         measured(label, proposal: proposal, context: context, controlDisabled: controlDisabled).isWidthFlexible
     }
 
+    // HUNT-DEPTH (2026-12-05): the label was measured one environment
+    // application shallower than it was drawn.
     /// `label`'s size, measured where ``dimmingWhenDisabled(_:context:controlDisabled:)``
     /// draws it, as ``isFlexible(_:proposal:context:controlDisabled:)``
     /// measures it: what ``_DetachedControlLabel`` answers. It measured its
     /// label bare, one environment application shallower than it drew it, so
     /// a form field's erased label noted its type where the drawing's
-    /// `AnyView` noted `AnyView` (HUNT-DEPTH, 2026-12-05).
+    /// `AnyView` noted `AnyView`.
     @MainActor
     static func measured<Label: View>(
         _ label: Label, proposal: ProposedViewSize, context: RenderContext, controlDisabled: Bool
@@ -99,13 +103,14 @@ enum _ControlLabel {
     }
 }
 
+// Measured 2026-07-25 against real SwiftUI.
 /// Renders an inline control label followed by one separating space — or
 /// nothing when the label is empty/blank/absent, so the control isn't preceded
 /// by a stray space.
 ///
 /// This is the shared building block for every control whose label sits to the
 /// LEFT of the control on the same line, which is what macOS SwiftUI does for
-/// `Stepper`, `Slider` and `Picker`. Measured 2026-07-25 against real SwiftUI
+/// `Stepper`, `Slider` and `Picker`. Measured against real SwiftUI
 /// (hosted in an `NSHostingView`, drawn controls captured via `cacheDisplay`):
 ///
 /// ```
@@ -205,11 +210,13 @@ nonisolated package struct _DetachedControlLabel<Label: View>: View, Renderable,
     }
 }
 
+// Owner's ruling HOVER-FOCUS (b): a move onto the label offers the control
+// the focus.
 /// A control and its label, laid out together — the stack of a `Slider`, a
 /// `Stepper`, a `Picker`, a `DatePicker` or a `LabeledContent`, or a form's
 /// field row — as one place where the focus following the pointer finds the
 /// control: a move onto the label offers the control the focus, as a move onto
-/// the control does (owner ruling HOVER-FOCUS b). Only the focus: the label
+/// the control does. Only the focus: the label
 /// moves no value.
 ///
 /// The control is the first focus id the content's regions carry, in the

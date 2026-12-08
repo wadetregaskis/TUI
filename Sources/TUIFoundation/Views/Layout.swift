@@ -220,10 +220,11 @@ extension Layout {
     /// Default: no stack orientation.
     public static var layoutProperties: LayoutProperties { LayoutProperties() }
 
+    // Measured: decisions A-GUIDE-2.
     /// Default: the subviews' explicit values for a custom guide, merged by
     /// ``HorizontalAlignment/combineExplicit(_:)``, and none for an edge or
     /// the centre, which a layout of several views places them by and keeps
-    /// to itself, as SwiftUI's default does (measured: decisions A-GUIDE-2).
+    /// to itself, as SwiftUI's default does (measured).
     ///
     /// Running, it records that this layout's type answers by it
     /// (`LayoutDefaultGuides`), so an edge guide is not asked of it again.
@@ -238,12 +239,13 @@ extension Layout {
         }
     }
 
+    // Measured: decisions A-GUIDE-2.
     /// Default: the subviews' explicit values for a custom guide or a text
     /// baseline, merged by ``VerticalAlignment/combineExplicit(_:)`` (a first
     /// baseline is the topmost, a last one the bottommost), and none for an
     /// edge or the centre, which a layout of several views places them by and
-    /// keeps to itself, as SwiftUI's default does (measured: decisions
-    /// A-GUIDE-2). Recorded as the horizontal one is.
+    /// keeps to itself, as SwiftUI's default does (measured). Recorded as the
+    /// horizontal one is.
     public func explicitAlignment(
         of guide: VerticalAlignment, in bounds: CellRect, proposal: ProposedViewSize,
         subviews: Subviews, cache: inout Cache
@@ -259,11 +261,12 @@ extension Layout {
     /// ``Layout/_definesExplicitAlignment``.
     public static var _definesExplicitAlignment: Bool { true }
 
+    // Probe: `Tools/SwiftUIProbes/Stack spacing per pair/distances.out`, the
+    // `merging` rows.
     /// Default: every subview's preference, merged on every edge
     /// (``ViewSpacing/union(_:edges:)``), and ``ViewSpacing/zero`` for a layout
-    /// with no subviews, an `EmptyView` counting as none — as SwiftUI's default answers
-    /// (`Tools/SwiftUIProbes/Stack spacing per pair/distances.out`, the
-    /// `merging` rows).
+    /// with no subviews, an `EmptyView` counting as none — as SwiftUI's default
+    /// answers (measured).
     public func spacing(subviews: Subviews, cache: inout Cache) -> ViewSpacing {
         MainActor.assumeIsolated { subviews.mergedSpacing }
     }
@@ -320,11 +323,12 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         L._definesExplicitAlignment || Content._providesAlignmentGuide
     }
 
+    // WINDOW-KEY-2: the scroll window withheld where no subview is at its origin.
     /// The subview proxies and the sink their placements land in.
     ///
     /// The proxies measure and draw in this context without the scroll window
     /// where none of the subviews is at its origin, as none among several is
-    /// (`RenderContext.withholdingScrollWindow(from:)`, WINDOW-KEY-2).
+    /// (`RenderContext.withholdingScrollWindow(from:)`).
     ///
     /// A layout that lays out grid cells (``GridLayout``, and the stack
     /// layouts it is switched with) sees a `ForEach` row that is a `GridRow`
@@ -391,7 +395,7 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
     /// and `HStackLayout`/`VStackLayout` are that container as surely as
     /// `HStack`/`VStack` are — but nothing here published one, so a rule inside
     /// `AnyLayout(HStackLayout())` fell back to the no-stack default: the
-    /// horizontal, WIDTH-FLEXIBLE spelling, which is then the row's only
+    /// horizontal, width-flexible spelling, which is then the row's only
     /// flexible child and takes all of its slack. `aa │ bb` at width 20 came
     /// out as `aa`, fourteen `─`, `bb`.
     ///
@@ -581,12 +585,13 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
     }
 }
 
+// Measured: decisions A-GUIDE-2.
 /// A stack layout of the framework's — `VStackLayout`, `HStackLayout`,
 /// `ZStackLayout` — which reports every guide of content that is statically
 /// one view, edges and centre included, as SwiftUI's do and as the stacks
 /// themselves do: `VStackLayout { G }` reports `G`'s leading guide, where an
 /// `AnyLayout` around the same layout, and a layout of the app's own, report
-/// none (measured, decisions A-GUIDE-2).
+/// none (measured).
 protocol PassesEveryGuideOfOneView {}
 
 @MainActor extension VStackLayout: PassesEveryGuideOfOneView {}

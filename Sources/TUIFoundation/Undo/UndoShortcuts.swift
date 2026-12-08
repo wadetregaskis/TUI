@@ -20,6 +20,7 @@ public enum UndoCommand: Hashable, CaseIterable, Sendable {
     /// Redo the step undo last took back.
     case redo
 
+    // Owner's ruling FB9-REDO (2026-10-23): a text control keeps Ctrl-Y; redo is another key there.
     /// What TUI binds the command to out of the box.
     ///
     /// - **Undo:** Ctrl-Z, Ctrl-minus and Ctrl-/. In a legacy encoding
@@ -37,7 +38,7 @@ public enum UndoCommand: Hashable, CaseIterable, Sendable {
     /// unbinds it (``Scene/undoShortcuts(_:)``). Ctrl-Y is the text controls'
     /// yank too: a focused text field or editor takes it first, as it takes
     /// every key it edits with, so there it yanks, and redo is one of the
-    /// others (the owner's ruling FB9-REDO, 2026-10-23). The status bar names
+    /// others. The status bar names
     /// one of those while a text control has the focus
     /// (`AppUndoKeys.hint(for:sparing:)`).
     public var defaultShortcuts: Set<KeyboardShortcut> {
@@ -259,14 +260,15 @@ package final class AppUndoKeys {
         return lookup[trigger]
     }
 
+    // Owner's ruling FB9-REDO (2026-10-23): the hint follows the focus.
     /// The key the status bar names for `command` on this terminal, or `nil`
     /// where none of its keys can be sent — written as the bar writes a key,
     /// a bare letter in the case it types (`KeySymbols.statusBarName(of:)`).
     ///
     /// Not a key the focused control `focus` takes for itself, which never
     /// reaches the undo keys while it has the focus: in a text field ⌃Y
-    /// yanks, so redo is named by its next key there (the owner's ruling
-    /// FB9-REDO, 2026-10-23: the hint follows the focus). `nil` where every
+    /// yanks, so redo is named by its next key there: the hint follows the
+    /// focus. `nil` where every
     /// key is the control's.
     ///
     /// Worked out for both commands at once and kept (``ranked``) until the

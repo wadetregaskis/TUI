@@ -82,11 +82,11 @@ public enum Paint: Equatable, Sendable {
     /// Indirect for a mesh's reason.
     indirect case blended(Self, BlendMode)
 
+    // The frost is the owner's ruling O5-FROSTED (b).
     /// A material's paint: what is drawn is the first paint, and what is behind
-    /// the cells it is drawn on is FROSTED as the second says — its glyphs
+    /// the cells it is drawn on is frosted as the second says — its glyphs
     /// dropped and, where the frost averages, each cell its neighbourhood's
-    /// average colour — as a material blurs what is behind it (owner ruling
-    /// O5-FROSTED (b)).
+    /// average colour — as a material blurs what is behind it.
     ///
     /// Carried as a blend mode is: whatever draws with the paint marks the
     /// translucent field it painted (`OpacityRegion.frost`), and the frost is
@@ -229,6 +229,7 @@ public struct GradientPaint: Equatable, Sendable {
 
 // MARK: - The geometry
 
+// The measurements: `Documentation/Colour and styling/Gradients where a colour is accepted.md` §3.
 /// Where a cell sits along a ramp — the one question the four gradient types
 /// answer differently.
 ///
@@ -240,8 +241,7 @@ public struct GradientPaint: Equatable, Sendable {
 /// ## Measured against SwiftUI, not guessed
 ///
 /// Every rule here — and the two deviations — came off pixels rendered by
-/// `ImageRenderer`; see `Documentation/Colour and styling/Gradients where a colour is accepted.md`
-/// §3. The ones nobody guesses right:
+/// `ImageRenderer`. The ones nobody guesses right:
 ///
 /// - **`t` clamps at both ends.** Inside ``radial(center:startRadius:endRadius:)``'s
 ///   start radius every cell is the first stop, and past its end radius every

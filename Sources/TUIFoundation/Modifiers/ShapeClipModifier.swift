@@ -130,9 +130,9 @@ extension FrameBuffer {
     }
 }
 
+// Measured: `Tools/SwiftUIProbes/Traits through layers and menus (H-63)/traits.out`.
 /// The content's traits are the clipped view's, through `.clipShape(_:style:)`
-/// as through `.clipped()` (whose conformance says why; measured,
-/// `Tools/SwiftUIProbes/Traits through layers and menus (H-63)/traits.out`).
+/// as through `.clipped()` (whose conformance says why; measured).
 @MainActor extension _ShapeClip: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {

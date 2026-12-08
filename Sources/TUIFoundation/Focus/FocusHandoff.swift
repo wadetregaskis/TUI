@@ -79,6 +79,7 @@ extension View {
 
 // MARK: - Offer
 
+// Made `@usableFromInline` in module split step A3.
 /// A `.focusHandoff(_:_:)` declaration on offer to the first focusable below the
 /// modifier, and which focusable took it: claimed by identity, exactly as
 /// ``AssignedFocusID`` is, so a handoff written on a container names one control.
@@ -91,7 +92,7 @@ extension View {
 /// path, which is main-actor isolated — the same rationale as ``AssignedFocusID``.
 ///
 /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-/// reaches it (module split step A3).
+/// reaches it.
 @usableFromInline
 final class FocusHandoffOffer {
     /// The store's id, read when claimed.
@@ -108,6 +109,7 @@ final class FocusHandoffOffer {
         self.value = AnyHashable(value)
     }
 
+    // Made `@usableFromInline` in module split step A3.
     /// The declaration if `identity` may make it — because nothing has claimed it
     /// yet (in which case it now has), or because this identity already did. `nil`
     /// for every other focusable in the subtree.
@@ -116,7 +118,7 @@ final class FocusHandoffOffer {
     /// `FocusRegistration.register`, returns on a measure pass first.
     ///
     /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-    /// reaches it (module split step A3).
+    /// reaches it.
     @usableFromInline
     func claim(_ identity: ViewIdentity) -> (store: String, value: AnyHashable)? {
         if let claimant, claimant != identity { return nil }
@@ -130,11 +132,12 @@ private struct FocusHandoffOfferKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Made `@usableFromInline` in module split step A3.
     /// The handoff offered to the first focusable in the subtree, set by
     /// `.focusHandoff(_:_:)` and claimed through ``FocusRegistration``.
     ///
     /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-    /// reaches it (module split step A3).
+    /// reaches it.
     @usableFromInline
     var focusHandoffOffer: FocusHandoffOffer? {
         get { self[FocusHandoffOfferKey.self] }
@@ -175,11 +178,11 @@ nonisolated struct _FocusHandoffModifier<Content: View, Value: Hashable>: View {
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension _FocusHandoffModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {

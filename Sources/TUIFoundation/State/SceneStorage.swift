@@ -8,6 +8,7 @@ import Foundation
 
 // MARK: - SceneStorage
 
+// A kept `nil` stays cleared: bug hunt FENV-6, 2026-11-20.
 /// A property wrapper for state restored per scene. Matches SwiftUI's
 /// `@SceneStorage`.
 ///
@@ -63,8 +64,8 @@ import Foundation
 /// they found, so a window that has changed nothing yet keeps the
 /// place it started from while another window running the app changes its
 /// own, rather than following it; and they keep an optional's `nil` as a
-/// value, so a window that cleared its selection keeps it cleared (bug hunt
-/// FENV-6, 2026-11-20). A store of your own decides for itself.
+/// value, so a window that cleared its selection keeps it cleared. A store of
+/// your own decides for itself.
 ///
 /// Where the terminal names no session, as over a plain ssh connection, there
 /// is only the last saved. A store keeps each session for 30 days after its

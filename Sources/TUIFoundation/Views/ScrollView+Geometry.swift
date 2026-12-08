@@ -194,11 +194,12 @@ extension _ScrollViewCore {
 }
 
 extension _ScrollViewCore {
+    // A page never cuts a row: owner, 2026-10-26.
     /// The window with the row `.paging` cuts at this offset drawn blank, from
     /// its first line to the last line read, above "▼" and the bottom content
     /// margin: over a `scrollTargetLayout()`'s rows a page never shows a row
-    /// cut off, and the next page starts with it (owner, 2026-10-26;
-    /// `PagingScrollTargetBehavior.rowPaged`). The regions the row drew there
+    /// cut off, and the next page starts with it
+    /// (`PagingScrollTargetBehavior.rowPaged`). The regions the row drew there
     /// go with it. The last page, which reads to the content's end, cuts
     /// nothing; a window slid by an overscroll is left as drawn.
     func blankingRowCutByPage(_ window: FrameBuffer, handler: ScrollViewHandler) -> FrameBuffer {

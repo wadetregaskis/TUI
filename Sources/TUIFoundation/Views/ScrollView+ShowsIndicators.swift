@@ -38,10 +38,11 @@ extension EnvironmentValues {
 }
 
 extension _ScrollViewCore {
+    // Measured 2026-10-18.
     /// `context` as this view reads it: under ``ScrollView/showsIndicators``
     /// `false`, an ``ScrollIndicatorVisibility/automatic`` visibility on either
     /// axis reads as ``ScrollIndicatorVisibility/hidden``, while a stated one
-    /// stands. That is SwiftUI's precedence (measured 2026-10-18, macOS 15):
+    /// stands. That is SwiftUI's precedence (measured on macOS 15):
     /// `.scrollIndicators(.visible)` around such a view shows its scroller,
     /// `.automatic` does not.
     ///

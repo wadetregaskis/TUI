@@ -14,6 +14,7 @@ import Foundation
 
 // MARK: - Coverage
 
+// See Documentation/Colour and styling/Opacity as composition.md. H-86, LEAF-8.
 /// How much of each pixel of a grid a set of polygons covers — the half of
 /// drawing a shape that knows nothing about cells or colours.
 ///
@@ -21,8 +22,7 @@ import Foundation
 /// its coverage is the share of those points inside the polygons by the fill
 /// rule. That share is what the cell renderer turns into alpha
 /// (`ShapeCells`), and the compositor resolves alpha against what is behind:
-/// antialiasing, done by the machinery `.opacity(_:)` already uses
-/// (`Documentation/Colour and styling/Opacity as composition.md`).
+/// antialiasing, done by the machinery `.opacity(_:)` already uses.
 ///
 /// The sampling is a scanline walk: for each row of sample points, the
 /// polygons' edges that cross it are found, sorted, and the runs between them
@@ -30,7 +30,7 @@ import Foundation
 /// edges are sorted by their tops once, and a row looks only at the edges
 /// begun above it and not yet ended, so its cost is the edges that cross it,
 /// not every edge: a stroked line of a thousand points is some eight thousand
-/// edges, nearly all of them a row or two tall (H-86, LEAF-8). Plus the
+/// edges, nearly all of them a row or two tall. Plus the
 /// samples inside, and nothing per sample outside a run.
 struct ShapeCoverage: Equatable {
     /// The grid's width, in pixels.

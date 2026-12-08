@@ -87,14 +87,14 @@ public struct MaterialFrost: Sendable, Hashable {
     }
 }
 
+// See `Terminal graphics protocols.md` §14.6.
 /// How finely the materials and the glass in a subtree frost a picture the
 /// terminal draws behind them — TUI-specific: SwiftUI blurs at the screen's
 /// own pixels.
 ///
 /// A cell grid can blur only cells, so where a picture (a Kitty image) is
 /// behind a frost, what is behind is frosted as one picture of its own, sent
-/// to the terminal and scaled by it to the glass's cells (`Terminal graphics
-/// protocols.md` §14.6). This says how many pixels a cell that picture has:
+/// to the terminal and scaled by it to the glass's cells. This says how many pixels a cell that picture has:
 /// the terminal's own, ``native``, or fewer, ``downsampled(by:)`` merging
 /// each square of `factor` × `factor` of them into one. More pixels draw a
 /// smoother frost, with more of the pictures' detail at its edges; each costs

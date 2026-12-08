@@ -12,6 +12,8 @@
 import TUICore
 import TUIView
 
+// Owner's ruling of 2026-09-20: `alignment` defaults to `.topLeading`, as
+// `ZStackLayout`'s does.
 /// A layout that places its subviews in a row and wraps onto a new line
 /// whenever the next one would not fit, as text wraps words.
 ///
@@ -67,9 +69,9 @@ import TUIView
 /// stacks.
 ///
 /// **Deliberate divergence from the stacks' SwiftUI defaults — `alignment`
-/// defaults to `.topLeading`.** The same choice ``ZStackLayout`` makes (owner,
-/// 2026-09-20): top-left reading suits a terminal, and a wrapped run of words
-/// reads from the leading edge.
+/// defaults to `.topLeading`.** The same choice ``ZStackLayout`` makes:
+/// top-left reading suits a terminal, and a wrapped run of words reads from the
+/// leading edge.
 nonisolated public struct FlowLayout: Layout, Sendable, Equatable {
     /// How each line sits across the layout's width (the horizontal half), and
     /// how a member shorter than its line sits within it (the vertical half).

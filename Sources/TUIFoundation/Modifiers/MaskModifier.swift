@@ -93,10 +93,10 @@ nonisolated struct _MaskView<Content: View, Mask: View>: View {
     }
 }
 
+// Measured: `Tools/SwiftUIProbes/Traits through layers and menus (H-63)/traits.out`.
 /// The content's traits are the masked view's, through `.mask { }` as through
 /// `.clipped()` (whose conformance says why, and which a mask's content is
-/// wrapped in first; measured, `Tools/SwiftUIProbes/Traits through layers and
-/// menus (H-63)/traits.out`).
+/// wrapped in first; measured).
 @MainActor extension _MaskView: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {

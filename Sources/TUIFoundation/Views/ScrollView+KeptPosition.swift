@@ -72,11 +72,12 @@ final class ScrollPositionKeeper {
 }
 
 extension ScrollView {
+    // Scroll anchoring.md §6.
     /// This scroll view, keeping its position in `keeper` as each frame it
     /// draws ends, and starting from what `keeper` holds when it is made: for
     /// a scroller its owner drops at one size and makes afresh at another — an
     /// inline menu's, which is there only while the menu is short of room
-    /// (``ScrollPositionKeeper``, `Scroll anchoring.md` §6).
+    /// (``ScrollPositionKeeper``).
     func keepingPosition(in keeper: ScrollPositionKeeper?) -> ScrollView<Content> {
         var copy = self
         copy.positionKeeper = keeper

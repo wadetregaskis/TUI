@@ -42,9 +42,10 @@ struct ScrollViewTargeting {
     /// less them, as SwiftUI's does
     /// (`ScrollViewHandler/targetedOffsets(proposedX:proposedY:velocity:)`).
     var margins = EdgeInsets()
+    // Owner's ruling B-D2S-6: under `.paging` the pages vary.
     /// How many of the window's lines the "N more" pair draws over the content
-    /// — two where it comes and goes under `.paging` (its pages vary, owner
-    /// ruling B-D2S-6), else none — as the last frame drew it. A page is the
+    /// — two where it comes and goes under `.paging` (its pages vary), else
+    /// none — as the last frame drew it. A page is the
     /// window less them, so a step reads the line below the last one shown,
     /// under "▲": the first page, with no "▲", is a line longer, and the last
     /// runs to the end.
@@ -52,6 +53,7 @@ struct ScrollViewTargeting {
 }
 
 extension ScrollViewHandler {
+    // Probe: Tools/SwiftUIProbes/Scroll target behaviours/.
     /// Where a user scroll that would end at (`proposedX`, `proposedY`) comes
     /// to rest under the scroll target behaviour, or `nil` when there is none.
     ///
@@ -71,8 +73,7 @@ extension ScrollViewHandler {
     /// page `.paging` steps — and a row `.viewAligned` lands on is read whole.
     ///
     /// Under content margins the behaviour is handed SwiftUI's coordinates
-    /// (measured on macOS 15, `Tools/SwiftUIProbes/Scroll target
-    /// behaviours/`): the container is the window less the margins, the
+    /// (measured on macOS 15): the container is the window less the margins, the
     /// content its size without them, and the target the area inside them,
     /// with the content's first line at 0 — which is the scroll offset, since
     /// offset 0 shows the top margin above that line. So a page lands inside

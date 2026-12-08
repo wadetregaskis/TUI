@@ -151,11 +151,11 @@ enum HoverTransition {
 
 // MARK: - Hover Phase
 
+// Cells for points: §2.2 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
 /// Where the pointer is over a view — SwiftUI's `HoverPhase`, as
 /// ``View/onContinuousHover(coordinateSpace:perform:)`` hands it to its action.
 ///
-/// The location is a `CGPoint`, as SwiftUI's is, measured in cells (§2.2 of
-/// `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`).
+/// The location is a `CGPoint`, as SwiftUI's is, measured in cells.
 public enum HoverPhase: Equatable, Sendable {
     /// The pointer is over the view, at this location.
     case active(CGPoint)
@@ -211,10 +211,10 @@ extension View {
         }
     }
 
+    // Owner's ruling of 2026-10-12: no deprecated SwiftUI API.
     /// The hover action with its space given as a ``CoordinateSpace`` value —
     /// the form SwiftUI deprecated for the protocol one, internal here: what
-    /// the public form attaches by (owner's ruling of 2026-10-12, no
-    /// deprecated SwiftUI API).
+    /// the public form attaches by.
     nonisolated func onContinuousHover(
         coordinateSpace: CoordinateSpace = .local, perform action: @escaping @MainActor (HoverPhase) -> Void
     ) -> some View {
@@ -294,11 +294,11 @@ extension View {
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
+// Groups: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension OnHoverModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     package func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }

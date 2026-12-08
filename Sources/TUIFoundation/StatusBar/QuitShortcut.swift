@@ -6,11 +6,12 @@
 
 // MARK: - Quit Shortcut
 
+// A bare `q` was the default until 2026-10-31.
 /// Defines the keyboard shortcut used to quit the application.
 ///
 /// By default, TUI uses Control-Q to quit, a chord nothing types by accident. A
-/// bare `q` was the default until 2026-10-31, but a focused text field typed it
-/// and a focused list searched for it, so an app could have no way to quit that
+/// bare `q` is not the default: a focused text field types it
+/// and a focused list searches for it, so an app could have no way to quit that
 /// worked from where it opened. You can change the key by setting a different
 /// `QuitShortcut` on the status bar state:
 ///

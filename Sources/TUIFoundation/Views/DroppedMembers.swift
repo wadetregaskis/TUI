@@ -11,6 +11,8 @@
 import TUICore
 import TUIView
 
+// The semantic audit's root cause 5; measured with
+// `Tools/SwiftUIProbes/Dropped members (RC5)/`, macOS 15.8.
 /// What a container does with a member of its content it does not show though
 /// SwiftUI shows it there: a ``SoftTrap`` — a debug build stops at it, a
 /// release build reports it once and draws without the member.
@@ -20,9 +22,8 @@ import TUIView
 /// and a confirmation dialog's actions — sort each member by what it is, and a
 /// member that answers to nothing they show is left out. Most of those are left
 /// out deliberately, as SwiftUI leaves them out; the rest are gaps, which until
-/// now went silently (the semantic audit's root cause 5). Each container calls
-/// here only for a member SwiftUI would show, as measured (`Tools/SwiftUIProbes/
-/// Dropped members (RC5)/`, macOS 15.8):
+/// now went silently. Each container calls here only for a member SwiftUI
+/// would show, as measured on macOS 15.8:
 ///
 /// | Container | Reported: SwiftUI shows it | Left out quietly: SwiftUI leaves it out too |
 /// |---|---|---|
@@ -59,9 +60,10 @@ package enum DroppedMember {
     }
 }
 
+// Probe: `Tools/SwiftUIProbes/Dropped members (RC5)/`.
 /// A control SwiftUI's alert and confirmation dialog show among their actions
 /// besides a button — a text field, a secure field and a toggle (measured,
-/// macOS 15.8, `Tools/SwiftUIProbes/Dropped members (RC5)/`) — which TUI's
+/// macOS 15.8) — which TUI's
 /// dialog does not: one is reported as left out (``DroppedMember``), where any
 /// other view that is not a button is left out quietly, as SwiftUI leaves it.
 @MainActor

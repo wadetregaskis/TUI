@@ -150,11 +150,12 @@ private func statedText(of memo: any _ValueMemoWrapping) -> String? {
     return stated
 }
 
+// PLAIN-LIST-IDS, 2026-11-30.
 /// A control a list row can draw as a face round its label — a
 /// `NavigationLink` its list follows but cannot select, drawn as a button —
 /// which type select finds by its label's text. Read off the drawn row, the
 /// text began with the face's cap (`▐ alpha ▌`), and no typed prefix matched
-/// it (PLAIN-LIST-IDS, 2026-11-30).
+/// it.
 @MainActor
 package protocol TypeSelectLabelled {
     /// The label the control draws inside its face.

@@ -55,6 +55,8 @@ extension MouseEventDispatcher {
         noteEnclosure(by: id, of: enclosed)
     }
 
+    // A control's label covers what it draws: decisions O12, B-O12-2.
+    // `.focusable()`'s region went behind its content's on 2026-11-20.
     /// Lets the pointer's shape be read through the region of the control
     /// `id` names to the content it covers, whose regions are
     /// `contentRegions`, wherever that content holds a style or a control's
@@ -66,9 +68,9 @@ extension MouseEventDispatcher {
     /// first, and as the control under the pointer it covered every style
     /// inside it. `Image(…).pointerStyle(.grabIdle).draggable(item)` showed
     /// nothing. A control that draws its content as its own — a `Button`'s
-    /// label — does not call this, and covers what it draws (decisions O12,
-    /// B-O12-2). `.focusable()`'s click-to-focus called this as well until its
-    /// region went behind its content's (2026-11-20), where it covers nothing.
+    /// label — does not call this, and covers what it draws. `.focusable()`'s
+    /// click-to-focus does not call it either: its region is behind its
+    /// content's, where it covers nothing.
     ///
     /// The caller passes its content's regions before it appends its own.
     /// Recorded for a value memo beside the registration it follows.
@@ -179,6 +181,7 @@ extension MouseEventDispatcher {
         return resolvedPointerShape
     }
 
+    // An app's style beats the control's own shape: decisions O12, B-O12-2.
     /// The shape at a point: the innermost style on the view in front there,
     /// or, with none, the control's own shape.
     ///
@@ -205,7 +208,7 @@ extension MouseEventDispatcher {
     ///
     /// A style the app set beats the control's own shape, even one set
     /// further out: the app asked for it, and the control's is TUI's
-    /// guess (decisions O12, B-O12-2).
+    /// guess.
     func resolvePointerShape(at x: Int, y: Int) -> PointerShape? {
         var styled: PointerShape?
         // The innermost see-through wrapper's own shape, should nothing

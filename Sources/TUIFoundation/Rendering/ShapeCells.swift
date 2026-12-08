@@ -11,6 +11,7 @@ import TUICore
 import TUIStyling
 import TUIView
 
+// See Documentation/Colour and styling/Opacity as composition.md.
 /// A rectangle of cells a shape drew, and the one place they become bytes.
 ///
 /// Both of a shape's render paths end here — the box-drawing one, whose cells
@@ -24,8 +25,7 @@ import TUIView
 /// alpha, and either may be absent — a glyph with no ink is drawn in the
 /// terminal's own colour, which is all a terminal with no colour has. The bytes state each colour's opaque spelling, because an emitter
 /// has no backdrop to blend against, and the alphas travel beside them as
-/// ``OpacityRegion`` claims, resolved where what is behind is known —
-/// `Documentation/Colour and styling/Opacity as composition.md`. A cell that
+/// ``OpacityRegion`` claims, resolved where what is behind is known. A cell that
 /// states neither colour is not there at all: it is a space, claimed at a
 /// field alpha of 0, so a glyph a sibling drew beneath it survives the
 /// composite.

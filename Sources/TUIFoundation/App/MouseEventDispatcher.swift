@@ -21,6 +21,7 @@ public enum MouseFeature: Sendable {
 
 // MARK: - Mouse Event Dispatcher
 
+// `@usableFromInline`: module split step A3.
 /// Routes terminal mouse events to the view tree using hit-test
 /// regions emitted by `.onMouseEvent` modifiers.
 ///
@@ -36,7 +37,7 @@ public enum MouseFeature: Sendable {
 /// `.dragged` and `.released` events to that same handler regardless of
 /// where the cursor ended up — exactly the way GUI toolkits treat a
 /// drag once it has captured a control.
-/// `@usableFromInline`: the type of an `@inlinable` environment accessor (module split step A3).
+/// `@usableFromInline`: the type of an `@inlinable` environment accessor.
 @usableFromInline
 package final class MouseEventDispatcher {
     /// The app's drag-and-drop session, when one is wired (see
@@ -71,8 +72,9 @@ package final class MouseEventDispatcher {
     /// content renders.
     var handlers: [HitTestRegion.HandlerID: MouseHandler] = [:]
 
+    // REPLAY-EFFECTS, 2026-11-29.
     /// A handler as the table holds it: the closure in a struct, not the bare
-    /// closure (REPLAY-EFFECTS, 2026-11-29).
+    /// closure.
     ///
     /// A dictionary holds its values at the most general abstraction, so a
     /// closure stored in one as itself was wrapped in a thunk going in, an
@@ -188,6 +190,8 @@ package final class MouseEventDispatcher {
     /// hears it, as each nested `.onHover` does in SwiftUI.
     var observedHovers: [HoverSlot] = []
 
+    // One control per lane was lane BUGS13; every control since the last
+    // input is decisions-BUGS13 B-BUGS13-2.
     /// The controls a reshape has taken a hover lane off since the last
     /// input (``noteInput()``), by their ids, which are their own across
     /// frames (interned per view): no reshape enters one of them again until
@@ -198,13 +202,13 @@ package final class MouseEventDispatcher {
     /// pointer — `.onHover` showing a line of details above its row —
     /// flickered for ever without it: entered, moved away and exited, moved
     /// back and entered again, a frame each, and the app never idled. One
-    /// control per lane, kept until the pointer moved, stopped that (lane
-    /// BUGS13) but not a loop through two hover views, one whose change
+    /// control per lane, kept until the pointer moved, stopped that, but not
+    /// a loop through two hover views, one whose change
     /// puts another under the pointer and takes it away as it leaves: each
     /// reshape moved the lane from one to the other. Every control left
     /// since the last input, forgotten at the next one, stops both, and
     /// lets a row the keyboard scrolls away and back light again without
-    /// waiting for the pointer to move (decisions-BUGS13 B-BUGS13-2).
+    /// waiting for the pointer to move.
     var leftByReshape: Set<HitTestRegion.HandlerID> = []
 
     /// The handlers registered as hover observers this frame, cleared with the
@@ -426,9 +430,10 @@ package final class MouseEventDispatcher {
     /// the handler table. See ``GestureArena``.
     var gestureRoles: [HitTestRegion.HandlerID: GestureRole] = [:]
 
+    // Given up at the disable: decisions B-F2-2.
     /// The gestures a disabled view kept from an earlier frame, by
     /// participant: filed by the walk so an arena can give them up at the
-    /// disable (``fileDisabledGesture(_:in:)``, decisions B-F2-2). Cleared
+    /// disable (``fileDisabledGesture(_:in:)``). Cleared
     /// with the handler table.
     var disabledGestureParticipants: Set<ObjectIdentifier> = []
 
@@ -1055,6 +1060,7 @@ extension MouseEventDispatcher {
         }
     }
 
+    // The drag left in flight was found in hunt DND-3.
     /// Ends a pointer drag whose release never arrived, as a left press comes
     /// in with it still in flight: the button came up where nothing reported
     /// it (outside the window, behind a multiplexer), and this press is a new
@@ -1065,7 +1071,7 @@ extension MouseEventDispatcher {
     /// drawn blank, the destination targeted, the focus path's keys dead, the
     /// paging keys scrolling whatever the pointer had last pressed on — and a
     /// pointer drag answers no cancel key, so nothing but another drag ended
-    /// it (hunt DND-3). It ends now as a release over nothing would, the
+    /// it. It ends now as a release over nothing would, the
     /// picture walking home, through ``DragAndDropSession/cancelForLostMouseReporting()``,
     /// which unwinds a row reorder too and arms no latch to swallow this
     /// press's own release — unless its release did arrive and waits for the
@@ -1424,6 +1430,7 @@ extension MouseEventDispatcher {
         return handedOffPresses.remove(.left) == nil ? false : nil
     }
 
+    // The click shield: owner ruling O-10 (a), 2026-11-21.
     /// Returns every region containing the given point, ordered
     /// innermost-first (last-registered first). Used by
     /// ``dispatch`` to implement wheel-event fall-through.
@@ -1438,8 +1445,8 @@ extension MouseEventDispatcher {
     /// For a `click` — a press, and a drag or release hit-tested live — a
     /// control a later layer is drawn over at the point is left out too: the
     /// layer takes the click there, as it does in SwiftUI
-    /// (`HitTestRegion.HandlerID.clickShield(over:)`; owner ruling O-10 (a),
-    /// 2026-11-21). Hover, the wheel and drop targeting still find it.
+    /// (`HitTestRegion.HandlerID.clickShield(over:)`). Hover, the wheel and
+    /// drop targeting still find it.
     func matchingRegions(
         at x: Int, y: Int, includingWheelOnly: Bool = false, click: Bool = false
     ) -> [HitTestRegion] {
@@ -1574,6 +1581,7 @@ extension MouseEventDispatcher {
         )
     }
 
+    // Measured: `Documentation/Terminals/Terminal compatibility survey.md`.
     /// Stamps a button press/release with the synthesised ``MouseEvent/clickCount``
     /// and carries the press's modifier state onto its matching release.
     ///
@@ -1590,8 +1598,7 @@ extension MouseEventDispatcher {
     /// release (List/Table selection, tap gestures) would then see a bare
     /// click and, for example, replace a multi-selection instead of toggling
     /// one row into it. Both macOS terminals byte-captured so far report
-    /// symmetrically (see `Documentation/Terminals/Terminal compatibility survey.md`), making
-    /// this a no-op there; the union stays as free defence-in-depth for
+    /// symmetrically, making this a no-op there; the union stays as free defence-in-depth for
     /// unmeasured terminals.
     private func stampClickCount(_ event: MouseEvent) -> MouseEvent {
         switch event.phase {

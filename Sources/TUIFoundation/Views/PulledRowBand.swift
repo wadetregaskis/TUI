@@ -163,11 +163,12 @@ package struct PulledRowsBand {
     /// The viewport's height, which the rows were filled down to.
     fileprivate let viewportHeight: Int
 
+    // B-SCROLLFIT-5: a page key moves by the viewport.
     /// How many rows the viewport shows, whole or in part, clear of the
     /// `pinned` lines over its top and bottom edges (a table's header and
     /// horizontal bar): what a page key steps the cursor by in a view whose
-    /// rows vary in height, as a list drawn whole steps by the rows it shows
-    /// (B-SCROLLFIT-5). A row only under the pinned lines is not shown, as a
+    /// rows vary in height, as a list drawn whole steps by the rows it shows.
+    /// A row only under the pinned lines is not shown, as a
     /// table of one-line rows pages by the viewport less them. Rows that start
     /// below the pinned top lines anyway — the view's top on screen — are
     /// counted as they are.

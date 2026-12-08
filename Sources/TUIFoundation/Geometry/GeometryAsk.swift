@@ -30,6 +30,8 @@ package struct GeometryObservation: Equatable, Sendable {
 
 // MARK: - Ask
 
+// The prediction and residual: design study A2, G4; a reader with no carried
+// origin: G1.
 /// One view's questions about where it is, for one walk of the tree: what its
 /// ``GeometryProxy`` answers through.
 ///
@@ -46,12 +48,12 @@ package struct GeometryObservation: Equatable, Sendable {
 /// A reader (``Role/reader``) whose context carries an origin
 /// (`RenderContext.geometryOriginX`) is told a PREDICTION: its carried origin
 /// less the space owner's, plus its residual — what the owner found last
-/// frame less what was predicted then (design study A2, G4). The containers
+/// frame less what was predicted then. The containers
 /// that place a child before rendering it move the carried origin, so motion
 /// they cause is in the prediction; an offset one of the others adds is
 /// usually the same from frame to frame, and the residual carries it. A
 /// reader with no carried origin, or none last frame, is told what its owner
-/// found last frame (G1). Either way the owner checks the answer against the
+/// found last frame. Either way the owner checks the answer against the
 /// marker, so a wrong prediction costs a correction, never a wrong drawing.
 ///
 /// A reference, because the proxy is a value that can be copied into a
@@ -149,6 +151,7 @@ package final class GeometryAsk {
         self.isRecording = true
     }
 
+    // The unkeyed read: decisions A2, the owner's answer 4.
     /// Where the view is in `space`, as far as is known: what this walk's
     /// owner found; else, while recording, the prediction and residual (see
     /// the type's discussion); else what an owner found last frame; else
@@ -157,8 +160,8 @@ package final class GeometryAsk {
     /// While recording, the first answer for each space is noted — what an
     /// owner will hold the view to — and a reader's first question beyond its
     /// own space declares an unkeyed read: what it draws now follows where it
-    /// is, which no memo above it keys on, so none may store it (decisions A2,
-    /// the owner's answer 4; the precedent is a preference writer's).
+    /// is, which no memo above it keys on, so none may store it (the precedent
+    /// is a preference writer's).
     ///
     /// - Parameters:
     ///   - space: The space asked about.

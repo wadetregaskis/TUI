@@ -31,8 +31,9 @@ import TUICore
 /// The row at the top of the viewport when a windowed stack last drew a frame
 /// — what ``ScrollWindowHold/topRow`` keeps in place on the next one.
 struct HeldTopRow {
+    // Decisions B15.
     /// The row's stable key, and which of the views a `ForEach` row of several
-    /// hands over under that one key it is (decisions B15) — `0` for a row of
+    /// hands over under that one key it is — `0` for a row of
     /// one view, which is nearly every row.
     var key: String
     var runIndex: Int
@@ -86,6 +87,7 @@ struct TopRowGeometry {
 
 extension StackWindowState {
 
+    // Measured: Tools/SwiftUIProbes/Scroll anchoring/reorder.out, and beside.out case 1.
     /// The ordinal that holds the place of the row remembered at the top —
     /// its own, found where the content above moved it, which costs one key
     /// read when nothing above it changed — and whether it was found at the
@@ -98,8 +100,7 @@ extension StackWindowState {
     /// it — and maybe a row inserted or removed beside it in the same change,
     /// which moves one of the two only. One found elsewhere WITHOUT either was
     /// moved by the rows being rearranged — a sort — and is not followed:
-    /// SwiftUI holds no row through a reorder (measured,
-    /// `Tools/SwiftUIProbes/Scroll anchoring/reorder.out`), and following one
+    /// SwiftUI holds no row through a reorder (measured), and following one
     /// would scroll a sorted list to wherever its top row went. Asked of the
     /// row after it alone, a change that inserted rows above it and one just
     /// after it, or removed the row after it, was taken for a sort and let the
@@ -114,8 +115,7 @@ extension StackWindowState {
     /// only the row in it changed, its id
     /// changed where it stands (`ForEach(names, id: \.self)` with the name at
     /// the top edited), and nothing above moved it: nothing moves, as in
-    /// SwiftUI (measured, `Tools/SwiftUIProbes/Scroll anchoring/beside.out`
-    /// case 1). Taken for the row gone, the row after it was put where it was,
+    /// SwiftUI (measured). Taken for the row gone, the row after it was put where it was,
     /// and the view moved down a row.
     func heldTopRowPlace(in keys: RowKeys) -> (ordinal: Int, inPlace: Bool)? {
         guard let held = heldTopRow else { return nil }
@@ -181,6 +181,7 @@ extension StackWindowState {
         rememberTopRow(atOrdinal: found, y: rows.y(found), top: line, in: rows.keys, verified: verified)
     }
 
+    // The SCROLLANCHOR review, S3.
     /// Remembers the row at `ordinal`, its top at `y` and the viewport's top at
     /// line `top` of the stack — the frame being drawn — for the next frame's
     /// hold. Nothing is read when it is the
@@ -193,7 +194,7 @@ extension StackWindowState {
     /// The count is what keeps the neighbours fresh. A row inserted just after
     /// the top row, or the row after it removed, leaves the top row where it
     /// was; unread, the row after it was a frame stale, and the top row renamed
-    /// later put the row two after it on top (the SCROLLANCHOR review, S3).
+    /// later put the row two after it on top.
     func rememberTopRow(atOrdinal ordinal: Int, y: Int, top: Int, in keys: RowKeys, verified: Bool) {
         guard ordinal >= 0, ordinal < keys.count else {
             heldTopRow = nil

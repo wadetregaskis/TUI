@@ -5,6 +5,7 @@
 //  License: MIT
 
 extension SGRColorRewrite {
+    // Profiled 2026-10-26: `readingColors` 4.1% of a frame of `translucent --variant material`.
     /// ``readingColors(_:_:)`` for the sequence every row is made of — `ESC[`,
     /// decimal parameters separated by `;`, `m` — read from its bytes, with no
     /// `[String]` of parameters: `true` when it was that shape and its colours
@@ -12,9 +13,9 @@ extension SGRColorRewrite {
     ///
     /// The opacity blend reads the colours of every escape of every row it
     /// takes apart, and splitting each into strings first was most of what the
-    /// read cost (2026-10-26: `readingColors` 4.1% of a frame of `translucent
-    /// --variant material`, `split(separator:)` and the strings it made among
-    /// the largest parts). Anything else — a colon sub-parameter form, a sign,
+    /// read cost (`readingColors` 4.1% of a frame of a translucent material,
+    /// `split(separator:)` and the strings it made among the largest parts).
+    /// Anything else — a colon sub-parameter form, a sign,
     /// a number too long to be a code — returns `false` for the general reading,
     /// which takes it exactly as before.
     ///

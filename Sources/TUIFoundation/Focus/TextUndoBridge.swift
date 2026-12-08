@@ -58,6 +58,7 @@ package protocol OffScreenUndoKeeping: AnyObject {
     func keepsStepsOffScreen() -> Bool
 }
 
+// Probe: Tools/SwiftUIProbes/TextEditor undo after it leaves (FB4)/.
 /// How a text control's own history and the app's undo manager stay one
 /// history.
 ///
@@ -79,7 +80,7 @@ package protocol OffScreenUndoKeeping: AnyObject {
 /// at the end of the frame that stopped drawing it (``DepartedUndoSteps``) —
 /// but a `TextEditor`'s, whose steps keep it (``AppUndoableText/stepsKeepControl``),
 /// and stay while its text is the one it left, as SwiftUI's editor's do
-/// (measured, `Tools/SwiftUIProbes/TextEditor undo after it leaves (FB4)/`).
+/// (measured).
 /// A replacement is seen where the control renders, which it does in the
 /// frame that draws the new text, ahead of the status bar and the next key.
 /// The one undo that can find nothing is one in the same burst of input as
@@ -131,12 +132,12 @@ package enum TextUndoBridge {
     /// The user-info key a text control's step carries its mark under.
     private static let markKey = "TUI.TextUndoMark"
 
+    // The INPUT lane's probes: Tools/SwiftUIProbes/Undo and the pointer leaving (INPUT)/.
     /// Whether the step registered against `mark` is the newest in `manager`:
     /// the one its undo would take back.
     ///
     /// What ends a run of typing as the macOS text system ends one (measured
-    /// on macOS 15.8 with `NSTextView`s sharing a window's undo manager, the
-    /// INPUT lane's probes, `Tools/SwiftUIProbes/Undo and the pointer leaving (INPUT)/`):
+    /// on macOS 15.8 with `NSTextView`s sharing a window's undo manager):
     /// typing that follows a step registered by anything else — another text
     /// control's typing, an action of the app's — is a step of its own, so the
     /// undos come back in the order of the edits.

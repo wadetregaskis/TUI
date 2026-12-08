@@ -8,6 +8,7 @@ import TUICore
 
 // MARK: - onMenuOpen
 
+// Made `@usableFromInline` in module split step A3.
 /// The action a subtree's menus run when they open — see
 /// ``View/onMenuOpen(_:)``.
 ///
@@ -22,7 +23,7 @@ import TUICore
 /// closure would be the one the app had then. Through one object, a menu opened
 /// from a served buffer runs the closure the app gave most recently.
 ///
-/// `@usableFromInline`: the type of an `@inlinable` environment accessor (module split step A3).
+/// `@usableFromInline`: the type of an `@inlinable` environment accessor.
 @usableFromInline
 package final class MenuOpenAction: Equatable {
     /// What opening a menu runs: the closure the modifier's body was given last.
@@ -38,8 +39,9 @@ package final class MenuOpenAction: Equatable {
     nonisolated package static func == (lhs: MenuOpenAction, rhs: MenuOpenAction) -> Bool { lhs === rhs }
 }
 
+// Made `@usableFromInline` in module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct MenuOpenKey: EnvironmentKey {
     @usableFromInline static var defaultValue: MenuOpenAction? { nil }
@@ -106,8 +108,8 @@ extension _MenuOpenModifier: View {}
 
 // MARK: - Each Member of a Group
 
-/// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
+/// SwiftUI puts a modifier written on a group round each of its members, so the
 /// container round the group still lays out, lists or lays out as form rows
 /// each member, this modifier on each.
 @MainActor extension _MenuOpenModifier: ContentRewrapping {

@@ -41,12 +41,12 @@ package enum BorderGrip {
         let vertical: String
         package let corner: String
 
+        // Every terminal in Documentation/Terminals/Terminal compatibility survey.md.
         /// Doubled lines against a single-line or heavy border; heavy ones
         /// against a double-line border, where doubles would BE the border and
         /// the handle would say nothing at all. Both families are Box Drawing
-        /// rather than pictographs, so every terminal in
-        /// `Documentation/Terminals/Terminal compatibility survey.md` advances them by exactly
-        /// the cells claimed.
+        /// rather than pictographs, so every terminal measured advances them by
+        /// exactly the cells claimed.
         static let doubled = Self(horizontal: "═", vertical: "║", corner: "╝")
         static let heavy = Self(horizontal: "━", vertical: "┃", corner: "┛")
 

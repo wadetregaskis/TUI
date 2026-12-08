@@ -12,8 +12,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-/// The position the person chose, kept apart from the one a size forced on it
-/// (`Documentation/Layout and scrolling/Scroll anchoring.md` §6).
+// See Documentation/Layout and scrolling/Scroll anchoring.md §6.
+/// The position the person chose, kept apart from the one a size forced on it.
 ///
 /// A view keeps one of these beside its position and asks it twice a frame,
 /// on the render pass only: ``position(at:from:)`` before the frame's clamps

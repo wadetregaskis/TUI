@@ -71,11 +71,12 @@ package final class SelectionContextMenu {
     package func menu(for ids: [AnyHashable]) -> AnyView? { makeMenu?(ids) }
 }
 
+// `@usableFromInline` since module split step A3.
 /// What the environment carries: the menu by identity, and whether it has a
 /// primary action — which changes what Return does, and what the status bar
 /// says it does, so it is compared too.
 ///
-/// `@usableFromInline`: the type of an `@inlinable` environment accessor (module split step A3).
+/// `@usableFromInline`: the type of an `@inlinable` environment accessor.
 ///
 /// `Sendable` stated, as it was inferred while the type was not usable from
 /// inline code: the compiler infers it only for types that are not.
@@ -97,15 +98,17 @@ package struct SelectionContextMenuReference: Equatable, Sendable {
     }
 }
 
+// `@usableFromInline` since module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct SelectionContextMenuKey: EnvironmentKey {
     @usableFromInline static let defaultValue: SelectionContextMenuReference? = nil
 }
 
+// `@usableFromInline` since module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct RowsYieldSecondaryClickKey: EnvironmentKey {
     @usableFromInline static let defaultValue = false

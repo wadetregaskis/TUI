@@ -91,6 +91,7 @@
             return child
         }
 
+        // H-59: a wrapper the app runs under stops with the group.
         /// Waits for `child` to end, and says how it did.
         ///
         /// A child that stops alone — one that stops itself, as a program that
@@ -99,7 +100,7 @@
         /// terminal back: otherwise this process would wait on, in the
         /// foreground, and the terminal look hung. The group, not this process
         /// alone, so that a wrapper the app runs under (`sh -c`, `make run`)
-        /// stops too, as the shell sees only its own child stop (H-59). `fg`
+        /// stops too, as the shell sees only its own child stop. `fg`
         /// continues them all.
         private static func wait(for child: pid_t) throws(LaunchError) -> Termination {
             var status: Int32 = 0
@@ -127,6 +128,8 @@
             }
         }
 
+        // Seen in hand_off_smoke case 3 under load (1 run in 4 on macOS with every core busy,
+        // 2026-11-23) and CI 106 (Linux 6.2) and CI 109 (Linux nightly).
         /// What `waitpid(WNOHANG | WCONTINUED)` reports of a `child` just seen
         /// stopped, asked until it reports something or `polls` have passed:
         /// `child` once it has been continued or has ended, 0 if it is stopped
@@ -138,9 +141,7 @@
         /// process, continued first and run on another core at once, asked
         /// before the child had been: it took the ⌃Z for a stop of the child's
         /// own and stopped itself again, alone, after `fg`, while the child ran
-        /// on (hand_off_smoke case 3 under load: 1 run in 4 on macOS with
-        /// every core busy, 2026-11-23; CI 106 Linux 6.2 and CI 109 Linux
-        /// nightly). The while also lets ⌃Z's own stop land where the report
+        /// on, under load. The while also lets ⌃Z's own stop land where the report
         /// was read before it. Counted in polls of 2 ms, not on a clock, so a
         /// stop in the middle of it doesn't use it up: at least 50 ms of this
         /// process running, which a child that stops alone costs before the

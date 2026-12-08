@@ -4,15 +4,15 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// The owner asked for the choice (decisions A-O12-1, 2026-10-27), and for
+// these names over "control pointer style": a control is too many things.
 /// Over which of TUI's own views the pointer becomes a pointing hand, where
 /// the terminal lets an app shape the pointer — see
 /// ``View/pointingHandCursor(over:)``.
 ///
 /// Two conventions are both sound. A Mac keeps the arrow over a button and
 /// shows the hand over a link only (``links``, the default); a web page shows
-/// the hand over everything that can be clicked (``everythingClickable``). The
-/// owner asked for the choice (decisions A-O12-1, 2026-10-27), and for these
-/// names over "control pointer style": a control is too many things.
+/// the hand over everything that can be clicked (``everythingClickable``).
 public enum PointingHandCursorScope: Sendable, Equatable, CaseIterable {
     /// The Mac's convention: a pointing hand over links — a ``Link``, a link
     /// inside a ``Text``, a button styled ``ButtonStyle/link`` — and the arrow

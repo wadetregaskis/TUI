@@ -7,6 +7,10 @@
 // MARK: - Border
 
 extension View {
+    // The line outside the content: deviations L20. Until 2026-11-17 the
+    // border also put a blank cell of its own either side of the content; the
+    // owner dropped it that day, so `.padding(.horizontal, 1).border()` is the
+    // old `.border()`, cell for cell.
     /// Adds a border around this view.
     ///
     /// The line hugs the content: each ring is one cell on every side, so the
@@ -21,10 +25,8 @@ extension View {
     ///
     /// The line itself still sits OUTSIDE the content, where SwiftUI strokes
     /// it over the view's edge: a terminal cannot draw a line over text
-    /// without hiding it (deviations L20). Until 2026-11-17 the border also
-    /// put a blank cell of its own either side of the content; the owner
-    /// dropped it that day, so `.padding(.horizontal, 1).border()` is the
-    /// old `.border()`, cell for cell.
+    /// without hiding it. The border puts no blank cell of its own either side
+    /// of the content; `.padding(.horizontal, 1).border()` gives one.
     ///
     /// Internally this creates a `ContainerView` without title or footer,
     /// ensuring consistent rendering across all bordered views.
@@ -118,6 +120,7 @@ extension View {
         bordered(style: style, colour: nil, width: width)
     }
 
+    // An app's `.border()` hugs its content: the owner, 2026-11-17.
     /// The one implementation both spellings funnel through, and the one the
     /// framework's own chrome calls when its colour is already an `Optional`
     /// (a menu or popover whose caller may or may not have named one).
@@ -138,8 +141,8 @@ extension View {
     /// menu, a popover, a toast, `Box`, a grouped `Form`'s sections, the
     /// bordered text field styles — so that it keeps the look it has
     /// always had: a blank cell either side of the content inside each line.
-    /// An app's `.border()` passes `false` and hugs its content (the owner,
-    /// 2026-11-17); its padding is its own `.padding`. The chrome's is given
+    /// An app's `.border()` passes `false` and hugs its content; its padding
+    /// is its own `.padding`. The chrome's is given
     /// here rather than as a `.padding` in front because it is not quite one:
     /// it goes beneath a background the content ends in, and is left out for
     /// content that paints its own surface to its edges (`ring`).
@@ -198,6 +201,7 @@ extension View {
 
 // MARK: - Border rings
 
+// An `AnyView` became a provider in a7e0b83e3.
 /// A border's rings, erased, under a type that says they are ONE view.
 ///
 /// An `AnyView`'s type cannot say how many views it holds, so it counts as
@@ -206,7 +210,7 @@ extension View {
 /// their type. `.border()` is an `if`/`else` of the view it borders and its
 /// rings, so a row of several views with one of them bordered —
 /// `Text("a"); Text("b").border()` — counted as varying where it counted two
-/// before an `AnyView` was a provider (a7e0b83e3), and a `ForEach` of such
+/// before an `AnyView` was a provider, and a `ForEach` of such
 /// rows built and counted every row on every walk: no row memo, and a lazy
 /// stack without its window.
 ///

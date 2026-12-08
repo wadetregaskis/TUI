@@ -7,6 +7,7 @@
 // MARK: - Which keys name a Control chord
 
 extension KeyEquivalent {
+    // A digit is not a Control chord: the coordinator's ruling, 2026-10-06.
     /// Whether Control held with this key is a chord a legacy encoding sends
     /// a C0 byte of its own for — `@`, a letter, `[`, `\`, `]`, `^` or `_`
     /// (``KeyEvent/legacyControlByte``'s keys, either case), or `|`, which is
@@ -19,8 +20,7 @@ extension KeyEquivalent {
     /// `onKeyPress(keys:)` on "0"…"9" — and ⌃4 has no byte of its own: some
     /// terminals send another key's for it, ⌃\\'s. Matching on the key
     /// alone, such a field hears ⌃4, but it does not declare it, so it
-    /// neither masks the quit key nor is offered ⌃\\ again as ⌃4 (the
-    /// coordinator's ruling, 2026-10-06).
+    /// neither masks the quit key nor is offered ⌃\\ again as ⌃4.
     var namesControlChord: Bool {
         guard let ascii = character.asciiValue else { return false }
         switch ascii {

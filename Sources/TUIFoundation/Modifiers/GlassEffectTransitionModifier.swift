@@ -11,6 +11,7 @@
 import TUICore
 import TUIView
 
+// Decisions B-GLASS-6: the matched geometry is not drawn.
 /// A structure that describes changes to apply when a glass effect is added or
 /// removed from the view hierarchy — mirrors SwiftUI's `GlassEffectTransition`.
 ///
@@ -21,7 +22,7 @@ import TUIView
 /// SwiftUI's materialize transition fades the glass in. It arrives by itself,
 /// and joins the glass beside it once it has arrived.
 /// ``matchedGeometry``, SwiftUI's default, is drawn as ``materialize``: its
-/// growing out of the nearest glass is not drawn (decisions B-GLASS-6).
+/// growing out of the nearest glass is not drawn.
 /// ``identity`` appears at once. Glass leaving goes with its view — its view's
 /// own transition plays its glass out with it.
 ///
@@ -69,6 +70,7 @@ extension View {
         environment(\.glassEffectTransition, transition)
     }
 
+    // Decisions B-GLASS-6: the geometry is not animated.
     /// Associates an identity value to glass effects defined within this view
     /// — mirrors SwiftUI's `glassEffectID(_:in:)`.
     ///
@@ -77,7 +79,7 @@ extension View {
     /// branches of an `if`, two places in a stack — under an animation does not
     /// arrive again, where glass without one would materialize in its new
     /// place. SwiftUI also animates its geometry from the old place to the new;
-    /// that is not drawn here (decisions B-GLASS-6).
+    /// that is not drawn here.
     ///
     /// - Parameters:
     ///   - id: The glass's identity, or `nil` for none.

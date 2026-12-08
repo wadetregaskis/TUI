@@ -190,6 +190,8 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
         widthAxis.contentBudget(availableWidth, unspecified: offeredNothing)
     }
 
+    // Measured: `Tools/SwiftUIProbes/Alignment guides/layout1.out`, case D2;
+    // `Flexible frames/ideal-placed.out`.
     /// Whether this frame, laid out in `context`, was offered no width though
     /// the context carries one: it is laid out or drawn under `.fixedSize()`,
     /// which asked it its ideal width — SwiftUI's unspecified proposal — and
@@ -197,9 +199,7 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
     /// (``EnvironmentValues/offeredNoWidth``: a row passes the unspecified
     /// width on, a column of several does not). Only a frame with an ideal
     /// width tells the two apart: offered nothing it is exactly that ideal,
-    /// where offered a width it is its content's
-    /// (`Tools/SwiftUIProbes/Alignment guides/layout1.out`, case D2;
-    /// `Flexible frames/ideal-placed.out`). Such a frame offers its content
+    /// where offered a width it is its content's (measured). Such a frame offers its content
     /// its ideal, a width, so the flag stops at it — `fixedSizeWidth` too, so
     /// a `List` inside it does not hug.
     func isOfferedNoWidth(in context: RenderContext) -> Bool {
@@ -474,6 +474,7 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
             horizontalOffset: placement.insideOrigin.x, verticalOffset: placement.insideOrigin.y)
     }
 
+    // Measured: `Tools/SwiftUIProbes/Ragged text in a larger frame/ragged.out`.
     /// `buffer` placed in a `targetWidth` × `targetHeight` frame `verticalOffset`
     /// rows down, and across as a block `horizontalOffset` columns in — where
     /// a guide or the frame's alignment put it (``alignBuffer``).
@@ -481,9 +482,8 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
     /// A block, not each line by the alignment on its own width: SwiftUI
     /// places the content of a frame larger than it as one view, and a
     /// multi-line `Text` aligns its lines inside its own width by its
-    /// `multilineTextAlignment` (measured, `Tools/SwiftUIProbes/Ragged text in
-    /// a larger frame/ragged.out`: "aaaa" over "bb" in a 10-wide centred frame
-    /// starts both lines 3 cells in). Placed line by line, every short line of
+    /// `multilineTextAlignment` (measured: "aaaa" over "bb" in a 10-wide
+    /// centred frame starts both lines 3 cells in). Placed line by line, every short line of
     /// a ragged buffer was centred on its own (" bb " under "aaaa"), and the
     /// buffer's layers, which move with the block, no longer lined up with it.
     private func placeBuffer(
@@ -835,8 +835,9 @@ extension FlexibleFrameView: Animatable {
     }
 }
 
+// Owner decision A-D3M-1.
 /// Motion: a frame that grows or shrinks moves its content and what is beside
-/// it, so under reduce motion it jumps to its end (owner decision A-D3M-1).
+/// it, so under reduce motion it jumps to its end.
 @MainActor extension FlexibleFrameView: SpatialAnimatable {}
 
 // MARK: - Seeing Through the Wrapper
@@ -858,10 +859,10 @@ extension FlexibleFrameView: Animatable {
             alignment: alignment)
     }
 
+    // Measured: `Tools/SwiftUIProbes/Layout priority/priority.out`, after-frame.
     /// A frame lays its content out anew, at the size it chooses, so a
     /// priority written inside it is not the frame's, as SwiftUI loses one
-    /// under `.frame(minWidth: 0)` (`Tools/SwiftUIProbes/Layout priority/priority.out`,
-    /// after-frame): a layout modifier, as padding and a position are.
+    /// under `.frame(minWidth: 0)` (measured): a layout modifier, as padding and a position are.
     public static var _providesLayoutValues: Bool { false }
 }
 

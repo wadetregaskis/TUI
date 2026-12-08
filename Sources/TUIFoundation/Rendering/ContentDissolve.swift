@@ -37,16 +37,18 @@ extension EnvironmentValues {
 
 // MARK: - The dissolve
 
+// A40 measured keeping a drawing for every `Text` at up to +500%; A40's prototype found a
+// view the text replaced at the root keeping its `@State`.
 /// What a leaf keeps between frames while it dissolves its changes: its last
 /// drawing, and the dissolve under way.
 ///
 /// Kept only where ``EnvironmentValues/contentDissolves`` is set: a leaf
-/// anywhere else reads that one value and keeps nothing (A40 measured keeping
-/// a drawing for every `Text` at up to +500%). Kept at an identity of its own
+/// anywhere else reads that one value and keeps nothing (keeping a drawing
+/// for every `Text` cost up to +500%). Kept at an identity of its own
 /// under the leaf's, which only it marks live: kept at the leaf's own and
 /// marked live there, it would keep alive the state of whatever else draws at
-/// that identity (A40's prototype found a view the text replaced at the root
-/// keeping its `@State`).
+/// that identity (a view the text replaced at the root would keep its
+/// `@State`).
 struct ContentDissolve {
     /// The leaf's drawing on the last frame it was drawn.
     var shown: FrameBuffer?

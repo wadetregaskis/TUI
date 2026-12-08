@@ -9,6 +9,7 @@
 import TUICore
 import TUIView
 
+// 2026-11-30: a case the owner's ruling PL-LINKFACE did not cover.
 /// Draws a list row with `draw`, and again, its links as buttons, where the
 /// first drawing reported two links or more in it.
 ///
@@ -16,8 +17,8 @@ import TUIView
 /// and its Return, Space or click follows the link. A row of two had both drawn
 /// so, and the list follows only the first: a click on the second followed the
 /// first, and no key reached the second. So a row of several keeps them as
-/// buttons, each a Tab stop with its own click (2026-11-30, a case owner
-/// ruling PL-LINKFACE did not cover), with a selection or without one.
+/// buttons, each a Tab stop with its own click, with a selection or without
+/// one.
 ///
 /// Known in the same frame, from the links the row reports as it draws, so the
 /// row never shows labels first. The second drawing is under an environment

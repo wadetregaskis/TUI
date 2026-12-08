@@ -154,6 +154,7 @@ extension FocusManager {
         dismiss()
     }
 
+    // Probe: Tools/SwiftUIProbes/Stacked presentations (HUNT-PRESENT).
     /// Posts what the surface presented in section `id` does when it goes
     /// because a surface it was presented inside is dismissed — asked by a
     /// presenter every frame it draws the surface.
@@ -161,8 +162,7 @@ extension FocusManager {
     /// Not ``notePresentation(id:dismiss:)``'s closing, which is for a
     /// presenter gone undrawn: an alert's binding is set false here, as
     /// SwiftUI sets it when the sheet the alert was presented from is
-    /// dismissed (measured on macOS 15.8.3, `Tools/SwiftUIProbes/Stacked
-    /// presentations (HUNT-PRESENT)`). Nothing else would: its presenter is
+    /// dismissed (measured on macOS 15.8.3). Nothing else would: its presenter is
     /// in the dismissed sheet's content, which is not drawn again, so the
     /// alert stayed presented, and came back with the sheet.
     package func noteClosingWithHost(id: String, action: @escaping () -> Void) {

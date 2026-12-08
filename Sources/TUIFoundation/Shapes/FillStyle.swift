@@ -47,14 +47,15 @@ public struct FillStyle: Equatable, Sendable {
 
 // MARK: - StrokeStyle
 
+// Lengths in a shape's unit: the shapes ruling, refusal review O0.
 /// The characteristics of a stroke that traces a path — mirrors SwiftUI's
 /// `StrokeStyle`.
 ///
 /// Lengths — the width, the dashes and the phase — are in a shape's unit:
 /// columns across, and on the same scale down (``Shape/path(in:)``). So the
 /// default `lineWidth: 1` is a line one column wide, half a row tall where it
-/// runs along a row: the reading the shapes ruling (refusal review O0) gives
-/// every literal length, as `.padding(1)` is one cell.
+/// runs along a row: the reading every literal length is given, as
+/// `.padding(1)` is one cell.
 public struct StrokeStyle: Equatable, Sendable {
     /// The width of the stroked path.
     public var lineWidth: CGFloat

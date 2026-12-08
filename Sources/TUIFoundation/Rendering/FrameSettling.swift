@@ -12,8 +12,9 @@ import TUIView
 
 // MARK: - Frame Settling
 
+// Decisions B-D5G-11. Probe: Tools/SwiftUIProbes/Effect and update ordering/.
 /// Walks a frame until its effects have settled, as SwiftUI updates a view
-/// graph again before it draws (decisions B-D5G-11).
+/// graph again before it draws.
 ///
 /// A walk holds every effect its views make — an `onAppear`, an `onChange`
 /// action, a preference or geometry report, a task's start — on the app's
@@ -28,7 +29,7 @@ import TUIView
 /// effect shows the old value beside one drawn after it.
 ///
 /// At most ``maxRewalks`` walks more, as SwiftUI re-updates twice inside its
-/// layout pass (`Tools/SwiftUIProbes/Effect and update ordering/`): a chain of
+/// layout pass: a chain of
 /// effects longer than that is written as it stands after the last, and
 /// carries on one walk a frame, as every chain did before, so a chain that
 /// never ends never holds the main thread. Its last effects' writes ask for

@@ -14,6 +14,7 @@ import TUICore
 
 // MARK: - Path
 
+// The unit: refusal review O0, ruled 2026-10-12.
 /// The outline of a 2D shape — mirrors SwiftUI's `Path`.
 ///
 /// A path is coordinates: moves, lines, quadratic and cubic Bézier curves, and
@@ -29,8 +30,8 @@ import TUICore
 /// the height of a cell over its width. That is what a ``Shape`` is handed in
 /// ``Shape/path(in:)``, so `addEllipse(in:)` over a square rectangle comes out
 /// round on screen, and literal lengths — a line width, a corner radius, a
-/// dash — are in columns, the same deliberate choice `.padding(2)` is
-/// (refusal review O0, ruled 2026-10-12). A path drawn as a view is
+/// dash — are in columns, the same deliberate choice `.padding(2)` is. A
+/// path drawn as a view is
 /// rasterised at sub-cell resolution and composited, so its partial coverage
 /// is antialiasing.
 ///

@@ -11,10 +11,11 @@
 
 // MARK: - Focus Manager Environment Key
 
+// Made `@usableFromInline` in module split step A3.
 /// Environment key for the focus manager.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct FocusManagerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
     // No shared default instance — consistent with the other runtime services

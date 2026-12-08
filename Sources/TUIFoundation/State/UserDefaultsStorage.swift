@@ -143,12 +143,13 @@ import TUICore
             state.withLock { $0.watchesKeys = false }
         }
 
+        // Measured on macOS 15, 2026-11-17.
         /// The suite the scene state of a store of `suite` is kept in: the
         /// suite's name, or the app's domain for the app's own defaults, and
         /// `.scene-state`. A suite rather than the store's own domain, because
         /// any key there is one an `@AppStorage` could name; a suite's reads
-        /// do not fall through to the app's domain (measured, macOS 15,
-        /// 2026-11-17), so none of its keys can.
+        /// do not fall through to the app's domain (measured, macOS 15), so
+        /// none of its keys can.
         private static func sceneStateSuite(of suite: String?) -> String {
             (suite ?? Bundle.main.bundleIdentifier ?? ProcessInfo.processInfo.processName) + ".scene-state"
         }
@@ -244,14 +245,15 @@ import TUICore
             }
         }
 
+        // Bug hunt FENV-6, 2026-11-20.
         /// A scene-state store's read: of the value's JSON, which keeps an
         /// optional's `nil` as `null`, and from `UserDefaults` once.
         ///
         /// Once, because `@SceneStorage` reads a session's own copy, else the
         /// last saved from any session: read afresh each time, a session that
         /// had written nothing followed another window's writes as they were
-        /// made, where it should start from the last saved and keep its place
-        /// (bug hunt FENV-6, 2026-11-20). A value once read, or written, is
+        /// made, where it should start from the last saved and keep its place.
+        /// A value once read, or written, is
         /// served from here, as the JSON store, which loads its file once,
         /// serves it. Each process keeps the value it found, so two windows
         /// running the app at once keep a value each.
@@ -487,11 +489,12 @@ import TUICore
         /// The underlying file storage, shared by every store over its file.
         private let storage: JSONFileStorage
 
+        // Process-wide by the owner's grant under "No Singletons", O-05 (a),
+        // 2026-11-21.
         /// The backing of each suite's file, shared by every store over it
         /// and held weakly (``JSONFileStorageTable``).
         ///
-        /// Process-wide, as the owner granted under "No Singletons" (O-05 (a),
-        /// 2026-11-21): it is keyed by the file alone, so stores over one file
+        /// Process-wide: it is keyed by the file alone, so stores over one file
         /// share it because they are one store's worth of state, whoever made
         /// them, and two apps in one process sharing a suite's file is the
         /// point; and it holds nothing a store does not, so a backing goes

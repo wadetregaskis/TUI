@@ -6,6 +6,7 @@
 
 // MARK: - How a link shows where it goes
 
+// Decisions B85: `.popover` leaves a text's link as it is.
 /// How a ``Link``, or a link inside a ``Text``, reveals its destination.
 ///
 /// A link in a terminal has a problem a link in a browser does not: **the
@@ -25,7 +26,7 @@
 /// `[label](url)` — honours the two URL modes too: its destination is written
 /// after its label or in its place, in the link's own style, and the text's
 /// measure counts it. ``popover`` leaves such a link as it is, since a text's
-/// link is no control and has no popover to show (decisions B85).
+/// link is no control and has no popover to show.
 ///
 /// TUI-specific. SwiftUI's `Link` has no equivalent, because a browser is
 /// always exactly one process away.

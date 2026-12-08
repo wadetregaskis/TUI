@@ -44,12 +44,13 @@ package protocol TextInputFocusHandler: AnyObject {
     /// text control, instead of wherever the frame's last write ended.
     var insertionPoint: CellPoint? { get }
 
+    // Owner's ruling FB9-REDO, 2026-10-23.
     /// Whether the control takes `event` for an editing command of its own
     /// that is not the app's undo or redo — a text field's ⌃Y, which yanks —
     /// so the app's undo keys never hear it while the control has the focus.
     /// The status bar and the menu bar then name another of the command's keys
-    /// (`AppUndoKeys.hint(for:sparing:)`; the owner's ruling FB9-REDO,
-    /// 2026-10-23). Not the chords that stand in for ⌘Z and ⇧⌘Z, which undo
+    /// (`AppUndoKeys.hint(for:sparing:)`). Not the chords that stand in for
+    /// ⌘Z and ⇧⌘Z, which undo
     /// and redo as the app's keys do.
     func keepsFromUndoKeys(_ event: KeyEvent) -> Bool
 }

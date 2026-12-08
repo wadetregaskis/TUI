@@ -6,6 +6,7 @@
 
 // MARK: - Item Placement
 
+// `principal`'s reading is the A28 design study's (§3.2, §3.6).
 /// A structure that defines the placement of a toolbar item — mirrors SwiftUI's
 /// `ToolbarItemPlacement`.
 ///
@@ -27,8 +28,7 @@
 /// ``status`` takes iOS's reading, the bottom bar, where macOS centres it in
 /// the window toolbar: the bottom bar is where a terminal app's status lives.
 /// ``principal`` takes iOS's reading too, the title's place, where macOS
-/// centres it in the toolbar and says nothing of the title — as the A28
-/// design study decided (§3.2, §3.6).
+/// centres it in the toolbar and says nothing of the title.
 ///
 /// In presented content the window's bars are inert. A sheet or a full-screen
 /// cover hosts its toolbar's items at its own edges, wherever in its content

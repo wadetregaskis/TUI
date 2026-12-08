@@ -30,12 +30,13 @@ extension EnvironmentValues {
         set { self[BlockElementsFillTheLineKey.self] = newValue }
     }
 
+    // Measured 2026-11-18.
     /// Whether the terminal's font has the quadrants `▘ ▝ ▖ ▗ ▚ ▞ ▙ ▛ ▜ ▟`, so
     /// that a glyph cutting a cell in quarters draws rather than standing as a
     /// box for a glyph the font lacks. Set by the run loop: `false` only in
     /// the classic Windows console when the font it names has none, as its
     /// default, Consolas, has none (the console asked with
-    /// `GetCurrentConsoleFontEx`, the font with GDI; measured 2026-11-18).
+    /// `GetCurrentConsoleFontEx`, the font with GDI; measured).
     /// Every other terminal draws them as shapes of its own, or from a font
     /// that has them.
     package var fontHasQuadrants: Bool {

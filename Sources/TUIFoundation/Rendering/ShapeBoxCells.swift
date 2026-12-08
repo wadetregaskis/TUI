@@ -39,6 +39,7 @@ struct RoundedCorners: Equatable, Sendable {
     }
 }
 
+// Refusal review W1 (per-corner strokes); decisions B95 (a covered cell is two halves).
 /// The box-drawing tier of the rectangle family — `Rectangle`,
 /// `RoundedRectangle`, `UnevenRoundedRectangle`, `Capsule` and the container
 /// shapes — whose edges land on cell boundaries, so their natural drawing is
@@ -47,7 +48,7 @@ struct RoundedCorners: Equatable, Sendable {
 /// **A stroke** is a box of line glyphs round the frame's outermost cells:
 /// `┌─┐` where a corner's radius is zero and `╭─╮` where it is not, decided
 /// per corner, so `UnevenRoundedRectangle` and `RectangleCornerRadii` are
-/// exactly what they say (refusal review W1). A frame one row tall ends in
+/// exactly what they say. A frame one row tall ends in
 /// `(` `)` where rounded and `[` `]` where not, as a lines button does; one
 /// column tall runs `╷ │ ╵`; a single cell is `○` or `□`.
 ///
@@ -123,7 +124,7 @@ enum ShapeBoxCells {
     ///     for a paint that changes down a column on a terminal whose Block
     ///     Elements fill the line: a cell the shape covers whole is then its
     ///     two halves, as a rasterized shape's is
-    ///     (``ShapeHalfBlocks/cell(upper:lower:)``, decisions B95). `nil` for
+    ///     (``ShapeHalfBlocks/cell(upper:lower:)``). `nil` for
     ///     one sample a cell.
     ///   - spellsASCII: Whether text is spelled in ASCII (`TUI_PLAIN_TEXT`): a
     ///     one-row frame's rounded ends, the caps `▐ ▌`, are then `(` `)`.
@@ -169,9 +170,10 @@ enum ShapeBoxCells {
         return cells
     }
 
+    // CAPSULE-TAG.
     /// The ASCII end a one-row frame's cell at `column` draws where `cut`
     /// leaves it a cap, `▐` or `▌` — a rounded end — or `nil` for any other
-    /// cell: `(` and `)` (CAPSULE-TAG).
+    /// cell: `(` and `)`.
     private static func asciiCap(column: Int, columns: Int, rows: Int, corners: RoundedCorners) -> Character? {
         guard rows == 1, columns > 1 else { return nil }
         if column == 0, corners.topLeading || corners.bottomLeading { return TerminalSymbols.ASCII.roundOpenCap }

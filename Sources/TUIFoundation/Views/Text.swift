@@ -276,14 +276,14 @@ extension Text {
         bold(true)
     }
 
+    // Measured: Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/nested.out and variants.out.
     /// Applies or removes bold — mirrors SwiftUI's `bold(_:)`.
     ///
     /// A bold applies to the weight in force, as SwiftUI's does, and leaves a
     /// light or a medium one as it is: under a view's `.fontWeight(.ultraLight)`,
     /// `.thin` or `.light`, `Text("x").bold()` is drawn faint, not bold and
     /// faint, and under `.medium` normal, as medium is drawn (measured, macOS
-    /// 15.8.3, `Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/nested.out`
-    /// and `variants.out`). A view's `.bold()` farther out than that weight
+    /// 15.8.3). A view's `.bold()` farther out than that weight
     /// makes it bold after all, as SwiftUI's does.
     ///
     /// - Parameter isActive: Whether the text is bold. `false` states that it
@@ -445,6 +445,7 @@ extension Text {
         return copy
     }
 
+    // Measured: Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/stacked.out.
     /// Sets this text's weight — mirrors SwiftUI's `fontWeight(_:)`.
     ///
     /// A terminal has three weights rather than nine, so they map the way
@@ -458,8 +459,7 @@ extension Text {
     ///
     /// The first weight written wins, as in SwiftUI. A ``bold(_:)`` written
     /// before it applies to it: `.bold().fontWeight(.light)` is light, and
-    /// `.bold().fontWeight(.regular)` bold (measured, macOS 15.8.3,
-    /// `Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/stacked.out`).
+    /// `.bold().fontWeight(.regular)` bold (measured, macOS 15.8.3).
     ///
     /// - Parameter weight: The weight to apply, or `nil` for the font's own:
     ///   what the text's font makes it, over any weight or bold stated around

@@ -29,13 +29,14 @@ import TUIView
 // MARK: - allowsHitTesting()
 
 extension View {
+    // Owner ruling O-10 (a), 2026-11-21: a view drawn over a control takes its clicks.
     /// Controls whether this view can be the target of mouse input.
     ///
     /// Mirrors SwiftUI's `allowsHitTesting(_:)`. With `false` the view still
     /// draws and still occupies its space; clicks, drags and wheel events pass
     /// through it to whatever is beneath. A view drawn over a control takes
-    /// the control's clicks where it draws, as in SwiftUI (owner ruling
-    /// O-10 (a), 2026-11-21), and this is how to let them through.
+    /// the control's clicks where it draws, as in SwiftUI, and this is how to
+    /// let them through.
     ///
     /// ```swift
     /// // A decorative overlay that must not swallow clicks.

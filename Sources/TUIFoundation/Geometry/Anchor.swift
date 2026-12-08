@@ -11,6 +11,7 @@ import TUICore
 
 // MARK: - Anchor
 
+// The layer reader's correction: decisions A2.
 /// An opaque value derived from an anchor source and a particular view.
 ///
 /// You can convert the anchor to a `Value` in the coordinate space of a target
@@ -40,8 +41,8 @@ import TUICore
 /// it drew, before it builds the layer, so a reader in the layer resolves the
 /// anchor against where the anchored view really is; the reader's own place in
 /// the layer is found as a named space's reader is — exact for a reader that
-/// fills the layer (the common case), and corrected once when it does not
-/// (decisions A2). An anchor kept elsewhere — in `@State`, read by a reader in
+/// fills the layer (the common case), and corrected once when it does not.
+/// An anchor kept elsewhere — in `@State`, read by a reader in
 /// another subtree — resolves through the global space, from where the anchored
 /// view was when the last frame was drawn, as SwiftUI's does.
 public struct Anchor<Value>: Equatable, Hashable, Sendable {

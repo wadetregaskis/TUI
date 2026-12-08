@@ -93,6 +93,7 @@ package final class LocalizedTextSource: Equatable, Sendable {
     /// of its own: 15 on a 64-bit platform, 10 on a 32-bit one.
     private static let inlineCapacity = MemoryLayout<Int>.size == 8 ? 15 : 10
 
+    // Measured 2026-10-18.
     /// The one a `Text` reading `words` holds for `key`, read in `language`
     /// from `tableName` of `bundle`, its numbers written in `locale` (`nil`
     /// for the app's).
@@ -104,7 +105,7 @@ package final class LocalizedTextSource: Equatable, Sendable {
     /// its own every time, so the text's bytes never equal another's whatever
     /// its source, and a lookup would buy no memo hit. Such a text gets a source
     /// of its own instead. On `scrollfollow`, whose rows are such texts, the
-    /// lookup was most of a +6.9% (2026-10-18).
+    /// lookup was most of a +6.9%.
     static func source(
         _ key: LocalizedStringKey, tableName: String?, bundle: Bundle?, language: String, locale: Locale?,
         words: String

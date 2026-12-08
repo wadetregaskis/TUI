@@ -7,13 +7,14 @@
 import Foundation
 import TUICore
 
+// Owner's ruling B77-KEYTIME, 2026-10-23.
 /// A focused control that finds its rows by typed characters (type select).
 ///
 /// Where one holds the focus, it takes every character type select takes
 /// (``TypeSelectBuffer/takes(_:)``), whether or not a row answers to it, and
 /// no bare-key binding hears one: not the status bar's items, an app's bare
-/// `.keyboardShortcut`, nor TUI's own quit, theme, appearance and help keys
-/// (the owner's ruling B77-KEYTIME, 2026-10-23). The status bar leaves out
+/// `.keyboardShortcut`, nor TUI's own quit, theme, appearance and help keys.
+/// The status bar leaves out
 /// the items it would advertise for them meanwhile
 /// (``StatusBarState/currentItems``).
 package protocol TypeSelectingFocusHandler: AnyObject {
@@ -161,15 +162,15 @@ package struct TypeSelectBuffer {
         match(prefix, count: count, current: current, columns: 1) { row, _ in text(row) }
     }
 
+    // Probe: Tools/SwiftUIProbes/Type select by a row's text (HUNT-TYPESELECT)/typeselect.swift.
     /// The row `prefix` names among `count` rows of `columns` texts each, a
     /// table's: as ``match(_:count:current:text:)`` takes the rows, a row
     /// answering where any of its texts does, read in column order (`text`'s
     /// second argument). So the rows are taken in turn, each with all its
     /// columns, and a later row's first column never comes before an earlier
     /// row's second: as a macOS table's type select matches any column, row
-    /// by row (measured, `Tools/SwiftUIProbes/Type select by a row's text
-    /// (HUNT-TYPESELECT)/typeselect.swift`: from the last row of alpha/Bonn,
-    /// bravo/Rome, charlie/Oslo, `b` finds Bonn's row before bravo's). A text
+    /// by row (measured: from the last row of alpha/Bonn, bravo/Rome,
+    /// charlie/Oslo, `b` finds Bonn's row before bravo's). A text
     /// that is `nil` or empty takes only its own cell out.
     ///
     /// A prefix no text answers to reads every column of every row; a row
@@ -203,6 +204,8 @@ package struct TypeSelectBuffer {
         return nil
     }
 
+    // HUNT-TYPESELECT, 2026-11-30. Probe: Tools/SwiftUIProbes/Type select by a row's text
+    // (HUNT-TYPESELECT)/typeselect.swift.
     /// Whether a row whose text is `rowText` answers to `wanted`, a prefix
     /// ``folded(_:)``: its text starts with it, ignoring case and accents —
     /// or, where the text begins with something other than a letter or digit,
@@ -211,9 +214,8 @@ package struct TypeSelectBuffer {
     /// A row that is not a plain `Text` is read as it draws, and its line can
     /// begin with what draws round or ahead of its words: a `Label`'s icon,
     /// an `Image` in a stack, a `Toggle`'s box, a `Button`'s face (`▐ bravo ▌`).
-    /// Read whole, no letter found one (HUNT-TYPESELECT, 2026-11-30), where a
-    /// macOS list finds each of these rows by its title (measured,
-    /// `Tools/SwiftUIProbes/Type select by a row's text (HUNT-TYPESELECT)/typeselect.swift`).
+    /// Read whole, no letter would find one, where a macOS list finds each of
+    /// these rows by its title (measured).
     /// The line itself still answers, so a name that begins with a mark is
     /// found by the mark too (`#general` by `#`).
     static func answers(_ rowText: String, to wanted: String) -> Bool {
@@ -227,6 +229,7 @@ package struct TypeSelectBuffer {
         return foldedAnswer(rowText, to: wanted, count: wantedCount)
     }
 
+    // TYPESELECT-FAST.
     /// ``answers(_:to:count:)`` read off the bytes, where every byte it reads
     /// is ASCII: `nil` where one is not, or `wanted` is not.
     ///
@@ -240,8 +243,7 @@ package struct TypeSelectBuffer {
     /// lowercased, are `wanted`'s; and a letter or a digit is ASCII's
     /// `[A-Za-z0-9]`. A table's search with no match asks every cell of every
     /// row and, kept from key to key (`TypeSelectMemo`), asks nothing else:
-    /// folding each cell's first characters into a new string was most of it
-    /// (TYPESELECT-FAST).
+    /// folding each cell's first characters into a new string was most of it.
     static func asciiAnswer(_ rowText: String, to wanted: String, count wantedCount: Int) -> Bool? {
         let wantedBytes = wanted.utf8
         guard wantedBytes.count == wantedCount else { return nil }
@@ -326,12 +328,12 @@ package struct TypeSelectBuffer {
         folded(text.prefix(wantedCount)).hasPrefix(wanted)
     }
 
+    // Probe: Tools/SwiftUIProbes/Type select by a row's text (HUNT-TYPESELECT)/typeselect.swift.
+    // Until HUNT-TYPESELECT (2026-11-30) only case was set aside, and "Ölberg" was found by `ö` alone.
     /// `text` with case and accents set aside, as type select compares a typed
     /// prefix with a row: `é` finds "echo" and `o` finds "Ölberg", as a macOS
-    /// list's type select finds them (measured,
-    /// `Tools/SwiftUIProbes/Type select by a row's text (HUNT-TYPESELECT)/typeselect.swift`).
-    /// Until HUNT-TYPESELECT (2026-11-30) only case was set aside, and "Ölberg"
-    /// was found by `ö` alone. ASCII text, which has no accents, is lowercased
+    /// list's type select finds them (measured). ASCII text, which has no
+    /// accents, is lowercased
     /// without asking Foundation.
     static func folded(_ text: Substring) -> String {
         if text.utf8.allSatisfy({ $0 < 0x80 }) { return text.lowercased() }

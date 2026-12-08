@@ -63,18 +63,18 @@ extension MouseEventDispatcher {
         var pendingExit: PendingHoverExit?
     }
 
+    // The crashing toolchain was the Swift 6.5-dev snapshot of 2026-08-30.
+    // `Tools/CompilerBugs/LoadableByAddressAssertion` is the bug in twelve
+    // lines, with the near-misses beside it — including this exact swap, which
+    // is the last row of its matrix.
     /// A control that was hovered and whose `.exited` still has to reach it.
     ///
     /// A named struct rather than the labelled tuple it used to be, and the
     /// reason is not taste: as a tuple inside an `Optional` it crashes
-    /// `swift-frontend` on the Swift 6.5-dev snapshot of 2026-08-30 — an
+    /// `swift-frontend` on a Swift 6.5-dev snapshot — an
     /// assertion in the `LoadableByAddress` SIL pass, on this property's
     /// setter, which stops the whole package compiling on that toolchain. A
     /// struct compiles. It reads no worse either way.
-    ///
-    /// `Tools/CompilerBugs/LoadableByAddressAssertion` is the bug in twelve
-    /// lines, with the near-misses beside it — including this exact swap, which
-    /// is the last row of its matrix.
     struct PendingHoverExit {
         let region: HitTestRegion
         let handler: (MouseEvent) -> Bool
@@ -108,6 +108,7 @@ extension MouseEventDispatcher {
         }
     }
 
+    // Measured: `Terminal compatibility survey.md`, "Focus reporting".
     /// Lets go of the pointer: the terminal says it has left the window, as
     /// far as a terminal says so at all — the window has lost the focus (a
     /// focus-out report, mode 1004). Every lane is exited, as a move off the
@@ -116,8 +117,7 @@ extension MouseEventDispatcher {
     /// (`TooltipState.pointerLeft()`).
     ///
     /// A terminal reports no motion once the pointer is outside its window,
-    /// and no mouse mode reports the pointer leaving it (`Terminal
-    /// compatibility survey.md`, "Focus reporting"): a control stayed lit and
+    /// and no mouse mode reports the pointer leaving it: a control stayed lit and
     /// a help stayed in the bar for as long as the pointer was away, and a
     /// reshape went on entering what it slid under the cell the pointer had
     /// left. A pointer that leaves without the focus going is still not
@@ -258,6 +258,7 @@ extension MouseEventDispatcher {
         tooltipState?.observersHovered(observedHovers.compactMap(\.handlerID), renamed: renamed)
     }
 
+    // Re-resolving a lane resting on nothing: decisions-HELP A-HELP-1, "Left open".
     /// One lane of ``reconcileHoverAfterReshape()``: `slot` re-resolved against
     /// `current`, the region its lane finds under the resting cursor now.
     ///
@@ -265,8 +266,8 @@ extension MouseEventDispatcher {
     /// under the cursor is entered, as a move onto it would enter it. Only a
     /// lane that hovered something used to be, so a view a reshape slid under
     /// a cursor resting on blank space heard nothing until the cursor next
-    /// moved — its `.onHover` unlit, its help never starting its delay
-    /// (decisions-HELP A-HELP-1, "Left open"). Only at a position known to
+    /// moved — its `.onHover` unlit, its help never starting its delay.
+    /// Only at a position known to
     /// be where the pointer rests (`entering`), and not while motion is not
     /// reported, when the control it enters would be left only by a move
     /// nobody hears: asked of ``frameFinalSupport``, the mode the terminal
@@ -367,6 +368,9 @@ extension MouseEventDispatcher {
             && a.width == b.width && a.height == b.height
     }
 
+    // Until 2026-10-18 only the outermost `.onHover` heard the pointer
+    // (semantic audit item 31). The app's `.onMouseEvent` closure became an
+    // observer after tuidisk's feedback, 2026-11-20.
     /// The regions hover resolves against at a point, one per lane: the
     /// innermost region that is NOT a hover observer — the control the pointer
     /// is over — and every observer IN FRONT of it, outermost first (the
@@ -379,8 +383,7 @@ extension MouseEventDispatcher {
     /// ordinary region. Every observer in front of the control is: nested
     /// `.onHover`s each hear the pointer enter and leave their own region, as
     /// SwiftUI's do ("a region for detecting pointer movement with the size
-    /// and position of this view"); until 2026-10-18 only the outermost did
-    /// (semantic audit item 31).
+    /// and position of this view").
     ///
     /// The app's own `.onMouseEvent` closure (``registerApplicationHandler(in:_:)``)
     /// is an observer here too: it hears the pointer come and go over its view
@@ -388,8 +391,7 @@ extension MouseEventDispatcher {
     /// control under the pointer it took the hover from everything inside it,
     /// though it answered `false` to every event ("Return `true` to claim the
     /// event"): an `.onContinuousHover` or a `help(_:)` inside heard nothing,
-    /// and nor did one inside `.onScrollWheel`, which is built on it (tuidisk's
-    /// feedback, 2026-11-20).
+    /// and nor did one inside `.onScrollWheel`, which is built on it.
     private func resolveHover(at x: Int, y: Int) -> (target: HitTestRegion?, observers: [HitTestRegion]) {
         let matching = matchingRegions(at: x, y: y)
         // The common frame has no observer, and is the control's lane alone —
@@ -406,6 +408,7 @@ extension MouseEventDispatcher {
         return (nil, observers)
     }
 
+    // Every cell, not the first alone: decisions-HELP A-HELP-1, "Left open".
     /// Whether the hover observer registered this frame as `id` is one a
     /// pointer can reach: whether a pointer on some cell of its regions would
     /// be heard by it, rather than by nothing (no such region: the view is
@@ -418,8 +421,8 @@ extension MouseEventDispatcher {
     ///
     /// Every cell until one is heard, not the first alone: a view whose
     /// top-left cell something covered was taken for unreachable, and its
-    /// help let go, though the pointer could rest on the rest of it
-    /// (decisions-HELP A-HELP-1, "Left open"). Asked once a frame, and only
+    /// help let go, though the pointer could rest on the rest of it.
+    /// Asked once a frame, and only
     /// while a help is held.
     package func reachesHoverObserver(_ id: HitTestRegion.HandlerID) -> Bool {
         for region in regions where region.handlerID == id {

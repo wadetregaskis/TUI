@@ -128,6 +128,7 @@ final class MenuRowSink {
 
     // MARK: The first row a keyboard-opened menu highlights
 
+    // The owner, 2026-11-10.
     /// Whether the first enabled row to render this pass takes the highlight:
     /// set by a menu the keyboard just opened
     /// (``MenuPopupController/opened(withSelection:)``), which cannot know
@@ -139,7 +140,7 @@ final class MenuRowSink {
     /// Decided while the rows draw, NOT after: the highlight moved to the first
     /// enabled row once the frame had drawn left that frame with no row lit,
     /// so a menu opened by the keyboard showed nothing highlighted until the
-    /// next key (the owner, 2026-11-10).
+    /// next key.
     var highlightsFirstEnabledRow = false
 
     /// The row that took the highlight under ``highlightsFirstEnabledRow``.
@@ -190,14 +191,14 @@ private struct IsInsideMenuKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // See Documentation/Controls and presentation/Unifying the menu implementations.md.
     /// The open pop-up menu a row is rendering into, or `nil` on the page.
     ///
     /// Non-nil is what puts a `Button` into menu-row mode: it claims an ordinal
     /// here instead of registering with the focus manager. It is also what makes
     /// a `Toggle` render AS such a row rather than as a checkbox — read on both
     /// the measure and the render, so the column hugs the width it will draw.
-    /// Deliberately absent for an inline `Menu`, whose rows ARE page focus stops
-    /// — see `Documentation/Controls and presentation/Unifying the menu implementations.md`.
+    /// Deliberately absent for an inline `Menu`, whose rows ARE page focus stops.
     var menuRowSink: MenuRowSink? {
         get { self[MenuRowSinkKey.self] }
         set { self[MenuRowSinkKey.self] = newValue }
@@ -257,6 +258,7 @@ package final class MenuPopupController {
     /// The highlighted row's ordinal, or `nil` for "nothing chosen yet".
     var highlightedOrdinal: Int? { highlight.ordinal }
 
+    // Probe: Tools/SwiftUIProbes/Menu keyboard walk (1110E).
     /// Records that the menu has just been opened.
     ///
     /// - Parameter withSelection: Whether to open with a row already
@@ -269,7 +271,7 @@ package final class MenuPopupController {
     /// The first row is the first ENABLED one, found as the rows draw
     /// (``MenuRowSink/highlightsFirstEnabledRow``): a leading `Divider` or
     /// `.disabled()` row is passed over, as macOS passes over them (measured
-    /// on 15.8, `Tools/SwiftUIProbes/Menu keyboard walk (1110E)`), and the
+    /// on 15.8), and the
     /// frame that opens the menu draws it lit. Until then nothing is
     /// highlighted, but the menu counts as entered (``isEntered``).
     ///

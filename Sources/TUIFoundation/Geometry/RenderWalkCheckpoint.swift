@@ -10,6 +10,8 @@
 import TUICore
 import TUIView
 
+// The geometry coordinator's asks: SCROLL-20. Held effects: decisions
+// B-D5G-4, B-D5G-11.
 /// The walk's per-walk registrations as they stood before a subtree rendered.
 ///
 /// A coordinate space whose reader drew from a wrong answer draws its subtree
@@ -32,7 +34,7 @@ import TUIView
 ///   showed;
 /// - the geometry coordinator's asks and visibility observers: one only the
 ///   first drawing drew would be reported at the frame's end, a reporter
-///   told where a view the frame never showed is (SCROLL-20);
+///   told where a view the frame never showed is;
 /// - a live sheet's dock (`PaneLedger.docks`) and a windowing container's
 ///   note of the rows it drew (`StateStorage.noteWindowedRows`) are what the
 ///   frame's settle asks about the walk drawn
@@ -50,8 +52,7 @@ import TUIView
 /// `onChange` compares against, that a view appeared and is on screen). A
 /// rollback, or a rewind, drops the held effects and puts the memories back;
 /// ``keep()``, which the owner calls once it is done with the subtree however
-/// it drew it, keeps the last drawing's, which run when the walk is done
-/// (decisions B-D5G-4, B-D5G-11).
+/// it drew it, keeps the last drawing's, which run when the walk is done.
 ///
 /// A control's place in the focus ring is put back too
 /// (`FocusManager.rewindRegistrations(to:)`): the ring is the order controls

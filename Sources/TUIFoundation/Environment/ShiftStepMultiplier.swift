@@ -8,8 +8,9 @@ import TUICore
 
 // MARK: - Environment key
 
+// Made `@usableFromInline` in module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct ShiftStepMultiplierKey: EnvironmentKey {
     // 5× by default: holding Shift while pressing an arrow (or a Stepper's ±)

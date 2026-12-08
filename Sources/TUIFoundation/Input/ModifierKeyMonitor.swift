@@ -81,15 +81,15 @@ package final class ModifierKeyMonitor {
 
     init() {}
 
+    // Hunt H-22, FOCUS-2: until 2026-11-22 this dropped a held focus its
+    // alternate had not drawn since the last call, and the run loop's second
+    // call before a frame's walk dropped every one on the alternate's second
+    // frame: the keys' release left the focus where the recovery had put it.
     /// Forgets the last walk's observers and drawing; the walk about to start
     /// registers its own.
     ///
     /// Safe to call more than once before a walk, as the run loop does: it
-    /// drops no held focus (``endFrame()`` does, once a frame). Until
-    /// 2026-11-22 it dropped one its alternate had not drawn since the last
-    /// call, and the run loop's second call before a frame's walk dropped
-    /// every one on the alternate's second frame: the keys' release left the
-    /// focus where the recovery had put it (hunt H-22, FOCUS-2).
+    /// drops no held focus (``endFrame()`` does, once a frame).
     func beginSceneRender() {
         observers.removeAll()
         drawnFrom = []
@@ -161,6 +161,7 @@ package final class ModifierKeyMonitor {
         giveBack(held, at: identity)
     }
 
+    // Decisions-D1K B-D1K-2: the recovery's focus goes first.
     /// Gives the focus back to the control an alternate took it from, if
     /// nothing moved it on purpose meanwhile: the focus is where the recovery
     /// put it, or on a control of the alternate, or nowhere.
@@ -170,7 +171,7 @@ package final class ModifierKeyMonitor {
     /// focus the recovery gave a neighbour goes first: given back as the
     /// keys are released, between frames, the neighbour would otherwise draw
     /// focused in the next frame before the control registered and took it,
-    /// two controls showing the focus for a frame (decisions-D1K B-D1K-2).
+    /// two controls showing the focus for a frame.
     private func giveBack(_ held: HeldFocus, at identity: ViewIdentity) {
         guard let focusID = held.focusID, let focusManager = held.focusManager else { return }
         let current = focusManager.currentFocusedID

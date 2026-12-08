@@ -64,6 +64,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// content from.
     public var data: Data
 
+    // Module split step A3: `@usableFromInline` for the `@inlinable` initialiser.
     /// The key path to the unique ID of each element, when the loop was given
     /// one: `nil` where ``directID`` reads the ID.
     ///
@@ -75,7 +76,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// on every pass. Only ``elementID(of:)`` reads either.
     ///
     /// `@usableFromInline`, like ``directID``, for the `@inlinable`
-    /// ``init(storing:id:content:)`` (module split step A3).
+    /// ``init(storing:id:content:)``.
     @usableFromInline let idKeyPath: KeyPath<Data.Element, ID>?
 
     /// Reads an element's ID directly, when the initializer knew what reads
@@ -100,12 +101,13 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// the payload type; the erased pair is `(accepts, perform)`.
     var dropInsertion: (accepts: (Any) -> Bool, perform: (Int, [Any]) -> Void)?
 
+    // Module split step A3: `@inlinable`, so it is specialised across modules.
     /// Stores the loop. Every kind of content's own initializers delegate here;
     /// declared so that no memberwise initializer exists beside them.
     ///
     /// `@inlinable`, not only `@usableFromInline`, because it is generic: the
     /// public initializers inlined into another module would otherwise call it
-    /// unspecialised (module split step A3).
+    /// unspecialised.
     @inlinable
     package init(
         storing data: Data, id: KeyPath<Data.Element, ID>, content: @escaping (Data.Element) -> Content
@@ -254,6 +256,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
 // MARK: - ForEach as a ChildViewProvider
 
 @MainActor extension ForEach: ChildViewProvider where Content: View {
+    // Decisions B15: a row of several views hands over each.
     /// Emits one `ChildView` per element so containers (HStack/VStack/ZStack)
     /// can lay each iteration out as its own sibling.
     ///
@@ -269,7 +272,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// with its element.
     ///
     /// A row of several views hands over each of them, as SwiftUI's does
-    /// (`rowMembers(of:context:)`, decisions B15); a row of one view —
+    /// (`rowMembers(of:context:)`); a row of one view —
     /// nearly every row — is one child, built as it always was.
     package func childViews(context: RenderContext) -> [ChildView] {
         let data = data(in: context)
@@ -382,6 +385,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
 // MARK: - ForEach as a LazyChildViewProvider
 
 @MainActor extension ForEach: LazyChildViewProvider where Content: View {
+    // Decisions B15: a row of several views.
     /// The rows as an on-demand collection (Stage 4 of "Locating things
     /// without drawing them"): count and keys come straight from `data` —
     /// O(1) and per-touch respectively, with `content` never invoked — and
@@ -391,7 +395,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// A loop whose rows are each several views of a number its row type says
     /// stays as lazy: its count is the elements' times that number, and a
     /// child's element is its ordinal divided by it. One whose rows vary
-    /// builds every row to count them (decisions B15).
+    /// builds every row to count them.
     package func childViewCollection(context: RenderContext) -> ChildViewCollection {
         let data = self.data(in: context)
         let loop = self

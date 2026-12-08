@@ -59,18 +59,20 @@ public struct ScrollBounceBehavior: Hashable, Sendable {
     /// The allowance applies only while the content overflows the view.
     public static var basedOnSize: Self { Self(kind: .basedOnSize) }
 
+    // Module split step A3.
     /// Whether a view whose content does or does not overflow may be pushed
     /// into its allowance.
     ///
     /// `@usableFromInline`: the `@inlinable` `EnvironmentValues.overscrollAllowances(overflowing:)`
-    /// calls it (module split step A3).
+    /// calls it.
     @usableFromInline
     func allowsOverscroll(overflowing: Bool) -> Bool {
         kind != .basedOnSize || overflowing
     }
 
+    // Decisions B31: the sprung bounce is under .always alone.
     /// Whether an end with no allowance of its own gets the sprung one — the
-    /// bounce, under ``always`` alone (decisions B31).
+    /// bounce, under ``always`` alone.
     ///
     /// `@usableFromInline` for `EnvironmentValues.overscrollAllowances(overflowing:)`,
     /// as ``allowsOverscroll(overflowing:)`` is.
@@ -89,14 +91,14 @@ private struct VerticalScrollBounceBehaviorKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Deliberate deviation V6 records why overscroll is vertical only.
     /// When the scrollable views in this subtree may be pushed past their
     /// leading and trailing edges. Matches SwiftUI's value of the same name.
     ///
-    /// Recorded: TUI's overscroll allowance is vertical only (see
+    /// TUI's overscroll allowance is vertical only (see
     /// ``ScrollBounceBehavior``). A horizontal one would need the excursion
     /// drawn by shifting styled lines by cells rather than sliding whole lines,
-    /// and a push past an edge on the horizontal step; the deviations record
-    /// (V6) has the reasons.
+    /// and a push past an edge on the horizontal step.
     public var horizontalScrollBounceBehavior: ScrollBounceBehavior {
         get { self[HorizontalScrollBounceBehaviorKey.self] }
         set { self[HorizontalScrollBounceBehaviorKey.self] = newValue }
@@ -109,15 +111,15 @@ extension EnvironmentValues {
         set { self[VerticalScrollBounceBehaviorKey.self] = newValue }
     }
 
+    // Module split step A3; ItemListHandler is in the Lists group, which leaves the substrate at B6.
     /// The overscroll allowances (``View/scrollOverscroll(top:bottom:)``) a
     /// scrollable is given this frame, after its vertical bounce behaviour:
     /// none under ``ScrollBounceBehavior/basedOnSize`` while its content fits;
     /// and whether an end given none gets the sprung bounce, under
     /// ``ScrollBounceBehavior/always`` (`ScrollOverscrollState.resolve`).
     ///
-    /// `@inlinable` (module split step A3): `ItemListHandler` asks it as it
-    /// settles its overscroll, in the Lists group, which leaves the substrate
-    /// at B6.
+    /// `@inlinable`: `ItemListHandler`, in another module, asks it as it
+    /// settles its overscroll.
     @inlinable
     package func overscrollAllowances(
         overflowing: Bool

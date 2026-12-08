@@ -11,6 +11,8 @@ import TUICore
 
 // MARK: - Key symbols
 
+// Hosts measured, and what each does with "wide" ambiguous characters:
+// `Documentation/Terminals/Terminal compatibility survey.md`, "Key symbols".
 /// The one place a key, a set of modifiers or a chord becomes text.
 ///
 /// Everything TUI names a key with goes through here — a menu row's
@@ -40,9 +42,8 @@ import TUICore
 ///
 /// Every symbol claims one cell by TUI's width tables, the East Asian
 /// Ambiguous ones (⇧, the arrows, ↖ and ↘) included, as the box drawing does.
-/// Which hosts have been measured to agree, and what a host does with "wide"
-/// ambiguous characters, is in `Documentation/Terminals/Terminal compatibility survey.md`,
-/// "Key symbols".
+/// Terminals differ here: one set to draw ambiguous characters "wide" gives
+/// them two cells.
 enum KeySymbols {
     /// The modifiers in `modifiers` that a shortcut is drawn with, in macOS's
     /// order: ⌃ ⌥ ⇧ ⌘.

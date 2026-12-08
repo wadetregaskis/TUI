@@ -22,9 +22,10 @@ import TUIView
 }
 
 @MainActor extension FlexibleFrameView: AlignmentGuideQuerying {
+    // Decisions B-GUIDE-3.
     /// The content's guide, moved by where the frame places the content: by
-    /// the content's own guide for the frame's alignment where it set one
-    /// (decisions B-GUIDE-3), else by the alignment — the placement
+    /// the content's own guide for the frame's alignment where it set one,
+    /// else by the alignment — the placement
     /// `renderToBuffer` makes, past the frame's edge where that is where it
     /// draws the content. Measured on SwiftUI: a one-cell view whose leading
     /// guide is 5 in a ten-wide frame reports 0 aligned `.leading` (it sits at
@@ -105,6 +106,7 @@ import TUIView
     }
 }
 
+// HUNT-DEPTH-2, 2026-12-05.
 /// The guide of what a border's ring `ring` holds — the next ring in, or the
 /// bordered view — moved by where the ring puts it. `ring` is the value an
 /// erased ring holds, a ``ContainerView`` drawn at `context`'s identity, as an
@@ -112,7 +114,7 @@ import TUIView
 /// (`AnyView.contentContext`). Asked at the `AnyView`'s own depth, as it was,
 /// the bordered view was laid out for the query a depth shallower than it is
 /// drawn, a depth for each ring, and its slots and erased types noted where
-/// the drawing does not note them (HUNT-DEPTH-2, 2026-12-05: a custom layout
+/// the drawing does not note them (a custom layout
 /// in a border, whose subviews the query measures).
 @MainActor
 private func explicitGuideInsideRing(

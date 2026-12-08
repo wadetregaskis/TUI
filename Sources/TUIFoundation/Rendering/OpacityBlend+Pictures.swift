@@ -26,9 +26,10 @@ extension FrameBuffer {
             ?? overPicture(behindCells, at: column, under: cell, alpha: alpha, images: images)
     }
 
+    // Hunt 11-20, H-15.
     /// How much of a picture's colour a copy mixes away, `fraction`, as the store
     /// is asked for it under `alpha`: as it is, or, under a repeating fade, at the
-    /// nearest of `DerivedImages.limit` levels from none to all (hunt 11-20, H-15).
+    /// nearest of `DerivedImages.limit` levels from none to all.
     ///
     /// A repeating fade is replayed from frames built for every phase of every row
     /// it covers, at each render, and each frame's picture cells ask for a copy at

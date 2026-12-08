@@ -16,6 +16,7 @@ import TUICore
 import TUIView
 
 @MainActor extension _VStackCore {
+    // The brief of 2026-11-10.
     /// Draws an off-band row — the focused row or a neighbour of it, a pending
     /// focus target — for its side effects, focus registration above all,
     /// for ``graftOffBandRow(_:into:bandLocalY:)`` to graft.
@@ -26,7 +27,7 @@ import TUIView
     /// ring, so a row drawn after the band came after the band's last row in
     /// the ring, though it stands above its first. Shift+Tab from the band's
     /// top row then went past it, out of the stack, to the control before the
-    /// scroll view (the brief of 2026-11-10). A row below the band is drawn
+    /// scroll view. A row below the band is drawn
     /// after it, where it stands; Tab down was never affected.
     func drawOffBandRow(
         _ child: ChildView, width: Int, viewportHeight: Int, context: RenderContext

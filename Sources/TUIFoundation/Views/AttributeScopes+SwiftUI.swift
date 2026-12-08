@@ -15,6 +15,9 @@ extension AttributeScopes {
     /// `AttributeScopes.swiftUI`.
     public var swiftUI: SwiftUIAttributes.Type { SwiftUIAttributes.self }
 
+    // Owner's rulings A-ATTRED-3 (2026-11-17, paragraph alignment), attralign
+    // (2026-11-19, TUI's own `paragraphAlignment`) and A-ATTRED-13
+    // (2026-11-19, line height).
     /// The attributes a ``Text`` draws from an `AttributedString` — mirrors
     /// SwiftUI's `AttributeScopes.SwiftUIAttributes`.
     ///
@@ -28,13 +31,11 @@ extension AttributeScopes {
     /// Each of these has a cell to go in: a foreground and a background colour,
     /// a semantic font (which a terminal draws as an intensity — see ``Font``),
     /// and a single underline or strikethrough. A paragraph's `alignment`
-    /// places its lines across the width, as SwiftUI's does (the owner's ruling
-    /// A-ATTRED-3, 2026-11-17); on Apple platforms it is Core Text's, macOS 26
-    /// only, and TUI's own ``paragraphAlignment`` does the same on every macOS
-    /// (the owner's ruling attralign, 2026-11-19). A paragraph's `lineHeight`
-    /// draws blank rows after its lines, its factor rounded to whole rows (the
-    /// owner's ruling A-ATTRED-13, 2026-11-19); it too is Core Text's on Apple
-    /// platforms, macOS 26 only. Foundation's own attributes come along through
+    /// places its lines across the width, as SwiftUI's does; on Apple platforms
+    /// it is Core Text's, macOS 26 only, and TUI's own ``paragraphAlignment``
+    /// does the same on every macOS. A paragraph's `lineHeight` draws blank
+    /// rows after its lines, its factor rounded to whole rows; it too is Core
+    /// Text's on Apple platforms, macOS 26 only. Foundation's own attributes come along through
     /// ``foundation``, and a `Text` draws the `link` among them.
     ///
     /// SwiftUI's sub-cell typography is not here — `kern`, `tracking`,

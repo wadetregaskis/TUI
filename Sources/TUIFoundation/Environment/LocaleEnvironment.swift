@@ -14,10 +14,11 @@ import Foundation
 //  an app that wants an Islamic calendar in a French UI showing UTC times has
 //  to be able to say all three.
 
+// Made `@usableFromInline` in module split step A3.
 /// EnvironmentKey for the current locale.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct LocaleKey: EnvironmentKey {
     @usableFromInline static let defaultValue = Locale.autoupdatingCurrent
@@ -44,6 +45,9 @@ private struct TimeZoneKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Measured 2026-10-18 (an override picks the strings' language) and 2026-11-23
+    // (Tools/SwiftUIProbes/Small parity items (PARITYMISC)/locale-scripts/); owner's O-06 (a),
+    // 2026-11-21: script and region count.
     /// The locale for the view subtree.
     ///
     /// Matches SwiftUI's `\.locale`. It is populated each frame from the app's
@@ -61,18 +65,16 @@ extension EnvironmentValues {
     /// re-locales their formatted output.
     ///
     /// An override picks the language of the strings below it too, as
-    /// SwiftUI's does (measured 2026-10-18): a `Text` made from a key reads it
+    /// SwiftUI's does: a `Text` made from a key reads it
     /// again, when it is drawn, in the language the locale names — the app's
     /// strings in that language, then TUI's, then English — so
     /// `ContentView().environment(\.locale, Locale(identifier: "de"))` shows
     /// the app's German strings. A locale whose language the app has no
     /// strings in reads English, as SwiftUI's development language does.
     ///
-    /// Its script and region count, as SwiftUI's do (measured 2026-11-23,
-    /// `Tools/SwiftUIProbes/Small parity items (PARITYMISC)/locale-scripts/`):
-    /// `zh-Hant` or `zh_TW` reads the app's Traditional Chinese, never its
-    /// Simplified, and `pt_BR` its Brazilian Portuguese, then its `pt`, the
-    /// owner's O-06 (a), 2026-11-21.
+    /// Its script and region count, as SwiftUI's do: `zh-Hant` or `zh_TW`
+    /// reads the app's Traditional Chinese, never its Simplified, and `pt_BR`
+    /// its Brazilian Portuguese, then its `pt`.
     @inlinable
     public var locale: Locale {
         get { self[LocaleKey.self] }

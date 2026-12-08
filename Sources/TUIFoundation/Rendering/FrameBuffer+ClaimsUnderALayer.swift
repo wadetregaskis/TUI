@@ -450,6 +450,7 @@ private struct ClaimsUnderALayer {
         return leaves
     }
 
+    // H-67. Probe: Tools/SwiftUIProbes/Blend modes/blendbackdrops.out.
     /// Whether the layer fades its cell `(column, row)` on what is behind it: a claim
     /// of its own there with a layer or field alpha, or cycling, or a blend mode, or a
     /// run stating its alpha there. A claim on the INK alone is not one: it is paint on
@@ -463,8 +464,7 @@ private struct ClaimsUnderALayer {
     /// base's cell as it SHOWS, so the base's claims there are spent first. Left out,
     /// `Color.yellow.blendMode(.multiply)` over `Color.blue.opacity(0.5)` punched the
     /// blue's claim and multiplied into the blue's opaque spelling: black, where SwiftUI
-    /// multiplies into the blue at one half over the page (H-67,
-    /// `Tools/SwiftUIProbes/Blend modes/blendbackdrops.out`).
+    /// multiplies into the blue at one half over the page.
     private func layerFades(at column: Int, _ row: Int) -> Bool {
         layer.opacityRegions.contains {
             ($0.opacity < 1 || $0.fieldOpacity < 1 || $0.cycle != nil || $0.blendMode != .normal)

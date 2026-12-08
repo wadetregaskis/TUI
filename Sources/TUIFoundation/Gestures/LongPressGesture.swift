@@ -54,9 +54,9 @@ nonisolated public struct LongPressGesture: Gesture {
     /// gesture succeeds.
     public var minimumDuration: Double
 
+    // Cells for points: §2.1 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
     /// The maximum distance that the long press can move before the gesture
-    /// fails, in cells along either axis — cells where SwiftUI counts points
-    /// (§2.1 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`).
+    /// fails, in cells along either axis — cells where SwiftUI counts points.
     public var maximumDistance: Int
 
     /// Creates a long-press gesture with a minimum duration and a maximum

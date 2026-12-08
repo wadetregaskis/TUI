@@ -6,6 +6,10 @@
 
 // MARK: - LazyVStack
 
+// The deviations: §2.8 of `Documentation/SwiftUI parity/SwiftUI compatibility
+// guide.md`. A covered root's rows: the owner's ruling A-NAVHIDDEN-1 (b),
+// 2026-11-30 (deviation F5); probe: `Tools/SwiftUIProbes/Covered navigation
+// root (NAV-HIDDEN)/covered-lazy.out`.
 /// A view that arranges its children in a line that grows vertically,
 /// rendering only the children that fit.
 ///
@@ -87,17 +91,14 @@
 ///   widest), and the main-axis extent is exact rather than estimated.
 ///   "Placed" means the rows a walk at the given height budget reaches; past
 ///   the fold a windowed stack answers from the widest row it has drawn or
-///   sampled, never below the band it is currently drawing. See §2.8 of
-///   `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
+///   sampled, never below the band it is currently drawing.
 ///
 /// - Note: Under a screen pushed over a `NavigationStack`'s root, a lazy
 ///   stack in the root draws none of its rows, and keeps their state, its
 ///   scroll position and the focus for the pop, whose frame draws them; a
 ///   covered row's `onChange`, `onAppear` and `.task` wait for the pop.
-///   SwiftUI's evaluates a covered lazy stack's changed rows (measured,
-///   `Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-lazy.out`):
-///   a deliberate deviation, the owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30
-///   (deviation F5).
+///   SwiftUI's evaluates a covered lazy stack's changed rows (measured): a
+///   deliberate deviation.
 ///
 /// # Example
 ///
@@ -161,6 +162,7 @@ nonisolated public struct LazyVStack<Content: View>: View {
 
 // MARK: - LazyHStack
 
+// A covered root's views: the owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30.
 /// A view that arranges its children in a line that grows horizontally,
 /// rendering only the children that fit.
 ///
@@ -216,8 +218,7 @@ nonisolated public struct LazyVStack<Content: View>: View {
 /// - Note: `LazyHStack` is the horizontal twin of ``LazyVStack`` — see its
 ///   discussion for the render-window semantics, the `ScrollView` caveat, and
 ///   the documented deviations from SwiftUI, among them that a lazy stack in a
-///   navigation stack's covered root draws none of its views until the pop
-///   (A-NAVHIDDEN-1 (b), 2026-11-30).
+///   navigation stack's covered root draws none of its views until the pop.
 ///
 /// - Note: `LazyHStack` shares its rendering core (`_HStackCore`) with
 ///   ``HStack``; the only difference is the `.window` overflow policy, which

@@ -70,6 +70,7 @@ package enum WindowDismissal {
 
 // MARK: - Opening a Window
 
+// Refusal review O9: the scene presenter's policy for one surface.
 /// An action that presents a window — mirrors SwiftUI's `OpenWindowAction`.
 ///
 /// Read it from the environment and call it with the identifier of a scene the
@@ -95,8 +96,8 @@ package enum WindowDismissal {
 ///
 /// A terminal shows one surface, so the window opens over the whole of it, in
 /// front of the windows already open, and the window under it comes back when
-/// it closes — the app's scene presenter's policy for one surface (refusal
-/// review O9). A `Window` scene opens one window: opening it again brings that
+/// it closes — the app's scene presenter's policy for one surface. A
+/// `Window` scene opens one window: opening it again brings that
 /// window to the front. A `WindowGroup` opens a new window each time.
 ///
 /// Equal to another when both reach the same app: the memos below a view that
@@ -268,6 +269,8 @@ extension EnvironmentValues {
         set { self[DismissWindowActionKey.self] = newValue }
     }
 
+    // See Documentation/Historical/Presentation and windows/Windows - several scenes on one
+    // surface.md, A-O9-1, the owner's to overrule.
     /// Whether the app can open more than one window — mirrors SwiftUI's
     /// `supportsMultipleWindows`. `true`: ``openWindow`` opens one over the
     /// window in front, and each comes back as the one over it closes.
@@ -275,8 +278,6 @@ extension EnvironmentValues {
     /// A terminal app shows its windows one at a time, on the one surface it
     /// has, but it does open them, which is what this reports: SwiftUI's own
     /// example reads it to decide whether to offer an "Open New Window" button.
-    /// See `Documentation/Historical/Presentation and windows/Windows - several scenes on one surface.md`,
-    /// A-O9-1, the owner's to overrule.
     public var supportsMultipleWindows: Bool { true }
 }
 

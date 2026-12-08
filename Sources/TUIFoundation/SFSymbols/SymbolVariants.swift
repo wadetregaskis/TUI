@@ -206,8 +206,9 @@ public struct _SymbolIcon {
     @Environment(\.drawsSFSymbols) private var drawsSFSymbols
 
     #if canImport(Symbols)
-        /// The pulse or breathe a `symbolEffect` above asks of this glyph
-        /// (decisions A35); `nil` almost everywhere. Only where the Symbols
+        // Decisions A35.
+        /// The pulse or breathe a `symbolEffect` above asks of this glyph;
+        /// `nil` almost everywhere. Only where the Symbols
         /// framework is, as the effects are: elsewhere nothing can set it, and
         /// an icon reads nothing more than it did before them.
         @Environment(\.symbolGlyphEffect) private var effect
@@ -234,6 +235,7 @@ public struct _SymbolIcon {
         #endif
     }
 
+    // Probe: `Tools/SwiftUIProbes/Symbol variants on varied names (H-75)/variants.out`.
     /// The glyph for `name` under `variants`, falling back as SwiftUI does:
     /// to the variant without its enclosing shape, then to the base symbol.
     ///
@@ -242,10 +244,8 @@ public struct _SymbolIcon {
     /// exceptional, and drawing a nearer cut is much better than drawing
     /// nothing: the label keeps its icon, its width, and its meaning.
     ///
-    /// The order is SwiftUI's, measured by
-    /// `Tools/SwiftUIProbes/Symbol variants on varied names (H-75)/variants.out`:
-    /// on a miss it drops ONLY the enclosure and keeps slash and fill —
-    /// `person` + `.square.fill` draws `person.fill`, `star` +
+    /// The order is SwiftUI's, measured: on a miss it drops only the
+    /// enclosure and keeps slash and fill — `person` + `.square.fill` draws `person.fill`, `star` +
     /// `.slash.square.fill` draws `star.slash.fill`, `person` + `.slash.circle`
     /// draws `person.slash` — and draws the name as written where that misses
     /// too (`speaker.wave.2` + `.slash`). Whether SwiftUI then drops slash or

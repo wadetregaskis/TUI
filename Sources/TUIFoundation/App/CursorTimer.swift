@@ -6,13 +6,14 @@
 
 import Foundation
 
-/// The app's one animation TIMER, and the two clocks it serves: the
+// One instant for a view's frame and a replay's splice: §74 of
+// `Opacity as composition.md`.
+/// The app's one animation timer, and the two clocks it serves: the
 /// focus-relative one the cursor's blink and every focus indicator's breath
 /// read, and the monotonic one a spinner's or an indeterminate bar's run replays
 /// on. A view draws its own frame from the frame clock, `frameNowNanos`, which
 /// every render shows this timer before anything reads it, so the frame a view
-/// draws and the frame a replay splices are one instant (§74 of
-/// `Opacity as composition.md`).
+/// draws and the frame a replay splices are one instant.
 ///
 /// **Both clocks are measured, not counted.** ``AnimationClock/content`` is
 /// ``MonotonicClock`` itself, with no origin of its own, and

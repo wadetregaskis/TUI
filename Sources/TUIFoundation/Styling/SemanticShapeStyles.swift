@@ -100,13 +100,13 @@ extension EnvironmentValues {
         return mark
     }
 
+    // Probe: `Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/variants.out`.
     /// What a view's content level — a `View.foregroundStyle(.secondary)`, a
     /// shape's `.fill(.secondary)` — is a level of: the foreground style in
     /// force, or, where that is itself a level, the style it is a level of;
     /// `nil` for the palette's tiers.
     ///
-    /// SwiftUI's, measured (macOS 15.8.3,
-    /// `Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/variants.out`):
+    /// SwiftUI's, measured on macOS 15.8.3:
     /// a view's level under a view's level replaces it rather than fading it
     /// again. Under `.secondary` with nothing above, a view's `.primary` is
     /// the plain primary (#272727) and its `.secondary` the plain secondary
@@ -118,12 +118,12 @@ extension EnvironmentValues {
         return foregroundStyle
     }
 
+    // Probe: `Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/`.
     /// What a `Text`'s own content level is a level of: the foreground style in
     /// force, or `nil` — the palette's tiers — where there is none or it is
     /// itself a content level of no style.
     ///
-    /// SwiftUI's, measured (macOS 15.8.3,
-    /// `Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/`): under a
+    /// SwiftUI's, measured on macOS 15.8.3: under a
     /// view's `.foregroundStyle(.secondary)` with nothing above, a text's own
     /// `.secondary` is the plain secondary (#808080) and its `.primary` the
     /// plain primary (#272727), a level replacing a level, as

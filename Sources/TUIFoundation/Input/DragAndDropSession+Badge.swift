@@ -12,18 +12,19 @@ import TUICore
 // MARK: - The glyphs
 
 extension DropOperation {
+    // The glyphs the owner confirmed: B10, 2026-10-12; the candidates are in
+    // decisions B-BITEMS1-1. Widths measured: `Documentation/Terminals/Terminal
+    // compatibility survey.md`, "The drop-operation badge".
     /// The one-cell badge naming this operation on a drag's preview, or `nil`
     /// for none: `+` for a copy, as Finder draws it, `↗` for a link and `⊘`
     /// for a drop that is not allowed. A move is the plain drag, so it wears
     /// nothing, and a cancel proposes no drop at all. A delete wears nothing
-    /// either: its glyph was not among those the owner confirmed (B10,
-    /// 2026-10-12; the candidates are in decisions B-BITEMS1-1).
+    /// either.
     ///
     /// Single-width glyphs rather than emoji (➕), whose width varies between
     /// terminals and would knock the preview out of line. `+` is Narrow and
     /// `⊘` (U+2298) Neutral, one cell everywhere; `↗` (U+2197) is East Asian
-    /// Ambiguous, measured one cell on the hosts in Terminal compatibility
-    /// survey.md, "The drop-operation badge".
+    /// Ambiguous, measured one cell in every terminal surveyed.
     package var badgeGlyph: String? {
         switch self {
         case .copy: "+"
@@ -50,11 +51,12 @@ extension DragAndDropSession {
         active?.targeted.flatMap(effectiveOperation(for:))
     }
 
-    /// The operation a drop on `target` would be, macOS's three-party model
-    /// (owner ruling B-BITEMS1-1): the destination proposes one — its own, or
-    /// else a move into the container the drag came from and a copy anywhere
-    /// else; the one pointer modifier the terminal delivers (or Option, where
-    /// the terminal reports keys held alone) flips a copy to a move and back;
+    // The three-party model: owner ruling B-BITEMS1-1.
+    /// The operation a drop on `target` would be, macOS's three-party model:
+    /// the destination proposes one — its own, or else a move into the
+    /// container the drag came from and a copy anywhere else; the one pointer
+    /// modifier the terminal delivers (or Option, where the terminal reports
+    /// keys held alone) flips a copy to a move and back;
     /// and the source's allowed operations narrow it — the other of the two
     /// where only that is allowed, `.forbidden` where neither is, which refuses
     /// the drop. An alias, a delete, a cancel or a forbidden proposal is the

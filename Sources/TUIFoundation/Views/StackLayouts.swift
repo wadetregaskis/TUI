@@ -38,6 +38,9 @@ private func isFlexibleAcross(
 
 // MARK: - VStackLayout
 
+// Owner's decision, 2026-09-20: deliberate, to fit more naturally into the terminal environment, the
+// same top-left-reading reasoning Documentation/SwiftUI parity/SwiftUI compatibility guide.md §2.7
+// gives for a fixed .frame's default; §2.10 states it for this type.
 /// The vertical stack's arrangement, as a value.
 ///
 /// `VStack` and `VStackLayout` place subviews identically; the difference is
@@ -56,15 +59,12 @@ private func isFlexibleAcross(
 /// Spacing is in **rows**; `nil`, the default, is what views prefer between
 /// them, which is none, matching `VStack` — see ``ViewSpacing``.
 ///
-/// **Deliberate divergence — `alignment` defaults to `.leading`, not
-/// `.center`.** SwiftUI's `VStackLayout` defaults to `.center`, the same as
-/// `VStack` itself; TUI's `VStack` keeps that `.center` default too (see
-/// its own doc comment) — only this `Layout`-value spelling does not. Owner's
-/// decision, 2026-09-20: deliberate, to fit more naturally into the terminal
-/// environment, the same top-left-reading reasoning
-/// `Documentation/SwiftUI parity/SwiftUI compatibility guide.md` §2.7 gives for a fixed `.frame`'s
-/// default; §2.10 states it for this type. Pass an explicit
-/// `alignment: .center` for the SwiftUI default.
+/// **Deliberate divergence — `alignment` defaults to `.leading`, not `.center`.**
+/// SwiftUI's `VStackLayout` defaults to `.center`, the same as `VStack` itself;
+/// TUI's `VStack` keeps that `.center` default too (see its own doc comment) — only
+/// this `Layout`-value spelling does not, to fit more naturally into the terminal,
+/// which reads from the top left. Pass an explicit `alignment: .center` for the
+/// SwiftUI default.
 nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
     /// How subviews line up across the stack's width.
     public var alignment: HorizontalAlignment
@@ -85,12 +85,12 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
         self.spacing = spacing
     }
 
+    // Hunt 11-20, LAYOUT-5.
     /// The spacing in force: the stated one, or the vertical distance views
     /// prefer.
     ///
     /// Held as a stated length, at the read since ``spacing`` is a public
-    /// `var`: `VStackLayout(spacing: .max)` overflowed the sum of its gaps
-    /// (hunt 11-20, LAYOUT-5).
+    /// `var`: `VStackLayout(spacing: .max)` overflowed the sum of its gaps.
     @MainActor private var resolvedSpacing: Int {
         (spacing ?? ViewSpacing().distance(to: ViewSpacing(), along: .vertical)).heldToStatedLength
     }
@@ -226,6 +226,7 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
 
 // MARK: - HStackLayout
 
+// Owner's decision, 2026-09-20; Documentation/SwiftUI parity/SwiftUI compatibility guide.md §2.10.
 /// The horizontal stack's arrangement, as a value. See ``VStackLayout``.
 ///
 /// Spacing is in **columns**; `nil`, the default, is what views prefer between
@@ -233,12 +234,10 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
 /// between them read as one word.
 ///
 /// **Deliberate divergence — `alignment` defaults to `.top`, not `.center`.**
-/// See ``VStackLayout``'s doc comment: the same divergence, the same owner
-/// decision (2026-09-20), and the same reasoning — `.center` is SwiftUI's
-/// default (matching `HStack`, which TUI's own `HStack` keeps), but this
-/// `Layout`-value spelling defaults to `.top` instead, to fit more naturally
-/// into the terminal environment. See
-/// `Documentation/SwiftUI parity/SwiftUI compatibility guide.md` §2.10.
+/// See ``VStackLayout``'s doc comment: the same divergence, for the same reason
+/// — `.center` is SwiftUI's default (matching `HStack`, which TUI's own
+/// `HStack` keeps), but this `Layout`-value spelling defaults to `.top`
+/// instead, to fit more naturally into the terminal environment.
 nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
     /// How subviews line up across the stack's height.
     public var alignment: VerticalAlignment
@@ -385,9 +384,10 @@ nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
         return (widths, heights)
     }
 
+    // Decisions B20.
     /// The gaps between `subviews`: every one ``spacing``, or — when it is
     /// `nil` — the distance each pair of neighbours' ``LayoutSubview/spacing``
-    /// asks for, as ``HStack``'s (decisions B20).
+    /// asks for, as ``HStack``'s.
     ///
     /// Asked of no subview where the content's type holds nothing that can
     /// state a preference (``LayoutSubviews/mayStateSpacing``), as an
@@ -501,6 +501,7 @@ extension ZStackLayout: Animatable {
 
 // MARK: - ZStackLayout
 
+// Owner's decision, 2026-09-20; Documentation/SwiftUI parity/SwiftUI compatibility guide.md §2.10.
 /// The overlay stack's arrangement, as a value. See ``VStackLayout``.
 ///
 /// Every subview is placed at the same origin, in declaration order — which is
@@ -510,10 +511,9 @@ extension ZStackLayout: Animatable {
 /// **Deliberate divergence — `alignment` defaults to `.topLeading`, not
 /// `.center`.** SwiftUI's `ZStackLayout` defaults to `.center`, matching
 /// `ZStack`; TUI's `ZStack` keeps that `.center` default too — only this
-/// `Layout`-value spelling does not. Owner's decision, 2026-09-20: deliberate,
-/// to fit more naturally into the terminal environment (the same reasoning as
-/// ``VStackLayout``'s and ``HStackLayout``'s alignment defaults — see
-/// `Documentation/SwiftUI parity/SwiftUI compatibility guide.md` §2.10).
+/// `Layout`-value spelling does not, deliberately, to fit more naturally into
+/// the terminal environment (the same reasoning as ``VStackLayout``'s and
+/// ``HStackLayout``'s alignment defaults).
 nonisolated public struct ZStackLayout: Layout, Sendable, Equatable {
     /// Where subviews sit within the stack's own frame.
     public var alignment: Alignment

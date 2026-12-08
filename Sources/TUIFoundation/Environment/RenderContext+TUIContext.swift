@@ -193,6 +193,8 @@ extension RenderContext {
         return copy
     }
 
+    // See Documentation/Colour and styling/Opacity as composition.md §92, which also prices
+    // a demand that rides on the buffer.
     /// Renders `body` with the two channels for asking that the loop keep
     /// rendering swapped for throwaways — for a render whose buffer is
     /// discarded ENTIRELY.
@@ -204,7 +206,7 @@ extension RenderContext {
     /// excellent rule that measures the wrong thing, because a view nobody can
     /// see re-declares exactly as a visible one does. So a discarded render
     /// went on costing a full render twenty times a second while showing
-    /// nobody anything. See `Documentation/Colour and styling/Opacity as composition.md` §92.
+    /// nobody anything.
     ///
     /// The third demand channel needs nothing here: an `AnimatedCellRun` rides
     /// on the buffer, and `RenderLoop.recordActivity` builds `animatedClocks`
@@ -226,7 +228,7 @@ extension RenderContext {
     /// presents (as it does in SwiftUI), or `ScrollView`'s window, which keeps
     /// the rows inside the viewport — must NOT use this: the surviving part
     /// renders in the same pass, so its demand would be denied along with the
-    /// rest. Those need a demand that rides on the buffer; §92 prices it.
+    /// rest. Those need a demand that rides on the buffer.
     ///
     /// Scoped rather than a copy, because the tracker has a mirror on the render
     /// cache that the measure memo gates on and the whole pass shares: it is

@@ -6,9 +6,10 @@
 
 // MARK: - Default
 
+// Decisions A46.
 /// The list style that describes a platform's default behavior and appearance
 /// for a list: in TUI, a bordered box — the look a list has always had
-/// here, where SwiftUI's macOS default draws no border (decisions A46).
+/// here, where SwiftUI's macOS default draws no border.
 ///
 /// `Equatable` for the reason given under ``ListStyle``.
 public struct DefaultListStyle: ListStyle, Equatable, Sendable {

@@ -9,6 +9,8 @@
 
 // MARK: - Paging
 
+// SwiftUI's page not copied: decisions B-SCROLL-1. A page never cuts a row: owner, 2026-10-26,
+// "never a row cut off".
 /// The scroll behaviour that aligns scroll targets to container-based
 /// geometry: every gesture comes to rest a whole page from the top. Matches
 /// SwiftUI's type of the same name.
@@ -19,19 +21,18 @@
 /// less the content margins, inside which every page lands. So a page sized
 /// with `containerRelativeFrame` is the page a step moves. (SwiftUI's page is
 /// the container plus half the top or leading margin, measured, which no
-/// container-sized page matches: not copied, decisions B-SCROLL-1.)
+/// container-sized page matches: not copied.)
 /// Here a gesture is a step — a wheel tick, an arrow key, a scrollbar arrow —
 /// so every step moves to the next page boundary in its direction, however
 /// small it is, and a step further than a page (Page Down past an unaligned
 /// position) goes to the boundary at or past it. The content's last page ends
 /// at its end, as it does in SwiftUI, so the last boundary is the bottom.
 ///
-/// Over a `scrollTargetLayout()`'s rows a page never cuts a row (owner,
-/// 2026-10-26: "never a row cut off"): a step goes to the row the page it
-/// leaves could not hold whole, which the scroll view draws blank below the
-/// last whole row, so that row starts the next page — and back, to the
-/// earliest row the page before can hold whole. A row taller than a page is
-/// stepped through a page at a time.
+/// Over a `scrollTargetLayout()`'s rows a page never cuts a row: a step goes to
+/// the row the page it leaves could not hold whole, which the scroll view draws
+/// blank below the last whole row, so that row starts the next page — and back,
+/// to the earliest row the page before can hold whole. A row taller than a page
+/// is stepped through a page at a time.
 ///
 /// In a ``List`` or ``Table`` each step moves a page from where the view is,
 /// as Page Down does: their rows are not cells of one canvas a boundary could
@@ -158,6 +159,7 @@ extension ScrollTargetBehavior where Self == PagingScrollTargetBehavior {
 
 // MARK: - View-aligned
 
+// Decisions-D2S B-D2S-3.
 /// The scroll behaviour that aligns scroll targets to view-based geometry:
 /// every gesture comes to rest with one of the views of the content's
 /// ``TUI/View/scrollTargetLayout(isEnabled:)`` aligned to the visible area.
@@ -188,8 +190,7 @@ extension ScrollTargetBehavior where Self == PagingScrollTargetBehavior {
 ///   content margins. As in SwiftUI, without the mark there is nothing to
 ///   align to, and the view scrolls freely.
 /// - In a ``List`` or ``Table``, its rows, marked or not: the view scrolls a
-///   whole row at a time, the top row whole, at the top whatever the anchor
-///   (decisions-D2S B-D2S-3).
+///   whole row at a time, the top row whole, at the top whatever the anchor.
 public struct ViewAlignedScrollTargetBehavior: ScrollTargetBehavior, Equatable, Sendable {
     /// How many views one gesture may scroll past. Matches SwiftUI's type of
     /// the same name.

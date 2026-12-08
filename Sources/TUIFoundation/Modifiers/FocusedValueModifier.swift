@@ -228,11 +228,11 @@ enum FocusedValueRegistrar {
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
+// Groups: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension _FocusedValueModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
@@ -251,9 +251,10 @@ enum FocusedValueRegistrar {
 
 // MARK: - In a Form
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A focused value written on a form row is published by the row the form lays
-/// out, which keeps its place, as SwiftUI's form keeps it (measured,
-/// `Tools/SwiftUIProbes/Form rows`): every control in the row renders below it.
+/// out, which keeps its place, as SwiftUI's form keeps it (measured): every
+/// control in the row renders below it.
 @MainActor extension _FocusedValueModifier: FormRowRewrapping {
     func rewrappingFormRow<V: View>(_ row: V) -> any View {
         _FocusedValueModifier<V, Publishing>(content: row, publishing: publishing, isScene: isScene)

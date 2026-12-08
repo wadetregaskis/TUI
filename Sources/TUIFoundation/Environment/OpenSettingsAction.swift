@@ -8,6 +8,7 @@
 
 import TUICore
 
+// Refusal review O9, ruled (b); the owner's panel, 2026-11-08.
 /// An action that presents the settings scene for an app — mirrors SwiftUI's
 /// `OpenSettingsAction`.
 ///
@@ -28,9 +29,8 @@ import TUICore
 /// ```
 ///
 /// The settings panel every app has — the `Settings` scene's tabs, then TUI's
-/// View and Accessibility — is presented as a sheet over the window in front
-/// (refusal review O9, ruled (b); the owner's panel, 2026-11-08), as F2
-/// presents it; where it is up already, this does nothing more. An app that
+/// View and Accessibility — is presented as a sheet over the window in front,
+/// as F2 presents it; where it is up already, this does nothing more. An app that
 /// declares no `Settings` scene presents TUI's tabs alone, and one that has
 /// hidden those too presents nothing.
 ///

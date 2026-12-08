@@ -13,11 +13,12 @@
 
 import Foundation
 
+// Owner's rulings A-ATTRED-3 (2026-11-17, a line height drawn crudely) and
+// LH-LOOSE (2026-11-23, rounded with a half down).
 /// How many rows each line of a paragraph takes, from its line height: the
 /// rule `Text` and `TextEditor` share, so both draw a value alike.
 ///
-/// A terminal row is a whole line of text, so a line height is drawn crudely
-/// (the owner's rulings A-ATTRED-3, 2026-11-17, and LH-LOOSE, 2026-11-23):
+/// A terminal row is a whole line of text, so a line height is drawn crudely:
 /// `.multiple(factor:)` takes `factor` rows, rounded with a half down, at least
 /// one and at most ``maximum``; the rows past the first are blank, below the
 /// line's text. So 1.6 and 2 put a blank row after each line, 2.6 and 3 two;
@@ -46,12 +47,12 @@ package enum ParagraphLineRows {
         return Int(min(Double(maximum), max(1, (factor - 0.5).rounded(.up))))
     }
 
+    // Owner's ruling A-ATTRED-13 (b): read Core Text's value by comparison.
     /// The factors Core Text's `LineHeight` is read by on Apple's platforms,
     /// in twentieths: every multiple of 0.05 from 1.55, the least that takes a
     /// second row, to 8.5, the most that rounds to no more than ``maximum``. Core
     /// Text's type has no accessor for its factor, so TUI compares the value
-    /// with `.multiple(factor:)` of each (the owner's ruling A-ATTRED-13 (b));
-    /// any other factor draws one row there. Off Apple's platforms TUI's own
+    /// with `.multiple(factor:)` of each; any other factor draws one row there. Off Apple's platforms TUI's own
     /// type reads every factor.
     package static let readableTwentieths = 31...170
 }

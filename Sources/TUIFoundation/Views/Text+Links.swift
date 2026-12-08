@@ -43,16 +43,17 @@ extension Text.Run {
 }
 
 @MainActor extension Text {
+    // Decisions B85.
     /// The words this text shows and the runs they are drawn in: its own, or,
     /// under ``LinkDisplay/urlInParentheses`` and ``LinkDisplay/urlOnly``, with
     /// each link's destination written after its label or in its place, as
-    /// ``Link`` writes its own (decisions B85).
+    /// ``Link`` writes its own.
     ///
     /// The destination joins the link's run, so it is drawn, underlined and
     /// hyperlinked as the label is; and since the measure and the render both
     /// read it from here, the measure counts it. And as they do from ``Link``,
     /// the URL modes take the link's control away: a text's link is a focus
-    /// stop only under ``LinkDisplay/popover`` (`TextLinkStops`, B85). A text
+    /// stop only under ``LinkDisplay/popover`` (`TextLinkStops`). A text
     /// that has no runs, or no link, or shows links as
     /// ``LinkDisplay/popover`` (the default), pays a nil check and an
     /// environment read only where it has runs.

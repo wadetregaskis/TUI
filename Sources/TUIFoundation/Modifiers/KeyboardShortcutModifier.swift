@@ -116,6 +116,7 @@ enum KeyboardShortcutRegistrar {
     /// The journal kind of a keyboard-shortcut registration.
     static let kind = EffectJournal.Kind("keyboardShortcut")
 
+    // The fallback where the terminal delivers it: the owner, 2026-11-19.
     /// Claims the shortcut a `.keyboardShortcut` above offers, for the control
     /// rendering at `context`, and registers `action` for it — what every
     /// control with a primary action does with one: a `Button`, and a `Toggle`,
@@ -151,8 +152,7 @@ enum KeyboardShortcutRegistrar {
     ///   - context: Where the control renders.
     /// - Returns: The key to name beside the control, as resolved here: the
     ///   shortcut where the terminal sends it as itself, else the fallback
-    ///   where it does (``KeyboardReporting/delivers(_:)``, the owner,
-    ///   2026-11-19); `nil` where neither, where none was offered, the control
+    ///   where it does (``KeyboardReporting/delivers(_:)``); `nil` where neither, where none was offered, the control
     ///   is disabled, or another control claimed them. Both stay bound either
     ///   way: a person may have rebound the terminal's own key.
     @MainActor
@@ -336,10 +336,10 @@ enum KeyboardShortcutRegistrar {
 /// Body deliberately empty: ``ContentRewrapping`` has the whole implementation.
 @MainActor extension KeyboardShortcutModifier: GridRowProviding where Content: GridRowProviding {}
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A shortcut written on a form's button — `Button("Save") { … }
 /// .keyboardShortcut(.defaultAction)` — goes around the row the form lays out,
-/// which keeps its place, as SwiftUI's form keeps it (measured,
-/// `Tools/SwiftUIProbes/Form rows`).
+/// which keeps its place, as SwiftUI's form keeps it (measured).
 @MainActor extension KeyboardShortcutModifier: FormRowRewrapping {
     func rewrappingFormRow<V: View>(_ row: V) -> any View {
         KeyboardShortcutModifier<V>(content: row, assignment: assignment, isFallback: isFallback)

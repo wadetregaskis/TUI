@@ -23,6 +23,8 @@ private struct DrawsSFSymbolsKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // None drawn over ssh, mosh or a session keeper: owner ruling O-16,
+    // 2026-11-21.
     /// Whether SF Symbols are drawn here — a TUI-specific value with no SwiftUI
     /// counterpart, SwiftUI's symbols being artwork that always draws.
     ///
@@ -43,7 +45,7 @@ extension EnvironmentValues {
     ///   this Mac and the user is provably at this Mac (the strict test the
     ///   clipboard uses). Over ssh, mosh or a session keeper the font that
     ///   counts is the one on the user's own machine, which TUI cannot see, so
-    ///   none are drawn (owner ruling O-16, 2026-11-21).
+    ///   none are drawn.
     ///
     /// Set it to say otherwise for a view and everything in it:
     ///

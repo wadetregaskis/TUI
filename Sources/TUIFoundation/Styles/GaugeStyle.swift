@@ -166,11 +166,12 @@ public struct GaugeStyleConfiguration {
     /// a style sees only the normalized ``value``.
     package let goesBelowZero: Bool
 
+    // `Gauge` was TUITextInput's from module split step B7 until step C7.
     /// The memberwise initializer. Configurations are produced by ``Gauge``
     /// during rendering, never by client code, so this is `package`, not
     /// public, as SwiftUI's `GaugeStyleConfiguration` publishes no initializer
     /// either; spelled out because the synthesized one is internal and `Gauge`
-    /// is TUINumericControls' (TUITextInput's from step B7 until step C7).
+    /// is TUINumericControls'.
     package init(
         value: Double, label: AnyView, currentValueLabel: AnyView?, minimumValueLabel: AnyView?,
         maximumValueLabel: AnyView?, goesBelowZero: Bool = false

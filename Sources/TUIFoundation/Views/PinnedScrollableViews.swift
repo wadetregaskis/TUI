@@ -80,6 +80,7 @@ struct PinnedSectionScope: Equatable {
     /// Whether the sections' footers are pinned.
     var pinsFooters: Bool
 
+    // H71-SECTIONS (b): placement only; identities unchanged.
     /// Whether the stack's sections' loops together pass its threshold, so
     /// the stack prices its rows by a sample and each own section's loop,
     /// drawn as a lazy stack of its own whatever its count
@@ -87,7 +88,7 @@ struct PinnedSectionScope: Equatable {
     /// its elements: a few sections of a few hundred rows are as many rows as
     /// one loop past the threshold, and measured whole, every one was built
     /// for each measure of the stack. Placement only: the sections and their
-    /// rows have the same identities either side of it (H71-SECTIONS (b)).
+    /// rows have the same identities either side of it.
     var windowsSectionLoops = false
 
     /// Whether this scope is the stack's at `identity` and windows its
@@ -104,11 +105,13 @@ struct PinnedSectionScope: Equatable {
         return steps <= 1
     }
 
+    // Owner's ruling O-14 (c): a written-out section stays whole whatever its
+    // loop's count.
     /// Whether the section at `identity`, one of the stack's own, is written
     /// out in its content rather than made there by a `ForEach`: no keyed
     /// step lies between them. Unpinned, such a section stays whole around a
-    /// loop whatever its count (`Section.staysWhole(in:)`, the owner's O-14
-    /// (c)), as a loop's sections always do, so it draws as the column of its
+    /// loop whatever its count (`Section.staysWhole(in:)`), as a loop's
+    /// sections always do, so it draws as the column of its
     /// parts (`_SectionCore.pulledPartsColumn`).
     func writesOut(sectionAt identity: ViewIdentity) -> Bool {
         var cursor = identity
@@ -136,11 +139,12 @@ struct PinnedSectionScope: Equatable {
 
 // MARK: - How the Stack Lays Out Its Own Sections
 
+// Decisions B16: a `Section` is its parts, the container's own children.
 /// How a pinned lazy stack lays out its children, for the sections it keeps
 /// whole.
 ///
 /// Everywhere else a `Section` is its header's, content's and footer's views,
-/// the container's own children (decisions B16). A pinned stack keeps its own
+/// the container's own children. A pinned stack keeps its own
 /// sections whole (`ChildViewProvider/staysWhole(in:)`) because pinning is
 /// done BY the section — it knows where its header, content and footer are,
 /// which a flattened row cannot say — and the section lays its views out as the
@@ -193,20 +197,21 @@ func sectionStaysWhole(in context: RenderContext) -> Bool {
 
 // MARK: - The Stack That Hands It Out
 
+// Decisions B15 (a row of several views); decisions D1S, B-D1S-1 (a pinned
+// stack's sections' deviations).
 /// A stack core that keeps its own sections whole: a lazy stack's, in a
 /// column (`LazyVStack`, a `LazyVGrid`'s sections) or along a row
 /// (`LazyHStack`, a `LazyHGrid`'s) — to pin their headers and footers, with
 /// `pinnedViews:`, and without it to stay lazy over a loop of them.
 ///
 /// Taken apart, `ForEach(groups) { Section { ForEach(group.items) … } }` is
-/// a loop whose rows make a number of children only each row knows
-/// (decisions B15), so every row of every section was built on every walk
+/// a loop whose rows make a number of children only each row knows, so every
+/// row of every section was built on every walk
 /// that asked the stack for its children, where kept whole the stack windows
 /// over the sections, building only those it draws — as it did before a
 /// section was its parts. Each such section lays its parts out as the stack
 /// would (``PinnedSectionLayout``), so the stack draws what it would taken
-/// apart, with the deviations a pinned stack's sections have (decisions D1S,
-/// B-D1S-1).
+/// apart, with the deviations a pinned stack's sections have.
 @MainActor
 protocol PinningStackCore {
     /// Whether the stack pins its sections' headers.
@@ -294,14 +299,14 @@ extension PinningStackCore {
         return scoped
     }
 
+    // Decisions B-D2C-5: a lazy stack clears the sheet's size along its axis.
     /// `context` without a sheet's size along this stack's axis
     /// (``EnvironmentValues/sheetDetentHeight`` down a column,
     /// ``EnvironmentValues/sheetProposedWidth`` along a row), as a scroll view
     /// clears it along the axes it scrolls: a box in a lazy stack is its
     /// content's size that way, as SwiftUI's is, where passed on, its first
-    /// box took the whole sheet and the rest were not drawn (decisions
-    /// B-D2C-5). Across, a box still spans the sheet. Only a lazy stack's
-    /// walks come here; an eager stack's boxes share the sheet.
+    /// box took the whole sheet and the rest were not drawn. Across, a box
+    /// still spans the sheet. Only a lazy stack's walks come here; an eager stack's boxes share the sheet.
     private func clearingSheetSize(_ context: RenderContext) -> RenderContext {
         var cleared = context
         cleared.consumeSheetSize(along: pinnedSectionLayout.axis == .vertical ? .vertical : .horizontal)

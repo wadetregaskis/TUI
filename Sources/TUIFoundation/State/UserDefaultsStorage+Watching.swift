@@ -12,11 +12,13 @@
     import Foundation
     import Synchronization
 
+    // Bug hunt FENV-4, 2026-11-20. KVO's key-path traps measured on macOS
+    // 15.8, 2026-11-24.
     /// Watches the keys ``UserDefaultsStorage``s have read through one
     /// `UserDefaults`, and announces each one's shared ``StoredKey`` when its
     /// value changes, however it was changed: SwiftUI's `AppStorage` redraws
-    /// its view on any change to its default, and a view here was redrawn
-    /// only by a write through a store (bug hunt FENV-4, 2026-11-20).
+    /// its view on any change to its default, and a view here used to be
+    /// redrawn only by a write through a store.
     ///
     /// One for each `UserDefaults` object, kept on it as an associated object,
     /// so it lives exactly as long as the object it reads, however many stores
@@ -35,8 +37,8 @@
     /// observes `editor`, then `fontSize` on whatever `editor` holds, and
     /// Foundation raises an exception that ends the app as soon as anything
     /// writes `editor`; an empty key raises as it is registered, and one that
-    /// begins with `@` is never announced (all measured, macOS 15.8,
-    /// 2026-11-24). So such a key is watched through the notification, for
+    /// begins with `@` is never announced (all measured, macOS 15.8). So such
+    /// a key is watched through the notification, for
     /// every object (`object: nil`, since it names no domain), and found
     /// changed by comparing its value with the one seen before: a read of
     /// each such key at every write in the process, and only once one is

@@ -12,6 +12,8 @@
     import UniformTypeIdentifiers
 #endif
 
+// Over ssh: `Documentation/Terminals/Terminal compatibility survey.md`, "OSC 52
+// clipboard writes".
 /// A system button that reads items from the clipboard and delivers them to a
 /// closure — mirrors SwiftUI's `PasteButton`.
 ///
@@ -22,8 +24,7 @@
 /// nothing. What it can be had as is ``View/pasteDestination(for:action:validator:)``'s
 /// rule: values this app copied, else the clipboard's text. Where this
 /// machine's clipboard is not the user's — over ssh — the press finds the
-/// app's own latest copy instead (see `Documentation/Terminals/Terminal compatibility survey.md`,
-/// "OSC 52 clipboard writes").
+/// app's own latest copy instead.
 public struct PasteButton {
     private let paste: (ClipboardAccess) -> Void
 

@@ -13,14 +13,14 @@ import TUIStyling
 import TUITerminalHost
 
 extension TerminalClient {
+    // Measured with `faint_card.py`, 2026-11-07; see the compatibility survey's faint table.
     /// Whether faint (SGR 2) draws text visibly fainter than plain, in the
     /// terminal's own foreground as much as in a stated colour.
     ///
     /// Every host measured does but one: Warp with a light background, which
     /// darkens a faint run instead and leaves its default foreground (black)
     /// as it was, so a disabled control drawn faint at no colour looked like an
-    /// enabled one (`faint_card.py`, 2026-11-07; the compatibility survey's
-    /// faint table). Warp with a dark background is assumed to dim as asked,
+    /// enabled one. Warp with a dark background is assumed to dim as asked,
     /// since darkening a light foreground is dimming it (inferred, not
     /// measured), and so is a Warp whose background is unknown: Warp answers
     /// OSC 11, so an unknown background there is rare, and the case the

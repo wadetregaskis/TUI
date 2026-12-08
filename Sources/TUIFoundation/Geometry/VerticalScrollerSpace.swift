@@ -17,6 +17,7 @@ extension RenderContext {
         [.named(ScrollViewSpaceName(axis: nil)), .named(ScrollViewSpaceName(axis: .vertical))]
     }
 
+    // Drawn once more after a wrong answer: decisions B-D5G-9.
     /// `draw` — the whole frame of a vertical scroller other than a
     /// `ScrollView`, a `List`'s — drawn as the owner of `.scrollView` and
     /// `.scrollView(axis: .vertical)` for the views in it, as SwiftUI's list
@@ -27,7 +28,7 @@ extension RenderContext {
     /// Answered as a `coordinateSpace(_:)` declaration answers: the frame is
     /// drawn, the views asking found in it, and where one drew from an answer
     /// that turned out wrong — its first frame, or one its row moved on — the
-    /// walk is put back and the frame drawn once more (decisions B-D5G-9).
+    /// walk is put back and the frame drawn once more.
     /// The rows are not placed before they are drawn, so a reader's answer is
     /// the one it was found at last, corrected where its row has moved: a
     /// scrolled list with a reader in its rows costs one more drawing a frame.

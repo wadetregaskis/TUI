@@ -9,6 +9,7 @@ import TUICore
 
 // MARK: - Open URL Action
 
+// The opener is off unless the session is declared local: 3a96d8fc.
 /// An action that opens a URL, mirroring SwiftUI's `OpenURLAction`.
 ///
 /// Read it from the environment with `@Environment(\.openURL)` and call it like
@@ -27,7 +28,7 @@ import TUICore
 /// The default action hands the URL to the operating system's opener — `open`
 /// on macOS, `xdg-open` on Linux, the shell's `ShellExecuteW` on Windows — but that opener is OFF unless the session
 /// has been declared local: over ssh it would run on the wrong machine, and
-/// the framework cannot tell which machine it is on (3a96d8fc). A tool that
+/// the framework cannot tell which machine it is on. A tool that
 /// knows it is local turns it on through ``TerminalClient/urlOpeningSupport``,
 /// and `TUI_OPEN_URLS=1` lets a user answer for their own session. Only a
 /// running app reaches the opener at all — an action read from its

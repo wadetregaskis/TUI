@@ -12,6 +12,7 @@
 import TUICore
 import TUIView
 
+// Probe: `Tools/SwiftUIProbes/Alignment guides/` GUIDE2 `g2c`.
 /// A view drawn at its own size whatever it is offered: `.fixedSize()`, and an
 /// image at its natural size, which report a size larger than their offer and
 /// mean it.
@@ -19,9 +20,8 @@ import TUIView
 /// A `.frame`, an `.overlay` or a `.background` that places one larger than
 /// its region offers it that size, so it comes back whole, places it by the
 /// region's alignment, and draws what lies past the region past it, at the
-/// view's place in the stacking order, as SwiftUI does (measured,
-/// `Tools/SwiftUIProbes/Alignment guides/` GUIDE2 `g2c`: a 40-wide view in a
-/// 20-wide `.frame(alignment: .center)` draws 10 past each side). Other
+/// view's place in the stacking order, as SwiftUI does (measured: a 40-wide
+/// view in a 20-wide `.frame(alignment: .center)` draws 10 past each side). Other
 /// content larger than its region — a `Text` taller than a one-row frame,
 /// which SwiftUI truncates — is cut to it, as before.
 @MainActor

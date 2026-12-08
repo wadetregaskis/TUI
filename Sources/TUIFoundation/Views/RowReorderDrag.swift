@@ -135,6 +135,7 @@ package protocol RowReorderHosting: AnyObject {
 
 extension RowReorderHosting {
 
+    // The two call sites disagreed until `c9ae127f`.
     /// The row-space content line a cursor sits on, or `nil` when it is off the
     /// rows in EITHER axis: outside the columns they occupy, or outside the
     /// lines.
@@ -149,7 +150,7 @@ extension RowReorderHosting {
     /// ``DragAndDropSession/contentY(in:)`` — and the third one measured its
     /// horizontal half from the CLIPPED origin, so the leftmost visible column
     /// of a horizontally scrolled list read as "off the rows" on the session
-    /// path and "on them" on the view path (`c9ae127f`).
+    /// path and "on them" on the view path.
     ///
     /// Both bounds matter, and the vertical one is the subtle one: a `contentY`
     /// off the rows still names a LINE, so a consumer that merely fails to find

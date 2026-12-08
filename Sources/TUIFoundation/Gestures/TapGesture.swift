@@ -10,6 +10,9 @@
 import Foundation
 import TUICore
 
+// The measured rules: `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`. A disabled
+// view's taps: `Documentation/Historical/Input, keys and gestures/Gestures, taps and the press a
+// control takes.md`, B-F2-2.
 /// A gesture that recognizes one or more taps.
 ///
 /// To recognize a tap gesture on a view, create and configure the gesture, and
@@ -32,7 +35,7 @@ import TUICore
 /// ```
 ///
 /// A tap is a click of the left mouse button, recognized on its release, with
-/// the rules SwiftUI's measured on macOS 15.8 (`Documentation/SwiftUI parity/SwiftUI compatibility guide.md`):
+/// the rules SwiftUI's measured on macOS 15.8:
 ///
 /// - the release has to land on the view, and the pointer may not stray
 ///   more than five columns or two rows from the press — about the 40 points
@@ -56,8 +59,7 @@ import TUICore
 /// it: neither hears the interval out, and the single tap never runs — as on
 /// macOS. A gesture around the view is released when they are given up: at
 /// the next press for a removed view, as on macOS; for a disabled one macOS
-/// gives them up at once, and TUI at the next press, as for a removed one
-/// (`Documentation/Historical/Input, keys and gestures/Gestures, taps and the press a control takes.md`, B-F2-2).
+/// gives them up at once, and TUI at the next press, as for a removed one.
 nonisolated public struct TapGesture: Gesture {
     /// The required number of tap events.
     public var count: Int
@@ -109,6 +111,7 @@ nonisolated public struct TapGesture: Gesture {
     static let multiTapInterval: Double = 0.35
 }
 
+// Cells for points: §2.2 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
 /// A gesture that recognizes one or more taps and reports their location.
 ///
 /// ```swift
@@ -129,9 +132,8 @@ nonisolated public struct TapGesture: Gesture {
 /// }
 /// ```
 ///
-/// The location is the release's, a `CGPoint` as SwiftUI's is, measured in cells
-/// (§2.2 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`). It is
-/// recognized as ``TapGesture`` is, and like it reports nothing until it ends —
+/// The location is the release's, a `CGPoint` as SwiftUI's is, measured in cells.
+/// It is recognized as ``TapGesture`` is, and like it reports nothing until it ends —
 /// SwiftUI's `onChanged` on a spatial tap never runs either (measured on
 /// macOS 15.8).
 nonisolated public struct SpatialTapGesture: Gesture {
@@ -158,11 +160,11 @@ nonisolated public struct SpatialTapGesture: Gesture {
         self.init(count: count, coordinateSpace: coordinateSpace.coordinateSpace)
     }
 
+    // Owner's ruling of 2026-10-12: no deprecated SwiftUI API.
     /// Creates a tap gesture with the number of required taps and the
     /// coordinate space of the gesture's location, given as a
     /// ``CoordinateSpace`` value — the form SwiftUI deprecated for the
-    /// protocol one, internal here: what the public form builds by (owner's
-    /// ruling of 2026-10-12, no deprecated SwiftUI API).
+    /// protocol one, internal here: what the public form builds by.
     ///
     /// - Parameters:
     ///   - count: The required number of taps to complete the tap gesture.
@@ -293,25 +295,26 @@ final class TapGestureNode<Value>: GestureNode<Value> {
 
 // MARK: - Timer
 
+// Decisions B92: until 2026-10-18 the event clock and the frame clock were kept apart in a
+// harness, so a deadline was set by the first tick after the event, up to a frame late.
 /// A recognizer's timer: armed by an event with a duration, it runs out that
 /// long after the event's own time, and the first frame-clock tick at or past
 /// that ends it.
 ///
 /// The event clock (when a report arrived) and the frame clock (what a frame
 /// reads as now) are one clock in an app, `MonotonicClock`, and in each test
-/// harness (`HeadlessApp`, `InputChainHarness`). Until 2026-10-18 they were
-/// kept apart in a harness, so a deadline was set by the first tick after the
-/// event instead, which put it up to a frame late (decisions B92).
+/// harness (`HeadlessApp`, `InputChainHarness`).
 struct GestureTimer {
     private var expiry: Int64?
 
+    // Hunt 11-20, FOCUS-1: an infinite wait trapped, a near-infinite one wrapped.
     /// Starts the timer: it runs out `seconds` after `start`, the time of
     /// the event that armed it, or never, for a wait the clock never reaches.
     ///
     /// `LongPressGesture(minimumDuration: .infinity)` is SwiftUI's idiom for
     /// "tell me only while it is pressed": it trapped `Int64(_:)` on the first
     /// press, and a wait just short of 292 years wrapped `&+` into an expiry in
-    /// the past (hunt 11-20, FOCUS-1). `AnimationClock.deadline` saturates, and
+    /// the past. `AnimationClock.deadline` saturates, and
     /// its `nil` leaves the timer running for good.
     mutating func arm(seconds: Double, at start: Int64) {
         expiry = AnimationClock.deadline(seconds, after: start)

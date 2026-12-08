@@ -51,15 +51,16 @@ extension EnvironmentValues {
         set { accessibilityReduceTransparency = newValue }
     }
 
+    // Owner's ruling (2026-11-08): TUI's controls say their state as at no colour, over their
+    // colours. Audit: Documentation/Colour and styling/Colour-only cues audit (2026-11).md.
     /// Whether the system preference for Differentiate without Color is
     /// enabled — mirrors SwiftUI's `accessibilityDifferentiateWithoutColor`.
     ///
     /// If it is `true`, a view should not convey information by colour alone.
     /// TUI's own controls then say their state as they do at no colour, over
-    /// their colours (owner, 2026-11-08): the focus in reverse video, a
-    /// disabled control faint, a `Table`'s selected rows marked `●`, and a
-    /// radio button's `●` only on the selected option. See
-    /// `Documentation/Colour and styling/Colour-only cues audit (2026-11).md`.
+    /// their colours: the focus in reverse video, a disabled control faint, a
+    /// `Table`'s selected rows marked `●`, and a radio button's `●` only on the
+    /// selected option.
     ///
     /// `true` when the user set `TUI_DIFFERENTIATE_WITHOUT_COLOR=1` in the
     /// environment the app runs in, or when macOS's Differentiate without

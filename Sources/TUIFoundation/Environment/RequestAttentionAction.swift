@@ -11,6 +11,7 @@ import TUICore
 
 // MARK: - Request Attention Action
 
+// See Documentation/Terminals/Terminal compatibility survey.md, "Progress and attention".
 /// An action that asks for the person's attention: a desktop notification
 /// carrying a message, where the terminal posts one, and the terminal's bell
 /// everywhere else.
@@ -45,8 +46,7 @@ import TUICore
 ///
 /// TUI-specific, with no SwiftUI counterpart: a Mac app would bounce its Dock
 /// icon or post a notification itself, neither of which a program in a
-/// terminal can reach. See `Documentation/Terminals/Terminal compatibility
-/// survey.md`, "Progress and attention".
+/// terminal can reach.
 public struct RequestAttentionAction {
     /// Where the request is queued for the next frame: the running app's
     /// bell, or `nil` outside a running app, where nothing could hear it.

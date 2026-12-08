@@ -88,12 +88,12 @@ extension View {
 // MARK: - A shape as the clip
 
 extension View {
+    // The ½ rule: `Opacity as composition.md` §6a.
     /// Sets a clipping shape for this view.
     ///
     /// The shape fills the view's frame, and a cell of the view is kept where
     /// the shape covers at least half of it — a cell holds one glyph, so it is
-    /// kept or not, by the ½ rule every glyph decision here takes (`Opacity as
-    /// composition.md` §6a). A cell clipped away shows what is behind the
+    /// kept or not, by the ½ rule every glyph decision here takes. A cell clipped away shows what is behind the
     /// view. A ``Rectangle`` keeps the frame, as ``View/clipped(antialiased:)``
     /// does; anything drawn outside the frame is cut with it.
     ///

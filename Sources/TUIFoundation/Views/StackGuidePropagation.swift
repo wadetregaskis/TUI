@@ -114,9 +114,10 @@ import TUIView
     /// `.padding(0)` between a guide and the stack that aligns on it.
     public static var _translatesAlignmentGuides: Bool { true }
 
+    // Measured: Tools/SwiftUIProbes/Layout priority/priority.out.
     /// Padding lays its content out anew, at the size it is offered less the
     /// insets, so a priority written inside it is lost, as SwiftUI loses it
-    /// under `.padding(0)` (`Tools/SwiftUIProbes/Layout priority/priority.out`).
+    /// under `.padding(0)`.
     public static var _changesLayout: Bool { true }
 }
 

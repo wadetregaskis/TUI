@@ -10,6 +10,7 @@
 //  License: MIT
 
 extension FocusManager {
+    // PERFCASE-F13.
     /// Notes that the view at `identity` drew from what it last knew of the
     /// focus — `within`, whether it took the focus to be inside it — because
     /// the focus had not landed: nothing held it, or the control holding it
@@ -24,7 +25,7 @@ extension FocusManager {
     /// scrollbar on the frame the popover came back, as it had while it held
     /// the focus; the Tab into the popover landed the focus on its first
     /// control, and the list's stored drawing was served with the bar and its
-    /// rows a cell narrower, on every frame after (PERFCASE-F13). So the move
+    /// rows a cell narrower, on every frame after. So the move
     /// drops these too, where they were wrong (``dropDrawingsAwaitingFocus()``).
     ///
     /// Not under a backdrop's throwaway manager, whose focus never lands.

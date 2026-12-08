@@ -64,10 +64,11 @@ public struct BadgeProminence: Hashable, Sendable {
     }
 }
 
+// Made `@usableFromInline` in module split step A3.
 /// Environment key for ``View/badgeProminence(_:)``.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct BadgeProminenceKey: EnvironmentKey {
     @usableFromInline static let defaultValue: BadgeProminence = .standard
@@ -88,6 +89,8 @@ extension EnvironmentValues {
 }
 
 extension View {
+    // Decisions B72 (where the prominence reaches, measured on macOS 15.8) and
+    // B-LISTS-1 (a `.badge(_:)` with another modifier after it is not the row's badge).
     /// Specifies the prominence of badges created by this view.
     ///
     /// ```swift
@@ -104,10 +107,9 @@ extension View {
     /// around its `.badge(_:)` — `.badge(5).badgeProminence(.decreased)` — it
     /// reaches that badge, and wins over the list's; written inside it —
     /// `.badgeProminence(.decreased).badge(5)` — it does not, as measured on
-    /// macOS 15.8 (decisions B72). Between the badge and the prominence only
-    /// other environment writes are seen through: a `.badge(_:)` with any
-    /// other modifier after it is not seen as the row's badge at all
-    /// (decisions B-LISTS-1).
+    /// macOS 15.8. Between the badge and the prominence only other
+    /// environment writes are seen through: a `.badge(_:)` with any other
+    /// modifier after it is not seen as the row's badge at all.
     ///
     /// - Parameter prominence: The prominence to apply to badges.
     nonisolated public func badgeProminence(_ prominence: BadgeProminence) -> some View {

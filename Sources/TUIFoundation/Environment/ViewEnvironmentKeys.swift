@@ -31,10 +31,11 @@ private struct TerminalHeightKey: EnvironmentKey {
     static let defaultValue: Int = 24
 }
 
+// Made `@usableFromInline` in module split step A3.
 /// Environment key for the terminal's total width in columns.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct TerminalWidthKey: EnvironmentKey {
     @usableFromInline static let defaultValue: Int = 80
@@ -100,10 +101,11 @@ extension EnvironmentValues {
 
 // MARK: - List Style Environment Key
 
+// Made `@usableFromInline` in module split step A3.
 /// Environment key for list styles.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct ListStyleKey: EnvironmentKey {
     @usableFromInline static var defaultValue: any ListStyle { DefaultListStyle() }

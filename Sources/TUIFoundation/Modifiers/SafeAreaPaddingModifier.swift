@@ -11,10 +11,11 @@ import TUICore
 import TUIView
 
 extension View {
+    // Decisions B6: no safe area.
     /// Adds `insets` to the safe area of this view. Matches SwiftUI's
     /// `safeAreaPadding(_:)`.
     ///
-    /// TUI has no safe area (decisions B6), so this is what SwiftUI's draws
+    /// TUI has no safe area, so this is what SwiftUI's draws
     /// with the safe area resolved: ordinary content is laid out inside the
     /// insets, which is padding. A ``ScrollView`` — this view itself, or behind
     /// modifiers that only set the environment — extends into the safe area
@@ -132,9 +133,10 @@ extension EnvironmentValues {
 }
 
 extension EdgeInsets {
+    // Hunt 11-20, FMOD-2.
     /// These insets and `other`, edge by edge, each held as a stated length
     /// first: two nested `.safeAreaPadding(.vertical, .max)` over a scroll view
-    /// added `Int.max` to `Int.max` (hunt 11-20, FMOD-2).
+    /// added `Int.max` to `Int.max`.
     func adding(_ other: EdgeInsets) -> EdgeInsets {
         EdgeInsets(
             top: top.heldToStatedLength + other.top.heldToStatedLength,
@@ -146,10 +148,10 @@ extension EdgeInsets {
 
 // MARK: - Each Member of a Group
 
+// Measured: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
-/// container round the group still lays out, lists or lays out as form rows
-/// each member, this modifier on each.
+/// (measured), so the container round the group still lays out, lists or lays
+/// out as form rows each member, this modifier on each.
 @MainActor extension _SafeAreaPadding: ContentRewrapping {
     var wrappedContent: Content { content }
 

@@ -97,6 +97,7 @@ extension FrameBuffer {
             fillingStatedTerminalField: false, buildingRuns: true, images: images, reusing: rows)
     }
 
+    // See Documentation/Colour and styling/Opacity as composition.md §108.
     /// ``resolvingOpacity(over:at:surface:palette:)``, saying whether a covered cell the
     /// blend leaves with no field states `surface` as its field (§9.8), whether a stated
     /// `ESC[49m` is read as the field under it, and whether it builds the runs at all.
@@ -106,7 +107,7 @@ extension FrameBuffer {
     /// at a compositor INSIDE the tree, which knows only its base: a cell its base shows
     /// no field under is over whatever is behind the compositor, a painter's fill further
     /// out as likely as the page, and stated, the page won over the fill after every
-    /// reset (`Opacity as composition.md` §108).
+    /// reset.
     ///
     /// `fillingStatedTerminalField` is a compositor's reading of the layer's stated 49:
     /// the composite that follows fills it with the field under its column, so a covered
@@ -693,6 +694,7 @@ extension FrameBuffer {
 
 extension FrameBuffer {
 
+    // See Documentation/Colour and styling/Opacity as composition.md §117.
     /// `overlay` composited onto this buffer, with its opacity resolved against
     /// this buffer first.
     ///
@@ -716,8 +718,8 @@ extension FrameBuffer {
     ///   - rows: The pieces this site's splice cut each row into last time, to
     ///     splice a painted overlay's line into a row whose line, and whose overlay
     ///     line's width, are what they were without cutting the row again
-    ///     (``OpacityRowReuse/splicing(_:layer:under:with:)``, `Opacity as
-    ///     composition.md` §117). The overlay's own resolution is done every time: it
+    ///     (``OpacityRowReuse/splicing(_:layer:under:with:)``). The overlay's own
+    ///     resolution is done every time: it
     ///     reads what is behind it. An overlay that is not painted, and `nil`, cut
     ///     every row.
     package func compositedResolvingOpacity(

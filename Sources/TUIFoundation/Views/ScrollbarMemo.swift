@@ -40,6 +40,7 @@ package struct ScrollbarMemo<Bar> {
         /// place keeps the id, and a key of the id served the bar drawn before the edit.
         package let palette: ComparablePalette
         package let depth: ColorDepth
+        // Keyed as the image caches are since b7a2f35d.
         /// The colours the terminal had reported when the bar was drawn.
         ///
         /// At sixteen colours an RGB colour is emitted as the slot nearest to what that
@@ -50,23 +51,23 @@ package struct ScrollbarMemo<Bar> {
         /// RGB colours carries nothing, and without this a bar drawn before a report was
         /// served to every frame after it.
         ///
-        /// By value, not by `TerminalColors.generation`, as the image caches are keyed
-        /// (b7a2f35d): a task-local pin changes what a slot measures as without moving the
+        /// By value, not by `TerminalColors.generation`, as the image caches are keyed:
+        /// a task-local pin changes what a slot measures as without moving the
         /// generation. The render cache's clear on a moved generation does not reach this
         /// memo either — it lives on the handler, not in the cache.
         package let terminalColors: TerminalColors
+        // FREND-1 (the breathing bar redrawn per key) and FREND-2 (the still cycle keyed).
         /// The focus emphasis's cycle, its clock's step left out
         /// (``SelectionEmphasisCycle/unstepped``), or `nil` for a bar that does
         /// not show the focus. The step moves every 50 ms while the focus is
         /// held, and a key of it missed on nearly every render of a live app:
         /// a key typed in a focused editor drew the bar seventeen times, the
         /// bar and its breath's sixteen frames, though nothing about it had
-        /// moved (FREND-1). The frame a breathing bar shows now is one of the
+        /// moved. The frame a breathing bar shows now is one of the
         /// frames the memo keeps, picked by the clock at each render
         /// (``showing(step:)``); a bar that does not breathe is keyed by the
         /// frame it shows (``frame``). The still cycle is keyed too, since a
-        /// held (inactive) focus and a bright one draw different shades
-        /// (FREND-2).
+        /// held (inactive) focus and a bright one draw different shades.
         package let cycle: SelectionEmphasisCycle?
         /// The frame of ``cycle`` a bar with no breath shows now: a flashing
         /// bar's colour is the breath's shade at this frame. 0 for a bar that

@@ -976,9 +976,9 @@ final class StackWindowState {
         return (window, newOffset)
     }
 
-    /// The ordinals this frame renders: the contiguous window BAND (rows
+    /// The ordinals this frame renders: the contiguous window band (rows
     /// meeting the window plus one margin row past each edge), and the
-    /// OFF-BAND focused row / pending focus target with their neighbours
+    /// off-band focused row / pending focus target with their neighbours
     /// (§5d — they must render to keep registering, wherever they are).
     private func candidateOrdinals(
         children: ChildViewCollection, window: ScrollContentWindow, pitch: Int,

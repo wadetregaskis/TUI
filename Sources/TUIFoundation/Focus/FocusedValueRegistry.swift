@@ -78,6 +78,7 @@ package final class FocusedValueRegistry {
     /// The tables handed to readers this walk, each kept once in a row.
     private var reads: [FocusedValues] = []
 
+    // FOCUS-10.
     /// The last reading ``tableAtTheFocus()`` made, and the focus it was made
     /// at — the menu-open focus while a menu is open
     /// (`FocusManager.focusedValuesIdentity`), so a menu opening or closing
@@ -86,7 +87,7 @@ package final class FocusedValueRegistry {
     /// A reading changes only when a publication does or the focus moves, and
     /// every read made one afresh: it merged this walk's publications over
     /// the last pass's, filtered and sorted them, and overlaid every table —
-    /// for every reader, every frame (FOCUS-10). Dropped by whatever changes
+    /// for every reader, every frame. Dropped by whatever changes
     /// either set of publications: ``post(_:by:isScene:)``, ``beginWalk()``,
     /// ``carryWalkForward()`` and ``endPass(focusedAt:)``.
     ///

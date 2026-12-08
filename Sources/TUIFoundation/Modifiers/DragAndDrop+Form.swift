@@ -6,9 +6,10 @@
 
 // MARK: - In a Form
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A drag source written on a form row is the row the form lays out, which
 /// keeps its place, as SwiftUI's form keeps a row under every modifier
-/// measured (`Tools/SwiftUIProbes/Form rows`): the whole row drags, its label
+/// measured: the whole row drags, its label
 /// too, as what it was written on is the whole row.
 @MainActor extension DraggableModifier: FormRowRewrapping {
     package func rewrappingFormRow<V: View>(_ row: V) -> any View {
@@ -16,9 +17,10 @@
     }
 }
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A drop destination written on a form row is the row the form lays out,
 /// which keeps its place, as SwiftUI's form keeps a row under every modifier
-/// measured (`Tools/SwiftUIProbes/Form rows`).
+/// measured.
 @MainActor extension DropDestinationModifier: FormRowRewrapping {
     package func rewrappingFormRow<V: View>(_ row: V) -> any View {
         DropDestinationModifier<V, Payload>(

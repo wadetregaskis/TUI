@@ -6,6 +6,7 @@
 
 import TUICore
 
+// See Documentation/Controls and presentation/Unifying the menu implementations.md.
 /// Renders `items` as a menu: a bordered column of rows, sized to hug its
 /// widest, scrolling inside `capHeight` if it cannot fit.
 ///
@@ -25,8 +26,7 @@ import TUICore
 ///
 /// This is the INLINE menu's assembly. A pop-up goes through
 /// ``renderMenuPopup(_:context:controller:)`` instead, which hands the same
-/// rows to the `Picker` drop-down's renderer — see
-/// `Documentation/Controls and presentation/Unifying the menu implementations.md`.
+/// rows to the `Picker` drop-down's renderer.
 @MainActor
 func renderMenuColumn(
     _ items: some View, context: RenderContext, capHeight: Int, borderColor: Color? = nil
@@ -73,11 +73,12 @@ func renderMenuColumn(
         scrolled, context: plan.sized.withAvailableHeight(capHeight).withBranchIdentity("scrolled"))
 }
 
+// See Documentation/Layout and scrolling/Scroll anchoring.md §6.
 /// Where the menu at `context` keeps its scroller's position while it has room
 /// for its rows, which drops the scroller with everything it kept: kept at the
 /// menu's own identity, above the drop, and handed to the scroller made when
 /// the room goes again, so a resize through a size with room for every row
-/// comes back to the rows the person had (`Scroll anchoring.md` §6). The
+/// comes back to the rows the person had. The
 /// focus moved meanwhile, it starts afresh, as it always did
 /// (``ScrollPositionKeeper/hand(to:focusManager:)``).
 @MainActor
@@ -122,7 +123,7 @@ func measureMenuColumn(
 ///
 /// The items are `Button`s (SwiftUI's API, which TUI matches), but a menu's
 /// rows must not LOOK like buttons — `_MenuItemButtonStyle` draws them as menu
-/// rows, the same idiom as the Picker drop-down. A `Toggle` in a POP-UP menu is
+/// rows, the same idiom as the Picker drop-down. A `Toggle` in a pop-up menu is
 /// one of those buttons too (`_ToggleCore`); in an inline menu, whose rows are
 /// page focus stops, it stays the ordinary control.
 ///
@@ -152,7 +153,7 @@ private struct MenuColumnPlan {
     var width: Int
     /// The height the column actually draws at ``width``.
     ///
-    /// The hug height where nothing was squeezed, and the RE-MEASURED height
+    /// The hug height where nothing was squeezed, and the re-measured height
     /// where it was. A hugging row is measured against the menu's whole
     /// interior, while a drawn one gets that interior less the hint column
     /// beside it, and a label can wrap into the difference — so where the hug

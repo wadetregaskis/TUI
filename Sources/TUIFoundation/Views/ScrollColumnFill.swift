@@ -84,6 +84,7 @@ extension ScrollFillColumn {
 let scrollWalkableDelta = 256
 
 extension ScrollFillColumn {
+    // See Documentation/Layout and scrolling/Scroll anchoring.md §1.1 and §5.
     /// Re-binds the persisted anchor ordinal to its stable key (§5f). The
     /// fast path — the key still lives at the remembered ordinal — is one
     /// key build. On a miss, the key is searched nearby first (data shifts
@@ -98,8 +99,7 @@ extension ScrollFillColumn {
     /// it goes. Otherwise the ordinal is kept — the position stays where it is
     /// in line coordinates, and an insert above shifts the content down —
     /// unless the row at the top is held this frame, from the memory every
-    /// path keeps of it (`rebindingAnchor`). See
-    /// `Documentation/Layout and scrolling/Scroll anchoring.md` §1.1 and §5.
+    /// path keeps of it (`rebindingAnchor`).
     func rebindAnchor(holdsRow: Bool) {
         let count = rowCount
         guard count > 0 else { return }
@@ -144,6 +144,7 @@ extension ScrollFillColumn {
         return firstOrdinal(forKey: key)
     }
 
+    // FORM-WINDOW-2: a pulled stack's last row drawn a line low.
     /// Applies a scroll offset to the persisted anchor. A big jump seeks by
     /// estimate (O(1), approximate — what a scrollbar drag means); a small
     /// delta walks rows until it is consumed (one line up looks at one row).
@@ -167,8 +168,8 @@ extension ScrollFillColumn {
     /// stack (`linesBelow`: a box's bottom line, a footer), past its last row.
     /// Held to that row's last line as at a scroll view's end, the stack drew
     /// its last row on the line the request named for the box's bottom line,
-    /// a line low (FORM-WINDOW-2: a grouped form's section, wheeled up from
-    /// its end onto a box's bottom line).
+    /// a line low (a grouped form's section, wheeled up from its end onto a
+    /// box's bottom line).
     func advanceAnchor(to offset: Int, viewportHeight: Int, linesBelow: Int, pulled: Bool = false) {
         let count = rowCount
         var anchor = min(self.anchor.ordinal, count - 1)
@@ -245,6 +246,8 @@ extension ScrollFillColumn {
         self.anchor.derivedOffset = offset
     }
 
+    // The correction is "How estimates stay steady", rule 2, in
+    // Documentation/Historical/Scrolling/SCROLL-FIT design.md.
     /// Reconciles the offset with the walk's place at the column's top, after
     /// ``advanceAnchor(to:viewportHeight:linesBelow:)``: the offset the
     /// scroll view should take, or `nil` where the two agree or the walk is
@@ -257,10 +260,8 @@ extension ScrollFillColumn {
     /// reached 0 with rows still above, which no key, wheel or Home could then
     /// reach (the scroll view clamps at 0); under one past it the first row
     /// came on top with lines still "above" it, and the scrolls up that
-    /// followed moved nothing. The design corrects the offset at the edges
-    /// ("How estimates stay steady", rule 2, in
-    /// `Documentation/Historical/Scrolling/SCROLL-FIT design.md`), by the rule
-    /// the top-row hold follows (`rebindingAnchor`):
+    /// followed moved nothing. The offset is corrected at the edges, by
+    /// the rule the top-row hold follows (`rebindingAnchor`):
     ///
     /// - On the first row, the offset is exactly the lines of it hidden.
     /// - At offset 0 with rows above, the offset is the lines above: walked

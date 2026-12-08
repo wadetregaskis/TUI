@@ -280,7 +280,7 @@ package enum PaintRenderer {
     ///
     /// Its own function only because the ramped arm reached the complexity limit with
     /// it inline; it is a real seam, being the one arm with no sampler in it. A
-    /// ONE-STOP gradient lands here (`RampSampler.init?` refuses it), and its
+    /// one-stop gradient lands here (`RampSampler.init?` refuses it), and its
     /// representative can be translucent, so this arm claims too — a gap that stood
     /// until §36.5 for the same reason as the ramped one: the function returned bytes.
     private static func flatPieces(

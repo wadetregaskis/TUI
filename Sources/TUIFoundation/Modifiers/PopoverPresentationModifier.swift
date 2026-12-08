@@ -325,12 +325,13 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
         context.environment.focusManager?.deactivateSection(id: Self.sectionID(context))
     }
 
+    // The owner's ruling SHEET-ITEM-STATE.
     /// Notes, at the presenter's identity, where its content is drawn
     /// (``PopoverTeardown/contentIdentity``), from the first frame it is drawn
     /// there: the state that goes when the popover closes. For the `item:`
     /// form, presented for another item — another content, with state of its
     /// own — the content of the item it leaves is kept while the popover stays
-    /// up (``KeptItemContents``, the owner's ruling SHEET-ITEM-STATE), and
+    /// up (``KeptItemContents``), and
     /// every frame the items left behind are kept out of the pass's prune.
     private func notePresentedContent(at identity: ViewIdentity, context: RenderContext) {
         guard let storage = context.stateStorage else { return }

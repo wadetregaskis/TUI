@@ -10,6 +10,10 @@
 import TUITerminalHost
 
 extension TerminalClient {
+    // Owner, 2026-11-19: a shortcut that does not work in a terminal is not listed where the
+    // app names its keys, and the one that does is. Windows Terminal runs: 2026-11-17 ("Keys"),
+    // 2026-11-19 (two runs) and 2026-11-20, recorded in Documentation/Terminals/Terminal
+    // compatibility survey.md, "Keys" and "Keys under the kitty protocol".
     /// The chords `program` keeps for bindings of its own, in every encoding,
     /// so the app never hears them: what TUI does not name a key by
     /// (``KeyboardReporting/keptChords``), offering another where it has one
@@ -17,18 +21,17 @@ extension TerminalClient {
     ///
     /// A chord listed here is never shown where the app names its keys (the
     /// menu bar, the status bar, F1's list): one that works is shown instead,
-    /// or none (the owner, 2026-11-19: a shortcut that does not work in a
-    /// terminal is not listed there, and the one that does is). Each is a
+    /// or none: a shortcut that does not work in a terminal is not listed
+    /// there, and the one that does is. Each is a
     /// default binding of the host's that took the chord in a measured run,
     /// whatever the app had pressed it for; a binding the host gives up when
     /// it has nothing to do (Windows Terminal's Alt-arrows, which move between
     /// panes, arrived where there was one pane) is not listed. A person can
     /// rebind any of them, which this cannot see.
     ///
-    /// - Windows Terminal 1.25.3131.0, with all 31 kitty flags, 2026-11-19
-    ///   (Terminal compatibility survey.md, "Keys under the kitty protocol"):
+    /// - Windows Terminal 1.25.3131.0, with all 31 kitty flags:
     ///   ⌃, (its settings) arrived as Control's own press and release alone,
-    ///   as it arrived as nothing without the protocol, 2026-11-17 ("Keys");
+    ///   as it arrived as nothing without the protocol;
     ///   ⌥⇧- (a split pane) as its modifiers alone; ⌃- (the font size) and
     ///   ⌃⇧V (its paste) as their releases alone. ⌃- is one of undo's keys and
     ///   ⌥⇧- one of redo's, so their hints name ⌃Z and ⌃⇧Z there. In a second
@@ -39,7 +42,7 @@ extension TerminalClient {
     ///   Applications and hidden files (``FilePanelCommand``), whose status
     ///   bar names none of them there. ⌃⇧. is listed in both its spellings,
     ///   as the panel binds both.
-    /// - The same, 2026-11-20, the rest of its default bindings that TUI's
+    /// - The same, in a later run, the rest of its default bindings that TUI's
     ///   own keys share, with one tab, one pane and no selection: ⌥↩ (full
     ///   screen; a vertical field's newline, which ⌃J also types), ⌃⇧↑ ⌃⇧↓
     ///   (a line's scroll), ⌃⇧Home ⌃⇧End ⌃⇧PgUp ⌃⇧PgDn (scrolling) and ⌃⇧K
@@ -72,7 +75,8 @@ extension TerminalClient {
         }
     }
 
-    /// Windows Terminal's kept chords measured on 2026-11-20 (above): its
+    // Measured on 2026-11-20.
+    /// Windows Terminal's kept chords from the later run above: its
     /// full screen, scrolling, search, tabs and window.
     private static let windowsTerminalNavigationChords: [KeyboardShortcut.Trigger] = [
         KeyboardShortcut(.return, modifiers: .option),

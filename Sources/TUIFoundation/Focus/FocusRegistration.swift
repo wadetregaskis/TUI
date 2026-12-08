@@ -6,6 +6,7 @@
 
 // MARK: - Focus Registration
 
+// Made `@usableFromInline` in module split step A3.
 /// The result of registering an interactive view with the focus system.
 ///
 /// `FocusRegistration` consolidates the common pattern shared by all interactive
@@ -35,8 +36,7 @@
 /// it had two stored properties that existed only to be a `resolve` return
 /// value, and every caller went the three-step way above instead.
 ///
-/// `@usableFromInline`: ``register(context:handler:focusID:)`` is `@inlinable`
-/// (module split step A3).
+/// `@usableFromInline`: ``register(context:handler:focusID:)`` is `@inlinable`.
 @usableFromInline
 package enum FocusRegistration {
 
@@ -132,6 +132,7 @@ package enum FocusRegistration {
             })
     }
 
+    // Made `@inlinable` in module split step A3.
     /// Registers a handler with the focus manager and marks the identity as active.
     ///
     /// Skipped during measurement passes to avoid side effects.
@@ -151,7 +152,7 @@ package enum FocusRegistration {
     /// closure holding this `Focusable`, and a handler is not `Sendable`, so
     /// building that closure anywhere else would be sending an isolated value.
     ///
-    /// `@inlinable` (module split step A3): every focusable control in every
+    /// `@inlinable`: every focusable control in every
     /// module calls it once per render.
     @MainActor
     @inlinable
@@ -197,6 +198,8 @@ package enum FocusRegistration {
         publishHelpText(context: context, focusID: focusID)
     }
 
+    // Kept out of line for the `@inlinable` register in module split step A3;
+    // `PersistedFocusable` became `package` in step B4.
     /// Re-points a persisted handler at the id its control declares this frame.
     ///
     /// A persisted handler was built once, from the id in force on the frame it
@@ -205,7 +208,7 @@ package enum FocusRegistration {
     /// by-id lookup goes on addressing a name the view has stopped answering to.
     ///
     /// Out of line, and `@usableFromInline` rather than `@inlinable`, for the
-    /// `@inlinable` ``register(context:handler:focusID:)`` (module split step A3).
+    /// `@inlinable` ``register(context:handler:focusID:)``.
     /// This is what keeps ``PersistedFocusable`` out of inline code. A settable
     /// requirement of a protocol other modules can see hands every conformer's
     /// stored `focusID` to callers the whole-module optimiser cannot see, so it
@@ -213,7 +216,7 @@ package enum FocusRegistration {
     /// conformers' `focusID` witnesses — the getter the ring reads through
     /// ``Focusable`` included: a runtime call per persisted control per frame,
     /// in every app. So the protocol asks for a method,
-    /// ``PersistedFocusable/repoint(focusID:)``, since step B4 made it `package`
+    /// ``PersistedFocusable/repoint(focusID:)``, since it is `package`
     /// (handlers in other modules conform), and this function stays out of line.
     /// The price: a client module makes one call here, around a dynamic cast it
     /// would make anyway.
@@ -230,6 +233,7 @@ package enum FocusRegistration {
         }
     }
 
+    // Made `@usableFromInline` in module split step A3.
     /// Tells a value-memoizing ancestor what this registration was: whether it
     /// must decline to store the subtree, or may store it and make the
     /// registration again on every hit.
@@ -274,7 +278,7 @@ package enum FocusRegistration {
     /// from the live ring, since they were never in it.
     ///
     /// `@usableFromInline`, so internal rather than `private`: the `@inlinable`
-    /// ``register(context:handler:focusID:)`` calls it (module split step A3).
+    /// ``register(context:handler:focusID:)`` calls it.
     @MainActor
     @usableFromInline
     static func declareRegistration(
@@ -311,6 +315,7 @@ package enum FocusRegistration {
             })
     }
 
+    // Made `@usableFromInline` in module split step A3.
     /// Claims the subtree's `EnvironmentValues.helpText` for this control, if
     /// it holds the focus.
     ///
@@ -330,7 +335,7 @@ package enum FocusRegistration {
     /// focusable in the framework.
     ///
     /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-    /// reaches it (module split step A3).
+    /// reaches it.
     @usableFromInline
     package static func publishHelpText(context: RenderContext, focusID: String) {
         guard let text = context.environment.helpText else { return }
@@ -453,16 +458,18 @@ package enum FocusRegistration {
 
 // MARK: - Registration
 
+// Made `@usableFromInline` in module split step A3.
 /// The one focus registration every interactive control makes, shared by the
 /// live render and by a value memo replaying it — see `EffectJournal`.
 ///
 /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-/// reaches it (module split step A3).
+/// reaches it.
 @usableFromInline
 enum FocusRegistrar {
     /// The journal kind of a focus registration.
     static let kind = EffectJournal.Kind("focusRegistration")
 
+    // Made `@usableFromInline` in module split step A3.
     /// Files `handler` under `focusID` in `sectionID` of `context`'s focus ring.
     ///
     /// It looks the focus manager and the render cache up in `context` rather
@@ -472,7 +479,7 @@ enum FocusRegistrar {
     /// identity is the memo root, not the control.
     ///
     /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-    /// reaches it (module split step A3).
+    /// reaches it.
     @usableFromInline
     @MainActor
     static func register(

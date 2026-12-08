@@ -30,6 +30,8 @@ extension LocalizedStringKey.StringInterpolation {
         appendInterpolation(String(substring))
     }
 
+    // Owner ruling B-TEXTFMT-1 (2026-10-24): drawn in the locale; SwiftUI's
+    // `%lf` padding is a bug not to mimic (Deliberate deviations T11).
     /// Interpolates a number — mirrors SwiftUI's `appendInterpolation(_:)`
     /// for an integer or a floating-point number:
     /// `Text("Moved \(count) rows")`.
@@ -39,14 +41,14 @@ extension LocalizedStringKey.StringInterpolation {
     /// `Double`), as SwiftUI's key does, so a String Catalog extracted from
     /// SwiftUI code is read; both are looked up.
     ///
-    /// Drawn in the locale, as SwiftUI draws it (owner ruling B-TEXTFMT-1,
-    /// 2026-10-24): grouped, with the locale's decimal separator —
+    /// Drawn in the locale, as SwiftUI draws it: grouped, with the locale's
+    /// decimal separator —
     /// `1,234,567` and `3.5` in `en`, `1.234.567` and `3,5` in `de` — in
     /// `\.locale`: the app's locale, or the one a subtree sets for its
     /// `Text`s. **Not padded**, where SwiftUI's is: SwiftUI writes a `Double`
-    /// through `%lf`, `3.500000`, which the owner ruled a bug not to mimic, so
+    /// through `%lf`, `3.500000`, which TUI treats as a bug not to mimic, so
     /// a floating-point number has at most `%lf`'s six fraction digits and no
-    /// trailing zeros (`InterpolatedNumber`; Deliberate deviations T11).
+    /// trailing zeros (`InterpolatedNumber`).
     /// `\(value, specifier:)` writes exactly the conversion given.
     public mutating func appendInterpolation<T: _FormatSpecifiable>(_ value: T) {
         appendPlaceholder(value._specifier)
@@ -55,6 +57,7 @@ extension LocalizedStringKey.StringInterpolation {
         arguments.append(LocalizationService.shared.formatted(number))
     }
 
+    // SwiftUI measured 2026-10-18 on macOS 15.
     /// Interpolates a `Text`, keeping its styling — mirrors SwiftUI, where
     /// this is how separately styled texts are joined:
     ///
@@ -63,7 +66,7 @@ extension LocalizedStringKey.StringInterpolation {
     /// ```
     ///
     /// A `Text` made from the key draws the interpolated one's runs where
-    /// its placeholder stands, as SwiftUI does (measured 2026-10-18 on
+    /// its placeholder stands, as SwiftUI does (measured on
     /// macOS 15: each such `Text` renders exactly as the deprecated
     /// `+` of its pieces). Its own attributes win, and what it leaves
     /// unset comes from around it: inside `**…**` an italic fragment is
@@ -185,6 +188,7 @@ extension LocalizedStringKey.StringInterpolation {
         appendInterpolation(AttributedString(attributedSubstring))
     }
 
+    // The `Formatter` forms of `TextField` stay deferred: O11.
     /// Interpolates a Foundation value through a `Formatter` — mirrors
     /// SwiftUI's `appendInterpolation(_:formatter:)` for a
     /// `ReferenceConvertible` value: a `Date`, a `URL`, a `UUID`.
@@ -193,7 +197,7 @@ extension LocalizedStringKey.StringInterpolation {
     /// for the value, or the value's description where the formatter gives
     /// none or there is no formatter. Only the formatting direction is used,
     /// which Foundation has on every platform; the parsing the `Formatter`
-    /// forms of `TextField` would need is why those stay deferred (O11).
+    /// forms of `TextField` would need is why those stay deferred.
     ///
     /// - Parameters:
     ///   - subject: The value to format.

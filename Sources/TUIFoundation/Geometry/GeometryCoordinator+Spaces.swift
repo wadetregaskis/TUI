@@ -183,14 +183,14 @@ extension GeometryCoordinator {
 // MARK: - Ending the Frame
 
 extension GeometryCoordinator {
+    // A container that drops its content's markers: decisions D5G B-D5G-2.
     /// Calls each reporter that registered this walk, with a proxy answering
     /// what was found; then lets go of what was kept for views that have gone.
     ///
     /// A reporter no owner found is called too, its proxy answering as
     /// though none had — what was found for it last, else the origin: one
     /// whose marker a container dropped (a bare `FrameBuffer(lines:)` that
-    /// leaves its content's regions behind, decisions D5G B-D5G-2). Its first
-    /// report is the one
+    /// leaves its content's regions behind). Its first report is the one
     /// `onGeometryChange` always makes, as it made it when it reported from
     /// its render.
     ///

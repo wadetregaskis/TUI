@@ -93,6 +93,7 @@ nonisolated struct CoordinateSpaceModifier<Content: View>: View {
         return drawn
     }
 
+    // The lazy stack's estimate: decisions A2, the owner's answer 8.
     /// Where what the content drew sits in the space it names, and how big
     /// that space is.
     ///
@@ -102,8 +103,8 @@ nonisolated struct CoordinateSpaceModifier<Content: View>: View {
     /// (`ScrollContentReply.sliceOriginY`), and the space is as tall as the
     /// stack says the whole content is. Past the few hundred rows a lazy stack
     /// measures exactly, that height and the rows' places in it are an
-    /// estimate, as the scrollbar's are (decisions A2, the owner's answer 8);
-    /// `.scrollView` stays exact, being the viewport the band is drawn in.
+    /// estimate, as the scrollbar's are; `.scrollView` stays exact, being the
+    /// viewport the band is drawn in.
     private func contentPlacement(of drawn: FrameBuffer, context: RenderContext) -> (
         shift: CellPoint, size: CellSize
     ) {

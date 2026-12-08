@@ -10,6 +10,7 @@
 
 // MARK: - ScrollWindowHold
 
+// Measured: Tools/SwiftUIProbes/Scroll anchoring/hold.out and reorder.out.
 /// What a scrollable keeps in place when rows are inserted, removed or resized
 /// above the ones it shows, and nothing else holds it.
 ///
@@ -39,7 +40,7 @@
 /// ``topRow`` is SwiftUI's behaviour, measured on macOS 15.8: a `LazyVStack`
 /// in a `ScrollView`, scrolled to row 10, keeps row 10 at the top when five
 /// rows are inserted above it, and keeps its offset — showing the new rows —
-/// when it is at its top (`Tools/SwiftUIProbes/Scroll anchoring/hold.out`).
+/// when it is at its top.
 /// `List`, `Table` and the windowed lazy stacks hold here; an eager `VStack`
 /// does not, as SwiftUI's does not — its rows are drawn whole and clipped,
 /// with no window to hold — and a held row's line is kept through removals and
@@ -47,7 +48,7 @@
 /// A change made under `Transaction.scrollContentOffsetAdjustmentBehavior =
 /// .disabled` is not held, under either value; nor is a reorder that takes the
 /// top row away from the rows either side of it — a sort — which keeps the
-/// offset, as SwiftUI's does (`Tools/SwiftUIProbes/Scroll anchoring/reorder.out`).
+/// offset, as SwiftUI's does.
 ///
 /// TUI-specific: SwiftUI has no setting for this, and
 /// `defaultScrollAnchor(_:for: .sizeChanges)` does not change it there
@@ -65,20 +66,22 @@ public enum ScrollWindowHold: Hashable, Sendable {
 
 // MARK: - Environment
 
+// Module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct ScrollWindowHoldKey: EnvironmentKey {
     @usableFromInline static let defaultValue: ScrollWindowHold = .topRow
 }
 
 extension EnvironmentValues {
+    // Module split step A3.
     /// What the scrollables in this subtree keep in place when the content
     /// above the rows they show changes — see ``ScrollWindowHold``. Defaults to
     /// ``ScrollWindowHold/topRow``.
     ///
     /// `@inlinable`: `ItemListHandler` captures it with its frame inputs, in
-    /// the Lists group (module split step A3).
+    /// the Lists group.
     @inlinable
     public var scrollWindowHold: ScrollWindowHold {
         get { self[ScrollWindowHoldKey.self] }

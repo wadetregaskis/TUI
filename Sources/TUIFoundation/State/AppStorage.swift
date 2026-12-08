@@ -154,9 +154,10 @@ public final class JSONFileStorage: StorageBackend {
         loadFromDisk()
     }
 
+    // Bug hunt FENV-2, 2026-11-20.
     /// Writes what is still unsaved: a store let go with a save queued would
     /// otherwise never write it, for the queued save holds the store weakly
-    /// and finds it gone (bug hunt FENV-2, 2026-11-20). Synchronous, and
+    /// and finds it gone. Synchronous, and
     /// without the queue: no save of this store can be running, since a
     /// running one holds the store, and where the last hold was a save's own
     /// this runs on the queue already, after it. Nothing is written for a
@@ -691,9 +692,10 @@ struct RawValueStorageCodec<Value: RawRepresentable>: StorageCodec where Value.R
 /// An optional raw-representable's raw value; its `nil` as an optional raw
 /// value's `nil`.
 struct OptionalRawValueStorageCodec<Wrapped: RawRepresentable>: StorageCodec where Wrapped.RawValue: Codable {
+    // Bug hunt FENV-6.
     /// A kept `nil` — JSON's `null` — is a value, as `.some(nil)`, not
     /// nothing stored: read as nothing, a scene session's `nil` fell through
-    /// to the last saved from another session (bug hunt FENV-6). Where a
+    /// to the last saved from another session. Where a
     /// store removes the key for a `nil`, as `UserDefaults` does, there is
     /// nothing stored, as before.
     func read(_ store: any StorageBackend, _ key: String) -> Wrapped?? {

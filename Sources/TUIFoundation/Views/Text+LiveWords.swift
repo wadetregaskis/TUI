@@ -10,9 +10,9 @@
 
 import Foundation
 
+// Owner's ruling B51-LIVE, 2026-10-23: live where it makes sense.
 /// Words that read the clock, for a consumer that draws a title as a string
-/// rather than as a `Text`: a table column's header (owner ruling B51-LIVE,
-/// 2026-10-23: live where it makes sense).
+/// rather than as a `Text`: a table column's header.
 ///
 /// One reference, so a value that may carry it — a column — grows by a word.
 /// The words are the `Text`'s, its Markdown parsed; their styles stay behind,

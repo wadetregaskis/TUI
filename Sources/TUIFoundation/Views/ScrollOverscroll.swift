@@ -6,15 +6,15 @@
 
 // MARK: - Allowance
 
-/// How far past an edge a scrollable may be pushed — §1.5 of
-/// `Documentation/Layout and scrolling/Scroll anchoring.md`.
+// §1.5 of Documentation/Layout and scrolling/Scroll anchoring.md; the push and the graze are its §1.3's sticky edges.
+/// How far past an edge a scrollable may be pushed.
 ///
 /// Overscroll is the empty space a deliberate push reveals beyond the content:
 /// scroll up at the top and the content slides down, leaving blank rows above
 /// it. It exists for two reasons. It gives the last row breathing space instead
 /// of pinning it hard against the frame, and — because pushing *into* it is
 /// unambiguous, while merely landing on the edge is not — it is the signal that
-/// separates a deliberate push from a graze (§1.3's sticky edges).
+/// separates a deliberate push from a graze.
 public enum ScrollOverscroll: Sendable, Hashable {
     /// No overscroll: the content stops exactly at the edge. The default.
     case none
@@ -69,9 +69,10 @@ package struct ScrollOverscrollState: Sendable, Equatable {
     /// off" test every hot path takes first.
     var isAllowed: Bool { top > 0 || bottom > 0 }
 
+    // Decisions B31.
     /// Whether a push past the top, or past the bottom, springs back: the
     /// bounce `ScrollBounceBehavior.always` gives an end the app gave no
-    /// allowance of its own (decisions B31). An allowance the app asked for
+    /// allowance of its own. An allowance the app asked for
     /// stays where it was pushed, as ever.
     var springsTop = false
     var springsBottom = false
@@ -105,9 +106,10 @@ package struct ScrollOverscrollState: Sendable, Equatable {
         excursion = max(-self.top, min(self.bottom, excursion))
     }
 
+    // Decisions B-SCROLLB-2.
     /// How far a `.always` bounce may push: two lines, or one where the
     /// content area is under eight, so a push never hides more than a quarter
-    /// of a small view (decisions B-SCROLLB-2).
+    /// of a small view.
     static func sprungAllowance(viewportHeight: Int) -> Int {
         viewportHeight >= 8 ? 2 : 1
     }
@@ -118,9 +120,10 @@ package struct ScrollOverscrollState: Sendable, Equatable {
         pushedSinceSettle = true
     }
 
+    // B27's quiet.
     /// Springs a sprung excursion back toward the content: held while the
     /// user's steps keep coming, then a line a frame once they have been quiet
-    /// for ``ScrollPhase/quietNanos`` (B27's quiet). Timed from the render
+    /// for ``ScrollPhase/quietNanos``. Timed from the render
     /// that saw the last step, as a step has no clock, so it can trail an
     /// observed phase's return to idle, timed from the step's event, by up to
     /// a frame. Returns when the next frame is owed, on the frame clock, or `nil` when
@@ -150,9 +153,10 @@ package struct ScrollOverscrollState: Sendable, Equatable {
 }
 
 extension ScrollableOffsetState {
+    // Decisions B31.
     /// Re-resolves this frame's overscroll allowance (§1.5) after the vertical
     /// bounce behaviour, and on a render pass springs a `.always` bounce back
-    /// once the user's steps have stopped (decisions B31), asking for the
+    /// once the user's steps have stopped, asking for the
     /// frames that takes. Every scrollable's one call, so the rule cannot
     /// drift between them.
     ///

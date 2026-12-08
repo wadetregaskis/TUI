@@ -47,13 +47,14 @@
         reply.deliverTargetRows(TargetLayoutSpans(placed: spans), for: request) { targetRowIDs(context: context) }
     }
 
+    // Decisions B29.
     /// The row an EAGER stack shows at the report anchor
     /// (``ScrollContentWindow/reportsIDAt``), for `.scrollPosition(id:)` to read
     /// back: the stack is drawn whole, so every row's place is known from the
     /// heights its layout just gave them, placed as `appendVertically` places
     /// them. Asked only by a scroll view with a position bound, so every other
     /// stack pays a test of the window it already holds. Reported whether or
-    /// not the stack is marked, as a windowed stack's rows are (decisions B29).
+    /// not the stack is marked, as a windowed stack's rows are.
     func reportEagerSample(
         heights: [Int], children: [ChildView], window: ScrollContentWindow?, context: RenderContext
     ) {
@@ -129,11 +130,12 @@
         }
     }
 
+    // Deliberate deviation R6.
     /// What this stack reports its rows into `window` for, or `nil` for
     /// nothing: a behaviour's settling — the window asks, tested first, a
     /// field, and the stack is marked — and the visibility observers, which
     /// take any stack's rows (the rows `.scrollPosition` reads back are any
-    /// stack's too, deviation R6).
+    /// stack's too).
     func targetSpanRequest(window: ScrollContentWindow, context: RenderContext) -> TargetSpanRequest? {
         guard window.reportsTargetLayout || window.reportsTargetVisibility else { return nil }
         let layout = window.reportsTargetLayout && context.environment.isScrollTargetLayout

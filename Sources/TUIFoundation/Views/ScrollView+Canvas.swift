@@ -46,6 +46,7 @@ extension EnvironmentValues {
 
 // MARK: - Scroll Content Window
 
+// SCROLL-FIT's pull.
 /// The vertical slice of the scroll content that is currently visible: the
 /// scroll `offset` (in content lines) and the viewport `height`. A vertical
 /// ``ScrollView`` publishes this so its *direct* content — specifically a
@@ -57,7 +58,7 @@ extension EnvironmentValues {
 /// affects a `LazyVStack` sitting at the scroll content's origin. A `LazyVStack`
 /// nested below other content isn't at `offset == 0` in the ScrollView's
 /// coordinate space, so it does not take this window: the containers above it
-/// hand it a request of its own (SCROLL-FIT's pull, `StackPulledColumn.swift`),
+/// hand it a request of its own (`StackPulledColumn.swift`),
 /// or, where none pulls it, it is drawn whole. A `Section`
 /// that draws a header or footer around its content hands the window on moved
 /// below its header (`ScrollWindowRelay`), since single-child steps still lead
@@ -149,11 +150,12 @@ extension RenderContext {
         }
     }
 
+    // WINDOW-KEY-2; the cost was WINDOW-KEY (environment refusal, Option C) on app-shapes/chat-eager.
     /// This context for `rows` a container measures and draws whole in it,
     /// with the scroll window withheld when none of them is at the origin it
     /// names (``ScrollContentWindow/isAtOrigin(_:)``), as none among several
     /// is: what an eager column hands its rows, and an eager row its columns,
-    /// a `ZStack` its layers and an app's `Layout` its subviews (WINDOW-KEY-2).
+    /// a `ZStack` its layers and an app's `Layout` its subviews.
     ///
     /// Every view that reads the window asks first whether it stands at that
     /// origin, and none below a row that does not can: single-child steps
@@ -161,8 +163,8 @@ extension RenderContext {
     /// of the window, yet its environment held it, and the window moves with
     /// each line scrolled and each line a bottom-anchored view's content
     /// gains. A row found equal after a write above it was then refused by its
-    /// environment (Option C): about 1,350 rows a frame of
-    /// `app-shapes/chat-eager`, whose offset moves a line a frame (WINDOW-KEY).
+    /// environment: about 1,350 rows a frame of
+    /// `app-shapes/chat-eager`, whose offset moves a line a frame.
     ///
     /// The window only: the origin's mark stays, which a measure reads by
     /// the identity, so a lazy stack in a row answers as it did. A window that

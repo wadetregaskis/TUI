@@ -15,6 +15,8 @@ private struct IsCoveredByPushedScreenKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30: no covered lazy rows drawn; recorded in
+    // Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md.
     /// Whether this subtree is a `NavigationStack`'s root under a pushed
     /// screen: drawn off-screen, its buffer dropped, only so that its body runs
     /// (its `@State`, its `.navigationDestination(for:)` closures and its title
@@ -23,11 +25,9 @@ extension EnvironmentValues {
     /// Under it every lazy container — the lazy stacks and grids, `List` and
     /// `Table` — draws none of its rows and keeps their state, and a
     /// `ScrollView` keeps its position (``RenderContext/drawsNoLazyRows()``).
-    /// The owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30: SwiftUI evaluates no
-    /// covered `List`'s or `Table`'s rows; it does evaluate a covered lazy
-    /// stack's and grid's changed rows, so for those this is a deliberate
-    /// deviation (`Documentation/SwiftUI parity/Deliberate deviations from
-    /// SwiftUI.md`).
+    /// SwiftUI evaluates no covered `List`'s or `Table`'s rows; it does
+    /// evaluate a covered lazy stack's and grid's changed rows, so for those
+    /// this is a deliberate deviation.
     ///
     /// Set by `_NavigationStackCore` on the context it draws the covered root
     /// in, and nowhere else. A pushed screen is drawn from the stack's own

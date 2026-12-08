@@ -114,6 +114,7 @@ private struct LayoutPriorityKey: LayoutValueKey {
 }
 
 extension View {
+    // Probe: `Tools/SwiftUIProbes/Layout priority/priority.out`.
     /// Sets the priority by which a parent layout should apportion space to
     /// this child.
     ///
@@ -128,8 +129,7 @@ extension View {
     ///
     /// A priority is kept through modifiers that do not lay the view out anew
     /// (`.foregroundStyle`, `.font`, `.background`, `.tag`, …) and lost under
-    /// one that does (`.padding`, `.frame`), as SwiftUI keeps it (measured,
-    /// `Tools/SwiftUIProbes/Layout priority/priority.out`).
+    /// one that does (`.padding`, `.frame`), as SwiftUI keeps it (measured).
     ///
     /// - Parameter value: The priority. Higher wins; the default is `0`.
     /// - Returns: A view carrying the priority.
@@ -199,11 +199,14 @@ package func minimumLength(of child: ChildView, horizontally: Bool, across: Int?
     return max(horizontally ? size.width : size.height, statedMinimumLength(of: child, horizontally: horizontally))
 }
 
+// A-LAYOUT-1: a column shares its height by flexibility; an overfull column
+// asks for minimums. The vanished block: the Example's mesh gradient, reported
+// by the owner on 2026-10-28 (#10).
 /// Whether a column has room for every child at its natural height, the gaps
 /// between those that occupy it included — and so need offer none of its fixed
 /// children less than that.
 ///
-/// A column shares its height by flexibility (A-LAYOUT-1), which needs each
+/// A column shares its height by flexibility, which needs each
 /// child's minimum, and TUI has no true one: offered no height, a column
 /// answers none whatever it holds (``ClampsHeightToOffer``), and so does any
 /// view around one, measured. Taken at its word beside a child that fills (a
@@ -211,11 +214,10 @@ package func minimumLength(of child: ChildView, horizontally: Bool, across: Int?
 /// `frame(height:)` fixes — was the most shrinkable thing there and was offered
 /// an equal share, half the height, though the stack had room for all of it:
 /// its trailing rows were cut, and in a `ScrollView`, which draws its content
-/// at exactly the height it measured, a whole block vanished from the page (the
-/// Example's mesh gradient, the owner, 2026-10-28, #10). So where everything
-/// fits, a fixed child keeps its natural height, as columns did before they
-/// shared, and the filling children share the rest; only an OVERFULL column,
-/// the case A-LAYOUT-1 is about, asks for minimums. SwiftUI, whose minimums are
+/// at exactly the height it measured, a whole block vanished from the page. So
+/// where everything fits, a fixed child keeps its natural height, as columns did
+/// before they shared, and the filling children share the rest; only an
+/// overfull column asks for minimums. SwiftUI, whose minimums are
 /// real, would still cut a fixed child that can shrink — a text of several
 /// lines beside a colour — where it all fits; here it is drawn whole.
 func fitsAtNaturalHeights(_ heights: [Int], isFlexible: [Bool], spacing: Int, available: Int) -> Bool {
@@ -224,6 +226,7 @@ func fitsAtNaturalHeights(_ heights: [Int], isFlexible: [Bool], spacing: Int, av
         <= available
 }
 
+// NAV-HIDDEN (2026-11-29): ungated, 2.2% of `session/notes`' main thread.
 /// The minimum length `child` states along an axis whatever it is offered —
 /// a frame's `minWidth` or `minHeight`, which `frame(width:)` sets — found
 /// through the wrappers around it, or `0`.
@@ -237,8 +240,7 @@ func fitsAtNaturalHeights(_ heights: [Int], isFlexible: [Bool], spacing: Int, av
 /// every caller: the walk is a run of conformance casts, and a stack asks it of
 /// each child it deals space to, where almost no child has a frame inside its
 /// wrappers. Ungated it was 2.2% of `session/notes`' main thread, the rows of
-/// its lists being `HStack`s of a `Text`, a `Spacer` and a styled `Text`
-/// (NAV-HIDDEN, 2026-11-29).
+/// its lists being `HStack`s of a `Text`, a `Spacer` and a styled `Text`.
 @MainActor
 package func statedMinimumLength(of child: ChildView, horizontally: Bool) -> Int {
     guard mayStateMinimumLength(child.wrappedView) else { return 0 }
@@ -366,9 +368,10 @@ func layoutPriorities(of children: [ChildView]) -> [Double]? {
 
 // MARK: - In a Form
 
+// Probe: `Tools/SwiftUIProbes/Form rows`.
 /// A layout value — a ``View/layoutPriority(_:)`` — written on a form row is
 /// the row's the form lays out, which keeps its place, as SwiftUI's form keeps
-/// it (measured, `Tools/SwiftUIProbes/Form rows`).
+/// it (measured).
 @MainActor extension _LayoutValueView: FormRowRewrapping {
     package func rewrappingFormRow<V: View>(_ row: V) -> any View {
         _LayoutValueView<V>(key: key, value: value, content: row)

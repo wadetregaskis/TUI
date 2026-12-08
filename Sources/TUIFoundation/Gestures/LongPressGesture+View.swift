@@ -10,6 +10,7 @@
 import TUICore
 
 extension View {
+    // Cells for points: §2.1 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
     /// Adds an action to perform when this view recognizes a long press
     /// gesture.
     ///
@@ -38,9 +39,8 @@ extension View {
     ///     elapse before the gesture succeeds, in seconds.
     ///   - maximumDistance: How far, in cells along either axis, the pointer
     ///     may move from where the press began before the gesture fails —
-    ///     cells where SwiftUI counts points (§2.1 of
-    ///     `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`). One cell by default, the
-    ///     nearest a terminal comes to SwiftUI's ten points.
+    ///     cells where SwiftUI counts points. One cell by default, the nearest
+    ///     a terminal comes to SwiftUI's ten points.
     ///   - action: The action to perform when a long press is recognized.
     ///   - onPressingChanged: A closure to run when the pressing state of the
     ///     gesture changes, passing the current state as a parameter.

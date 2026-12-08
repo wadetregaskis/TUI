@@ -4,6 +4,7 @@
 //  Created by LAYERED.work
 //  License: MIT
 
+// `.border()` dropped its inner blank cell on 2026-11-17; `Box` keeps it.
 /// A minimal bordered container with 1-character inner padding.
 ///
 /// `Box` wraps content in a border with 1 character of horizontal padding
@@ -87,7 +88,7 @@
 /// Instead, it uses `body` to delegate to the border's own path, which
 /// creates a `ContainerView` without title or footer. This is intentional:
 /// `Box` is purely compositional sugar and carries no rendering logic. It
-/// keeps the blank cell either side that `.border()` dropped on 2026-11-17
+/// keeps the blank cell either side that `.border()` no longer draws
 /// (`insetsContent`), as the framework's chrome does.
 ///
 /// - Note: This is an internal type. An app writes

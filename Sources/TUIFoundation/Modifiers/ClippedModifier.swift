@@ -71,13 +71,13 @@ nonisolated struct _ClippedView<Content: View>: View {
     }
 }
 
+// Hunt H-63, measured: `Tools/SwiftUIProbes/Traits through layers and menus (H-63)/traits.out`.
+// Groups: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// The content's traits are the clipped view's: a z-index, a tag, a row badge,
 /// a layout priority and a spacing preference written before `.clipped()` reach
-/// the container that reads them, as SwiftUI's do (measured,
-/// `Tools/SwiftUIProbes/Traits through layers and menus (H-63)/traits.out`;
-/// hunt H-63). It also hands on the members of a group it is written on, each
-/// inside a copy of it, as SwiftUI puts a modifier written on a group round
-/// each member (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// the container that reads them, as SwiftUI's do (measured). It also hands on
+/// the members of a group it is written on, each inside a copy of it, as
+/// SwiftUI puts a modifier written on a group round each member.
 /// ``SingleContentWrapper/_keepsContentGeometry`` stays `false`, so a guide
 /// inside stops here, as before.
 @MainActor extension _ClippedView: ContentRewrapping {

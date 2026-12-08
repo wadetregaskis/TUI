@@ -6,11 +6,12 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Posted keys wait here: the owner's ruling A-POSTKEY-1, 2026-11-20.
 /// Keys to press once the frame being drawn is on the screen, through the
 /// whole input chain, as if typed then — and the app's quit, asked for then.
 ///
-/// It is also where an app's posted keys wait (``PostKeyEventAction``, the
-/// owner's ruling A-POSTKEY-1, 2026-11-20): delivered here rather than at
+/// It is also where an app's posted keys wait (``PostKeyEventAction``):
+/// delivered here rather than at
 /// once, so a key posted from inside a key handler waits for the current key
 /// to finish, and for the next frame, instead of running the chain from
 /// inside itself. A key posted while the owed keys are being pressed is owed

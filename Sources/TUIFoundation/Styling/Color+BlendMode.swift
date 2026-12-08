@@ -8,9 +8,10 @@ import TUICore
 import TUIStyling
 
 extension Color {
+    // Probe: `Tools/SwiftUIProbes/Blend modes`.
     /// This colour combined with `backdrop` by `mode`, then composited over it at
     /// `opacity`: `(1 − α)·b + α·B(b, s)`, on the encoded sRGB values, as macOS
-    /// draws a blend mode (`Tools/SwiftUIProbes/Blend modes`).
+    /// draws a blend mode.
     ///
     /// ``BlendMode/normal``, a mode that is not colour arithmetic, or a side with no
     /// RGB (``Color/default``, or the terminal's own colours before they are

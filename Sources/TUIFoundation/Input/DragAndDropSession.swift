@@ -54,10 +54,11 @@ public struct DropInfo: Equatable {
     /// The preview's height in cells.
     public let previewHeight: Int
 
+    // Cells as the location's unit: §2.2 of
+    // `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
     /// Where the drop is, in the destination's own cells — SwiftUI's
-    /// `location`, a `CGPoint` as SwiftUI's is, measured in cells (§2.2 of
-    /// `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`). The same cell as ``x`` and
-    /// ``y``.
+    /// `location`, a `CGPoint` as SwiftUI's is, measured in cells. The same
+    /// cell as ``x`` and ``y``.
     public var location: CGPoint { CGPoint(x: Double(x), y: Double(y)) }
 
     /// What the drag carries, for SwiftUI's item-provider queries
@@ -80,6 +81,7 @@ final class DropPayload: Equatable {
 
 // MARK: - Session
 
+// `@usableFromInline` since module split step A3.
 /// The app-wide drag-and-drop state: the active drag (payload, preview,
 /// cursor), and the drop targets registered by the current frame.
 ///
@@ -94,7 +96,7 @@ final class DropPayload: Equatable {
 ///
 /// Not `Sendable`, like ``MouseEventDispatcher``: the session is only ever
 /// touched from the main run loop (render pass + input dispatch).
-/// `@usableFromInline`: the type of an `@inlinable` environment accessor (module split step A3).
+/// `@usableFromInline`: the type of an `@inlinable` environment accessor.
 @usableFromInline
 package final class DragAndDropSession {
     /// One frame's registration of a drop destination.
@@ -135,10 +137,11 @@ package final class DragAndDropSession {
         /// (``handleCarryKey(_:)``). `nil` for one that takes a drop anywhere.
         package var landingPosition: (() -> Int?)?
 
+        // Owner ruling B-BITEMS1-1.
         /// The destination view's identity: where a destination proposes no
         /// operation of its own, a drop into the container the drag came from
         /// — one the source is inside — proposes a move, and anywhere else a
-        /// copy (owner ruling B-BITEMS1-1). `nil` proposes a copy.
+        /// copy. `nil` proposes a copy.
         package var identity: ViewIdentity?
 
         /// The focus stops the destination answers on, which a drag carried
@@ -146,13 +149,15 @@ package final class DragAndDropSession {
         /// for one that names none, whose stops drawn inside it are taken.
         package var focusIDs: [String] = []
 
+        // Owner 2026-11-23, H35-DROP (c).
         /// Whether ``focusIDs`` take the focus: `false` for a destination under
         /// `.disabled(true)`, whose own stop takes none and answers no key, but
-        /// which a carry reaches all the same, as the pointer's drag does
-        /// (owner 2026-11-23, H35-DROP (c)). The focus waits at the carry's
+        /// which a carry reaches all the same, as the pointer's drag does. The
+        /// focus waits at the carry's
         /// origin while the carry is there (``Carry/unfocusedStop``).
         package var focusIDsTakeFocus = true
 
+        // Hunt DND-1.
         /// Which of the destinations filed under one region id this one is, for
         /// a container that files one per row at its own identity: a `Table`'s
         /// rows, each its data row's index. `nil` for a destination of its own.
@@ -162,7 +167,7 @@ package final class DragAndDropSession {
         /// of destination is a change of id OR of token
         /// (``DragAndDropSession/dragMoved()``): by the id alone the row that
         /// scrolled away stayed targeted, and the one under the pointer never
-        /// was (hunt DND-1).
+        /// was.
         package var token: Int?
 
         /// The memberwise initializer, spelled out because the synthesized one
@@ -389,11 +394,12 @@ package final class DragAndDropSession {
     /// The dispatcher whose composited regions supply target geometry.
     weak var dispatcher: MouseEventDispatcher?
 
+    // Owner decision A-D3M-1 (2026-10-05).
     /// Whether the app's root environment reduces motion
     /// (``EnvironmentValues/accessibilityReduceMotion``), written by the render
     /// loop every frame once the scene has applied its own setting.
     ///
-    /// Under it the preview does not travel (owner decision A-D3M-1, 2026-10-05):
+    /// Under it the preview does not travel:
     /// a drag's picture is under the cursor from its first frame instead of
     /// lifting out of the row, and a cancelled or refused drop does not fly
     /// home — the picture goes where it is and the row draws again in its
@@ -625,12 +631,12 @@ package final class DragAndDropSession {
         }
     }
 
+    // Decisions DRAG-SELECTION, the owner's ruling of 2026-10-27.
     /// Makes the drag in flight carry a selection: `items`, the values of every
     /// selected row in the container's order, from the views `sources` — the
     /// container the drag started in, a `List` or a `Table`, gathers them on the
-    /// frame after the drag begins (decisions DRAG-SELECTION, the owner's ruling
-    /// of 2026-10-27: dragging a selected row carries the whole selection, the
-    /// Mac's way). `picture` replaces the grabbed row's own
+    /// frame after the drag begins: dragging a selected row carries the whole
+    /// selection, the Mac's way. `picture` replaces the grabbed row's own
     /// (``selectionPicture(count:grabbed:limit:grabbedFrames:frames:)``). Once
     /// per drag.
     ///
@@ -936,6 +942,7 @@ package final class DragAndDropSession {
         trackSpringLoading()
     }
 
+    // Hunt DND-2.
     /// Asks again which destination is under the pointer, once a frame's
     /// regions and drop targets are in place (``MouseEventDispatcher/setRegions(_:)``),
     /// and moves the drag there if it is another.
@@ -945,7 +952,7 @@ package final class DragAndDropSession {
     /// and the wheel and the mid-drag paging keys move the page under it too.
     /// So `isTargeted`, the badge and a delegate stayed on the destination
     /// that scrolled away, while the one under the pointer heard nothing, and
-    /// a release there dropped on a destination never lit (hunt DND-2). The
+    /// a release there dropped on a destination never lit. The
     /// same for a carry whose stop stays put while its rows scroll.
     ///
     /// Only a change of destination moves the drag, so a destination that

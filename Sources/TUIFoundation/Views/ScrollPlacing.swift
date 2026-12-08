@@ -11,18 +11,19 @@
 import TUICore
 import TUIView
 
+// SCROLL-FIT design B-SCROLLFIT-12 (the pull); B-SCROLLFIT-13 (drawn whole below any other container).
 /// A container that places its children against a scroll view's request,
-/// handing the request on to the children that are pulled (SCROLL-FIT design
-/// B-SCROLLFIT-12): a column outward from an anchor (`_VStackCore`,
-/// `StackPulledColumn.swift`), and the containers the later lanes make pull.
+/// handing the request on to the children that are pulled: a column outward
+/// from an anchor (`_VStackCore`, `StackPulledColumn.swift`), and the
+/// containers the later lanes make pull.
 ///
 /// A marker, read by type from the identity chain: a lazy stack is pulled only
 /// where every container that holds it among siblings conforms — or, for an
 /// app's `Layout`, which has no identity of its own, is filed as placing
 /// (`PullConsumers.noteLayout(_:places:)`) —
 /// (`_VStackCore.isPulledWhereItStands(context:)`), which its measure knows
-/// before any request arrives; below any other it is drawn whole
-/// (B-SCROLLFIT-13). Nothing is asked of a conformer through it — each shape
+/// before any request arrives; below any other it is drawn whole.
+/// Nothing is asked of a conformer through it — each shape
 /// (column, parallel, forward) reads and answers the request in its own
 /// render — so it neither refines `LayoutPlacing` nor asks for a method:
 /// a container that pulls need not be one a placement query can walk.

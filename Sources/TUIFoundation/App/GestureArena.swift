@@ -12,6 +12,7 @@ import TUIView
 
 // MARK: - Arena
 
+// A gesture windowed out and back carries on: decisions B-F2-3.
 /// The gestures contending for one press of the left button, ranked.
 ///
 /// Built when a press lands where a gesture is attached, from the regions
@@ -71,7 +72,7 @@ import TUIView
 /// on a row a scroll view windows out — all unmeasured on macOS. A gesture
 /// whose view comes back before that event — windowed out, then back — is
 /// filed again and carries on where it was, as a removed one never is; macOS
-/// is unmeasured there too (decisions B-F2-3). One disabled, then enabled
+/// is unmeasured there too. One disabled, then enabled
 /// again, was given up at the disable.
 ///
 /// A press that comes while a ranked gesture still waits does not settle it:
@@ -599,12 +600,13 @@ final class GestureArena {
         }
     }
 
+    // As measured by the F2 probes review4b–d; decisions B-F2-2.
     /// Gives up, at the disable, on every gesture here whose view the frame on
     /// screen files as disabled (`disabled`, by participant), and says
     /// whether that took one out of the running — whether what it held back
     /// may now run.
     ///
-    /// As macOS 15.8 does (F2 probes review4b–d; decisions B-F2-2): each is
+    /// As macOS 15.8 does: each is
     /// cancelled at once, so a `@GestureState` it updated resets then. One
     /// that has not won the press — a double tap waiting for its next click,
     /// a tap held back behind it — lets go at once, so the tap around a row

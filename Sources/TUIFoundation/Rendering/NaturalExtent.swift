@@ -170,6 +170,7 @@ package func naturalExtentStartingBudget(forVisible extent: Int) -> Int {
     max(extent * 64, 4096)
 }
 
+// `_ImageCore` moved to TUIBitmaps in module split step B5c.
 /// Whether `budget` cells along an axis came from the ladder above rather than
 /// from anything real.
 ///
@@ -196,7 +197,7 @@ package func naturalExtentStartingBudget(forVisible extent: Int) -> Int {
 /// thousand cells, which no terminal is.
 ///
 /// `@inlinable`, with ``naturalExtentStartingBudget(forVisible:)``: an image
-/// (TUIBitmaps' `_ImageCore`, since module split step B5c) asks it of each
+/// (TUIBitmaps' `_ImageCore`) asks it of each
 /// axis it measures and draws, every frame, and the two fold to one compare
 /// with a constant, cheaper than the call.
 @MainActor

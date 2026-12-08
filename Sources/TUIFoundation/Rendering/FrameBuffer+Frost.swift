@@ -34,11 +34,11 @@ extension FrameBuffer {
 // MARK: - The cell behind, frosted
 
 extension FrameBuffer {
+    // See Documentation/Colour and styling/Opacity as composition.md §111.
     /// `cell` — a cell behind a material's translucent field — as a frost that
     /// averages nothing leaves it (``OpacityRegion/Frost/droppingGlyphs``, or a
     /// box with no colour to average): its field alone, the glyph and whatever
-    /// the glyph wore (its ink, an underline) dropped (`Opacity as
-    /// composition.md` §111).
+    /// the glyph wore (its ink, an underline) dropped.
     ///
     /// The field is the one the cell shows, kept as it is spelled: a reversed
     /// cell's (`cells(in:)` has already put it in `background`, and

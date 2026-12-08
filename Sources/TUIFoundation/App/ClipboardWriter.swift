@@ -326,6 +326,7 @@ package final class ClipboardWriter {
 
     // Written by copies, which run in event handlers, and read by the run loop.
     private var pending: [String] = []
+    // The machine-clock stamp it replaced was found in hunt LOOP2-6.
     /// The status bar's line about the latest copy, and the instant of the
     /// first frame that showed it, from which its few seconds are counted:
     /// `nil` until a frame asks (``statusNote(atNanos:)``).
@@ -335,7 +336,7 @@ package final class ClipboardWriter {
     /// it. Stamped on the machine's clock, a note in a test, whose clock
     /// starts at zero and moves only with `advance(by:)`, outlived its three
     /// seconds by the age of the test's process, or had gone before its first
-    /// frame once the test's clock had passed the machine's (hunt LOOP2-6).
+    /// frame once the test's clock had passed the machine's.
     /// In a running app the first frame is drawn at once (the writer asks for
     /// it), so the line lasts as long as it did.
     private var note: (line: LocalizationKey.StatusBar, shownAtNanos: UInt64?)?

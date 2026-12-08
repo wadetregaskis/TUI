@@ -149,12 +149,12 @@ enum FocusSectionRegistrar {
         measureChild(content, proposal: proposal, context: Self.measured(context))
     }
 
+    // ANYVIEW-FLIP, 2026-12-05.
     /// `context` one environment application deeper, as the drawing hands
     /// its content (`publishSectionIndicator`) — bumped by hand, as
     /// `FocusableModifier` bumps its measure's, since a measure publishes no
     /// indicator. Measured at the drawing's depth, the content's erased views
-    /// and environment slots are noted at one place on both walks
-    /// (ANYVIEW-FLIP, 2026-12-05).
+    /// and environment slots are noted at one place on both walks.
     fileprivate static func measured(_ context: RenderContext) -> RenderContext {
         var deeper = context
         deeper.environmentApplicationDepth += 1
@@ -183,9 +183,10 @@ enum FocusSectionRegistrar {
 
 // MARK: - In a Form
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A focus section written on a form row is the row the form lays out, which
 /// keeps its place, as SwiftUI's form keeps a row under the modifiers
-/// measured (`Tools/SwiftUIProbes/Form rows`).
+/// measured.
 @MainActor extension FocusSectionModifier: FormRowRewrapping {
     func rewrappingFormRow<V: View>(_ row: V) -> any View {
         FocusSectionModifier<V>(content: row, declaredSectionID: declaredSectionID)

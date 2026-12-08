@@ -104,11 +104,12 @@ extension FocusManager {
     private enum GeometricMove {
         /// The focus moved to the nearest control that way.
         case moved
+        // The owner ruled out wrapping in Tab order here.
         /// Nothing lies that way, and the Tab-order neighbour lies some other
         /// way: the focus stays, as it does at the end of a row or a column.
         /// Going on in Tab order there would wrap — → at a row's end to the
         /// next row's start, ↓ at a column's foot to the next column's top —
-        /// which the owner ruled out.
+        /// which TUI does not do.
         case stopped
         /// Geometry cannot say: Tab-order mode, nothing focused, the focused
         /// control not laid out, or nothing that way while the Tab-order
@@ -208,6 +209,7 @@ extension FocusManager {
     }
 }
 
+// GEO-SCROLL-EDGE.
 /// The scroll views a control lies in, each by its viewport's top-left corner,
 /// where it left the control a marker (``Swift/Array/appendScrollMembership(of:along:)``),
 /// kept apart by the axis the scroll view scrolls along.
@@ -216,8 +218,8 @@ extension FocusManager {
 /// around the scroll view are drawn: the row above the viewport level with the
 /// button above the scroll view, and so as near the top row on screen. Which of
 /// the two is in the scroll view geometry cannot say, and the arrows must go on
-/// through the scroll view's content, scrolling it, before they leave it
-/// (GEO-SCROLL-EDGE). Only along the scroll view's axis: across it the scroll
+/// through the scroll view's content, scrolling it, before they leave it.
+/// Only along the scroll view's axis: across it the scroll
 /// view hides nothing, so → from a row of a vertical list weighs the button
 /// beside the row and a control far down the list by geometry alone.
 private struct ScrollMembership {

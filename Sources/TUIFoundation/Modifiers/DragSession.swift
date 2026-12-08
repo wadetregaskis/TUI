@@ -12,12 +12,13 @@ import Foundation
 
 // MARK: - Drag Session
 
+// Decisions A53: `onDragSessionUpdated(_:)` is an open question.
 /// Describes the ongoing dragging session — SwiftUI's `DragSession`, as a
 /// drag's source sees it.
 ///
 /// The values exist; nothing in TUI hands one out yet. SwiftUI's
-/// `onDragSessionUpdated(_:)`, which reports them, is an open question
-/// (decisions A53), so its spelling does not compile here.
+/// `onDragSessionUpdated(_:)`, which reports them, is an open question, so its
+/// spelling does not compile here.
 ///
 /// A macOS 26 API, so nothing about it could be measured on the machine this
 /// was written on (macOS 15.8): it follows SwiftUI's documentation, and its
@@ -65,9 +66,9 @@ public struct DragSession: Identifiable {
     /// The current phase of the drag session.
     public let phase: Phase
 
+    // Cells for points: §2.2 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
     /// Location of the drag session in the local coordinate space — a `CGPoint`
-    /// as SwiftUI's is, measured in the source view's own cells (§2.2 of
-    /// `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`).
+    /// as SwiftUI's is, measured in the source view's own cells.
     public var location: CGPoint
 
     /// The index of the dragged item under the cursor.
@@ -98,13 +99,14 @@ public struct DragSession: Identifiable {
 
 // MARK: - Drop Session
 
+// Decisions A53: `onDropSessionUpdated(_:)` and `dropConfiguration(_:)` are open questions.
 /// Describes a drag over a drop destination — SwiftUI's `DropSession`, as the
 /// destination sees it.
 ///
 /// The values exist; nothing in TUI hands one out yet — see
-/// ``DragSession``, and decisions A53 for `onDropSessionUpdated(_:)`
-/// and `dropConfiguration(_:)`, which do in SwiftUI. A macOS 26 API, written
-/// from its documentation.
+/// ``DragSession``. In SwiftUI, `onDropSessionUpdated(_:)` and
+/// `dropConfiguration(_:)` do; here they are an open question. A macOS 26 API,
+/// written from its documentation.
 public struct DropSession: Identifiable, CustomDebugStringConvertible {
     /// The identifier of a drop session.
     ///

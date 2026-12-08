@@ -11,6 +11,7 @@ import Foundation
 import TUICore
 import TUIView
 
+// PROFILE-ROUND-2. The last list item is TYPESELECT-REST, in TypeSelectValueReading+Views.swift.
 /// What a row of the app's own says of its type-select text without being
 /// drawn: how its drawn first line begins, or all of it — or `nil` where its
 /// view is not one this reads, and the row is drawn as a measure to be read,
@@ -19,7 +20,7 @@ import TUIView
 /// Type select asks every row it passes for its text, and a prefix no row
 /// starts with passes them all: on a 10,000-row list of `HStack { Text(name);
 /// Spacer(); Text(detail) }` rows, drawing each as a measure was about
-/// 150 ms of the first key (PROFILE-ROUND-2). The row's line is that of its
+/// 150 ms of the first key. The row's line is that of its
 /// view drawn at `context`'s width, read as type select reads a drawn row:
 /// its first line, without its styling or the spaces around it
 /// (`LazyListRowContent.typeSelectText(drawnIn:)`). This reads it off the
@@ -32,7 +33,7 @@ import TUIView
 ///   next, in its order, with the gaps the layout charges between them;
 /// - a view of the app's own with no dynamic property, through its `body`,
 ///   evaluated as a render evaluates it (`evaluateCompositeBody(of:context:)`);
-/// - and (TYPESELECT-REST, TypeSelectValueReading+Views.swift) a `Label` of a
+/// - and a `Label` of a
 ///   `Text` and a symbol in TUI's own label styles, a symbol
 ///   (`Image(systemName:)`), a `VStack` of one-line views, whose first line
 ///   is its first view's, and a `.badge` or `.swipeActions` row, whose words
@@ -205,6 +206,7 @@ extension Text {
 }
 
 @MainActor extension _HStackCore: TypeSelectLineReading {
+    // TYPESELECT-REST.
     /// The row's line where every child is a view whose line is known and all
     /// of them fit side by side at their least widths, with the row's gaps:
     /// then the layout gives each at least its ideal width
@@ -216,7 +218,7 @@ extension Text {
     /// child that draws cells, from the last before it that drew any. So a gap
     /// is as many spaces as that says where every child between the two is
     /// known to draw none — `HStack { Text("▸"); Text(title) }` reads as the
-    /// whole `▸ title` (TYPESELECT-REST). Beside a spacer, what is drawn is
+    /// whole `▸ title`. Beside a spacer, what is drawn is
     /// the layout's, and the gap is a blank of unknown width: a line with
     /// words after one is read as its beginning. A child that fills but is no
     /// spacer shares the row with its neighbours and may cut them, so a row

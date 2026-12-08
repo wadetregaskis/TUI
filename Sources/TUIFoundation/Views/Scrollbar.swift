@@ -42,14 +42,13 @@ public enum ScrollIndicatorVisibility: Sendable, Hashable, CaseIterable {
     /// A terminal has neither, so the policy is stated here, and overflow is
     /// the only thing there is to go on.
     case automatic
+    // Until d1c54212 the text style drew nothing at an edge with nothing behind it, which made
+    // automatic and visible the same thing for it.
     /// Always show the indicator (even when everything fits).
     ///
     /// A scrollbar then draws a full-length thumb; the text style draws both
-    /// "N more" lines at every offset, with a count that is legitimately zero.
-    /// It used to draw nothing at an edge with nothing behind it, which made
-    /// ``automatic`` and ``visible`` the same thing for it — and denied an app
-    /// the one thing it asks `.visible` for, a viewport that does not resize
-    /// under the reader as it scrolls (`d1c54212`).
+    /// "N more" lines at every offset, with a count that is legitimately zero,
+    /// so the viewport does not resize under the reader as it scrolls.
     case visible
     /// Do not show any indicator.
     case hidden
@@ -76,6 +75,7 @@ public enum ScrollIndicatorStyle: Sendable, Hashable, CaseIterable {
     ///
     /// The default, and the only style the horizontal axis has.
     case scrollbar
+    // Since d1c54212.
     /// A line of text at an edge with content behind it — "3 more rows above",
     /// "42 more rows below". Names *how much* is hidden rather than showing
     /// where the viewport sits, and under the default
@@ -83,7 +83,7 @@ public enum ScrollIndicatorStyle: Sendable, Hashable, CaseIterable {
     /// actually has something to report. Under
     /// ``ScrollIndicatorVisibility/visible`` both lines are there at every
     /// offset, count and all, so the content area never changes size as the
-    /// view scrolls (`d1c54212`).
+    /// view scrolls.
     ///
     /// Vertical only: there is no horizontal equivalent, so a horizontally
     /// scrolling view under this style still draws its bar.
@@ -91,6 +91,7 @@ public enum ScrollIndicatorStyle: Sendable, Hashable, CaseIterable {
 }
 
 extension ScrollIndicatorVisibility {
+    // Module split step A3.
     /// Whether an indicator is drawn at all, given whether the content
     /// overflows.
     ///
@@ -105,7 +106,7 @@ extension ScrollIndicatorVisibility {
     ///   never need to know.
     ///
     /// `@usableFromInline`: the `@inlinable`
-    /// `EnvironmentValues.verticalScrollIndicators(overflowing:)` calls it (module split step A3).
+    /// `EnvironmentValues.verticalScrollIndicators(overflowing:)` calls it.
     @usableFromInline
     func showsIndicator(overflowing: @autoclosure () -> Bool) -> Bool {
         switch self {
@@ -116,6 +117,7 @@ extension ScrollIndicatorVisibility {
     }
 }
 
+// Module split step A3.
 /// What a scrolling view draws this frame to show that it scrolls: at most one
 /// of a bar and the text lines, resolved from a visibility and a style.
 ///
@@ -125,7 +127,7 @@ extension ScrollIndicatorVisibility {
 /// a real answer (``ScrollIndicatorVisibility/hidden``).
 ///
 /// `@usableFromInline`: the type of the `@inlinable`
-/// `EnvironmentValues.verticalScrollIndicators(overflowing:)` (module split step A3).
+/// `EnvironmentValues.verticalScrollIndicators(overflowing:)`.
 ///
 /// `Sendable` stated, as it was inferred while the type was not usable from
 /// inline code: the compiler infers it only for types that are not.
@@ -133,18 +135,20 @@ extension ScrollIndicatorVisibility {
 package struct ResolvedScrollIndicators: Sendable {
     /// A scrollbar is reserved down the trailing edge.
     @usableFromInline package let bar: Bool
+    // Both edges under .visible since d1c54212.
     /// "N more above / below" lines are reserved — at the overflowing edges, or
     /// at BOTH edges at every offset under
-    /// ``ScrollIndicatorVisibility/visible`` (`d1c54212`). Which of the two this
+    /// ``ScrollIndicatorVisibility/visible``. Which of the two this
     /// is, the flag does not say: each of the three views works it out per frame.
     @usableFromInline package let text: Bool
 
     /// Nothing is drawn: the content scrolls silently.
     @usableFromInline package static let none = Self(bar: false, text: false)
 
+    // Module split step A3.
     /// Spelled out, and `@inlinable`, for the `@inlinable`
-    /// `EnvironmentValues.verticalScrollIndicators(overflowing:)`
-    /// (module split step A3): an implicit memberwise initializer cannot be.
+    /// `EnvironmentValues.verticalScrollIndicators(overflowing:)`:
+    /// an implicit memberwise initializer cannot be.
     @inlinable
     init(bar: Bool, text: Bool) {
         self.bar = bar
@@ -187,10 +191,10 @@ package struct ResolvedScrollIndicators: Sendable {
 }
 
 extension EnvironmentValues {
+    // Module split step A3; menus, lists and tables leave the substrate from B5b.
     /// The vertical indicator this subtree's scrolling views draw.
     ///
-    /// `@inlinable` (module split step A3): menus, lists and tables ask it, in
-    /// modules that leave the substrate from B5b.
+    /// `@inlinable`: menus, lists and tables ask it, in other modules.
     ///
     /// - Parameter overflowing: Whether the content exceeds its viewport.
     ///   An autoclosure for the reason ``ScrollIndicatorVisibility/showsIndicator(overflowing:)``
@@ -240,6 +244,7 @@ extension EnvironmentValues {
             || horizontalOverflow.map { horizontalScrollIndicatorVisibility.showsIndicator(overflowing: $0) } == true
     }
 
+    // Module split step A3; the Lists group leaves the substrate at B6.
     /// Whether a vertical "N more" line is drawn even with nothing hidden that
     /// way — so the two lines are always there and the content area never
     /// changes size as the view scrolls.
@@ -254,8 +259,7 @@ extension EnvironmentValues {
     /// column for its whole height whatever is hidden, so it is already always
     /// there, and hidden indicators are always absent.
     ///
-    /// `@inlinable` (module split step A3): `List` and `Table` read it, in the
-    /// Lists group, which leaves the substrate at B6.
+    /// `@inlinable`: `List` and `Table` read it, in another module.
     @inlinable
     package var alwaysShowsVerticalTextIndicators: Bool {
         verticalScrollIndicatorVisibility == .visible && scrollIndicatorStyle == .text
@@ -334,15 +338,17 @@ private struct ScrollIndicatorStyleKey: EnvironmentKey {
     static let defaultValue: ScrollIndicatorStyle = .scrollbar
 }
 
+// Module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct ScrollbarArrowsKey: EnvironmentKey {
     @usableFromInline static let defaultValue: ScrollbarArrows = .single
 }
 
+// Module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct ScrollbarProportionalKey: EnvironmentKey {
     @usableFromInline static let defaultValue = true
@@ -827,6 +833,7 @@ package struct ScrollbarColors {
     }
 }
 
+// See §9 of Documentation/Performance/Animating your own view efficiently.md.
 /// The colours a focused scrollbar breathes through — one ``ScrollbarColors``
 /// per point of its cycle.
 ///
@@ -834,8 +841,7 @@ package struct ScrollbarColors {
 /// the ONLY thing that builds the colours a run replays, and a run replaces
 /// the cells rather than decorating them: every input the drawn bar's colours
 /// have, these need too. Kept apart, the pointer's lift was left out of the
-/// runs and the first tick painted it away — see §9 of
-/// `Documentation/Performance/Animating your own view efficiently.md`.
+/// runs and the first tick painted it away.
 package struct ScrollbarPulse {
     /// The emphasis cycle, whose points become the frames.
     let cycle: SelectionEmphasisCycle

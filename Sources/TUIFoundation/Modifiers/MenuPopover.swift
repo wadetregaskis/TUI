@@ -13,7 +13,7 @@
 
 import TUICore
 
-/// Renders `items` as an open POP-UP menu, through the same drop-down renderer
+/// Renders `items` as an open pop-up menu, through the same drop-down renderer
 /// a `Picker` and a combo box use.
 ///
 /// The two engines met here. The rows stay VIEWS — that is what gives `Menu`
@@ -346,6 +346,7 @@ package func presentMenuPopover<Items: View>(
         ).presenting(context.identity))
 }
 
+// The owner, 2026-11-10, MENUBAR-KEYS: a pop-up menu and a submenu stop at their first row.
 /// Gives the open menu the whole keyboard: the arrows, the jump gestures every
 /// other list-like control in TUI answers (Home, End, PageUp, PageDown,
 /// Shift+arrow), Enter/Space to choose a row, and Escape to close.
@@ -371,8 +372,7 @@ package func presentMenuPopover<Items: View>(
 /// one is — where Left and Right step along the titles with nothing
 /// highlighted in the menus they open, so no submenu's row catches Right;
 /// Down comes back to the first row, and Up to the last. A pop-up menu and
-/// a submenu stop at their first row, as macOS's do (the owner, 2026-11-10,
-/// MENUBAR-KEYS).
+/// a submenu stop at their first row, as macOS's do.
 ///
 /// Only what the menu acts on is swallowed — exactly what the focus ring
 /// swallowed for it before. A key equivalent typed with the menu open must still

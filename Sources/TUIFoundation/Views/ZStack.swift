@@ -335,14 +335,15 @@ extension _ZStackCore: Layoutable {
             isHeightFlexible: hasFlexibleHeight)
     }
 
+    // Measured: Tools/SwiftUIProbes/ViewThatFits widths and spacers across the axis (H-62, H-64)/fits.out.
+    // Hunt 11-20, LAYOUT-9.
     /// Whether `children`'s spacers size the stack: only when it holds nothing
-    /// else, SwiftUI's measured rule (`Tools/SwiftUIProbes/ViewThatFits widths
-    /// and spacers across the axis (H-62, H-64)/fits.out`). `ZStack { Text("x");
+    /// else, SwiftUI's measured rule. `ZStack { Text("x");
     /// Spacer() }` is the text's size however much it is offered, and does not
     /// fill its row; `ZStack { Spacer() }` is as large as a spacer alone, its
     /// minimum and all it is offered. Measured with the rest, a spacer made the
     /// stack report itself flexible and claim a row's spare width, then draw
-    /// the text alone (hunt 11-20, LAYOUT-9).
+    /// the text alone.
     static func spacersSizeTheStack(_ children: [ChildView]) -> Bool {
         children.allSatisfy(\.isSpacer)
     }
@@ -424,9 +425,9 @@ extension _ZStackCore {
     static var _statesSpacingPreference: Bool { Content._statesSpacingPreference }
 }
 
+// Measured: Tools/SwiftUIProbes/Stack spacing per pair/nested.out.
 /// A `ZStack`'s layers each form every edge, so it states them all merged, as
-/// SwiftUI's does (measured, `Tools/SwiftUIProbes/Stack spacing per
-/// pair/nested.out`: `HStack { ZStack { tight }; box }` keeps no gap).
+/// SwiftUI's does (measured: `HStack { ZStack { tight }; box }` keeps no gap).
 extension _ZStackCore: SpacingPreferenceProviding {
     func preferredSpacing(context: RenderContext) -> ViewSpacing {
         let context = context.takingSectionsApart().offeringAWidth(unless: isStaticallyOneView(Content.self))

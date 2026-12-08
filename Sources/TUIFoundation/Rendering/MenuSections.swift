@@ -11,17 +11,17 @@
 import TUICore
 import TUIView
 
+// Probe: Tools/SwiftUIProbes/Sections and subview counting/menuapp.swift. Decisions B16.
 /// A menu's items, each `Section` among them drawn as a menu draws one —
 /// what every TUI menu (a pop-up `Menu`, a `.contextMenu`, an inline
 /// `Menu`) stacks as its rows.
 ///
-/// Measured on macOS 15.8
-/// (`Tools/SwiftUIProbes/Sections and subview counting/menuapp.swift`, SwiftUI's own `NSMenu` for a
-/// `CommandMenu` read back): each section is wrapped in separators and its
+/// Measured on macOS 15.8 (SwiftUI's own `NSMenu` for a `CommandMenu` read
+/// back): each section is wrapped in separators and its
 /// header is a section-header item — a small grey title, never highlighted or
 /// chosen — followed by its items; a menu shows no separator at its top or
 /// bottom and never two in a row. Outside a menu a section is its parts with no
-/// styling (decisions B16); a menu is the container that styles them, as a
+/// styling; a menu is the container that styles them, as a
 /// `List` is.
 ///
 /// So the items are resolved keeping their sections whole, and each is spliced
@@ -164,13 +164,13 @@ private enum MenuSectionSeparatorIndex {
 
 // MARK: - Views Set Off as Sections
 
+// Probes: Tools/SwiftUIProbes/Menu items and alert buttons/inline.out and shown.out.
 /// A view a menu sets off by separators as it does a `Section`, though it is
 /// none — an `.inline` `Picker` (TUIPickers), which SwiftUI builds in a menu
 /// exactly as it builds a section: a separator, its label as a section header,
-/// its options, a separator (measured on macOS 15.8, `Tools/SwiftUIProbes/Menu
-/// items and alert buttons/inline.out`). So its separators follow the
+/// its options, a separator (measured on macOS 15.8). So its separators follow the
 /// section's rule: none at the menu's top or bottom, never two in a row
-/// (`shown.out`: AppKit draws a menu so, whatever separators it holds).
+/// (AppKit draws a menu so, whatever separators it holds).
 ///
 /// The menu places them (``_MenuSectionedItems``) and tells the view, through
 /// ``EnvironmentValues/menuPlacesSectionSeparators``, to draw none of its own.

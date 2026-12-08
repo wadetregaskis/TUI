@@ -194,12 +194,13 @@ extension FrameBuffer {
         return buffer
     }
 
+    // See Documentation/Colour and styling/Opacity as composition.md §96.3.
     /// `label` — its `lines` squared off to the bar — on a bar of `colour`, its runs'
     /// grounds painted with it, and its fades spent against it where it is opaque;
     /// its lines alone where `buildingRuns` is false.
     ///
-    /// The bar is behind every fade inside the label, as a `.background` is
-    /// (`Opacity as composition.md` §96.3): carried up past it, a fade met the bar
+    /// The bar is behind every fade inside the label, as a `.background` is:
+    /// carried up past it, a fade met the bar
     /// as the faded label's own field and faded it too, toward the page.
     @MainActor
     private static func bar(

@@ -11,6 +11,7 @@
 import TUICore
 import TUIStyling
 
+// Made `@usableFromInline` in module split step A3, for the modules split off at B5–B7.
 /// A row's finished bytes, the cells that owe a blend, and how many cells were
 /// actually drawn.
 ///
@@ -40,9 +41,9 @@ import TUIStyling
 /// ## Inlinable
 ///
 /// The row and every member that a feature module calls are `@inlinable`, or
-/// `@usableFromInline` where stored (module split step A3). Tracks, tabs,
-/// pickers and table rows assemble their cells through here, once per run per
-/// row, from modules that leave the substrate at B5–B7.
+/// `@usableFromInline` where stored. Tracks, tabs, pickers and table rows
+/// assemble their cells through here, once per run per row, from modules
+/// built on this one.
 ///
 /// `Sendable` stated, as it was inferred while the type was not usable from
 /// inline code: the compiler infers it only for types that are not. It
@@ -76,6 +77,7 @@ package struct ClaimingRow: Sendable {
     @inlinable
     package init() { claims = [] }
 
+    // See Documentation/Colour and styling/Opacity as composition.md §90.
     /// Appends one run: `count` columns of `glyphs`, painted in `ink` on `field`, and
     /// emboldened if asked. `bold` is passed straight to the emitter and does not enter
     /// the claim — a bold cell owes exactly what a plain one does.
@@ -88,8 +90,8 @@ package struct ClaimingRow: Sendable {
     /// separable, and every caller today emits its own SGR introducer per run anyway.
     ///
     /// `inverted` states the pair beside an SGR 7 rather than painting it directly — what a
-    /// highlight whose colours cannot be measured draws (``HighlightFill``, `Documentation/Colour and
-    /// styling/Opacity as composition.md` §90). It is part of how the cell is PAINTED, not a second
+    /// highlight whose colours cannot be measured draws (``HighlightFill``). It is part of how the
+    /// cell is PAINTED, not a second
     /// kind of cell, which is why it belongs here with the rest of the pairing: a caller
     /// passes the two colours it wants exchanged, already opaque, and so owes no claim.
     @inlinable

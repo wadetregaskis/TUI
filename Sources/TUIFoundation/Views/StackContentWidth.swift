@@ -675,6 +675,8 @@ struct ContentWidthRecord {
 // MARK: - Rows entering the drawn band
 
 @MainActor extension _VStackCore {
+    // The owner's ruling of 2026-09-23: an extent may be an estimate, a drawn row is never cut.
+    // Detect-stop-replan is the design the owner chose for Q1.
     /// Records the rows a band render drew (``StackWindowState/drawnOrdinals``)
     /// and, where the stack keeps a width record — it is the content of a view
     /// that scrolls across, whose canvas is that record's width — measures the
@@ -685,8 +687,8 @@ struct ContentWidthRecord {
     /// row that reads an `@Observable` it was never drawn reading is widened
     /// with no clear at all, so nothing asks, and scrolled into view it was
     /// drawn on a canvas narrower than itself — cut with an ellipsis, and left
-    /// so until some later write measured it (the owner's ruling of
-    /// 2026-09-23: an extent may be an estimate, a drawn row is never cut).
+    /// so until some later write measured it. An extent may be an estimate,
+    /// but a drawn row is never cut.
     /// So the rows the band takes on are measured as the challenge measures
     /// the widest one, their sizes forgotten first. One wider than the record
     /// raises it — exact, on the premise the record keeps: every other row is
@@ -696,12 +698,12 @@ struct ContentWidthRecord {
     /// scroll view measures again and draws once more, this frame
     /// (``ScrollContentReply/measureWentStale``), on which no row enters.
     ///
-    /// The detect-stop-replan design the owner chose for Q1, on the two paths
-    /// that band: the uniform and anchored windows. (The full walk under 256
-    /// rows measures every row's slot on every frame, and draws such a row
-    /// whole already.) A screenful of row measures when the band jumps (End),
-    /// a row or three when it scrolls, nothing while it rests, and nothing for
-    /// a view that does not scroll across, which keeps no record.
+    /// The detect-stop-replan design, on the two paths that band: the uniform
+    /// and anchored windows. (The full walk under 256 rows measures every row's
+    /// slot on every frame, and draws such a row whole already.) A screenful of
+    /// row measures when the band jumps (End), a row or three when it scrolls,
+    /// nothing while it rests, and nothing for a view that does not scroll
+    /// across, which keeps no record.
     func recordDrawnBand(
         _ band: Range<Int>, children: ChildViewCollection, state: StackWindowState, context: RenderContext
     ) {

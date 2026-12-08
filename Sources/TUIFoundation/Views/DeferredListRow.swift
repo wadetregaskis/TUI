@@ -90,6 +90,9 @@ package func deferredListRow(
     return box
 }
 
+// Owner's ruling PL-LINKFACE (a), applied to lone rows on 2026-12-01: a lone
+// row's link is followed from the row. HUNT-FITWIDTH: drawn unstamped, its link
+// was a button a list sized to fit measured as its words, and cut.
 /// The one row `content` makes when it is the whole content of a list, or of a
 /// list's section, and is neither a loop nor several views — `List {
 /// Text("Notifications").badge(5) }`, `Section("Sync") { Toggle(…) }` — drawn
@@ -105,12 +108,11 @@ package func deferredListRow(
 /// Drawn as row `listRow` of the list, as ``deferredListRow(of:listRow:context:placedByRamp:ownID:)``
 /// draws each row of several: stamped as the row drawing
 /// (``RowEditRestrictions/currentRowIndex``), so what it holds reports to the
-/// list as a row's does (its link, followed from the row, owner ruling
-/// PL-LINKFACE (a) applied to lone rows, 2026-12-01; its context menu, its
-/// drag and its refusals), and a row of two links or more draws them as
+/// list as a row's does (its link, followed from the row; its context menu,
+/// its drag and its refusals), and a row of two links or more draws them as
 /// buttons (``drawingRowLinksAsButtons(_:row:identity:in:)``). Drawn
 /// unstamped, its link was a button that a list sized to fit measured as its
-/// words, and cut (HUNT-FITWIDTH).
+/// words, and cut.
 @MainActor
 package func loneListRow<V: View>(of content: V, listRow: Int, context: RenderContext) -> LazyListRowContent? {
     let measured = measureChild(

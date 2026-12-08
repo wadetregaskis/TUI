@@ -31,6 +31,9 @@ public enum ScrollIndicatorPlacement: Sendable, Equatable, CaseIterable {
     /// out of the content's room whenever the indicator is shown.
     case besideContent
 
+    // Layout only on coming in and going out: the owner's report of nested scroll views jumping, 2026-11-10.
+    // The default: the owner's ruling, 2026-11-09: "default to overlay-on-hover", and "keep scrollbars
+    // visible (beside the content) for scrollers that can't hold the focus".
     /// Over the content's edge — the vertical bar on its last column, the
     /// horizontal one on its last row, the "N more" lines on its first and last
     /// — while the pointer is over the view; and while the focus is in the
@@ -52,8 +55,7 @@ public enum ScrollIndicatorPlacement: Sendable, Equatable, CaseIterable {
     /// moving among the view's controls — by Tab or, with the focus following
     /// the pointer, by the mouse — leaves its content where it is. Only coming
     /// in and going out lay it out again, once each, rather than every step
-    /// that passes through the view itself (the owner's report of nested
-    /// scroll views jumping, 2026-11-10).
+    /// that passes through the view itself.
     ///
     /// A scroller that can never hold the focus — the one a menu too tall for
     /// its space scrolls its rows in, whose rows are the focus stops — places
@@ -61,9 +63,7 @@ public enum ScrollIndicatorPlacement: Sendable, Equatable, CaseIterable {
     /// them appear over the content, and a keyboard user walking the rows
     /// still sees what is hidden.
     ///
-    /// The default (the owner's ruling, 2026-11-09: "default to
-    /// overlay-on-hover", and "keep scrollbars visible (beside the content) for
-    /// scrollers that can't hold the focus").
+    /// The default.
     case overContent
 }
 
@@ -142,6 +142,7 @@ extension EnvironmentValues {
 }
 
 extension RenderContext {
+    // Indicators beside the content where the view can hold no focus: the owner's ruling of 2026-11-09.
     /// This context as a scrolling view reads it for its own indicators: under
     /// ``ScrollIndicatorPlacement/overContent``, with
     /// ``EnvironmentValues/scrollIndicatorsBesideForFocus`` saying whether the
@@ -161,8 +162,8 @@ extension RenderContext {
     /// (``focusIsWithin(_:focusManager:)``).
     ///
     /// A view that can never hold the focus has its indicators beside its
-    /// content always (``EnvironmentValues/scrollIndicatorsBesideForNoFocusStop``):
-    /// the owner's ruling of 2026-11-09, so that a keyboard user sees them.
+    /// content always (``EnvironmentValues/scrollIndicatorsBesideForNoFocusStop``),
+    /// so that a keyboard user sees them.
     ///
     /// Every other placement gets the context back as it is, after one read,
     /// so `.besideContent` pays nothing more; an `.overContent` view (the

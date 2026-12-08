@@ -366,14 +366,16 @@ func sectionBufferIsBlank(_ buffer: FrameBuffer) -> Bool {
 
 // MARK: - A List's Section Styling
 
+// Module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct ListSectionChromeKey: EnvironmentKey {
     @usableFromInline static let defaultValue = false
 }
 
 extension EnvironmentValues {
+    // Decisions B16.
     /// Whether a section drawn as one view here is drawn as a `List` draws its
     /// sections — header bold and dimmed, footer dimmed, a blank one dropped, a
     /// collapsible section's header behind a disclosure triangle.
@@ -383,7 +385,7 @@ extension EnvironmentValues {
     /// read that way — one nested in another's content, or under a modifier
     /// that draws a `Group` whole too (`isSectionType(_:)`) — it draws as one
     /// row, and that row's section keeps the list's styling through this, as SwiftUI styles every section of a list.
-    /// Anywhere else a section is drawn as written (decisions B16).
+    /// Anywhere else a section is drawn as written.
     @inlinable
     package var drawsListSectionChrome: Bool {
         get { self[ListSectionChromeKey.self] }
@@ -472,8 +474,9 @@ package struct SectionContentRows<RowID: Hashable> {
     /// a change of its own, and until it is made the refusal stands.
     package var actions: (any DynamicViewContentActions)?
 
+    // Decisions B15.
     /// Which element of the loop each row draws, for ``actions`` — one row per
-    /// element, or a row's several views (decisions B15).
+    /// element, or a row's several views.
     package var elements: ListRowElements = .onePerRow
 
     /// The view the rows came from once the wrappers that only pass their
@@ -482,9 +485,10 @@ package struct SectionContentRows<RowID: Hashable> {
     /// for a collapsed section, which has no rows.
     package var rowsContent: (any View)?
 
+    // OUTLINE-MIXED, 2026-12-01.
     /// The rows an `OutlineGroup` among the content's other rows was taken
-    /// apart into, which the list opens and closes as an outline's
-    /// (OUTLINE-MIXED, 2026-12-01): ``rowsContent`` is not the outline there,
+    /// apart into, which the list opens and closes as an outline's:
+    /// ``rowsContent`` is not the outline there,
     /// so cannot answer for them. Each `place` is among ``rows``. Empty for
     /// any other content.
     package var outlineRows: [ListedOutlineRow<RowID>] = []
@@ -527,15 +531,17 @@ package struct SectionInfo {
     /// The rendered footer buffer (nil if no footer).
     package let footerBuffer: FrameBuffer?
 
+    // Decisions A47.
     /// The section's separator preference (``View/listSectionSeparator(_:edges:)``
     /// and its tint): the line under its header is its `.top` edge, the line under
-    /// its last row its `.bottom` edge (decisions A47).
+    /// its last row its `.bottom` edge.
     package var separator = ListSeparatorPreference()
 
+    // Owner's ruling B78-VISIBILITY: header actions shown only while the section is in use.
     /// The controls `.sectionActions(content:)` puts on the header's line,
     /// which the list draws only while the section is in use — the cursor of
-    /// the focused list, the focus or the pointer in it (owner ruling
-    /// B78-VISIBILITY). `nil` for a section without them, or with actions that
+    /// the focused list, the focus or the pointer in it.
+    /// `nil` for a section without them, or with actions that
     /// draw nothing. While they are not drawn, ``headerBuffer`` keeps their
     /// place blank, so the rows below and a hugging list's width do not move
     /// as they come and go.

@@ -104,13 +104,14 @@ extension Paint {
         }
     }
 
+    // Decisions W1B, B-W1B-1: a ramp casts at one strength.
     /// How strongly what this paint draws casts a shadow: its alpha, so a
     /// paint at half strength casts a shadow at half — as SwiftUI casts from a
     /// drawing's alpha, measured on macOS 15.8 for a faded colour whichever side
     /// of the shadow the fade is written.
     ///
     /// The representative's alpha, so a ramp casts at one strength: a ramp
-    /// fading along its length casts evenly (decisions W1B, B-W1B-1).
+    /// fading along its length casts evenly.
     ///
     /// - Parameter palette: The palette a semantic colour resolves in.
     /// - Returns: The strength, `0…1`.

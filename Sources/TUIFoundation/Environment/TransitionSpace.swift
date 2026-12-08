@@ -39,6 +39,7 @@ extension EnvironmentValues {
 }
 
 extension View {
+    // Decisions B-TRANSITIONS2-3: a branch, case or row that leaves is no longer a child.
     /// Sets what happens to the room a view in a stack inside this one took,
     /// while that view's removal transition plays.
     ///
@@ -64,7 +65,7 @@ extension View {
     /// removal plays either way. The room held is a view's an `if` takes out,
     /// whose `nil` keeps a slot: a branch an `if`/`else` leaves, a `switch`'s
     /// case and a `ForEach`'s row are no longer children of the stack, which
-    /// closes up and fades them where they were (decisions B-TRANSITIONS2-3).
+    /// closes up and fades them where they were.
     ///
     /// - Parameter space: What happens to the room.
     /// - Returns: A view whose stacks treat a removal's room that way.

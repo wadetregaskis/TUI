@@ -11,9 +11,9 @@
 import TUICore
 import TUIView
 
+// Owner, 2026-10-26: the prerequisite of A53's carry mode.
 /// The Copy and Paste a `.draggable` and a drop destination answer, while the
-/// focus is on them (owner, 2026-10-26: the prerequisite of A53's carry mode,
-/// so no drag is mouse-only).
+/// focus is on them, so no drag is mouse-only.
 ///
 /// **Which stop.** A modifier whose content registers focus stops of its own —
 /// `Button(…).draggable(x)` — answers on those, so Tab does not cross the
@@ -52,6 +52,7 @@ package enum TransferKeys {
         return (id, FocusRegistration.isFocused(context: context, focusID: id))
     }
 
+    // HUNT-DEPTH, 2026-12-05.
     /// The context the modifier's content is drawn in: told whether `own`
     /// holds the focus (`FocusRegistration.publishIsFocused`), and one
     /// environment application deeper whether or not there is a stop to tell
@@ -61,8 +62,7 @@ package enum TransferKeys {
     /// (``applies(in:)``): the content was measured one shallower than it was
     /// drawn, so its environment slots and an `AnyView`'s erased type were
     /// noted at two depths, and with `AnyView`s nested at the modifier's
-    /// identity the measure's outer note was the drawing's inner one
-    /// (HUNT-DEPTH, 2026-12-05).
+    /// identity the measure's outer note was the drawing's inner one.
     static func contentContext(
         _ context: RenderContext, own: (id: String, isFocused: Bool)?
     ) -> RenderContext {
@@ -98,11 +98,11 @@ package enum TransferKeys {
         return enabled ? [ownID] : []
     }
 
+    // Owner 2026-11-23, H35-DROP (c): a keyboard route or neither.
     /// The stop a drag carried from the keyboard can be at on a drop
     /// destination under `.disabled(true)`, which ``stops(of:ownID:context:)``
-    /// gave none: its own, `own`, which takes no focus (owner 2026-11-23,
-    /// H35-DROP (c): the pointer drops there, as on SwiftUI's, so the keyboard
-    /// must reach it too). `nil` where `stops` are the destination's stops, or
+    /// gave none: its own, `own`, which takes no focus (the pointer drops
+    /// there, as on SwiftUI's, so the keyboard must reach it too). `nil` where `stops` are the destination's stops, or
     /// where it has no own stop (a list row's, which its list answers for).
     static func unfocusableStop(own: String?, stops: [String], context: RenderContext) -> String? {
         stops.isEmpty && !context.environment.isEnabled ? own : nil

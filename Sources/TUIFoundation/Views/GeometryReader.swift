@@ -9,6 +9,10 @@ import TUIView
 
 // MARK: - Geometry Proxy
 
+// Design study A2, G4 (the prediction and its correction); decisions D5G:
+// B-D5G-3 (the scene root reads the window's layers composited), B-D5G-2 (a
+// `Table` cell corrected on the first frame; a reader no owner finds goes
+// unchecked).
 /// The size and coordinate space of the container reading it.
 ///
 /// Handed to a ``GeometryReader``'s content closure so the content can size
@@ -30,20 +34,18 @@ import TUIView
 /// view, the scroll view, the scene root) finds it again once it has drawn,
 /// and when the answer was wrong — the first frame, or one on which something
 /// the prediction does not follow moved it — draws its subtree once more with
-/// the right answer, in the same frame. (Design study A2, G4; a reader is
-/// greedy, so its own content can never move it, and one more drawing
-/// settles it.)
+/// the right answer, in the same frame. (A reader is greedy, so its own
+/// content can never move it, and one more drawing settles it.)
 ///
 /// What reaches the screen is drawn from where the reader really is — in a
 /// presented surface (a sheet, a popover) and in a window bar's content
 /// (`.toolbar` items) too, since the scene root reads the whole screen with
-/// the window's layers composited into it (B-D5G-3), and inside a `Table`
-/// cell, which carries no origin down and so is corrected on a reader's first
-/// frame (B-D5G-2) — except where no owner finds it once the frame is drawn
-/// (decisions D5G): a view under a container that redraws its content's lines
-/// into a new buffer without the hit-test regions in them, which carry the
+/// the window's layers composited into it, and inside a `Table` cell, which
+/// carries no origin down and so is corrected on a reader's first frame —
+/// except where no owner finds it once the frame is drawn: a view under a
+/// container that redraws its content's lines into a new buffer without the hit-test regions in them, which carry the
 /// markers, is not found, and a reader there is told where the containers
-/// above it would place it, and nothing checks it (B-D5G-2).
+/// above it would place it, and nothing checks it.
 ///
 /// ## What this deliberately does not have
 ///
@@ -75,10 +77,11 @@ public struct GeometryProxy {
     /// it asked — what a reader notes so a move clears what is cached below it.
     var toldAnswers: [GeometryObservation?] { ask?.toldAnswers ?? [] }
 
+    // Owner's ruling of 2026-10-12: no deprecated SwiftUI API, so this form is
+    // internal.
     /// The container's frame in the given ``CoordinateSpace`` value — the form
     /// SwiftUI deprecated for the protocol one, internal here: what the public
-    /// form answers by (owner's ruling of 2026-10-12, no deprecated SwiftUI
-    /// API).
+    /// form answers by.
     func frame(in coordinateSpace: CoordinateSpace) -> CellRect {
         let origin: CellPoint
         switch coordinateSpace {
@@ -302,6 +305,7 @@ private struct _GeometryReaderCore<Content: View>: View, Renderable, Layoutable 
 
     var body: Never { fatalError("_GeometryReaderCore renders via Renderable") }
 
+    // SCROLL-FIT, design B-SCROLLFIT-7, -8: a reader's natural height is none.
     /// Fills the proposal on both axes.
     ///
     /// The content is *not* measured. Measuring it would mean building it, which
@@ -311,9 +315,8 @@ private struct _GeometryReaderCore<Content: View>: View, Renderable, Layoutable 
     /// Asked how tall it would be with nothing to stop it — no height
     /// proposed, and offered the natural-extent ladder's budget (a scroll
     /// view's content, `.fixedSize`) — it is its minimum: none, and flexible,
-    /// as a `Color` is (SCROLL-FIT, design B-SCROLLFIT-7, -8). Taking the
-    /// budget, it was 4,096 blank lines in a scroll view, and under `.fixedSize`
-    /// the height left on the screen.
+    /// as a `Color` is. Taking the budget, it was 4,096 blank lines in a scroll
+    /// view, and under `.fixedSize` the height left on the screen.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         let fillsNothing = proposal.height == nil && isNaturalExtentBudget(context.availableHeight)
         return ViewSize(

@@ -13,6 +13,8 @@ import TUICore
 import TUIView
 
 @MainActor extension _VStackCore {
+    // Owner, 2026-11-17: synchronous, no time cap, nothing carried to a later frame; revisit only
+    // with a real case that needs it. Owner, 2026-11-18: "(b)", the walk made before the key.
     /// The focusable row nearest this stack's `edge`, which the focus comes
     /// into the stack at from just past that edge — from outside the scroll
     /// view or from a neighbour in a pulled column — or `nil` when no row has
@@ -20,8 +22,7 @@ import TUIView
     ///
     /// Walked in from the edge row by row, with no cap, however far the first
     /// row that registers a focusable lies, and holding the frame while it
-    /// does (owner, 2026-11-17: synchronous, no time cap, nothing carried to a
-    /// later frame; revisit only with a real case that needs it). The
+    /// does, with nothing carried to a later frame. The
     /// continuations beside the focused row keep their cap: they run on every
     /// frame the focus is in the stack, this only on the frames the focus
     /// stands just outside it.
@@ -40,8 +41,8 @@ import TUIView
     ///   focused scroll view built all 10,000 for every wheel step.
     /// - A row found is kept for the rows' data too
     ///   (``StackWindowState/edgeStopsByVersion``): the walk is asked on every
-    ///   frame the focus stands beside the stack (owner, 2026-11-18: "(b)", the
-    ///   walk made before the key), and walked each time it went from the edge
+    ///   frame the focus stands beside the stack (the walk is made before
+    ///   the key), and walked each time it went from the edge
     ///   to the row again. Only that row is asked again, to see it still has
     ///   something to focus; a row before it that comes to have something with
     ///   the data unchanged is not seen until the data changes, as for a stack

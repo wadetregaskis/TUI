@@ -17,6 +17,7 @@ private struct UndoManagerKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // See `Documentation/Terminals/Terminal compatibility survey.md`, "Undo and redo".
     /// The undo manager used to register a view's undo operations.
     ///
     /// One per app, made by the run loop, and `nil` outside a running app.
@@ -73,8 +74,7 @@ extension EnvironmentValues {
     ///
     /// Each event's registrations are one undo step, as `UndoManager` groups
     /// them on macOS. Where Foundation has no `UndoManager` (Linux, Windows), TUI
-    /// provides one with the same Swift surface. See
-    /// `Documentation/Terminals/Terminal compatibility survey.md`, "Undo and redo".
+    /// provides one with the same Swift surface.
     public package(set) var undoManager: UndoManager? {
         get { self[UndoManagerKey.self] }
         set { self[UndoManagerKey.self] = newValue }

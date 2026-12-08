@@ -92,6 +92,12 @@ public struct PeriodicTimelineSchedule: TimelineSchedule, Sendable {
     private let anchor: Date
     private let interval: TimeInterval
 
+    // Until 2026-10-29 a non-positive interval was a `precondition`, kept
+    // deliberately against the hang. It stopped the app instead, on an
+    // interval an app may well compute from data, and it guarded neither of
+    // the intervals that DID hang `TimelineView` (`.infinity`, whose
+    // lattice's first date was NaN, and 1e-300 s). Open for the owner's
+    // ruling, 2026-10-29.
     /// Creates a schedule that fires at `startDate` and every `interval`
     /// seconds either side of it.
     ///
@@ -104,16 +110,11 @@ public struct PeriodicTimelineSchedule: TimelineSchedule, Sendable {
     ///     lattice to step along, and the schedule is the one entry
     ///     `startDate`.
     ///
-    /// Until 2026-10-29 a non-positive interval was a `precondition`, kept
-    /// deliberately: a schedule that never advances would be asked for its
-    /// next entry forever, an unrecoverable hang in a terminal app. It
-    /// stopped the app instead, on an interval an app may well compute from
-    /// data, and it guarded neither of the intervals that DID hang
-    /// `TimelineView` — `.infinity`, whose lattice's first date was NaN, and
-    /// 1e-300 s, too small to move a `Date`. So the interval is now taken as
-    /// one entry, and ``Entries`` ends where a step does not move the date:
-    /// the hang the precondition was for cannot happen, and nothing stops.
-    /// (Open for the owner's ruling, 2026-10-29.)
+    /// A schedule that never advances would be asked for its next entry
+    /// forever, an unrecoverable hang in a terminal app. So an interval with
+    /// no lattice is taken as one entry, and ``Entries`` ends where a step
+    /// does not move the date — as with `.infinity`, or 1e-300 s, too small
+    /// to move a `Date`. Nothing hangs, and nothing stops the app.
     public init(from startDate: Date, by interval: TimeInterval) {
         self.anchor = startDate
         self.interval = interval > 0 && interval.isFinite ? interval : 0

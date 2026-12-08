@@ -24,8 +24,9 @@ import TUIView
     public static var _statesSpacingPreference: Bool { true }
 }
 
-/// A spacer asks for no space beside it, on any edge, as SwiftUI's does
-/// (decisions A-BITEMS1-1): the stack's gap beside it, where its `spacing` is
+// Decisions A-BITEMS1-1.
+/// A spacer asks for no space beside it, on any edge, as SwiftUI's does:
+/// the stack's gap beside it, where its `spacing` is
 /// `nil`, is none, and its own minimum length is the default gap instead.
 @MainActor extension Spacer: SpacingPreferenceProviding {
     func preferredSpacing(context: RenderContext) -> ViewSpacing { .zero }
@@ -38,11 +39,12 @@ import TUIView
 // edges and its preference with them — measured on SwiftUI for `.id`,
 // `.foregroundStyle`, `.background`, `.border` and `.offset` (`spacing.out`).
 
+// Measured: Tools/SwiftUIProbes/Stack spacing per pair/spacing.out.
 /// Padding moves its content's edges, so on an edge it pads the content's
 /// preference is gone and the default is back; on the others it stands.
 /// Measured on SwiftUI: a layout that asks for no space is the default
 /// distance from a box beside it once `.padding(4)` wraps it, and none apart
-/// under `.padding(0)` (`Tools/SwiftUIProbes/Stack spacing per pair/spacing.out`).
+/// under `.padding(0)`.
 /// One-edge padding was not measured; it follows the same rule edge by edge.
 @MainActor extension ModifiedView: SpacingPreferenceProviding where Modifier == PaddingModifier {
     func preferredSpacing(context: RenderContext) -> ViewSpacing {
@@ -56,6 +58,7 @@ import TUIView
     }
 }
 
+// Decisions B-BITEMS1-3.
 /// A frame that sets a width spans a width of its own, which its content need
 /// not reach, so its leading and trailing edges are the frame's: the default;
 /// one that sets a height, likewise its top and bottom. The axis it leaves
@@ -65,8 +68,7 @@ import TUIView
 /// box beside it, and framed `.frame(height: 30)` none.
 ///
 /// Whatever its width against its content's: a frame that exactly fits it is
-/// the default distance from a box too (`all.frame|box` +8, measured; decisions
-/// B-BITEMS1-3).
+/// the default distance from a box too (`all.frame|box` +8, measured).
 @MainActor extension FlexibleFrameView: SpacingPreferenceProviding {
     func preferredSpacing(context: RenderContext) -> ViewSpacing {
         var framed: Edge.Set = []
@@ -94,13 +96,13 @@ private func contentSpacing<Content: View>(of content: Content, context: RenderC
 
 // MARK: - The stacks: their children's, by the edges they form
 
+// Measured: Tools/SwiftUIProbes/Stack spacing per pair/nested.out.
 /// An eager row states its children's preferences as SwiftUI's does, by the
-/// edges each child forms (measured, `Tools/SwiftUIProbes/Stack spacing per
-/// pair/nested.out`): its leading edge is its first child's, its trailing edge
-/// its last child's, and its top and bottom every child's, merged — so
-/// `HStack { HStack { tight; Text("x") }; box }` keeps the default gap after
-/// `x`, and `HStack { HStack { Text("x"); tight }; box }` none. A lazy row
-/// states nothing (measured: the default gap).
+/// edges each child forms (measured): its leading edge is its first child's,
+/// its trailing edge its last child's, and its top and bottom every child's,
+/// merged — so `HStack { HStack { tight; Text("x") }; box }` keeps the default
+/// gap after `x`, and `HStack { HStack { Text("x"); tight }; box }` none. A
+/// lazy row states nothing (measured: the default gap).
 @MainActor extension _HStackCore: SpacingPreferenceProviding {
     func preferredSpacing(context: RenderContext) -> ViewSpacing {
         guard overflow == .clip else { return ViewSpacing() }
@@ -121,13 +123,14 @@ private func contentSpacing<Content: View>(of content: Content, context: RenderC
     }
 }
 
+// Measured: Tools/SwiftUIProbes/Stack spacing per pair/nested.out.
 /// The edges a stack of `children` forms along `axis`: the first child's
 /// leading (or top) edge, the last child's trailing (or bottom) edge, and every
 /// child's edges across but a spacer's, merged — each as the child states it,
 /// the default where it states nothing. A spacer's "none" is about the stack's
 /// own axis: across, it states nothing (measured: `HStack { VStack { box;
 /// Spacer() }; box }` keeps the default gap, `HStack { HStack { box; Spacer()
-/// }; box }` none, `Tools/SwiftUIProbes/Stack spacing per pair/nested.out`).
+/// }; box }` none).
 @MainActor
 private func edgesFormed(by children: [ChildView], along axis: Axis, context: RenderContext) -> ViewSpacing {
     let (start, end, across): (Edge.Set, Edge.Set, Edge.Set) =

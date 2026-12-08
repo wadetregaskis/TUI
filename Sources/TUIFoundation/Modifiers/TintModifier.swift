@@ -95,10 +95,11 @@ extension EnvironmentValues {
         set { self[TintKey.self] = newValue }
     }
 
+    // Gradients: `Gradients where a colour is accepted.md` §5.
     /// The tint applied to this subtree, as stated — a gradient as a ramp, not
     /// its representative — or `nil` where none was. What a control that PAINTS
-    /// its tint along itself reads: a gauge's track, a progress bar's fill
-    /// (`Gradients where a colour is accepted.md` §5). SwiftUI's own is an
+    /// its tint along itself reads: a gauge's track, a progress bar's fill.
+    /// SwiftUI's own is an
     /// `AnyShapeStyle?` and package-only; a resolved paint, as
     /// ``foregroundStyle`` is one, because a resolved paint compares.
     package var tintPaint: Paint? {
@@ -204,6 +205,7 @@ nonisolated package struct TintModifier<Content: View, S: ShapeStyle>: View {
 }
 
 extension View {
+    // Gradients: `Gradients where a colour is accepted.md` §5.
     /// Sets the tint colour for this view's subtree — the accent affordance of
     /// every control inside (and accent-coloured content) follows it.
     ///
@@ -216,8 +218,7 @@ extension View {
     ///
     /// A gradient tints what paints along itself with the ramp — a gauge's
     /// arc or bar, a progress bar's fill — and every colour derived from the
-    /// tint (a button's face, a toggle's mark) with its representative
-    /// (`Gradients where a colour is accepted.md` §5).
+    /// tint (a button's face, a toggle's mark) with its representative.
     nonisolated public func tint<S: ShapeStyle>(_ tint: S?) -> some View {
         TintModifier(content: self, tint: tint)
     }

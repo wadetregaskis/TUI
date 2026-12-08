@@ -11,9 +11,9 @@
 
 import TUICore
 
+// The owner, 2026-10-28, afternoon list #41.
 /// The person's gestures on a customizable toolbar's items in the bar, while
-/// its customization panel is open (the owner, 2026-10-28, afternoon list
-/// #41): as on macOS, an item dragged sideways moves among the others of its
+/// its customization panel is open: as on macOS, an item dragged sideways moves among the others of its
 /// place, and one dragged off the bar is taken out of it, in a puff of smoke.
 ///
 /// Kept in ``WindowChromeState``, which the bars draw from and the run loop

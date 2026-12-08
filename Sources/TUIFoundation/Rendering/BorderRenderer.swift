@@ -190,13 +190,14 @@ extension BorderRenderer {
 
     // MARK: - The alpha half of a translucent border
 
+    // See Documentation/Colour and styling/Opacity as composition.md.
     /// The ``OpacityRegion``s a standard-style box's own cells owe, given the
     /// colours it was drawn in.
     ///
     /// A border colour is `.border(.red.opacity(0.5))`'s destination, and this is
     /// the half of that paint the emitters cannot do: `foregroundCodes` has no
     /// backdrop, so the bytes state ``Color/opaqueSpelling`` and the alpha travels
-    /// here. See `Documentation/Colour and styling/Opacity as composition.md`.
+    /// here.
     ///
     /// ## Why the frame and not the whole rectangle
     ///

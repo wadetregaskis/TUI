@@ -31,23 +31,23 @@ import TUIView
         return neighbours
     }
 
+    // Owner, 2026-11-18: "(b)", the walk made before the key.
     /// The children of a pulled column the focus comes into by an edge of
     /// theirs (``ScrollContentWindow/focusEntry``), walked inward from it
-    /// (``entryWalk(from:_:frame:viewportHeight:focusManager:)``): from
-    /// outside the scroll view, by the column's own edge; past the child the
-    /// focus lies in, by the top (bottom) of the children after (before) it,
-    /// where last frame's ring says Tab (Shift-Tab) from the focused control
-    /// leaves that child (owner, 2026-11-18: "(b)", the walk made before the
-    /// key); and in the frame after a Tab that left a control in one of its
-    /// children for one outside that child, likewise. A Tab coming in passes
-    /// every child with nothing to focus, so a lazy stack under a header with
-    /// nothing to focus — `VStack { Text("Header"); LazyVStack { … } }` — walks
-    /// in from its edge as it does when it is the content itself: handed only
-    /// to the column's first child, the edge reached the header, and Tab
-    /// stopped on the scroll view. A header with a control keeps the edge to
-    /// itself, so the focus stays on the control Tab lands on; and from that
-    /// control the stack below is handed the edge before the next Tab, which
-    /// lands on the row it finds.
+    /// (``entryWalk(from:_:frame:viewportHeight:focusManager:)``): from outside
+    /// the scroll view, by the column's own edge; past the child the focus lies
+    /// in, by the top (bottom) of the children after (before) it, where last
+    /// frame's ring says Tab (Shift-Tab) from the focused control leaves that
+    /// child (the walk is made before the key); and in the frame after a Tab
+    /// that left a control in one of its children for one outside that child,
+    /// likewise. A Tab coming in passes every child with nothing to focus, so a
+    /// lazy stack under a header with nothing to focus — `VStack {
+    /// Text("Header"); LazyVStack { … } }` — walks in from its edge as it does
+    /// when it is the content itself: handed only to the column's first child,
+    /// the edge reached the header, and Tab stopped on the scroll view. A
+    /// header with a control keeps the edge to itself, so the focus stays on
+    /// the control Tab lands on; and from that control the stack below is
+    /// handed the edge before the next Tab, which lands on the row it finds.
     func entryChildren(
         _ edges: VerticalEdge.Set, frame: PulledColumnFrame, viewportHeight: Int, context: RenderContext
     ) -> [Int: VerticalEdge.Set] {
@@ -84,6 +84,7 @@ import TUIView
         return children
     }
 
+    // Owner's ruling LAZY-EDGE (2026-11-17): no cap.
     /// The children of a pulled column a Tab coming in by `edge` reaches from
     /// `start` inward, up to and including the first with something to focus:
     /// one that had something last frame
@@ -92,7 +93,7 @@ import TUIView
     /// is handed the edge, to walk its own rows in from it, and the walk goes
     /// on past it when it had nothing to focus last frame; a child with
     /// nothing to focus is passed by and not drawn. However many children
-    /// that passes (LAZY-EDGE, owner 2026-11-17: no cap).
+    /// that passes: there is no cap.
     ///
     /// Kept for the children's data (``StackWindowState/entryWalks``, by
     /// ``StackWindowState/rowsVersion``), since it is asked on every frame the

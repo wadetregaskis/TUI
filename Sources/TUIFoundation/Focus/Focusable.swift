@@ -60,6 +60,8 @@ extension Focusable {
     public func onFocusLost() {}
 }
 
+// `package` since module split step B4 (TUIColorPicker's grids first); kept off
+// `@usableFromInline` in step A3.
 /// A ``Focusable`` that is kept in `StateStorage` and so outlives the frame
 /// that built it.
 ///
@@ -76,10 +78,9 @@ extension Focusable {
 /// declaration by construction, and deliberately do not conform.
 ///
 /// `package`, since handlers in other modules conform to it (TUIColorPicker's
-/// grids since module split step B4, and TUINavigation's, TUIPresentation's,
-/// TUILists', TUITabs', TUITextInput's, TUIPickers' and TUINumericControls'), and NOT
-/// `@usableFromInline`
-/// (step A3): the `@inlinable`
+/// grids, and TUINavigation's, TUIPresentation's, TUILists', TUITabs',
+/// TUITextInput's, TUIPickers' and TUINumericControls'), and NOT
+/// `@usableFromInline`: the `@inlinable`
 /// `FocusRegistration.register(context:handler:focusID:)` reaches it only through
 /// the out-of-line `FocusRegistration.repointPersistedHandler(_:to:context:)`, which says why.
 ///
@@ -114,6 +115,7 @@ package protocol PersistedFocusable: Focusable {
 /// its rows draw the selection differently while it holds the focus.
 package protocol FocusDrawnOnlyAtItself: Focusable {}
 
+// Probe: Tools/SwiftUIProbes/Search field focus and Escape/.
 /// A control the focus manager gives the focus to of its own accord only when
 /// nothing else can take it: not as the first control of a window or a section
 /// that nothing has focused while another control follows it. A key, a click,
@@ -121,8 +123,7 @@ package protocol FocusDrawnOnlyAtItself: Focusable {}
 /// it.
 ///
 /// A `.searchable`'s field is one, as macOS's search field in a window's
-/// toolbar is (measured with SwiftUI on macOS 15.8, `Tools/SwiftUIProbes/Search
-/// field focus and Escape/`): a window whose content is a `List` or a `Table`
+/// toolbar is (measured with SwiftUI on macOS 15.8): a window whose content is a `List` or a `Table`
 /// opens with the focus there, never in the search field. ⌃F puts it there, as
 /// ⌘F does on macOS. Where the content has nothing to focus, macOS opens with
 /// no view focused, to be clicked; a terminal has no pointer to count on, so

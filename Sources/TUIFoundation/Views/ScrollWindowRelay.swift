@@ -31,6 +31,7 @@ struct ScrollWindowRelay {
     private let window: ScrollContentWindow
     private let linesAbove: Int
 
+    // SCROLL-FIT's forward shape.
     /// The relay for a view drawing `linesAbove` lines above its content and
     /// `linesBelow` below it, or `nil` when there is nothing to relay: no
     /// window published, a measure (which is given none), a view that is not
@@ -54,7 +55,7 @@ struct ScrollWindowRelay {
     ///
     /// `addressing` re-addresses the window to the content, for a view that
     /// draws its content as one child among others (a box's body beside its
-    /// footer, SCROLL-FIT's forward shape): there single-child steps do not
+    /// footer, the forward shape): there single-child steps do not
     /// lead from the view to the content, so the content is the origin the
     /// window names. A window re-addressed is relayed even with no lines
     /// around the content.

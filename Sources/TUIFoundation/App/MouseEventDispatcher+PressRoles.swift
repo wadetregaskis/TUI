@@ -37,6 +37,8 @@ package enum PressRole {
     /// A pane's background: a scroll view's viewport, a split view's column.
     case background
 
+    // Owner ruling B-D4X-7-17 (2026-10-23): the cell's modifier no longer
+    // reaches the rest of the row.
     /// The rows of a `List` or a `Table` inside a
     /// ``View/textSelection(_:)``-enabled scope, filed only there. A press on
     /// a row's TEXT belongs to the text, as on macOS: it is held for a
@@ -53,10 +55,10 @@ package enum PressRole {
     /// whose regions the table carries up. A press on that text is under the
     /// row's or cell's own scope, which keeps the selection to it; a press on
     /// the row's other text is under no scope, and is the row's click, as on
-    /// macOS (owner ruling B-D4X-7-17, 2026-10-23: the cell's modifier no
-    /// longer reaches the rest of the row).
+    /// macOS: the cell's modifier does not reach the rest of the row.
     case rows(rowArea: (_ localY: Int) -> (columns: Range<Int>, lines: Range<Int>)?)
 
+    // Measured: decisions D4X, B-D4X-7.
     /// A drag handle — a `.draggable` or `.itemProvider` view, a `Table`
     /// row's `TableRow.draggable`, a draggable tab, a gradient stop — filed
     /// only where text selection is enabled somewhere in the frame. Not a
@@ -66,7 +68,7 @@ package enum PressRole {
     /// `.rows` region behind it keeps for a selection — it is passed over,
     /// and the press goes on to what holds it for a selection: a drag that
     /// starts on the text selects it, and drags no row. Measured on macOS
-    /// 15.8.1 (decisions D4X, B-D4X-7): in a SwiftUI `List` and `Table` whose
+    /// 15.8.1: in a SwiftUI `List` and `Table` whose
     /// rows are `.onMove`, `.draggable` or `.itemProvider` and whose text is
     /// selectable, a drag starting on the text selects the text; the row is
     /// not dragged.
@@ -277,13 +279,14 @@ extension MouseEventDispatcher {
         return true
     }
 
+    // Falling through to the pane: as the owner put it, 2026-10-06.
     /// A Control-press, the secondary click: offered to the regions at once,
     /// innermost first, passing over a pane's background, which acts only on
     /// a click (``dispatchLeftPress(_:matching:)``).
     ///
     /// Where nothing takes it as a secondary click — no menu around, no row
-    /// — it falls through to the innermost pane it landed in, as the owner
-    /// put it (2026-10-06), which takes it as the click it acts on: a scroll
+    /// — it falls through to the innermost pane it landed in, which takes it
+    /// as the click it acts on: a scroll
     /// view's viewport focuses the scroll view, a split view's column
     /// activates its section, as a Control-click did before it was the
     /// secondary click. Held for the release as a background's click always
@@ -341,6 +344,7 @@ extension MouseEventDispatcher {
 
 // MARK: - The held press
 
+// The widening: A-TEXT2-1, accepted by the owner 2026-11-15.
 /// A left press held until it shows whether it is a click or a drag that
 /// selects.
 ///
@@ -355,8 +359,7 @@ extension MouseEventDispatcher {
 ///   held, a rectangle. The claimer hears nothing of it.
 /// - A drag kept to a bordered container's interior that **leaves it** by
 ///   more than ``wideningRows`` rows or ``wideningColumns`` columns widens to
-///   the scope the container sits in, and stays widened until the release
-///   (A-TEXT2-1, accepted by the owner 2026-11-15).
+///   the scope the container sits in, and stays widened until the release.
 /// - A **double-click** selects the word under it at once, a **triple-click**
 ///   the row, and a drag after either extends by words or rows. The claimer
 ///   still hears the click, which for a pane's background is harmless — it

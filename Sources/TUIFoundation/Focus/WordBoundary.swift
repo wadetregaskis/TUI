@@ -4,6 +4,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// The module split plan's K5.
 /// Where a word starts and ends, for word-wise cursor motion and word deletion.
 ///
 /// One definition, because there were two and they disagreed. `TextField`
@@ -22,7 +23,7 @@
 /// It lives in TUIFoundation, below the text inputs, because the screen
 /// selection's double-click selects a word by the same rule
 /// (`ScreenSelection.wordBounds(at:in:clip:)`), and TUIFoundation cannot
-/// see a module built on it (the module split plan's K5).
+/// see a module built on it.
 package enum WordBoundary {
 
     /// Whether `character` is part of a word — letters, digits and underscore.

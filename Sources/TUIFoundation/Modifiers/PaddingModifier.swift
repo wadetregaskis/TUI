@@ -123,6 +123,7 @@ public enum Edge: Int8, Sendable, CaseIterable {
 /// - Important: This is framework infrastructure. Use `.padding()` on any
 ///   ``View`` instead of instantiating this type directly.
 nonisolated package struct PaddingModifier: BufferModifier {
+    // Owner, 2026-10-29, NEG-PADDING: a negative inset is SwiftUI's.
     /// The padding insets.
     ///
     /// A `var` so an animation can substitute it — see the `Animatable`
@@ -131,7 +132,7 @@ nonisolated package struct PaddingModifier: BufferModifier {
     /// Every inset is held to ±`Int.statedLengthLimit`, whether stated or
     /// animated: one past the limit overflowed the sum of the two insets.
     ///
-    /// A negative inset is SwiftUI's (owner, 2026-10-29, NEG-PADDING): the
+    /// A negative inset is SwiftUI's: the
     /// view's frame is pulled in over its content by that many cells on that
     /// edge, the content is offered as many more, and it is drawn at its full
     /// size, past the frame there (``overhanging(_:placement:context:)``). A spring that
@@ -531,8 +532,9 @@ extension PaddingModifier: Animatable {
     }
 }
 
+// Owner decision A-D3M-1.
 /// Motion: an animated padding moves its content, so under reduce motion it
-/// jumps to its end (owner decision A-D3M-1).
+/// jumps to its end.
 @MainActor extension PaddingModifier: SpatialAnimatable {}
 
 /// By its insets: what lets a padded row be re-checked by its parts (Option C,

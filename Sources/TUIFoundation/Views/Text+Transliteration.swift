@@ -159,18 +159,19 @@ extension BadgeValue {
 /// What none of these knows comes back as it was, for the folding at output to
 /// deal with in the cells it takes.
 package enum TextTransliteration {
+    // The owner's ruling TEXT-ESC, 2026-11-10.
     /// `string` spelled as `spelling` says: as written, its key symbols in
     /// ASCII, or all of it in ASCII; and first, unless `keepingEscapes`, its
     /// escape sequences and bare control characters removed
     /// (`String.sanitizedForTerminal`).
     ///
-    /// The one place a view's words lose them (the owner's ruling TEXT-ESC,
-    /// 2026-11-10): every view that draws a string goes through here — a
-    /// ``Text`` by `displayString`, the rest by ``RenderContext/spelled(_:)``
-    /// — so a string from outside the app cannot write the clipboard (OSC 52),
-    /// set the window's title or change colours, whichever view shows it.
-    /// Text being edited is not spelled, and shows each control character as
-    /// `U+FFFD` instead (`TextFieldHandler.displayCharacter`).
+    /// The one place a view's words lose them: every view that draws a string
+    /// goes through here — a ``Text`` by `displayString`, the rest by
+    /// ``RenderContext/spelled(_:)`` — so a string from outside the app cannot
+    /// write the clipboard (OSC 52), set the window's title or change colours,
+    /// whichever view shows it. Text being edited is not spelled, and shows
+    /// each control character as `U+FFFD` instead
+    /// (`TextFieldHandler.displayCharacter`).
     ///
     /// `keepingEscapes` is ``View/textKeepsEscapeSequences(_:)``'s answer, by
     /// default `false`: a caller with no environment to ask removes them, which

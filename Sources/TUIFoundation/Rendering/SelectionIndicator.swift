@@ -307,13 +307,14 @@ public struct SelectionEmphasis: Equatable, Sendable {
 /// appear active, it holds still half-way between its ends, whatever the style
 /// (``SelectionEmphasis/isHeld``).
 public struct SelectionEmphasisClock {
-    /// `@usableFromInline`: the `@inlinable` ``init(environment:)`` stores it
-    /// (module split step A3).
+    // Made `@usableFromInline` in module split step A3.
+    /// `@usableFromInline`: the `@inlinable` ``init(environment:)`` stores it.
     @usableFromInline let environment: EnvironmentValues
 
+    // Made `@inlinable` in module split step A3.
     /// Spelled out, and `@inlinable`, for the `@inlinable`
-    /// ``EnvironmentValues/selectionEmphasis`` (module split step A3): an
-    /// implicit memberwise initializer cannot be.
+    /// ``EnvironmentValues/selectionEmphasis``: an implicit memberwise
+    /// initializer cannot be.
     @inlinable
     init(environment: EnvironmentValues) {
         self.environment = environment

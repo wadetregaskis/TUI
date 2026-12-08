@@ -175,9 +175,9 @@ func placeLayer<Layer: View>(
     return .placed(overlayBuffer, at: position)
 }
 
+// SCROLL-FIT design 1b, the parallel shape's secondary.
 /// `layer` placed over or under a base that drew only a band of itself — a
-/// pulled lazy stack in scroll content (SCROLL-FIT design 1b, the parallel
-/// shape's secondary) — or `nil` for any other base.
+/// pulled lazy stack in scroll content — or `nil` for any other base.
 ///
 /// The layer is laid out against the whole content, as SwiftUI lays it out
 /// against the whole stack: offered the content's width and its (estimated)

@@ -4,14 +4,15 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Profile: `Documentation/Performance/Full performance profile of Stress and the
+// Example (2026-08).md`.
 /// The breathing of a standard button's `▐ … ▌` end caps, as a whole cycle.
 ///
 /// A focused button's caps are the only thing on it that moves while it sits
 /// still. Re-deriving this tick's colour and re-rendering the screen to place
 /// two cells — twenty times a second, forever — is what made an idle page cost
-/// a third of a core (see `Documentation/Performance/Full performance profile of Stress and the Example (2026-08).md`). So
-/// the cycle is built once at render time and handed to the run loop as
-/// ``AnimatedCellRun``s, which advance those cells with no view involved.
+/// a third of a core. So the cycle is built once at render time and handed to
+/// the run loop as ``AnimatedCellRun``s, which advance those cells with no view involved.
 ///
 /// Both label paths use this, and so does a menu picker's collapsed control:
 /// the procedural string path and the `@ViewBuilder` path draw the same caps

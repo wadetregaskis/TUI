@@ -83,8 +83,9 @@ extension PositionView: Animatable {
     }
 }
 
+// Owner decision A-D3M-1.
 /// Motion: under reduce motion an animated change of position jumps to its
-/// end (owner decision A-D3M-1).
+/// end.
 @MainActor extension PositionView: SpatialAnimatable {}
 
 @MainActor extension PositionView: Renderable, Layoutable {

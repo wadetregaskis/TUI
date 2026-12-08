@@ -52,11 +52,12 @@ extension RedactionReasons {
     /// legible on both light and dark palettes.
     static let glyph: Character = "░"
 
+    // Owner, 2026-10-28: could not tell loading from hiding side by side; recorded in
+    // Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md.
     /// The glyph private data's cell is filled with: a secure field's mask
     /// (`TerminalSymbols.maskBullet`), so text hidden for privacy reads as a
     /// secret, not as text still to come. SwiftUI draws both reasons alike;
-    /// side by side here, the owner could not tell loading from hiding
-    /// (2026-10-28, Deliberate deviations).
+    /// side by side here, loading and hiding could not be told apart.
     static let privacyGlyph: Character = TerminalSymbols.maskBullet
 
     /// The glyph these reasons fill a cell with: a placeholder's where content

@@ -109,12 +109,12 @@ extension _OpacityView: Animatable {
 }
 
 extension _OpacityView {
+    // Hunt H-68b, measured: `Tools/SwiftUIProbes/A control at opacity zero (H-68b)/faded.out`.
     /// The opacity below which this view's subtree takes no clicks: SwiftUI
     /// takes none under an `.opacity(_:)` of `0.0208` or less and takes it
     /// from `0.0209` up, each modifier asked on its own value, not on the
-    /// product of the fades it is under (measured, `Tools/SwiftUIProbes/A
-    /// control at opacity zero (H-68b)/faded.out`; hunt H-68b). `1/48` lies
-    /// between the two.
+    /// product of the fades it is under (measured). `1/48` lies between the
+    /// two.
     static var leastHitTestedOpacity: Double { 1.0 / 48 }
 }
 

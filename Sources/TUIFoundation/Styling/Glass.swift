@@ -11,6 +11,7 @@
 import TUICore
 import TUIStyling
 
+// The rim is Deliberate deviations C11.
 /// A structure that defines the configuration of a physical glass material —
 /// mirrors SwiftUI's `Glass`.
 ///
@@ -29,7 +30,7 @@ import TUIStyling
 /// neighbours', over a smaller box than a material's: `frost(in:)`) and a
 /// palette surface at a fraction of its opacity composited over that, cell by
 /// cell — with the edge that makes glass read as glass: a **rim**, the shape's outline drawn in a highlight, in the lines of
-/// the ``Appearance`` in force (Deliberate deviations C11). ``regular`` is the
+/// the ``Appearance`` in force. ``regular`` is the
 /// regular material's surface and ``clear`` the ultra-thin one's; a ``tint(_:)``
 /// makes the surface that colour instead, and lifts the rim from it.
 /// ``interactive(_:)`` glass answers the pointer: its rim lifts again while the

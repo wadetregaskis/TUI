@@ -8,14 +8,14 @@ import TUIView
 
 // MARK: - Modifiers a form puts back around a row
 
+// Probe: `Tools/SwiftUIProbes/Form rows` (macOS 15.8).
 /// A modifier a ``Form`` can put back around the row it lays out for the view
 /// the modifier is written on.
 ///
 /// SwiftUI's form keeps a row in its place whatever is written on it, the
 /// modifier applying to the whole row (measured on macOS 15.8 for `.padding`,
 /// `.background`, `.help`, `.tag` and `.id` among others, the label staying in
-/// the label column: `Tools/SwiftUIProbes/Form rows`). A form takes a row
-/// apart — a `LabeledContent`'s label
+/// the label column). A form takes a row apart — a `LabeledContent`'s label
 /// goes in the label column, its content after it — so what was written on the
 /// row has to be put back around the row the form lays out. A
 /// ``ContentRewrapping`` modifier can be, and the form puts one back as it is.

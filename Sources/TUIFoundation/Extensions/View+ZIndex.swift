@@ -46,6 +46,10 @@ extension _ZIndexView: Equatable where Content: Equatable {
 // MARK: - Z-Index Modifier
 
 extension View {
+    // It had to be the outermost modifier until 2026-09-20:
+    // `.zIndex(1).padding(0)` lost its place in the draw order, because the
+    // static witness that gates the container's search answered `false` for
+    // every wrapper type and the search never started.
     /// Controls the display order of this view relative to overlapping
     /// siblings.
     ///
@@ -68,12 +72,10 @@ extension View {
     /// the rows they draw the same way; a row their window leaves out draws
     /// nothing. Where nothing overlaps, the modifier has no visible effect.
     ///
-    /// It need NOT be the outermost modifier, which it did until 2026-09-20:
-    /// `.zIndex(1).padding(0)` lost its place in the draw order, because the
-    /// static witness that gates the container's search answered `false` for
-    /// every wrapper type and the search never started. Single-content wrappers
-    /// forward that witness now, so a z-index survives any number of them —
-    /// `.padding()`, `.foregroundStyle()`, `.onAppear {}` and the rest. A
+    /// It need not be the outermost modifier: single-content wrappers forward
+    /// the static witness that gates the container's search, so a z-index
+    /// survives any number of them — `.padding()`, `.foregroundStyle()`,
+    /// `.onAppear {}` and the rest. A
     /// z-index is the one piece of metadata safe to read through a wrapper
     /// unconditionally, because it is dimension-independent: the number means
     /// the same thing whatever size the view ends up at. An alignment guide is
@@ -116,8 +118,9 @@ extension View {
 
 // MARK: - In a Form
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A z-index written on a form row is the row's the form lays out, which keeps
-/// its place, as SwiftUI's form keeps it (measured, `Tools/SwiftUIProbes/Form rows`).
+/// its place, as SwiftUI's form keeps it.
 @MainActor extension _ZIndexView: FormRowRewrapping {
     package func rewrappingFormRow<V: View>(_ row: V) -> any View {
         _ZIndexView<V>(zIndexValue: zIndexValue, content: row)

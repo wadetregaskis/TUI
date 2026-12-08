@@ -10,6 +10,7 @@
 import TUICore
 import TUIView
 
+// Cells for points: §2.2 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
 /// An instance that matches a sequence of events to a gesture, and returns a
 /// stream of values for each of its states.
 ///
@@ -33,9 +34,8 @@ import TUIView
 /// A gesture is the **pointer's** API: the left mouse button, as the terminal
 /// reports it in SGR mouse mode. A location is a `CGPoint`, a translation and a
 /// velocity a `CGSize`, as SwiftUI's are, measured in cells where SwiftUI's are
-/// in points (§2.2 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`), and
-/// distances are counted in cells along either axis. A terminal reports no touches, pressure,
-/// pinch or rotation, so `MagnifyGesture`, `RotateGesture` and the other
+/// in points, and distances are counted in cells along either axis. A terminal
+/// reports no touches, pressure, pinch or rotation, so `MagnifyGesture`, `RotateGesture` and the other
 /// multi-touch gestures are absent.
 ///
 /// A gesture has no keyboard route of its own, on macOS or here: a keyboard

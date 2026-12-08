@@ -322,6 +322,7 @@ extension DragAndDropSession {
         return reorderHosts.last { $0.focusID == reorderFocusID }
     }
 
+    // The X origin fixed in `c9ae127f`.
     /// Where the cursor sits in a host's content-line space — the coordinates
     /// its rows are laid out in — or `nil` when it is off the rows.
     ///
@@ -340,7 +341,7 @@ extension DragAndDropSession {
     /// `ScrollView`, is `leftClip` columns left of the clipped rectangle. The Y
     /// line always measured from the unclipped origin and the X one did not, so
     /// the leftmost visible content column read as "off the rows" here while the
-    /// view paths said it was on them (`c9ae127f`).
+    /// view paths said it was on them.
     private func contentY(in host: ReorderHost) -> Int? {
         guard let event = lastAbsoluteEvent,
             let rect = dispatcher?.regionRect(for: host.handlerID)

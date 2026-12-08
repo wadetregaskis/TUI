@@ -56,10 +56,11 @@ final class LayoutSubviewsStorage {
     /// lists are one.
     let sourceIndices: [Int]?
 
+    // Decisions B20: spacing resolved per pair.
     /// Whether a subview may state a spacing preference of its own: the
     /// layout content's ``View/_statesSpacingPreference``, a compile-time
     /// chain. Where it is `false`, no subview states one, so ``HStackLayout``
-    /// given `spacing: nil` asks none of them (decisions B20) — the row of
+    /// given `spacing: nil` asks none of them — the row of
     /// texts every app writes pays nothing, as an `HStack`'s does.
     let mayStateSpacing: Bool
 
@@ -328,6 +329,8 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
         return TUIFoundation.mergedExplicitGuide(query, of: placedChildren, frames: frames, context: context)
     }
 
+    // Probe: `Tools/SwiftUIProbes/Stack spacing per pair/distances.out`, the
+    // `merging()` row.
     /// Every subview's spacing preference merged on every edge, or
     /// ``ViewSpacing/zero`` when there are none — the default
     /// ``Layout/spacing(subviews:cache:)``, the grid's included.
@@ -339,9 +342,8 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
     /// An `EmptyView` member is left out (`isEmptyMember`): SwiftUI does not
     /// count one as a subview, so it states nothing there, and a layout whose
     /// only members are empty — its empty content resolves to one `EmptyView`
-    /// here — answers `.zero`, as SwiftUI's with no subviews does
-    /// (`Tools/SwiftUIProbes/Stack spacing per pair/distances.out`, the
-    /// `merging()` row). Taken in, its default edges were harmless in a merge,
+    /// here — answers `.zero`, as SwiftUI's with no subviews does (measured).
+    /// Taken in, its default edges were harmless in a merge,
     /// but stating `.zero` for it let one `else { EmptyView() }` decide the
     /// whole merge.
     @MainActor

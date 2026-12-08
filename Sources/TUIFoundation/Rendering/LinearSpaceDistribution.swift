@@ -34,12 +34,12 @@ package enum StackOverflow {
 
 // MARK: - Linear Space Distribution
 
+// Decisions L14; columns since 2026-10-15.
 /// Distributes `available` cells across a row or column of children.
 ///
 /// Shared by ``HStack`` (width) and ``VStack`` (height), their `Layout`
 /// spellings and the lazy stacks' guide queries. A row and a column share
-/// their space as SwiftUI's stacks do (decisions L14; columns since
-/// 2026-10-15). Children of a higher
+/// their space as SwiftUI's stacks do. Children of a higher
 /// ``View/layoutPriority(_:)`` are served first
 /// (``distributeLinearSpace(byPriority:naturalSizes:isFlexible:available:gaps:minimum:group:)``);
 /// among children of one priority (``distributeOnePriority(naturalSizes:isFlexible:isSpacer:available:gaps:minimumSize:statedMinimum:sizeAt:)``):
@@ -151,9 +151,9 @@ func distributeLinearSpace(
         minimumSize: minimumSize, statedMinimum: statedMinimum, sizeAt: sizeAt)
 }
 
+// Probes: Tools/SwiftUIProbes/Layout priority/priority.out, share.out and spacer.out.
 /// The children of one layout priority dealt `available` cells, SwiftUI's way
-/// (measured: `Tools/SwiftUIProbes/Layout priority/priority.out`, `share.out`
-/// and `spacer.out`).
+/// (measured).
 ///
 /// SwiftUI sorts a stack's children by flexibility — the range between the
 /// sizes they take offered nothing and offered everything — and offers each in
@@ -291,17 +291,17 @@ func distributeOnePriority(
     return anyIdle ? deal(after: first) : first
 }
 
+// Decisions L14; columns came to share as rows do on 2026-10-15.
 /// A COLUMN's children of one priority given `available` cells as TUI's
-/// stacks gave them before rows followed SwiftUI (decisions L14): fixed
+/// stacks gave them before rows followed SwiftUI: fixed
 /// children keep their natural size and filling ones absorb the surplus; where
 /// space is short the filling ones shrink first, in proportion to their natural
 /// sizes; and where even the fixed content overflows, the filling children get
 /// nothing and the fixed ones are placed in order until the space runs out
 /// (``placeInOrder(_:isFlexible:available:gaps:)``).
 ///
-/// No stack places its children this way since 2026-10-15, when columns came
-/// to share as rows do; it is left only for `shares: false`, which nothing
-/// passes now.
+/// No stack places its children this way since columns came to share as
+/// rows do; it is left only for `shares: false`, which nothing passes now.
 func distributeInOrder(naturalSizes: [Int], isFlexible: [Bool], available: Int, gaps: StackGaps) -> [Int] {
     let total = max(0, available)
     var result = naturalSizes.map { max(0, $0) }
@@ -747,9 +747,10 @@ struct LinearGapTally {
     }
 }
 
+// Probe: Tools/SwiftUIProbes/Layout priority/priority.out.
 /// ``distributeLinearSpace(naturalSizes:isFlexible:available:spacing:shares:isSpacer:priorities:minimumSize:statedMinimum:sizeAt:)``
 /// for children of more than one ``View/layoutPriority(_:)``: SwiftUI's stack
-/// rule, measured (`Tools/SwiftUIProbes/Layout priority/priority.out`).
+/// rule, measured.
 ///
 /// The priorities are taken highest first. Each group is offered the space
 /// left once every child of a LOWER priority has its minimum size reserved —

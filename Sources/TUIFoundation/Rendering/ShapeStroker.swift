@@ -157,10 +157,11 @@ enum ShapeStroker {
 
     // MARK: Dashes
 
+    // Measured with the W1 review's `dashfine.swift` probe.
     /// The least a dash pattern's lengths may come to and be drawn as dashes:
     /// a pixel across. CoreGraphics draws a pattern shorter than a device
-    /// pixel as the line unbroken, whatever share of it is painted (measured,
-    /// the W1 review's `dashfine.swift` probe: at a unit a pixel `[0.75]` and
+    /// pixel as the line unbroken, whatever share of it is painted (measured:
+    /// at a unit a pixel `[0.75]` and
     /// `[0.1, 0.3]` are solid where `[1]` and `[0.25, 0.75]` are not, and at
     /// four pixels a unit `[0.1]` is solid where `[0.25]` is dashed).
     static let shortestDashPattern: CGFloat = 1
@@ -189,6 +190,7 @@ enum ShapeStroker {
         return total
     }
 
+    // Measured with the W1 review's Tools/SwiftUIProbes/Shape paths (W1)/review/arcs.swift.
     /// The lines `contours` dash into: the pattern's "on" stretches, as open
     /// lines, the phase walked off from each subpath's start. A contour dashes
     /// whole when the pattern is empty or has no length.
@@ -196,8 +198,8 @@ enum ShapeStroker {
     /// An odd number of lengths is laid twice end to end, so that painted and
     /// unpainted alternate through it — `[2]` is two painted, two not, and
     /// `[4, 2, 6]` paints the 2 the second time round. That is CoreGraphics'
-    /// rule, which SwiftUI strokes by (measured, the W1 review's
-    /// `Tools/SwiftUIProbes/Shape paths (W1)/review/arcs.swift`); read as it stood, a lone length was all painted.
+    /// rule, which SwiftUI strokes by (measured); read as it stood, a lone
+    /// length was all painted.
     ///
     /// A pattern too fine to show or too long to walk draws the line unbroken
     /// — one whose lengths come to less than ``shortestDashPattern``, or one

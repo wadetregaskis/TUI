@@ -7,6 +7,8 @@
 import TUICore
 import TUIView
 
+// Owner ruling O-04, 2026-11-21: a row remembers its refusals. `@usableFromInline` since module
+// split step A3.
 /// Which edits — and whether selection — a row has refused, gathered as the
 /// rows render.
 ///
@@ -16,15 +18,15 @@ import TUIView
 /// order. Reporting on render does not.
 ///
 /// One per `List` per frame. Absence means allowed. The list keeps what its
-/// rows reported here from frame to frame, by row id (`RowRefusalMemory`,
-/// owner ruling O-04, 2026-11-21), so a row that drew once and scrolled away
+/// rows reported here from frame to frame, by row id (`RowRefusalMemory`), so
+/// a row that drew once and scrolled away
 /// still refuses; a row no frame has drawn has had no chance to report, so
 /// the keys that act on rows out of sight first draw them as a measure that
 /// reports here and registers nothing (``probingRefusals(ofRow:_:)``): Delete
 /// and the move keys their cursor row and held rows, Select All and a Shift
 /// span every row they take, and the arrow and page keys the rows they would
 /// land on; see ``ItemListHandler/selectionDisabledRows``.
-/// `@usableFromInline`: the type of an `@inlinable` environment accessor (module split step A3).
+/// `@usableFromInline`: the type of an `@inlinable` environment accessor.
 @MainActor
 @usableFromInline
 package final class RowEditRestrictions {
@@ -74,9 +76,10 @@ package final class RowEditRestrictions {
     /// another section may have moved it.
     package var rowIndexBase: Int { get { _rowIndexBase } set { _rowIndexBase = newValue } }
 
+    // Decisions A47.
     /// Each list row's separator preference, as `.listRowSeparator(_:edges:)`
     /// and `.listRowSeparatorTint(_:edges:)` reported it while the row
-    /// rendered (decisions A47) — the same collector, stamped the same way,
+    /// rendered — the same collector, stamped the same way,
     /// since a separator is one more thing a row tells its list about itself.
     package var separators: [Int: ListSeparatorPreference] { _separators }
 
@@ -143,6 +146,7 @@ package final class RowEditRestrictions {
     package var rowsOfSeveralLinks: Set<Int> { _rowsOfSeveralLinks }
     private var _rowsOfSeveralLinks: Set<Int> = []
 
+    // HUNT-FITWIDTH, 2026-12-01.
     /// The list row a list sized to fit its rows is measuring, in its walk
     /// over every row (`_ListCore.widestRow(of:environment:spelling:)`), on
     /// that walk's own collector: `nil` everywhere else. A measure draws
@@ -151,8 +155,8 @@ package final class RowEditRestrictions {
     /// instead (``noteMeasuredRowLink(_:)``), and a row that notes two is
     /// measured again with them as the buttons it draws
     /// (``drawsLinkAsRowContent(measuring:followable:)``). Measured as labels,
-    /// a list sized to fit was narrower than such a row's buttons, and cut them
-    /// (HUNT-FITWIDTH, 2026-12-01).
+    /// a list sized to fit was narrower than such a row's buttons, and cut
+    /// them.
     ///
     /// Not ``currentRowIndex``, which the modifiers that report a drawn row's
     /// refusals, menus and drags read: the walk asks the rows their widths and
@@ -179,13 +183,14 @@ package final class RowEditRestrictions {
         return true
     }
 
+    // HUNT-FITWIDTH, 2026-12-01.
     /// Notes that the row ``measuringRow`` names refuses selection, as
     /// `.selectionDisabled()` reports a drawn one (``disableSelection(row:)``):
     /// in a list with a selection, a link in such a row is drawn as a button,
     /// the row not being the list's to choose
     /// (``drawsLinkAsRowContent(measuring:followable:)``), and measured as one
     /// from here on. Measured as its label, a list sized to fit was narrower
-    /// than the button it drew, and cut it (HUNT-FITWIDTH, 2026-12-01).
+    /// than the button it drew, and cut it.
     /// Nothing outside such a walk.
     package func noteMeasuredSelectionDisabled() {
         guard let row = _measuringRow else { return }
@@ -242,11 +247,12 @@ package final class RowEditRestrictions {
     }
     private var _rowFollowsLinks: (@MainActor (Int) -> Bool)?
 
+    // Owner ruling PL-LINKFACE (a), 2026-11-30: a link with nothing to follow is a button.
     /// Whether a link drawing now is drawn as its row's plain content, the list
     /// doing what a press would: true in a row its list can select, and in a
     /// list without a selection in a row of content, where the link can be
     /// followed (`followable`: one with nothing to follow is disabled, which
-    /// only a button draws; owner ruling PL-LINKFACE (a), 2026-11-30). With no
+    /// only a button draws). With no
     /// row being drawn, in a measure of a list, it assumes it is in such a row,
     /// which is what the hug that asks needs to know, but for a row the hug's
     /// walk has found two links in (``measuringRow``), which draws them as
@@ -268,10 +274,10 @@ package final class RowEditRestrictions {
         return rowFollowsLinks(row)
     }
 
+    // Owner ruling OUTLINE-LINKFACE (a), 2026-12-01.
     /// Measures or draws, with `body`, a list row whose `NavigationLink`s are
     /// its own controls, drawn as buttons and reporting nothing to the list:
-    /// an outline's branch row (owner ruling OUTLINE-LINKFACE (a),
-    /// 2026-12-01). A branch's Return opens and closes it, so the list cannot
+    /// an outline's branch row. A branch's Return opens and closes it, so the list cannot
     /// also follow a link from the row: the link keeps its button, its own
     /// Tab stop and click. A leaf row's link is drawn as its label and
     /// followed from the row, as any other row's is.
@@ -340,8 +346,9 @@ package final class RowEditRestrictions {
     package var swipeFullSwipe: (@MainActor () -> Void)? { get { _swipeFullSwipe } set { _swipeFullSwipe = newValue } }
     private var _swipeFullSwipe: (@MainActor () -> Void)?
 
+    // Owner ruling B78-VISIBILITY.
     /// What decides, as the list extracts its sections, whether a section's
-    /// actions are drawn (owner ruling B78-VISIBILITY): the list row of the
+    /// actions are drawn: the list row of the
     /// cursor while the list holds the focus, and the first row of the section
     /// under the pointer. Set by `_ListCore` before it extracts its rows; on
     /// this collector for ``rowIndexBase``'s reason — the extraction is
@@ -401,11 +408,11 @@ package final class RowEditRestrictions {
     /// as it registers nothing.
     package func takesRefusals(measuring: Bool) -> Bool { !measuring || _probesRefusals }
 
+    // Owner ruling O-04, 2026-11-21.
     /// Runs `draw` — a MEASURING render of the row at list row `row` — with
     /// the row stamped and refusals taken from a measure, so the row reports
     /// what it refuses without drawing anything or registering anything: what
-    /// a key acting on rows out of sight learns them by (owner ruling O-04,
-    /// 2026-11-21). A measure, as type select's probe is, so a row far out of
+    /// a key acting on rows out of sight learns them by. A measure, as type select's probe is, so a row far out of
     /// sight puts up no presentation, takes no focus stop and runs no
     /// `.onAppear`.
     package func probingRefusals(ofRow row: Int, _ draw: () -> Void) {
@@ -440,10 +447,11 @@ package enum RowControls {
     /// Two or more.
     case several
 
+    // Owner ruling NR-BUTTONROW (b), 2026-11-30.
     /// The `Button` that is the row's only focusable control, whether or not
     /// it is enabled, and `nil` for any other row: one with no control, with
     /// another kind of control (a toggle, a field, a menu's trigger), or with
-    /// more than one (owner ruling NR-BUTTONROW (b), 2026-11-30).
+    /// more than one.
     package var button: ActionHandler? {
         guard case .one(let control) = self, let handler = control as? ActionHandler, handler.isButton
         else { return nil }
@@ -461,8 +469,9 @@ extension EnvironmentValues {
     }
 }
 
+// `@usableFromInline` since module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct RowEditRestrictionsKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
     @usableFromInline static let defaultValue: RowEditRestrictions? = nil

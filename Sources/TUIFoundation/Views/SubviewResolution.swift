@@ -122,9 +122,10 @@ struct SubviewMembers {
     }
 }
 
+// Decisions B15.
 /// A provider whose children can be handed out lazily as members — a
 /// `ForEach`, whose lazy collection is its members already (one per row, or
-/// each of the views of a row of several, decisions B15), unless its rows are
+/// each of the views of a row of several), unless its rows are
 /// sections, which the walk below takes apart itself.
 @MainActor
 protocol SubviewsLoop {
@@ -275,6 +276,7 @@ package protocol SectionPartsProviding {
     }
 }
 
+// SEARCH-MENU-PERF.
 /// The parts of `child` if it is a section, through any modifiers on it
 /// (``sectionParts(ofView:)``) — and through `ForEach`'s row memo, whose TYPE
 /// is asked first so only a section row is built.
@@ -282,7 +284,7 @@ package protocol SectionPartsProviding {
 /// The child's type is asked first of all (``typeMayBeSection(_:)``, kept per
 /// type), so a child that is no section costs a table read, not the casts: a
 /// menu asks it of every item on every frame, and on a menu of 500 items the
-/// casts were 5.9% of a frame of walking it (SEARCH-MENU-PERF).
+/// casts were 5.9% of a frame of walking it.
 @MainActor
 package func sectionParts(of child: ChildView) -> SectionParts? {
     let view = child.wrappedView

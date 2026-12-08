@@ -27,11 +27,11 @@ nonisolated package struct ContextMenuModifier<Content: View, MenuItems: View>: 
     let menuItems: MenuItems
     let keyboardRoute: KeyboardRoute
 
+    // Owner ruling B63-KITTY, 2026-10-26.
     /// Whether Ctrl-Return opens the menu too, where the terminal sends it as
     /// itself (the kitty keyboard protocol), as macOS's Control-Return "Show
     /// contextual menu" does: an app's menu, but not a text control's own
-    /// editing menu, ahead of whose Ctrl-Return the control's line break comes
-    /// (owner ruling B63-KITTY, 2026-10-26).
+    /// editing menu, ahead of whose Ctrl-Return the control's line break comes.
     let answersControlReturn: Bool
 
     /// How the keyboard reaches the menu.
@@ -47,10 +47,11 @@ nonisolated package struct ContextMenuModifier<Content: View, MenuItems: View>: 
         /// list row it is in, whose Shift+F10 opens the row's own menu. A
         /// disabled control offers no menu, to the pointer either.
         case contentStops
+        // Decisions B85.
         /// ``contentStops``, and the pointer opens the menu only over the
         /// content's regions that carry a focus stop, not over its whole
         /// frame: for a text whose links are its stops, where a right-click
-        /// on its other words is not a right-click on a link (decisions B85).
+        /// on its other words is not a right-click on a link.
         case contentStopRegions
     }
 
@@ -71,15 +72,16 @@ nonisolated package struct ContextMenuModifier<Content: View, MenuItems: View>: 
     }
 }
 
+// SCROLL-FIT's forward shape.
 /// A pulled view in the content is pulled where it stands through this
-/// modifier (SCROLL-FIT's forward shape): its content is a child at index 0,
+/// modifier: its content is a child at index 0,
 /// a sibling step, which a column's reach test passes only for a container
 /// that pulls (`RenderContext.isPulledWhereItStands`).
 extension ContextMenuModifier: ScrollPlacing {}
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A context menu written on a form row is the menu of the row the form lays
-/// out, which keeps its place, as SwiftUI's form keeps it (measured,
-/// `Tools/SwiftUIProbes/Form rows`).
+/// out, which keeps its place, as SwiftUI's form keeps it (measured).
 @MainActor extension ContextMenuModifier: FormRowRewrapping {
     package var formRowContent: Content { content }
 
@@ -237,6 +239,7 @@ private enum StateIndex {
         return true
     }
 
+    // Shift+F10 per terminal: `Documentation/Terminals/Terminal compatibility survey.md`.
     /// Makes the content a focus stop and opens the menu on **Shift+F10** while
     /// it holds focus — the keyboard route to a menu that otherwise only a
     /// right-click can reach.
@@ -247,8 +250,7 @@ private enum StateIndex {
     /// It arrives as `ESC[21;2~` in iTerm2, Ghostty, Warp and xterm. Apple
     /// Terminal has no modifier encoding for function keys and sends `ESC[32~`
     /// (its alias for F18) instead; `Terminal.finalize` normalises that back to
-    /// Shift+F10 — see `Documentation/Terminals/Terminal compatibility survey.md`. A PC
-    /// keyboard's Menu key does the same where the terminal reports it
+    /// Shift+F10. A PC keyboard's Menu key does the same where the terminal reports it
     /// (``Key/menu``: under the kitty keyboard protocol only).
     ///
     /// The focus stop is the price of the feature: you cannot key a menu open on
@@ -397,14 +399,15 @@ private enum ContextMenuKeyRegistrar {
 
 // MARK: - Seeing Through the Wrapper
 
+// Hunt H-63, measured: `Tools/SwiftUIProbes/Traits through layers and menus (H-63)/traits.out`.
+// Groups: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// The content's traits are the view's: a z-index, a tag, a row badge, a
 /// layout priority and a spacing preference written inside `.contextMenu { }`
 /// reach the container that reads them — `Text(x).tag(x).contextMenu { … }` is
 /// a static `List` row's tag, and `.badge(n).contextMenu { … }` its badge — as
-/// SwiftUI's do (measured, `Tools/SwiftUIProbes/Traits through layers and menus
-/// (H-63)/traits.out`; hunt H-63). Written on a group, it is put round each
-/// member, each with the menu, as SwiftUI's is (`Tools/SwiftUIProbes/Modified
-/// groups (GROUP-WRAPPERS)/`: the members stay two children, two list rows).
+/// SwiftUI's do (measured). Written on a group, it is put round each member,
+/// each with the menu, as SwiftUI's is: the members stay two children, two
+/// list rows.
 ///
 /// ``SingleContentWrapper/_keepsContentGeometry`` stays `false`: the content
 /// is drawn at a child identity of its own, and a guide inside a menu stops at

@@ -26,8 +26,9 @@ package struct PulledBandRequest {
     let window: ScrollContentWindow
     let context: RenderContext
 
+    // B-SCROLLFIT-5: a page key moves by the viewport.
     /// The scroll view's viewport, in lines: what a page key moves by in a
-    /// view that does not scroll itself (B-SCROLLFIT-5).
+    /// view that does not scroll itself.
     package var viewportHeight: Int { window.viewportHeight }
 
     /// The key or the focus a `scrollTo` or a focus reveal names, when this
@@ -141,6 +142,7 @@ package struct PulledBand: Sendable, Equatable {
 }
 
 extension FrameBuffer {
+    // SCROLL-FIT 1e: off the band a list draws only its cursor row's marker.
     /// The focus regions of a control drawn as `band`, lines of its own
     /// `total`, as they would be were it drawn whole: its whole-control
     /// region (the tallest carrying `focusID`) reaches, for a reveal, every
@@ -148,8 +150,8 @@ extension FrameBuffer {
     /// tabbing to it shows it as tabbing to it drawn whole does; and its
     /// cursor's line, where the band leaves it out, is marked by a one-line
     /// region at its place outside the band, so a key that moves the cursor
-    /// past the band has the scroll view reveal it (SCROLL-FIT 1e: off the
-    /// band a list draws only its cursor row's marker). The marker takes the
+    /// past the band has the scroll view reveal it (off the band a list draws
+    /// only its cursor row's marker). The marker takes the
     /// whole-control region's handler, at the front of the regions, where a
     /// click never reaches it before that one — and no line of the band
     /// holds it.
@@ -199,14 +201,16 @@ extension FrameBuffer {
 // MARK: - Vertical scroll content
 
 extension EnvironmentValues {
+    // SCROLL-FIT design P4 (a grouped `Form`) and P7 (a vertical `ScrollView`).
+    // SCROLL-FIT's switch (`scrollFitsContent`, B-SCROLLFIT-10), behind which P3
+    // to P7 built the pull, was turned on and deleted in P7, as the design rules
+    // ("deleted, not deprecated").
     /// Whether this is a vertical scroll view's content, where a view that
     /// would scroll itself takes its content's height instead and leaves the
-    /// scrolling to that scroll view: a grouped `Form` (design P4) and a
-    /// vertical `ScrollView` (P7). Written by the scroll view for its content.
+    /// scrolling to that scroll view: a grouped `Form` and a vertical
+    /// `ScrollView`. Written by the scroll view for its content.
     ///
-    /// SCROLL-FIT's switch (`scrollFitsContent`, B-SCROLLFIT-10), behind
-    /// which P3 to P7 built the pull, was turned on and deleted in P7, as the
-    /// design rules ("deleted, not deprecated"): no escape hatch survives.
+    /// No switch turns this off.
     package var fitsVerticalScrollContent: Bool {
         get { self[FitsVerticalScrollContentKey.self] }
         set { self[FitsVerticalScrollContentKey.self] = newValue }

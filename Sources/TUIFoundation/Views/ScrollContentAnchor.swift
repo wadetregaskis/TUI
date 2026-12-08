@@ -11,13 +11,14 @@
 
 import TUICore
 
+// SCROLL-FIT: the pull (StackPulledColumn.swift) needs the anchor to be the scroll view's position.
 /// Where a scroll view's viewport stands in its content: the row at its top
 /// (or a designated row held below it) and how many of that row's lines are
 /// above the viewport's top — with the dead reckoning that keeps the scroll
 /// view's offset in lines in step with it.
 ///
 /// The scroll view holds it (`ScrollViewHandler/contentAnchor`): the anchor
-/// is the scroll view's position, as SCROLL-FIT's pull needs it to be, and the
+/// is the scroll view's position, as a column's pull needs it to be, and the
 /// absolute offset it keeps is the reading the anchor is walked to and derived
 /// against. The column that draws the rows writes it — a windowed lazy stack
 /// at the content's origin, on its anchored walk (`StackAnchoredWindow.swift`)
@@ -69,6 +70,7 @@ final class ScrollContentAnchor {
 
     init() {}
 
+    // SCROLL-FIT P1 moved the anchor here with no output changed.
     /// This anchor, for the column at `column` whose window state is `state`
     /// to read and move: as it left it, or — for a column that did not leave
     /// it — afresh, as a new column's own anchor started (row 0, nothing
@@ -77,8 +79,7 @@ final class ScrollContentAnchor {
     /// Afresh for another column, so a scroll view whose content changes from
     /// one lazy stack to another does not hand the second the first one's row;
     /// and afresh for the same column drawn anew, so the scroll view's holding
-    /// it changes nothing the stack's holding it did (SCROLL-FIT P1 moved it
-    /// here with no output changed).
+    /// it changes nothing the stack's holding it did.
     func claimed(byColumn column: ViewIdentity, state: StackWindowState) -> ScrollContentAnchor {
         if holder !== state || self.column != column {
             ordinal = 0

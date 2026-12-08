@@ -62,11 +62,12 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
     /// The lookup key: the literal, with `%@` where each interpolation was.
     package let key: String
 
+    // Probe: `Tools/SwiftUIProbes/Localization keys/keys.out`.
     /// The key as SwiftUI spells it, where that differs from ``key``: each
     /// interpolated number as the printf conversion SwiftUI writes for its type
     /// (`%lld` for an `Int`, `%lf` for a `Double`, `%d` for an `Int32`, …) and a
     /// `specifier:` as it was written, where ``key`` has `%@` for every value
-    /// (`Tools/SwiftUIProbes/Localization keys/keys.out`). A String Catalog
+    /// (measured). A String Catalog
     /// extracted from SwiftUI code is keyed this way, so it is looked up first;
     /// `nil` when every value is `%@` in SwiftUI's key too.
     package let swiftUIKey: String?
@@ -151,6 +152,7 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
             liveArguments: liveArguments, styledArguments: styledArguments)
     }
 
+    // How the concrete spelling broke: `SwiftUI compatibility guide.md` §4a.
     /// The localized text, resolved through the shared service.
     ///
     /// Every control that takes a title resolves **eagerly**, at construction,
@@ -182,7 +184,7 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
     ///   above `LocalizedStringKey` for a literal anyway once the initializer
     ///   takes another required argument, so the literal stops being a key with
     ///   no diagnostic. Swift 6.2 did not, which is how the concrete spelling
-    ///   shipped working and later broke — see `SwiftUI compatibility guide.md` §4a.
+    ///   shipped working and later broke.
     ///   The generic spelling is correct on both.
     ///
     /// SwiftUI has no equivalent — its `LocalizedStringKey` is opaque, and a
@@ -501,6 +503,8 @@ extension LocalizedStringKey: ExpressibleByStringInterpolation {
             swiftUIKey? += conversion
         }
 
+        // Owner ruling DEPR-CATCHALL (b), 2026-10-23: typed overloads, then
+        // the catch-all deprecated as SwiftUI's is.
         /// Interpolates any other value, as `String(describing:)` renders it —
         /// mirrors SwiftUI's catch-all, deprecated as SwiftUI's is, with its
         /// message.
@@ -515,9 +519,6 @@ extension LocalizedStringKey: ExpressibleByStringInterpolation {
         /// `%@` in both keys, as in SwiftUI. To say what is meant, interpolate
         /// a `String` (`\(String(describing: value))`, `\(value.name)`), a
         /// format style, or a `Text`.
-        ///
-        /// (Owner ruling DEPR-CATCHALL (b), 2026-10-23: typed overloads, then
-        /// the catch-all deprecated as SwiftUI's is.)
         @available(
             *, deprecated,
             message: """

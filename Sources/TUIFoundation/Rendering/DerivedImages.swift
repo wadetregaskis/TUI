@@ -86,13 +86,14 @@ package struct ImageTransform: Hashable, Sendable {
     }
 }
 
+// Measured 2026-10-26, `frost_over_image_card.py --derived-pixels 1`.
 /// The derived copies of the store's pictures, and the small copy of each
 /// picture they are made from.
 ///
 /// **Small, on purpose.** A copy that is blurred or tinted has nothing a
 /// terminal's own scaling loses, and both Ghostty and iTerm2 scale a copy at
-/// one pixel a cell as smoothly as one at full resolution (measured 2026-10-26,
-/// `frost_over_image_card.py --derived-pixels 1`). So each picture keeps
+/// one pixel a cell as smoothly as one at full resolution (measured). So each
+/// picture keeps
 /// ``pixelsAcross`` × ``pixelsDown`` pixels a cell — a few kilobytes — and a
 /// derived copy costs as much to transmit.
 struct DerivedImages {

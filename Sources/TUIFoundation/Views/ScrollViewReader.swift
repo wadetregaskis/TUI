@@ -302,11 +302,12 @@ extension EnvironmentValues {
         set { self[ScrollToRegistryKey.self] = newValue }
     }
 
+    // SCROLL-FIT P7: a nested vertical scroll view forwards its content.
     /// The registry of the nearest scroll view around this point that
     /// scrolls, which holds that scroll view alone: what a
     /// ``ScrollViewReader`` standing here reaches it through. A vertical
     /// scroll view nested in a vertical one's content, which forwards its
-    /// content to the outer one and scrolls nothing (SCROLL-FIT P7), publishes
+    /// content to the outer one and scrolls nothing, publishes
     /// none, so a reader in it reaches the outer one. `nil` in no scroll view.
     package var enclosingScrollToRegistry: ScrollToRegistry? {
         get { self[EnclosingScrollToRegistryKey.self] }

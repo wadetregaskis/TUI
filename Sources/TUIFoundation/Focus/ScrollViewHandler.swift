@@ -105,10 +105,11 @@ package final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState
     /// viewportHeight)`.
     package var scrollOffset: Int = 0
 
+    // SCROLL-FIT design B-SCROLLFIT-11.
     /// The scroll position as a place in the content: the row at the
     /// viewport's top and the lines of it above the top, which a windowed
     /// stack at the content's origin walks to ``scrollOffset`` and moves
-    /// (``ScrollContentAnchor``, SCROLL-FIT design B-SCROLLFIT-11). Handed down
+    /// (``ScrollContentAnchor``). Handed down
     /// in the request (``ScrollContentWindow/anchor``) on every render.
     let contentAnchor = ScrollContentAnchor()
 
@@ -361,11 +362,12 @@ package final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState
     /// with false precision. Re-synced every render pass.
     var contentHeightIsEstimate = false
 
+    // See Documentation/Layout and scrolling/Scroll anchoring.md §6.
     /// The offset the person scrolled to, kept apart from one a size forced
     /// on the view — the clamp of a taller viewport, the reveal of the focused
     /// control on a shorter one — so a terminal shrunk and grown again shows
-    /// it again (`Scroll anchoring.md` §6,
-    /// `_ScrollViewCore.resumingChosenPosition(seek:handler:viewport:contentWidth:placed:context:)`).
+    /// it again
+    /// (`_ScrollViewCore.resumingChosenPosition(seek:handler:viewport:contentWidth:placed:context:)`).
     var chosenPosition = ChosenPosition<ScrollViewChoice, CellSize>()
 
     /// The content's width and height as the frame that chose

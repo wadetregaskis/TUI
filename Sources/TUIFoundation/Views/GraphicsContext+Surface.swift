@@ -362,6 +362,8 @@ extension GraphicsContext {
             return (line, drawnWidth, claims)
         }
 
+        // CANVAS-PERF (one composite a run, for each of a treemap's names); tuidisk,
+        // TUI-FEEDBACK.md M2 item 9 (the copying composite over pixel cells).
         /// `base`, whose top-left is cell (`origin.x`, `origin.y`), with every
         /// run of glyphs laid over it. A run alone, so a cell no glyph was
         /// written in stays `base`'s, and a glyph with no field of its own takes
@@ -373,12 +375,11 @@ extension GraphicsContext {
         /// but reads each row's line once for all its runs, and punches the
         /// claims under them once: one composite a run read the row from its
         /// start and copied every claim the canvas made, for each of a
-        /// treemap's names (CANVAS-PERF). Not the copying
+        /// treemap's names. Not the copying
         /// `composited(with:at:)`, which gives the same buffer but rebuilds,
         /// pads and re-measures every row of it per call: over a canvas of pixel
         /// cells, whose rows are long runs of escapes, a treemap's few dozen
-        /// names cost more than all its fills (tuidisk, TUI-FEEDBACK.md M2 item
-        /// 9). In place needs `base`'s rows to be one width, which
+        /// names cost more than all its fills. In place needs `base`'s rows to be one width, which
         /// ``ShapeCells/buffer()`` and a picture's rows say they are; a base
         /// that does not say so is composited by copying, as before.
         func glyphs(over base: FrameBuffer, origin: (x: Int, y: Int) = (0, 0)) -> FrameBuffer {

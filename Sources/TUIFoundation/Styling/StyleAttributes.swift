@@ -90,15 +90,14 @@ public struct StyleAttributes: Sendable, Hashable {
     public var strikethrough: Bool?
     public var dim: Bool?
 
+    // Probe: `Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/nested.out` and `variants.out`.
     /// Whether ``dim`` was stated by a weight a bold leaves as it is: a light
     /// one (``FontWeight/light`` and lighter) or ``FontWeight/medium``, rather
     /// than by `dim` itself, a font's faint tier or another weight. A bold
     /// applies to the weight below it, as SwiftUI's does, and leaves these as
     /// they are: under a view's `.fontWeight(.ultraLight)` or `.medium`,
     /// `Text("x").bold()` and a view's `.bold()` are that weight, a text's own
-    /// weight alone deciding otherwise (measured, macOS 15.8.3,
-    /// `Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/nested.out`
-    /// and `variants.out`). It travels with ``dim``, which every weight
+    /// weight alone deciding otherwise (measured on macOS 15.8.3). It travels with ``dim``, which every weight
     /// states, as a line's style travels with its line.
     var weightIgnoresBold = false
 

@@ -694,6 +694,11 @@ struct _ButtonAppearance: Equatable {
         variant: .success
     )
 
+    // Bug hunt FSTY-6. Probe: `Tools/SwiftUIProbes/Style nesting and label
+    // colours (H-79)`. The owner chose the accent (O-17 (a), 2026-11-21) and
+    // kept it once shown the measurement (O17-CONFIRM (a), 2026-11-28):
+    // deviation V9 in `Documentation/SwiftUI parity/Deliberate deviations from
+    // SwiftUI.md`.
     /// The borderless appearance — no brackets, no background, no padding, the
     /// label in the accent colour. What TUI called plain until SwiftUI's
     /// `.plain` (an undecorated label) took the name.
@@ -704,14 +709,11 @@ struct _ButtonAppearance: Equatable {
     /// The accent is stated here, so a string label and a `@ViewBuilder` one
     /// are drawn alike, as SwiftUI draws them alike. It was `nil`, and the two
     /// paths fell back differently: the accent for a string, the secondary
-    /// tier for a view (bug hunt FSTY-6).
+    /// tier for a view.
     ///
     /// The accent itself is a deliberate deviation: macOS SwiftUI draws both
     /// spellings in the secondary tier, and in the tint once one is stated
-    /// (`Tools/SwiftUIProbes/Style nesting and label colours (H-79)`). The
-    /// owner chose the accent (O-17 (a), 2026-11-21) and kept it once shown
-    /// the measurement (O17-CONFIRM (a), 2026-11-28): deviation V9 in
-    /// `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`.
+    /// (measured).
     static let borderless = Self(
         foregroundColor: Color.palette.accent,
         isBold: false,
@@ -720,10 +722,11 @@ struct _ButtonAppearance: Equatable {
         variant: .plain
     )
 
+    // Owner, 2026-11-21, O-17 (a).
     /// A disclosure control's appearance — a ``DisclosureGroup``'s header, an
     /// ``OutlineGroup``'s triangle: the borderless one with its label in the
     /// secondary tier, so a disclosure stays quieter than the controls beside
-    /// it (owner, 2026-11-21, O-17 (a)). It used to get that colour by leaning
+    /// it. It used to get that colour by leaning
     /// on the view-label path's fallback, which the borderless appearance no
     /// longer reaches.
     static let disclosure: Self = {

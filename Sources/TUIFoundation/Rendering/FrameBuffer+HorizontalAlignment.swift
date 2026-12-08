@@ -79,6 +79,8 @@ extension FrameBuffer {
             overlayShiftX: bufferOffset, overlayShiftY: 0)
     }
 
+    // Decisions B-GUIDE-1 (the overhang is drawn past the edge) and B-GUIDE-2 (a measure pass
+    // draws nothing past it).
     /// This buffer placed `offset` columns along a column `width` wide, as
     /// ``placedHorizontally(inWidth:offset:)`` places it — except that what
     /// lies past the column's trailing edge is not left on the line for a
@@ -88,11 +90,11 @@ extension FrameBuffer {
     /// For a run of explicit guides wider than the column that holds it: every
     /// guide stays on one line and the overhang is drawn past the edge, off
     /// the screen where the edge is the screen's, as SwiftUI's is past its
-    /// window (decisions B-GUIDE-1). A buffer that fits takes
+    /// window. A buffer that fits takes
     /// ``placedHorizontally(inWidth:offset:)`` unchanged. A measure pass draws
     /// nothing past the edge: it keeps the part inside, as the clamp after it
     /// would cut the line, without first padding the line out to the push,
-    /// which may be 2^20 cells (decisions B-GUIDE-2).
+    /// which may be 2^20 cells.
     func placedHorizontallyDrawingOverhang(inWidth width: Int, offset: Int, isMeasuring: Bool) -> FrameBuffer {
         guard offset + self.width > width else {
             return placedHorizontally(inWidth: width, offset: offset)

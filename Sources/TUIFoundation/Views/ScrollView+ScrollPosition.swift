@@ -28,6 +28,7 @@ extension _ScrollViewCore {
             transactionAnchor: context.environment.transaction.scrollTargetAnchor)
     }
 
+    // Decisions B27-ANIMATING.
     /// Applies an offset-shaped ``ScrollPosition`` target (an edge or an
     /// offset), which needs no key seek — the destination is arithmetic.
     ///
@@ -43,10 +44,10 @@ extension _ScrollViewCore {
     /// Returns whether it placed the view — an edge or an offset — which the
     /// top-row hold must then leave where it is (`topRowHold`).
     ///
-    /// Made inside an animation, it glides there instead (decisions
-    /// B27-ANIMATING), from `viewport`, the content area: the rows, the
-    /// columns, or both at once for an offset with both coordinates. The
-    /// bottom edge lands through the tail seek it would have raised.
+    /// Made inside an animation, it glides there instead, from `viewport`, the
+    /// content area: the rows, the columns, or both at once for an offset with
+    /// both coordinates. The bottom edge lands through the tail seek it would
+    /// have raised.
     func applyPositionOffset(handler: ScrollViewHandler, viewport: CellSize, context: RenderContext) -> Bool {
         guard let placement = pageScrollPosition(context.environment)?.placementRequest(
             tracking: &handler.positionTracking)

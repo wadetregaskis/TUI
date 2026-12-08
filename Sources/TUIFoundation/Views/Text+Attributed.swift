@@ -86,6 +86,7 @@ import Foundation
             ? runs : nil
     }
 
+    // See Documentation/Windows port.md, "Toolchain".
     /// The runs of `string`, neighbours drawn alike merged into one.
     ///
     /// On Windows, by its characters rather than its runs: a program there that
@@ -93,7 +94,7 @@ import Foundation
     /// holds a `RangeSet` of `BigString.Index`, a type of Foundation's
     /// `_FoundationCollections`, which Foundation's DLL builds in and does not
     /// export, so the metadata the inlined `Runs` needs is a symbol no library
-    /// defines (`Documentation/Windows port.md`, "Toolchain"). A character's own
+    /// defines. A character's own
     /// substring reads its attributes through Foundation's code, which links,
     /// and the characters drawn alike are gathered into one run. Gathered in a
     /// string of their own and added once: merged into the last run a character
@@ -173,11 +174,12 @@ import Foundation
         return rows > 1 ? rows : nil
     }
 
+    // G3 L4, A-ATTRED-3.
     /// What `run` draws in its cells as a `Text` of it draws them with nothing
     /// else said: its colours, unresolved; bold, faint and italic from its
     /// font's tier and weight (``Font``: semibold and up bold, light and down
     /// faint) under what it states itself; and its lines. For a `TextEditor`
-    /// drawing the same value (G3 L4, A-ATTRED-3), so the two agree. `run`
+    /// drawing the same value, so the two agree. `run`
     /// is a stretch drawn alike, as `style(of:)` reads one.
     ///
     /// - Parameter environmentFont: The font a `Font.default` stands for.

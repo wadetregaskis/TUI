@@ -11,16 +11,17 @@
 
 import TUICore
 
+// The rule: "How estimates stay steady", rule 4, in
+// `Documentation/Historical/Scrolling/SCROLL-FIT design.md`.
 /// The pitches a column has measured, one per row, and what they price the
 /// rows it has not at.
 ///
 /// One sample a ROW, not a measure: a row measured again — on every frame it
 /// stays on screen — replaces its sample, so the mean is the rows', not the
-/// frames'. That is the design's rule that a level's estimate moves only when
-/// it measures a row it had not ("How estimates stay steady", rule 4, in
-/// `Documentation/Historical/Scrolling/SCROLL-FIT design.md`). Counted a
-/// measure at a time, a stack that sat on its first screen of one-line rows
-/// while something above it animated held thousands of samples of one, and
+/// frames'. So a level's estimate moves only when it measures a row it had
+/// not. Counted a measure at a time, a stack that sat on its first screen of
+/// one-line rows while something above it animated held thousands of samples
+/// of one, and
 /// the screens of taller rows paged through after it could not move the mean.
 ///
 /// Bounded: past ``limit`` rows a new row is not sampled, so the table stays

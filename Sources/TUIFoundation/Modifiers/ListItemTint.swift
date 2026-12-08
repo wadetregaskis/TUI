@@ -56,18 +56,20 @@ public struct ListItemTint: Equatable, Sendable {
     }
 }
 
+// `@usableFromInline` since module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct ListItemTintKey: EnvironmentKey {
     @usableFromInline static let defaultValue: ListItemTint? = nil
 }
 
+// `@usableFromInline` since module split step A3.
 /// Whether a view is in a row of a ``SidebarListStyle`` list, which draws its
 /// `Label` icons in the list item tint. Set by the list for its rows.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct SidebarListRowKey: EnvironmentKey {
     @usableFromInline static let defaultValue = false

@@ -11,13 +11,14 @@ import TUICore
 import TUIStyling
 
 extension FrameBuffer {
+    // The owner, 2026-10-28, from a comparison of 50%, 35% and 25%, with and without colour
+    // taken out; half was still a little bright.
     /// How much of the page a modal leaves showing: each cell's colours go
     /// this far from the overlay colour back toward their own (after
     /// ``modalVeilSaturation`` has taken colour out of them). A quarter: with
     /// the colour taken out, the page's borders, bars and text still read on a
     /// careful look, and nothing on it competes with the modal's own colours.
-    /// (The owner, 2026-10-28, from a comparison of 50%, 35% and 25%, with and
-    /// without colour taken out; half was still a little bright.)
+    /// Half was still a little bright.
     public static let modalVeilOpacity = 0.25
 
     /// How much of its colour each of the page's colours keeps behind a modal,
@@ -34,15 +35,17 @@ extension FrameBuffer {
             by: ImageTransform(blurs: false, toward: scrim, fraction: 1 - modalVeilOpacity, linearLight: true))
     }
 
+    // The owner, 2026-10-25: keep the page mostly the same, but plainly deactivated and
+    // inaccessible.
     /// The backdrop behind a modal: this page's colours muted to
     /// ``modalVeilSaturation`` and faded to ``modalVeilOpacity`` over `scrim`,
     /// every glyph kept, and nothing on it reachable.
     ///
     /// What a sheet or an alert covers stays what it was, visibly deactivated:
     /// pictures drawn in text cells, charts, coloured text and borders all
-    /// keep their shapes, and their colours move toward `scrim`. (The owner,
-    /// 2026-10-25: keep the page mostly the same, but plainly deactivated and
-    /// inaccessible.) The flatten that did this before
+    /// keep their shapes, and their colours move toward `scrim`: the page
+    /// stays mostly the same, but plainly deactivated and inaccessible. The
+    /// flatten that did this before
     /// (``dimmedAsBackdrop(foreground:background:)``) redrew every row as text
     /// in two colours, and dropped block and line glyphs as ornaments, so a
     /// picture drawn in blocks, or a bar, came out as blank cells. It still

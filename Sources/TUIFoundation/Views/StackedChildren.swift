@@ -9,6 +9,7 @@ import TUIView
 
 // MARK: - Members Nothing Laid Out
 
+// Owner's ruling WINDOWED-GLIDE b, 2026-12-06.
 /// `children` drawn top to bottom, each at the full available width and the
 /// height it measures there.
 ///
@@ -20,7 +21,7 @@ import TUIView
 /// Where `glides`, the children glide to their places and fade in as an eager
 /// column's do (`StackGlide`): a `ForEach`'s rows drawn on their own — a short
 /// `GroupBox`'s or `DisclosureGroup`'s, whose rows glide once windowed past
-/// 256 (owner ruling WINDOWED-GLIDE b, 2026-12-06).
+/// 256.
 @MainActor
 package func renderStackedVertically(
     _ children: [ChildView], context: RenderContext, glides: Bool = false

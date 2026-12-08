@@ -75,8 +75,9 @@ extension EnvironmentValues {
     }
 }
 
+// The owner's default, FB6.
 /// Whether the terminal draws the corner triangles edge to edge; `true` where
-/// nothing has said otherwise (headless, tests), the owner's default (FB6).
+/// nothing has said otherwise (headless, tests).
 private struct CornerTrianglesFillTheCellKey: EnvironmentKey {
     static let defaultValue = true
 }

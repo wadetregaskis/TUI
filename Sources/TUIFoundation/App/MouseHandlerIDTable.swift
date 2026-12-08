@@ -201,13 +201,14 @@ extension MouseHandlerIDTable {
 // MARK: - Registering With an Interned ID
 
 extension MouseEventDispatcher: InternedIDTable {
+    // Forgetting dropped markers: SCROLL-4.
     /// The render cache's end-of-pass prune, forwarded to both tables: a stored
     /// buffer carries geometry markers in its regions as it carries handler ids.
     ///
     /// The markers dropped are handed to the geometry coordinator, which keeps
     /// what it was told about each by marker id: one id dropped is a view whose
     /// next marker, if it ever draws again, is a new id, so nothing kept under
-    /// the old one can be asked for again (SCROLL-4). Its own retention rule,
+    /// the old one can be asked for again. Its own retention rule,
     /// which asks `StateStorage`, could not see that: a lazy container retains
     /// every row's state, the rows it windowed out included, and their entries
     /// stayed for the container's life, one per trip out of the window.
@@ -233,6 +234,7 @@ extension MouseEventDispatcher {
 }
 
 extension MouseEventDispatcher {
+    // `@inlinable`: module split step A3.
     /// Registers a handler for the control `context` is rendering, under that
     /// control's own id.
     ///
@@ -247,7 +249,7 @@ extension MouseEventDispatcher {
     /// files the same closure under the same id, at the point in the walk where
     /// the control would have rendered. See ``MouseHandlerRegistrar``.
     ///
-    /// `@inlinable` (module split step A3), as is
+    /// `@inlinable`, as is
     /// ``register(in:reportingChangesTo:_:)``: every control that takes the
     /// pointer, in every module, registers through here once per render.
     @MainActor
@@ -411,6 +413,7 @@ extension MouseEventDispatcher {
         registerInterned(handler, lane: .wheel, in: context)
     }
 
+    // `@usableFromInline`: module split step A3.
     /// Mints this control's id, files `handler` under it, and — while a value
     /// memo records — records the registration so a hit can make it again.
     ///
@@ -424,7 +427,7 @@ extension MouseEventDispatcher {
     /// it can only be built where the render walk runs.
     ///
     /// `@usableFromInline`, so internal rather than `private`: the `@inlinable`
-    /// ``register(in:_:)`` calls it (module split step A3).
+    /// ``register(in:_:)`` calls it.
     @MainActor
     @usableFromInline
     func registerInterned(
@@ -457,10 +460,11 @@ extension MouseEventDispatcher {
 
 // MARK: - Registration
 
+// `@usableFromInline`: module split step A3.
 /// Which of the dispatcher's lanes a handler is filed on.
 ///
 /// `@usableFromInline`: the `@inlinable` ``MouseEventDispatcher/register(in:_:)``
-/// names ``control`` (module split step A3).
+/// names ``control``.
 ///
 /// `Sendable` stated, as it was inferred while the type was not usable from
 /// inline code: the compiler infers it only for types that are not.

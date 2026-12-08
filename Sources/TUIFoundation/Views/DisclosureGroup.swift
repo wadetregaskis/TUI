@@ -9,6 +9,8 @@ import TUIView
 
 // MARK: - DisclosureGroup
 
+// Measured 2026-10-29: SwiftUI drops a closed group's content state in a
+// `VStack` or `LazyVStack`. Deliberate deviation V5: TUI keeps it everywhere.
 /// A view that shows or hides another view, behind a disclosure triangle.
 ///
 /// ```swift
@@ -58,8 +60,8 @@ import TUIView
 /// What a closed group *does* keep is the state its content had: a nested group
 /// you opened is still open when you reopen its parent, and a field you typed
 /// in still has your text. SwiftUI keeps it too for a group in a `List`, and
-/// drops it for one in a `VStack` or `LazyVStack` (measured 2026-10-29); TUI keeps
-/// it everywhere, a deliberate divergence (deviation V5) — see
+/// drops it for one in a `VStack` or `LazyVStack` (measured); TUI keeps it
+/// everywhere, a deliberate divergence — see
 /// `_DisclosedStateRetainer`. It lasts only while the group itself is on
 /// screen: a group that leaves the tree takes everything below it along.
 ///

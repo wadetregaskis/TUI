@@ -43,6 +43,7 @@ extension DragAndDropSession {
         let dx: Int
     }
 
+    // Never for a keyboard carry: hunt DND-8.
     /// Drives one auto-scroll tick for the drag in flight when the cursor is
     /// near a registered scrollable's edge, returning whether auto-scroll is
     /// currently engaged. While engaged the run loop keeps ticking even if the
@@ -58,7 +59,7 @@ extension DragAndDropSession {
     /// rects (a re-render re-registers both before the mutated scroll shows),
     /// so the scroll appears without a visible frame of lag.
     ///
-    /// Never for a keyboard carry (hunt DND-8). Its pointer is where Tab put
+    /// Never for a keyboard carry. Its pointer is where Tab put
     /// it, the top row of the stop it moved to, which is no dwell at an edge:
     /// a scrolled list ran to its top a second after a carry arrived, and
     /// back again after each Page Down. The carry has the keys for what is

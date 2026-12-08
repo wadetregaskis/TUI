@@ -158,16 +158,17 @@ extension EnvironmentValues {
         set { self[ScrollAnchorRolesKey.self] = newValue }
     }
 
+    // Module split step A3.
     /// The anchor in force for `role`: the one stated for it, or else the
     /// unlabelled one.
     ///
-    /// `@usableFromInline`: the `@inlinable` ``declaredAnchorModes`` calls it
-    /// (module split step A3).
+    /// `@usableFromInline`: the `@inlinable` ``declaredAnchorModes`` calls it.
     @usableFromInline
     func scrollAnchor(for role: ScrollAnchorRole) -> UnitPoint? {
         scrollAnchorRoles[role] ?? defaultScrollAnchor
     }
 
+    // Module split step A3; ItemListHandler is in the Lists group, which leaves the substrate at B6.
     /// Both declared anchor MODES, resolved — what a scrollable captures each
     /// render: the one it holds as its content changes (``ScrollAnchorRole/sizeChanges``)
     /// and the one it opens at (``ScrollAnchorRole/initialOffset``).
@@ -176,9 +177,8 @@ extension EnvironmentValues {
     /// that capture it keep the third state "nobody said", which defers to the
     /// standing mode, for a caller that sets only the standing one.
     ///
-    /// `@inlinable` (module split step A3): `ItemListHandler` captures both
-    /// with its frame inputs, in the Lists group, which leaves the substrate
-    /// at B6.
+    /// `@inlinable`: `ItemListHandler`, in another module, captures both with
+    /// its frame inputs.
     @inlinable
     package var declaredAnchorModes: (standing: ScrollAnchorMode, opening: ScrollAnchorMode?) {
         (
@@ -189,6 +189,7 @@ extension EnvironmentValues {
 }
 
 extension View {
+    // Measured: Tools/SwiftUIProbes/Scroll anchoring/hold.out cases 22–23.
     /// Associates an anchor with scroll views within this view, controlling
     /// where their content is initially positioned, what they hold onto as
     /// the content changes, **and** where content shorter than the view sits.
@@ -230,8 +231,7 @@ extension View {
     ///   anything mid-content anchors *nothing* (what is on screen stays put
     ///   as with no anchor at all: ``ScrollWindowHold``). SwiftUI's `.center` keeps the
     ///   centre fixed, but holds the top row through rows inserted above it, as
-    ///   every anchor does (`Tools/SwiftUIProbes/Scroll anchoring/hold.out`
-    ///   cases 22–23); here it means "no anchor". The alignment role is not
+    ///   every anchor does (measured); here it means "no anchor". The alignment role is not
     ///   quantised: it places short content at its `y` to the line.
     /// - `x` is ignored for where the view opens and what it holds: the
     ///   anchor modes are defined over rows. The alignment role reads it on a

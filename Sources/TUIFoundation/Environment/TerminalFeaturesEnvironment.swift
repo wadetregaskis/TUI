@@ -8,6 +8,8 @@ import TUICore
 
 // MARK: - TerminalFeatures
 
+// See Documentation/Terminals/Terminal compatibility survey.md, "Pointer shapes (OSC 22)" and
+// "Progress and attention".
 /// What TUI decided to send the terminal outside its grid of cells: the
 /// pointer's shape (``View/pointerStyle(_:)``), a progress bar on its tab
 /// (``View/terminalProgress(_:)``), a desktop notification
@@ -21,8 +23,7 @@ import TUICore
 /// It follows from which terminal TUI identified at startup and the user's
 /// `TUI_*` switches, and is fixed for the run — but for whether the
 /// progress bar shows under tmux, which follows the terminals attached to it
-/// as they come and go. See `Documentation/Terminals/Terminal compatibility
-/// survey.md`, "Pointer shapes (OSC 22)" and "Progress and attention".
+/// as they come and go. Terminals differ in what they show.
 package struct TerminalFeatures: Hashable, Sendable {
     /// Whether the terminal sets the mouse pointer's shape when asked, so
     /// ``View/pointerStyle(_:)`` changes the pointer.

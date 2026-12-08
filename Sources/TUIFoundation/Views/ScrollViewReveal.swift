@@ -262,18 +262,19 @@ extension _ScrollViewCore {
         return false
     }
 
+    // B-SCROLLFIT-6, SCROLL-FIT design 2e.
     /// What the snap reveals of the control `focusedID` names: on arrival
     /// (`arriving`, the focus just moved to it) the whole control, every
     /// region carrying the id; otherwise the smallest, the part of it that is
     /// active — see ``FrameBuffer/revealTarget(focusID:wholeControl:)``.
     ///
-    /// A control arrived at that is taller than the
-    /// viewport is revealed by its smallest region too, its cursor's line,
-    /// and so not moved at all when that line is on screen (B-SCROLLFIT-6,
-    /// design 2e). Revealed whole, it was top-aligned: a content-sized table
-    /// or list focused at launch scrolled the title above it out of sight, and
-    /// one tabbed to scrolled to its top, past the row its cursor is on. A
-    /// control that fits is still shown whole, border and header included.
+    /// A control arrived at that is taller than the viewport is revealed by its
+    /// smallest region too, its cursor's line, and so not moved at all when
+    /// that line is on screen. Revealed whole, it was top-aligned: a
+    /// content-sized table or list focused at launch scrolled the title above
+    /// it out of sight, and one tabbed to scrolled to its top, past the row its
+    /// cursor is on. A control that fits is still shown whole, border and
+    /// header included.
     private func revealTarget(
         _ focusedID: String, in fullBuffer: FrameBuffer, arriving: Bool, viewportHeight: Int,
         context: RenderContext
@@ -284,10 +285,11 @@ extension _ScrollViewCore {
         return fullBuffer.revealTarget(focusID: focusedID, wholeControl: false)
     }
 
-    /// Reveals the focused control by setting the anchor (SCROLL-FIT design
-    /// 1e), when the focus has just moved to one the content holds only off
-    /// its band, or one held only off its band has just taken a key: the
-    /// content drawn again with a seek for the control
+    // SCROLL-FIT design 1e.
+    /// Reveals the focused control by setting the anchor, when the focus has
+    /// just moved to one the content holds only off its band, or one held only
+    /// off its band has just taken a key: the content drawn again with a seek
+    /// for the control
     /// (``offBandRevealSeek(handler:drawing:edgeInset:suppressed:context:)``),
     /// the offset adopted from it, and `drawing` replaced by it.
     ///

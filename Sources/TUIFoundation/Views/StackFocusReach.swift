@@ -114,6 +114,7 @@ import TUIView
         return stops
     }
 
+    // Owner's ruling LAZY-EDGE (2026-11-17).
     /// The context a probe renders rows in: every channel a key can arrive on
     /// goes to a throwaway, not just the focus ring. A probe is a RENDER —
     /// `isMeasuring` is false — so each row it asks performs every
@@ -132,7 +133,7 @@ import TUIView
     /// The rows' lifecycle too (``RenderContext/withThrowawayLifecycle()``):
     /// a row the walk looked at is not on screen, and its `onAppear` — a "load
     /// more" on a stack's last row — must not run because Tab looked for a
-    /// row to land on (LAZY-EDGE, owner 2026-11-17).
+    /// row to land on.
     func probeContext(_ context: RenderContext) -> RenderContext {
         var isolated = context.withThrowawayKeyChannels().withThrowawayLifecycle()
         // No click region or hover for a row nobody sees, and none of what a

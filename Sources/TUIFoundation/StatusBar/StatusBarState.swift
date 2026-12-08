@@ -461,6 +461,8 @@ public final class StatusBarState {
         return items
     }
 
+    // The undo and redo items named their keys as shortcuts until the
+    // 2026-10-05 review.
     /// "undo" and "redo", each while the undo manager has a step for it, each
     /// performing it when clicked, and each naming the first of its keys the
     /// terminal can deliver (none where it can deliver none). They name the
@@ -469,8 +471,7 @@ public final class StatusBarState {
     /// focused control and an app's own shortcuts, and never match here. Read
     /// as a shortcut, the name bound a bare key at layer 1 — an Option-← undo
     /// key made a plain ← undo, and a bare `u` undid ahead of every view
-    /// while there was a step and reached them while there was not — until
-    /// the 2026-10-05 review.
+    /// while there was a step and reached them while there was not.
     ///
     /// Each has an identity of its own, not its key's name: two commands
     /// with no deliverable key both name none, and shared the hover.
@@ -535,9 +536,10 @@ public final class StatusBarState {
         return globalItems
     }
 
+    // The owner's ruling B77-KEYTIME, 2026-10-23.
     /// Whether the focused control takes every character type select takes —
     /// a list, a table, an open `Picker` drop-down — so that no bare-key
-    /// binding hears one (the owner's ruling B77-KEYTIME, 2026-10-23).
+    /// binding hears one.
     ///
     /// While it does, the bar leaves out what it would advertise for those
     /// keys and cannot fire: the user items with an action on one, which
@@ -911,10 +913,11 @@ extension StatusBarState {
 
 // MARK: - StatusBar Environment Key
 
+// Module split step A3.
 /// Environment key for accessing the status bar state.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct StatusBarKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
     @usableFromInline static var defaultValue: StatusBarState? { nil }

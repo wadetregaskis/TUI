@@ -87,9 +87,9 @@ extension DragAndDropSession {
         }
     }
 
-    /// How a spring-loaded control a paused drag rests on is drawn (owner
-    /// ruling B82), as macOS draws it: highlighted while it waits, emphasised
-    /// as it fires.
+    // Owner ruling B82.
+    /// How a spring-loaded control a paused drag rests on is drawn, as macOS
+    /// draws it: highlighted while it waits, emphasised as it fires.
     package enum SpringLoadPhase: Sendable {
         /// The pause is running: the control draws as hovered.
         case pending
@@ -98,9 +98,10 @@ extension DragAndDropSession {
         case firing
     }
 
+    // Owner ruling B82.
     /// How the control at `identity` is drawn for the paused drag resting on
     /// it, or `nil` for none: each spring-loading control ORs it into its
-    /// hovered and pressed looks (owner ruling B82).
+    /// hovered and pressed looks.
     package func springLoadPhase(of identity: ViewIdentity) -> SpringLoadPhase? {
         guard let hover = springLoadHover, hover.identity == identity else { return nil }
         return hover.phase
@@ -118,12 +119,13 @@ extension DragAndDropSession {
 
     /// The spring-loading timings.
     enum SpringLoading {
+        // Another delay in the environment: owner ruling B82.
         /// How long the pointer must rest on a control by default: half a
         /// second, 30 ticks of the frame clock — macOS's default, the
         /// `com.apple.springing.delay` that System Settings' spring-loading
         /// speed slider writes (read as 0.5 on the measuring machine). A
         /// control drawn under another ``EnvironmentValues/springLoadingDelay``
-        /// waits that instead (owner ruling B82).
+        /// waits that instead.
         static let delayNanos = UInt64(AnimationClock.nanoseconds(atTick: 30))
 
         /// How long a control is drawn as pressed once a pause has activated

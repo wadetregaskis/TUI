@@ -10,6 +10,7 @@ import TUICore
 
 // MARK: - TooltipState
 
+// Until 2026-10-12 the focus slot was cleared at the top of each walk.
 /// The help text a frame may show, and where it came from.
 ///
 /// One per `TUIContext`, published to the environment each frame — the same
@@ -29,7 +30,7 @@ import TUICore
 /// focus would leave its help text behind.
 ///
 /// Dropped at the END of the frame, not cleared at the top of each walk as it
-/// was until 2026-10-12, because two readers come before the focused control
+/// once was, because two readers come before the focused control
 /// publishes again. The status bar's rows are sized before the walk
 /// (`RenderLoop.resolveStatusBarTooltip`), so a slot cleared at the top of the
 /// walk never reached the bar: `?` showed nothing in the default presentation.
@@ -104,19 +105,21 @@ public final class TooltipState {
         }
     }
 
+    // Compared on the text first until 2026-11-22; the popover case was
+    // hunt 11-20, REST-11.
     /// Whether a candidate published by `candidateOwner` with
     /// `candidateText` is the one of the view `owner` names, whose help is
     /// `text`.
     ///
     /// By the OWNER where both sides name one, and by the text only where
     /// one does not: the focus slot is published with no owner, and so are
-    /// candidates a caller makes without one. Compared on the text first
-    /// until 2026-11-22, a child with its container's help found the
+    /// candidates a caller makes without one. Compared on the text first,
+    /// a child with its container's help found the
     /// container's candidate as the pointer entered it and took that over,
     /// so leaving the child for the container's padding took the
     /// container's tooltip away; and a popover was attached at every view
     /// whose help read as the hovered one's did, a panel down every row of
-    /// a list whose rows' buttons share their help (hunt 11-20, REST-11).
+    /// a list whose rows' buttons share their help.
     static func publishedBy(
         _ candidateOwner: String?, _ candidateText: String, owner: String?, text: String
     ) -> Bool {
@@ -131,12 +134,14 @@ public final class TooltipState {
     /// (``observersHovered(_:)``).
     private var hoveredViews: [Candidate] = []
 
+    // Until the hover observers nested (2026-10-18) only the outermost one
+    // heard the pointer at all.
     /// The pointer's candidate: of the views with help it is over, the
     /// innermost — the most specific, as AppKit shows the tooltip of the
-    /// deepest view under the pointer. Until the hover observers nested
-    /// (2026-10-18) only the outermost one heard the pointer at all.
+    /// deepest view under the pointer.
     var hovered: Candidate? { hoveredViews.last }
 
+    // Decisions-HELP A-HELP-1.
     /// A hover candidate kept through the status bar's own reflow, and shown
     /// in preference to ``hovered``: the pointer has not moved, but the page
     /// has, under it, because the bar took or gave back a tooltip's rows.
@@ -148,7 +153,7 @@ public final class TooltipState {
     /// tooltip away, gave the row back, slid the view under the pointer again
     /// and restarted its delay: help on screen for one frame in every delay,
     /// or, once a walk's change to the bar asked for its frame, for one frame
-    /// and not again (decisions-HELP A-HELP-1). So the hover transitions such
+    /// and not again. So the hover transitions such
     /// a reshape makes (``beginReshape(movedByTooltip:presentations:)``) are not hover
     /// changes to the tooltip: the candidate the exit would have dropped is
     /// held here until the pointer moves and does not land on its view again
@@ -434,6 +439,7 @@ public final class TooltipState {
         reshapePresentations = presentations
     }
 
+    // Decisions-HELP A-HELP-1, "Left open".
     /// Closes the frame's reshape, and lets go of a ``held`` candidate whose
     /// view no pointer could rest on now: gone from the screen, or behind
     /// something that takes the hover, such as a sheet's backdrop. The hover
@@ -456,8 +462,7 @@ public final class TooltipState {
     /// that grows above it — that finds the view somewhere other than where
     /// the bar's last reflow left it (``heldRegion``). The help explained a
     /// view the pointer had rested on; one the page has carried elsewhere is
-    /// not that, and it stayed up until the pointer moved (decisions-HELP
-    /// A-HELP-1, "Left open"). A page laid out in the middle that re-centres
+    /// not that, and it stayed up until the pointer moved. A page laid out in the middle that re-centres
     /// (a change of width anywhere on it) moves the view too, so its help
     /// goes, and if the bar's giving back its rows slides the view under the
     /// pointer again, the help comes back after its delay, once.
@@ -499,6 +504,7 @@ public final class TooltipState {
         a.offsetX == b.offsetX && a.offsetY == b.offsetY && a.width == b.width && a.height == b.height
     }
 
+    // Decisions-HELP A-HELP-1, "Left open".
     /// Lets go of a ``held`` candidate: the pointer has moved to another
     /// cell, and not onto the held view, or the hover machine's `.entered`
     /// would have taken it back (``hovering(_:handlerID:nowNanos:style:delaySeconds:)``).
@@ -511,7 +517,7 @@ public final class TooltipState {
     /// (``coveredRows``) keeps it: the pointer is on them as it was, over
     /// the view they covered as far as anyone can tell. Let go there, the
     /// help gave the rows back, the row came back under the pointer, and the
-    /// help returned after its delay (decisions-HELP A-HELP-1, "Left open").
+    /// help returned after its delay.
     ///
     /// - Parameter row: The row the pointer moved to, `nil` when not given.
     package func notePointerMoved(toRow row: Int? = nil) -> Bool {
@@ -717,6 +723,7 @@ public final class TooltipState {
         return focused.showAtNanos
     }
 
+    // Hunt 11-20, REST-12: every view with help asked for a wake of its own.
     /// ``pendingDeadlineNanos(nowNanos:)`` where the tooltip waiting is the
     /// one of the view `owner` names, whose help is `text`, and `nil` for
     /// every other view: what a `help(_:)` view asks its wake against.
@@ -727,8 +734,7 @@ public final class TooltipState {
     /// holds for that view alone. Asked against the state's deadline, every
     /// view with help that drew while any one tooltip waited asked for a wake
     /// of its own at the same instant, and declared a render side effect that
-    /// kept every memo above it from storing the frame (hunt 11-20,
-    /// REST-12). The pointer's candidate is found by its owner
+    /// kept every memo above it from storing the frame. The pointer's candidate is found by its owner
     /// (`publishedBy(_:_:owner:text:)`), the focus slot's, which has none,
     /// by its text.
     package func pendingDeadlineNanos(nowNanos: Int64, owner: String, text: String) -> Int64? {
@@ -739,12 +745,13 @@ public final class TooltipState {
         return focused?.text == text ? deadline : nil
     }
 
+    // Hunt 11-20, FOCUS-1: an infinite delay trapped `Int64(_:)`.
     /// When a tooltip asked for at `nowNanos` shows by itself: `delaySeconds`
     /// later, or `.max` — never — for a delay the clock never reaches.
     ///
     /// `.environment(\.tooltipDelay, .infinity)` says "never by itself", and
-    /// trapped `Int64(_:)` the first time a pointer entered a view with help
-    /// (hunt 11-20, FOCUS-1). Saturating, through `AnimationClock.deadline`.
+    /// trapped `Int64(_:)` the first time a pointer entered a view with help.
+    /// Saturating, through `AnimationClock.deadline`.
     static func showAt(nowNanos: Int64, delaySeconds: Double) -> Int64 {
         AnimationClock.deadline(delaySeconds, after: nowNanos) ?? .max
     }

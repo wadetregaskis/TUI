@@ -253,13 +253,14 @@ struct GlassGroup {
 
 // MARK: - The environment
 
+// H-91, BLEND-8.
 /// What a render below a container depends on in its gathering: what it says
 /// to each glass (its spacing, the pieces each draws) and whose it is — not
 /// the object, which is a new one each drawing.
 ///
 /// Compared by identity, as an object is, nothing drawn inside a container was
 /// ever served by the memos that key on a stamp: last pass's gathering is gone,
-/// so no environment below compared equal (H-91, BLEND-8). Nothing that stores
+/// so no environment below compared equal. Nothing that stores
 /// told this one anything either: a glass that tells its container records a
 /// render side effect, so no memo holding it keeps a buffer.
 extension GlassEffectGathering: _EnvironmentRenderComparing {
@@ -287,6 +288,7 @@ extension EnvironmentValues {
         set { self[GlassEffectGatheringKey.self] = newValue }
     }
 
+    // Decisions B-GLASS-5.
     /// Leaves the ``GlassEffectContainer`` this subtree is in, if any: the
     /// glass in it draws itself and joins nothing.
     ///
@@ -295,7 +297,7 @@ extension EnvironmentValues {
     /// A joined shape reaches past each member, and what lies between the
     /// members is the container's to draw: it would not be hidden, faded or
     /// clipped as the subtree is, and the other members' parts would draw a
-    /// shape open towards a glass that is not there (decisions B-GLASS-5).
+    /// shape open towards a glass that is not there.
     /// Written only when there is a container to leave.
     mutating func leaveGlassEffectContainer() {
         if glassEffectGathering != nil { glassEffectGathering = nil }

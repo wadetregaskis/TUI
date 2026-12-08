@@ -7,6 +7,8 @@
 // MARK: - Text Localization Convenience
 
 extension Text {
+    // SwiftUI measured on macOS 15, 2026-11-23:
+    // `Tools/SwiftUIProbes/Small parity items (PARITYMISC)/locale-scripts/`.
     /// Creates a text view with a localized string using a dot-notation key.
     ///
     /// # Example
@@ -22,8 +24,7 @@ extension Text {
     /// app's own keys are (see ``LocalizationService``), and read again when it
     /// is drawn under a subtree whose `\.locale` names another language, its
     /// Markdown drawn. So SwiftUI's nearest, `Text(_:)` of a
-    /// `LocalizedStringResource`, reads (measured on macOS 15, 2026-11-23:
-    /// `Tools/SwiftUIProbes/Small parity items (PARITYMISC)/locale-scripts/`).
+    /// `LocalizedStringResource`, reads (measured on macOS 15).
     /// It used to resolve the key when it was made and keep the words, so a
     /// subtree's `\.locale` did not reach it.
     ///

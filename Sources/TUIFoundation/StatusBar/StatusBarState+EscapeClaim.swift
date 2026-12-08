@@ -34,6 +34,7 @@ struct PendingEscapeClaimFlag {
 }
 
 extension StatusBarState {
+    // A19, owner Q6: Escape belongs to the pane the reader is in.
     /// The claim on Escape that stands where the focus is: the claim made in
     /// the pane the focus is in (`FocusManager.activePaneID`), or the page's
     /// while it is on the page — the only claim there is, where no pane is
@@ -41,7 +42,7 @@ extension StatusBarState {
     ///
     /// The page's claim does not stand while the focus is in a pane, nor a
     /// pane's while it is elsewhere: Escape belongs to the pane the reader is
-    /// in (A19, owner Q6).
+    /// in.
     var activeEscapeClaim: EscapeClaim? {
         guard let pane = focusManager?.activePaneID else { return escapeClaim }
         return paneEscapeClaims[pane]

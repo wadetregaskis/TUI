@@ -641,6 +641,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         return (FrameBuffer(lines: lines), titleWidth, titleLines.count)
     }
 
+    // Measured: Tools/SwiftUIProbes/Disabled editor ink and toggle subtitles (1119)/notes.md.
     /// The context a label's subtitle (every part after the first) is drawn
     /// in: secondary, from `resting` (the label's context without the hover's
     /// lift). A disabled toggle keeps the inherited dimmed colour. The
@@ -648,8 +649,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
     /// subtitle takes it whole, as the title does — its primary level, not a
     /// secondary level of it and not a pair's second style — as SwiftUI's
     /// does (measured on macOS 15.8.3, checkbox and switch, bare and in a
-    /// grouped form: `Tools/SwiftUIProbes/Disabled editor ink and toggle
-    /// subtitles (1119)/notes.md`). The subtitle is no click target, so it
+    /// grouped form). The subtitle is no click target, so it
     /// does not answer the pointer, and the lift, a stated style, would
     /// otherwise reach it as the app's.
     private static func subtitleContext(
@@ -735,6 +735,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         let isHovered: Bool
     }
 
+    // HUNT-DEPTH-2, 2026-12-05.
     /// The contexts a built-in style draws the label in: the title's, dimmed
     /// while disabled and lifted under the pointer, and the same without the
     /// lift, which the subtitle starts from
@@ -744,7 +745,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
     /// so the label is asked whether it fills where it is drawn: each colour is
     /// an environment application, so a label drawn in one is a depth deeper
     /// than the label bare, where its slots and erased types would be noted
-    /// apart from the drawing's (HUNT-DEPTH-2, 2026-12-05).
+    /// apart from the drawing's.
     @MainActor
     private func labelContexts(
         _ context: RenderContext, isDisabled: Bool, isHovered: Bool
@@ -788,13 +789,14 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         return (labelContext, restingLabelContext)
     }
 
+    // HUNT-DEPTH-2, 2026-12-05.
     /// Whether the label fills what it is offered, asked of it where a
     /// built-in style draws it (``labelContexts(_:isDisabled:isHovered:)``):
     /// a label of one view as the title, a label of several as its title and
     /// its subtitle, each part in its own context, the subtitle a depth deeper
     /// in its secondary colour. Asked of the label bare, as it was, a disabled
     /// or hovered toggle's label and every subtitle were measured a depth
-    /// shallower than they were drawn (HUNT-DEPTH-2, 2026-12-05). A label a
+    /// shallower than they were drawn. A label a
     /// custom style draws, or one `.labelsHidden()` does not draw, is asked
     /// bare, as before.
     @MainActor
@@ -819,10 +821,11 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         }
     }
 
+    // Owner's ruling B82.
     /// Whether the pointer is on this toggle, and the box the dispatcher
     /// flips to say so. A paused drag resting on a `.button` toggle draws it
-    /// hovered while the spring-loading pause runs and as it fires (owner
-    /// ruling B82); a toggle has no pressed look, and its flip is the
+    /// hovered while the spring-loading pause runs and as it fires;
+    /// a toggle has no pressed look, and its flip is the
     /// emphasis. A disabled toggle is never hovered.
     @MainActor
     private func hover(isDisabled: Bool, context: RenderContext) -> (box: StateBox<Bool>, isHovered: Bool) {

@@ -9,13 +9,13 @@
 
 import Foundation
 
+// Rung for turned-away input: the owner's ruling on deviation T8, 2026-10-13.
 /// The terminal's bell: one `BEL` (`0x07`), which the terminal sounds or
 /// flashes as its user has set it.
 ///
 /// Rung when a control turns input away rather than taking it — a character
 /// a field's ``TextContentType`` does not allow, typed or pasted — so that
-/// what was typed is not dropped silently (the owner's ruling on deviation
-/// T8, 2026-10-13). An app's own control rings the same bell, through
+/// what was typed is not dropped silently. An app's own control rings the same bell, through
 /// ``RingBellAction`` (`\.ringBell`), which calls ``ring()`` as TUI's controls
 /// do, so their rings in one frame are one.
 ///

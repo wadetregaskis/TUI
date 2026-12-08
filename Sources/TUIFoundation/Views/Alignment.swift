@@ -154,11 +154,12 @@ extension HorizontalAlignment {
     /// Aligned to the trailing (right) edge.
     public static let trailing = Self(TrailingID.self)
 
+    // Decisions A-GUIDE-2: a container keeps its edge and centre guides.
     /// Whether this is an edge or the centre of the axis — each of the
     /// alignments the framework defines — rather than one built from an app's
     /// own ``AlignmentID``. A container that arranges several views places
     /// them by such a guide and reports none of it out of itself, as SwiftUI's
-    /// do (decisions A-GUIDE-2).
+    /// do.
     package var isEdgeOrCentre: Bool { self == .leading || self == .center || self == .trailing }
 }
 
@@ -225,12 +226,12 @@ extension VerticalAlignment {
     /// Aligned to the last line of text — the view's last row.
     public static let lastTextBaseline = Self(LastTextBaselineID.self)
 
+    // Decisions A-GUIDE-2: a container keeps its edge and centre guides.
     /// Whether this is an edge or the centre of the axis — `.top`, `.center`
     /// or `.bottom` — rather than a text baseline or one built from an app's
     /// own ``AlignmentID``. A container that arranges several views places
     /// them by such a guide and reports none of it out of itself, where a
-    /// baseline, which names a line of text, travels on, as SwiftUI's do
-    /// (decisions A-GUIDE-2).
+    /// baseline, which names a line of text, travels on, as SwiftUI's do.
     package var isEdgeOrCentre: Bool { self == .top || self == .center || self == .bottom }
 }
 

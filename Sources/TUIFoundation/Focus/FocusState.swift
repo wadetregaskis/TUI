@@ -21,6 +21,7 @@ import TUIView
 
 // MARK: - Forced focusID environment
 
+// Made `@usableFromInline` in module split step A3.
 /// A focusID `.focused(_:equals:)` is offering, and which focusable has taken
 /// it — ONE of them, not all of them.
 ///
@@ -41,9 +42,10 @@ import TUIView
 /// ``VolatileReadTracker``.
 ///
 /// `@usableFromInline`: the type of `EnvironmentValues.assignedFocusID`, which the
-/// `@inlinable` `FocusRegistration.register(context:handler:focusID:)` reads (module split step A3).
+/// `@inlinable` `FocusRegistration.register(context:handler:focusID:)` reads.
 @usableFromInline
 package final class AssignedFocusID {
+    // H-99, FOCUS-8.
     /// The id `.focused(_:equals:)` forces on its target: `"<prefix>-<path>"`
     /// of the place it was offered at, written out the first time it is asked
     /// for.
@@ -52,7 +54,7 @@ package final class AssignedFocusID {
     /// render, and a measure never asks (``claim(_:)`` is render-only), while
     /// the path is the whole identity chain rendered into a string — 461 bytes
     /// for a field in Stress's `controls/focused`. Built up front, the measures'
-    /// strings alone were 6% of that page's CPU (H-99, FOCUS-8).
+    /// strings alone were 6% of that page's CPU.
     var id: String {
         if let resolvedID { return resolvedID }
         let id = place.map { "\(prefix)-\($0.path)" } ?? prefix
@@ -91,6 +93,7 @@ package final class AssignedFocusID {
         self.place = place
     }
 
+    // Module split step A3 left this out of line.
     /// The forced id if `identity` may use it — because nothing has taken it
     /// yet (in which case it now has), or because this identity already did.
     /// `nil` for every other focusable in the subtree.
@@ -100,7 +103,7 @@ package final class AssignedFocusID {
     /// id from the control that is actually drawn), and a measuring control
     /// resolves its persisted id anyway — which IS this id, for the claimant.
     ///
-    /// Not `@usableFromInline`, though its type is (module split step A3): the
+    /// Not `@usableFromInline`, though its type is: the
     /// `@inlinable` `FocusRegistration.register(context:handler:focusID:)` only
     /// asks whether an id is on offer. The claim is made out of line, by
     /// `FocusRegistration.persistFocusID(context:explicitFocusID:defaultPrefix:propertyIndex:)`.
@@ -128,13 +131,14 @@ private struct AssignedFocusIDKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Made `@usableFromInline` in module split step A3.
     /// The focusID offered to the first focusable in the subtree, set by
     /// `.focused(_:equals:)` and claimed through ``FocusRegistration`` so the
     /// `@FocusState`-bound control — and only it — adopts the id the binding
     /// expects.
     ///
     /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-    /// reaches it (module split step A3).
+    /// reaches it.
     @usableFromInline
     package var assignedFocusID: AssignedFocusID? {
         get { self[AssignedFocusIDKey.self] }
@@ -327,15 +331,15 @@ extension View {
         _FocusedModifier(content: self, store: binding.store, value: value)
     }
 
+    // Owner's ruling O-13 (a), 2026-11-21. Probe: Tools/SwiftUIProbes/Default focus priority (H-70)/.
     /// Sets the value a `@FocusState` should take when its focus scope first
     /// appears — the control bound to `value` receives the initial focus,
     /// overriding the automatic "first focusable" choice.
     ///
     /// It is applied once, at either priority, and then the user controls the
     /// focus: as in SwiftUI, measured on macOS 15, no later render takes it
-    /// back from where Tab, a click or a `@FocusState` write put it (the
-    /// owner's ruling O-13 (a), 2026-11-21; `Tools/SwiftUIProbes/Default focus
-    /// priority (H-70)/`). Of two defaults that want the initial focus, a
+    /// back from where Tab, a click or a `@FocusState` write put it. Of two
+    /// defaults that want the initial focus, a
     /// `.userInitiated` one wins.
     nonisolated public func defaultFocus<Value: Hashable>(
         _ binding: FocusState<Value>.Binding, _ value: Value,
@@ -346,14 +350,13 @@ extension View {
     }
 }
 
+// Owner's ruling O-13 (a), 2026-11-21. Probe: Tools/SwiftUIProbes/Default focus priority (H-70)/.
 /// When `.defaultFocus(_:_:priority:)` is applied. Mirrors SwiftUI's
 /// `DefaultFocusEvaluationPriority`.
 ///
 /// Both set the initial focus once and then leave the user in control, as
 /// both did in SwiftUI on macOS 15, where neither re-applied on a render, and
-/// Tab into the region went to its first control, not to the default
-/// (`Tools/SwiftUIProbes/Default focus priority (H-70)/`; the owner's ruling
-/// O-13 (a), 2026-11-21).
+/// Tab into the region went to its first control, not to the default.
 public enum DefaultFocusEvaluationPriority: Sendable {
     /// Set the initial focus once, then leave the user in control (default).
     case automatic
@@ -589,11 +592,11 @@ extension FocusState: EnvironmentResolvable {
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension _FocusedModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
@@ -612,11 +615,11 @@ extension FocusState: EnvironmentResolvable {
     }
 }
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension _DefaultFocusModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
@@ -663,9 +666,10 @@ extension FocusState: PlaceBoundIdentity {
 
 // MARK: - Default Focus in a Form
 
+// Probe: Tools/SwiftUIProbes/Form rows.
 /// A default focus written on a form row goes around the row the form lays
 /// out, which keeps its place, as SwiftUI's form keeps a row under the
-/// modifiers measured (`Tools/SwiftUIProbes/Form rows`).
+/// modifiers measured.
 @MainActor extension _DefaultFocusModifier: FormRowRewrapping {
     func rewrappingFormRow<V: View>(_ row: V) -> any View {
         _DefaultFocusModifier<V, Value>(content: row, store: store, value: value, priority: priority)

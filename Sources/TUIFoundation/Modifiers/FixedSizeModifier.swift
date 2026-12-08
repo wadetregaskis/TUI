@@ -9,6 +9,7 @@ import TUIView
 
 // MARK: - Fixed-Size Environment
 
+// `@usableFromInline` since module split step A3.
 /// EnvironmentKey: the immediately-enclosing view should size its width to its
 /// content (its "ideal" width) rather than fill the width it is offered.
 ///
@@ -18,7 +19,7 @@ import TUIView
 /// clears it for its own children so the request does not leak down the subtree.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct FixedSizeWidthKey: EnvironmentKey {
     @usableFromInline static let defaultValue: Bool = false
@@ -119,6 +120,7 @@ nonisolated struct _FixedSizeView<Content: View>: View {
         return (width, height)
     }
 
+    // SCROLL-FIT, design 2f, B-SCROLLFIT-8: the ladder down; B-SCROLLFIT-7: a filler's ideal.
     /// The content's ideal size along `axis`: measured once under `proposal`,
     /// offered the natural-extent ladder's first rung there
     /// (`naturalExtentStartingBudget`, at least 4,096 cells), or `nil` where it
@@ -131,15 +133,14 @@ nonisolated struct _FixedSizeView<Content: View>: View {
     /// `List`) climbed it to the edge of `Int`, the content laid out at every
     /// rung.
     ///
-    /// Down (SCROLL-FIT, design 2f, B-SCROLLFIT-8), the scroll view's ladder:
-    /// content taller than
-    /// the first rung is its own height, not the height it is offered — a
+    /// Down, the scroll view's ladder: content taller than the first rung is
+    /// its own height, not the height it is offered — a
     /// 10,000-row table under a title was 23 lines on a 24-line screen, after
     /// laying out the 4,096 rows the rung reached. The climb stops at a rung
     /// the content comes in under, or at one it fills while saying it is
     /// flexible, which has no ideal height: a `List` drawn as before says so.
     /// A filler answers its minimum offered no height (a `Spacer`, a `Color`,
-    /// a `GeometryReader`), which is its ideal there (B-SCROLLFIT-7). Content taller than the
+    /// a `GeometryReader`), which is its ideal there. Content taller than the
     /// screen is laid out whole outside a scroll view, which has no viewport
     /// to pull against; in scroll content it is pulled, and only the rows on
     /// screen are drawn.
@@ -211,15 +212,15 @@ nonisolated struct _FixedSizeView<Content: View>: View {
         return TUIView.renderToBuffer(content, context: contentContext)
     }
 
+    // SCROLL-FIT P5b; scroll content: design 2f.
     /// The lines of content `height` lines tall that can show outside a
-    /// scroll view (SCROLL-FIT P5b): the height this view is
-    /// offered, where its content is taller — every line past it is cut by the
+    /// scroll view: the height this view is offered, where its content is taller — every line past it is cut by the
     /// clamp every drawn view's buffer goes through (`renderResolved`), at the
     /// container's edge. `nil` where all of it can show: content no taller
     /// than its offer; content a frame, an overlay or a background draws past
     /// them, which offer it its whole size (`ownSizePastOffer`) and place it by
     /// their alignment, so that any of its lines may show; and scroll content,
-    /// which a scroll view pulls (design 2f).
+    /// which a scroll view pulls.
     private func shownLines(ofHeight height: Int, context: RenderContext) -> Range<Int>? {
         guard vertical, context.scrollContentOriginDepth == 0,
             context.availableHeight > 0, height > context.availableHeight
@@ -227,6 +228,7 @@ nonisolated struct _FixedSizeView<Content: View>: View {
         return 0..<context.availableHeight
     }
 
+    // SCROLL-FIT P5b.
     /// Content `height` lines tall of which only `shown` can show
     /// (``shownLines(ofHeight:context:)``), drawn as a scroll view draws its
     /// content scrolled to them: a viewport over those lines, which the views
@@ -235,7 +237,7 @@ nonisolated struct _FixedSizeView<Content: View>: View {
     /// cut to them. Drawn whole, a 10,000-row table under a title as the
     /// window's root built every row on every frame, 24,093 on the first and
     /// 10,000 on each wheel step that moved nothing, for 23 of its lines to
-    /// show (SCROLL-FIT P5b).
+    /// show.
     ///
     /// The content is measured here first, at the origin, so that a view that
     /// bands its rows is filed as one before it draws (`notePulledBand`); under

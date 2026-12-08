@@ -80,11 +80,11 @@ extension BadgeValue: Equatable {
 
 // MARK: - Badge Extraction
 
+// Profiled: session-list-after.trace, 2026-07-31.
 /// Type-erased peek at a ``BadgeModifier``'s value. A protocol conformance
 /// check is a cached runtime lookup; the `Mirror` walk it replaces ran on
-/// EVERY row of every `List` frame and profiled at 8% of a plain list render
-/// (session-list-after.trace, 2026-07-31) — almost all of it for rows with no
-/// badge at all.
+/// EVERY row of every `List` frame and profiled at 8% of a plain list render —
+/// almost all of it for rows with no badge at all.
 @MainActor
 private protocol BadgeCarrying {
     var carriedBadgeValue: BadgeValue { get }
@@ -102,14 +102,14 @@ private protocol BadgeProminenceWriting {
     var writtenBadgeProminence: BadgeProminence? { get }
 }
 
+// Measured: `Tools/SwiftUIProbes/Badge prominence/badgeprom.swift`; decisions B72, B-LISTS-1.
 /// A `.badgeProminence(_:)` written around a row's `.badge(_:)` is that
 /// badge's: the badge sees the environment where `.badge(_:)` is written, as
-/// any view does — measured on macOS 15.8
-/// (`Tools/SwiftUIProbes/Badge prominence/badgeprom.swift`):
+/// any view does — measured on macOS 15.8:
 /// `.badge(5).badgeProminence(.decreased)` draws the decreased badge,
 /// `.badge(5).padding(.leading, 0).badgeProminence(.decreased)` too, and
 /// `.badgeProminence(.decreased).badge(5)`, written inside the badge, the
-/// standard one (decisions B72, B-LISTS-1).
+/// standard one.
 ///
 /// The write is recognised by its value's TYPE, not by comparing its key path
 /// with `\.badgeProminence`: the environment has one value of that type, and
@@ -136,15 +136,15 @@ package struct ListRowBadge: Sendable {
     }
 }
 
+// Measured: `Tools/SwiftUIProbes/Badge prominence/badgeprom.swift`. Decisions B-LISTS-1; until
+// 2026-11-08 only environment writes kept the row badged.
 /// The badge a row carries and the prominence written around it —
 /// ``extractBadgeValue(from:)`` for a list, which draws both.
 ///
 /// Read through every single-content wrapper written after the `.badge(_:)`,
 /// as a `.tag(_:)` is (`extractTagValue(from:as:)`): measured on macOS 15.8,
-/// `.badge(5).padding(.leading, 0)` still draws its badge
-/// (`Tools/SwiftUIProbes/Badge prominence/badgeprom.swift`), and so a padding,
-/// a frame, a foreground style or a gesture after it leaves the row badged
-/// (decisions B-LISTS-1; until 2026-11-08 only environment writes did). The
+/// `.badge(5).padding(.leading, 0)` still draws its badge, and so a padding,
+/// a frame, a foreground style or a gesture after it leaves the row badged. The
 /// outermost `.badge(_:)` wins where there are several, as on a single view;
 /// the `.badgeProminence(_:)` written nearest it outside it is its prominence.
 ///
@@ -176,6 +176,7 @@ package func extractBadgeValue<V: View>(from view: V) -> BadgeValue? {
     extractListRowBadge(from: view)?.value
 }
 
+// Decisions B-LISTS-1: wrappers after a badge keep it.
 /// Whether ``extractBadgeValue(from:)`` could ever answer for a view of
 /// `type` — a static property of the row TYPE, no instance needed.
 ///
@@ -186,7 +187,7 @@ package func extractBadgeValue<V: View>(from view: V) -> BadgeValue? {
 /// building one every frame just to hear "no badge" was the last per-row
 /// construction left on the hit path.
 ///
-/// A `.badge(_:)` under single-content wrappers counts (B-LISTS-1), so the
+/// A `.badge(_:)` under single-content wrappers counts, so the
 /// answer walks the type's wrappers, through their content types — once per
 /// type: kept, and read after from ``BodyWitnessMemo``'s direct-mapped table,
 /// a shift, a mask and a comparison, which is what lets every row of every
@@ -326,8 +327,9 @@ private func viewCarriesBadge<V: View>(_ view: V) -> Bool {
 
 // MARK: - In a Form
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A badge written on a form row is the row's the form lays out, which keeps
-/// its place, as SwiftUI's form keeps it (measured, `Tools/SwiftUIProbes/Form rows`).
+/// its place, as SwiftUI's form keeps it (measured).
 @MainActor extension BadgeModifier: FormRowRewrapping {
     package func rewrappingFormRow<V: View>(_ row: V) -> any View {
         BadgeModifier<V>(content: row, value: value)

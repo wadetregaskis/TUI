@@ -6,6 +6,7 @@
 
 import Foundation
 
+// Made `@usableFromInline` in module split step A3.
 /// Generates ANSI escape codes for terminal formatting.
 ///
 /// `ANSIRenderer` translates `TextStyle` and `Color` into the corresponding
@@ -13,7 +14,7 @@ import Foundation
 ///
 /// `@usableFromInline`, with ``reset`` and
 /// ``colorize(_:foreground:background:bold:underline:faint:inverted:)``: the
-/// `@inlinable` members of `ClaimingRow` call them (module split step A3).
+/// `@inlinable` members of `ClaimingRow` call them.
 @usableFromInline
 package enum ANSIRenderer {
     /// The escape character for ANSI sequences.
@@ -303,6 +304,8 @@ extension ANSIRenderer {
         wrapping(string, restoring: bold, opening: bold, padding: 0, closing: reset) ?? string
     }
 
+    // What each host paints for SGR 7: Documentation/Terminals/Terminal compatibility
+    // survey.md, "Reverse video (SGR 7)".
     /// Wraps a string in reverse video (SGR 7) over a stated pair, restated after
     /// every reset, and closes it with a reset.
     ///
@@ -314,9 +317,8 @@ extension ANSIRenderer {
     /// would fill those cells with the terminal's own foreground on a page the
     /// palette paints, and the bar would come out in two colours. With the pair
     /// restated, the 7 exchanges exactly `ink` and `field`, and a 39 or 49 is
-    /// emitted only where one of them is the terminal's own colour. What each host
-    /// paints for SGR 7 is recorded under "Reverse video (SGR 7)" in
-    /// `Documentation/Terminals/Terminal compatibility survey.md`.
+    /// emitted only where one of them is the terminal's own colour. Terminals
+    /// differ in what they paint for SGR 7.
     ///
     /// A child that states its own colours still reverses its own pair: the
     /// restatement comes before whatever follows the reset.
@@ -418,6 +420,8 @@ extension ANSIRenderer {
         return kept
     }
 
+    // Until 2026-11-22 only the literal `ESC[0m` and the collapsed `ESC[0;` were seen, so a
+    // list row's highlight stopped mid-row after a kept `ESC[m`.
     /// `string` with `restore` re-stated after every reset it contains, in one
     /// pass over the bytes, since it runs once per rebuilt row and once per
     /// animated run patched on every tick (8% of a live frame between them).
@@ -435,10 +439,10 @@ extension ANSIRenderer {
     /// it. Every other sequence, the non-SGR ones and a reset's look-alike
     /// inside a hyperlink's payload included, is copied as it is.
     ///
-    /// Until 2026-11-22 only the literal `ESC[0m` and the collapsed `ESC[0;`
-    /// were seen, so after a kept `ESC[m` (`.textKeepsEscapeSequences()` over
-    /// git's output) a list row's highlight stopped mid-row and the row builder
-    /// left the rest of the row on the terminal's own background.
+    /// Every spelling counts: were only the literal `ESC[0m` and the collapsed
+    /// `ESC[0;` seen, then after a kept `ESC[m` (`.textKeepsEscapeSequences()`
+    /// over git's output) a list row's highlight would stop mid-row and the row
+    /// builder leave the rest of the row on the terminal's own background.
     /// `RestatingAfterResetsTests` pins this walk to a reference built on the
     /// segment walker.
     ///
@@ -451,6 +455,7 @@ extension ANSIRenderer {
         return wrapping(string, restoring: restore, opening: "", padding: 0, closing: "") ?? string
     }
 
+    // Tables stripe by default: decisions A29.
     /// `opening`, then `string` with `restore` re-stated after every reset in
     /// it — ``restating(_:afterResetsIn:)``'s rule, byte for byte — then
     /// `padding` spaces, then `closing`: written into ONE buffer of exactly
@@ -458,7 +463,7 @@ extension ANSIRenderer {
     ///
     /// What every persistent wrapper is (a background, a dim, a reversal), and
     /// those wrap a whole line of a row painted every frame — a selected row,
-    /// and, since tables stripe by default (decisions A29), every other row of
+    /// and, since tables stripe by default, every other row of
     /// a table. Assembled in pieces, as it was, one painted line cost a copy of
     /// the line into a byte array, another of the sequence, an output array
     /// that regrew past four resets, a decode back into a `String` and a

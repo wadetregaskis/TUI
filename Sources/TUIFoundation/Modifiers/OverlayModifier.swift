@@ -4,6 +4,7 @@
 //  Created by LAYERED.work
 //  License: MIT
 
+// Measured: `Tools/SwiftUIProbes/Alignment guides/layout1.out`, case D.
 /// Internal modifier that layers an overlay view on top of the base content.
 ///
 /// The overlay is laid out **inside the base's frame**: the base is rendered
@@ -16,10 +17,8 @@
 /// to lay the overlay in, so the overlay is drawn whole and is what the
 /// modifier measures — a base whose entire payload floats (an `OffsetView`
 /// renders no in-flow lines). An `EmptyView` base is not that case but
-/// nothing: SwiftUI draws no overlay on one (measured,
-/// `Tools/SwiftUIProbes/Alignment guides/layout1.out`, case D), an
-/// `EmptyView` being no view at all to the modifier, as it is no member to a
-/// container.
+/// nothing: SwiftUI draws no overlay on one (measured), an `EmptyView` being
+/// no view at all to the modifier, as it is no member to a container.
 nonisolated package struct OverlayModifier<Base: View, Overlay: View>: View {
     /// The base content.
     let base: Base
@@ -37,9 +36,9 @@ nonisolated package struct OverlayModifier<Base: View, Overlay: View>: View {
 
 // MARK: - In a Form
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// An overlay written on a form row is drawn over the row the form lays out,
-/// which keeps its place, as SwiftUI's form keeps it (measured,
-/// `Tools/SwiftUIProbes/Form rows`).
+/// which keeps its place, as SwiftUI's form keeps it (measured).
 @MainActor extension OverlayModifier: FormRowRewrapping {
     package var formRowContent: Base { base }
 
@@ -50,12 +49,13 @@ nonisolated package struct OverlayModifier<Base: View, Overlay: View>: View {
 
 // MARK: - Seeing Through the Wrapper
 
+// Hunt H-63, measured: `Tools/SwiftUIProbes/Traits through layers and menus (H-63)/traits.out`.
+// Groups: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// The base's traits are the overlaid view's: a z-index, a tag, a row badge, a
 /// layout priority and a spacing preference written on the base reach the
-/// container that reads them through `.overlay { }`, as SwiftUI's do (measured,
-/// `Tools/SwiftUIProbes/Traits through layers and menus (H-63)/traits.out`;
-/// hunt H-63). Written on a group, it is put round each member, as SwiftUI's
-/// is (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// container that reads them through `.overlay { }`, as SwiftUI's do
+/// (measured). Written on a group, it is put round each member, as SwiftUI's
+/// is.
 ///
 /// ``SingleContentWrapper/_keepsContentGeometry`` stays `false`: an overlay
 /// answers the guide query itself, with its base's guide
@@ -94,15 +94,16 @@ extension OverlayModifier: Equatable where Base: Equatable, Overlay: Equatable {
 // MARK: - Layoutable
 
 @MainActor extension OverlayModifier: Layoutable {
+    // Until 2026-09-20 this answered `max(base, overlay)` on each axis.
     /// The base's size, flexibility and all: the overlay is laid out inside it
     /// and ``renderToBuffer(context:)`` cuts the composite back to it, so the
     /// overlay cannot contribute a cell — see `layeredSize(_:baseSize:proposal:context:modifierType:)`
     /// for the axis the base has no extent on.
     ///
-    /// This answered `max(base, overlay)` on each axis until 2026-09-20, which
-    /// is a `ZStack`'s rule rather than an overlay's: a badge wider than the
-    /// thing it badges widened the view it was laid on, and with it every
-    /// sibling in the enclosing stack.
+    /// It does not answer `max(base, overlay)` on each axis, which is a
+    /// `ZStack`'s rule rather than an overlay's: under that rule a badge wider
+    /// than the thing it badges widened the view it was laid on, and with it
+    /// every sibling in the enclosing stack.
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         guard Base.self != EmptyView.self else { return ViewSize.fixed(0, 0) }
         return layeredSize(

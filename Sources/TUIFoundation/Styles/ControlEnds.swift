@@ -10,6 +10,7 @@
 
 import TUICore
 
+// One look per family: owner, FB3-OTHERCAPS (2), 2026-10-23.
 /// How a one-row control's face ends, in the family in force: a segmented
 /// picker's, a compact tab strip's chips', a control group's.
 ///
@@ -17,8 +18,7 @@ import TUICore
 /// `_ButtonAppearance.sized(_:shape:family:raster:spellsASCII:segment:)`) at the
 /// ``ControlStyle``, ``Appearance``, ``ButtonBorderShape`` and ``ControlSize``
 /// in force — on one row, whatever the size — so that these controls end
-/// exactly as a button beside them does, and a family is one look (owner,
-/// FB3-OTHERCAPS (2), 2026-10-23):
+/// exactly as a button beside them does, and a family is one look:
 ///
 /// | family | capsule (the default) | rounded rectangle | `.mini` |
 /// |---|---|---|---|
@@ -123,8 +123,10 @@ package struct ControlEnds: Equatable, Sendable {
 // MARK: - A switch's track
 
 extension ControlEnds {
+    // Owner, FB3-OTHERCAPS, 2026-10-24. One track at every size: decisions
+    // B-FORMS-6.
     /// A switch's track where controls are not filled: a knob in two cells
-    /// between the caps of the family in force (owner, FB3-OTHERCAPS, 2026-10-24).
+    /// between the caps of the family in force.
     ///
     /// | family | shape | off | on |
     /// |---|---|---|---|
@@ -143,7 +145,7 @@ extension ControlEnds {
     /// probe card). An underline has no caps on a button, and a switch's track
     /// needs ends to be read as one: it takes the square's, the sides of the
     /// box an underline face is drawn in on three rows. Every size draws the
-    /// same track (decisions B-FORMS-6).
+    /// same track.
     struct SwitchTrack: Equatable, Sendable {
         /// The caps either side of the knob's two cells, drawn as
         /// ``ControlEnds/Kind/lines`` — or no caps, under ``ControlStyle/blank``.

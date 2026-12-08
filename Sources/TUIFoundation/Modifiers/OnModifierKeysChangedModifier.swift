@@ -133,9 +133,10 @@ nonisolated struct OnModifierKeysChangedModifier<Content: View>: View {
 
 // MARK: - In a Form
 
+// Measured: `Tools/SwiftUIProbes/Form rows`.
 /// A modifier-keys action written on a form row goes around the row the form
 /// lays out, which keeps its place, as SwiftUI's form keeps a row under the
-/// modifiers measured (`Tools/SwiftUIProbes/Form rows`).
+/// modifiers measured.
 @MainActor extension OnModifierKeysChangedModifier: FormRowRewrapping {
     func rewrappingFormRow<V: View>(_ row: V) -> any View {
         OnModifierKeysChangedModifier<V>(content: row, mask: mask, initial: initial, action: action)

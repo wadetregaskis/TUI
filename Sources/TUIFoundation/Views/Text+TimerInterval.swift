@@ -79,13 +79,14 @@ struct TimerIntervalSource: LiveTextSource, Equatable {
         return max(length - gone, pauseOffset ?? 0)
     }
 
+    // RICH-1.
     /// Whole seconds, rounded the way the timer reads: up counting down, so it
     /// shows `0:01` until it is done; down counting up.
     ///
     /// `Int(clamping:)`: an interval that ends at a `Date` of +infinity (an ETA
     /// of `remaining / rate` with a rate of 0) reads infinity counting down,
     /// and one that starts at -infinity reads NaN. `Int(_:)` trapped on both,
-    /// in `Text`'s initialiser, which reads the source at once (RICH-1).
+    /// in `Text`'s initialiser, which reads the source at once.
     private func seconds(at now: Date) -> Int {
         let value = reading(at: now)
         return Int(clamping: countsDown ? value.rounded(.up) : value.rounded(.down))

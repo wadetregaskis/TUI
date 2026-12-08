@@ -10,10 +10,11 @@
 import TUICore
 import TUIView
 
+// Measured: `PROBES-1014/aspect-ratio`; past its space: `Tools/SwiftUIProbes/Aspect ratio past its
+// space (H-65)/aspect.out`.
 /// Offers its content the largest size of a ratio that fits what it is offered
 /// (`.fit`), or the smallest that covers it (`.fill`), and takes what the
-/// content makes of that — as SwiftUI's does (measured on macOS 15.8,
-/// `PROBES-1014/aspect-ratio`):
+/// content makes of that — as SwiftUI's does (measured on macOS 15.8):
 ///
 /// - The ratio is width over height in POINTS, as SwiftUI's is; a cell is
 ///   taller than it is wide (``EnvironmentValues/imageCellAspect``), so a
@@ -29,8 +30,7 @@ import TUIView
 /// A fill larger than what it is offered is laid out at the fill's size, as
 /// SwiftUI's is, and cut to what it was offered about its centre, where a
 /// frame of that space would centre it, rather than drawn past it: a terminal
-/// has no outside to draw into (`Tools/SwiftUIProbes/Aspect ratio past its
-/// space (H-65)/aspect.out`).
+/// has no outside to draw into.
 nonisolated struct _AspectRatioView<Content: View>: View {
     let content: Content
     /// Width over height, in points, or `nil` for the content's own.
@@ -180,10 +180,10 @@ nonisolated struct _AspectRatioView<Content: View>: View {
 
 // MARK: - Each Member of a Group
 
+// Measured: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
-/// container round the group still lays out, lists or lays out as form rows
-/// each member, this modifier on each.
+/// (measured), so the container round the group still lays out, lists or lays
+/// out as form rows each member, this modifier on each.
 @MainActor extension _AspectRatioView: ContentRewrapping {
     var wrappedContent: Content { content }
 

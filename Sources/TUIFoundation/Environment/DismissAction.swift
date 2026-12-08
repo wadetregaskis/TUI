@@ -187,6 +187,8 @@ private struct IsPresentedKey: EnvironmentKey {
 
 // MARK: - A presenter's action
 
+// FILEPANEL-MEMO: until 2026-11-29 the sheets, popovers and pushed screens made a new
+// action on every render, so every memo in the presentation missed.
 /// The `\.dismiss` a presenter puts into what it presents, running `action`:
 /// one box for the presenter's life, kept in a manual `StateStorage` box at its
 /// identity, with what it does brought up to date on every render — the shape
@@ -194,11 +196,10 @@ private struct IsPresentedKey: EnvironmentKey {
 /// keeps the gate, and its identity marked live for the pass. Without a state
 /// storage (a standalone render), a new action.
 ///
-/// A new action on every render, as the sheets, popovers and a navigation
-/// stack's pushed screens made until 2026-11-29, differed from last frame's on
-/// every frame, so every memo in the presentation keyed by its environment's
-/// stamp missed: an app's composite in a still sheet was drawn afresh on every
-/// frame (FILEPANEL-MEMO). An alert still makes one a render: what it presents
+/// A new action on every render would differ from last frame's on every
+/// frame, so every memo in the presentation keyed by its environment's stamp
+/// would miss: an app's composite in a still sheet would be drawn afresh on
+/// every frame. An alert still makes one a render: what it presents
 /// is the framework's own buttons and text, which no plain memo keys, beside a
 /// `dismissMenu` that has no equality at all.
 @MainActor

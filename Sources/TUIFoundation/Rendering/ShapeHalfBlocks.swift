@@ -29,14 +29,14 @@ enum ShapeDrawing: Equatable, Sendable {
     }
 }
 
+// The table is Documentation/Colour and styling/Opacity as composition.md §42.2's.
 /// The rasterizer tier of a shape: any path, at half-block resolution.
 ///
 /// A cell is two pixels, its top half and its bottom half — one column across
 /// and half a row down, which at the usual cell aspect of 2 is one square unit
 /// each way, so a circle's pixels are square. Each pixel's coverage comes from
 /// ``ShapeCoverage``; its colour from the paint at that pixel. A cell is then
-/// drawn by `Opacity as composition.md` §42.2's table, which the image path's
-/// half blocks already follow:
+/// drawn by this table, which the image path's half blocks already follow:
 ///
 /// | top    | bottom | cell |
 /// |--------|--------|------|

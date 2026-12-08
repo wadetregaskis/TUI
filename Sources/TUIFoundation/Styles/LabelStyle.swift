@@ -182,6 +182,7 @@ private struct _IconAndTitle: View {
         }
     }
 
+    // Bug hunt FSTY-5.
     /// The icon with any underline or strikethrough the cascade hands down
     /// taken off: a `Link`'s underline, a struck-through to-do's line, drawn
     /// or sweeping.
@@ -191,7 +192,7 @@ private struct _IconAndTitle: View {
     /// its `Text` keeps the empty-cascade fast path. It was always
     /// `.underline(false).strikethrough(false)`: two layers, one of them the
     /// animatable sweep with a clip of its own, to undo what was almost never
-    /// there (bug hunt FSTY-5). A static `false` is all the sweep at rest
+    /// there. A static `false` is all the sweep at rest
     /// stated — the icon's own sweep never moves — and the ancestor's clip only
     /// takes a strike off.
     ///

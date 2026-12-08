@@ -8,6 +8,7 @@ import TUIStyling
 
 // MARK: - Foreground Style Environment
 
+// Made `@usableFromInline` in module split step A3.
 /// Environment key for the foreground style.
 ///
 /// When set via `.foregroundStyle(_:)` on any View, this value propagates
@@ -15,7 +16,7 @@ import TUIStyling
 /// render context to apply the color.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct ForegroundStyleKey: EnvironmentKey, _InkEnvironmentKey {
     @usableFromInline static let defaultValue: Paint? = nil
@@ -40,13 +41,13 @@ extension EnvironmentValues {
         set { self[ForegroundStyleKey.self] = newValue }
     }
 
+    // Probe: Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out.
     /// Whether ``foregroundStyle`` is a container's default for the text it
     /// holds rather than a style the app stated: a form value's secondary tier
     /// (`View.defaultForegroundStyle(_:)`), which a `Text` draws in and a
     /// control's own drawing — a field's typed text, a button's label — does
     /// not, as in SwiftUI, where a grouped form greys a value's text and not a
-    /// field's (measured on macOS 15.8,
-    /// `Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out`).
+    /// field's (measured on macOS 15.8).
     package var foregroundStyleIsDefault: Bool {
         get { self[ForegroundStyleIsDefaultKey.self] }
         set { self[ForegroundStyleIsDefaultKey.self] = newValue }

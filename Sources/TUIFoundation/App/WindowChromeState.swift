@@ -11,6 +11,7 @@ import TUICore
 
 // MARK: - Window Chrome State
 
+// Last frame's answer: the A28 design study's policy P2.
 /// What the window's chrome holds, frame to frame: how many rows of content
 /// each bar keeps, so the chrome host can reserve them BEFORE the content draws.
 ///
@@ -19,7 +20,7 @@ import TUICore
 /// another walk, thrown away, and a walk thrown away runs effects for a tree
 /// nobody sees (the effect leak `RenderPassScopeTests` pinned for as long as
 /// the run loop re-rendered on a header-height change). So a bar's rows are
-/// LAST frame's answer (the A28 design study's policy P2):
+/// last frame's answer:
 ///
 /// - Each frame is laid out against the reservation and drawn honestly at it.
 ///   A bar that grew this walk is cut to its reserved rows; one that shrank or
@@ -265,6 +266,7 @@ package final class WindowChromeState {
         for region in buffer.hitTestRegions { _appLineHandlerIDs.insert(region.handlerID) }
     }
 
+    // The held tooltip: decisions-HELP A-HELP-1.
     /// The rows of the frame the bottom bar took from the page for the
     /// tooltip it shows, as the walk drawn laid them out: from the bar's top
     /// edge down, as many as the tooltip added to the bar — its lines, and the
@@ -274,13 +276,16 @@ package final class WindowChromeState {
     /// The bar grows upwards, so on a page that fills the window these were
     /// the page's last rows before the tooltip came: a pointer resting on one
     /// rests over the tooltip's own bar now, where its view was
-    /// (`TooltipState.held`, decisions-HELP A-HELP-1).
+    /// (`TooltipState.held`).
     package var tooltipRows: Range<Int> { get { _tooltipRows } set { _tooltipRows = newValue } }
 
     /// ``tooltipRows``'s storage: private, under the `package` accessor
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _tooltipRows: Range<Int> = 0..<0
 
+    // The held tooltip: decisions-HELP A-HELP-1. The docked sheet was found by
+    // the BUGS13 lane's second review. Until 2026-10-18 the surfaces' count
+    // was compared, not each surface.
     /// The surfaces the walk drawn presented over the page — a sheet, docked
     /// or not, a cover, an alert, a popover, a menu, a drop-down — counting
     /// those presented from inside another; empty while the page is in
@@ -288,14 +293,13 @@ package final class WindowChromeState {
     ///
     /// What a help held on the rows the bar took for it asks: it stays while
     /// what is presented is what was when the hold began
-    /// (`TooltipState.held`, decisions-HELP A-HELP-1). Taken from the
+    /// (`TooltipState.held`). Taken from the
     /// layers the chrome host composites onto the content area, which every
     /// presentation is drawn as, rather than from what holds the focus: a
     /// sheet docked live beside the page never takes the input, and it still
-    /// takes the rows the bar covers (found by the BUGS13 lane's second
-    /// review). Each surface, not their count, which was compared until
-    /// 2026-10-18: a frame that took one surface down as it put another up
-    /// left the count, and the help, as they were.
+    /// takes the rows the bar covers. Each surface, not their count: a frame
+    /// that took one surface down as it put another up left the count as it
+    /// was.
     package var presentationsOverPage: [PresentedSurface] {
         get { _presentationsOverPage }
         set { _presentationsOverPage = newValue }

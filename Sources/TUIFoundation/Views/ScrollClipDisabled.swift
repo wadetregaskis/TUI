@@ -31,6 +31,7 @@ extension EnvironmentValues {
 // MARK: - Modifier
 
 extension View {
+    // Decisions-D2S B-D2S-4: a List draws the row past each edge of its window.
     /// Sets whether a scroll view clips its content to its bounds. Matches
     /// SwiftUI's modifier of the same name.
     ///
@@ -66,7 +67,7 @@ extension View {
     ///
     /// A ``List`` draws the row past each edge of its window — the rows its
     /// window walks, and the next on either side, as a lazy stack draws its
-    /// band — above and below its frame (decisions-D2S B-D2S-4); its title,
+    /// band — above and below its frame; its title,
     /// border and indicators stay where they are. A ``Table`` keeps clipping,
     /// and so do the scrollers the framework puts around a tall menu, a
     /// sheet's or a framed container's content, whose content belongs inside

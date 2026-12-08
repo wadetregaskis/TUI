@@ -463,6 +463,8 @@ private final class DragScratch {
 
 // MARK: - Drop Destination
 
+// Measured: `Tools/SwiftUIProbes/Drags and drops on a disabled view (H-35)`. The keyboard's
+// drag: owner 2026-11-23, H35-DROP (c): a keyboard route or neither.
 /// The view wrapper created by ``View/dropDestination(for:action:isTargeted:)``.
 ///
 /// Renders its content and registers its on-screen rectangle as a drop
@@ -471,12 +473,10 @@ private final class DragScratch {
 /// active drag session can hit-test it.
 ///
 /// Under `.disabled(true)` the pointer still drops here, as it does on
-/// SwiftUI's (`Tools/SwiftUIProbes/Drags and drops on a disabled view
-/// (H-35)`: the destination is registered and takes the drop, the modifier
-/// inside the disabled scope or outside it). So does a drag carried from the
-/// keyboard, which reaches it though it is no focus stop (owner 2026-11-23,
-/// H35-DROP (c): a keyboard route or neither); Paste does not, since nothing
-/// focuses it.
+/// SwiftUI's: the destination is registered and takes the drop, the modifier
+/// inside the disabled scope or outside it. So does a drag carried from the
+/// keyboard, which reaches it though it is no focus stop; Paste does not,
+/// since nothing focuses it.
 nonisolated package struct DropDestinationModifier<Content: View, Payload>: View {
     let content: Content
     /// Whether the view takes drops at all. Off, it registers no zone, so a
@@ -748,6 +748,7 @@ extension View {
             content: self, action: action, isTargeted: isTargeted)
     }
 
+    // Decisions A53: `DropSession` is handed out nowhere yet.
     /// Marks this view as a destination for drags carrying `Payload` values,
     /// which it takes while `isEnabled` — SwiftUI's
     /// `dropDestination(for:isEnabled:action:)`.
@@ -760,8 +761,8 @@ extension View {
     /// ```
     ///
     /// The action is handed a ``DropInfo`` where SwiftUI's is handed a
-    /// ``DropSession``, which TUI has as a value and hands out nowhere yet
-    /// (decisions A53); the drop's ``DropInfo/location`` is on both. A
+    /// ``DropSession``, which TUI has as a value and hands out nowhere yet;
+    /// the drop's ``DropInfo/location`` is on both. A
     /// drop the action is called for is taken. From the keyboard (TUI-specific),
     /// Paste (⌘V, or the terminal's own paste) while the view holds the focus
     /// drops what a focused `.draggable` copied, or text that reads as
@@ -790,11 +791,11 @@ extension View {
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
+// Groups: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension DraggableModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     package func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
@@ -809,11 +810,11 @@ extension View {
     public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
 }
 
+// Groups: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension DropDestinationModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     package func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }

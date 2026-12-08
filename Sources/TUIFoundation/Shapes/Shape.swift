@@ -13,6 +13,7 @@ import Foundation
 
 // MARK: - Shape
 
+// The unit: refusal review O0, ruled 2026-10-12.
 /// A 2D shape that you can use when drawing a view — mirrors SwiftUI's
 /// `Shape`.
 ///
@@ -40,7 +41,7 @@ import Foundation
 ///
 /// The rectangle is in **square units**: one column across, and a row down is
 /// ``EnvironmentValues/imageCellAspect`` units — about two, a cell's height over
-/// its width (refusal review O0, ruled 2026-10-12). So a 12 × 6-cell frame is a
+/// its width. So a 12 × 6-cell frame is a
 /// 12 × 12 rectangle, and a shape computed from `rect.midX` and
 /// `rect.width * k`, as most are, comes out the proportions it was drawn for:
 /// a circle is round. Literal lengths — a line width, a corner radius, a dash —

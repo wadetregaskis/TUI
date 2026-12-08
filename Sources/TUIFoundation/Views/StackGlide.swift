@@ -54,6 +54,7 @@ extension RenderContext {
 // MARK: - Drawing the children where they are
 
 extension RenderContext {
+    // Measured: Tools/SwiftUIProbes/Insertion and removal (FB16)/samples.txt.
     /// A stack's children drawn where they are on this frame, or `nil` where
     /// every one of them is at its target and nothing is leaving: the stack
     /// then draws as it always does.
@@ -65,7 +66,7 @@ extension RenderContext {
     /// Children overlap while they move, so they are drawn as a `ZStack` draws
     /// its layers: in ascending z-index, and in declaration order within one.
     /// A view leaving goes beneath the present views of its z-index, which is
-    /// where SwiftUI draws it (measured, `Tools/SwiftUIProbes/Insertion and removal (FB16)/samples.txt`: the removed
+    /// where SwiftUI draws it (measured: the removed
     /// view's layer is first in its column, under both siblings, whatever its
     /// transition) — and why a `.zIndex` lifts it.
     ///

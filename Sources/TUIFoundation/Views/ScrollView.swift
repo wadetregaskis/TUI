@@ -9,6 +9,7 @@ import TUICore
 
 // MARK: - ScrollView
 
+// .visible keeps both text lines at every offset since d1c54212.
 /// A scrollable view that displays content larger than its
 /// viewport, with a scroll position that the user controls via
 /// the mouse wheel and arrow keys.
@@ -43,7 +44,7 @@ import TUICore
 /// them — note that scrolling itself still works, it's only the visual
 /// indicator that disappears. `.scrollIndicators(.visible)` goes the other
 /// way and keeps both text lines at every offset, counts and all, so the
-/// content area does not change size as the view scrolls (`d1c54212`).
+/// content area does not change size as the view scrolls.
 ///
 /// # Example
 ///
@@ -81,6 +82,7 @@ nonisolated public struct ScrollView<Content: View>: View {
     /// The content of the scroll view.
     public var content: Content
 
+    // Measured 2026-10-18.
     /// Whether the scroll view displays its indicators when nothing says
     /// otherwise. The default is `true`.
     ///
@@ -88,7 +90,7 @@ nonisolated public struct ScrollView<Content: View>: View {
     /// choice to the view (``ScrollIndicatorVisibility/automatic``, the
     /// default): a stated `.visible`, `.hidden` or `.never` around the view
     /// still wins, and a scroll view nested in the content keeps its own
-    /// indicators — all as SwiftUI's does (measured 2026-10-18, macOS 15:
+    /// indicators — all as SwiftUI's does (measured on macOS 15:
     /// `showsIndicators = false` under `.scrollIndicators(.visible)` shows its
     /// scroller, under `.automatic` does not, and a nested scroll view shows
     /// its own).
@@ -115,6 +117,7 @@ nonisolated public struct ScrollView<Content: View>: View {
     /// size that drops it — see ``keepingPosition(in:)``.
     var positionKeeper: ScrollPositionKeeper?
 
+    // No deprecated spellings: see Documentation/SwiftUI parity/SwiftUI compatibility guide.md.
     /// Creates a scroll view.
     ///
     /// - Parameters:
@@ -124,8 +127,7 @@ nonisolated public struct ScrollView<Content: View>: View {
     ///
     /// - Note: SwiftUI's `showsIndicators:` initializer is deliberately
     ///   absent — it is deprecated there in favour of `scrollIndicators(_:)`,
-    ///   and TUI does not carry deprecated spellings (see
-    ///   `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`). The
+    ///   and TUI does not carry deprecated spellings. The
     ///   ``showsIndicators`` property it set is not deprecated, and is here.
     public init(
         _ axes: Axis.Set = .vertical,
@@ -585,8 +587,9 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
         }
     }
 
+    // Owner's ruling B-D2S-6: the pair reserved out of fixed-size pages.
     /// Whether this view's pages are one size at every stop, so the pair is
-    /// reserved out of them (owner ruling B-D2S-6): under `.viewAligned`,
+    /// reserved out of them: under `.viewAligned`,
     /// which must land a row whole below "▲", under a behaviour of the app's
     /// own, and for content sized against the container — a page made by a
     /// `containerRelativeFrame` is one size. Anything else under `.paging`

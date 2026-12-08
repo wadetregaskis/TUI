@@ -309,10 +309,11 @@ package final class ScrollAxis: ScrollableOffsetState, ScrollbarDragExtentHoldin
     /// Whether the user may scroll this axis (`ScrollableOffsetState`).
     package var isScrollEnabled = true
 
+    // See Documentation/Layout and scrolling/Scroll anchoring.md §6.
     /// The first row a pop-up menu showed where the person left it, kept apart
     /// from the row a smaller window forced while following the highlight, so
     /// a terminal shrunk and grown again under an open menu shows the same
-    /// rows (`Scroll anchoring.md` §6, `DropdownMenuRenderer.popup`). Unused
+    /// rows (`DropdownMenuRenderer.popup`). Unused
     /// on a scroll view's horizontal axis.
     package var chosenRows = ChosenPosition<HighlightedRowsChoice, Int>()
 
@@ -457,6 +458,7 @@ extension ScrollableOffsetState {
         scrollOffset + viewportHeight < extent
     }
 
+    // Commit 663d98cc took the mixed-unit subtraction out of `scroll(by:)`.
     /// Whether a forward step would move this viewport at all.
     ///
     /// **Not ``hasContentBelow``**, which is the indicator's question. This is
@@ -470,8 +472,8 @@ extension ScrollableOffsetState {
     /// row straddling the bottom edge IS on screen — so `scrollOffset +
     /// viewportHeight < extent` reads `0 + 6 < 6` for six two-line rows in an
     /// 11-line area while ``maxOffset`` names an offset at which the last row is
-    /// whole. `663d98cc` took that mixed-unit subtraction out of
-    /// ``scroll(by:)``; the drag auto-scroller was asking it in a different
+    /// whole. ``scroll(by:)`` no longer makes that mixed-unit subtraction;
+    /// the drag auto-scroller was asking it in a different
     /// spelling, and could not reach the tail or the landing slot past it.
     ///
     /// For every conformer but `ItemListHandler` the two expressions are
@@ -905,8 +907,9 @@ extension ScrollableOffsetState {
 
 // MARK: - Environment
 
+// Made `@usableFromInline` in module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct ScrollChainingDelayKey: EnvironmentKey {
     // Two seconds. 500 ms let blocked ticks spill to the enclosing scroller too
@@ -916,8 +919,9 @@ struct ScrollChainingDelayKey: EnvironmentKey {
     @usableFromInline static let defaultValue: Duration = .seconds(2)
 }
 
+// Made `@usableFromInline` in module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct DragAutoScrollDelayKey: EnvironmentKey {
     // One second. 300 ms read as trigger-happy in use: crossing the edge region
@@ -972,12 +976,13 @@ extension View {
 }
 
 extension Duration {
+    // Hunt 11-20, DND-11.
     /// This duration as whole nanoseconds, clamped at zero.
     ///
     /// Saturating at `UInt64.max` (584 years), which is "never": a
     /// `.dragAutoScrollDelay(.seconds(Int64.max))` WRAPPED to a second short of
     /// 2^64, and the deadline it was added to wrapped again to a second ago, so
-    /// the delay meant as never fired on the next frame (hunt 11-20, DND-11).
+    /// the delay meant as never fired on the next frame.
     package var clampedNanoseconds: UInt64 {
         guard self > .zero else { return 0 }
         let (seconds, overflow) = UInt64(components.seconds).multipliedReportingOverflow(by: 1_000_000_000)
@@ -993,11 +998,12 @@ extension Duration {
     }
 }
 
+// SCROLL-FIT design 2b.
 /// A scroll state that holds, while its scrollbar's thumb is dragged, the
 /// `ScrollableOffsetState/extent` the drag grabbed it at: the drag maps the
 /// pointer through it until release, so a total that an estimate refines
-/// under the drag (rows of varying height a pulled stack has not measured,
-/// SCROLL-FIT design 2b) does not move the row under the pointer back and
+/// under the drag (rows of varying height a pulled stack has not measured)
+/// does not move the row under the pointer back and
 /// forth. Apart from `ScrollableOffsetState` so that the public protocol
 /// gains no requirement for it.
 package protocol ScrollbarDragExtentHolding: AnyObject {

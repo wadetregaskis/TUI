@@ -11,6 +11,7 @@
 import TUICore
 
 extension View {
+    // Deliberate deviation R6: rows reported without the mark.
     /// Adds an action to be called with information about what views would
     /// be considered visible.
     ///
@@ -44,8 +45,8 @@ extension View {
     /// draws and then whenever the list changes.
     ///
     /// The stack's rows are reported whether or not it is marked with
-    /// `scrollTargetLayout()`, as `.scrollPosition` reads them back
-    /// (deviation R6); SwiftUI asks for the mark. A row is measured along the
+    /// `scrollTargetLayout()`, as `.scrollPosition` reads them back;
+    /// SwiftUI asks for the mark. A row is measured along the
     /// stack's axis only, so a row of a two-axis view scrolled out sideways
     /// still counts as shown.
     ///

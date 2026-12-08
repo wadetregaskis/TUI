@@ -136,12 +136,12 @@ extension _ScrollViewCore {
         return contentContext.markingScrollContentOrigin()
     }
 
+    // Owner's ruling LAZY-EDGE (2026-11-17).
     /// The edges the focus is about to come into the content by, from a
     /// control outside this scroll view
     /// (``ScrollContentWindow/focusBeyond``): a windowed stack that is the
     /// content draws its first or last focusable row for the ring, so Tab
-    /// lands there and not on the first or last row on screen (LAZY-EDGE,
-    /// owner 2026-11-17). By last frame's Tab order
+    /// lands there and not on the first or last row on screen. By last frame's Tab order
     /// (``FocusManager/tabEntryEdges(intoSubtreeAt:ownStopAt:)``), with this
     /// view's own stop at its own identity. Rows are a vertical view's: a
     /// purely horizontal one's content has none.
@@ -202,8 +202,9 @@ extension _ScrollViewCore {
         return (width: renderWidth, height: canvasHeight(natural: natural, viewportHeight: viewportHeight))
     }
 
-    /// The height the content is drawn at (SCROLL-FIT, design 2a, "the scroll
-    /// view's canvas"):
+    // SCROLL-FIT design 2a, "the scroll view's canvas"; A-SCROLLFIT-2 for a horizontal view's height.
+    // Before SCROLL-FIT the canvas was at least the viewport's height whatever the axis.
+    /// The height the content is drawn at:
     ///
     /// - Down the axis this view scrolls, the content's natural height: a
     ///   flexible view in it (a `Color`, a `Spacer`, a split view's panes)
@@ -211,14 +212,12 @@ extension _ScrollViewCore {
     ///   rather than stretching to the viewport; a view that wants the
     ///   viewport's height says so (`.containerRelativeFrame(.vertical)`).
     /// - Across a horizontal view, which proposes its own height to its
-    ///   content (A-SCROLLFIT-2): the viewport's for content that takes what
+    ///   content: the viewport's for content that takes what
     ///   it is offered (a `Table`, a `List`, which then scroll their own rows
     ///   within it), and at least the viewport's for content taller than it,
     ///   which this view still scrolls down. Content that filled the
     ///   measuring ladder's budget was drawn at it: a 10,000-row table 4,096
     ///   lines tall, every one of its rows built each frame.
-    ///
-    /// Before SCROLL-FIT, at least the viewport's whatever the axis.
     func canvasHeight(natural: NaturalExtentAnswer, viewportHeight: Int) -> Int {
         guard axes.contains(.vertical) else {
             return natural.fillsBudget ? viewportHeight : max(viewportHeight, natural.size.height)

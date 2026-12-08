@@ -10,6 +10,7 @@
 import Foundation
 import TUICore
 
+// Cells for points: §2.2 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
 /// A dragging motion that invokes an action as the drag-event sequence
 /// changes.
 ///
@@ -38,8 +39,7 @@ import TUICore
 /// pointer is `minimumDistance` cells from the press along either axis — at
 /// the press itself when that is zero — and ends with the release, which
 /// `onEnded` hears only if the drag started. Its value has SwiftUI's types,
-/// measured in cells where SwiftUI's are in points
-/// (§2.2 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`).
+/// measured in cells where SwiftUI's are in points.
 nonisolated public struct DragGesture: Gesture {
     /// The attributes of a drag gesture.
     public struct Value: Equatable, Sendable {
@@ -114,10 +114,10 @@ nonisolated public struct DragGesture: Gesture {
         self.init(minimumDistance: minimumDistance, coordinateSpace: coordinateSpace.coordinateSpace)
     }
 
+    // Owner's ruling of 2026-10-12: no deprecated SwiftUI API.
     /// Creates a dragging gesture with the coordinate space given as a
     /// ``CoordinateSpace`` value — the form SwiftUI deprecated for the
-    /// protocol one, internal here: what the public form builds by (owner's
-    /// ruling of 2026-10-12, no deprecated SwiftUI API).
+    /// protocol one, internal here: what the public form builds by.
     ///
     /// - Parameters:
     ///   - minimumDistance: The minimum dragging distance for the gesture to
@@ -199,12 +199,13 @@ final class DragGestureNode: GestureNode<DragGesture.Value> {
         report(nil)
     }
 
+    // Decisions B91: the velocity is a least-squares fit.
     /// Folds one report into the velocity. A report that did not move — a
     /// release where the last drag left the pointer — leaves it as it was.
     ///
     /// Otherwise the velocity is the least-squares slope of the press and
-    /// the moves since, over the last ``DragSample/window`` up to this report
-    /// (decisions B91). Anchored at the last report rather than at the
+    /// the moves since, over the last ``DragSample/window`` up to this report.
+    /// Anchored at the last report rather than at the
     /// clock, so a pointer held still keeps its velocity, which macOS 15.8
     /// was measured to do. A fit reads past several reports, so one pair of
     /// them close together cannot spike it: TUI stamps a report when it

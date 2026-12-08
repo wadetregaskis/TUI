@@ -20,10 +20,11 @@ private struct LifecycleKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
 
 // MARK: - Key Event Dispatcher
 
+// Made `@usableFromInline` in module split step A3.
 /// EnvironmentKey for key event handler registration and dispatch.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct KeyEventDispatcherKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
     @usableFromInline static var defaultValue: KeyEventDispatcher? { nil }
@@ -31,10 +32,11 @@ struct KeyEventDispatcherKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
 
 // MARK: - Mouse Event Dispatcher
 
+// Made `@usableFromInline` in module split step A3.
 /// EnvironmentKey for mouse event handler registration and dispatch.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct MouseEventDispatcherKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
     @usableFromInline static var defaultValue: MouseEventDispatcher? { nil }
@@ -71,10 +73,11 @@ private struct SynthesizeKeyEventKey: EnvironmentKey, _RenderNeutralEnvironmentK
 
 // MARK: - Preference Storage
 
+// Made `@usableFromInline` in module split step A3.
 /// EnvironmentKey for preference value collection during rendering.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct PreferenceStorageKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
     @usableFromInline static var defaultValue: PreferenceStorage? { nil }
@@ -107,10 +110,11 @@ private struct FocusIndicatorOriginDepthKey: EnvironmentKey {
     static let defaultValue = 0
 }
 
+// Made `@usableFromInline` in module split step A3.
 /// EnvironmentKey for the drag-and-drop session.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct DragAndDropSessionKey: EnvironmentKey {
     @usableFromInline static var defaultValue: DragAndDropSession? { nil }
@@ -160,13 +164,14 @@ extension EnvironmentValues {
         set { self[LifecycleKey.self] = newValue }
     }
 
+    // Getter made `@inlinable` in module split step A3.
     /// Key event handler registration and dispatch.
     ///
     /// Setting it also sets `keyChannelToken`, which the value memos compare to
     /// tell a subtree's registrations into these channels from ones made into
     /// throwaways swapped in below.
     ///
-    /// Only the getter is `@inlinable` (module split step A3): the setter also
+    /// Only the getter is `@inlinable`: the setter also
     /// writes `keyChannelToken`, which it would have to export to save one call.
     @usableFromInline
     package var keyEventDispatcher: KeyEventDispatcher? {

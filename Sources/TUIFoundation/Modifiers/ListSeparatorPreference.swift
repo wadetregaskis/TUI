@@ -9,14 +9,16 @@ import TUIView
 
 // MARK: - Preference
 
+// Decisions A47 (separators per edge, none by default under a rule look); decisions A-D6L-2
+// (hairlines; the owner's option 4).
 /// What a row, a section or a list says about its separators: a visibility
-/// and a tint for each vertical edge (decisions A47).
+/// and a tint for each vertical edge.
 ///
 /// A list row is whole lines of cells, so a separator drawn with cells is a
 /// whole line: a faint `─` rule BETWEEN two rows, in the border's ink unless
 /// tinted. Where the terminal can draw one, it is a hairline instead, along
-/// the top of the row below, which takes no line (`ListSeparatorStyle`,
-/// decisions A-D6L-2). Which separator answers to whom:
+/// the top of the row below, which takes no line (`ListSeparatorStyle`).
+/// Which separator answers to whom:
 ///
 /// - Between two rows: the upper row's bottom edge (its
 ///   ``View/listRowSeparator(_:edges:)``). A row's TOP edge is the style's to
@@ -31,9 +33,8 @@ import TUIView
 ///
 /// `.automatic` is the style's answer. Under a rule look no built-in style
 /// draws separators by default: each costs a line of height, which a list of
-/// single-line rows doubles (decisions A47). Under a hairline look, which
-/// costs none, every style but `.sidebar`, `.insetGrouped` and `.grouped` does, as
-/// SwiftUI's do (A-D6L-2, the owner's option 4).
+/// single-line rows doubles. Under a hairline look, which costs none, every
+/// style but `.sidebar`, `.insetGrouped` and `.grouped` does, as SwiftUI's do.
 ///
 /// `@usableFromInline`, with its fields (the module split's tier 2): TUILists
 /// asks ``overridden(by:)`` of every row's preference, and an `@inlinable`

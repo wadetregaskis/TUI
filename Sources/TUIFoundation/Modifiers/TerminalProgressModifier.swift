@@ -53,6 +53,7 @@ package struct TerminalProgressKey: PreferenceKey {
 // MARK: - View Modifier
 
 extension View {
+    // Per terminal: `Documentation/Terminals/Terminal compatibility survey.md`, "Progress and attention".
     /// Shows `progress` as a bar the terminal draws on its tab, its window or
     /// its pane, while this view is drawn; `nil` states none.
     ///
@@ -78,9 +79,7 @@ extension View {
     /// report, `OSC 9 ; 4`, on a change, and again every five seconds while it
     /// is shown, because Ghostty takes a bar no program has updated for about
     /// fifteen seconds for one left behind and removes it — but not to tmux,
-    /// which keeps the bar itself. See
-    /// `Documentation/Terminals/Terminal compatibility survey.md`, "Progress
-    /// and attention".
+    /// which keeps the bar itself.
     ///
     /// - Parameter progress: How far along the work is, or `nil` for no bar.
     /// - Returns: A view that states `progress` for the terminal while it is

@@ -26,6 +26,7 @@
         var width: Int { size.width }
     }
 
+    // Measures unmarked since ebf547fe.
     /// Every child's natural-height slot, top to bottom, measured at the
     /// given width (unconstrained when `nil`) with inter-row spacing charged
     /// between consecutive rows that occupy a line — the gaps `appendVertically`
@@ -43,7 +44,7 @@
     /// `keepsMeasuresLive` marks every row measured here live for the render
     /// cache's end-of-pass collection. A LAZY stack passes `true`: it draws
     /// only the rows in its viewport, and the memos deliberately do not mark
-    /// on a measure (ebf547fe: doing so cost +13.5% on a giant eager tree), so
+    /// on a measure (doing so cost +13.5% on a giant eager tree), so
     /// nothing else marks the rest. Unmarked, every one of those rows lost its
     /// measure memo at the end of every frame and was measured from scratch on
     /// the next: a 250-message chat spent 6 ms a frame re-measuring bubbles
@@ -218,6 +219,7 @@
         scrollContentNesting(context: context)
     }
 
+    // B-SCROLLFIT-13.
     /// Whether the containers above pull this stack wherever it stands in a
     /// scroll view's content: every container between it and the scroll view
     /// that holds it among siblings is ``ScrollPlacing`` — a column (`VStack`,
@@ -225,8 +227,8 @@
     /// `ZStack`, a `Grid` and its rows — or an `if`, and single-child steps
     /// lead through everything else. Read from the identity alone, so a
     /// measure knows it before any request arrives. A stack below any other
-    /// container is drawn whole, as a view that does not conform is
-    /// (B-SCROLLFIT-13); and so is one below an app's `Layout` or a `Grid`
+    /// container is drawn whole, as a view that does not conform is;
+    /// and so is one below an app's `Layout` or a `Grid`
     /// filed as drawn whole, whose placements the adapter cannot serve. A
     /// layout is drawn at the identity of whatever holds it, so its filing
     /// (``PullConsumers/layoutPlaces(_:)``) answers for that step before any

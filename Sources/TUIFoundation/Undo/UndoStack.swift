@@ -6,9 +6,10 @@
 
 // MARK: - Undo Stack
 
+// Checked 2026-10-04 against the Swift 6.3.3 static Linux SDK.
 /// Foundation's `UndoManager`, rebuilt for the platforms whose Foundation has
 /// none: swift-corelibs-foundation does not ship the type at all (checked
-/// 2026-10-04 against the Swift 6.3.3 static Linux SDK: `UndoManager` is not
+/// against the Swift 6.3.3 static Linux SDK: `UndoManager` is not
 /// in scope). The public `UndoManager` there is a thin wrapper over this.
 ///
 /// Compiled on every platform, so its behaviour is tested where the tests run,

@@ -124,9 +124,10 @@ package struct MatchedMemberState {
     /// Where it drew itself, in the global space — filled in once the scene
     /// root has found it.
     package var presented: CellRect?
+    // Decisions B-O4-1.
     /// The member of its group that left as it arrived, while this one is
     /// carried from where that one was drawn — so the picture it left is
-    /// carried with it (decisions B-O4-1). `nil` at rest.
+    /// carried with it. `nil` at rest.
     package var leaving: MatchedMember?
 
     package init(
@@ -202,6 +203,7 @@ package struct MatchedMember {
 
 // MARK: - Registry
 
+// The correction: design study A2, G4.
 /// The groups `View.matchedGeometryEffect(id:in:properties:anchor:isSource:)`
 /// joins views into.
 ///
@@ -215,7 +217,7 @@ package struct MatchedMember {
 /// follower that drew from a source that is not where it is, or not the
 /// group's, or a member that animated from one it took to have left that is
 /// still there, asks the root to draw the frame again — the correction
-/// `GeometryReader` uses (design study A2, G4). The effect never moves a view
+/// `GeometryReader` uses. The effect never moves a view
 /// in its parent's layout, so the second walk lays out what the first did,
 /// and one is enough. Only a member the root found is checked, as only a
 /// reader it found is: one it did not was drawn nowhere anyone sees.
@@ -270,6 +272,7 @@ extension MatchedGeometryRegistry {
         lastFrame[key]?.contains { $0.identity == identity } ?? false
     }
 
+    // Measured: `Tools/SwiftUIProbes/Matched geometry/mg1.out`, S10.
     /// The group's source as best known now, for a member other than it to
     /// follow: the last source the root found in this frame's last walk; else
     /// the last one registered so far in this walk, where its owner expects
@@ -282,8 +285,7 @@ extension MatchedGeometryRegistry {
     /// root drew every frame twice to correct it.
     ///
     /// The last, where SwiftUI calls more than one source undefined: a
-    /// follower takes the later one's frame, as SwiftUI was measured doing
-    /// (`Tools/SwiftUIProbes/Matched geometry/mg1.out`, S10).
+    /// follower takes the later one's frame, as SwiftUI was measured doing.
     package func source(of key: MatchedGeometryKey, excluding identity: ViewIdentity) -> MatchedSource? {
         if let settled {
             return settled[key]?.last { $0.isSource && $0.identity != identity }.map {

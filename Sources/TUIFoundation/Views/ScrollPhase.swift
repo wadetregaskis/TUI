@@ -11,6 +11,7 @@ import TUIView
 
 // MARK: - ScrollPhase
 
+// Measured: decisions B27.
 /// What a scroll view's scrolling is doing. Matches SwiftUI's type of the same
 /// name.
 ///
@@ -22,8 +23,8 @@ import TUIView
 /// scroll made inside `withAnimation` — a `scrollTo`, a ``ScrollPosition``
 /// write — glides to its target, a `ScrollView` a line or a column at a time
 /// and a `List` or a `Table` a row at a time, and is ``animating`` from the
-/// frame it starts on to the one it lands on, as SwiftUI's is (measured,
-/// B27). A `List` and a `Table` report their phases as a `ScrollView` does;
+/// frame it starts on to the one it lands on, as SwiftUI's is (measured).
+/// A `List` and a `Table` report their phases as a `ScrollView` does;
 /// their cursor keys move the cursor, not a scroll, and report none. The other
 /// two phases are SwiftUI's for input a terminal does not send: ``tracking`` a
 /// finger that has not moved yet, ``decelerating`` after a fling. macOS never
@@ -84,13 +85,14 @@ public struct ScrollPhaseChangeContext: Sendable {
     /// The scroll view's geometry when its phase changed.
     public let geometry: ScrollGeometry
 
+    // Measured: decisions B27.
     /// How fast the view was scrolling when its phase changed, in cells per
     /// second. Optional, as SwiftUI's is.
     ///
     /// Always `(0, 0)` here, and never `nil`: at the first report and at
     /// every change a terminal produces. That is what SwiftUI reports where
     /// it was measured — `(0, 0)` at its appear call and at both changes of an
-    /// animated `scrollTo` (macOS 15.8; decisions B27). A terminal reports no
+    /// animated `scrollTo` (macOS 15.8). A terminal reports no
     /// speed, only discrete steps: the change to ``ScrollPhase/interacting``
     /// comes one step in, before there is a rate, and the change to
     /// ``ScrollPhase/idle`` a quarter of a second after the last step, when the

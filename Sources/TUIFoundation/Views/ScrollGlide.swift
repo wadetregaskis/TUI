@@ -141,6 +141,7 @@ package struct ScrollGlide: Sendable {
         Double(nanos &- startNanos) / 1_000_000_000
     }
 
+    // Hunt 11-20, CONC-4: Int64(_:) trapped on an endless glide.
     /// Whether the animation has finished by `nanos`.
     ///
     /// In whole nanoseconds, rounded up, where the animation knows its length:
@@ -152,7 +153,7 @@ package struct ScrollGlide: Sendable {
     /// Saturating, after the rounding up: a glide under
     /// `withAnimation(.linear(duration: 1e18))`, `.speed(1e-300)` or
     /// `duration: .infinity` is longer than an `Int64` of nanoseconds, and
-    /// `Int64(_:)` trapped on the first frame that asked (hunt 11-20, CONC-4).
+    /// `Int64(_:)` trapped on the first frame that asked.
     /// Such a glide never finishes, which is what its animation says.
     package func isFinished(atNanos nanos: Int64) -> Bool {
         guard let total = animation.totalDuration else { return animation.isFinished(at: elapsed(atNanos: nanos)) }
@@ -197,6 +198,7 @@ package struct ScrollGlide: Sendable {
 // MARK: - The animation in force
 
 extension RenderContext {
+    // Decisions A-D3M-1: reduce motion holds a scroll offset still.
     /// The animation a programmatic scroll on this frame glides with, or
     /// `nil` when it jumps.
     ///
@@ -205,7 +207,7 @@ extension RenderContext {
     /// publishes for exactly the frame that consumes it. `nil` without a
     /// scheduler — a one-off render would draw the start and never advance —
     /// and under reduce motion, which holds still what moves in X and Y, a
-    /// scroll offset among it (decisions A-D3M-1). `ChildGlide`'s rule.
+    /// scroll offset among it. `ChildGlide`'s rule.
     /// Asked on the frames that carry a request only.
     @MainActor
     package var scrollGlideAnimation: Animation? {

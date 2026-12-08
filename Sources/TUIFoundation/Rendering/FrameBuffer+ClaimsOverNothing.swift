@@ -127,6 +127,7 @@ extension FrameBuffer {
         return (here, carried, setAside)
     }
 
+    // Owner's ruling O-10 (a), 2026-11-21: the overlay takes the clicks where it draws.
     /// `overlay` composited onto this buffer by a compositor INSIDE the tree, its
     /// claims resolved against this buffer where it shows something under them and
     /// carried up where it shows nothing (``splittingClaims(overNothingIn:at:)``),
@@ -135,8 +136,7 @@ extension FrameBuffer {
     /// it landed on — are settled first (``settlingClaims(under:at:in:)``).
     ///
     /// The overlay takes the clicks of this buffer's controls where it draws, as a
-    /// later layer does in SwiftUI (``clickShielding(under:at:)``, owner ruling
-    /// O-10 (a), 2026-11-21).
+    /// later layer does in SwiftUI (``clickShielding(under:at:)``).
     ///
     /// - Parameters:
     ///   - overlay: The layer to draw on top.

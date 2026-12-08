@@ -8,8 +8,8 @@ import TUICore
 
 // MARK: - Scroll anchor
 
-/// What a scrollable is anchored to — the user-facing vocabulary for
-/// `Documentation/Layout and scrolling/Scroll anchoring.md` §1.1, bound through
+// The user-facing vocabulary for Documentation/Layout and scrolling/Scroll anchoring.md §1.1.
+/// What a scrollable is anchored to, bound through
 /// ``TUI/View/anchorPosition(_:)``.
 ///
 /// Note that ``top`` / ``bottom`` are **positional** policies while `row` is
@@ -55,6 +55,7 @@ extension ErasedScrollAnchor {
     }
 }
 
+// Module split step A3.
 /// The binding `.anchorPosition` hands the scrollables below it, and the anchor
 /// it held when the modifier applied it.
 ///
@@ -71,7 +72,7 @@ extension ErasedScrollAnchor {
 /// Readers still read the LIVE value (``wrappedValue``), and the handlers keep
 /// the ``binding`` to write a user's scroll back through.
 ///
-/// `@usableFromInline`: the type of an `@inlinable` environment accessor (module split step A3).
+/// `@usableFromInline`: the type of an `@inlinable` environment accessor.
 @usableFromInline
 package struct AnchorPositionBinding: Equatable {
     package let binding: Binding<ErasedScrollAnchor?>
@@ -89,8 +90,9 @@ package struct AnchorPositionBinding: Equatable {
     package static func == (lhs: Self, rhs: Self) -> Bool { lhs.snapshot == rhs.snapshot }
 }
 
+// Module split step A3.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct AnchorPositionKey: EnvironmentKey {
     // Computed: `Binding` is not `Sendable`, so a stored default is refused.

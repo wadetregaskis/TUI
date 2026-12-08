@@ -13,6 +13,8 @@
 import TUICore
 
 extension FrameBuffer {
+    // The owner, on the Materials clip: "the jagged-looking frosting, where the images behind
+    // have rectangles cut off in the blurred version".
     /// The parsed rows of `covered` with each cell a box covers replaced by
     /// its cell of a backdrop: a picture of the cells read behind the frost,
     /// each picture cell its small copy's pixels and every other cell its
@@ -21,9 +23,9 @@ extension FrameBuffer {
     /// and cut to `covered` — or no rows at all, where no picture is behind.
     ///
     /// Before, each picture was frosted on its own, inside its own box, and
-    /// the cells between pictures by the box average, cell by cell: the
-    /// owner, on the Materials clip, "the jagged-looking frosting, where the
-    /// images behind have rectangles cut off in the blurred version". Read
+    /// the cells between pictures by the box average, cell by cell, and the
+    /// frosting looked jagged: the pictures behind had rectangles cut off in
+    /// the blurred version. Read
     /// from the whole reach of the boxes, not just what they cover, so the
     /// blur at the glass's edge takes in what is beyond it, as the averages do.
     ///

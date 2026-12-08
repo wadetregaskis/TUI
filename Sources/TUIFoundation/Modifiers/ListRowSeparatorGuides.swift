@@ -9,9 +9,10 @@ import TUIView
 
 // MARK: - The line
 
+// Decisions A47 (where it starts and stops); A-D6L-2 (rule or hairline).
 /// One separator line as a row draws it: the rule's ink, where it starts and
-/// stops across the row's content (decisions A47), and whether it is a rule
-/// of its own or a hairline (A-D6L-2).
+/// stops across the row's content, and whether it is a rule of its own or a
+/// hairline.
 ///
 /// `@usableFromInline`, with its fields (the module split's tier 2): TUILists
 /// makes one for every row that draws a separator, and an `@inlinable` member of
@@ -61,10 +62,11 @@ package struct ListRowSeparatorLine: Equatable, Sendable {
     /// keeps, over the page's background.
     package static let defaultInkStrength = 0.5
 
+    // The owner, 2026-10-28: a rule in the border's ink read as heavier than the rows.
     /// A separator's ink where nothing tinted it: the border's, faded half way
     /// into the page. Drawn in the border's ink itself, as a `Divider` is, a
-    /// rule between every two rows read as heavier than the rows (the owner,
-    /// 2026-10-28) — as a macOS list's separator is fainter than its dividers.
+    /// rule between every two rows read as heavier than the rows — as a macOS
+    /// list's separator is fainter than its dividers.
     /// `listRowSeparatorTint(_:edges:)` states another.
     package static func defaultInk(palette: any Palette) -> Color {
         palette.border.opacity(defaultInkStrength, over: palette.background)
@@ -164,10 +166,11 @@ func listRowSeparatorGuides<V: View>(of view: V, size: (width: Int, height: Int)
     return (leading.map(separatorColumn), trailing.map(separatorColumn))
 }
 
+// Hunt 11-20, CONC-2: `Int(_:)` trapped on a guide that was not a number.
 /// A separator guide's value as a column: rounded, and held by `Int(cells:)`.
 ///
 /// The value is whatever the app's closure returned, and `Int(_:)` trapped on
-/// the first walk that reported the row (hunt 11-20, CONC-2) when it was not a
+/// the first walk that reported the row when it was not a
 /// number, an infinity — `d.width / d.height` legitimately is, on a row
 /// squeezed to no height — or past 2^63. Held to ±2^30, not to the row: a guide
 /// outside it keeps its meaning, and the separator is clamped where it is

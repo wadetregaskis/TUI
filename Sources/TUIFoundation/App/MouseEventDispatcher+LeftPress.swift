@@ -18,6 +18,7 @@ extension MouseEventDispatcher {
         let handlerID: HitTestRegion.HandlerID?
     }
 
+    // A newer press as the lost release: as H-34 reads it.
     /// The left press whose capture is held now, or `nil` once nothing holds
     /// one.
     ///
@@ -25,8 +26,7 @@ extension MouseEventDispatcher {
     /// value from a report and goes on only while this is still equal to it.
     /// The release lets the capture go, as does a mouse mode that stopped
     /// reporting clicks. A newer press says the held one's release was lost
-    /// (let go outside the window, behind a multiplexer), as H-34 reads it,
-    /// and changes the serial wherever it lands, even where nothing takes it
+    /// (let go outside the window, behind a multiplexer), and changes the serial wherever it lands, even where nothing takes it
     /// and the old capture stays.
     package var leftPressHeld: LeftPress? {
         guard let capture = pressedHandlers[.left] else { return nil }

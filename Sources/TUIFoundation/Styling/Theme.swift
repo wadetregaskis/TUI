@@ -101,6 +101,8 @@ nonisolated package struct ThemeModifier<Content: View>: View {
     /// Not used during rendering — ``Renderable`` conformance takes priority.
     @MainActor public var body: some View { content }
 
+    // Making every shipped style conform was `3a7c1d27..bbac32c8`. The copy's
+    // cost was measured 2026-10-08.
     /// A control style held so it can be compared with the next frame's — what
     /// ``ComparablePalette`` is for a palette, and for the same reason: the slot
     /// holds an existential the compiler cannot promise is `Equatable`, and
@@ -109,8 +111,7 @@ nonisolated package struct ThemeModifier<Content: View>: View {
     /// The TYPE first, which is the cheap rejection; then by VALUE where the
     /// style can answer. The style protocols are public and carry no `Equatable`
     /// refinement — an app writes `struct MyStyle: ButtonStyle` and owes nothing
-    /// more — so both halves are live. Every style this package ships conforms,
-    /// which is what `3a7c1d27..bbac32c8` was for.
+    /// more — so both halves are live. Every style this package ships conforms.
     ///
     /// A style that cannot answer by value is unequal to everything, as
     /// `StyleChain` holds it, and says so (`PartiallyComparable`): the slot is
@@ -136,7 +137,7 @@ nonisolated package struct ThemeModifier<Content: View>: View {
     ///
     /// `==` converts the property to the `Any` that `isEqual(to:)` takes, a copy
     /// the release build keeps (31 more instructions across `==` and its closure
-    /// on Xcode's 6.2.4, measured 2026-10-08): this runs once for each style a
+    /// on Xcode's 6.2.4): this runs once for each style a
     /// theme modifier sets, once for each theme modifier a walk reaches.
     @MainActor private struct ComparableStyle: Equatable, PartiallyComparable {
         /// `Any` rather than a generic parameter bound to

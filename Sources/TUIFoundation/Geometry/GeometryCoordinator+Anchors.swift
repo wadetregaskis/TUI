@@ -13,6 +13,7 @@ import TUIView
 
 // MARK: - Layer Scope
 
+// No correction for the anchors: design study A2, probe L1.
 /// A preference layer being built (`overlayPreferenceValue`,
 /// `backgroundPreferenceValue`): where the anchors its base made are in the
 /// base's cells, and the space its readers are found in.
@@ -20,10 +21,10 @@ import TUIView
 /// The base renders first, so its anchored views' markers are already in its
 /// buffer, in the base's — and so the layer's — coordinates when the layer is
 /// built: a reader in the layer resolves an anchor against where the anchored
-/// view really is in the same frame, with no correction (design study A2, probe
-/// L1). What remains is where the READER is in the layer, which its owner (the
-/// layer) predicts from the carried origin and finds once it has composited,
-/// as any named space's owner does.
+/// view really is in the same frame, with no correction. What remains is
+/// where the READER is in the layer, which its owner (the layer) predicts
+/// from the carried origin and finds once it has composited, as any named
+/// space's owner does.
 final class AnchorLayerScope {
     /// The space a reader in the layer is found in: the base's frame.
     let space: CoordinateSpace

@@ -14,6 +14,7 @@ import TUIView
 
 // MARK: - Click recognizer
 
+// A control that files nothing is given its press as before: decisions B89.
 /// What a control that acts on its click files beside its region, so its press
 /// is a recognizer, as a plain-style SwiftUI button's is on macOS.
 ///
@@ -38,7 +39,7 @@ import TUIView
 /// at once, even behind a gesture that has not decided: it draws pressed, and
 /// holds back what is ranked after it, as an undecided gesture does. Its
 /// release waits until everything ahead of it has given up. A control that
-/// files nothing is given its press only then, as before (decisions B89).
+/// files nothing is given its press only then, as before.
 package struct ClickRecognizer {
     /// Undoes what the press showed, acting on nothing: the press failed or
     /// was cancelled.

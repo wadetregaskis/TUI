@@ -100,6 +100,7 @@ extension Array where Element == HitTestRegion {
         }
     }
 
+    // GEO-SCROLL-EDGE.
     /// Appends, for each focus id among `regions` — a scroll view's whole
     /// content, on screen or not — a marker at the viewport's top-left (`0`,
     /// `0`), carrying that id, for each axis in `axes`:
@@ -110,8 +111,8 @@ extension Array where Element == HitTestRegion {
     /// A control scrolled out of sight has a frame past the viewport's edge, in
     /// screen coordinates where the controls around the scroll view are drawn:
     /// the row just above the viewport lies level with a button just above the
-    /// scroll view. Geometry alone cannot tell them apart, and the arrows must
-    /// (GEO-SCROLL-EDGE): ↑ from the top row on screen goes on to the row above
+    /// scroll view. Geometry alone cannot tell them apart, and the arrows
+    /// must: ↑ from the top row on screen goes on to the row above
     /// it, scrolling it in, before it leaves the scroll view. These say which
     /// scroll views each control lies in. Being geometry markers they ride every
     /// later shift and clip to the screen's root, where each scroll view's

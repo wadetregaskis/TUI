@@ -11,6 +11,7 @@
 import TUICore
 
 extension FrameBuffer {
+    // Stress A/B, 2026-10-28.
     /// This buffer, a `Text`'s drawing, filed as the text's frame
     /// (`HitTestRegion.HandlerID.textFrame`): its whole rectangle, the
     /// widest line by every row.
@@ -30,7 +31,7 @@ extension FrameBuffer {
     /// while measuring, for a buffer that draws nothing, or while no selection
     /// is being made or shown (``EnvironmentValues/filesTextFrames``): filed
     /// on every frame, the regions cost a text-heavy page 3–7% a frame and
-    /// `fanout` 8.6 MB more (Stress A/B, 2026-10-28), for a highlight that
+    /// `fanout` 8.6 MB more (Stress A/B), for a highlight that
     /// is drawn only while there is a selection.
     package consuming func filingTextFrame(context: RenderContext) -> FrameBuffer {
         guard !context.isMeasuring, width > 0, height > 0, context.environment.filesTextFrames
@@ -43,12 +44,12 @@ extension FrameBuffer {
 }
 
 extension RenderContext {
+    // H-68. Probe: Tools/SwiftUIProbes/Layers over a control (H-68)/covered.out.
     /// This context, for a layer drawn over `under`: where `under` holds a
     /// control, each `Text` in the layer files its frame, so that a click on
     /// a space inside the text is the layer's and not the control's, as it is
     /// in SwiftUI, which hits a text anywhere in its bounds
-    /// (`FrameBuffer.columnsTakingClicks(onRow:)`; measured,
-    /// `Tools/SwiftUIProbes/Layers over a control (H-68)/covered.out`). Only
+    /// (`FrameBuffer.columnsTakingClicks(onRow:)`; measured). Only
     /// there: a layer over no control files nothing, so a page in a `ZStack`
     /// over its background colour pays nothing for it.
     func filingTextFrames(over under: FrameBuffer) -> RenderContext {

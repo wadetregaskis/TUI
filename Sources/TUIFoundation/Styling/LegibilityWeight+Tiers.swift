@@ -11,13 +11,14 @@
 import TUICore
 
 extension Optional where Wrapped == LegibilityWeight {
+    // SwiftUI's rule as measured: decisions B2.
     /// `bold` and `faint` as text drawn under this legibility weight has them:
     /// a tier heavier under ``LegibilityWeight/bold`` — faint draws plain,
     /// plain draws bold, bold stays bold — and as they are otherwise.
     ///
-    /// SwiftUI's rule, measured on macOS (decisions B2): light → regular,
+    /// SwiftUI's rule, measured on macOS: light → regular,
     /// regular → bold, bold stays bold. A terminal draws three weights, so the
-    /// step is one of those. Pass only a WEIGHT here: a faint that means
+    /// step is one of those. Pass only a weight here: a faint that means
     /// something else — a disabled control, ``View/dimmed()``, a stale figure —
     /// is not one, and a site applies it after.
     ///

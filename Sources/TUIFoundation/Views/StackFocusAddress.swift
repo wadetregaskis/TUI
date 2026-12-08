@@ -42,6 +42,7 @@ import TUIView
         return Self.memberOrdinal(near: ordinal, key: key, addressedBy: address, children: children)
     }
 
+    // Found by the geometric arrows' lane, 2026-11-17.
     /// What finds the control `focusID` names below the stack at `stackPath`:
     /// the id itself when it embeds the stack's path, as a default id does
     /// (`"button-<path>"`), else the identity path the control last
@@ -51,19 +52,20 @@ import TUIView
     /// row whose control had one was never found: neither the focused row's
     /// neighbours nor the rows past a run with nothing to focus were drawn for
     /// it, so the arrows and Tab left the stack early for the control outside
-    /// it (found by the geometric arrows' lane, 2026-11-17). Its registration
+    /// it. Its registration
     /// knows where it is.
     static func focusAddress(_ focusID: String, belowStackPath stackPath: String, context: RenderContext) -> String {
         guard !focusID.containsPath(stackPath), let focusManager = context.environment.focusManager else { return focusID }
         return focusManager.identityPath(of: focusID)
     }
 
+    // Decisions B15.
     /// The ordinal, among the children keyed `key` around `ordinal`, of the
     /// one `focusID` addresses.
     ///
     /// A key names one child for a row of one view, and this is `ordinal`
-    /// after two key reads. The views of a `ForEach` row of several (decisions
-    /// B15) share their row's key, each at an identity of its own below the
+    /// after two key reads. The views of a `ForEach` row of several
+    /// share their row's key, each at an identity of its own below the
     /// row's, so the run of them is walked and the one whose identity the ID
     /// names is taken: the key alone named the run's first, or whichever the
     /// ordinal memo last saw, and the focused view itself went unrendered —

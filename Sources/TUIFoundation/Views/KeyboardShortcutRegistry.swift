@@ -81,13 +81,13 @@ package final class KeyboardShortcutRegistry {
         var standsInFor: KeyboardShortcut.Trigger?
     }
 
+    // Measured 2026-10-27; decisions A-MODALS-1.
     /// Where a shortcut was declared: the focus section. While a modal section
     /// holds the keyboard only the shortcuts declared in it fire, as nothing
     /// behind an app-modal alert does on macOS, and as neither a window's key
-    /// equivalents nor its menu commands do behind its sheet (measured
-    /// 2026-10-27, decisions A-MODALS-1). A shortcut declared outside the
-    /// presenting view used to fire behind a sheet, though the dimming says the
-    /// page is inert. (The menu bar's commands were already inert there: the
+    /// equivalents nor its menu commands do behind its sheet (measured). A
+    /// shortcut declared outside the presenting view used to fire behind a
+    /// sheet, though the dimming says the page is inert. (The menu bar's commands were already inert there: the
     /// menu bar is drawn as a backdrop under a modal, and registers nothing.)
     struct Scope {
         var section: String?
@@ -257,6 +257,8 @@ package final class KeyboardShortcutRegistry {
     /// ``registeringCommands(_:)``.
     private var registersCommands = false
 
+    // Probe: `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`, which could not
+    // make its window key on this machine.
     /// Runs `body`, in which what registers is the menu bar's commands: a
     /// command's shortcut is registered unless the window's content already
     /// registered one on its trigger this frame, which keeps it.
@@ -267,8 +269,7 @@ package final class KeyboardShortcutRegistry {
     /// the menu bar. AppKit documents the other order: a key equivalent goes
     /// to the key window's views first, and to the main menu only if none
     /// takes it (Cocoa Event Handling Guide, "The Path of Key Events").
-    /// UNMEASURED in SwiftUI itself: the lane's probe
-    /// (`Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`) could not make its window key on this machine,
+    /// Not measured in SwiftUI itself: a probe could not make its window key,
     /// and with no key window the menu took the key.
     package func registeringCommands<Result>(_ body: () -> Result) -> Result {
         let outer = registersCommands
@@ -339,6 +340,7 @@ package final class KeyboardShortcutRegistry {
         }
     }
 
+    // Owner's rule of 2026-11-19: the list names only keys that work here.
     /// The shortcuts that would fire now, among those that say what they are
     /// called, in the order they registered: what was on the screen when the
     /// frame was drawn, by the rules ``trigger(for:activePane:reachesPage:modalSection:)``
@@ -349,7 +351,7 @@ package final class KeyboardShortcutRegistry {
     /// a labelled `onKeyPress` is listed by ``keyPressListing(activePane:reachesPage:modalSection:)``.
     /// And only a key the terminal sends as itself (`reporting`,
     /// ``KeyboardReporting/delivers(_:)``): one that does not is still bound,
-    /// but the list names only keys that work here (the owner, 2026-11-19). A
+    /// but the list names only keys that work here. A
     /// fallback (`View.keyboardShortcutFallback(_:)`) is named only where the
     /// shortcut it stands in for is not, so a control appears once.
     package func listing(

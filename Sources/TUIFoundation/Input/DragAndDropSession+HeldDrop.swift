@@ -29,6 +29,7 @@ extension DragAndDropSession {
         }
     }
 
+    // The owner's ruling DRAG-SELECTION; hunt DND-6; the carry's keys: H-34b.
     /// Marks the drag in flight as one a container may gather a selection for
     /// on the frame after it began — a `.draggable` drawn in a `List` row —
     /// so a drop that comes before that frame waits for it (``performDrop()``).
@@ -37,7 +38,7 @@ extension DragAndDropSession {
     /// run loop reads every input waiting before it draws: a drag read in one
     /// batch with its release, on a slow frame or a link that delivers the
     /// reports together, dropped the grabbed row alone and left the rest of
-    /// the selection, against the owner's ruling DRAG-SELECTION (hunt DND-6).
+    /// the selection, though a drag carries the whole selection.
     /// A `Table` gathers as the drag begins and needs no wait.
     ///
     /// A carry picked up from a list row waits as a whole: the run loop stops
@@ -45,7 +46,7 @@ extension DragAndDropSession {
     /// pick-up come after it. Every key of a carry acts on what it carries —
     /// Tab goes among the stops that take it, Return drops it — and read
     /// before the frame, Ctrl-R, Tab and Return in one read dropped the cursor
-    /// row alone (H-34b). A pointer drag's moves do not; its release is held.
+    /// row alone. A pointer drag's moves do not; its release is held.
     package func awaitSelectionGathering() {
         guard active != nil else { return }
         heldDrop = .awaitingFrame

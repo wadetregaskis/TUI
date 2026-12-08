@@ -10,6 +10,8 @@
 import TUICore
 import TUIView
 
+// Decisions B-GLASS-5: a glass the container cannot clip, hide or fade with
+// it is drawn by itself.
 /// A view that combines multiple glass shapes into a single shape — mirrors
 /// SwiftUI's `GlassEffectContainer`.
 ///
@@ -48,7 +50,7 @@ import TUIView
 /// inside the container and under anything drawn there. A glass inside a
 /// ``ScrollView``, a clip, a hidden view or an opacity below 1 in the
 /// container is drawn by itself, joining nothing: what the container draws
-/// would not be clipped, hidden or faded with it (decisions B-GLASS-5).
+/// would not be clipped, hidden or faded with it.
 nonisolated public struct GlassEffectContainer<Content: View>: View {
     /// How close glass shapes come before they are drawn as one, in cells.
     let spacing: Int?
@@ -73,9 +75,10 @@ nonisolated public struct GlassEffectContainer<Content: View>: View {
     }
 }
 
+// Decisions A40's finding: the record keeps a child identity of its own.
 /// `StateStorage` property indices for ``_GlassEffectContainerCore``'s record,
 /// kept at a child identity of its own (``GlassContainerRecord``), so marking
-/// it live keeps no other view's `@State` (decisions A40's finding).
+/// it live keeps no other view's `@State`.
 private enum GlassContainerStateIndex {
     /// Who the container found joined, and how (``GlassJoins``).
     static let joins = 0

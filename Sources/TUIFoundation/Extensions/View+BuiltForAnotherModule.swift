@@ -10,6 +10,9 @@ import TUIView
 
 // MARK: - Views built here for another module of the package
 
+// Module split: step B7's carve of TUITextInput met the five modifiers below;
+// step B5 carved the presentations out, and the crossing predictor flagged the
+// `background(alignment:content:)` lookup at step C1.
 /// Each of these applies one of this module's public modifiers whose `some View`
 /// result names a type only this module can see, and hands the result back in a
 /// form another module of the package can hold: drawn or measured
@@ -20,15 +23,14 @@ import TUIView
 /// every type it names, so the client asks the runtime for the type, and for its
 /// `View` conformance, which the runtime finds by demangling its name each time
 /// it is asked (CONTRIBUTING.md, "Crossing a module boundary"). Built here, the
-/// type is concrete. Step B7's carve of TUITextInput met five such
-/// modifiers: `border`, `id`, `foregroundStyle`, `focused` and `onAppear`, whose
-/// results name `_BorderRings`, `_IDModifier`, `_StyleEnvironmentView`,
-/// `_FocusedModifier` and `OnAppearModifier`. TUIPresentation names a sixth,
+/// type is concrete. TUITextInput met five such modifiers: `border`, `id`,
+/// `foregroundStyle`, `focused` and `onAppear`, whose results name
+/// `_BorderRings`, `_IDModifier`, `_StyleEnvironmentView`, `_FocusedModifier`
+/// and `OnAppearModifier`. TUIPresentation names a sixth,
 /// `background(alignment:content:)`, whose result names
 /// `BackgroundLayerModifier`: a lookup on every frame of a presentation with a
-/// background view since step B5 carved the presentations out, which the
-/// crossing predictor flagged at step C1. Widening those types, or making
-/// the modifiers `@inlinable`, would let every app see through the same public
+/// background view. Widening those types, or making the modifiers
+/// `@inlinable`, would let every app see through the same public
 /// modifiers too, which changes the app's own code; these entry points change
 /// nothing outside the package.
 ///
@@ -62,8 +64,9 @@ extension View {
         AnyView(chromeBox(style: nil))
     }
 
+    // `.border()` drew the blank cell either side too until 2026-11-17.
     /// The framework chrome's box: the line, and the blank cell either side
-    /// inside it that `.border()` drew until 2026-11-17 and the chrome keeps.
+    /// inside it that the chrome keeps and `.border()` does not draw.
     private func chromeBox(style: BorderStyle?) -> some View {
         bordered(style: style, colour: nil, width: 1, insetsContent: true)
     }

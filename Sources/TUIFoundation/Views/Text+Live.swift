@@ -24,9 +24,10 @@ protocol LiveTextSource: Sendable {
     /// The words at `date`.
     func text(at date: Date, in environment: LiveTextEnvironment) -> String
 
+    // Decisions B88.
     /// The words at `date` in the runs they are styled in, for a source whose
     /// words come with their own look — a format style that colours its
-    /// attributed output (decisions B88); `nil`, the default, where they are
+    /// attributed output; `nil`, the default, where they are
     /// plain, and ``text(at:in:)`` is read instead.
     func runs(at date: Date, in environment: LiveTextEnvironment) -> [Text.Run]?
 
@@ -38,10 +39,11 @@ protocol LiveTextSource: Sendable {
     /// Whether `other` is a source of the same type holding the same values.
     func isEqual(to other: any LiveTextSource) -> Bool
 
+    // Decisions A32.
     /// The spellings of ``text(at:in:)`` from the widest to the narrowest,
     /// the first being that text itself: the ladder a
-    /// `.textVariant(.sizeDependent)` text steps down until one fits
-    /// (decisions A32). The default is the one spelling.
+    /// `.textVariant(.sizeDependent)` text steps down until one fits.
+    /// The default is the one spelling.
     func sizeVariants(at date: Date, in environment: LiveTextEnvironment) -> [String]
 }
 

@@ -14,6 +14,7 @@ import TUIView
 
 extension _ScrollViewCore {
 
+    // Measured: decisions B27.
     /// Moves a glide in flight to this frame's line, and lands it when its
     /// animation is done — or at once, when the viewport has changed size
     /// under it. Before anything that reads the offset: the bottom glue, a
@@ -26,7 +27,7 @@ extension _ScrollViewCore {
     /// row, or heights estimated along the way, put it out.
     ///
     /// Landed, the view is idle again (``ScrollPhase/animating`` ends), as
-    /// SwiftUI's is when its animated `scrollTo` arrives (measured, B27).
+    /// SwiftUI's is when its animated `scrollTo` arrives (measured).
     func settleGlide(handler: ScrollViewHandler, viewport: CellSize, context: RenderContext) {
         let keyboard = handler.glide?.isKeyboard == true
         guard let landing = handler.advanceGlide(viewport: viewport, context: context) else { return }
@@ -84,6 +85,7 @@ extension _ScrollViewCore {
         return handler.pendingScrollToIsLanding
     }
 
+    // Measured: decisions B27.
     /// Adopts the offset a seek resolved to: glides there when `request` was
     /// made inside an animation, and jumps there otherwise — always when it
     /// is a glide's landing, sought again (`isLanding`), and when there is no
@@ -93,7 +95,7 @@ extension _ScrollViewCore {
     /// request does not reach it (`coverSnappedViewport`) — and the view is
     /// ``ScrollPhase/animating`` from this frame to the landing's. A jump
     /// changes no phase, as an unanimated `scrollTo` changes none in SwiftUI
-    /// (measured, B27).
+    /// (measured).
     ///
     /// The target is clamped to the content as this frame measured it: a
     /// row near the end is shown at the last screenful, as the clamp after a

@@ -13,14 +13,15 @@ import TUIView
 
 // MARK: - A Section Is Its Parts
 
+// Decisions B16.
 /// A section hands its container its header's, content's and footer's views as
 /// the container's own children, as SwiftUI's does, measured on macOS 15.8:
 /// `VStack(spacing: 10) { x; Section { a; b } header: { h } footer: { f }; y }`
 /// spaces all six ten apart, an `HStack` lays them along its row, a `ZStack`
 /// overlaps them, a `Grid` gives each a row of its own and a `Layout` sees four
 /// subviews. The header and footer are drawn as written: outside a `List`, a
-/// `Form` and a `Table` SwiftUI gives them no styling of its own (decisions
-/// B16). A collapsible section contributes its header, and its content only
+/// `Form` and a `Table` SwiftUI gives them no styling of its own.
+/// A collapsible section contributes its header, and its content only
 /// while it is expanded.
 ///
 /// Kept whole (``staysWhole(in:)``) where a section is read as a section: a
@@ -38,6 +39,7 @@ import TUIView
             + sectionPartChildren(footer, part: 2, in: context)
     }
 
+    // The owner's O-14 (c).
     /// Whole in a walk that keeps sections whole, and in an unpinned lazy
     /// stack's walk (`SectionWholeness.loopRows`) when its content is a loop
     /// past the lazy stack's threshold in scroll content: taken apart, the
@@ -47,7 +49,7 @@ import TUIView
     /// would and its loop as a lazy stack of its own, pulled
     /// (`_SectionCore.pulledPartsColumn`). Whatever the loop's count when the
     /// section is written out in the stack's content, so its parts keep their
-    /// identities as the loop crosses the threshold (the owner's O-14 (c)).
+    /// identities as the loop crosses the threshold.
     package func staysWhole(in context: RenderContext) -> Bool {
         guard !sectionStaysWhole(in: context) else { return true }
         guard context.sectionWholeness == .loopRows, showsContent, viewMayBeLoop(Content.self) else { return false }

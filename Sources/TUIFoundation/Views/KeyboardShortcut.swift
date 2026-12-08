@@ -69,14 +69,14 @@ public struct KeyEquivalent: Hashable, Sendable, ExpressibleByExtendedGraphemeCl
     /// Tab.
     public static let tab = Self("\u{9}")
 
+    // REPLAY-EFFECTS (2026-11-29): an ASCII key folded by its code.
     /// This key in lower case, and whether that took a Shift away: what a
     /// shortcut matches on, since a terminal says Shift only by the case of the
     /// character it sends.
     ///
-    /// An ASCII key is folded by its code (REPLAY-EFFECTS, 2026-11-29): its
-    /// case is A to Z, as `Character.isUppercase` says of it, without asking the
-    /// Unicode tables, which also asked the OS version (availability checks) on
-    /// every call. That was most of each shortcut's registration, made again on
+    /// An ASCII key is folded by its code: its case is A to Z, as
+    /// `Character.isUppercase` says of it, without asking the Unicode tables,
+    /// which also asked the OS version (availability checks) on every call. That was most of each shortcut's registration, made again on
     /// every frame a memo serves it: 0.8% of the main thread of `kitchensink`,
     /// whose split view registers its two sidebar chords every frame.
     var foldingCase: (key: Self, shifted: Bool) {
@@ -89,13 +89,15 @@ public struct KeyEquivalent: Hashable, Sendable, ExpressibleByExtendedGraphemeCl
     }
 }
 
+// Which ⌘ chords each terminal keeps: `Documentation/Terminals/Terminal
+// compatibility survey.md`.
 /// The modifier keys a shortcut requires.
 ///
 /// TUI-specific reality: a terminal reports Control, Option/Alt and Shift.
 /// Command is reported only where the terminal speaks the kitty keyboard
-/// protocol, and only on a chord the terminal does not keep for itself — see
-/// `Documentation/Terminals/Terminal compatibility survey.md`. Caps Lock and
-/// the numeric pad are reported only under that protocol too
+/// protocol, and only on a chord the terminal does not keep for itself, which
+/// differs from terminal to terminal. Caps Lock and the numeric pad are
+/// reported only under that protocol too
 /// (``EnvironmentValues/terminalCapabilities``). So a shortcut declared with
 /// ``command`` fires on the key that stands in for ⌘ here
 /// (``View/commandKey(_:)``, Control by default), and on a real ⌘ only where
@@ -302,6 +304,9 @@ public struct KeyboardShortcut: Hashable, Sendable {
         return resolved
     }
 
+    // Owner's ruling B63-CTRLJ: Ctrl-J's LF is read as Ctrl-J.
+    // Owner's rule of 2026-10-06: a ⌃\ nothing takes still quits. The terminals'
+    // 0x1C chords are the owner's readings of 2026-10-06.
     /// Whether every terminal can deliver this shortcut.
     ///
     /// `false` for a shortcut that needs a modifier a shortcut can never match
@@ -315,7 +320,7 @@ public struct KeyboardShortcut: Hashable, Sendable {
     /// Escape — `KeyEvent.parse` matches those *before* the Ctrl-letter range,
     /// so in a terminal's legacy encodings they never arrive as a modified
     /// letter. Ctrl-J does: its byte is LF, which Return never sends in raw
-    /// mode, so TUI reads it as the chord (owner ruling B63-CTRLJ). Where the terminal speaks the kitty keyboard
+    /// mode, so TUI reads it as the chord. Where the terminal speaks the kitty keyboard
     /// protocol they do arrive, and such a shortcut fires
     /// (``TerminalCapabilities/Feature/disambiguatedKeys``); this answers for every
     /// terminal, so it stays `false`. Consult it
@@ -336,14 +341,14 @@ public struct KeyboardShortcut: Hashable, Sendable {
     /// that has hung. While the app registers a shortcut on it (or a key
     /// handler declared for it) the driver's quit is masked, so the key
     /// arrives and fires; a ⌃\ nothing takes still quits, by the signal
-    /// the driver would have raised (the owner's rule, 2026-10-06). Under the
-    /// kitty keyboard protocol it arrives as a report, with the same result.
-    /// The price: while the app binds it, a HUNG app does not quit by ⌃\\.
+    /// the driver would have raised. Under the kitty keyboard protocol it
+    /// arrives as a report, with the same result.
+    /// The price: while the app binds it, a hung app does not quit by ⌃\\.
     ///
     /// Not so the chords some terminals send its byte, 0x1C, for: Ctrl-4 and
     /// Ctrl-| (Ctrl-Shift-\\). iTerm2 and Warp send it for both, Ghostty for
-    /// Ctrl-4 and Apple Terminal for Ctrl-Shift-\\ (the owner's readings,
-    /// 2026-10-06; Apple Terminal sends nothing at all for Ctrl-4), and xterm,
+    /// Ctrl-4 and Apple Terminal for Ctrl-Shift-\\ (Apple Terminal sends nothing
+    /// at all for Ctrl-4), and xterm,
     /// VTE (GNOME Terminal and its kin), Konsole and the Linux console for
     /// both by their tables of the legacy encoding (not measured). There
     /// nothing in the byte says which key sent it, as nothing tells Ctrl-H
@@ -399,9 +404,10 @@ public struct KeyboardShortcut: Hashable, Sendable {
         KeyEquivalent.delete.character, KeyEquivalent.space.character,
     ]
 
+    // Owner's ruling B63-CTRLJ: Ctrl-J's LF is read as Ctrl-J.
     /// The keys whose Control chord a legacy encoding sends as a byte TUI
     /// reads as that chord: the letters but H, I and M (Backspace, Tab and
-    /// Return; Ctrl-J's LF is read as Ctrl-J, owner ruling B63-CTRLJ), `\`
+    /// Return; Ctrl-J's LF is read as Ctrl-J), `\`
     /// (0x1C) and minus (0x1F). Not `[`, which is Escape, nor `4` and `|`,
     /// which some terminals send as ⌃\\'s 0x1C.
     private static let controlChordKeys = Set("abcdefgjklnopqrstuvwxyz\\-")
@@ -522,10 +528,12 @@ public enum CommandKeyBinding: Sendable, Hashable {
     /// ``KeyboardShortcut/isDeliverableInTerminal``.
     case control
 
+    // Which terminals send Option as Meta: `Documentation/Terminals/Terminal
+    // compatibility survey.md`.
     /// Option / Alt. Reported as an ESC prefix or the high bit, and only when
     /// the terminal is configured for it (Apple Terminal composes accented
     /// characters instead unless "Use Option as Meta key" is on), so this is
-    /// the less reliable choice — see `Documentation/Terminals/Terminal compatibility survey.md`.
+    /// the less reliable choice.
     case option
 
     /// The bare key, no modifier. Closest to how a TUI usually binds commands,
@@ -537,8 +545,9 @@ public enum CommandKeyBinding: Sendable, Hashable {
     case unavailable
 }
 
+// Module split step A3: `@usableFromInline` for the `@inlinable` accessor.
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it (module split step A3).
+/// `@inlinable` accessor reads it.
 @usableFromInline
 struct CommandKeyBindingKey: EnvironmentKey {
     @usableFromInline static let defaultValue = CommandKeyBinding.control
@@ -586,6 +595,8 @@ extension EnvironmentValues {
 }
 
 extension View {
+    // Owner's ruling B-D1K-1 (2026-10-23): a shortcut keeps to its stand-in by
+    // default.
     /// Lets the shortcuts in this subtree that are written with ⌘ fire on a
     /// real ⌘ too, where the terminal reports one, as well as on the key that
     /// stands in for it (``commandKey(_:)``).
@@ -594,11 +605,10 @@ extension View {
     /// on a chord it does not keep for itself — kitty and Ghostty pass some ⌘
     /// chords on to the app; most terminals keep ⌘C, ⌘V and ⌘Q, and many
     /// keep more. So by default a shortcut keeps to its stand-in, Control
-    /// unless the app chose another, and fires the same way on every terminal
-    /// (the owner's ruling B-D1K-1, 2026-10-23). With this on, `⌘S` fires on
-    /// Control-S everywhere and on ⌘S where the terminal passes it; the
-    /// stand-in is never switched off, so no shortcut becomes unreachable
-    /// where a terminal keeps its ⌘ chord. Under ``CommandKeyBinding/unavailable``
+    /// unless the app chose another, and fires the same way on every terminal.
+    /// With this on, `⌘S` fires on Control-S everywhere and on ⌘S where the
+    /// terminal passes it; the stand-in is never switched off, so no shortcut
+    /// becomes unreachable where a terminal keeps its ⌘ chord. Under ``CommandKeyBinding/unavailable``
     /// nothing fires, a real ⌘ included.
     ///
     /// Only the shortcuts of a `Button`, a `Toggle` and a scene
@@ -728,6 +738,7 @@ extension View {
             content: self, assignment: shortcut.map { KeyboardShortcutAssignment($0, registers: false) })
     }
 
+    // Owner's rule of 2026-11-19: a key that does not work is not shown.
     /// Gives the wrapped control a second key, `shortcut`, for terminals that
     /// cannot send its ``keyboardShortcut(_:)-(KeyboardShortcut)``.
     ///
@@ -743,8 +754,8 @@ extension View {
     /// encoding, which loses Shift on a Control letter (`⌃⇧P` arrives as
     /// `⌃P`), or in a terminal that keeps the chord for itself (Windows
     /// Terminal's command palette is `⌃⇧P`). Where neither arrives, none is
-    /// named. The owner's rule, 2026-11-19: a key that does not work is not
-    /// shown, and one that does is shown in its place.
+    /// named: a key that does not work is not shown, and one that does is shown
+    /// in its place.
     ///
     /// Claimed as the shortcut is, by the first control rendered under it,
     /// and resolved through ``EnvironmentValues/commandKey`` the same way.

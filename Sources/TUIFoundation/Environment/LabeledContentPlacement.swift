@@ -4,9 +4,9 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Probe: PROBES-1014/labeledcontent.
 /// Where a `LabeledContent` puts its content beside its label, by what it is a
-/// row of — as SwiftUI's automatic style decides (measured on macOS 15.8,
-/// `PROBES-1014/labeledcontent`).
+/// row of — as SwiftUI's automatic style decides (measured on macOS 15.8).
 ///
 /// Here rather than beside `LabeledContent`, because a `List` says it is one
 /// and the lists are not built on the forms.

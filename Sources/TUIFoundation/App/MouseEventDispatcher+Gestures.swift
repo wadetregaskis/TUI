@@ -63,9 +63,10 @@ extension MouseEventDispatcher {
     /// The journal kind of an attached gesture's filing.
     static let gestureRoleKind = EffectJournal.Kind("gestureRole")
 
+    // Given up at the disable: decisions B-F2-2.
     /// Files the gesture a disabled view's attachment kept from an earlier
     /// frame, so an arena it is still in gives it up at the disable rather
-    /// than at the next press (decisions B-F2-2). A disabled view takes no
+    /// than at the next press. A disabled view takes no
     /// gesture, so it files no role and no region: only this.
     @MainActor
     func fileDisabledGesture(_ participant: GestureParticipant, in context: RenderContext) {
@@ -95,6 +96,7 @@ extension MouseEventDispatcher {
         return gestureArenas.contains { $0.hasPendingDisable(disabledGestureParticipants) }
     }
 
+    // Given up at the disable: decisions B-F2-2.
     /// Runs the gestures' clocks to `now` — a long press's minimum duration, a
     /// tap's wait for its next click.
     ///
@@ -111,7 +113,7 @@ extension MouseEventDispatcher {
     /// gives them up (``routeThroughGestures(_:matching:)``). Disabled
     /// instead, the row runs no single tap either, and the tap around it runs
     /// the row's click at the disable, which the first tick after the walk
-    /// that disabled it is (decisions B-F2-2, ``markDepartedGestures()``).
+    /// that disabled it is (``markDepartedGestures()``).
     @MainActor
     package func advanceGestures(nowNanos now: Int64) {
         guard !gestureArenas.isEmpty else { return }
@@ -164,6 +166,7 @@ extension MouseEventDispatcher {
     @MainActor
     package var gestureDeadline: Int64? { gestureArenas.lazy.compactMap(\.deadline).min() }
 
+    // Given up at the disable: decisions B-F2-2.
     /// Routes a left-button event through the gesture arena, when one is
     /// involved.
     ///
@@ -188,7 +191,7 @@ extension MouseEventDispatcher {
     /// row disabled while its double tap waits runs the row's click then, the
     /// next click running as usual — save one that had won its press, such as
     /// a waiting sequence, which still holds the next click and runs nothing
-    /// beside it, as a removed one does (all measured; decisions B-F2-2,
+    /// beside it, as a removed one does (all measured;
     /// ``GestureArena/cancelDisabled(_:)``).
     ///
     /// - Parameter matching: The regions under the event, innermost first;

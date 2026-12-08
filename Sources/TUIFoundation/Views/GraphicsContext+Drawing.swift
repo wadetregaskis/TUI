@@ -108,11 +108,12 @@ extension GraphicsContext {
     /// The raster paths land on.
     var target: CanvasRaster { layer ?? surface.raster }
 
+    // H-86, LEAF-12: `bounds` made lazy for a flat colour's fill.
     /// `polygons`, in pixels, painted with `shading` under this context's state.
     ///
     /// `bounds`, the path's box, is an autoclosure: only a ramp reads it, and
     /// a path's box is its segments and their extremes, about ten arrays a
-    /// call that a flat colour's fill never needed (H-86, LEAF-12).
+    /// call that a flat colour's fill never needed.
     func paint(
         polygons: [[CGPoint]], evenOdd: Bool, antialiased: Bool, shading: Shading, bounds: @autoclosure () -> CGRect
     ) {
@@ -130,13 +131,14 @@ extension GraphicsContext {
         }
     }
 
+    // H-86, LEAF-3: a paint asks only the glyphs under it.
     /// `source` drawn by `draw` under this context's state: straight into the
     /// raster, its colours through the colour filters; or, where a filter needs
     /// the drawing's pixels, into a layer of its own that lands whole.
     ///
     /// `cells` holds every cell the drawing may land in, and only a glyph there
     /// is asked its `share`: a paint costs the glyphs under it, not every glyph
-    /// drawn so far (H-86, LEAF-3). A filter that needs pixels spreads them
+    /// drawn so far. A filter that needs pixels spreads them
     /// past the drawing, so its layer asks every glyph.
     func paint(
         _ source: CanvasSource,
