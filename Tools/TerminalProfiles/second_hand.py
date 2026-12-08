@@ -223,7 +223,7 @@ def render(snapshot, swift_string, swift_list):
     body = []
     for stem, name, version, date, (programs, terms, prefixes), seen in entries:
         body += [
-            "        Self(",
+            "        profiles.append(Self(",
             f"            id: {swift_string(stem)}, name: {swift_string(name)}, program: .unidentified,",
             "            identification: .secondHand(",
             "                TerminalCapabilities.Record(",
@@ -236,7 +236,7 @@ def render(snapshot, swift_string, swift_list):
             "            observations: [",
         ]
         body += [f"                .init({swift_string(q)}, {swift_string(a)})," for q, a in seen]
-        body.append("            ]),")
+        body.append("            ]))")
     left_out = "".join(f"\n//  - {stem}: {why}" for stem, why in sorted(EXCLUDED.items()))
     return f"""//  🖥️ TUI — A Terminal UI framework for Swift
 //  TerminalClient+SecondHandProfiles.generated.swift
@@ -258,9 +258,14 @@ extension TerminalClient.Profile {{
     /// saw as observations, never as a capability or a width
     /// (`Documentation/Terminals/Second-hand terminal sources.md`). None is
     /// measured, none has a model, and none is repaired.
-    package static let secondHand: [Self] = [
+    ///
+    /// Built one append at a time: as one array literal, Swift 6.4 ran past
+    /// CI's type-check budget on it (`-solver-scope-threshold=1500`).
+    package static let secondHand: [Self] = {{
+        var profiles: [Self] = []
 {chr(10).join(body)}
-    ]
+        return profiles
+    }}()
 }}
 """
 

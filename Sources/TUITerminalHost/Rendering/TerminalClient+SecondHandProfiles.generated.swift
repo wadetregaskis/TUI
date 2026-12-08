@@ -32,8 +32,12 @@ extension TerminalClient.Profile {
     /// saw as observations, never as a capability or a width
     /// (`Documentation/Terminals/Second-hand terminal sources.md`). None is
     /// measured, none has a model, and none is repaired.
-    package static let secondHand: [Self] = [
-        Self(
+    ///
+    /// Built one append at a time: as one array literal, Swift 6.4 ran past
+    /// CI's type-check budget on it (`-solver-scope-threshold=1500`).
+    package static let secondHand: [Self] = {
+        var profiles: [Self] = []
+        profiles.append(Self(
             id: "AbsoluteTelnetSSH", name: "AbsoluteTelnet/SSH", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -55,8 +59,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "flags 31"),
                 .init("kitty graphics (a=q)", "answered OK"),
                 .init("Sixel (DA1 parameter 4)", "yes"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "alacritty", name: "alacritty", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -77,8 +81,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "flags 0"),
                 .init("kitty graphics (a=q)", "no"),
                 .init("Sixel (DA1 parameter 4)", "no"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "bobcat", name: "Bobcat", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -100,8 +104,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "silent"),
                 .init("kitty graphics (a=q)", "no"),
                 .init("Sixel (DA1 parameter 4)", "no"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "foot", name: "foot", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -123,8 +127,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "flags 31"),
                 .init("kitty graphics (a=q)", "no"),
                 .init("Sixel (DA1 parameter 4)", "yes"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "hyper", name: "Hyper", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -145,8 +149,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "silent"),
                 .init("kitty graphics (a=q)", "no"),
                 .init("Sixel (DA1 parameter 4)", "no"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "kitty", name: "kitty", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -168,8 +172,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "flags 31"),
                 .init("kitty graphics (a=q)", "answered OK"),
                 .init("Sixel (DA1 parameter 4)", "no"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "konsole", name: "Konsole", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -191,8 +195,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "silent"),
                 .init("kitty graphics (a=q)", "answered OK"),
                 .init("Sixel (DA1 parameter 4)", "yes"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "libvterm", name: "libvterm", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -214,8 +218,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "flags 0"),
                 .init("kitty graphics (a=q)", "no"),
                 .init("Sixel (DA1 parameter 4)", "no"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "mintty", name: "mintty", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -237,8 +241,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "silent"),
                 .init("kitty graphics (a=q)", "no"),
                 .init("Sixel (DA1 parameter 4)", "yes"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "mlterm", name: "mlterm", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -260,8 +264,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "silent"),
                 .init("kitty graphics (a=q)", "no"),
                 .init("Sixel (DA1 parameter 4)", "yes"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "st", name: "st", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -282,8 +286,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "silent"),
                 .init("kitty graphics (a=q)", "no"),
                 .init("Sixel (DA1 parameter 4)", "no"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "tecolot", name: "Tecolot", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -305,8 +309,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "flags 31"),
                 .init("kitty graphics (a=q)", "answered OK"),
                 .init("Sixel (DA1 parameter 4)", "yes"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "terminology", name: "terminology", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -328,8 +332,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "silent"),
                 .init("kitty graphics (a=q)", "no"),
                 .init("Sixel (DA1 parameter 4)", "no"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "termy", name: "termy", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -351,8 +355,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "flags 31"),
                 .init("kitty graphics (a=q)", "answered OK"),
                 .init("Sixel (DA1 parameter 4)", "no"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "xterm", name: "XTerm", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -374,8 +378,8 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "silent"),
                 .init("kitty graphics (a=q)", "no"),
                 .init("Sixel (DA1 parameter 4)", "yes"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "xtermnet", name: "XTerm.NET", program: .unidentified,
             identification: .secondHand(
                 TerminalCapabilities.Record(
@@ -397,6 +401,7 @@ extension TerminalClient.Profile {
                 .init("kitty keyboard (CSI ? u)", "flags 31"),
                 .init("kitty graphics (a=q)", "answered OK"),
                 .init("Sixel (DA1 parameter 4)", "yes"),
-            ]),
-    ]
+            ]))
+        return profiles
+    }()
 }

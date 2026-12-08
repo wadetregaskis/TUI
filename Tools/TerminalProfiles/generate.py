@@ -175,7 +175,7 @@ def profile(identifier, name, stem):
     date = identity["stamp"]["measured"][:10]
     programs, terms, variables, prefixes, pairs = fingerprint(identity)
     lines = [
-        "        Self(",
+        "        profiles.append(Self(",
         f"            id: {swift_string(identifier)}, name: {swift_string(name)}, program: .unidentified,",
         "            identification: .measured(",
         "                TerminalCapabilities.Record(",
@@ -193,7 +193,7 @@ def profile(identifier, name, stem):
     lines.append("            observations: [")
     for query, answer in observations(stem, identity):
         lines.append(f"                .init({swift_string(query)}, {swift_string(answer)}),")
-    lines.append("            ]),")
+    lines.append("            ]))")
     return "\n".join(lines)
 
 
@@ -216,9 +216,14 @@ extension TerminalClient.Profile {{
     /// ``program`` is ``TerminalClient/Program/unidentified``
     /// (`Documentation/Terminals/Terminal compatibility survey.md`, "Measured,
     /// not modelled").
-    package static let probed: [Self] = [
+    ///
+    /// Built one append at a time, as the second-hand table is, so neither
+    /// table is one array literal for the type checker to solve whole.
+    package static let probed: [Self] = {{
+        var profiles: [Self] = []
 {body}
-    ]
+        return profiles
+    }}()
 }}
 """
 

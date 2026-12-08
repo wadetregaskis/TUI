@@ -18,8 +18,12 @@ extension TerminalClient.Profile {
     /// ``program`` is ``TerminalClient/Program/unidentified``
     /// (`Documentation/Terminals/Terminal compatibility survey.md`, "Measured,
     /// not modelled").
-    package static let probed: [Self] = [
-        Self(
+    ///
+    /// Built one append at a time, as the second-hand table is, so neither
+    /// table is one array literal for the type checker to solve whole.
+    package static let probed: [Self] = {
+        var profiles: [Self] = []
+        profiles.append(Self(
             id: "contour", name: "Contour", program: .unidentified,
             identification: .measured(
                 TerminalCapabilities.Record(
@@ -54,8 +58,8 @@ extension TerminalClient.Profile {
                 .init("colour queries", "nothing printed"),
                 .init("OSC 8 (hyperlinks)", "swallowed on both screens; honoured unmeasured"),
                 .init("window title (OSC 2, XTWINOPS 21-23)", "reports its title; keeps the stack"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "rio", name: "Rio", program: .unidentified,
             identification: .measured(
                 TerminalCapabilities.Record(
@@ -90,8 +94,8 @@ extension TerminalClient.Profile {
                 .init("colour queries", "nothing printed"),
                 .init("OSC 8 (hyperlinks)", "swallowed on both screens; honoured unmeasured"),
                 .init("window title (OSC 2, XTWINOPS 21-23)", "reports no title"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "tabby", name: "Tabby", program: .unidentified,
             identification: .measured(
                 TerminalCapabilities.Record(
@@ -126,8 +130,8 @@ extension TerminalClient.Profile {
                 .init("colour queries", "nothing printed"),
                 .init("OSC 8 (hyperlinks)", "swallowed on both screens; honoured unmeasured"),
                 .init("window title (OSC 2, XTWINOPS 21-23)", "reports no title"),
-            ]),
-        Self(
+            ]))
+        profiles.append(Self(
             id: "wezterm", name: "WezTerm", program: .unidentified,
             identification: .measured(
                 TerminalCapabilities.Record(
@@ -162,6 +166,7 @@ extension TerminalClient.Profile {
                 .init("colour queries", "nothing printed"),
                 .init("OSC 8 (hyperlinks)", "swallowed on both screens; honoured unmeasured"),
                 .init("window title (OSC 2, XTWINOPS 21-23)", "reports no title"),
-            ]),
-    ]
+            ]))
+        return profiles
+    }()
 }
