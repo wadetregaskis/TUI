@@ -376,14 +376,15 @@ struct SpinnersPage: View {
         static func == (lhs: Self, rhs: Self) -> Bool { lhs.index == rhs.index && lhs.entries == rhs.entries }
     }
 
+    // `Tools/Profiling/animation_rate.py` reads the style's name from the row.
     /// A `[duration  spinner  style-name]` row for the style catalogue, in the
     /// colour the customiser is on — "apply to all the examples on the page"
     /// being what makes a colour choice something you can actually judge.
     ///
     /// The duration is on the left, right-aligned, so the column lines up
     /// whatever the spinner's width, and the style's name stays the word to
-    /// the spinner's right, which is what `Tools/Profiling/animation_rate.py`
-    /// reads. It is in the accent colour when the row has an override.
+    /// the spinner's right, which is what the animation-rate tool reads. It is
+    /// in the accent colour when the row has an override.
     ///
     /// The row sets its spinner's speed whether it has an override or not — the
     /// catalogue's own, when it has none, which is what it would inherit anyway.

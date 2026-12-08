@@ -76,9 +76,10 @@ struct ListPage: View {
     @State private var multiLineSelectable = true
     @State private var multiLineFollowMargin = FollowMarginChoice.none.rawValue
     @State private var browserURL: URL = FileBrowser.seedDirectory()
+    // The 6% was measured on 2026-11-08.
     /// `browserURL`'s rows, read when the browser goes there — not in the
     /// body, which runs every frame the page draws: reading the directory
-    /// there was 6% of a frame (2026-11-08).
+    /// there was 6% of a frame.
     @State private var browserEntries: [BrowserEntry] = []
     @State private var searchQuery = ""
     @State private var editableItems = [

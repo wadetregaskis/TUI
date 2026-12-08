@@ -53,13 +53,14 @@ struct ImageDemoLayout<Content: View>: View {
     }
 }
 
+// The two image pages became one on 2026-10-27.
 /// The status bar the image page carries: the same knobs the pane holds, on
 /// single keys, because a demo of an image renderer is a thing you want to
 /// flick through without leaving the picture.
 ///
 /// Written once when there were two image pages, a file one and a URL one,
 /// which had drifted — the file page grew the tone cycler and the URL page did
-/// not. They are one page now (2026-10-27).
+/// not. They are one page now.
 enum ImageDemoStatusBar {
     @MainActor
     static func items(

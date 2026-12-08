@@ -314,7 +314,8 @@ struct TextInputPage: View {
         .navigationTitle("menu.item.textInput")
     }
 
-    /// A field that wraps and grows (decisions B62, B63): two `lineLimit`
+    // Decisions B62, B63.
+    /// A field that wraps and grows: two `lineLimit`
     /// shapes on one value, so the difference on screen is the limit. ↩
     /// submits, as on one line; Option-↩ or Ctrl-O starts a new line.
     private var verticalFieldSection: some View {

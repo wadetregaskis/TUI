@@ -10,6 +10,7 @@ import TUI
     import UniformTypeIdentifiers
 #endif
 
+// One page where there were two: the owner's request of 2026-10-27.
 /// The image demo page: one picture, from wherever it comes, and the knobs that
 /// draw it.
 ///
@@ -26,9 +27,8 @@ import TUI
 /// A picture pasted here (⌘V, or the terminal's paste) is shown in its place,
 /// where the terminal hands pictures over: kitty's OSC 5522 paste events.
 ///
-/// One page where there were two (a bundled file, and a URL) — the owner's
-/// request of 2026-10-27: both drew the same picture with the same knobs, and
-/// only where it came from differed.
+/// One page where there were two (a bundled file, and a URL): both drew the
+/// same picture with the same knobs, and only where it came from differed.
 struct ImagesPage: View {
     @State private var settings = ImageDemoSettings()
     @State private var zoom: Double = 1.0

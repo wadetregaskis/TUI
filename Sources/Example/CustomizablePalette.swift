@@ -40,13 +40,13 @@ struct CustomizablePalette: Palette, Hashable {
     var focusBackground: Color
     var cursorColor: Color
 
+    // The reasoning: §68 of `Documentation/Colour and styling/Opacity as composition.md`.
     /// A fade applied to every colour this snapshots, read from the environment:
     /// `TUI_EXAMPLE_PALETTE_ALPHA=0.5` makes the whole app translucent.
     ///
     /// A debugging seam, off unless the variable is set, and it lives here because
-    /// this is the one place the app's every colour passes through. What it is for
-    /// is stated at length in §68 of `Documentation/Colour and styling/Opacity as composition.md`: a
-    /// paint site that hands a translucent colour straight to the ANSI emitter is
+    /// this is the one place the app's every colour passes through. What it is for:
+    /// a paint site that hands a translucent colour straight to the ANSI emitter is
     /// invisible to a unit test that never renders that page, and every audit of
     /// those sites had been a re-reading of the same list. Fading the whole app and
     /// walking it found six the list never had.
@@ -57,15 +57,16 @@ struct CustomizablePalette: Palette, Hashable {
         debugAlpha("TUI_EXAMPLE_PALETTE_ALPHA")
     }
 
+    // The crash it found: §70.4 of `Documentation/Colour and styling/Opacity as composition.md`.
     /// The same seam for the four GROUNDS, which `debugFade` deliberately leaves alone:
     /// `TUI_EXAMPLE_GROUND_ALPHA=0.5` fades the page, header, status bar and overlay
     /// backgrounds and nothing else.
     ///
     /// Separate because a translucent ground asks a different question — whether the
     /// framework survives a ground with nothing behind it — and because the Theme page's
-    /// pickers can set exactly this, which crashed the app until §70.4 of
-    /// `Documentation/Colour and styling/Opacity as composition.md`. Run the faded-palette sweep with it set
-    /// (the sweep passes its environment through) to prove that across every page.
+    /// pickers can set exactly this, which once crashed the app. Run the faded-palette
+    /// sweep with it set (the sweep passes its environment through) to prove that
+    /// across every page.
     private static var debugGroundFade: Double? {
         debugAlpha("TUI_EXAMPLE_GROUND_ALPHA")
     }

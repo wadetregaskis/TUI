@@ -50,6 +50,7 @@ enum DemoPage: Int, CaseIterable {
     case terminal
     case files
 
+    // The browser demo that sets this: `Tools/Web/site/index.html`.
     /// The page to open on, so a demo page can be inspected without navigating
     /// to it: `Example --page emoji`, or `TUI_EXAMPLE_PAGE=emoji Example`.
     ///
@@ -58,18 +59,19 @@ enum DemoPage: Int, CaseIterable {
     /// session, a screen-reading harness, an automation tier that permits
     /// clicks but not keystrokes). Landing directly on the page removes the
     /// navigation from the test. The variable is for where there is no command
-    /// line to add a flag to: the browser demo (`Tools/Web/site/index.html`)
-    /// sets it from its start-page picker.
+    /// line to add a flag to: the browser demo sets it from its start-page
+    /// picker.
     static var launchPage: Self {
         launchPage(arguments: CommandLine.arguments, environment: ProcessInfo.processInfo.environment)
     }
 
+    // Flags beat variables: `Environment variables for developing TUI.md`.
     /// The page `--page NAME` among `arguments` names, or else the one
     /// `TUI_EXAMPLE_PAGE` in `environment` names; the menu when neither names
     /// a page.
     ///
-    /// The flag beats the variable, as Stress's flags beat its variables
-    /// (`Environment variables for developing TUI.md`). A flag naming no page
+    /// The flag beats the variable, as Stress's flags beat its variables. A
+    /// flag naming no page
     /// opens the menu rather than falling through to the variable: the flag is
     /// what was typed last, so it is what was meant, and it was a mistake.
     static func launchPage(arguments: [String], environment: [String: String]) -> Self {
@@ -82,13 +84,14 @@ enum DemoPage: Int, CaseIterable {
         return named(name) ?? .menu
     }
 
+    // `Tools/Web/build.sh` reads these names from this enum's source.
     /// The page whose case name is `name`, in any case: `tabViews` or
     /// `tabviews`. Nil when none is.
     ///
     /// Matched by case NAME rather than raw value: the raw value is the Int the
     /// menu is ordered by, which would make a name depend on where a page sits
-    /// in the list. `Tools/Web/build.sh` reads the same names from this enum's
-    /// source for the browser demo's start-page picker.
+    /// in the list. The browser demo's build reads the same names from this
+    /// enum's source for its start-page picker.
     static func named(_ name: String) -> Self? {
         let wanted = name.lowercased()
         return allCases.first { String(describing: $0).lowercased() == wanted }

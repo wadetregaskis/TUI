@@ -229,10 +229,12 @@ struct ButtonsPage: View {
         }
     }
 
+    // The owner kept the corners and eighth blocks for a one-row lines face
+    // (FB14); the one-cell pairs were measured clean (E19; *Terminal
+    // compatibility survey*, "Bracket pairs for a compact face").
     /// The glyph pairs the brackets column offers: the corners and eighth
-    /// blocks the owner kept for a one-row lines face (FB14), and the one-cell
-    /// pairs measured clean in every terminal read (E19; *Terminal
-    /// compatibility survey*, "Bracket pairs for a compact face").
+    /// blocks kept for a one-row lines face, and the one-cell pairs measured
+    /// clean in every terminal read.
     private static let looksBracketPairs: [(open: Character, close: Character)] = [
         ("<", ">"), ("⌜", "⌟"), ("▕", "▏"), ("❨", "❩"), ("⟨", "⟩"), ("⦇", "⦈"), ("⟦", "⟧"), ("❪", "❫"),
         ("❲", "❳"), ("⦉", "⦊"),
@@ -394,12 +396,13 @@ struct ButtonsPage: View {
             // activatable controls: Tab to it and press Enter, or click it.
     }
 
+    // Deferring has declined to launch on another machine since 2026-09-03.
     /// Records every activation TUI handles, then hands the URL on exactly
     /// as the default action would.
     ///
     /// `.systemAction`, not `.handled`: the demo must show what a real app
-    /// does, and what a real app does is defer — which since 2026-09-03 means
-    /// the framework declines to launch anything unless
+    /// does, and what a real app does is defer — which means the framework
+    /// declines to launch anything unless
     /// `TerminalClient.urlOpeningSupport` says this machine is the user's. So
     /// this readout says the click reached the APP rather than the terminal,
     /// which is the distinction that cannot otherwise be seen.
@@ -591,9 +594,9 @@ struct ButtonsPage: View {
         }
     }
 
-    /// Why this host answers the way it does — one observed reason each, from
-    /// `Documentation/Terminals/Terminal compatibility survey.md`, which is where any correction
-    /// to them belongs first.
+    // The reasons come from `Documentation/Terminals/Terminal compatibility survey.md`,
+    // which is where any correction to them belongs first.
+    /// Why this host answers the way it does — one observed reason each.
     private static func hyperlinkNoteKey(for program: TerminalClient.Program) -> String {
         switch program {
         case .iTerm2: "page.buttons.links.noteITerm2"

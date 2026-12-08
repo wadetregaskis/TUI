@@ -15,8 +15,9 @@ import TUI
 struct RedactionAndSelectionDemo: View {
     @State private var isLoading = true
     @State private var hidesPrivate = false
+    // The glint: the owner, 2026-10-28.
     /// Whether the loading skeleton shows it is still at work: now and then, a
-    /// glint running across it (the owner, 2026-10-28).
+    /// glint running across it.
     @State private var showsActivity = true
 
     /// Why the card is redacted: loading, hiding what is private, both or
