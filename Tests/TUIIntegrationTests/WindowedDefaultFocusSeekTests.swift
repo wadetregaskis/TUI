@@ -163,7 +163,7 @@ struct WindowedDefaultFocusSeekTests {
     /// grouped form, `GroupBox` and eager stack land on the default's row off
     /// screen (measured, `Tools/SwiftUIProbes/Default focus on rows off
     /// screen`). So does an app's lazy stack, where SwiftUI's, which has not
-    /// made the row, does not: a deliberate deviation, pending the owner.
+    /// made the row, does not: a deliberate deviation the owner approved.
     /// The focus goes straight to the row: the first control is never focused
     /// on the way.
     @Test("A default naming a row far off screen focuses it and shows it", arguments: Shape.allCases)
