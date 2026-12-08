@@ -41,6 +41,10 @@ extension NavigationLink {
     public init<Title>(_ title: Title, destination: Destination, isActive: Binding<Bool>) where Label == Text {
         self.init("\(String(describing: title))", destination: { destination })
     }
+
+    @available(*, unavailable, message: "A NavigationStack has no detail column for a link to open in, so delete this. For columns, use NavigationSplitView.")
+    @_alwaysEmitIntoClient
+    nonisolated public func isDetailLink(_ isDetailLink: Bool) -> Self { self }
 }
 
 extension View {
@@ -80,6 +84,15 @@ public enum NavigationBarItem {
 @available(*, unavailable, message: "NavigationStack is always a stack. For columns, use NavigationSplitView.")
 public enum NavigationViewStyle {
     case automatic, columns, stack
+
+    // So that `StackNavigationViewStyle()` lands on the same modifier.
+    public init() { self = .stack }
 }
+
+// An alias, where SwiftUI has a struct conforming to a style protocol. That shape made
+// `.navigationViewStyle(.stack)` report "'stack' is unavailable" with no message beside
+// the modifier's error; this one gives each spelling its own message and nothing more.
+@available(*, unavailable, message: "NavigationStack is always a stack, so delete this. For columns, use NavigationSplitView.")
+public typealias StackNavigationViewStyle = NavigationViewStyle
 
 // swiftlint:enable missing_docs

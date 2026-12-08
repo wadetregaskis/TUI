@@ -220,6 +220,33 @@ public enum SymbolRenderingMode {
     case hierarchical, monochrome, multicolor, palette
 }
 
+// MARK: - An iPhone's and an iPad's
+
+extension View {
+    @available(*, unavailable, message: "A terminal has no system status bar to hide, so delete this. TUI's own StatusBar() of key hints is shown only where you place it.")
+    @_alwaysEmitIntoClient
+    nonisolated public func statusBarHidden(_ hidden: Bool = true) -> Self { self }
+
+    @available(*, unavailable, message: "A terminal has no system status bar to hide, so delete this. TUI's own StatusBar() of key hints is shown only where you place it.")
+    @_alwaysEmitIntoClient
+    nonisolated public func statusBar(hidden: Bool) -> Self { self }
+
+    // Not a feature waiting to be built. TUI's controls already answer the pointer
+    // (a button's face, a toggle's ink, a row), which is iOS's `.automatic`; nothing
+    // TUI draws matches `.highlight`, a platter the pointer turns into behind the view,
+    // or `.lift`, which scales the view up over a shadow (lane IOS-ALIASES, 2026-12-07).
+    @available(*, unavailable, message: "TUI's controls answer the pointer by themselves, so delete this. To change a view of your own under the pointer, use .onHover.")
+    @_alwaysEmitIntoClient
+    nonisolated public func hoverEffect(_ effect: HoverEffect = .automatic, isEnabled: Bool = true) -> Self { self }
+}
+
+/// The effects `hoverEffect(_:isEnabled:)` offers, there only for that modifier's
+/// compile error.
+@available(*, unavailable, message: "TUI's controls answer the pointer by themselves.")
+public enum HoverEffect {
+    case automatic, highlight, lift
+}
+
 // MARK: - Events from outside
 
 extension View {

@@ -182,4 +182,121 @@ private struct Windows: Scene {
     }
 }
 
+// MARK: - iOS SwiftUI, and UIKit's names
+
+private struct IOSNavigationBar: View {
+    var body: some View {
+        NavigationStack {
+            VStack {
+                Text("a").navigationBarTitleDisplayMode(.large) // expected-error {{'navigationBarTitleDisplayMode' is unavailable: A title is one line of text}}
+                Text("a").toolbarTitleDisplayMode(.inlineLarge) // expected-error {{'toolbarTitleDisplayMode' is unavailable: A title is one line of text, so it has no display modes. Delete this.}}
+                Text("a").toolbarColorScheme(.dark) // expected-error {{'toolbarColorScheme(_:for:)' is unavailable: A bar is drawn in the app's palette, not a colour scheme of its own, so delete this. To colour a bar, use .toolbarBackground(_:for:).}}
+                Text("a").toolbarVisibility(.hidden, for: .navigationBar) // expected-error {{'navigationBar' is unavailable: A pushed screen's bar belongs to its NavigationStack, which no bar modifier reaches. For the window's top bar, which shows the title, use .windowToolbar.}}
+                Text("a").toolbarBackground(.blue, for: .navigationBar) // expected-error {{'navigationBar' is unavailable: A pushed screen's bar}}
+                Text("a").navigationBarItems(leading: Text("l"), trailing: Text("t")) // expected-error {{'navigationBarItems(leading:trailing:)' is unavailable: Use .toolbar, with ToolbarItem(placement: .topBarLeading) and ToolbarItem(placement: .topBarTrailing).}}
+                Text("a").navigationBarItems(leading: Text("l")) // expected-error {{'navigationBarItems(leading:)' is unavailable: Use .toolbar, with ToolbarItem(placement: .topBarLeading).}}
+                Text("a").navigationBarItems(trailing: Button("Add") {}) // expected-error {{'navigationBarItems(trailing:)' is unavailable: Use .toolbar, with ToolbarItem(placement: .topBarTrailing).}}
+                NavigationLink("x", value: 1).isDetailLink(false) // expected-error {{'isDetailLink' is unavailable: A NavigationStack has no detail column for a link to open in, so delete this. For columns, use NavigationSplitView.}}
+                Text("a").navigationViewStyle(StackNavigationViewStyle()) // expected-error {{'navigationViewStyle' is unavailable}} expected-error {{'StackNavigationViewStyle' is unavailable: NavigationStack is always a stack, so delete this. For columns, use NavigationSplitView.}}
+            }
+        }
+    }
+}
+
+private struct IOSKeyboard: View {
+    @State var name = ""
+
+    var body: some View {
+        VStack {
+            TextField("a", text: $name).keyboardType(.numberPad) // expected-error {{'keyboardType' is unavailable: A terminal has no on-screen keyboard to choose. Use .textContentType with .integer, .decimal, .emailAddress or .URL, which, unlike this, also filters what can be typed.}}
+            TextField("a", text: $name).keyboardType(.emailAddress) // expected-error {{'keyboardType' is unavailable}}
+            TextField("a", text: $name).textInputAutocapitalization(.never) // expected-error {{'textInputAutocapitalization' is unavailable: A terminal has no on-screen keyboard to capitalise words as they're typed, so delete this.}}
+            TextField("a", text: $name).autocapitalization(.none) // expected-error {{'autocapitalization' is unavailable: A terminal has no on-screen keyboard to capitalise}}
+            TextField("a", text: $name).submitLabel(.done) // expected-error {{'submitLabel' is unavailable: A terminal has no on-screen keyboard whose Return key could show a label, so delete this. Return still runs .onSubmit.}}
+            TextField("a", text: $name).submitLabel(.continue) // expected-error {{'submitLabel' is unavailable}}
+            ScrollView { Text("a") }.scrollDismissesKeyboard(.interactively) // expected-error {{'scrollDismissesKeyboard' is unavailable: A terminal has no on-screen keyboard for scrolling to put away, so delete this.}}
+        }
+        VStack {
+            Text("a").statusBarHidden() // expected-error {{'statusBarHidden' is unavailable: A terminal has no system status bar to hide, so delete this. TUI's own StatusBar() of key hints is shown only where you place it.}}
+            Text("a").statusBar(hidden: true) // expected-error {{'statusBar(hidden:)' is unavailable: A terminal has no system status bar}}
+            Button("a") {}.hoverEffect(.lift) // expected-error {{'hoverEffect(_:isEnabled:)' is unavailable: TUI's controls answer the pointer by themselves, so delete this. To change a view of your own under the pointer, use .onHover.}}
+            Text("a").hoverEffect(.highlight, isEnabled: true) // expected-error {{'hoverEffect(_:isEnabled:)' is unavailable}}
+            Text("a").hoverEffect() // expected-error {{'hoverEffect(_:isEnabled:)' is unavailable}}
+        }
+    }
+}
+
+private struct IOSPresentation: View {
+    @Environment(\.presentationMode) var presentationMode // expected-error {{'presentationMode' is unavailable: Use @Environment(}}
+    @State var on = false
+    @State var row: Row?
+    @State var choice = 0
+    @State var date = Date()
+
+    var body: some View {
+        VStack {
+            Text("a").alert(isPresented: $on) { Alert(title: Text("t"), message: Text("m"), dismissButton: .default(Text("OK"))) } // expected-error {{'alert(isPresented:content:)' is unavailable: Use .alert(_:isPresented:actions:message:), with a Button for each action.}} expected-error {{'Alert' is unavailable: Use .alert(_:isPresented:actions:message:)}}
+            Text("a").alert(item: $row) { _ in Alert(title: Text("t"), primaryButton: .destructive(Text("Delete")) {}, secondaryButton: .cancel()) } // expected-error {{'alert(item:content:)' is unavailable: Use .alert(_:isPresented:presenting:actions:message:)}} expected-error {{'Alert' is unavailable}}
+            Text("a").actionSheet(isPresented: $on) { ActionSheet(title: Text("t"), buttons: [.default(Text("A")), .cancel()]) } // expected-error {{'actionSheet(isPresented:content:)' is unavailable: Use .confirmationDialog(_:isPresented:actions:), with a Button for each choice.}} expected-error {{'ActionSheet' is unavailable: Use .confirmationDialog(_:isPresented:actions:)}}
+            Text("a").actionSheet(item: $row) { _ in ActionSheet(title: Text("t")) } // expected-error {{'actionSheet(item:content:)' is unavailable: Use .confirmationDialog(_:isPresented:presenting:actions:)}} expected-error {{'ActionSheet' is unavailable}}
+        }
+        VStack {
+            Picker("a", selection: $choice) { Text("0").tag(0) }.pickerStyle(.wheel) // expected-error {{'wheel' is unavailable: A terminal can't draw a spinning wheel. Use .inline, which lists every option at once, or .menu, which opens them in a drop-down.}}
+            Picker("a", selection: $choice) { Text("0").tag(0) }.pickerStyle(WheelPickerStyle()) // expected-error {{'WheelPickerStyle' is unavailable: A terminal can't draw a spinning wheel}}
+            DatePicker("a", selection: $date).datePickerStyle(.wheel) // expected-error {{'wheel' is unavailable: A terminal can't draw spinning wheels. Use .field, where Up and Down step each part of the date as a wheel would.}}
+            DatePicker("a", selection: $date).datePickerStyle(WheelDatePickerStyle()) // expected-error {{'WheelDatePickerStyle' is unavailable: A terminal can't draw spinning wheels}}
+        }
+    }
+}
+
+private func dismissing(_ mode: Binding<PresentationMode>) { // expected-error {{'PresentationMode' is unavailable: Use @Environment(}}
+    mode.wrappedValue.dismiss()
+}
+
+// UIKit's names: each reaches its message, whatever member is asked of it.
+@MainActor private func uiKit(url: URL) {
+    _ = UIColor.red // expected-error {{'UIColor' is unavailable: TUI has no UIKit. Use a Color: .primary, .secondary, .accentColor and the roles in Color.palette follow the app's palette, as UIKit's system colours follow the system's.}}
+    _ = UIColor.systemBackground.withAlphaComponent(0.5) // expected-error {{'UIColor' is unavailable: TUI has no UIKit}}
+    _ = UIColor.someColourNoOneDeclared // expected-error {{'UIColor' is unavailable}}
+    _ = UIColor(red: 1, green: 0.5, blue: 0, alpha: 1) // expected-error {{'UIColor' is unavailable}}
+    _ = Color(uiColor: .systemBackground) // expected-error {{'init(uiColor:)' is unavailable: TUI has no UIKit. Use a Color itself: .primary, .secondary, .accentColor and the roles in Color.palette follow the app's palette.}}
+    _ = Color(uiColor: UIColor.label) // expected-error {{'init(uiColor:)' is unavailable}} expected-error {{'UIColor' is unavailable}}
+    _ = Color(.secondarySystemBackground) // expected-error {{'init(_:)' is unavailable: TUI has no UIKit}}
+    _ = Image(uiImage: UIImage(named: "photo")!) // expected-error {{'init(uiImage:)' is unavailable: TUI has no UIKit. Show a picture with Image(.file(path)), Image(.url(url)) or Image(name, bundle:).}} expected-error {{'UIImage' is unavailable: TUI has no UIKit. Show a picture}}
+    _ = UIImage(systemName: "star") // expected-error {{'UIImage' is unavailable}}
+    _ = ImageRenderer(content: Text("a")).uiImage // expected-error {{'ImageRenderer' is unavailable: A view renders to cells, not to an image. Use renderToBuffer(_:context:), whose FrameBuffer holds the cells, and its lines the text.}}
+    UIApplication.shared.open(url) // expected-error {{'UIApplication' is unavailable: TUI has no UIKit. To open a URL, use @Environment(}}
+    _ = UIApplication.openSettingsURLString // expected-error {{'UIApplication' is unavailable}}
+    UIApplication.shared.sendAction(#selector(NSObject.copy), to: nil, from: nil, for: nil) // expected-error {{'UIApplication' is unavailable}}
+    _ = UIScreen.main.bounds.width / 2 // expected-error {{'UIScreen' is unavailable: A terminal app can't see the screen, only the space it's given. To size a view to that space, use GeometryReader or .containerRelativeFrame.}}
+    _ = Text("a").frame(width: UIScreen.main.bounds.width) // expected-error {{'UIScreen' is unavailable}}
+    _ = UIDevice.current.userInterfaceIdiom == .pad // expected-error {{'UIDevice' is unavailable: A terminal says nothing of the device it runs on. To fit a layout to the space it's given, read @Environment(}}
+    _ = UIDevice.current.name // expected-error {{'UIDevice' is unavailable}}
+    UIImpactFeedbackGenerator(style: .medium).impactOccurred() // expected-error {{'UIImpactFeedbackGenerator' is unavailable: A terminal can't make feedback felt. To get attention, use .sensoryFeedback(.error, trigger:) or @Environment(}}
+    UINotificationFeedbackGenerator().notificationOccurred(.success) // expected-error {{'UINotificationFeedbackGenerator' is unavailable: A terminal can't make feedback felt}}
+    UISelectionFeedbackGenerator().selectionChanged() // expected-error {{'UISelectionFeedbackGenerator' is unavailable: A terminal can't make feedback felt}}
+}
+
+// A representable's conformance also reports the `body` it doesn't have: see the
+// protocols' comment in UIKit+SwiftUIUnavailable.swift. The warning each expects
+// is Swift 6.2's, the compiler CI runs this file with; 6.4 no longer gives it, so
+// under 6.4.3 that warning is reported missing on these two lines, and nothing else.
+private struct WebView: UIViewRepresentable { // expected-error {{'UIViewRepresentable' is unavailable: TUI draws in a terminal, so it can't show a UIKit view. Write a View instead, or draw with a Canvas.}} expected-error {{does not conform to protocol 'View'}} expected-note {{add stubs for conformance}} expected-warning {{unavailable class 'UIView' was used to satisfy a requirement of protocol 'UIViewRepresentable'}}
+    func makeUIView(context: Context) -> UIView { UIView() } // expected-error 2 {{'UIView' is unavailable: TUI draws in a terminal}}
+    func updateUIView(_ uiView: UIView, context: Context) {} // expected-error {{'UIView' is unavailable}}
+}
+
+private struct PhotoPicker: UIViewControllerRepresentable { // expected-error {{'UIViewControllerRepresentable' is unavailable: TUI draws in a terminal, so it can't show a UIKit view controller. Write a View instead, or draw with a Canvas.}} expected-error {{does not conform to protocol 'View'}} expected-note {{add stubs for conformance}} expected-warning {{unavailable class 'UIViewController' was used to satisfy a requirement of protocol 'UIViewControllerRepresentable'}}
+    func makeUIViewController(context: Context) -> UIViewController { UIViewController() } // expected-error 2 {{'UIViewController' is unavailable}}
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {} // expected-error {{'UIViewController' is unavailable}}
+}
+
+private final class AppDelegate: NSObject, UIApplicationDelegate { // expected-error {{'UIApplicationDelegate' is unavailable: A TUI app has no app delegate. Do your set-up in the App's init or a .task, and read @Environment(}}
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool { true } // expected-error 2 {{'UIApplication' is unavailable}}
+}
+
+private struct DelegateHolder {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate // expected-error {{'UIApplicationDelegateAdaptor' is unavailable: A TUI app has no app delegate.}}
+}
+
 // swiftlint:enable line_length private_swiftui_state
