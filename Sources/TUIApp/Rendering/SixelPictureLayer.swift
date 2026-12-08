@@ -39,9 +39,10 @@ final class SixelPictureLayer {
     /// The bytes of Sixel one frame may write, past its first block.
     static let frameByteLimit = 1 << 20
 
+    // Measured: "Terminal graphics protocols" §16.
     /// The bytes of Sixel a second, over time: about what iTerm2 3.7.6 was measured
     /// to turn into a picture (887 KB showed within a second of its write), so that
-    /// motion does not fall behind what is on screen (§16).
+    /// motion does not fall behind what is on screen.
     static let bytesPerSecond = 1 << 20
 
     /// What each row's cells show, by screen row. Only rows with a picture.

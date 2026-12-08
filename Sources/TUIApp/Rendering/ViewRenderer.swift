@@ -312,6 +312,7 @@ extension ViewRenderer {
 // MARK: - Private Helpers
 
 extension ViewRenderer {
+    // A one-off render's pictures: "Terminal graphics protocols" §15.
     /// A row as it goes to the terminal: through the SAME two treatments the
     /// live writer's `buildLine` applies at its write boundary, the row sanitiser
     /// (a tab or a newline in user data would otherwise move the cursor here, as
@@ -322,7 +323,7 @@ extension ViewRenderer {
     /// to go. And without a glyph's mark for a picture under it
     /// (`PictureUnderTextMarker`), which places nothing here either. And on a
     /// host with no placeholders, a picture's cells go as blanks: a one-off render
-    /// keeps no placement, and its image goes with it (graphics notes §15).
+    /// keeps no placement, and its image goes with it.
     private func terminalRow(_ line: String) -> String {
         var sanitized = line.sanitizedForTerminalRow()
         if KittyGraphics.isHairlineSupported { sanitized = HairlineMarker.stripping(sanitized) }

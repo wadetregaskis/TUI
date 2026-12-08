@@ -274,14 +274,15 @@ protocol HostStateKeeping: TerminalProtocol {
 
 // MARK: - One value outside the grid
 
-// Decisions HOSTLEDGER, B-HOSTLEDGER-3.
+// Decisions HOSTLEDGER, B-HOSTLEDGER-3. The Ghostty study's "one mechanism for
+// state outside the grid" (§1.2).
 /// One thing the app sets on the terminal outside its grid of cells — the
 /// window title, the progress bar, the pointer's shape — kept by the ledger
 /// (``TerminalHostState``): the value last sent, how to put the terminal's
 /// own back mid-run, and what is owed as the app leaves.
 ///
-/// The Ghostty study's "one mechanism for state outside the grid" (§1.2):
-/// each value needs the value the frame wants, the value last sent, a write
+/// One mechanism for all the state outside the grid: each value needs the
+/// value the frame wants, the value last sent, a write
 /// when they differ, and a reset on suspend, exit and fatal signal, sent again
 /// on resume — so each is one of these, rather than a copy of that logic of
 /// its own. What a value means, and how a host spells it, is the caller's,

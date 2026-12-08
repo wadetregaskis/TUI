@@ -122,14 +122,14 @@ enum ConsoleFont {
             })
     }
 
+    // Measured: Terminal compatibility survey, "conhost's font".
     /// The console's font's stand-ins (``standIns(face:)``); empty where it
     /// names none.
     ///
     /// The console draws a glyph its font lacks from another font only within
     /// a run of text that has a character its font has in it, and as a box
     /// with a question mark in it where the glyph is a run of its own, in a
-    /// colour of its own, as a control's pointer is (see *Terminal
-    /// compatibility survey*, "conhost's font").
+    /// colour of its own, as a control's pointer is.
     static var standIns: [Character: Character] {
         guard let face = faceName() else { return [:] }
         return standIns(face: face)

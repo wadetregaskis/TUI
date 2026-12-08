@@ -6,15 +6,17 @@
 
 import TUIFoundation
 
+// Graphics notes §14.5 (classic placements under glyphs), §15 (no Unicode
+// placeholders) and §14.6 (a glass placed whole).
 /// Pictures drawn by Kitty classic placements, kept in step with the terminal:
 /// one placement per block of cells the diff writer found, cropped to the
 /// pixels those cells cover and scaled to fill them.
 ///
 /// There are two instances. One draws the pictures laid under glyphs that stand
 /// on a frosted picture (``PictureUnderTextMarker``), at `z=-1` — below the
-/// glyphs, above the cells' default field (graphics notes §14.5). The other
+/// glyphs, above the cells' default field. The other
 /// draws every picture on a host with no Unicode placeholders
-/// (`KittyGraphics.drawsPicturesByClassicPlacement`, §15), each block an image of
+/// (`KittyGraphics.drawsPicturesByClassicPlacement`), each block an image of
 /// its own there if the host ignores a source rectangle.
 ///
 /// ## Blocks
@@ -23,7 +25,7 @@ import TUIFoundation
 /// across, the same image, the next row of its pixels. Under a glass every
 /// cell of whose frost backdrop is marked, it is the whole glass, placed once:
 /// the terminal scales it as one picture, so no seam shows where one row's
-/// crop or one run's would meet the next (§14.6).
+/// crop or one run's would meet the next.
 ///
 /// Whatever shape a clip or a cover leaves of a picture, its blocks are rectangles
 /// of whole cells that cover what is left exactly, and do not overlap: each run is
@@ -46,12 +48,14 @@ import TUIFoundation
 @MainActor
 final class PicturePlacementLayer {
 
+    // Ghostty measured: "Terminal graphics protocols" §14.5.
     /// Below the glyphs, above a cell's default field: the spec's `z<0`, and
-    /// Ghostty's (measured, §14.5).
+    /// Ghostty's (measured).
     static let underText: Int32 = -1
 
+    // Blank cells: "Terminal graphics protocols" §15.
     /// Over the cells: a whole picture on a host with no placeholders, whose
-    /// cells are blank (§15). Not `z<0`, which Konsole hides under every painted
+    /// cells are blank. Not `z<0`, which Konsole hides under every painted
     /// cell, and Warp, which ignores `z`, draws over them either way.
     static let overCells: Int32 = 1
 

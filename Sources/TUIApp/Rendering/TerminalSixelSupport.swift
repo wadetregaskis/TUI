@@ -32,13 +32,14 @@ extension TerminalClient {
             isTmux: TerminalHost.isTmux)
     }
 
+    // tmux's DA1 measured: "Terminal graphics protocols" §2.
     /// Whether pictures go by Sixel, posed on its inputs: `TUI_GRAPHICS=sixel`, or
     /// no answer to either Kitty question, attribute 4 in DA1, and no multiplexer.
     /// Last of the paths: placeholders, classic placements, Sixel, glyphs.
     ///
     /// Asked, not looked up, so a host nobody here has run gets pictures by its own
     /// answer. tmux says 4 of itself whether or not the terminal watching it can draw
-    /// one (measured, §2), and blank cells are worse than glyphs: a table of one,
+    /// one (measured), and blank cells are worse than glyphs: a table of one,
     /// which `TUI_GRAPHICS=sixel` overrules.
     ///
     /// An override's `true` is a claim about placements, so it does not choose this.

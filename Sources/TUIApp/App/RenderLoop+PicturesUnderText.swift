@@ -59,8 +59,9 @@ extension RenderLoop {
         return true
     }
 
+    // Why one DCS draws as it arrives: "Terminal graphics protocols" §16.
     /// Draws the picture cells this frame left unwritten on a Sixel host, inside the
-    /// frame's hold, after its cells: one DCS draws as it arrives (§16).
+    /// frame's hold, after its cells: one DCS draws as it arrives.
     ///
     /// A static read and nothing else on any other host.
     ///

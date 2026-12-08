@@ -314,15 +314,14 @@ extension TerminalClient {
             graphics: graphicsSupported, program: current.program)
     }
 
-    // Measured 2026-10-26.
+    // Measured 2026-10-26; see "Terminal graphics protocols" §14.5.
     /// The ladder behind ``picturesUnderTextSupported``, posed on its inputs.
     ///
     /// The table is ONE host: Ghostty, measured on 1.3.1 to draw a classic
     /// placement at `z=-1` below the glyphs and above a cell's default field
     /// (`frost_over_image_card.py`'s panel D), and only where the
     /// startup handshake said it places pictures at all. iTerm2 3.7.6 refuses
-    /// the placement and orders `z` otherwise; kitty is unmeasured. See the
-    /// graphics notes §14.5.
+    /// the placement and orders `z` otherwise; kitty is unmeasured.
     static func picturesUnderTextSupported(
         override: Bool?, environment: [String: String], graphics: Bool, program: Program
     ) -> Bool {
