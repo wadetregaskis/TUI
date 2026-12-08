@@ -12,12 +12,13 @@
 import Foundation
 import TUI
 
+// Decisions SPC3: no scenario had a tab view's sidebar.
 /// Two fixed tabs, then a `TabSection` of one looped tab per folder, beside the
 /// selected tab's messages.
 ///
-/// The one app shape with a tab view's sidebar (decisions SPC3: no scenario had
-/// one, so the sidebar's per-tab list and its sections were measured by
-/// nothing). The selected folder's list moves with the tick; the sidebar holds
+/// The one app shape with a tab view's sidebar: without it, the sidebar's
+/// per-tab list and its sections would be measured by nothing. The selected
+/// folder's list moves with the tick; the sidebar holds
 /// still, as a real one does between keystrokes.
 struct FolderTabsApp: View {
     let folders: [SidebarProject]
