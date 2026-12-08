@@ -9,6 +9,7 @@
 
 import TUIFoundation
 
+// Hunt REST-4: the clamped line cut a gauge's "100%" to "1".
 /// The caption line a linear ``Gauge`` and a ``ProgressView`` draw above
 /// their bar: the caption at the left edge, the current-value label at the
 /// right, at least a cell apart.
@@ -17,7 +18,7 @@ import TUIFoundation
 /// ellipsis: the value is what changes, and what a reader looks for, so it is
 /// the part to keep whole. Both used to keep their full widths, which made the
 /// line wider than the control; a stack then clamped it at the end, cutting the
-/// value, so a gauge's "100%" read "1" (hunt REST-4). A caption with no room
+/// value, so a gauge's "100%" read "1". A caption with no room
 /// left at all (a value as wide as the line, or nearly) is left out, and a
 /// value wider than the line is itself shortened, as nothing else would fit.
 enum CaptionValueLine {

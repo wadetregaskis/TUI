@@ -8,6 +8,9 @@ import TUIFoundation
 
 // MARK: - Slider
 
+// Deliberate deviation V10 (owner's ruling, 2026-11-28): one cell per key
+// unless Shift or a step. Measured: `Tools/SwiftUIProbes/Slider keyboard and
+// wheel increment (H-28)`, macOS 15.8.3.
 /// A control for selecting a value from a bounded linear range of values.
 ///
 /// A slider displays a visual track that the user can adjust using keyboard
@@ -61,13 +64,10 @@ import TUIFoundation
 /// twentieth of its range, or a cell where a cell is more.
 ///
 /// This deliberately departs from SwiftUI, whose arrow keys move a step-less
-/// `Slider` a twentieth of its range (measured, macOS 15.8.3:
-/// `Tools/SwiftUIProbes/Slider keyboard and wheel increment (H-28)`), which
-/// jumps several cells of a terminal track at once. The owner ruled on
-/// 2026-11-28 that a slider moves no more than a cell by default, unless the
-/// user holds Shift or the code sets a step (Deliberate deviations from
-/// SwiftUI, V10). A `step:` is always moved by as given, across several cells
-/// if it spans them.
+/// `Slider` a twentieth of its range (measured on macOS 15.8.3), which jumps
+/// several cells of a terminal track at once. A slider moves no more than a
+/// cell by default, unless the user holds Shift or the code sets a step. A
+/// `step:` is always moved by as given, across several cells if it spans them.
 ///
 /// ## With a Description
 ///
@@ -200,6 +200,8 @@ nonisolated public struct Slider<Label: View, ValueLabel: View>: View {
 // MARK: - Slider Initializers (No Label)
 
 extension Slider where Label == EmptyView, ValueLabel == EmptyView {
+    // Deliberate deviation V10 (owner, 2026-11-28): a step-less slider's keys
+    // move one cell, not a twentieth.
     /// Creates a slider to select a value from a given range.
     ///
     /// - Parameters:
@@ -208,8 +210,7 @@ extension Slider where Label == EmptyView, ValueLabel == EmptyView {
     ///   - step: The distance between each valid value, or `nil` (the default)
     ///     for a continuous slider, whose arrow keys and wheel move it by one
     ///     cell of its track, and with Shift by a twentieth of `bounds` (macOS
-    ///     SwiftUI's arrow keys move a twentieth: deviation V10, the owner's,
-    ///     2026-11-28).
+    ///     SwiftUI's arrow keys move a twentieth).
     ///   - onEditingChanged: A callback for when editing begins and ends.
     public init<V: BinaryFloatingPoint>(
         value: Binding<V>,
@@ -236,6 +237,8 @@ extension Slider where Label == EmptyView, ValueLabel == EmptyView {
 // MARK: - Slider Initializers (String Title)
 
 extension Slider where Label == Text, ValueLabel == EmptyView {
+    // Deliberate deviation V10 (owner, 2026-11-28): a step-less slider's keys
+    // move one cell, not a twentieth.
     /// Creates a slider with a title string.
     ///
     /// The title is drawn to the left of the track, as macOS SwiftUI draws it.
@@ -250,8 +253,7 @@ extension Slider where Label == Text, ValueLabel == EmptyView {
     ///   - step: The distance between each valid value, or `nil` (the default)
     ///     for a continuous slider, whose arrow keys and wheel move it by one
     ///     cell of its track, and with Shift by a twentieth of `bounds` (macOS
-    ///     SwiftUI's arrow keys move a twentieth: deviation V10, the owner's,
-    ///     2026-11-28).
+    ///     SwiftUI's arrow keys move a twentieth).
     ///   - onEditingChanged: A callback for when editing begins and ends.
     public init<V: BinaryFloatingPoint>(
         _ titleKey: LocalizedStringKey,
@@ -264,6 +266,8 @@ extension Slider where Label == Text, ValueLabel == EmptyView {
             value: value, in: bounds, step: step, label: { Text(titleKey) }, onEditingChanged: onEditingChanged)
     }
 
+    // Deliberate deviation V10 (owner, 2026-11-28): a step-less slider's keys
+    // move one cell, not a twentieth.
     /// Creates a slider with a title displayed as written.
     ///
     /// - Parameters:
@@ -273,8 +277,7 @@ extension Slider where Label == Text, ValueLabel == EmptyView {
     ///   - step: The distance between each valid value, or `nil` (the default)
     ///     for a continuous slider, whose arrow keys and wheel move it by one
     ///     cell of its track, and with Shift by a twentieth of `bounds` (macOS
-    ///     SwiftUI's arrow keys move a twentieth: deviation V10, the owner's,
-    ///     2026-11-28).
+    ///     SwiftUI's arrow keys move a twentieth).
     ///   - onEditingChanged: A callback for when editing begins and ends.
     @_disfavoredOverload
     public init<S: StringProtocol, V: BinaryFloatingPoint>(
@@ -292,6 +295,8 @@ extension Slider where Label == Text, ValueLabel == EmptyView {
 // MARK: - Slider Initializers (ViewBuilder Label)
 
 extension Slider where ValueLabel == EmptyView {
+    // Deliberate deviation V10 (owner, 2026-11-28): a step-less slider's keys
+    // move one cell, not a twentieth.
     /// Creates a slider with a custom label.
     ///
     /// - Parameters:
@@ -300,8 +305,7 @@ extension Slider where ValueLabel == EmptyView {
     ///   - step: The distance between each valid value, or `nil` (the default)
     ///     for a continuous slider, whose arrow keys and wheel move it by one
     ///     cell of its track, and with Shift by a twentieth of `bounds` (macOS
-    ///     SwiftUI's arrow keys move a twentieth: deviation V10, the owner's,
-    ///     2026-11-28).
+    ///     SwiftUI's arrow keys move a twentieth).
     ///   - label: A view describing the purpose of the slider.
     ///   - onEditingChanged: A callback for when editing begins and ends.
     public init<V: BinaryFloatingPoint>(

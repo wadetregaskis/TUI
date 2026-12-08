@@ -19,13 +19,13 @@ extension GaugeStyle {
             }, context: context)
     }
 
+    // See `Documentation/Performance/What makes a page slow to open.md`.
     /// Measures this style's body for `configuration`, opening the existential
     /// the same way ``makeBuffer(configuration:context:)`` does.
     ///
     /// A custom body is an ordinary view, so it is measured as one rather than
     /// rendered and counted — the two-pass layout asks for a size far more often
-    /// than it asks for bytes, and measuring by rendering is half a frame
-    /// (`Documentation/Performance/What makes a page slow to open.md`).
+    /// than it asks for bytes, and measuring by rendering is half a frame.
     @MainActor
     func makeSize(
         configuration: Configuration, proposal: ProposedViewSize, context: RenderContext

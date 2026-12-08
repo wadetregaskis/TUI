@@ -387,6 +387,8 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
 
     // MARK: - Rendering
 
+    // The collision class 778699f5 closed and 6ab904e7 carried to
+    // ProgressView's two labels; these sites were missed instances.
     /// Renders a label view to its first visible line, or `""` for an
     /// `EmptyView` / absent label.
     ///
@@ -396,9 +398,7 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
     /// `StateKey(coreIdentity, 0)` — the same key for all four: a matching
     /// type silently shares one box, and a mismatched one makes
     /// `storage(for:)` replace the box every render, so both labels read
-    /// their defaults every frame. The collision class 778699f5 closed and
-    /// 6ab904e7 carried to ProgressView's two labels; these sites were missed
-    /// instances. `minimumValueLabel` and `maximumValueLabel` are the same
+    /// their defaults every frame. `minimumValueLabel` and `maximumValueLabel` are the same
     /// generic parameter, so the type could never have told them apart — the
     /// slot index is what does.
     private func inlineText<V: View>(
@@ -424,11 +424,12 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
         return CaptionValueLine.line(caption: labelText, value: valueText, width: width)
     }
 
+    // Hunt REST-4: the over-wide row cut the maximum label.
     /// The bar line: `min bar max`, with the bar taking whatever width the
     /// bound labels leave. Where they would leave it fewer than
     /// `gaugeMinimumLabelledBarWidth` cells, both are left out and the bar
     /// takes the row: the row used to run past the gauge's width, and a stack
-    /// cut the maximum label to its first figures (hunt REST-4).
+    /// cut the maximum label to its first figures.
     /// - Returns: The line, and the bar's claims already shifted past the minimum
     ///   label — the offset is known only here, and re-deriving `minPart` in the
     ///   caller is exactly the divergence one function per rule exists to prevent.

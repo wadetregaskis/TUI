@@ -56,11 +56,11 @@ struct _SliderCore: View, Renderable, Layoutable {
         return enabledBounds.clamped(to: bounds)
     }
 
+    // Measured: `Tools/SwiftUIProbes/Slider keyboard and wheel increment (H-28)`.
     /// The share of its range a continuous slider's Shift+arrow and Shift
     /// wheel notch move it by, unless a cell is more: a twentieth, as macOS
-    /// SwiftUI's PLAIN arrow keys move a step-less `Slider`
-    /// (`Tools/SwiftUIProbes/Slider keyboard and wheel increment (H-28)`: 50
-    /// to 55 on `0...100`, 0.5 to 0.55 on `0...1`, whatever its width).
+    /// SwiftUI's plain arrow keys move a step-less `Slider` (50 to 55 on
+    /// `0...100`, 0.5 to 0.55 on `0...1`, whatever its width).
     static let shiftStepFraction = 0.05
 
     /// The whole range's width, or zero where it is not finite: a range a key
@@ -70,6 +70,10 @@ struct _SliderCore: View, Renderable, Layoutable {
         return span.isFinite ? span : 0
     }
 
+    // Deliberate deviation V10. The owner, 2026-11-28: "Sliders should not move
+    // by more than one cell by default, unless e.g. the user shift-arrows, or
+    // the code explicitly sets the step size". It was an absolute 0.01 before
+    // H-28 (hunt CTRLS-4), and a twentieth in H-28.
     /// What one arrow key, ◀/▶ press or wheel notch moves the value by: the
     /// step, or for a continuous slider one cell of its track as drawn, a
     /// `TrackStyle.cellMoves(width:)`th of the whole range (not of
@@ -79,11 +83,8 @@ struct _SliderCore: View, Renderable, Layoutable {
     ///
     /// A deliberate deviation from SwiftUI, whose arrow keys move a
     /// twentieth (``shiftStepFraction``), which jumps several cells of a
-    /// terminal track at once. The owner, 2026-11-28: "Sliders should not move
-    /// by more than one cell by default, unless e.g. the user shift-arrows, or
-    /// the code explicitly sets the step size" (Deliberate deviations from
-    /// SwiftUI, V10). It was an absolute 0.01 before H-28 (hunt CTRLS-4), and
-    /// a twentieth in H-28.
+    /// terminal track at once. A slider moves no more than one cell by default,
+    /// unless the user holds Shift or the code sets the step.
     func keyStep(drawnTrackWidth: Int) -> Double {
         if let step { return step }
         return span / Double(trackStyle.cellMoves(width: drawnTrackWidth))

@@ -139,6 +139,7 @@ import TUIFoundation
     /// terminal has cells across, so more than a track could draw apart.
     nonisolated static var maximumTickSteps: Int { 10_000 }
 
+    // Hunt CTRLS-5: the running sum dropped the top tick.
     /// One tick per step, as SwiftUI asks `tick` for each, from the low bound
     /// to the last whole step within the high one; a bound that is not a whole
     /// number of steps from the low end gets no step of its own.
@@ -146,7 +147,7 @@ import TUIFoundation
     /// Each value is the low bound plus a whole number of steps, NOT a running
     /// sum of steps: `0.1 + 0.1 + 0.1` is `0.30000000000000004`, past `0.3`, so
     /// the sum dropped the top tick of `0...0.3 step 0.1` and handed `tick`
-    /// values such as `0.7999999999999999` (hunt CTRLS-5). The count allows a
+    /// values such as `0.7999999999999999`. The count allows a
     /// billionth of a step for the same error, and the values are held to the
     /// high bound. `3 * 0.1` is still not `0.3`: that is binary floating point,
     /// and Swift's own `stride(from:through:by:)` gives the same.

@@ -154,11 +154,13 @@ public struct TrackConfiguration: Sendable, Equatable {
 // MARK: - Built-in Presets
 
 extension TrackConfiguration {
+    // The crosshatched shades are recorded in
+    // `Documentation/Terminals/Terminal compatibility survey.md`.
     /// `█` full cells on a solid background — whole-cell quantized. Backs
     /// ``TrackStyle/block``. The background is a solid fill, not a `░` shade
     /// glyph: mixing a full-cell solid block with a dithered shade makes the
-    /// filled run read TALLER than the background on terminals whose font
-    /// draws `░▒▓` as a sparse crosshatch (iTerm2) — see Terminal compatibility survey.md.
+    /// filled run read taller than the background on terminals whose font
+    /// draws `░▒▓` as a sparse crosshatch (iTerm2).
     /// A uniform two-tone bar reads at a consistent height everywhere (same
     /// reasoning as ``blockFine``).
     public static let block = TrackConfiguration(fullGlyph: "█", background: .solid)

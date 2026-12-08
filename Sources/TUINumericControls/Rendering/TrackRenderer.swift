@@ -262,9 +262,11 @@ package enum TrackRenderer {
         return row
     }
 
+    // Owner's ruling B33-SUBCELL (2026-10-18): a fill starting within a cell
+    // is drawn as the ramp's complement, track colour over fill colour.
     /// How a style draws a fill that starts within a cell: its ramp glyph
     /// covering the cell's empty left part, in the track's colour, over the
-    /// fill's colour (owner ruling B33-SUBCELL, 2026-10-18) — the ramps grow
+    /// fill's colour — the ramps grow
     /// only rightward, so the cell is drawn as its complement. For a style
     /// whose ramp starts from the left of a full block over a solid track, in
     /// plain colours: `.blockFine`, and a custom one like it.

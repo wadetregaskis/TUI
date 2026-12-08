@@ -95,8 +95,9 @@ extension _SliderCore {
         return [marks.text, labels]
     }
 
+    // THEME-16: a disabled control whose colours say nothing is drawn faint.
     /// Whether a disabled slider's colours say nothing at the terminal's depth, so
-    /// that it is drawn faint (THEME-16): its read-out, where it shows one, draws its
+    /// that it is drawn faint: its read-out, where it shows one, draws its
     /// tertiary grey as the secondary tier it is drawn in enabled, or a colour its track style or ticks
     /// draw in, faded toward the page, draws as itself
     /// (`Color.disabledFadeDrawsAsItself(over:)`). Only the colours drawn

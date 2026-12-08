@@ -10,6 +10,8 @@
 
 import TUIFoundation
 
+// The `━` and blank-Braille spellings were this table's until the folding
+// learned them, 2026-11-11.
 /// The ASCII a track draws in place of a glyph that folds badly at output.
 ///
 /// The folding (`TerminalSymbols.ASCII`) knows a glyph, not what it is for.
@@ -17,8 +19,7 @@ import TUIFoundation
 /// Everything else is left to the folding, which spells it as a `Text`'s
 /// glyphs are spelled: there `━` is `=`, a heavy line, so the two rails of
 /// `.knob` differ (`=====o-----`), and a blank Braille cell is a space, so a
-/// `.braille` track's empty cells are not dots as its fill is. (Both were
-/// this table's until the folding learned them, 2026-11-11.)
+/// `.braille` track's empty cells are not dots as its fill is.
 enum TrackGlyphs {
     /// `glyph` as a track draws it in ASCII: a bar `=`; any other glyph as it
     /// is. (A half block, `▌`, is the folding's `#`, as every block is.)
