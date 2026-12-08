@@ -73,6 +73,12 @@ struct FilePanelListView: View {
         }
         // Inset, not bordered: the panel's box is the table's border.
         .tableStyle(.inset)
+        // Regular across, whatever the terminal's width: the table fits its
+        // columns to its width itself (`FilePanelColumns.fitting`), and its
+        // headers are how the order is chosen. A compact table would draw the
+        // names alone and no headers, in a panel with room for Size and Date
+        // Modified beside them (a 64-column terminal, say).
+        .environment(\.horizontalSizeClass, .regular)
         .tableEmptyPlaceholder(emptyText)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

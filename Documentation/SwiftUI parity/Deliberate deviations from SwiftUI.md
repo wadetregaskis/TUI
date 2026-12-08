@@ -971,6 +971,10 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   as they do to a written `.compact`: a split view collapses into a stack, a
   popover becomes a sheet, a short terminal's sheet a full-screen cover, a
   table shows its first column, a tab view's bar becomes its one-row strip.
+  A file panel's table is the exception: it fits its columns to its width
+  itself, Kind giving way first, so it stays regular across and keeps its
+  headers, which choose its order (IF1-FIX, 2026-12-08: at 64 columns a compact
+  one drew the names alone, with room for Size and Date Modified).
   The classes follow a resize. What an app
   writes wins: `.environment(\.horizontalSizeClass, …)` on a view, or on its
   scene. The run loop publishes them at the root of each frame's environment,

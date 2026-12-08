@@ -27,6 +27,8 @@ Modified and Kind columns, and sorts by any of them, folders first. Each name
 follows an icon of its kind where the terminal draws emoji or SF Symbols, and a
 folder is marked with a trailing `/` where it draws neither. In a narrow terminal
 Kind gives way, then Date Modified, then Size, so that a name keeps its room.
+It keeps every column it has room for where the horizontal size class is
+compact, too, where a table of your own shows its first column alone.
 The path is a path control, as on a Mac: a segment per folder from `/`, or
 from the home folder, written `~`, each a target of its own — a click goes
 there, and with the focus on it <kbd>←</kbd> and <kbd>→</kbd> move among the

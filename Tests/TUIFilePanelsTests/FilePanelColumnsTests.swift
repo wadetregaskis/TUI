@@ -66,6 +66,10 @@ struct FilePanelColumnsTests {
         }
     }
 
+    // At 64 × 20 and 50 × 16 both size classes are compact, from the terminal's
+    // size: the panel is a cover, and its table keeps the columns its width has
+    // room for, and its headers, where a compact table of an app's would draw
+    // the names alone (FilePanelListView).
     @Test("At 64 columns Kind gives way, and every name is whole")
     func sixtyFour() async throws {
         let fixture = try FilePanelFixture()
