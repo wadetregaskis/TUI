@@ -7,12 +7,12 @@
 import Foundation
 import TUICore
 
+// The measured disagreements: `Documentation/Terminals/Terminal compatibility survey.md`.
 /// Which terminal is painting this app's output, how that was determined, and
 /// what has to be done differently because of it.
 ///
 /// Terminals disagree about how far the cursor moves over a grapheme cluster.
-/// The disagreements are measured and catalogued in
-/// `Documentation/Terminals/Terminal compatibility survey.md`, and TUI compensates for them
+/// The disagreements are measured and catalogued, and TUI compensates for them
 /// automatically — this type is the public view of that machinery, for apps
 /// that want to show the user what was decided, or to compensate a string they
 /// are writing to the terminal themselves.
@@ -57,8 +57,9 @@ public struct TerminalClient: Sendable, Equatable {
         case warp
         /// GNOME Terminal (VTE).
         case gnomeTerminal
+        // The browser demo lives in `Tools/Web/`.
         /// xterm.js, with its Unicode graphemes addon, as the browser demo
-        /// runs it (`Tools/Web/`). A page embedding it may load other addons or
+        /// runs it. A page embedding it may load other addons or
         /// none, and nothing here can see which.
         case xtermJS
         /// Windows Terminal. Named by `WT_SESSION`, which it sets in every tab,
@@ -328,6 +329,8 @@ public struct TerminalClient: Sendable, Equatable {
 
     // MARK: - Width traits
 
+    // Measured on the alternate screen 2026-08-26; the chrome overhang card-read
+    // 2026-09-04.
     /// How wide this program draws the clusters TUI used to substitute away.
     ///
     /// The claim follows the host so that the layout can allocate what a
@@ -335,7 +338,7 @@ public struct TerminalClient: Sendable, Equatable {
     /// claim — see ``TerminalWidthTraits`` for why that trade was
     /// worth reversing.
     ///
-    /// Measured on the alternate screen, 2026-08-26. The two cluster classes
+    /// Measured on the alternate screen. The two cluster classes
     /// are self-consistent host behaviours, meaning paint equals advance, so a
     /// matching claim needs no compensation at all: the CUF machinery simply
     /// stops firing for those classes.
@@ -343,7 +346,7 @@ public struct TerminalClient: Sendable, Equatable {
     /// ``TerminalWidthTraits/chromeOverhang`` is the opposite kind of entry and
     /// the reason that sentence is no longer about all of them: it names the
     /// glyphs where paint and advance DIVERGE on this host (ink two cells,
-    /// cursor one — card-read 2026-09-04), so the claim it publishes is
+    /// cursor one, read off a test card), so the claim it publishes is
     /// deliberately wider than the advance and the ECH+CUF walk fires for
     /// exactly those glyphs.
     package static func widthTraits(of program: Program) -> TerminalWidthTraits {
@@ -512,12 +515,12 @@ public struct TerminalClient: Sendable, Equatable {
 
     // MARK: - The models
 
+    // The gap is the subject of `Documentation/Terminals/Terminal compatibility survey.md`.
     /// How many cells `cluster` actually moves the cursor on `program`, which
     /// is not always the ``Character/terminalWidth`` it is
     /// laid out as.
     ///
-    /// The gap between the two is the whole subject of
-    /// `Documentation/Terminals/Terminal compatibility survey.md`: a glyph painted two cells
+    /// The gap between the two matters because a glyph painted two cells
     /// wide that advances the cursor one drags everything after it on the row a
     /// cell to the left.
     ///

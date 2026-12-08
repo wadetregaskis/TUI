@@ -68,8 +68,9 @@ extension TerminalClient {
         }
     }
 
+    // The measurements: `Documentation/Terminals/Terminal compatibility survey.md`.
     /// Every DECRQM answer TUI has measured to be wrong, each with its
-    /// measurement (`Documentation/Terminals/Terminal compatibility survey.md`).
+    /// measurement.
     ///
     /// Of the modes asked at startup (2004, 2026, 2027, 2031, 2048), no
     /// measured terminal has been caught answering wrongly: none is here.

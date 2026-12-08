@@ -37,9 +37,10 @@ extension TerminalClient {
     }
 
     #if os(Windows)
+        // Defaults measured 2026-11-20.
         /// Reads the three settings ``windowsAccessibility(animates:transparent:highContrast:)``
         /// maps: two `SystemParametersInfoW` queries and one registry value,
-        /// none of which starts a process. Measured 2026-11-20 on Windows 11
+        /// none of which starts a process. Measured on Windows 11
         /// build 26300 with each at its default: animations on
         /// (`SPI_GETCLIENTAREAANIMATION` 1), transparency on
         /// (`EnableTransparency` 1), no contrast theme (`HIGHCONTRASTW`'s flags

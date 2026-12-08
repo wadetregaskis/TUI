@@ -10,6 +10,8 @@
 // MARK: - Provenance
 
 extension TerminalCapabilities {
+    // Which sources were judged sound, and for what:
+    // `Documentation/Terminals/Second-hand terminal sources.md`.
     /// Where TUI's answer about a feature came from, and so how far it can be
     /// trusted: ``provenance(of:)``.
     ///
@@ -21,8 +23,7 @@ extension TerminalCapabilities {
     /// **Second-hand means unverified by TUI.** It is what someone else says
     /// the terminal does: another project's table of terminals (terminfo.dev,
     /// say), or the terminal's own documentation. TUI uses such a fact only
-    /// where it has judged the source's method sound for that feature (see
-    /// `Documentation/Terminals/Second-hand terminal sources.md`), and never to
+    /// where it has judged the source's method sound for that feature, and never to
     /// repair how wide a character is drawn. An app that tells the person
     /// what their terminal can do may want to say so more softly here.
     public enum Provenance: Hashable, Sendable {

@@ -253,10 +253,10 @@ def render(snapshot, swift_string, swift_list):
 //  License: MIT
 
 extension TerminalClient.Profile {{
+    // See `Documentation/Terminals/Second-hand terminal sources.md`.
     /// The terminals TUI knows only from what other projects publish: each
     /// named by strings that are its own alone, and carrying what the source
-    /// saw as observations, never as a capability or a width
-    /// (`Documentation/Terminals/Second-hand terminal sources.md`). None is
+    /// saw as observations, never as a capability or a width. None is
     /// measured, none has a model, and none is repaired.
     ///
     /// Built one append at a time: as one array literal, Swift 6.4 ran past

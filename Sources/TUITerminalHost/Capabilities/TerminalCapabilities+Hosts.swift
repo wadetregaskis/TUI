@@ -10,18 +10,19 @@
 // MARK: - The text decorations' table
 
 extension TerminalCapabilities {
+    // The owner read `line_style_card.py` on the four macOS terminals on 2026-10-18;
+    // Windows Terminal and conhost were read on 2026-11-16.
     /// What the table of measured terminals says of `program`'s text
     /// decorations, every other feature undetermined.
     ///
     /// The terminals whose line styles have been read are settled, from
     /// `TerminalHost.lineStyles(for:)`, which is what the renderer reduces a
-    /// style by, so the two cannot disagree: the four the owner read
-    /// `line_style_card.py` in (2026-10-18), xterm.js (the survey's xterm.js
-    /// table, read off its Text Styles page), and Windows Terminal and conhost
-    /// (read 2026-11-16). The strikethrough is from the same readings, where
-    /// Apple Terminal and conhost alone drew none. Every other terminal is
-    /// undetermined: GNOME Terminal has not been
-    /// read, an unidentified one cannot be, and tmux draws a style in each
+    /// style by, so the two cannot disagree: the four read with
+    /// `line_style_card.py`, xterm.js (the survey's xterm.js table, read off
+    /// its Text Styles page), and Windows Terminal and conhost. The
+    /// strikethrough is from the same readings, where Apple Terminal and
+    /// conhost alone drew none. Every other terminal is undetermined: GNOME
+    /// Terminal has not been read, an unidentified one cannot be, and tmux draws a style in each
     /// terminal attached that can and a plain line in the others. See
     /// *Terminal compatibility survey*, "Underline shapes and colours".
     package static func textDecorations(of program: TerminalClient.Program) -> Self {
@@ -44,10 +45,11 @@ extension TerminalCapabilities {
         profile.isSecondHand ? secondHand(profile) : textDecorations(of: profile.program)
     }
 
+    // The owner's reading of `line_style_card.py` (2026-10-18) and the Windows
+    // round (2026-11-16).
     /// The reading behind the table's row for `program`'s text decorations,
-    /// or `nil` where it has none: the owner's reading of
-    /// `line_style_card.py` (2026-10-18), the Windows round (2026-11-16) and
-    /// the survey's xterm.js table.
+    /// or `nil` where it has none: the reading of `line_style_card.py`, on
+    /// the macOS terminals and on Windows, and the survey's xterm.js table.
     package static func lineStyleRecord(of program: TerminalClient.Program) -> Record? {
         let version: String?
         let date: String?
@@ -74,12 +76,12 @@ extension TerminalCapabilities {
 // MARK: - Second hand
 
 extension TerminalCapabilities.Feature {
+    // See `Documentation/Terminals/Second-hand terminal sources.md`.
     /// The features a second-hand source may settle, either way: the text
     /// decorations whose screenshot verdicts (terminfo.dev's, of real
     /// terminals) agreed with TUI's own readings where both exist. Not the
     /// double underline, tested as `21` where TUI sends `4:2`, nor the
-    /// strikethrough's colour, which no source tests. See
-    /// `Documentation/Terminals/Second-hand terminal sources.md`.
+    /// strikethrough's colour, which no source tests.
     package static let secondHandSettled: Self = [.patternedUnderline, .underlineColor, .strikethrough]
 }
 

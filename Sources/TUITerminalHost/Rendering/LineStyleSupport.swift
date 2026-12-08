@@ -8,14 +8,14 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Measured by the owner, 2026-10-18, with `line_style_card.py`.
 /// Which of SGR's line styles a terminal draws as asked: the underline's
 /// shapes (`4:2` to `4:5`) and colour (SGR 58), and whether that colour
 /// reaches a strikethrough.
 ///
 /// Each is all or nothing for a terminal, and what a terminal does not draw
 /// it must not be sent, because the failure is not a plain line but
-/// something else entirely (measured by the owner, 2026-10-18, with
-/// `line_style_card.py`): Apple Terminal paints `4:2` to `4:5` as the
+/// something else entirely (measured with `line_style_card.py`): Apple Terminal paints `4:2` to `4:5` as the
 /// backgrounds 42 to 45, and Warp draws no curly, dotted or dashed line.
 /// What text asks for is reduced to what the terminal draws before it is
 /// spelled: a shape it lacks becomes the plain line of SGR 4, and a colour it
@@ -58,9 +58,10 @@ package struct LineStyleSupport: Equatable, Sendable {
 }
 
 extension TerminalHost {
+    // The owner's reading of the measured hosts, 2026-10-18.
     /// The line styles this process's terminal draws as asked.
     ///
-    /// Measured hosts as the owner read them (2026-10-18): iTerm2 draws every
+    /// Measured hosts as they were read: iTerm2 draws every
     /// one, its strikethrough coloured by SGR 58 as well; Ghostty every
     /// underline, its strikethrough in the text's colour; Warp a double line
     /// and no other shape or colour; Apple Terminal only the plain line.

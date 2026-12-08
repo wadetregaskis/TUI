@@ -21,8 +21,9 @@ extension TerminalClient {
     /// whether it happened is known only from what the terminal is documented
     /// or measured to do.
     public enum ClipboardWriteSupport: Sendable, Equatable {
+        // The probe: `Tools/TerminalProbes/clipboard_probe.py`.
         /// The terminal writes it by default: documented, or measured with
-        /// `Tools/TerminalProbes/clipboard_probe.py`.
+        /// `clipboard_probe.py`.
         case honoured
 
         /// The terminal may write it: a setting decides, as iTerm2's
@@ -37,10 +38,11 @@ extension TerminalClient {
         case unsupported
     }
 
+    // Owner's ruling D4X-LOCALITY (2026-10-23): wrap OSC 52 for a session keeper's
+    // passthrough. Probe: `Tools/TerminalProbes/keeper_passthrough_probe.py`.
     /// How an OSC 52 write is wrapped to reach the terminal past a session
-    /// keeper that would otherwise drop it (owner ruling D4X-LOCALITY,
-    /// 2026-10-23). Measured with `Tools/TerminalProbes/keeper_passthrough_probe.py`
-    /// against GNU screen 4.00.03 and tmux 3.7c, each driven on a scripted
+    /// keeper that would otherwise drop it. Measured with
+    /// `keeper_passthrough_probe.py` against GNU screen 4.00.03 and tmux 3.7c, each driven on a scripted
     /// terminal (the survey's "OSC 52 through screen and tmux").
     package enum ClipboardPassthrough: Sendable, Equatable {
         /// As it is: no keeper stands in the way, or tmux passes the bare
@@ -100,13 +102,18 @@ extension TerminalClient {
         }
     }
 
+    // Measured 2026-11-17.
     /// ``largestClipboardWrite(of:)`` for Windows Terminal and conhost:
     /// `ESC ] 52 ; c ;`, 32,756 bytes of base64 (24,567 of text) and `ESC \`.
-    /// Measured to the byte (2026-11-17, Windows Terminal 1.25.3131.0 and
+    /// Measured to the byte (Windows Terminal 1.25.3131.0 and
     /// conhost build 26300, the same in both): that write arrives whole, and
     /// the next base64 can be, 32,760 bytes, leaves the clipboard as it was.
     static let windowsClipboardWriteBytes = 7 + 32_756 + 2
 
+    // Table dates: Ghostty, iTerm2, Apple Terminal and Warp measured 2026-10-19;
+    // Windows Terminal 2026-11-16 (size limit 2026-11-17); conhost 2026-11-16 and
+    // 2026-11-17. The record: `Documentation/Terminals/Terminal compatibility
+    // survey.md`, "OSC 52 clipboard writes".
     /// Whether `program` is known to put an OSC 52 write on the clipboard by
     /// default.
     ///
@@ -124,14 +131,14 @@ extension TerminalClient {
     ///
     /// | Host | Writes | Evidence |
     /// |---|---|---|
-    /// | Ghostty | yes | `clipboard-write = allow` is its default (its OSC 52 page and config reference); measured 2026-10-19, 1.3.1 |
-    /// | Windows Terminal | yes, up to a size | measured 2026-11-16, 1.24.12741.0: ST, BEL and an empty selector all arrive; a write over `windowsClipboardWriteBytes` is dropped (`largestClipboardWrite(of:)`, measured 2026-11-17, 1.25.3131.0) |
-    /// | conhost | yes, up to a size | measured 2026-11-16 and 2026-11-17, build 26300: as Windows Terminal, the same codebase |
-    /// | iTerm2 | only with a setting | "Applications in terminal may access clipboard", off by default; measured both ways 2026-10-19, 3.7.6 |
+    /// | Ghostty | yes | `clipboard-write = allow` is its default (its OSC 52 page and config reference); measured, 1.3.1 |
+    /// | Windows Terminal | yes, up to a size | measured, 1.24.12741.0: ST, BEL and an empty selector all arrive; a write over `windowsClipboardWriteBytes` is dropped (`largestClipboardWrite(of:)`, measured, 1.25.3131.0) |
+    /// | conhost | yes, up to a size | measured, build 26300: as Windows Terminal, the same codebase |
+    /// | iTerm2 | only with a setting | "Applications in terminal may access clipboard", off by default; measured both ways, 3.7.6 |
     /// | tmux | only with `set-clipboard on`, or through its passthrough | `external`, the default, ignores an application's write; `on` keeps it as a buffer and passes it on; under `allow-passthrough` TUI wraps the write and tmux passes it on (measured, 3.7c) |
     /// | GNU screen | through its passthrough | it drops a bare OSC 52 and passes one on inside its DCS passthrough, which TUI sends; recognised by `STY`, whatever terminal is named (measured, 4.00.03) |
-    /// | Apple Terminal | no | no OSC 52 anywhere in the app; measured 2026-10-19, 455.1 |
-    /// | Warp | no | measured 2026-10-19, v0.2026.09.30: no write arrives, and its DA1 (`ESC[?62c`) lists no `52` |
+    /// | Apple Terminal | no | no OSC 52 anywhere in the app; measured, 455.1 |
+    /// | Warp | no | measured, v0.2026.09.30: no write arrives, and its DA1 (`ESC[?62c`) lists no `52` |
     /// | unidentified | no | unless its Device Attributes list `52` (see ``clipboardWrites``) |
     ///
     /// Three terminals TUI has no ``Program`` for are recognised by their
@@ -141,8 +148,7 @@ extension TerminalClient {
     ///
     /// The four hosts' rows and tmux's are measured, with `clipboard_probe.py`;
     /// the keepers' passthroughs with `keeper_passthrough_probe.py`, which
-    /// measures what screen and tmux pass on, not what a terminal then does. `Documentation/Terminals/Terminal compatibility
-    /// survey.md`, "OSC 52 clipboard writes", keeps the record.
+    /// measures what screen and tmux pass on, not what a terminal then does.
     public static func honoursClipboardWrites(_ program: Program) -> Bool {
         support(of: program) == .honoured
     }
@@ -250,6 +256,7 @@ extension TerminalClient {
         program != .tmux && environment["STY"]?.isEmpty == false ? .screen : .none
     }
 
+    // Ghostty's DA1 measured 2026-10-19.
     /// The ladder behind ``clipboardWrites``, posed on its inputs so it can be
     /// asked without a terminal.
     ///
@@ -289,7 +296,7 @@ extension TerminalClient {
     ///    terminal that writes by default need not say so, and DA1 does not
     ///    follow iTerm2's setting (3.7.6 lists `52` with it off), so the
     ///    table, not DA1, is the main rung. (Ghostty 1.3.1 does list it:
-    ///    `ESC[?62;22;52c`, measured 2026-10-19.)
+    ///    `ESC[?62;22;52c`, measured.)
     ///    Asked only where the environment named no terminal, so it is the
     ///    rung that reaches an unknown terminal over ssh.
     static func clipboardWrites(

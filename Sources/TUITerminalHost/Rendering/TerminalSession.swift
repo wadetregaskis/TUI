@@ -9,22 +9,23 @@
 
 // MARK: - The Session
 
+// See `Documentation/Historical/State and dynamic properties/Scene storage per terminal session.md`.
 /// The terminal session this process runs in: a window, a tab or a pane, as
 /// the terminal names it in the environment it starts the shell with.
 ///
 /// `@SceneStorage` keeps its values per session, so that running an app
 /// again in the same window puts back where it was there, while a new window
-/// starts from whatever was saved last. See
-/// `Documentation/Historical/State and dynamic properties/Scene storage per terminal session.md`.
+/// starts from whatever was saved last.
 package enum TerminalSession {
+    // Stale multiplexer variables: `Terminal compatibility survey.md`, "Environment
+    // leakage does NOT work".
     /// The session `environment` names, or `nil` where it names none, as over
     /// a plain ssh connection, which forwards none of these.
     ///
     /// The most specific answer wins, so a multiplexer comes first: a tmux
     /// pane or a screen window is where the app runs, and the outer terminal's
     /// variables inside one are those of whichever client started the server,
-    /// stale for every client since (`Terminal compatibility survey.md`,
-    /// "Environment leakage does NOT work"). Then the terminals whose variable
+    /// stale for every client since. Then the terminals whose variable
     /// names one window or pane and nothing else of theirs, then Apple
     /// Terminal's and iTerm2's.
     ///

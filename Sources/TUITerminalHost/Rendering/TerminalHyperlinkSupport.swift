@@ -71,6 +71,8 @@ extension TerminalClient {
 
 extension TerminalClient {
 
+    // `hyperlink_probe.py` measured 2026-09-02; see
+    // `Documentation/Terminals/Terminal compatibility survey.md`.
     /// Whether `program` was measured to **honour** OSC 8 hyperlinks — the
     /// terminal stores the destination against those cells, so it can show it
     /// on hover and offer to copy it.
@@ -98,8 +100,7 @@ extension TerminalClient {
     /// measures exactly that difference — DSR after a known-width label wrapped
     /// in OSC 8, against the same label bare — and all four hosts swallow every
     /// spelling on both screen buffers, an OSC command number nothing
-    /// implements included (2026-09-02; see
-    /// `Documentation/Terminals/Terminal compatibility survey.md`).
+    /// implements included.
     ///
     /// So the cost of being wrong here is a link that does nothing, not a
     /// corrupted row. That is why the table can be generous and why nothing

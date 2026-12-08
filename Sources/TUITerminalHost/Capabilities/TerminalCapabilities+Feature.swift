@@ -26,10 +26,11 @@ extension TerminalCapabilities {
 
         // MARK: Text decorations
 
+        // The line-style table was read by the owner on 2026-10-18.
         /// `underline(pattern: .double)` draws two lines.
         ///
-        /// From TUI's table of measured terminals (`TerminalHost.lineStyles`,
-        /// read by the owner on 2026-10-18), at launch: supported on Ghostty,
+        /// From TUI's table of measured terminals (`TerminalHost.lineStyles`),
+        /// at launch: supported on Ghostty,
         /// iTerm2 and Warp; unsupported on Apple Terminal, where the text gets
         /// a single line. Undetermined for the run on every other terminal,
         /// which gets a single line too, and under tmux, which draws the

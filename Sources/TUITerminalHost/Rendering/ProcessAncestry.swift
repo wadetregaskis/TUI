@@ -41,6 +41,7 @@ package enum ProcessAncestry {
         let terminal: Int32?
     }
 
+    // GNU screen measured 2026-10-07.
     /// The process that holds the terminal `chain`'s first process is
     /// attached to: the first above it attached to another terminal, or to
     /// none — the terminal emulator that draws it, or the GNU screen, tmux,
@@ -51,7 +52,7 @@ package enum ProcessAncestry {
     /// A process's terminal is the pty its shell runs on, and the process
     /// that opened the pty's other side runs on another one, or on none: GNU
     /// screen's server runs on none and its windows' processes on the
-    /// window's pty (measured, screen 4.00.03 on macOS 15, 2026-10-07: `ps`
+    /// window's pty (measured, screen 4.00.03 on macOS 15: `ps`
     /// shows `SCREEN` on `??` and its window's `login` on `ttys005`). What
     /// stands further up — the shell a GUI terminal was started from, say —
     /// does not stand between the process and what draws it.
@@ -167,6 +168,7 @@ package enum ProcessAncestry {
     }
 
     #if canImport(Darwin)
+        // `/dev/tty` measured on macOS 15.6, 2026-11-23.
         /// The path of this process's controlling terminal's own device, as
         /// `ps` names it (`/dev/ttys005`), or `nil` where it has none or the
         /// device has no name in `/dev`.
@@ -174,8 +176,8 @@ package enum ProcessAncestry {
         /// Darwin only, because only Darwin needs it: there a descriptor of
         /// `/dev/tty`, the alias every process's controlling terminal has, is
         /// one `poll(2)` answers `POLLNVAL` for and `kqueue(2)` refuses
-        /// (`EINVAL`), so nothing can wait on it (measured, macOS 15.6,
-        /// 2026-11-23). Linux waits on `/dev/tty` like any terminal.
+        /// (`EINVAL`), so nothing can wait on it (measured, macOS 15.6).
+        /// Linux waits on `/dev/tty` like any terminal.
         package static func ownTerminalDevicePath() -> String? {
             guard let info = unsafe kernelInfo(of: getpid()) else { return nil }
             // `NODEV`, `(dev_t)-1`, as in ``link(of:)``.

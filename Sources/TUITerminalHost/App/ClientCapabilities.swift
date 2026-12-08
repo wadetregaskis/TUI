@@ -89,8 +89,9 @@ package struct ClientCapabilities: Equatable, Sendable {
     package let drawsProgressBars: Bool
     package let mayImproveShortly: Bool
 
+    // The run loop moved to TUIApp in module split step B3.
     /// The memberwise initializer, spelled out because the synthesized one is
-    /// internal and the run loop (TUIApp, since step B3) makes these values.
+    /// internal and the run loop (TUIApp) makes these values.
     /// `fontHasQuadrants` is `true`, and `glyphStandIns` empty, but where the
     /// classic Windows console says otherwise: no tmux client is one.
     package init(

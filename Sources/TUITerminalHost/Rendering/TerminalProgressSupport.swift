@@ -11,6 +11,8 @@ import TUICore
 
 extension TerminalClient {
 
+    // Windows Terminal seen 2026-11-16. The record: `Documentation/Terminals/Terminal
+    // compatibility survey.md`, "Progress and attention".
     /// Whether `program` is documented to **take** a progress report — ConEmu's
     /// `OSC 9 ; 4`, which TUI sends for a view's `.terminalProgress(_:)` —
     /// drawing it as a bar on its tab, its window or its pane, or, for tmux,
@@ -34,15 +36,14 @@ extension TerminalClient {
     /// | tmux | yes, and passes it on to a client that can draw it | keeps a bar per pane (`#{pane_pb_state}`, "can be set by application"), hands it to a client that attaches later, and passes each change — never a repeat — to a client with the `progressbar` feature, which tmux 3.7c gives iTerm2 and nothing else of these four (its manual and its built-in table; measured, `progress_probe.py`) |
     /// | Apple Terminal | no | nothing in the app |
     /// | Warp | no | nothing in the app names either sequence |
-    /// | Windows Terminal | yes, and draws it | a ring on the tab and the taskbar button (seen, 1.24.12741.0, 2026-11-16) |
+    /// | Windows Terminal | yes, and draws it | a ring on the tab and the taskbar button (seen, 1.24.12741.0) |
     /// | conhost | no | nothing in the console |
     /// | unidentified | no | an unmeasured host gets the answer that cannot hurt |
     ///
     /// kitty draws it too, from 0.47.0 (its changelog), but TUI has no
     /// ``Program`` for kitty, and before 0.38 kitty posted any `OSC 9` as a
     /// notification, a progress report's digits included; `TUI_PROGRESS=1`
-    /// turns it on there. See `Documentation/Terminals/Terminal compatibility
-    /// survey.md`, "Progress and attention".
+    /// turns it on there.
     public static func honoursProgressReports(_ program: Program) -> Bool {
         switch program {
         case .ghostty, .iTerm2, .windowsTerminal, .tmux: true

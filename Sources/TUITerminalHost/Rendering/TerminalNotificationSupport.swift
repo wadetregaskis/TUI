@@ -11,6 +11,8 @@ import TUICore
 
 extension TerminalClient {
 
+    // Windows Terminal measured 2026-11-16. The record: `Documentation/Terminals/Terminal
+    // compatibility survey.md`, "Progress and attention".
     /// Whether `program` is documented to **post** a desktop notification for
     /// iTerm2's `OSC 9 ; message`, which TUI sends for an app's
     /// `requestAttention(_:)`; where it is not, the request rings the bell.
@@ -28,14 +30,12 @@ extension TerminalClient {
     /// | tmux | no | passes no `OSC 9` on to the terminal it is drawn in, and does pass a bell (measured, 3.7c, `progress_probe.py`) |
     /// | Apple Terminal | no | nothing in the app |
     /// | Warp | no | nothing in its binary names the sequence |
-    /// | Windows Terminal | no | neither `OSC 9` nor `OSC 777` posts one; a bell marks the tab (1.24.12741.0, 2026-11-16) |
+    /// | Windows Terminal | no | neither `OSC 9` nor `OSC 777` posts one; a bell marks the tab (1.24.12741.0) |
     /// | conhost | no | nothing in the console |
     /// | unidentified | no | the bell, which every terminal has |
     ///
     /// kitty posts it too (its desktop-notifications documentation), but has
-    /// no ``Program``; `TUI_NOTIFICATIONS=1` turns it on there. See
-    /// `Documentation/Terminals/Terminal compatibility survey.md`, "Progress
-    /// and attention".
+    /// no ``Program``; `TUI_NOTIFICATIONS=1` turns it on there.
     public static func honoursNotifications(_ program: Program) -> Bool {
         switch program {
         case .ghostty, .iTerm2: true

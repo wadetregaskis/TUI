@@ -11,6 +11,8 @@ import TUICore
 
 // MARK: - TerminalCapabilities
 
+// The measured tables: `Documentation/Terminals/Terminal compatibility survey.md`;
+// the second-hand sources: `Documentation/Terminals/Second-hand terminal sources.md`.
 /// What the terminal painting the app can do, feature by feature, as far as
 /// TUI knows: whether it draws a curly underline, posts a notification,
 /// reports a key's release, sends Option as Meta.
@@ -39,8 +41,7 @@ import TUICore
 /// documentation names, and ``provenance(of:)`` says which one each answer
 /// came from (``Provenance``):
 /// - **Its tables of terminals**, measured or documented, by which terminal
-///   it identified at launch. See `Documentation/Terminals/Terminal
-///   compatibility survey.md`.
+///   it identified at launch.
 /// - **The terminal's answers** to what TUI asks it at launch: the
 ///   graphics handshake and the kitty keyboard protocol's query. They come
 ///   back before the first frame is drawn.
@@ -48,8 +49,7 @@ import TUICore
 ///   an Option chord that arrives as one shows that Option is sent as Meta.
 /// - **What others say of a terminal TUI has not measured**, second hand
 ///   and unverified by TUI, for a few features where the source's method
-///   was judged sound (`Documentation/Terminals/Second-hand terminal
-///   sources.md`): the text decorations of a terminal TUI names only from
+///   was judged sound: the text decorations of a terminal TUI names only from
 ///   another project's table (``TerminalClient/Profile``).
 ///
 /// So a feature can settle while the app runs: from undetermined to supported

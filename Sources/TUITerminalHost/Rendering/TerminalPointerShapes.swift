@@ -61,6 +61,7 @@ package enum PointerShape: UInt8, CaseIterable, Hashable, Sendable {
 
 // MARK: - The hosts
 
+// The table was read 2026-10-19.
 /// A terminal documented to set the pointer's shape when asked by name with
 /// OSC 22 (`ESC ] 22 ; name ESC \`), and so the names it takes.
 ///
@@ -71,7 +72,7 @@ package enum PointerShape: UInt8, CaseIterable, Hashable, Sendable {
 /// between cursor names by detecting the current terminal" — which TUI
 /// does, and why there is a case per host rather than one per naming scheme.
 ///
-/// What each was read from, 2026-10-19 (the shape is not in the byte stream,
+/// What each was read from (the shape is not in the byte stream,
 /// so nothing here could be measured from inside; `pointer_shape_card.py`
 /// shows a person each one):
 ///
@@ -132,6 +133,7 @@ extension PointerShapeHost {
         cssNames[shape] ?? "default"
     }
 
+    // Read off the pointer card by the owner, 2026-10-19.
     /// Ghostty's name for `shape`: CSS's, but for the shapes its macOS app
     /// draws nothing for.
     ///
@@ -139,11 +141,10 @@ extension PointerShapeHost {
     /// gives only some of them a cursor and IGNORES the rest
     /// (`SurfaceView.setCursorShape`, 1.3.1: "We ignore unknown shapes"),
     /// leaving the pointer in whatever shape it had before. Read off the
-    /// pointer card by the owner, 2026-10-19: `col-resize`, `row-resize`, the
-    /// diagonals and the magnifying glasses showed nothing new. So a divider
-    /// either way takes the two-way arrow the app does draw (`ew-resize`,
-    /// `ns-resize`), and a diagonal or a magnifying glass, which it has
-    /// nothing for, Ghostty's own pointer (`nil`, sent as ``unsetName``)
+    /// pointer card: `col-resize`, `row-resize`, the diagonals and the
+    /// magnifying glasses showed nothing new. So a divider either way takes
+    /// the two-way arrow the app does draw (`ew-resize`, `ns-resize`), and a
+    /// diagonal or a magnifying glass, which it has nothing for, Ghostty's own pointer (`nil`, sent as ``unsetName``)
     /// rather than the last shape. Ghostty on Linux draws all of CSS's, but a
     /// terminal reached over ssh cannot be told apart by its platform, so
     /// every Ghostty is spoken to as macOS's is.
@@ -398,16 +399,17 @@ extension TerminalClient {
         }
     }
 
+    // The owner ruled (2026-10-28) that these no longer wait on a person seeing
+    // each host put its pointer back: every host's reset is documented.
     /// Whether TUI's own controls set the pointer's shape without being
     /// asked — the I-beam over a text field, a hand over a link, a resize
     /// arrow over a divider — on `host`: wherever the pointer's shape is set
     /// at all, unless `TUI_POINTER_SHAPES=apps` keeps it to the app's own
     /// `pointerStyle(_:)`.
     ///
-    /// They waited on a person seeing each host put its pointer back as the
-    /// app leaves; the owner ruled (2026-10-28) to take that as so, every
-    /// host's reset being documented, and the teardown writes it on a quit,
-    /// a suspend and a fatal signal alike (`Terminal.inputModesOwed`).
+    /// Every host's reset is documented, so each is taken to put its pointer
+    /// back as the app leaves; the teardown writes the reset on a quit, a
+    /// suspend and a fatal signal alike (`Terminal.inputModesOwed`).
     package static func builtInPointerShapes(host: PointerShapeHost?, environment: [String: String]) -> Bool {
         host != nil && environment["TUI_POINTER_SHAPES"] != "apps"
     }

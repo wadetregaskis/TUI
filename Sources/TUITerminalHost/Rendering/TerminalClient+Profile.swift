@@ -12,6 +12,8 @@ import Foundation
 // MARK: - Profile
 
 extension TerminalClient {
+    // WezTerm, Rio, Contour and Tabby were measured 2026-12-06. Which second-hand
+    // sources are judged sound: `Documentation/Terminals/Second-hand terminal sources.md`.
     /// A terminal TUI can name, and how it knows it: one it has measured and
     /// modelled, whose ``Program`` it applies; one it has measured with its
     /// probes but not modelled; or one it knows only from what others have
@@ -27,7 +29,7 @@ extension TerminalClient {
     /// that misjudged a defect would otherwise break good output.
     ///
     /// A terminal measured but not modelled (WezTerm, Rio, Contour and
-    /// Tabby, 2026-12-06) is named the same way: its identification is
+    /// Tabby) is named the same way: its identification is
     /// ``TerminalCapabilities/Provenance/measured(_:)``, its ``program`` is
     /// ``Program/unidentified``, and its probes' answers are recorded for
     /// diagnostics. A cursor report says how far a terminal advanced, not
@@ -35,8 +37,7 @@ extension TerminalClient {
     ///
     /// What a second-hand profile adds is what its sources say the terminal
     /// draws, used only where TUI judged a source's method sound for that
-    /// feature (`Documentation/Terminals/Second-hand terminal sources.md`),
-    /// and always marked ``TerminalCapabilities/Provenance/secondHand(_:)``:
+    /// feature, and always marked ``TerminalCapabilities/Provenance/secondHand(_:)``:
     /// **unverified by TUI**.
     ///
     /// ```swift

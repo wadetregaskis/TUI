@@ -33,6 +33,7 @@ package struct HostInputTimings: Equatable, Sendable {
 }
 
 extension TerminalClient {
+    // Defaults measured 2026-11-20.
     /// The host's own input timings: on Windows its double-click speed
     /// (`GetDoubleClickTime`, the Mouse control panel's) and its text cursor's
     /// blink rate (`GetCaretBlinkTime`, the Keyboard control panel's), read
@@ -40,7 +41,7 @@ extension TerminalClient {
     /// stand there (macOS's and GNOME's settings are for the Mac to add).
     ///
     /// Counted only where the user is at this machine, as the host's other
-    /// settings are (`HostSettingsRefresher`). Measured 2026-11-20 on Windows 11
+    /// settings are (`HostSettingsRefresher`). Measured on Windows 11
     /// at its defaults: 500 ms and 530 ms.
     package static func hostInputTimings() -> HostInputTimings {
         #if os(Windows)

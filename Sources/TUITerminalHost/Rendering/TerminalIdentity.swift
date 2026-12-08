@@ -70,6 +70,9 @@ package struct TerminalIdentity: Equatable {
 
 extension TerminalHost {
 
+    // Apple Terminal measured 2026-08-26 with `Tools/TerminalProbes/identity_probe.py`;
+    // Ghostty and Warp asked 2026-10-19. The XTVERSION column is the measured table
+    // in `Documentation/Terminals/Terminal compatibility survey.md`.
     /// The `TERM_PROGRAM`-style name of the terminal that gave these answers,
     /// or `nil` for one they do not positively identify.
     ///
@@ -80,8 +83,8 @@ extension TerminalHost {
     /// were fine, so this identifies exactly one host and does it by
     /// conjunction.
     ///
-    /// **Apple Terminal**, measured 2026-08-26 (Terminal.app 455.1, macOS 15.7,
-    /// through an ssh hop, `Tools/TerminalProbes/identity_probe.py`):
+    /// **Apple Terminal**, measured (Terminal.app 455.1, macOS 15.7, through an
+    /// ssh hop, `identity_probe.py`):
     ///
     /// | Query | Apple Terminal | Ghostty | Warp | iTerm2 |
     /// |---|---|---|---|---|
@@ -90,10 +93,9 @@ extension TerminalHost {
     /// | DA2 | `ESC[>1;95;0c` | `ESC[>1;10;0c` | — | `ESC[>…;…;0c` |
     ///
     /// (Ghostty's and Warp's DA replies were first read out of their shipped
-    /// binaries, where Ghostty's DA1 is `ESC[?62;22c`; asked on 2026-10-19,
-    /// Ghostty 1.3.1 answered `ESC[?62;22;52c` and Warp `ESC[?62c`. The
-    /// XTVERSION column is the measured table in
-    /// `Documentation/Terminals/Terminal compatibility survey.md`.)
+    /// binaries, where Ghostty's DA1 is `ESC[?62;22c`; asked, Ghostty 1.3.1
+    /// answered `ESC[?62;22;52c` and Warp `ESC[?62c`. The XTVERSION column is
+    /// measured.)
     ///
     /// All three clauses carry weight, and each excludes something the others
     /// do not:

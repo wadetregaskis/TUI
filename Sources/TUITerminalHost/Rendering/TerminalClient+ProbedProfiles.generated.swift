@@ -13,11 +13,10 @@
 //  License: MIT
 
 extension TerminalClient.Profile {
+    // `Documentation/Terminals/Terminal compatibility survey.md`, "Measured, not modelled".
     /// The terminals TUI has measured with its core probe set but has no model
     /// of: each named by what it answered, and repaired nowhere, as its
-    /// ``program`` is ``TerminalClient/Program/unidentified``
-    /// (`Documentation/Terminals/Terminal compatibility survey.md`, "Measured,
-    /// not modelled").
+    /// ``program`` is ``TerminalClient/Program/unidentified``.
     ///
     /// Built one append at a time, as the second-hand table is, so neither
     /// table is one array literal for the type checker to solve whole.

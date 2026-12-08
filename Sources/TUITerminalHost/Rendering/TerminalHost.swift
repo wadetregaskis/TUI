@@ -67,11 +67,12 @@ package enum TerminalHost {
     package static let isTmux: Bool =
         detectTmux(environment: ProcessInfo.processInfo.environment)
 
+    // Verified by eye: Apple Terminal and iTerm2 2026-07-13; Ghostty and Warp 2026-07-14.
     /// Whether the host draws the emoji-repertoire chrome glyphs (⬛︎ / ⬜︎
     /// with the U+FE0E text-presentation selector) correctly: monochrome,
     /// theme-tintable, two cells, no row shear. Verified by eye on every
-    /// host listed (Apple Terminal + iTerm2 2026-07-13; Ghostty + Warp
-    /// 2026-07-14); terminals not on this allowlist get the universally-safe
+    /// host listed (Apple Terminal, iTerm2, Ghostty and Warp); terminals not
+    /// on this allowlist get the universally-safe
     /// non-emoji glyphs instead — mis-measuring the selector shears the whole
     /// row (issue #9), so membership is earned by inspection, not assumed.
     ///
@@ -94,9 +95,10 @@ package enum TerminalHost {
         supportsEmojiChrome(for: program)
     }
 
+    // Seen 2026-10-15.
     /// Whether this terminal draws a Block Elements glyph (U+2580–259F) the
     /// full height of its line. Apple Terminal draws them from the font,
-    /// short of the line (seen 2026-10-15: a three-row button of half blocks
+    /// short of the line (seen: a three-row button of half blocks
     /// and quadrants came apart into bands there and held together in
     /// Ghostty), where Ghostty, iTerm2, kitty and WezTerm draw them as
     /// shapes of their own. See *Terminal compatibility survey*.
@@ -114,13 +116,15 @@ package enum TerminalHost {
         blockElementsFillTheLine(for: program)
     }
 
+    // Measured 2026-10-17 with `scrollbar_arrow_card.py`. An unmeasured terminal draws
+    // them well: the owner's default, FB6.
     /// Whether this terminal draws the corner triangles `◢ ◣ ◤ ◥`
     /// (U+25E2–25E5) edge to edge in their cells, so that two side by side
     /// read as ONE arrow — a double-width scrollbar's end. Apple Terminal
     /// and Warp take them from the font, short of the cell's edges, and the
-    /// pair breaks apart (measured 2026-10-17 with `scrollbar_arrow_card.py`;
-    /// Ghostty and iTerm2 draw them as shapes). A terminal not measured is
-    /// taken to draw them well, the owner's default (FB6). See *Terminal
+    /// pair breaks apart (measured with `scrollbar_arrow_card.py`; Ghostty
+    /// and iTerm2 draw them as shapes). A terminal not measured is taken to
+    /// draw them well. See *Terminal
     /// compatibility survey*, "A double-width scrollbar's arrows".
     package static func cornerTrianglesFillTheCell(for program: TerminalClient.Program) -> Bool {
         switch program {
@@ -137,6 +141,9 @@ package enum TerminalHost {
         cornerTrianglesFillTheCell(for: program)
     }
 
+    // `LC_TERMINAL` over ssh: `Documentation/Terminals/Terminal compatibility survey.md`.
+    // screen measured 2026-11-28. Owner's ruling O-34 (b): an unidentified host is
+    // redrawn in full, so a keeper names nothing.
     /// The `TERM_PROGRAM`-style name of the host terminal, from whichever
     /// signal in the environment carries it.
     ///
@@ -168,8 +175,7 @@ package enum TerminalHost {
     ///    argued with.
     /// 2. **`TERM_PROGRAM`** — the local answer, authoritative when present.
     /// 3. **`LC_TERMINAL`** — iTerm2's shell integration sets it, and ssh's
-    ///    `LC_*` rule carries it across a hop (measured; see
-    ///    `Documentation/Terminals/Terminal compatibility survey.md`). Consulted after
+    ///    `LC_*` rule carries it across a hop (measured). Consulted after
     ///    `TERM_PROGRAM` so a local answer always beats a forwarded one.
     /// 4. **`TERM`** — the termtype, which ssh carries in its `pty-req`
     ///    (RFC 4254 §6.2) and which therefore survives every hop that kills
@@ -183,11 +189,11 @@ package enum TerminalHost {
     /// the environment of whatever started the session, so `TERM_PROGRAM`,
     /// `LC_TERMINAL` and the VTE variables there name the terminal outside,
     /// which may not even be the one attached now. Measured under screen
-    /// 4.00.03 (2026-11-28): every one of them reaches the pane unchanged.
+    /// 4.00.03: every one of them reaches the pane unchanged.
     /// screen and zellij draw their panes themselves, so that terminal's
     /// compensations would land in the keeper's grid; until each has a
-    /// measured model, this names nothing there (owner, O-34 (b): an
-    /// unidentified host is redrawn in full). The Device Attributes exchange
+    /// measured model, this names nothing there (an unidentified host is
+    /// redrawn in full). The Device Attributes exchange
     /// that a `nil` here sets off is safe: screen answers it itself, and
     /// ``nameFromDeviceAttributes(_:)`` names nothing from what it says. tmux
     /// is answered before this, by `$TMUX` (``detectTmux(environment:)``).
@@ -277,13 +283,14 @@ package enum TerminalHost {
     /// exists to prevent.
     private static let forwardedTerminalNames = ["iTerm2": "iTerm.app"]
 
+    // Measured 2026-08-26.
     /// `TERM` values that name exactly one terminal, mapped into the
     /// `TERM_PROGRAM` vocabulary.
     ///
     /// This is the only environment signal that survives ssh for a terminal
     /// without shell integration: `TERM` travels in ssh's `pty-req`
     /// (RFC 4254 §6.2), which is why the remote shell has one at all. Measured
-    /// 2026-08-26 on the four hosts here — Ghostty is the only one that names
+    /// on the four hosts here — Ghostty is the only one that names
     /// itself:
     ///
     /// | terminal | `TERM` |
@@ -684,7 +691,8 @@ package enum TerminalHost {
         return applicationDrawsEmojiChrome(executablePath: executable)
     }
 
-    /// Classifies a client by its XTVERSION reply — against the THROUGH-TMUX
+    // Measured 2026-07-16.
+    /// Classifies a client by its XTVERSION reply — against the through-tmux
     /// bar, which is stricter than the native one.
     ///
     /// Natively, a terminal qualifies if it draws ⬛︎/⬜︎ correctly *with our
@@ -693,7 +701,7 @@ package enum TerminalHost {
     /// redraws a VS-15 cell to the client as `base BS BS base+VS15` (byte-
     /// captured, 3.7b). So membership here requires the client to advance that
     /// sequence by the 2 cells tmux believes it occupies, unaided. Measured
-    /// (DSR, alternate screen, 2026-07-16):
+    /// (DSR, alternate screen):
     ///
     /// - Apple Terminal 455.1: 2 ✓, iTerm2 3.6.11: 2 ✓, Warp v0.2026.07: 2 ✓
     /// - **Ghostty 1.3.1: 1 ✗** — its VS-15 under-advance (the one quirk our
@@ -1006,13 +1014,13 @@ package enum TerminalHost {
         "client-attached", "client-detached", "client-session-changed",
     ]
 
+    // See `Documentation/Terminals/Terminal compatibility survey.md`.
     /// The tmux hooks that mean "a client changed its theme": the only notice a
     /// pane gets that the colours it is being drawn in have moved under it.
     ///
     /// tmux learns a client's theme because it sets mode 2031 on it at attach
-    /// and reads the `CSI ? 997` it then sends (measured, 3.7c — see
-    /// `Documentation/Terminals/Terminal compatibility survey.md`). A pane is told nothing; these
-    /// hooks are how it can be.
+    /// and reads the `CSI ? 997` it then sends (measured, 3.7c). A pane is
+    /// told nothing; these hooks are how it can be.
     ///
     /// Registered SEPARATELY from ``tmuxClientChangeHooks``, and that is
     /// load-bearing: tmux refuses an unknown hook name with "invalid option" and
