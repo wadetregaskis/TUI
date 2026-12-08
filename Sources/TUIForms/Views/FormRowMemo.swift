@@ -129,6 +129,8 @@ func memoizedRowView(_ element: any Equatable, row: _FormRow, pillar: Int, walk:
     return memoized(element)
 }
 
+// HUNT-DEPTH (2026-12-05): rows measured at the form's own place flipped the types there.
+// HUNT-DEPTH-2 (2026-12-05): rows measured each at a place of its own were never served another's measure.
 /// What a form measures a row's width under while it finds its content width:
 /// a place below the form's. A row it memoises has a place of its own, by its
 /// position, so the size kept for it is its own rather than the last row's.
@@ -140,10 +142,10 @@ func memoizedRowView(_ element: any Equatable, row: _FormRow, pillar: Int, walk:
 /// Measured at the form's own place, as every row was, every row's erased
 /// views noted their types where the form's own erased body notes its own,
 /// and rows of two shapes noted two types at one place, so each pass's
-/// measures flipped the types there and cleared what was kept below them
-/// (HUNT-DEPTH, 2026-12-05). Measured each at a place of its own, as every
-/// row was then, no row was served another's measure: a long form's opening
-/// frame measured each one's parts afresh (HUNT-DEPTH-2, 2026-12-05).
+/// measures flipped the types there and cleared what was kept below them.
+/// Measured each at a place of its own, as every row was then, no row was
+/// served another's measure: a long form's opening frame measured each one's
+/// parts afresh.
 enum _FormRowWidth {}
 
 /// What makes two rows of a form one shape for its width probes

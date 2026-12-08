@@ -6,8 +6,9 @@
 
 import TUIFoundation
 
+// Probe: PROBES-1014/labeledcontent (macOS 15.8).
 /// A labelled row of a grouped form, laid out as SwiftUI's is (measured on
-/// macOS 15.8, `PROBES-1014/labeledcontent`): the label at the leading edge, a
+/// macOS 15.8): the label at the leading edge, a
 /// fixed value at the trailing edge — each line of a value of several ending
 /// there — and a field or a slider from 45% of the row, or from just after the
 /// label where the label is longer, to the trailing edge. The content's text
@@ -45,13 +46,13 @@ private struct _GroupedLabeledRowCore: View, Renderable, Layoutable {
         _CollapsingLabel(label: label, controlDisabled: false)
     }
 
+    // HUNT-DEPTH-2 (2026-12-05): probes at the row's own place flipped the erased types there.
     /// Where the row measures its label or its content to lay them out: a
     /// place of each one's own below the row's. The row draws them a
     /// stack's step or two in (``row(width:context:)``); measured at the
     /// row's own place, as they were, the label's `AnyView` and the
     /// content's noted their erased types at one place, two types each walk,
-    /// and every walk changed it, dropping what was kept below it
-    /// (HUNT-DEPTH-2, 2026-12-05).
+    /// and every walk changed it, dropping what was kept below it.
     private func probe(_ part: _GroupedLabeledRowProbe, _ context: RenderContext) -> RenderContext {
         context.withChildIdentity(type: _GroupedLabeledRowProbe.self, index: part.rawValue)
     }

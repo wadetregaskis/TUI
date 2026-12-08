@@ -318,6 +318,7 @@ extension _FormElement {
     }
 }
 
+// FORM-WINDOW-2 fixed the unpulled sections; GROUPED-FORM had left it a known issue.
 /// Files the windowed grouped form at `context` as a container that places
 /// its sections against a scroll view's request, before any is measured
 /// (``LayoutPull/noteFiling(context:)``).
@@ -330,7 +331,7 @@ extension _FormElement {
 /// where they stand (`isPulledWhereItStands`), nor was any lazy stack below
 /// them: a section's own stack of rows was handed no request through its box,
 /// and drew every row of it down to the space it had, the whole section
-/// (FORM-WINDOW-2; GROUPED-FORM had left it a known issue). Filed, the column
+/// Filed, the column
 /// pulls its sections as a lazy stack written out pulls its rows, and a
 /// section on screen draws only its rows on screen, as an implicit column
 /// filed at its own identity does (`_VStackCore.fileImplicitColumn`).

@@ -8,12 +8,13 @@ import TUIFoundation
 
 // MARK: - A grouped form's scroll view
 
+// Probe: Tools/SwiftUIProbes/Tab into rows off screen (1110F). Fitting scroll content: SCROLL-FIT, design P4.
 /// A form's laid-out rows, in a scroll view when the form is grouped.
 ///
 /// A grouped form is a scroll view on macOS, as SwiftUI's is: content taller
 /// than its space scrolls by the wheel and by the paging keys the focused
 /// control leaves, and Tab onto a row below the visible area scrolls it in
-/// (measured, `Tools/SwiftUIProbes/Tab into rows off screen (1110F)`). So it
+/// (measured). So it
 /// fills the space it is offered, as SwiftUI's does, and answers the scroll
 /// modifiers written on it, `contentMargins` among them: around its sections,
 /// and not passed on to them (measured). The scroll view is no Tab stop of its
@@ -24,7 +25,7 @@ import TUIFoundation
 /// form style", and the probe found no scroll view in it. Nor is a form of a
 /// style of the app's own, which draws what its `makeBody` draws.
 ///
-/// In a vertical scroll view's content (SCROLL-FIT, design P4), a grouped
+/// In a vertical scroll view's content, a grouped
 /// form is no scroll view of its own: it is its sections' height, and the
 /// scroll view around it scrolls it, reveals the control Tab reaches and
 /// draws only its lines on screen. The scroll modifiers written on the form

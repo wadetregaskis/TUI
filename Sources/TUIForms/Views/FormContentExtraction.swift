@@ -189,6 +189,7 @@ protocol FormLabeledRow {}
 
 @MainActor extension LabeledContent: FormLabeledRow {}
 
+// Probe: Tools/SwiftUIProbes/Form rows/appview.swift.
 /// Whether the form reads through the body of a view of type `V`: a view of
 /// the app's own whose body is several views, a loop, an `if` or a section —
 /// what a stack takes apart — or whose body is one row the form lays out
@@ -196,8 +197,8 @@ protocol FormLabeledRow {}
 /// LabeledContent("Name") { TextField(…) } } }` is a labelled row of the form,
 /// its field in the control column, and `struct ModeRow` whose body is a
 /// `Picker("Mode", …)` a field row, as SwiftUI's form lays out the same rows
-/// written bare (measured, `Tools/SwiftUIProbes/Form rows/appview.swift`: every
-/// control, nested two deep and under a modifier, in both styles). A body of
+/// written bare (measured with every control, nested two deep and under a
+/// modifier, in both styles). A body of
 /// any other one view is the view's own business, drawn as a row whole.
 @MainActor
 private func readsThroughBody<V: View>(_ type: V.Type, depth: Int = 0) -> Bool {
@@ -293,11 +294,11 @@ func formRows(of elements: [_FormElement]) -> [_FormRow] {
     }
 }
 
+// Probe: Tools/SwiftUIProbes/Sections and subview counting/form.swift.
 /// A collapsible section's header is a `List`'s — behind a disclosure
 /// triangle, one control the keyboard and a click toggle — and its rows and
 /// footer are drawn only while it is expanded, as SwiftUI collapses a form's
-/// section in either style (measured on macOS 15.8,
-/// `Tools/SwiftUIProbes/Sections and subview counting/form.swift`).
+/// section in either style (measured on macOS 15.8).
 @MainActor extension Section: FormContentExtractor where Parent: View, Content: View, Footer: View {
     func extractFormElements(in walk: RenderContext) -> [_FormElement] {
         let header: AnyView? =
@@ -464,9 +465,10 @@ func keyedByLoopElement(_ element: _FormElement, _ loopElement: any Equatable) -
     func extractFormElements(in walk: RenderContext) -> [_FormElement] { [] }
 }
 
+// Probe: Tools/SwiftUIProbes/Sections and subview counting/form.swift.
 /// A form reads its rows through a `Group`, as SwiftUI's does: a section in
 /// one is a section of the form, a control a control row (measured on macOS
-/// 15.8, `Tools/SwiftUIProbes/Sections and subview counting/form.swift`).
+/// 15.8).
 /// It was a plain row before, drawn as written — a
 /// `Section` in one had no form styling, a `Toggle` no place in the control
 /// column.

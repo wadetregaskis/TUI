@@ -12,6 +12,7 @@
 import TUICore
 import TUIFoundation
 
+// WINDOWED-FIX: a modified loop in a form was one plain row, drawn whole.
 /// The elements of a loop or a section under modifiers a stack moves onto
 /// each of a loop's members (``ContentRewrapping``: `.environment`,
 /// `.foregroundStyle`, `.disabled`, `.tint`, `.opacity`, …), each row with the
@@ -23,7 +24,7 @@ import TUIFoundation
 /// each of its rows, which stay the form's rows. Here the loop under them was
 /// one plain row, drawn whole: a grouped form past 256 rows built every row
 /// of it each frame, every `onAppear` at once, and its labelled rows were not
-/// laid out as the form's (WINDOWED-FIX). A modifier a stack does not move
+/// laid out as the form's. A modifier a stack does not move
 /// onto its members — `.padding`, `.background`, `.onAppear`, `.id` — is drawn
 /// around the loop as one view, as a stack draws it, and the loop so is still
 /// one plain row, drawn whole.

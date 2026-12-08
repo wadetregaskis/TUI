@@ -71,6 +71,8 @@ extension LabeledContentStyle {
 
 // MARK: - The built-in style
 
+// Probes: Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out (the foreground style
+// on a value and a field); Tools/SwiftUIProbes/Trailing values and labels (trailing multi-line values).
 /// The default labeled content style, laid out as SwiftUI's is for where the
 /// row stands (measured on macOS 15.8):
 ///
@@ -87,8 +89,7 @@ extension LabeledContentStyle {
 /// is: a value's `Text` is greyed, while a field's, a button's, a slider's or a
 /// toggle's own drawing is not. A ``View/foregroundStyle(_:)-(S)`` the app
 /// states wins over the tier, and reaches the value's text and a field's alike,
-/// whole rather than at a secondary level of it (measured on macOS 15.8,
-/// `Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out`).
+/// whole rather than at a secondary level of it (measured on macOS 15.8).
 ///
 /// A row of a TUI `Form` is not drawn through this style: the form lays its
 /// labelled rows out itself (`_FormFieldRow`).
@@ -105,8 +106,7 @@ extension LabeledContentStyle {
 ///
 /// A trailing content of several lines trails line by line: each line of its
 /// text ends at the trailing edge (`EnvironmentValues.unstatedMultilineTextAlignment`),
-/// as SwiftUI's does, its wrapped lines too (measured,
-/// `Tools/SwiftUIProbes/Trailing values and labels`). The frame alone places
+/// as SwiftUI's does, its wrapped lines too (measured). The frame alone places
 /// the content as one block, its lines leading inside it, which is SwiftUI's
 /// frame and draws "short" over "a much longer line" with "short" left of the
 /// trailing edge.

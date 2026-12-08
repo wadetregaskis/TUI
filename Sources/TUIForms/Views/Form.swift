@@ -8,6 +8,7 @@ import TUIFoundation
 
 // MARK: - Form
 
+// Probe for where a grouped form puts a bare button: Tools/SwiftUIProbes/Form rows.
 /// A container that lays out labelled controls in a consistent, aligned form.
 ///
 /// Mirrors SwiftUI's `Form`. Choose the layout with ``View/formStyle(_:)``:
@@ -52,7 +53,7 @@ import TUIFoundation
 ///   it, as SwiftUI's does; there the box takes the click.
 /// - **Buttons** — a `Button` written bare sits in the control column, where a
 ///   checkbox does, and in a grouped form at the row's leading edge: where
-///   SwiftUI's form puts it (measured, `Tools/SwiftUIProbes/Form rows`).
+///   SwiftUI's form puts it (measured).
 ///   ``View/formRowAlignment(_:)`` puts one elsewhere, a dialog's confirmation
 ///   button at the trailing edge with `.formRowAlignment(.trailing)`.
 ///
@@ -242,6 +243,7 @@ extension _FormElement {
 enum _FormElement {
     case row(_FormRow)
     case section(_FormSection)
+    // CTRLS-1: a loop's rows were flattened and drawn by position, so the focus left a button after the loop.
     /// The elements of an `if` (none while its condition is false), of one
     /// arm of an `if`/`else`, or of a `ForEach`, drawn in ONE place among the
     /// form's elements, so the ones after it keep theirs — a form's rows are
@@ -256,7 +258,7 @@ enum _FormElement {
     /// `ForEach`. Flattened into the form's elements and drawn by position, as
     /// they were, a removed element left its state to the row that took its
     /// place, and every element added moved a button after the loop to a new
-    /// identity, whose focus id was new, so the focus left it (CTRLS-1).
+    /// identity, whose focus id was new, so the focus left it.
     case group([Self], branch: String?, rowID: AnyHashable? = nil)
 }
 
@@ -490,6 +492,7 @@ func groupView(branch: String?, spacing: Int, @ViewBuilder _ elements: () -> som
     return stack.erasedID(branch)
 }
 
+// WINDOWED-FOCUS: the clamp from the old width of 4 kept Tab from bringing an off-screen row into view.
 /// The cells a grouped form's section box adds to its rows' width: each side,
 /// a cell of padding (`.padding(.horizontal, 1)`), the chrome's blank cell
 /// inside the line (`erasedBorder`, `bordered(…, insetsContent: true)`) and
@@ -502,7 +505,7 @@ func groupView(branch: String?, spacing: Int, @ViewBuilder _ elements: () -> som
 /// windowed section's lazy stack carries outside its lines for the focused
 /// row off screen (`FrameBuffer.clamped(toWidth:height:)`): so Tab, after the
 /// wheel had taken the focus off screen, moved the focus down a long section
-/// without bringing the row into view (WINDOWED-FOCUS).
+/// without bringing the row into view.
 let groupedSectionChromeWidth = 6
 
 /// Grouped layout for one element: a section is a bordered box (its title bold
@@ -587,6 +590,7 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         fatalError("_FormLayout renders via Renderable")
     }
 
+    // Profile: Instruments, release, 2026-09-22 (app-shapes/settings-form).
     /// Measures the column it is about to build, rather than BUILDING it.
     ///
     /// This was `measureFixedByRendering(self, …)`, which renders the whole form
@@ -596,7 +600,7 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
     /// `app-shapes/settings-form` scenario — sixty bound controls, the shape of
     /// an ordinary preferences window — `measureFixedByRendering` was 81% of
     /// the frame and `_FormLayout.sizeThatFits` alone was 73.6% (Instruments,
-    /// release, 2026-09-22).
+    /// release).
     ///
     /// Still `.fixed`, exactly as before: a form hugs its content on both axes,
     /// and the column it composes is the content. What changed is that the
@@ -762,13 +766,13 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
             .max() ?? 0
     }
 
+    // HUNT-DEPTH (2026-12-05): probes at the form's own place flipped the erased type there.
     /// Where the form measures one row's label or control, or one element
     /// whole, for its columns, apart from where it draws it: a place of its
     /// own below the form's, by position. Measured at the form's own place,
     /// as they were, every row's erased label and control noted its type
     /// where the form's erased body notes its own, so each pass's probes and
-    /// drawing flipped the type there and cleared what was kept below it
-    /// (HUNT-DEPTH, 2026-12-05).
+    /// drawing flipped the type there and cleared what was kept below it.
     static func columnProbe(_ position: Int, _ part: _FormColumnProbe, context: RenderContext) -> RenderContext {
         context.withChildIdentity(type: _FormColumnProbe.self, index: position * 3 + part.rawValue)
     }
@@ -934,10 +938,10 @@ extension _FormFieldRow: ResolvesOwnEnvironment {
 
 // MARK: - Each Member of a Group
 
-/// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
-/// container round the group still lays out, lists or lays out as form rows
-/// each member, this modifier on each.
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
+/// SwiftUI puts a modifier written on a group round each of its members, so
+/// the container round the group still lays out, lists or lays out as form
+/// rows each member, this modifier on each.
 @MainActor extension _FormRowAlignmentModifier: ContentRewrapping {
     var wrappedContent: Content { content }
 
