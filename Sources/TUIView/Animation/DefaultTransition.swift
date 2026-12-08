@@ -177,11 +177,12 @@ package enum DefaultTransition {
         dropState(of: storage.emptyOptional(at: scope), at: scope, storage: storage, context: context)
     }
 
+    // Found by lane MODALS's probe.
     /// Drops the state of the view the `if` at `scope` held, where it has
     /// just been emptied, as a removed view's state goes in SwiftUI. The prune
     /// at the pass's end did it wherever nothing retains it; under a container
     /// that keeps its subtree's — a lazy stack, a `List`, a `Table` — the
-    /// view came back with it (lane MODALS's probe). Not inside
+    /// view came back with it. Not inside
     /// `keepsStateWhileHidden()`, which asks for the state to be kept, as a
     /// conditional's flip there keeps it.
     @MainActor

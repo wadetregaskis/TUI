@@ -248,9 +248,10 @@ package final class RevalidationState {
 
     package init() {}
 
+    // The render-cache design (Option C), §5.2.
     /// Whether a memoized row whose built view is of `type` can be re-checked
-    /// by its value, rather than drawn again, when a parent writes (Option C,
-    /// §5.2): its view must be `Equatable` — the re-check is its `==` — and
+    /// by its value, rather than drawn again, when a parent writes: its view
+    /// must be `Equatable` — the re-check is its `==` — and
     /// hold nothing the type walk refuses: a `Binding`, whose value its own
     /// bytes do not say; an existential, which a hand-written `==` over it
     /// cannot see all of; or a type the runtime cannot describe. Or it must be
@@ -475,18 +476,19 @@ package enum RowEligibility: Equatable, Sendable {
 // MARK: - What an entry is re-checked by
 
 extension RenderCache {
+    // The render-cache design (Option C), §2.4.
     /// What a memoized subtree was drawn from and under, kept with its entry
-    /// so a parent's write can re-check it rather than drop it (Option C,
-    /// §2.4).
+    /// so a parent's write can re-check it rather than drop it.
     ///
     /// A class: an entry holds it by one reference, which the drain and the
     /// lookups read without copying an existential and a stamp each time.
     package final class Revalidation {
+        // The render-cache design (Option C), v4 §2.4.
         /// The row's view value as it was built when drawn — or, after a
         /// re-check found it unchanged, as rebuilt then: what the rebuilt value
         /// is compared with, by ``equal``. Replaced on an equal verdict, so it
         /// holds the row's current captures, which the live model holds anyway,
-        /// and not those of the render that drew it (v4 §2.4).
+        /// and not those of the render that drew it.
         package var snapshot: Any
         /// The snapshot's name: its own, or the rebuilt row's it was taken
         /// from, which every record taking that row shares (``RebuiltRowVerdict``).

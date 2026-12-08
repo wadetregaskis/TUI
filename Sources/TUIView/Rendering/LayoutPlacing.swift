@@ -27,11 +27,13 @@ package struct Placement {
     /// The identity the child measures/renders under — the routing address.
     public let identity: ViewIdentity
 
+    // The cross-axis rule: "Locating things without drawing them" §5j.
     /// Container-relative horizontal origin.
     ///
     /// Vertical stacks report `0` here: a row's aligned x-offset depends on
     /// the column's final width (alignment against the widest sibling), which
-    /// is exactly the global aggregate §5j forbids deriving from all children.
+    /// is exactly the global aggregate that must not be derived from all
+    /// children.
     /// Vertical reveal — the shipping axis — needs only `y`/`height`.
     public let x: Int
 
@@ -102,14 +104,16 @@ package protocol LayoutPlacing {
     /// O(1) chain inspection plus a child lookup; never measures or renders.
     func ordinal(of target: ViewIdentity, context: RenderContext) -> Int?
 
+    // The uniform fast path: "Locating things without drawing them" §5i.
     /// Non-`nil` when every placement provably has exactly this extent along
-    /// the container's primary axis under `proposal` (§5i): placement
+    /// the container's primary axis under `proposal`: placement
     /// arithmetic, scrollbars, and viewport mapping become exact and O(1).
     func uniformExtent(proposal: ProposedViewSize, context: RenderContext) -> Int?
 }
 
 extension LayoutPlacing {
-    /// Containers without a provable uniform extent are variable (§5i's
-    /// `measured` source): estimates + the layout cache serve them.
+    // The `measured` source of "Locating things without drawing them" §5i.
+    /// Containers without a provable uniform extent are variable: estimates +
+    /// the layout cache serve them.
     public func uniformExtent(proposal: ProposedViewSize, context: RenderContext) -> Int? { nil }
 }

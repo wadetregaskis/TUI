@@ -105,6 +105,8 @@ package final class PlainMemo {
         var counted = -1
     }
 
+    // The hit rate and cost guesses tried in August: §28, where `anyview` won
+    // 34.8% on a 1.4% hit rate.
     /// What stores earn nothing. A composite that has to be drawn every frame (its
     /// data moves, or something under it writes, or holds what cannot be replayed)
     /// still pays to look, to observe, to record and to keep, and is served nothing.
@@ -113,9 +115,9 @@ package final class PlainMemo {
     /// So one that has failed twice running stops asking, for 4, 8 … at most 64
     /// passes, as a re-check's cooldown does (``RevalidationState/noteVerdict(_:at:)``),
     /// and its children go on asking for themselves. Not a hit rate, and not a
-    /// guess at a subtree's cost: both were tried in August and both were wrong
-    /// (§28, where `anyview` won 34.8% on a 1.4% hit rate). A composite that is
-    /// served once is never cooled, and one that settles waits at most 64 passes.
+    /// guess at a subtree's cost: both were tried, and both were wrong. A
+    /// composite that is served once is never cooled, and one that settles waits
+    /// at most 64 passes.
     package var counts = Counts()
 
     /// See ``counts``.

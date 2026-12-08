@@ -426,7 +426,8 @@ import TUIStyling
     package let valueHashPlans: ValueHashPlans
 
     // The count is from `Full performance profile of Stress and the Example
-    // (2026-08).md`, §3's measures/frame table.
+    // (2026-08).md`, §3's measures/frame table. The memo that shipped inert
+    // once: §27.
     /// This pass's ``VolatileReadTracker``, mirrored here from the environment by
     /// ``EnvironmentValues/installVolatileReadTracker(_:)``.
     ///
@@ -455,7 +456,7 @@ import TUIStyling
     /// a fresh tracker every frame, but `Stress`'s bench and the profiling
     /// harness install one per context and then open a pass per frame — clearing
     /// would switch the memo off there from frame two onwards, which is how this
-    /// memo shipped inert once already (§27). `RenderLoop` clears it instead as
+    /// memo shipped inert once already. `RenderLoop` clears it instead as
     /// each walk ends (``endVolatileReadTracking()``), because between walks a
     /// context a walk captured may name an earlier walk's tracker than this —
     /// the one that last drew a control a later walk kept from a memo — and the

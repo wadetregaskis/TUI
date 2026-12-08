@@ -38,7 +38,8 @@ package struct GlidingPlacements {
 extension RenderContext {
     // Probe: Tools/SwiftUIProbes/Insertion and removal (FB16)/samples.txt.
     // Interruption: decisions O3. Reduce motion: owner decision A-D3M-1, a
-    // glide is motion.
+    // glide is motion. An empty child takes no stack spacing: compatibility
+    // guide §3.
     /// Where to draw `children`, which this container lays out at `targets`
     /// this frame, and `departing`, which it lays out nowhere — or `nil` when
     /// every child is drawn at its target and nothing is leaving, which is the
@@ -69,7 +70,7 @@ extension RenderContext {
     /// one that comes to draw something is placed directly, as a view seen
     /// for the first time is. `VStack { if show { Card() } }` in a stack with
     /// gaps is the shape: emptied, the inner stack takes no gap (a child with
-    /// no extent takes no stack spacing, compatibility guide §3) and its
+    /// no extent takes no stack spacing) and its
     /// place moves by one, which a glide would have carried the card's
     /// removal along — a view leaving plays where it was. It stands at its
     /// new place from the frame its glide lands, so a removal that outlasts

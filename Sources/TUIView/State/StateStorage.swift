@@ -229,12 +229,12 @@ import TUICore
     private var activeIdentities: Set<ViewIdentity> = []
 
     // Probe: Tools/SwiftUIProbes/Row state lifetime. "Row state lifetime" is in
-    // Documentation/Historical/State and dynamic properties.
+    // Documentation/Historical/State and dynamic properties. State outlives
+    // the window: §5h of "Locating things without drawing them".
     /// Subtree roots whose descendants' state survives this pass's prune even
     /// when the descendant was not hydrated. Declared each frame by windowing
     /// containers (lazy stacks, `List`, `Table`): a row they skipped left the
-    /// *window*, not the *tree* (§5h of "Locating things without drawing
-    /// them"). Cleared by ``beginRenderPass``, so a container that stops
+    /// *window*, not the *tree*. Cleared by ``beginRenderPass``, so a container that stops
     /// rendering stops protecting and its subtree prunes on the next pass.
     /// Deliberately NOT pruned per-row on data deletion: a deleted row's state
     /// lives until its container dies, as SwiftUI's lazy containers keep it
@@ -1165,10 +1165,10 @@ package final class StateBox<Value> {
         }
     }
 
+    // The render-cache design (Option C), §2.1.
     /// Whether a write is a parent's — this is a composite `@State`'s box,
     /// made by ``StateStorage/compositeStorage(for:default:)`` — rather than
-    /// a core's own slot (Option C, §2.1). A `let`, fixed when the box is
-    /// made.
+    /// a core's own slot. A `let`, fixed when the box is made.
     let invalidatesSoftly: Bool
 
     /// Whether the ``StateStorage`` that kept this box has dropped it: its

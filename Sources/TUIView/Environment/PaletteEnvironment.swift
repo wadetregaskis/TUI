@@ -56,6 +56,7 @@ extension EnvironmentValues {
 // MARK: - Root Grounds
 
 // §75 is of Documentation/Colour and styling/Opacity as composition.md.
+// `Documentation/…/Opacity as composition.md`: §70.4 (`.clear` as black), §76 (a dropped glyph), §68 and §68.5 (grounds and the wash).
 /// A palette grounded on the terminal's own colours: its three ROOT grounds spent over
 /// the terminal's page, and its roles spelled `Color.default` re-spelled as the
 /// terminal's own background or foreground.
@@ -72,7 +73,7 @@ extension EnvironmentValues {
 /// - A root spelled `Color.default` is the terminal's page too.
 ///
 /// Before the terminal's page was a colour, spent meant the opaque spelling, so `.clear`
-/// was solid black: §70.4.
+/// was solid black.
 ///
 /// **`Color.default` roles.** `Color.default` is 39 as ink and 49 as a fill, so it stands
 /// for no one colour and never measures, and every rule that measures a role (a contrast
@@ -85,7 +86,7 @@ extension EnvironmentValues {
 /// ink is the terminal's foreground at full strength. The blend rule would make a tier
 /// below ½ the page instead. The foreground slot would still draw it as 39, but a
 /// contrast floor, a surface walk or a button's resting caps would read it as the page,
-/// and a fade would drop its glyph (§76). An ink at alpha 0 is the page, as nothing of
+/// and a fade would drop its glyph. An ink at alpha 0 is the page, as nothing of
 /// anything is.
 ///
 /// **The two derived surfaces.** `focusBackground` and `fieldBackground` default to
@@ -100,11 +101,10 @@ extension EnvironmentValues {
 /// on every role. So the roles are grounded ONCE, where a palette enters the environment:
 /// every write to ``EnvironmentValues/palette`` comes through the setter, whether from
 /// `.palette(_:)`, `.tint(_:)`, a theme or the render loop's own. The alternative was the
-/// twenty-odd sites that paint a ground, a count §68 is the standing warning against
-/// trusting.
+/// twenty-odd sites that paint a ground, a count too large to trust.
 ///
 /// `overlayBackground` is deliberately not a root, and keeps its alpha: the wash a modal
-/// dims its page with has the page behind it, and §68.5 claims its field and resolves it
+/// dims its page with has the page behind it, and its field is claimed and resolved
 /// against that page. Spending it here would freeze every translucent wash opaque.
 ///
 /// Every role is STORED, computed once when the palette is written, and every one has to

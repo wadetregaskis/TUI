@@ -577,9 +577,10 @@ package protocol RenderInvalidationSink: AnyObject {
     /// next main-actor frame boundary.
     func invalidateRender(for identity: ViewIdentity?)
 
+    // The render-cache design (Option C), §2.1.
     /// ``invalidateRender(for:)`` for a parent's write — a composite
     /// `@State`'s — whose body is certain to run again, so the values of the
-    /// views below it are rebuilt before any is served (Option C, §2.1). A
+    /// views below it are rebuilt before any is served. A
     /// sink that makes no such distinction drops what a write drops.
     func invalidateRenderSoftly(for identity: ViewIdentity)
 

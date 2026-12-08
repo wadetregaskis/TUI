@@ -1168,6 +1168,7 @@ package func resolveChildViews<V: View>(from content: V, context: RenderContext)
     return resolveChildViews(from: content, as: provider, context: context)
 }
 
+// SwiftUI's fresh start: lane MODALS's probe.
 /// Records which arm of the `if`/`else` at `context.identity` a container
 /// taking it apart is drawing — `label`, its `ChildViewProvider/identityBranchLabel`
 /// — and, where that flipped since it was last drawn, drops the arm it left,
@@ -1177,7 +1178,7 @@ package func resolveChildViews<V: View>(from content: V, context: RenderContext)
 /// The prune at the pass's end took the arm left wherever nothing retains it;
 /// under a container that keeps its subtree's — a lazy stack, a `List`, a
 /// `Table` — its views came back with their `@State`, where SwiftUI's start
-/// afresh (lane MODALS's probe). Not on a measure, and not inside
+/// afresh. Not on a measure, and not inside
 /// `keepsStateWhileHidden()`, as for a conditional drawn whole. One access to
 /// the conditional's record a render, as that path pays.
 @MainActor

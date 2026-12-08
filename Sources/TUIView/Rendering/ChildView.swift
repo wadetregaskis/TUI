@@ -29,7 +29,8 @@ package struct ChildView {
     /// `ForEach` element's id) instead of `childIndex` — identity then follows
     /// the element across reorders, as SwiftUI's `ForEach` contract requires.
     private let identityKey: String?
-    // The shrink was tried and measured as nothing on 2026-08-25.
+    // The shrink was tried and measured as nothing on 2026-08-25. A/B method:
+    // §41.1 of the performance profile.
     /// The STATIC tuple slot of the provider this keyed child was spliced
     /// from, or `ProviderSlot.unnamespaced` for a child that was never spliced
     /// (a lone `ForEach` as a container's whole content) or is positionally
@@ -78,7 +79,7 @@ package struct ChildView {
     ///   88 bytes/stride read `churn` +4.3% against a same-binary null test
     ///   of +3.7% on that scenario, with every other scenario flat. So the
     ///   number above is history, not a lever: do not re-derive it without a
-    ///   clean-built A/B on both sides (§41.1 of the performance profile).
+    ///   clean-built A/B on both sides.
     private let providerSlot: Int32
 
     /// The values of `providerSlot` that are not a tuple slot.
@@ -809,8 +810,9 @@ package struct ChildView {
         return wrapper.transitionedView
     }
 
-    /// The identity this child measures and renders under — the address that
-    /// "Locating things without drawing them" §5a routes by — computed without
+    // The address "Locating things without drawing them" §5a routes by.
+    /// The identity this child measures and renders under — the address a
+    /// container routes by — computed without
     /// building or rendering anything. Identical to the identity the child
     /// receives on the real measure/render paths (same `childContext`).
     package func identity(under context: RenderContext) -> ViewIdentity {

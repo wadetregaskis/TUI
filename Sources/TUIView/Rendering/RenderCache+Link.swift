@@ -85,8 +85,9 @@ extension RenderCache {
             /// Subtrees whose cached buffers must be dropped (unless
             /// `clearAll`).
             var identities: Set<ViewIdentity> = []
+            // A parent's write: the render-cache design (Option C), §2.1.
             /// Those of `identities` every report of which was SOFT — a
-            /// parent's write (Option C, §2.1): one hard report of an
+            /// parent's write: one hard report of an
             /// identity makes it hard, whatever came before or after.
             var softOnly: Set<ViewIdentity> = []
             /// Those of `identities` every report of which was a kept result's
@@ -222,9 +223,10 @@ extension RenderCache {
             }
         }
 
+        // The render-cache design (Option C), §2.1.
         /// ``invalidateRender(for:)`` for a parent's write: a composite
         /// `@State`'s, whose view's body — and so the values of the views it
-        /// makes — is certain to be evaluated again (Option C, §2.1).
+        /// makes — is certain to be evaluated again.
         package func invalidateRenderSoftly(for identity: ViewIdentity) {
             enqueue(identity, softly: true)?.setNeedsRenderForStateChange()
         }

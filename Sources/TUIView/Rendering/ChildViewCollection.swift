@@ -111,10 +111,12 @@ package struct ChildViewCollection {
         anyIDAt?(ordinal)
     }
 
+    // Deferred identity's cost: the design doc's §12 ("Locating things without
+    // drawing them", the identity tax).
     /// The first ordinal whose stable key matches, or `nil`.
     ///
     /// Linear over keys — Ω(n) worst case, the honestly-unavoidable
-    /// id→ordinal cost of deferred identity (design doc §12) — but it
+    /// id→ordinal cost of deferred identity — but it
     /// touches only keys, never building a row when the provider supplies
     /// them.
     package func firstOrdinal(forKey key: String) -> Int? {
