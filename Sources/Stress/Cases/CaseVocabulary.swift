@@ -117,6 +117,19 @@ extension CaseLeaf {
     }
 }
 
+/// The size classes a case's scene can write: both axes, the one class.
+enum CaseSizeClass: String, CaseIterable, Sendable {
+    case regular, compact
+
+    /// The class written.
+    var userInterfaceSizeClass: UserInterfaceSizeClass {
+        switch self {
+        case .regular: .regular
+        case .compact: .compact
+        }
+    }
+}
+
 /// What a case's page is built from: a leaf, leaves combined, or a `Stress`
 /// scenario adopted as it is.
 indirect enum CaseComposition: Equatable, Sendable, CustomStringConvertible {
@@ -131,6 +144,16 @@ indirect enum CaseComposition: Equatable, Sendable, CustomStringConvertible {
     /// hover moves no focus and no list's cursor row, as in an app that has
     /// not turned it on (HOVER-FOCUS b).
     case followsPointer(Self)
+    /// The page in a scene that writes both size classes, as an app's
+    /// `.environment(\.horizontalSizeClass, …)` and
+    /// `.environment(\.verticalSizeClass, …)` on its scene do:
+    /// `regular(<composition>)` or `compact(<composition>)`. What a scene
+    /// writes wins over the classes the terminal's size gives, so a case in a
+    /// small terminal can draw the regular forms (a table's columns, a split
+    /// side by side), and one in a big terminal the compact ones. A scene's
+    /// setting, as `follows(…)` is: it wraps a whole page, or the other
+    /// setting, never a part.
+    case sizeClasses(CaseSizeClass, Self)
     /// An existing scenario, or one variant of a matrix scenario, built as
     /// `--bench` builds it: `stress:<scenario>[/<variant>]`. Its `n` is the
     /// scenario's `--scale`.
@@ -158,6 +181,7 @@ indirect enum CaseComposition: Equatable, Sendable, CustomStringConvertible {
         case .tabs(let parts): "tabs(\(parts.map(\.description).joined(separator: ",")))"
         case .split(let first, let second): "split(\(first),\(second))"
         case .followsPointer(let page): "follows(\(page))"
+        case .sizeClasses(let sizeClass, let page): "\(sizeClass.rawValue)(\(page))"
         case .adopted(let scenario, let variant): "stress:\(scenario)" + (variant.map { "/\($0)" } ?? "")
         case .sheet(let first, let second): "sheet(\(first),\(second))"
         case .sheetItem(let first, let second): "sheetitem(\(first),\(second))"
@@ -176,7 +200,7 @@ indirect enum CaseComposition: Equatable, Sendable, CustomStringConvertible {
         case .split(let first, let second), .sheet(let first, let second), .sheetItem(let first, let second),
             .popover(let first, let second):
             [first, second]
-        case .followsPointer(let page), .alert(let page): [page]
+        case .followsPointer(let page), .alert(let page), .sizeClasses(_, let page): [page]
         }
     }
 
@@ -192,18 +216,42 @@ indirect enum CaseComposition: Equatable, Sendable, CustomStringConvertible {
         return parts.contains(where: \.hasEditor)
     }
 
-    /// Whether the page's scene has the focus follow the pointer.
-    var followsPointer: Bool {
-        if case .followsPointer = self { return true }
-        return false
+    /// Whether this is one of the scene's settings: `follows(…)`,
+    /// `regular(…)` or `compact(…)`.
+    var isSceneSetting: Bool {
+        switch self {
+        case .followsPointer, .sizeClasses: true
+        default: false
+        }
     }
 
-    /// The page without its scene's setting: what is drawn. Built without
-    /// the wrapper, so a case that turns the setting on draws the same views
+    /// Whether the page's scene has the focus follow the pointer.
+    var followsPointer: Bool {
+        switch self {
+        case .followsPointer: true
+        case .sizeClasses(_, let page): page.followsPointer
+        default: false
+        }
+    }
+
+    /// The size classes the page's scene writes, or `nil` where it writes
+    /// none and the terminal's size gives them.
+    var sizeClass: CaseSizeClass? {
+        switch self {
+        case .sizeClasses(let sizeClass, _): sizeClass
+        case .followsPointer(let page): page.sizeClass
+        default: nil
+        }
+    }
+
+    /// The page without its scene's settings: what is drawn. Built without
+    /// the wrappers, so a case that turns a setting on draws the same views
     /// as one that does not, and their counts differ only by what it does.
     var page: Self {
-        if case .followsPointer(let page) = self { return page }
-        return self
+        switch self {
+        case .followsPointer(let page), .sizeClasses(_, let page): page.page
+        default: self
+        }
     }
 
     /// Whether any part of the page shows the rows as a tree.

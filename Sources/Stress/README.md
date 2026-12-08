@@ -597,6 +597,13 @@ every row can then use it.
   `alert(a)` (an alert of two buttons and a message). `follows(a)` puts the
   whole page in a scene with
   `.focusFollowsPointer(true)`, and wraps only a whole page, never a part.
+  `regular(a)` and `compact(a)` put it in a scene that writes both size
+  classes, as an app's `.environment(\.horizontalSizeClass, …)` and
+  `.environment(\.verticalSizeClass, …)` on its scene do, which wins over the
+  classes the terminal's size gives (compact under 80 columns or 24 rows):
+  `regular(…)` keeps a small terminal's table in its columns and its split side
+  by side, `compact(…)` draws the compact forms at any size. Scene settings
+  too, they wrap a whole page or `follows(…)`, never a part.
   `stress:<scenario>[/<variant>]` adopts an existing scenario, or one variant
   of a matrix scenario, built as `--bench` builds it.
 - **Steps** (`CaseStep`), named after `TestApp`'s methods. A phase's step is

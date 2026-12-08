@@ -236,3 +236,29 @@ struct CaseHost: App {
         .focusFollowsPointer(followsPointer)
     }
 }
+
+/// A ``CaseHost`` whose scene writes both size classes, as the case's
+/// `regular(…)` or `compact(…)` says: an app's own scene-level write, which
+/// wins over the classes the terminal's size gives. A host of its own rather
+/// than a write in every case's scene, so a case that pins nothing runs the
+/// very scene it always did.
+struct SizeClassCaseHost: App {
+    let host: CaseHost
+    let sizeClass: UserInterfaceSizeClass
+
+    init(host: CaseHost, sizeClass: UserInterfaceSizeClass) {
+        self.host = host
+        self.sizeClass = sizeClass
+    }
+
+    init() {
+        host = CaseHost()
+        sizeClass = .regular
+    }
+
+    var body: some Scene {
+        host.body
+            .environment(\.horizontalSizeClass, sizeClass)
+            .environment(\.verticalSizeClass, sizeClass)
+    }
+}

@@ -134,7 +134,7 @@ enum CaseTable {
     // MARK: Compositions
 
     /// A composition: a leaf's name, `tabs(a,b,…)`, `split(a,b)`,
-    /// `follows(a)` or `stress:<scenario>[/<variant>]`.
+    /// `follows(a)`, `regular(a)`, `compact(a)` or `stress:<scenario>[/<variant>]`.
     static func parseComposition(_ text: String, at origin: CaseOrigin) throws(CaseTableError) -> CaseComposition {
         func fail(_ message: String) -> CaseTableError { CaseTableError(origin: origin, message: message) }
         if text.hasPrefix("stress:") {
@@ -150,8 +150,13 @@ enum CaseTable {
             let inside = String(text[text.index(after: open)..<text.index(before: text.endIndex)])
             for part in try splitArguments(inside, at: origin) { parts.append(try parseComposition(part, at: origin)) }
             if parts.contains(where: \.isAdopted) { throw fail("an adopted scenario cannot be a part") }
-            if parts.contains(where: \.followsPointer) {
-                throw fail("follows(…) is the scene's setting: it wraps the whole composition, never a part")
+            if Self.sceneSettings.contains(String(head)) {
+                // A setting wraps the page or the other setting, each once.
+                if parts.contains(where: { Self.writes(String(head), $0) }) { throw fail("\(head)(…) is written once") }
+            } else if parts.contains(where: \.isSceneSetting) {
+                throw fail(
+                    "follows(…), regular(…) and compact(…) are the scene's settings: each wraps the whole "
+                        + "composition, never a part")
             }
             return try combine(String(head), parts, at: origin)
         }
@@ -186,13 +191,34 @@ enum CaseTable {
         case "nsplit":
             guard (2...3).contains(parts.count) else { throw fail("nsplit(…) takes two parts or three") }
             return .navigationSplit(parts)
+        case "regular", "compact":
+            guard parts.count == 1, let sizeClass = CaseSizeClass(rawValue: head) else {
+                throw fail("\(head)(…) takes one composition")
+            }
+            return .sizeClasses(sizeClass, parts[0])
         default:
             throw fail("'\(head)(…)' is not \(Self.combinators)")
         }
     }
 
     /// The combinators a composition can be written with, for an error.
-    static let combinators = "tabs(…), split(…), follows(…), sheet(…), sheetitem(…), popover(…), alert(…), nsplit(…)"
+    static let combinators =
+        "tabs(…), split(…), follows(…), regular(…), compact(…), sheet(…), sheetitem(…), popover(…), alert(…), nsplit(…)"
+
+    /// The combinators that are the scene's settings, not views: each wraps a
+    /// whole page.
+    static let sceneSettings: Set<String> = ["follows", "regular", "compact"]
+
+    /// Whether `part`'s own scene settings already write what `head` does: a
+    /// size class inside a size class, whichever, or `follows` inside
+    /// `follows`.
+    static func writes(_ head: String, _ part: CaseComposition) -> Bool {
+        switch part {
+        case .followsPointer(let page): head == "follows" || writes(head, page)
+        case .sizeClasses(_, let page): head != "follows" || writes(head, page)
+        default: false
+        }
+    }
 
     /// `a,b(c,d),e` as `a`, `b(c,d)`, `e`: commas inside parentheses belong to
     /// the part they are in.

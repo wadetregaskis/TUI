@@ -88,14 +88,21 @@ extension PerfCase {
     }
 
     /// A headless app of the case's size, its page `page`, its scene saying
-    /// whether the focus follows the pointer, and its locale and appearance
-    /// pinned: what every play of a case draws in.
+    /// whether the focus follows the pointer and which size classes it
+    /// writes, if any, and its locale and appearance pinned: what every play
+    /// of a case draws in.
     @MainActor
     func app(page: AnyView) -> HeadlessApp {
+        let host = CaseHost(page: page, followsPointer: composition.followsPointer)
         // For the terminal Stress runs in, as a session is (`HeadlessHost.process`).
-        let app = HeadlessApp(
-            CaseHost(page: page, followsPointer: composition.followsPointer), width: size.width, height: size.height,
-            host: .process)
+        let app =
+            if let sizeClass = composition.sizeClass {
+                HeadlessApp(
+                    SizeClassCaseHost(host: host, sizeClass: sizeClass.userInterfaceSizeClass), width: size.width,
+                    height: size.height, host: .process)
+            } else {
+                HeadlessApp(host, width: size.width, height: size.height, host: .process)
+            }
         app.configureEnvironment { environment in
             environment.locale = Locale(identifier: "en_US")
             environment.colorScheme = .dark

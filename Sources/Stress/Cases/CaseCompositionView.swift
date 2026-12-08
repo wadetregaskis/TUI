@@ -17,7 +17,7 @@ struct CasePage: View {
     let rows: CaseRows
 
     var body: some View {
-        // `page`: the scene's setting, if any, is `CaseHost`'s, not a view's.
+        // `page`: the scene's settings, if any, are `CaseHost`'s, not a view's.
         let content = CaseCompositionView(composition: composition.page, rows: rows)
         switch container {
         case .alone, .none:
@@ -63,9 +63,9 @@ struct CaseCompositionView: View {
                     Self(composition: first, rows: rows)
                     Self(composition: second, rows: rows)
                 })
-        case .followsPointer(let page):
+        case .followsPointer(let page), .sizeClasses(_, let page):
             // Never reached from `CasePage`, which draws `composition.page`:
-            // the setting is the scene's (`CaseHost`).
+            // the settings are the scene's (`CaseHost`).
             AnyView(Self(composition: page, rows: rows))
         default:
             // An adopted scenario is built once by
