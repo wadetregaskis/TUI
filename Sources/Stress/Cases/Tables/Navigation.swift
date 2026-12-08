@@ -20,14 +20,16 @@ extension CaseTables {
         tabs-lists  tabs(list.plain,list.search,outline.list)  alone  80x24  5000  open;key:right;key:right;key:left;key:left  flat  -  tabs,offscreen
         """)
 
-    // nsplit-resize: a two-column navigation split view narrowed and widened again.
-    // nsplit-collapse: the same split narrowed under 21 cells, where it collapses into a stack (decisions A21, B3):
+    // nsplit-resize: a two-column navigation split view narrowed and widened again, in regular classes, so it is
+    //   still side by side at 40x12 (a horizontally compact terminal would collapse it).
+    // nsplit-collapse: the same split narrowed under 21 cells, where it collapses into a stack whatever its size
+    //   classes (decisions A21, B3; regular classes here, so it is the width that collapses it):
     //   Return on a sidebar row shows the detail and Escape goes back. (nsplit-storm, in Storms.swift, expands it.)
     // nsplit-three: a three-column split walked with the arrows and Tab, then collapsed (under 32 cells).
     static let splitViews = CaseTableSource(file: #fileID, line: #line, """
         id               composition                     in     size    n    script                                          scales  timed  tags
-        nsplit-resize    nsplit(list.plain,table.wrap5)  alone  120x40  300  open;resize:80x24;resize:40x12;resize:120x40    flat    -      navigation
-        nsplit-collapse  nsplit(list.plain,table.wrap5)  alone  80x24   500  open;resize:20x12;key:down*3;key:enter;key:esc  flat    -      navigation
+        nsplit-resize    regular(nsplit(list.plain,table.wrap5))  alone  120x40  300  open;resize:80x24;resize:40x12;resize:120x40  flat  -  navigation
+        nsplit-collapse  regular(nsplit(list.plain,table.wrap5))  alone  80x24  500  open;resize:20x12;key:down*3;key:enter;key:esc  flat  -  navigation
         nsplit-three  nsplit(list.plain,list.plain,table.wrap5)  alone  120x40  500  open;key:down*5;key:tab*2;key:down*5;resize:30x12  flat  -  navigation
         """)
 }

@@ -26,7 +26,9 @@ extension CaseTables {
     //   scrollbar after the Tab into the popover, a cell narrower than its cache-cleared twin's.
     // alert-list / alert-table: an alert over a list and over a `.fit` table, answered by Escape and by Return:
     //   whether presenting an alert costs the page behind it a rebuild, and whether it reads a `.fit` column again.
-    // sheet-tiny: a sheet in a 20x6 terminal, scrolled and dismissed.
+    // sheet-tiny: a sheet in a 20x6 terminal, scrolled and dismissed. Regular classes: a terminal that short is
+    //   vertically compact, where a sheet is a full-screen cover.
+    // sheet-tiny-compact: the same in compact classes, as that terminal gives them: the sheet a full-screen cover.
     static let presentations = CaseTableSource(file: #fileID, line: #line, """
         id              composition                     in     size    n     script                                   scales  timed  tags
         sheet-present   sheet(list.plain,list.plain)    alone  80x24   2000  open;present;wheel:+5*5;key:esc;present  flat    -      sheet,list
@@ -36,6 +38,7 @@ extension CaseTables {
         popover-values  popover(list.plain,values)      alone  80x24   2000  open;present;key:tab;key:right*10;key:esc  flat    -      popover,values
         alert-list      alert(list.plain)               alone  80x24   2000  open;present;key:esc;present;key:enter   flat    -      alert,list
         alert-table     alert(table.fit5)               alone  120x40  2000  open;present;key:esc                     flat    -      alert,table,memo
-        sheet-tiny      sheet(list.plain,list.plain)    alone  20x6    1000  open;present;wheel:+5*5;key:esc          flat    -      sheet,tiny
+        sheet-tiny      regular(sheet(list.plain,list.plain))  alone  20x6  1000  open;present;wheel:+5*5;key:esc  flat  -  sheet,tiny
+        sheet-tiny-compact  compact(sheet(list.plain,list.plain))  alone  20x6  1000  open;present;wheel:+5*5;key:esc  flat  -  sheet,tiny
         """)
 }

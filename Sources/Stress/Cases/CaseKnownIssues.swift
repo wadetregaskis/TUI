@@ -118,5 +118,10 @@ enum CaseKnownIssues {
         ),
         "list-tiny": (["open misses"], "PERFCASE-F12: 4 more measure misses as the list opens in 20x6 at 10n"),
         "split-tiny": (["resize:40x12 misses"], "PERFCASE-F12: 4 fewer measure misses at the resize at 10n"),
+        "nsplit-storm-compact": (
+            ["resize:-9x-3 misses", "resize:+9x+3 misses"],
+            "PERFCASE-F12: at 42 columns and fewer the list measures 64 evenly spaced rows for its scroll extent, "
+                + "and at 10n those places hold other rows' text: as many rows, a few more measures of their titles"
+        ),
     ]
 }

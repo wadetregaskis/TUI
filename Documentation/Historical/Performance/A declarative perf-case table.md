@@ -848,12 +848,12 @@ measures: what broke a case's class is filed below as a finding and named in `Ca
 
 | Table | Cases |
 |---|---|
-| `Presentations.swift` | `sheet-present`, `sheet-search`, `sheet-item-switch`, `sheet-item-walk` (W17's kept items, a walk past the 16), `popover-values`, `alert-list`, `alert-table`, `sheet-tiny` |
+| `Presentations.swift` | `sheet-present`, `sheet-search`, `sheet-item-switch`, `sheet-item-walk` (W17's kept items, a walk past the 16), `popover-values`, `alert-list`, `alert-table`, `sheet-tiny`, `sheet-tiny-compact` (a cover, in compact size classes) |
 | `Navigation.swift` | `tabs-kinds` (a list, a wrapped table, the value controls and a grid as tabs), `tabs-lists`, `nsplit-resize`, `nsplit-collapse` (under 21 cells, into a stack), `nsplit-three` |
-| `Narrow.swift` | `list-tiny`, `table-narrow`, `table-fit-tiny`, `split-tiny`, `form-narrow`, `chat-tiny`, `editor-tiny` (40x12 and 20x6) |
+| `Narrow.swift` | `list-tiny`, `table-narrow`, `table-narrow-compact` (its first column alone), `table-fit-tiny`, `split-tiny`, `form-narrow`, `chat-tiny`, `editor-tiny` (40x12 and 20x6) |
 | `Controls.swift` | `grid-scroll`, `grid-edit`, `form-grouped-tab`, `form-columns-tab`, `focus-tab-200`, `focus-tab-scaling`, `values-stepper`, `values-slider`, `values-date`, `form-slider`, `menu-walk` |
 | `Pointer.swift` | `table-hover`, `split-hover`, `outline-hover`, `tabs-hover` (focus follows the pointer) |
-| `Storms.swift` | `resize-storm` (a list beside tabs of a table and a grid), `nsplit-storm`, `dashboard-storm` (the `dashboard` scenario, adopted) |
+| `Storms.swift` | `resize-storm` (a list beside tabs of a table and a grid), `nsplit-storm`, `nsplit-storm-compact` (a stack throughout), `dashboard-storm` (the `dashboard` scenario, adopted) |
 | `Editors.swift` | `editor-mid-typing` (300 lines in 80x24), `editor-sheet-typing`, `editor-rich-typing` (`editor-mid-typing` in an attributed editor; added 2026-11-19) |
 
 **Timed:** `resize-storm` and `dashboard-storm` (a resize redraws every cell, which no count weighs),
@@ -997,6 +997,13 @@ and an editor now, `flat`; the forms are 5 and 10 rows, the splits 300 to 500.
   at 500 rows (`sheet-search`, until F11's case moved to 2,000), 1,125 at 1,000 (`sheet-item-walk`) and 1,135 from
   2,000 on.
   None grows with n; their causes are not seen.
+  One is: `nsplit-storm-compact` (a split collapsed into a stack, 1,000 rows) misses 8 more measures at its
+  narrowing resizes at 10n (1,224, 1,232) and 12 more at its widening ones (884, 896). At 42 columns and fewer its
+  list measures 64 evenly spaced rows for its scroll extent (`ScrollExtentPrecision.sampleCount`) beside its window.
+  The places scale with n while content repeats every 100 rows, so at 10n they hold other rows' text, and a row's
+  title costs 2 to 21 misses a phase by its text. The rows are as many (78 and 81 a phase, at 3,000 and 30,000
+  too); the misses are their mix. At 300 rows one more sampled place also fell in the window than at 10n, so the
+  list listed and built 2 more rows at 10n: the case runs at 1,000, where only row 0 is shared.
 - **PERFCASE-F13. A list row behind a popover presented a second time is drawn a cell off.** With `;key:esc` at the
   end of `popover-values`' script, its session's loop presents the popover again, and from the Tab after that the
   first list row below the popover is drawn with its status one column left of where the cache-cleared twin draws it,

@@ -12,7 +12,11 @@
 extension CaseTables {
     // list-tiny: a windowed list scrolled and walked in 20x6.
     // table-narrow / table-fit-tiny: a wrapped table in 40x12, and `.fit` columns in 20x6 that cannot all fit.
-    // split-tiny: a split view of a list and a table in 20x6, then widened.
+    //   Regular classes, so their columns are drawn: those terminals are compact, and a compact table draws its first
+    //   column alone.
+    // table-narrow-compact: the wrapped table in 40x12 in compact classes, as that terminal gives them: its first
+    //   column alone, across the width, with no header line.
+    // split-tiny: a split view of a list and a table in 20x6, then widened. Regular classes, for the table's columns.
     // form-narrow: a form of a toggle per row in 40x12, walked by Tab and scrolled: a form is a list on macOS, so
     //   its work should be O(window).
     // chat-tiny: the bottom-anchored conversation in 20x6, a message appended a frame.
@@ -20,9 +24,10 @@ extension CaseTables {
     static let narrow = CaseTableSource(file: #fileID, line: #line, """
         id              composition                    in      size   n      script                        scales  timed  tags
         list-tiny       list.plain                     alone   20x6   10000  open;wheel:+5*10;key:down*5   flat    -      list,window,tiny
-        table-narrow    table.wrap5                    alone   40x12  5000   open;wheel:+5*10;key:down*5   flat    -      table,wrap,narrow
-        table-fit-tiny  table.fit5                     alone   20x6   2000   open;wheel:+5*5               flat    -      table,tiny
-        split-tiny      split(list.plain,table.wrap5)  alone   20x6   3000   open;wheel:+5*5;resize:40x12  flat    -      split,tiny,resize
+        table-narrow    regular(table.wrap5)           alone   40x12  5000   open;wheel:+5*10;key:down*5   flat    -      table,wrap,narrow
+        table-narrow-compact  compact(table.wrap5)     alone   40x12  5000   open;wheel:+5*10;key:down*5   flat    -      table,wrap,narrow
+        table-fit-tiny  regular(table.fit5)            alone   20x6   2000   open;wheel:+5*5               flat    -      table,tiny
+        split-tiny      regular(split(list.plain,table.wrap5))  alone  20x6  3000  open;wheel:+5*5;resize:40x12  flat  -  split,tiny,resize
         form-narrow     form.grouped                   alone   40x12  5      open;key:tab*8;wheel:+5*5     flat    -      form,narrow,focus
         chat-tiny       chat.lazy                      bottom  20x6   2000   open;append:1*20              flat    -      scroll,anchor,lazy,tiny
         editor-tiny     editor.wrap                    alone   20x6   500    open;key:pgdn*5;type:abc      flat    -      editor,wrap,tiny,typing
