@@ -184,7 +184,7 @@ struct BoundFocusSeek {
                 lazy.state.boundFocusSearches[seek.store].map { !$0.isFor(seek, count: count, version: lazy.version) }
                     ?? true
             }
-            for ordinal in Set(starting.compactMap { locate(identityKey($0.value)) }).sorted() where ordinal < count {
+            for ordinal in Set(starting.compactMap { locate(Self.idKey(of: $0.value)) }).sorted() where ordinal < count {
                 located.insert(ordinal)
                 draw(ordinal)
             }
@@ -255,6 +255,20 @@ struct BoundFocusSeek {
             context.environment.volatileReadTracker?.recordUnkeyedRead()
             context.renderCache?.link.requestFrame()
         }
+    }
+
+    /// The key of the row whose `ForEach` data id is `value`, a value written
+    /// to a `@FocusState`. A `@FocusState` holds an optional, `String?` for a
+    /// row bound by a `String`, and writes its value as one, where the row is
+    /// keyed by its id's own type (``identityKey(_:)``): `"k9000"`, never
+    /// `"Optional(\"k9000\")"`. So the value is looked through, once: a
+    /// `@FocusState` of an optional id holds an optional of an optional, and
+    /// a cast would look through both.
+    static func idKey(of value: AnyHashable) -> String {
+        let mirror = Mirror(reflecting: value.base)
+        guard mirror.displayStyle == .optional else { return identityKey(value) }
+        guard let wrapped = mirror.children.first?.value else { return identityKey(value) }
+        return identityKey(wrapped)
     }
 
     /// What an app's lazy stack of `children`, whose window starts at row
