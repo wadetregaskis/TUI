@@ -62,6 +62,12 @@ final class Terminal: HostStateKeeping {
     /// before that answer; a resume's does not.
     var setsBracketedPaste = true
 
+    /// Whether ``enableRawMode()`` asks to be told of colour-scheme changes
+    /// (mode 2031): yes, unless the terminal said at startup that the mode
+    /// does nothing here (``applyModeVerdicts(_:environment:)``). The
+    /// startup's own request goes before that answer; a resume's does not.
+    var asksColorSchemeReports = true
+
     /// The mouse tracking mode last sent to the terminal.
     ///
     /// `applyMouseSupport` consults this to decide whether to emit a
@@ -722,12 +728,12 @@ extension Terminal {
         // Sent to every host, measured or not, as the focus request above is.
         // On the five hosts measured (2026-09-14) it printed nothing and moved
         // no cursor, and tmux sets it on its own clients at attach; Ghostty is
-        // unmeasured. Its DECRQM is never sent: `CSI ? Ps $ p` is the
-        // `?`-plus-intermediate shape Apple Terminal prints, and the answer
-        // would only say whether the mode this process just set is set. See
+        // unmeasured. Not sent again, on a resume, to a terminal that said at
+        // startup the mode does nothing here (DECRQM, asked only where
+        // identification shows it safe: `TerminalModeReport`). See
         // Documentation/Terminals/Terminal compatibility survey.md, "Colour-palette update
         // notifications (mode 2031)".
-        writeImmediate("\u{1B}[?2031h")
+        if asksColorSchemeReports { writeImmediate("\u{1B}[?2031h") }
 
         // Ask xterm-compatible terminals (iTerm2, Ghostty, kitty, wezterm,
         // gnome-terminal, …) to report modified cursor keys in canonical

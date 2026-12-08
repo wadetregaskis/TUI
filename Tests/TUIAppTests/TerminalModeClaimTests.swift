@@ -89,4 +89,17 @@ struct TerminalModeClaimTests {
         defer { terminal.disableRawMode() }
         #expect(output.bytes.contains("\u{1B}[?2004h") == asked)
     }
+
+    // MARK: - Colour-scheme reports (2031)
+
+    @Test(
+        "Colour-scheme reports are asked for again on a resume unless the terminal says they do nothing here",
+        arguments: [(0, false), (1, true), (4, false)])
+    func colorSchemeReports(value: Int, asked: Bool) {
+        let (terminal, output) = ScriptedTerminalOutput.terminal()
+        terminal.applyModeVerdicts(Self.claimed(2031, value), environment: [:])
+        terminal.enableRawMode()
+        defer { terminal.disableRawMode() }
+        #expect(output.bytes.contains("\u{1B}[?2031h") == asked)
+    }
 }

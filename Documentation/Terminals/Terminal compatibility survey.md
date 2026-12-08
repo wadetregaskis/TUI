@@ -795,6 +795,7 @@ order-of-magnitude.
   - 2026: `0` or `4` holds no frame (below, "Synchronized output").
   - 2004: `0` or `4` and bracketed paste is not asked for again on a resume (the startup's request went before the
     answer). No measured terminal answers so.
+  - 2031: likewise for colour-scheme reports: Rio, Tabby, WezTerm, Windows Terminal and conhost answer `0`.
 - Asked again on resize, resume, tmux client or theme change, focus regained and a `997` report; late replies are merged
   by `TerminalColorRefresher` (`Tools/Smoke/colour_query_smoke.py`).
 
@@ -812,7 +813,8 @@ With `?2031h`, a host that repaints its palette sends `CSI ? 997 ; Ps n` unpromp
 3.7.1, Ghostty 1.3.1, Warp v0.2026.09.02, tmux 3.7c, screen 4.00.03. DECRQM `?2031`: iTerm2, Ghostty and tmux (per pane)
 track it; Warp and screen are silent; Apple Terminal is silent and **prints one cell**.
 - TUI: `Terminal.enableRawMode` sets 2031 after `?1004h`, `disableRawMode` resets it; sent blind
-  (`Tools/Smoke/suspend_probe.py`). Asked at startup only to be shown (above, "What the framework asks at startup").
+  (`Tools/Smoke/suspend_probe.py`). Asked at startup (above, "What the framework asks at startup"): a terminal that
+  answers `0` or `4` is not asked for it again on a resume.
 - No host sent `997` on enable. Unmeasured: a real theme change on any host; tmux forwarding a client's report.
 
 ### A host may recolour a foreground it cannot read

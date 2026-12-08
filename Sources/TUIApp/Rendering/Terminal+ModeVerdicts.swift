@@ -22,6 +22,9 @@ extension Terminal {
     /// - Bracketed paste (2004): a terminal that says the mode does nothing is
     ///   not asked for it again (``setsBracketedPaste``), on a resume. A paste
     ///   then arrives as typed keys, as it would anyway.
+    /// - Colour-scheme reports (2031): likewise (``asksColorSchemeReports``).
+    ///   A theme changed under the app is still noticed when the window takes
+    ///   the focus back, or the screen is resized.
     ///
     /// - Parameter environment: Where the person's `TUI_*` switches are
     ///   read, which beat the terminal's word.
@@ -32,5 +35,6 @@ extension Terminal {
             synchronizesOutput = false
         }
         if verdicts[TerminalModeReport.bracketedPaste]?.supported == false { setsBracketedPaste = false }
+        if verdicts[TerminalModeReport.colorSchemeReports]?.supported == false { asksColorSchemeReports = false }
     }
 }
