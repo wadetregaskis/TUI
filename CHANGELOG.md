@@ -17,12 +17,6 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **Escape, and a key typed after it while an app starts, are two keys.** At startup an app asks the terminal a few questions, and what you type meanwhile waits until the answers are in. The pause after an Escape, which is all that tells the Escape key from the Option prefix of the next key, was lost while it waited: Escape and then ⌃Q, typed half a second apart, arrived as one chord, ⌥⌃Q, and the app didn't quit. A terminal that answers none of the questions keeps the keys waiting for about two seconds, and one that answers for a round trip a question, which over a slow connection is long enough to type in. The pause is now kept, so each key arrives as you typed it, and Option chords still arrive as chords.
 
-**A closure held in a variable can be a hover action or an animation completion, as in SwiftUI.**
-`.onHover(perform:)`, `.onContinuousHover(perform:)`, `withAnimation(_:_:completion:)` and
-`Transaction.addAnimationCompletion(_:)` given a plain closure value didn't compile in the Swift 6 language mode and
-drew a warning in the Swift 5 mode, though SwiftUI takes it. Now each takes it and runs it on the main actor. A closure
-written in place is still the main actor's wherever you write it.
-
 **A closure held in a variable can be a button's action with a `String` title, and a hover action or an animation
 completion, as in SwiftUI.** `Button(title, action: closure)`, with `title` a `String` and `closure` a plain
 `() -> Void`, didn't compile in the Swift 6 language mode and drew a warning in the Swift 5 mode, though SwiftUI takes
