@@ -56,6 +56,9 @@ the dots with `.never` (the tab view is then no Tab stop, and the app turns the 
 them for a single page with `.always`; `.indexViewStyle(.page(backgroundDisplayMode:))` says when they sit on a chip
 of their own. The page turns at once, as a tab does.
 
+**Added: `.listStyle(.grouped)`, iOS's grouped list.** It is `.insetGrouped` without the inset: the same headers,
+footers and rows, with no box round them, so the rows run to the list's edges. `GroupedListStyle()` spells it too.
+
 **A `Group`, an `if`/`else` or a bordered view an `if` removes from a lazy stack loses its state.** In a `LazyVStack`,
 `if show { Group { a; b } }`, `if show { if c { a } else { b } }` or `if show { field.border() }` hidden and shown
 again brought its views back with the state they had when they went: the text typed, a toggle's value, a scroll

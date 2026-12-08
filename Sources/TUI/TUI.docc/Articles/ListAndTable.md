@@ -962,7 +962,10 @@ How rows look is set on the row: `listRowBackground(_:)`,
 `listRowInsets(_:)`, `listItemTint(_:)` and, on the list,
 ``View/listSeparatorStyle(_:)``; `sectionActions(content:)` puts buttons in a
 section's header. `.listStyle(_:)` picks among `.automatic`, `.bordered`,
-`.inset`, `.insetGrouped`, `.plain`, `.sidebar` and `.surface` (see <doc:ControlStyles>).
+`.grouped`, `.inset`, `.insetGrouped`, `.plain`, `.sidebar` and `.surface` (see
+<doc:ControlStyles>). The two grouped styles are iOS's: `.insetGrouped` draws a
+box round the rows, and `.grouped` is the same without the box, its rows running
+to the list's edges.
 
 Lists also support several TUI-specific modifiers:
 

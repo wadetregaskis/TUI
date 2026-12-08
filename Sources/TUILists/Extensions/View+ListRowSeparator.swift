@@ -15,7 +15,7 @@ extension View {
     /// Where the terminal draws hairlines (Ghostty), a separator is a line a
     /// pixel or two thick along the top of the next row, which takes no row,
     /// and `.automatic` is SwiftUI's default: shown in every style but
-    /// `.sidebar` and `.insetGrouped`. Elsewhere it is a faint `─` rule on a
+    /// `.sidebar`, `.insetGrouped` and `.grouped`. Elsewhere it is a faint `─` rule on a
     /// line of its own between this row and the next (decisions A47): drawn
     /// with cells, a separator costs a line of height, so `.automatic` is
     /// hidden and `.visible` asks for one. ``listSeparatorStyle(_:)`` chooses

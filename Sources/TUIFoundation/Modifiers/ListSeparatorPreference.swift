@@ -32,7 +32,7 @@ import TUIView
 /// `.automatic` is the style's answer. Under a rule look no built-in style
 /// draws separators by default: each costs a line of height, which a list of
 /// single-line rows doubles (decisions A47). Under a hairline look, which
-/// costs none, every style but `.sidebar` and `.insetGrouped` does, as
+/// costs none, every style but `.sidebar`, `.insetGrouped` and `.grouped` does, as
 /// SwiftUI's do (A-D6L-2, the owner's option 4).
 ///
 /// `@usableFromInline`, with its fields (the module split's tier 2): TUILists

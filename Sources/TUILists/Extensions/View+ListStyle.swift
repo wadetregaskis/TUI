@@ -14,7 +14,7 @@ extension View {
     /// The list style controls how lists render, including borders, padding,
     /// and row backgrounds. The built-in styles are SwiftUI's macOS ones —
     /// `.automatic`, `.bordered`, `.inset`, `.plain`, `.sidebar` — and iOS's
-    /// `.insetGrouped`; see ``ListStyle``.
+    /// `.insetGrouped` and `.grouped`; see ``ListStyle``.
     ///
     /// # Example
     ///

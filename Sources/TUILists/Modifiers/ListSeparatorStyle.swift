@@ -35,7 +35,7 @@ import TUIView
 ///
 /// | Look | Separator `.automatic` | `.visible` |
 /// |---|---|---|
-/// | `.hairline` | shown, as SwiftUI's default: under `.automatic`, `.inset`, `.bordered`, `.plain` and `.surface`; hidden under `.sidebar` and `.insetGrouped` | a hairline |
+/// | `.hairline` | shown, as SwiftUI's default: under `.automatic`, `.inset`, `.bordered`, `.plain` and `.surface`; hidden under `.sidebar`, `.insetGrouped` and `.grouped` | a hairline |
 /// | `.line` | hidden: no built-in style spends a row on one unasked | a rule line of its own |
 ///
 /// So by default (`.automatic`), a list on a terminal that draws hairlines —
@@ -80,12 +80,12 @@ extension EnvironmentValues {
 
     /// Whether a separator left `.automatic` shows in the lists in this
     /// subtree: only under a hairline look, and then as SwiftUI's default
-    /// does — in every style but `.sidebar` and `.insetGrouped`
-    /// (``ListSeparatorStyle``).
+    /// does — in every style but `.sidebar` and the grouped two,
+    /// `.insetGrouped` and `.grouped` (``ListSeparatorStyle``).
     var listSeparatorsShowByDefault: Bool {
         guard listSeparatorStyle.drawsHairlines else { return false }
         let style = listStyle
-        return !(style is SidebarListStyle || style is InsetGroupedListStyle)
+        return !(style is SidebarListStyle || style.isGrouped)
     }
 }
 

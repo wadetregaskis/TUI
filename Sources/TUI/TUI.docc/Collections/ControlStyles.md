@@ -137,6 +137,7 @@ Change how each kind of control looks, with the built-in styles or one of your o
 - ``PlainListStyle``
 - ``SidebarListStyle``
 - ``InsetGroupedListStyle``
+- ``GroupedListStyle``
 - ``ListItemTint``
 - ``SurfaceListStyle``
 - ``ListSeparatorStyle``

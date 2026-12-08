@@ -1901,6 +1901,28 @@ private struct ListStylingShapes: View {
     }
 }
 
+// MARK: - iOS's grouped list style
+
+/// iOS's grouped list, as an iPhone settings screen spells it: both the
+/// leading-dot style and the type.
+@MainActor
+private struct GroupedListShapes: View {
+    var body: some View {
+        VStack {
+            List {
+                Section("Account") {
+                    Text("Name")
+                }
+            }
+            .listStyle(.grouped)
+            List {
+                Text("Row")
+            }
+            .listStyle(GroupedListStyle())
+        }
+    }
+}
+
 // MARK: - Table row drag and drop
 
 @MainActor

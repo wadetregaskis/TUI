@@ -60,6 +60,14 @@ ForEachSectionCollection.Indices | typealias Indices = Range<Int> [extension whe
 ForEachSectionCollection.endIndex | @MainActor var endIndex: Int { get } [extension where Content : View]
 ForEachSectionCollection.startIndex | @MainActor var startIndex: Int { get } [extension where Content : View]
 ForEachSectionCollection.subscript(_:) | @MainActor subscript(position: Int) -> SectionConfiguration { get } [extension where Content : View]
+GroupedListStyle | conforms to ListStyle
+GroupedListStyle | conforms to Swift.Equatable
+GroupedListStyle | conforms to Swift.Sendable
+GroupedListStyle | struct GroupedListStyle
+GroupedListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
+GroupedListStyle.init() | init()
+GroupedListStyle.rowPadding | var rowPadding: EdgeInsets { get }
+GroupedListStyle.showsBorder | var showsBorder: Bool { get }
 IndexedIdentifierCollection | conforms to Swift.BidirectionalCollection [where Base : BidirectionalCollection, ID : Hashable]
 IndexedIdentifierCollection | conforms to Swift.BidirectionalCollection [where Base : RandomAccessCollection, ID : Hashable]
 IndexedIdentifierCollection | conforms to Swift.Collection
@@ -181,6 +189,7 @@ ListSeparatorStyle.hairline | case hairline
 ListSeparatorStyle.line | case line
 ListStyle.automatic | static var automatic: DefaultListStyle { get } [extension where Self == DefaultListStyle]
 ListStyle.bordered | static var bordered: BorderedListStyle { get } [extension where Self == BorderedListStyle]
+ListStyle.grouped | static var grouped: GroupedListStyle { get } [extension where Self == GroupedListStyle]
 ListStyle.inset | static var inset: InsetListStyle { get } [extension where Self == InsetListStyle]
 ListStyle.insetGrouped | static var insetGrouped: InsetGroupedListStyle { get } [extension where Self == InsetGroupedListStyle]
 ListStyle.plain | static var plain: PlainListStyle { get } [extension where Self == PlainListStyle]

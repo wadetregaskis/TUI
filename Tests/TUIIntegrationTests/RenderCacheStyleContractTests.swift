@@ -170,6 +170,7 @@ struct RenderCacheStyleContractTests: RenderCacheHarness {
 
         styleStoresAndServes(.plain, ".listStyle(.plain)")
         styleStoresAndServes(.insetGrouped, ".listStyle(.insetGrouped)")
+        styleStoresAndServes(.grouped, ".listStyle(.grouped)")
     }
 
     @Test("No built-in toggle style stops the subtree below it caching")

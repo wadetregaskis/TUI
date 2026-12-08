@@ -4,6 +4,7 @@
 //  Created by LAYERED.work
 //  License: MIT
 
+import Foundation
 import Testing
 
 @testable import TUIFoundation
@@ -173,6 +174,96 @@ struct ListStyleTests {
         // Side walls specifically: every interior row is flanked by `│`.
         #expect(joined.contains("│"), "bordered list draws vertical side walls")
         #expect(joined.contains("Alpha") && joined.contains("Charlie"))
+    }
+
+    // MARK: - Grouped: the inset grouped style without its box
+
+    @Test("GroupedListStyle is InsetGroupedListStyle without the border")
+    func groupedIsInsetGroupedWithoutTheBorder() {
+        let grouped: GroupedListStyle = .grouped
+        let inset = InsetGroupedListStyle()
+        #expect(!grouped.showsBorder && inset.showsBorder)
+        #expect(grouped.rowPadding == inset.rowPadding)
+        #expect(grouped.alternatingRowColors == inset.alternatingRowColors)
+        #expect(grouped == GroupedListStyle())
+    }
+
+    @Test("A grouped list's rows run to its edges, where an inset grouped list's sit in a box")
+    @MainActor
+    func groupedRowsRunToTheEdges() {
+        let grouped = renderedListLines(GroupedListStyle())
+        let inset = renderedListLines(InsetGroupedListStyle())
+        let offending = Set(grouped.joined()).intersection(Self.borderGlyphs)
+        #expect(offending.isEmpty, "a grouped list draws no box: \(grouped)")
+        // The same row, one cell further left: the box's wall is gone, and
+        // the row's own gutter is all that is before its text.
+        let groupedRow = grouped.first { $0.contains("Alpha") } ?? ""
+        let insetRow = inset.first { $0.contains("Alpha") } ?? ""
+        #expect(groupedRow.hasPrefix(" Alpha"), "'\(groupedRow)'")
+        #expect(insetRow.hasPrefix("│ Alpha"), "'\(insetRow)'")
+        #expect(groupedRow.strippedLength == 30, "the row is the list's whole width: '\(groupedRow)'")
+    }
+
+    @Test("A grouped list's sections draw their headers as an inset grouped list's do")
+    @MainActor
+    func groupedSectionsDrawTheirHeaders() {
+        func lines(_ style: some ListStyle) -> [String] {
+            let list = List {
+                Section("Fruit") {
+                    Text("Apple")
+                    Text("Pear")
+                }
+                Section("Nuts") { Text("Almond") }
+            }
+            .listStyle(style)
+            .frame(height: 9)
+            return renderToBuffer(list, context: makeRenderContext(width: 24, height: 10)).lines.map(\.stripped)
+        }
+        let grouped = lines(GroupedListStyle())
+        let inset = lines(InsetGroupedListStyle())
+        // The inset grouped list's lines with the box taken off are the
+        // grouped list's: the same headers and rows, on the same lines.
+        let unboxed = inset.dropFirst().dropLast().map { String($0.dropFirst().dropLast()) }
+        func trimmed(_ lines: some Sequence<String>) -> [String] {
+            lines.map { $0.replacingOccurrences(of: #"\s+$"#, with: "", options: .regularExpression) }
+                .filter { !$0.isEmpty }
+        }
+        #expect(trimmed(grouped) == trimmed(unboxed), "grouped: \(grouped)\ninset grouped: \(inset)")
+        #expect(grouped.contains { $0.contains("Fruit") } && grouped.contains { $0.contains("Almond") })
+    }
+
+    @Test("Under a hairline look, the grouped styles show no separator unless asked")
+    func groupedStylesHideSeparatorsByDefault() {
+        func shows(_ style: some ListStyle) -> Bool {
+            var environment = EnvironmentValues()
+            environment.listSeparatorStyle = .hairline
+            environment.listStyle = style
+            return environment.listSeparatorsShowByDefault
+        }
+        #expect(!shows(GroupedListStyle()))
+        #expect(!shows(InsetGroupedListStyle()))
+        #expect(shows(PlainListStyle()), "the control: a plain list shows them")
+    }
+
+    @Test("A grouped list's rows take the foreground style and the disabled state written on it")
+    @MainActor
+    func groupedListTakesTheEnvironment() {
+        func lines(_ view: some View) -> [String] {
+            renderToBuffer(view.frame(height: 6), context: makeRenderContext(width: 30, height: 8)).lines
+        }
+        func list() -> some View {
+            List {
+                ForEach(["Alpha", "Bravo"], id: \.self) { Text($0) }
+            }
+            .listStyle(.grouped)
+        }
+        let plain = lines(list())
+        let styled = lines(list().foregroundStyle(.red))
+        let disabled = lines(list().disabled(true))
+        func alpha(_ lines: [String]) -> String { lines.first { $0.stripped.contains("Alpha") } ?? "" }
+        #expect(alpha(styled) != alpha(plain), "the style reaches the row: '\(alpha(styled))'")
+        #expect(alpha(styled).stripped == alpha(plain).stripped, "and changes its colour alone")
+        #expect(alpha(disabled) != alpha(plain), "disabled, the row is drawn faint: '\(alpha(disabled))'")
     }
 
     // MARK: - Alternating row backgrounds
