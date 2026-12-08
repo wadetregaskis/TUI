@@ -51,10 +51,15 @@ final class Terminal: HostStateKeeping {
     /// therefore owes the terminal a reset on the way out.
     ///
     /// Lives here rather than beside the code that sets it because an
-    /// extension cannot hold stored state; ``pinGraphemeClusteringIfNeeded()``
-    /// in `TerminalModeQuery.swift` is its only writer, and
+    /// extension cannot hold stored state; the pins in
+    /// `TerminalModeQuery.swift` are its only writers, and
     /// ``disableRawMode()`` its only reader.
     var pinnedGraphemeClustering = false
+
+    /// Whether a resume asks grapheme clustering's state again, to pin it on:
+    /// where launch found it TUI's to keep and the terminal said it has it
+    /// (``pinGraphemeClustering(answer:verdict:program:)``).
+    var pinsGraphemeClusteringOnResume = false
 
     /// Whether ``enableRawMode()`` asks for bracketed paste (mode 2004): yes,
     /// unless the terminal said at startup that the mode does nothing here

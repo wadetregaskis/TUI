@@ -564,6 +564,9 @@ extension TerminalClient {
             answers: answeredModes, profileID: TerminalHost.profile.id,
             version: TerminalHost.startupIdentity?.version)
         terminal.applyModeVerdicts(modeVerdicts, environment: environment)
+        terminal.pinGraphemeClustering(
+            answer: terminal.modeAnswers?[TerminalModeQuery.graphemeClustering],
+            verdict: modeVerdicts[TerminalModeQuery.graphemeClustering], program: TerminalHost.program)
         guard let report = report.map(TerminalColorQuery.withClassicConsoleColors),
             let colors = TerminalColorQuery.colorsToPublish(report, environment: environment)
         else { return }

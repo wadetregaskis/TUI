@@ -239,8 +239,9 @@ All Ghostty numbers assume DEC mode 2027 **set**, the default. Reset (1.3.1, 202
 | 🇺🇸 flag, 👍🏽 tone, 👩‍🚀 ZWJ | 2 | **4** |
 
 - The mode **outlives the process** that reset it (`DECRQM` → `ESC[?2027;2$y` in a later program).
-- **TUI:** on identified Ghostty only, asks `DECRQM`; if "supported, off", sets it and restores on exit; silence, `0`,
-  `4` leave it alone (never asked elsewhere: unsafe on Apple Terminal). Pinned by `Tools/Smoke/mode_pin_smoke.py`.
+- **TUI:** reads Ghostty's `DECRQM` answer off the startup colour exchange; if "supported, off", sets it and restores
+  on exit, and asks again on a resume; silence, `0`, `4` leave it alone. The same for a terminal TUI has no model of
+  (above, "What the framework asks at startup"). Pinned by `Tools/Smoke/mode_pin_smoke.py`.
 
 ## Warp
 
@@ -796,6 +797,10 @@ order-of-magnitude.
   - 2004: `0` or `4` and bracketed paste is not asked for again on a resume (the startup's request went before the
     answer). No measured terminal answers so.
   - 2031: likewise for colour-scheme reports: Rio, Tabby, WezTerm, Windows Terminal and conhost answer `0`.
+  - 2027: `2` (recognised, reset) sets grapheme clustering, put back on exit, on Ghostty and on a terminal TUI has no
+    model of, whose widths TUI takes to be clustered (`TerminalWidthTraits.composing`); never on another modelled
+    host, measured as it comes. No width trait follows from a `0`: the two non-clustering hosts measured (xterm.js,
+    conhost) advance differently from each other (स्त्र 3 and 5; `TerminalClient.widthTraits`).
 - Asked again on resize, resume, tmux client or theme change, focus regained and a `997` report; late replies are merged
   by `TerminalColorRefresher` (`Tools/Smoke/colour_query_smoke.py`).
 

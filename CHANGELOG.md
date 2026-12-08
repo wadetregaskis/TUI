@@ -87,7 +87,8 @@ answering that mode wrongly, and `TerminalClientQuirks` shows what it said and w
 sends the question back is not asked again. A terminal that says synchronized output does nothing there has no frame
 held (GNOME Terminal, the classic console and Tabby say so); `TUI_SYNCHRONIZED_OUTPUT=1` still holds them. One that
 says bracketed paste does nothing is not asked for it again when the app resumes, nor one that says the same of
-colour-scheme reports for those.
+colour-scheme reports for those. A terminal TUI has no model of that says it can cluster graphemes, and has it off, has
+it turned on while the app runs, as Ghostty already had, so it draws text as TUI lays it out; it is put back on exit.
 
 **A terminal named by its environment but not modelled by TUI is asked who it is too.** XTVERSION and its Device
 Attributes ride the first exchange it is already sent, so no extra round trip: its reply makes it safe to ask about its

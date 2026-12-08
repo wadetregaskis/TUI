@@ -102,4 +102,37 @@ struct TerminalModeClaimTests {
         defer { terminal.disableRawMode() }
         #expect(output.bytes.contains("\u{1B}[?2031h") == asked)
     }
+
+    // MARK: - Grapheme clustering (2027)
+
+    @Test(
+        "Grapheme clustering is set where the terminal says it has it and it is off, and owed back",
+        arguments: [
+            (TerminalClient.Program.unidentified, 2, true), (.unidentified, 1, false), (.unidentified, 3, false),
+            (.unidentified, 0, false), (.unidentified, 4, false), (.ghostty, 2, true), (.ghostty, 1, false),
+            // A modelled host was measured as it comes: its model wins.
+            (.iTerm2, 2, false), (.warp, 2, false), (.gnomeTerminal, 2, false), (.xtermJS, 2, false),
+        ] as [(TerminalClient.Program, Int, Bool)])
+    func graphemeClustering(program: TerminalClient.Program, value: Int, set: Bool) {
+        let (terminal, output) = ScriptedTerminalOutput.terminal()
+        let verdicts = Self.claimed(2027, value)
+        terminal.pinGraphemeClustering(
+            answer: TerminalModeQuery.State(rawValue: value), verdict: verdicts[2027], program: program)
+        #expect(output.bytes.contains("\u{1B}[?2027h") == set)
+        #expect(terminal.pinnedGraphemeClustering == set)
+        #expect(terminal.signalDebt.contains(Terminal.graphemeClusteringOff) == set)
+    }
+
+    @Test("Not asked, or a measured record that it does nothing: grapheme clustering is left alone, then and on resume")
+    func graphemeClusteringLeftAlone() {
+        let (terminal, output) = ScriptedTerminalOutput.terminal()
+        terminal.pinGraphemeClustering(answer: nil, verdict: nil, program: .unidentified)
+        let record = TerminalCapabilities.Record(source: "a probe", terminal: "Contour")
+        let overridden = TerminalClient.modeVerdicts(
+            answers: [2027: 2], profileID: "contour", version: nil,
+            overrides: [.init(terminal: "contour", mode: 2027, supported: false, record: record)])
+        terminal.pinGraphemeClustering(answer: .reset, verdict: overridden[2027], program: .unidentified)
+        #expect(!output.bytes.contains("\u{1B}[?2027h"))
+        #expect(!terminal.pinsGraphemeClusteringOnResume)
+    }
 }

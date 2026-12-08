@@ -425,11 +425,9 @@ extension AppRunner {
 
         // AFTER identification, because the question is only safe to ask a host
         // known to answer it: DECRQM's `CSI ? Ps $ p` is the one CSI shape
-        // Apple Terminal prints instead of consuming. Before the render loop,
-        // for the same reason identification is — the advance model this
-        // protects is frozen into `FrameDiffWriter` at construction. And
-        // whether a copy can carry more than text (OSC 5522), asked under the
-        // same rule.
+        // Apple Terminal prints instead of consuming. Whether a copy can carry
+        // more than text (OSC 5522). Grapheme clustering is pinned later, from
+        // the colour exchange's answer, still before the render loop.
         terminal.askModesOfIdentifiedHost()
 
         // Which other chords the host may send ⌃\'s byte for, now that it

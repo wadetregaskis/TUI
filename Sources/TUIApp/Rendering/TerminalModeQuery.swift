@@ -170,47 +170,74 @@ extension Terminal {
         return TerminalModeQuery.parse(collected, mode: mode)
     }
 
-    /// Pins grapheme clustering on, for the one host whose advance model
-    /// depends on it, and remembers to put it back.
+    /// Whether TUI keeps grapheme clustering (mode 2027) on, on `program`:
+    /// on Ghostty, whose model was measured with the mode set, which is
+    /// Ghostty's default, and on a terminal TUI has no model of, whose widths
+    /// it takes to be clustered (`TerminalWidthTraits.composing`), so that a
+    /// terminal that says it can cluster does. Never on another modelled
+    /// host: each was measured as it comes, and setting the mode there would
+    /// move what its model says.
     ///
-    /// TUI's Ghostty model was measured with mode 2027 set, which is
-    /// Ghostty's default — but the mode persists across processes, so a program
-    /// that reset it and exited leaves later sessions in a state where six of
-    /// eleven measured classes move and the compensation is wrong in both
+    /// The mode persists across processes, so a program that reset it and
+    /// exited leaves later sessions unclustered: on Ghostty six of eleven
+    /// measured classes then move and the compensation is wrong in both
     /// directions. See ``TerminalModeQuery`` for the table.
+    static func pinsGraphemeClustering(on program: TerminalClient.Program) -> Bool {
+        program == .ghostty || program == .unidentified
+    }
+
+    /// Pins grapheme clustering on at launch, from the answer the startup's
+    /// colour exchange carried (`answer`, `nil` where the terminal was not
+    /// asked or did not say), where TUI keeps it on
+    /// (``pinsGraphemeClustering(on:)``), and remembers to put it back.
     ///
-    /// Asked only of Ghostty, and only because DECRQM's `CSI ? Ps $ p` carries
-    /// both a private marker and an intermediate byte — the shape Apple
-    /// Terminal prints to the screen instead of consuming.
-    ///
-    /// Does nothing unless the terminal says the mode is supported and off, so
-    /// silence, "not recognised" and "permanently reset" all leave it alone.
+    /// Does nothing unless the terminal says the mode is supported and off,
+    /// and no measured record says otherwise (`verdict`), so silence, "not
+    /// recognised" and "permanently reset" all leave it alone. Asked only of
+    /// a terminal identification shows safe to ask (``TerminalModeReport``),
+    /// as DECRQM's `CSI ? Ps $ p` is the shape Apple Terminal prints.
+    func pinGraphemeClustering(
+        answer: TerminalModeQuery.State?, verdict: TerminalClient.ModeVerdict?, program: TerminalClient.Program
+    ) {
+        pinsGraphemeClusteringOnResume =
+            Self.pinsGraphemeClustering(on: program) && answer?.isSupported == true && verdict?.supported != false
+        guard pinsGraphemeClusteringOnResume, answer?.needsSetting == true else { return }
+        setGraphemeClustering()
+    }
+
+    /// Pins grapheme clustering on again on a resume, where launch found it
+    /// TUI's to keep (``pinsGraphemeClusteringOnResume``): asked afresh, as
+    /// the restore put the mode back as it found it and another program may
+    /// have changed it since. A round trip, up to half a second on a terminal
+    /// that has gone quiet.
     func pinGraphemeClusteringIfNeeded() {
-        guard TerminalHost.program == .ghostty else { return }
+        guard pinsGraphemeClusteringOnResume else { return }
         guard let state = queryMode(TerminalModeQuery.graphemeClustering),
             state.needsSetting
         else { return }
+        setGraphemeClustering()
+    }
+
+    /// Sets grapheme clustering, and owes the terminal its reset.
+    private func setGraphemeClustering() {
         writeImmediate("\u{1B}[?\(TerminalModeQuery.graphemeClustering)h")
         pinnedGraphemeClustering = true
         armSignalRestore()
     }
 
     /// The DEC private modes asked of a host once it is identified, which is
-    /// what makes asking safe (see ``TerminalModeQuery``): grapheme
-    /// clustering pinned on Ghostty, and OSC 5522 asked of the hosts that may
-    /// speak it.
+    /// what makes asking safe (see ``TerminalModeQuery``): OSC 5522, of the
+    /// hosts that may speak it. Grapheme clustering is pinned from the
+    /// colour exchange's answer (``pinGraphemeClustering(answer:verdict:program:)``).
     func askModesOfIdentifiedHost() {
-        pinGraphemeClusteringIfNeeded()
         detectMIMEClipboard()
         enableMIMEPasteEventsIfSupported()
     }
 
     /// The same modes put back on a resume, which ``inputModesOff`` and the
     /// grapheme-clustering restore took off. OSC 5522 is not asked again, its
-    /// answer kept from launch; grapheme clustering is, on Ghostty, as at
-    /// launch, since the restore put the mode back as it found it
-    /// (``pinGraphemeClusteringIfNeeded()``: a round trip, up to half a second
-    /// on a terminal that has gone quiet).
+    /// answer kept from launch; grapheme clustering is, where launch pinned it
+    /// or could have (``pinGraphemeClusteringIfNeeded()``).
     func resumeModesOfIdentifiedHost() {
         pinGraphemeClusteringIfNeeded()
         enableMIMEPasteEventsIfSupported()
