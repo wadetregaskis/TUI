@@ -11,9 +11,14 @@ import Foundation
 import TUIApp
 import TUIFoundation
 
+// Probes: `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift` (the scene's
+// own commands) and `Tools/SwiftUIProbes/The menu bar (O13)/toolbarId.out`
+// (Customize Toolbar… only with `ToolbarCommands`). Redraw: the owner's O-15
+// (a), 2026-11-21. Customize Toolbar… in the menu bar: owner ruling
+// CUSTOMIZE-CHORD, 2026-10-29 (no chord of its own).
 /// The scene's own commands — what TUI puts in the standard groups before
 /// an app's ``CommandGroup`` adds to or replaces them, as a `WindowGroup`'s own
-/// are on macOS (measured on macOS 15.8, `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`:
+/// are on macOS (measured on macOS 15.8:
 /// the app's menu holds About and Quit, the Edit menu Undo, Redo, Cut, Copy and
 /// Paste). `commandsRemoved()` takes them away, as there. The View menu's
 /// accessibility and display preferences are TUI's own: a SwiftUI app takes
@@ -34,7 +39,7 @@ import TUIFoundation
 /// | `pasteboard` | Cut, Copy, Paste | ⌘X, ⌘C, ⌘V to the focused view, after the menu closes | the same, through `commandKey` |
 /// | `help` | Keyboard Shortcuts; Show Tooltips; Show All Tooltips | the list of the keys in force, unless the scene turned it off (`Scene.keyboardShortcutOverlayDisabled`); whether tooltips show at all; every tooltip on the screen at once (`TooltipState`); each of the last two disabled where no view on the screen has help | F1, unless an app shortcut has it; —; ⌥ and the help key (⌥?), and Shift-F1, the chain's last resort, where Option does not arrive |
 /// | `accessibility` | Palette ▸, Border Style ▸, Control Style ▸; Breathing Focus; Spell Out Keys; Focus Follows Pointer; Arrows Follow Layout; Differentiate Without Color; Reduce Motion; Reduce Transparency; Increase Contrast | the three submenus choose as the settings panel's View tab does (`DisplayChoices`), left out where the commands offer them (`DisplayCommands`); each check turns its preference on or off for the rest of the run, over the system's setting, the `TUI_*` variable and the scene's modifiers (`ViewPreferenceOverrides`), checked while it is on; saved for the program's next runs. The settings panel's View and Accessibility tabs, in their order | — |
-/// | (its own, after `accessibility`) | Redraw | the whole screen written again by the frame after the menu closes, for a screen something else wrote over (`ScreenRedraw`; the owner's O-15 (a), 2026-11-21) | F5, unless an app shortcut has it |
+/// | (its own, after `accessibility`) | Redraw | the whole screen written again by the frame after the menu closes, for a screen something else wrote over (`ScreenRedraw`) | F5, unless an app shortcut has it |
 /// | `toolbar` | Customize Toolbar… | opens the customization panel of the page's customizable toolbar (`toolbar(id:content:)`), as its right-click does; only while the page shows one, and not where the commands offer it themselves (`ToolbarCommands`) | — |
 /// | `saveItem` | Close; Close All | closes the window in front; every window that may close but the one at the back; each disabled where it would close nothing (the Window menu's rule) | ⌘W; ⌥⌘W — a focused text field keeps Ctrl-W, its word rubout |
 /// | `windowArrangement` | Close Window | closes the window in front; disabled where the person may not: the last, one whose content disabled its dismissal, one showing a sheet | Escape |
@@ -42,13 +47,11 @@ import TUIFoundation
 /// | `singleWindowList` | each `Window` scene | opens it, or brings its window to the front | its `.keyboardShortcut`, if it states one |
 ///
 /// Customize Toolbar… is TUI's: macOS's View menu offers it only with
-/// `ToolbarCommands` (measured on macOS 15.8:
-/// `Tools/SwiftUIProbes/The menu bar (O13)/toolbarId.out`), leaving the
+/// `ToolbarCommands` (measured on macOS 15.8), leaving the
 /// toolbar's context menu as the way there. Here the keyboard reaches that
 /// menu only while one of the bar's items has the focus (Shift+F10), so the
 /// menu bar is the keyboard's way to the panel wherever a page shows a
-/// customizable toolbar (owner ruling CUSTOMIZE-CHORD, 2026-10-29: no chord of
-/// its own).
+/// customizable toolbar. The panel has no key of its own.
 ///
 /// The Window menu's three groups are filled only for an app that can have
 /// more than one window open — more than one window scene, or a window group
@@ -152,16 +155,17 @@ struct SceneOwnCommands {
         return Self.items("customize-toolbar") { CustomizeToolbarCommand.item(chrome) }
     }
 
+    // The owner (2026-11-08): "a way to enable or disable them … in the View
+    // menu … by default"; and (2026-11-10) "Full redundancy" with the settings
+    // panel.
     /// View ▸ the display options and the preferences: the palette, the
     /// border style and the control style (``DisplayChoices``), unless the
     /// commands offer them themselves (``DisplayCommands``); then each
     /// preference a check showing whether it is on, which turns it on or off
     /// for the rest of the run and saves it for the program
-    /// (``ViewPreferenceOverrides``), whatever layer decided it before: the owner's "a
-    /// way to enable or disable them … in the View menu … by default"
-    /// (2026-11-08). In the settings panel's order — its View tab's, then its
-    /// Accessibility tab's — and from the same model, so the two always agree
-    /// (the owner, 2026-11-10: "Full redundancy"). None outside a running
+    /// (``ViewPreferenceOverrides``), whatever layer decided it before. In the
+    /// settings panel's order — its View tab's, then its Accessibility tab's —
+    /// and from the same model, so the two always agree. None outside a running
     /// app, which has no choices to hold.
     private func preferenceItems(_ environment: EnvironmentValues) -> CommandItems? {
         guard let overrides = environment.viewPreferenceOverrides else { return nil }
@@ -184,9 +188,9 @@ struct SceneOwnCommands {
         }
     }
 
+    // The owner's O-15 (a), 2026-11-21.
     /// View ▸ Redraw: the whole screen written again by the frame after the
-    /// menu closes, as F5 does (`ScreenRedraw`; the owner's O-15 (a),
-    /// 2026-11-21). Showing F5, unless an app shortcut has it: the key is then
+    /// menu closes, as F5 does (`ScreenRedraw`). Showing F5, unless an app shortcut has it: the key is then
     /// the app's, and the item still redraws. None outside a running app.
     private func redrawItems(_ environment: EnvironmentValues) -> CommandItems? {
         guard let keys = environment.keysAfterFrame else { return nil }
@@ -201,11 +205,12 @@ struct SceneOwnCommands {
         }
     }
 
+    // The owner, 2026-10-29, replacing O9.
     /// File ▸ Close and Close All, for an app that can open more than one
     /// window: the window in front, and every window that may close but the
     /// one at the back, on ⌘W and ⌥⌘W, which the presenter binds. They come
     /// before a focused text field's Ctrl-W, the word rubout, as every Command
-    /// chord does (the owner, 2026-10-29, replacing O9).
+    /// chord does.
     private func closeItems(_ presenter: ScenePresenter) -> CommandItems? {
         guard presenter.opensSeveralWindows else { return nil }
         let service = LocalizationService.shared

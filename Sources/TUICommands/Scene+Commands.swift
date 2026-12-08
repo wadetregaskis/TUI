@@ -46,6 +46,7 @@ extension Scene {
         _SceneCommandsModifier(content: self, commands: content(), closes: false)
     }
 
+    // Probe: `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`.
     /// Removes all commands defined by the modified scene — mirrors SwiftUI's
     /// `Scene.commandsRemoved()`.
     ///
@@ -54,9 +55,8 @@ extension Scene {
     /// the Edit menu's Undo, Redo, Cut, Copy and Paste, and the View menu's
     /// preferences. Commands written
     /// outside it still do, as
-    /// SwiftUI composes them on macOS (measured on macOS 15.8:
-    /// `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`, where `.commands { A }.commandsRemoved()`
-    /// left no menu of A's or of the app's, and `.commandsRemoved().commands
+    /// SwiftUI composes them on macOS (measured on macOS 15.8, where
+    /// `.commands { A }.commandsRemoved()` left no menu of A's or of the app's, and `.commandsRemoved().commands
     /// { A }` left A's alone). With nothing left, the scene has no menu bar.
     ///
     /// - Returns: A scene that excludes any commands defined by its children.

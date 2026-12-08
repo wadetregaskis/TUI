@@ -243,6 +243,7 @@ extension _MenuBarCore {
         }
     }
 
+    // Reported by the owner, 2026-10-28, #38.
     /// Where each title is drawn: one identity per title, keyed by its place
     /// in the bar, and another for its underlined drawing
     /// (``MnemonicTitleLabel``).
@@ -254,8 +255,7 @@ extension _MenuBarCore {
     /// each title animated from the one drawn before it at the same place.
     /// The trailing cell of `" Help "` stands in its column 5, and every title drew
     /// a blank there for that frame — the `E` of "Example" and the `o` of
-    /// "Window" blinked out with each step of a `PhaseAnimator` (the owner,
-    /// 2026-10-28, #38).
+    /// "Window" blinked out with each step of a `PhaseAnimator`.
     enum TitleLabel {}
 
     /// Where a title's drawing with its letter underlined is made: apart from

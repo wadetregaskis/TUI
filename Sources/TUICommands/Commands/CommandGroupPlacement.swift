@@ -11,14 +11,14 @@ import TUIFoundation
 
 // MARK: - Command Group Placement
 
+// Probe: `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`.
 /// The standard locations that you can place new command groups relative to —
 /// mirrors SwiftUI's `CommandGroupPlacement`.
 ///
 /// The names of these placements aren't visible in the user interface, but
 /// each belongs to one of the standard menus, as on macOS (measured on macOS
-/// 15.8 with SwiftUI's own main menu read back:
-/// `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`): the app's menu, File, Edit, Format, View, Window
-/// and Help. A menu shows its groups in the order below, each set off from the
+/// 15.8 with SwiftUI's own main menu read back): the app's menu, File, Edit,
+/// Format, View, Window and Help. A menu shows its groups in the order below, each set off from the
 /// next by a separator, and a standard menu with nothing in any of its groups
 /// is not drawn.
 ///

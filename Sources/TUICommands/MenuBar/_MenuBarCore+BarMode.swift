@@ -20,6 +20,7 @@ extension _MenuBarCore {
         case leave
     }
 
+    // Owner, 2026-10-26, O13-KEYS.
     /// What `event` does in the bar mode, with title `highlighted` lit among
     /// titles whose letters are `mnemonics`:
     ///
@@ -35,8 +36,7 @@ extension _MenuBarCore {
     /// This is how the text interfaces before the Mac's reached their menus —
     /// CUA's F10, Turbo Vision's, Midnight Commander's F9 — and the one route
     /// to the bar that reaches a terminal app on every host: macOS keeps its
-    /// own menu-bar keys (Control-F2) for the terminal emulator's menu bar
-    /// (owner, 2026-10-26, O13-KEYS).
+    /// own menu-bar keys (Control-F2) for the terminal emulator's menu bar.
     static func barModeAction(
         for event: KeyEvent, highlighted: Int, mnemonics: [Character?]
     ) -> BarModeAction {

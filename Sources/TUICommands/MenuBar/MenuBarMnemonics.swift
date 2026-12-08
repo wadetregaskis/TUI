@@ -8,6 +8,8 @@
 
 import TUIFoundation
 
+// Where the letters are shown: Terminal compatibility survey.md, "The menu
+// bar's keys".
 /// The letters that open the menu bar's menus with Option (Alt, where the
 /// terminal sends Option as Meta): one per title, no two titles the same.
 ///
@@ -32,7 +34,7 @@ import TUIFoundation
 /// the title is then reached by F10 and the arrows. The letters are shown —
 /// underlined — while Option is held, where the terminal reports a modifier
 /// key held on its own (the kitty keyboard protocol); elsewhere they are not
-/// shown (Terminal compatibility survey.md, "The menu bar's keys").
+/// shown.
 enum MenuBarMnemonics {
     /// Each title's letter, lowercased; `nil` for a title given as `nil` (the
     /// app's menu) and for one with no letter left.

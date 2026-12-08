@@ -15,6 +15,7 @@ enum CommandGroupPosition {
     case before, after, replacing
 }
 
+// Probe: `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`.
 /// Groups of controls that you can add to existing command menus — mirrors
 /// SwiftUI's `CommandGroup`.
 ///
@@ -23,7 +24,7 @@ enum CommandGroupPosition {
 /// its place. Within a group the additions run on with no separator between
 /// them, the newest `before:` first and the `after:`s in order, and the last
 /// `replacing:` is the one that counts — as SwiftUI composes them on macOS
-/// (measured on macOS 15.8: `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`).
+/// (measured on macOS 15.8).
 ///
 /// ```swift
 /// CommandGroup(replacing: .newItem) {

@@ -114,6 +114,8 @@ extension _MenuBarCore {
         }
     }
 
+    // A page's key before a command's: deviation W7. Which terminals send
+    // Option as Meta: Terminal compatibility survey.md, "The menu bar's keys".
     /// With every menu closed: F10 enters the bar mode
     /// (``walkTitles(_:over:state:titleIDs:sectionID:context:)``), and Alt
     /// with a title's letter (``MenuBarMnemonics``: its first not taken by a
@@ -126,14 +128,13 @@ extension _MenuBarCore {
     /// dispatcher asks last: the bar is drawn after the page, and a handler
     /// added then would have been asked before the page's own, taking F10
     /// from an app that handles it — where a page's key comes before a
-    /// command's (deviation W7). Alt and a letter are framework defaults
+    /// command's. Alt and a letter are framework defaults
     /// (``KeyboardShortcutRegistry/registerDefault(_:holdsFocus:action:)``),
     /// so any shortcut of the app's on the same chord wins over the menu, and
     /// a focused text field keeps the chords it edits with (Alt-B, Alt-F),
     /// which no title is given while it has the focus. A
     /// terminal that does not send Option as Meta never sends them; F10 and a
-    /// click work everywhere (Terminal compatibility survey.md, "The menu
-    /// bar's keys").
+    /// click work everywhere.
     func attachOpeningKeys(_ titles: TitleRow, state: MenuBarState, context: RenderContext) {
         guard !titles.columns.isEmpty else { return }
         context.environment.keyEventDispatcher?.insertHandler(at: 0) { [weak state] event in
