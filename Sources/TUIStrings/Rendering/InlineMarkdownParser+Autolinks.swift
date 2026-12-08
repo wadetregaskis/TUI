@@ -125,15 +125,16 @@ extension InlineMarkdownParser {
         return true
     }
 
+    // Foundation's `www.yé_x` measured 2026-10-26.
     /// cmark-gfm's `check_domain`: how far a host name runs from `start`, or 0
     /// when it is not one — an underscore in either of the last two labels, or
     /// (unless `allowShort`) no dot at all.
     ///
-    /// cmark-gfm walks BYTES, from the second, and a character beyond ASCII is
+    /// cmark-gfm walks bytes, from the second, and a character beyond ASCII is
     /// several: its first byte reads as the character, and the byte after it
     /// as no host character, so the walk ends just past it. A host that starts
     /// beyond ASCII ends at once, and an underscore after such a character is
-    /// never counted — Foundation links `www.yé_x` (measured 2026-10-26).
+    /// never counted — Foundation links `www.yé_x` (measured).
     private func checkDomain(from start: Int, allowShort: Bool) -> Int {
         let size = source.count - start
         if let first = source[start].scalar, !first.isASCII {

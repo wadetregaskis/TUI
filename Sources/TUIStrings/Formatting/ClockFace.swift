@@ -103,8 +103,9 @@ package struct ClockFace: Sendable {
         return (first..<end).map { TimeSpanField(unit: units[$0], value: values[$0]) }
     }
 
+    // Decisions A32: the `.sizeDependent` rungs, measured on macOS 15.
     /// The face's spellings of `value` seconds, widest first, for a
-    /// `.sizeDependent` text (decisions A32, measured on macOS 15):
+    /// `.sizeDependent` text (measured on macOS 15):
     ///
     /// - in units, `1 hour, 2 minutes` → `1 hr 2 min` → `1:02`;
     /// - a stopwatch's padded face, `01:02:05.50` → `1:02:05` → `1:02` → `1h`,

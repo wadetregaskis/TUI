@@ -82,13 +82,14 @@ extension LocalizationService {
         return posixLanguageTags(environment).lazy.compactMap(Language.init(reading:)).first
     }
 
+    // The owner's O-07 (b), 2026-11-21: the neutral locale is English.
     /// Whether the POSIX variable that decides the language of messages —
     /// the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set and not
     /// empty, POSIX's rule — names the neutral `C` or `POSIX` locale, with or
     /// without a codeset (`C.UTF-8`).
     ///
-    /// That locale is the untranslated one: English, on Linux and macOS alike
-    /// (the owner's O-07 (b), 2026-11-21). `LC_ALL=C app` is how a script, a
+    /// That locale is the untranslated one: English, on Linux and macOS
+    /// alike. `LC_ALL=C app` is how a script, a
     /// CI job or a bug report asks any program for its untranslated output, so
     /// neither `LANGUAGE` (gettext ignores it under `C`) nor the system's
     /// preferred languages is read. It used to mean "no preference": the
@@ -108,6 +109,7 @@ extension LocalizationService {
         }
     }
 
+    // O-07 (b), 2026-11-21: the neutral locale names no region.
     /// The region the user's locale names, for formatting: the territory of
     /// the first POSIX variable that names one (``LanguageTag/region``: `GB` in
     /// `en_GB.UTF-8`, `TW` in `zh-Hant-TW`, none in `de`), in the precedence that decides
@@ -117,8 +119,7 @@ extension LocalizationService {
     /// answers with off Darwin when it has nothing to read, is no region. So is
     /// the neutral `C` or `POSIX` locale where one of those variables names it
     /// before any names a territory: the untranslated locale has none, and the
-    /// system's is not read (O-07 (b), 2026-11-21; see
-    /// ``messagesLocaleIsNeutral(_:)``).
+    /// system's is not read (see ``messagesLocaleIsNeutral(_:)``).
     ///
     /// Both inputs are parameters so either platform's answer can be posed on
     /// either; the defaults are what the running process has.

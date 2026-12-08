@@ -10,14 +10,15 @@
 import Foundation
 import Synchronization
 
+// H-74: the probe's output is
+// `Tools/SwiftUIProbes/Calendar and clock locales (H-74)/clocks.out`.
 /// A clock face spelled as SwiftUI spells its timers and stopwatches: as
 /// `Duration.TimeFormatStyle` writes it in `\.locale`, with the locale's
 /// digits, time separator, decimal separator and padding, and the leading
 /// field never grouped (`1000:00:00`, not `1,000:00:00`). Measured on macOS 15
 /// for `Text(timerInterval:)`, `Text(_:style: .timer)` and the `.timer` and
 /// `.stopwatch` format styles, under `de_DE`, `fi_FI`, `ar_SA`,
-/// `hi_IN@numbers=deva`, `fa_IR`, `af_ZA` and `lt_LT`
-/// (`Tools/SwiftUIProbes/Calendar and clock locales (H-74)/clocks.out`).
+/// `hi_IN@numbers=deva`, `fa_IR`, `af_ZA` and `lt_LT`.
 ///
 /// Which value a face shows (its rounding, its fields, its fraction) is the
 /// caller's; this only spells the fields it is given.

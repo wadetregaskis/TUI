@@ -10,9 +10,10 @@
 
 import Foundation
 
+// The owner's USET-PLACE, 2026-11-10: one file in TUI's own folder.
 /// Where the person's settings for all TUI programs are kept: `defaults.json`
-/// in TUI's own configuration folder (the owner's USET-PLACE, 2026-11-10),
-/// placed by the rule each app's own folder is (``ConfigurationFolder``):
+/// in TUI's own configuration folder, placed by the rule each app's own
+/// folder is (``ConfigurationFolder``):
 ///
 /// - With `TUI_CONFIG_DIR` set: `$TUI_CONFIG_DIR/TUI/defaults.json`, beside
 ///   each app's folder there, so the one variable keeps a run off both.

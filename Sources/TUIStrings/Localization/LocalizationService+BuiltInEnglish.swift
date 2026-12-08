@@ -19,6 +19,7 @@ extension LocalizationService {
     /// English, as for a word German has no translation of.
     static let builtInEnglish: [String: String] = translationTable(from: Data(builtInEnglishJSON.utf8)) ?? [:]
 
+    // Sizes measured 2026-10-10.
     /// `Localization/translations/en.json`, as it is. A copy, so a key added
     /// there is added here too: `BuiltInEnglishTests` compares the two, and
     /// names every key they disagree on.
@@ -26,7 +27,7 @@ extension LocalizationService {
     /// The file's text, read by the parser that reads the file, rather than a
     /// dictionary literal: 5.5 KB in the binary where the literal measured
     /// 8.1 KB (its 144 pairs as 32-byte entries, and their longer strings;
-    /// `swiftc -O`, 6.2.4, 2026-10-10).
+    /// `swiftc -O`, 6.2.4).
     private static let builtInEnglishJSON = #"""
     {
       "button.ok": "OK",

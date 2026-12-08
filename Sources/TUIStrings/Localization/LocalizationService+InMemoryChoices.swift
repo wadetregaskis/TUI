@@ -13,6 +13,7 @@ import TUICore
 // MARK: - Choices Kept in Memory
 
 extension LocalizationService {
+    // Hunt TOOLS-4: a test's language choice leaked into every later run.
     /// Keeps the languages chosen from here on (``setLanguage(_:)``) in
     /// memory, until as many ``stopKeepingChoicesInMemory()`` calls: what a
     /// `TestApp` holds for its life.
@@ -23,7 +24,7 @@ extension LocalizationService {
     /// file shared by every package's tests on the machine, read back by every
     /// later run as the stored preference, ahead of the environment. So an
     /// app under test whose language picker was clicked chose German for
-    /// every test run after it (hunt TOOLS-4). Held, a choice moves the
+    /// every test run after it. Held, a choice moves the
     /// language as before and writes nothing. A directory this service was
     /// told to persist into (`withPersistence(redirectedTo:_:)`, a test's own
     /// service) is still written.

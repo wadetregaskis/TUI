@@ -8,16 +8,17 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Owner ruling B86, 2026-10-26: the whole table rather than the 140 common
+// ones TUI carried before. The SF Symbols table's measurement is in
+// `Documentation/Swift language/Baking a large static lookup table in Swift.md`.
 /// Every named character reference HTML defines with a semicolon — the 2,125
-/// Foundation's Markdown parser decodes (owner ruling B86, 2026-10-26: the
-/// whole table rather than the 140 common ones TUI carried before) — searched
-/// where it is baked into the binary.
+/// Foundation's Markdown parser decodes — searched where it is baked into the
+/// binary.
 ///
 /// Front-coded rather than compressed further: DEFLATE would halve the 20 KB
 /// but put the inflated table in dirty memory in every process that decodes
 /// one name, where this one is clean, file-backed, and read only where a
-/// lookup reads (the SF Symbols table's measurement, `Documentation/Swift
-/// language/Baking a large static lookup table in Swift.md`).
+/// lookup reads (as measured for the SF Symbols table).
 enum HTMLEntities {
     /// The names, searched in place.
     static let names = FrontCodedNames(

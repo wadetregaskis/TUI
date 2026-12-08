@@ -12,6 +12,8 @@
 import Foundation
 import TUICore
 
+// Deliberate deviations T11: the owner ruled SwiftUI's six-digit padding of a
+// `Double` (`3.500000`) a bug not to mimic.
 /// A number interpolated into a `LocalizedStringKey`, kept with the key so it
 /// can be written in whichever locale the key is read in.
 ///
@@ -23,10 +25,10 @@ import TUICore
 ///
 /// SwiftUI writes the number through its printf conversion (`%lld`, `%lf`)
 /// in the locale, which pads a `Double` to six fraction digits, `3.500000`;
-/// the owner ruled that padding a bug not to mimic. Six digits at most is
-/// `%lf`'s precision, so what is drawn is SwiftUI's number with the trailing
-/// zeros dropped — not the shortest form that round-trips, which writes
-/// `0.1 + 0.2` as `0.30000000000000004` (Deliberate deviations T11).
+/// TUI does not copy that padding. Six digits at most is `%lf`'s precision,
+/// so what is drawn is SwiftUI's number with the trailing zeros dropped —
+/// not the shortest form that round-trips, which writes `0.1 + 0.2` as
+/// `0.30000000000000004`.
 ///
 /// A number interpolated **with** a specifier, `\(price, specifier: "%.2f")`,
 /// is written by exactly that conversion (``specified(_:_:)``), through
@@ -86,10 +88,11 @@ package enum InterpolatedNumber: Hashable, Sendable {
         self = .floating(bitPattern: value.bitPattern)
     }
 
+    // Timings measured 2026-10-24.
     /// The number as `locale` writes it: `.number`'s style in that locale.
     ///
-    /// About 0.3 µs each on an M-series Mac (measured 2026-10-24, 200,000
-    /// calls; Foundation keeps the ICU formatter per style and locale), where
+    /// About 0.3 µs each on an M-series Mac (200,000 calls; Foundation keeps
+    /// the ICU formatter per style and locale), where
     /// `String(format:locale:)` with the printf conversion took 3.6 µs for an
     /// integer and 13 µs for a `Double`. ``LocalizationService/formatted(_:)``
     /// keeps what it writes in the app's locale, so a body that interpolates

@@ -8,6 +8,12 @@ import Foundation
 
 // MARK: - Finding this module's own resources
 
+// Decisions BNDL; the two accessors read in each generated
+// `resource_bundle_accessor.swift`, 2026-10-10. On WebAssembly, never stopping
+// the program is the owner's B-BNDL-4 (2026-11-09): it was `Bundle.module`
+// until then, which a page serving no bundle at the build directory's
+// absolute path stopped. `Tools/Web/build.sh` serves this bundle beside the
+// program.
 /// This module's resource bundle — `TUI_TUIStrings`, which holds the
 /// translation tables and `VERSION` — and the files in it; or none, without
 /// stopping the program.
@@ -42,7 +48,7 @@ import Foundation
 ///
 /// Not a copy of SwiftPM's accessor, and not a check made before calling it.
 /// There are two accessors, and they look in different places (read in each
-/// generated `resource_bundle_accessor.swift`, 2026-10-10; decisions BNDL):
+/// generated `resource_bundle_accessor.swift`):
 /// the native build system's looks beside the main bundle and then at the
 /// build directory, by an absolute path compiled in; Swift Build's — SwiftPM
 /// 6.4's default — at 2, 3 and 1 above, and never at the build directory.
@@ -54,16 +60,13 @@ import Foundation
 /// That path itself is not read: it can be read only through the accessor, and
 /// it names a directory on the machine that built the program. So a program
 /// copied out of its build directory reads the bundle beside it or none — on
-/// the machine that built it as on any other (decisions BNDL).
+/// the machine that built it as on any other.
 ///
 /// On WebAssembly there is no main bundle of Foundation's to speak of, so it
 /// looks in the program's own directory, from `argv[0]` (a bare name is in the
 /// current directory, the root), and then in `Bundle.main`'s, and reads its
 /// words in English where neither holds the bundle — as everywhere else, never
-/// stopping the program (the owner, 2026-11-09, B-BNDL-4). It was
-/// `Bundle.module` until then, which a page serving no bundle at the build
-/// directory's absolute path stopped. `Tools/Web/build.sh` serves this bundle
-/// beside the program.
+/// stopping the program.
 package struct ModuleResources: Sendable {
     /// The bundle's directory, or `nil` for none.
     package let bundleURL: URL?

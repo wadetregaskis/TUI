@@ -64,9 +64,10 @@ package enum TimeSpanUnit: Int, Comparable, CaseIterable, Sendable {
     }
 }
 
+// Decisions A32: the `.sizeDependent` rungs.
 /// How wide a unit's name is spelt: "1 hour, 2 minutes", "1 hr, 2 min",
 /// "1 hr 2 min" or "1h 2m" — `Duration.UnitsFormatStyle`'s widths, and the
-/// rungs a `.sizeDependent` text steps down (decisions A32).
+/// rungs a `.sizeDependent` text steps down.
 package enum TimeSpanWidth: Sendable {
     case wide
     case abbreviated
@@ -92,12 +93,12 @@ package struct TimeSpanField: Equatable, Sendable {
 
 // MARK: - Calendar spellings
 
-/// The rules SwiftUI's unit spellings follow, measured on macOS 15 (wave 11a's
-/// decisions, which 3c8fcbff0 folded into the main decisions document as
-/// B48–B51; the probes and what they printed are in
-/// `Tools/SwiftUIProbes/Live text formats read back (wave 11a)/`, and the
-/// wave's own write-up, deleted by that commit, is
-/// `git show 3c8fcbff0^:Documentation/SwiftUI-API-completion-decisions-W11a.md`):
+// Wave 11a's decisions, which 3c8fcbff0 folded into the main decisions
+// document as B48–B51; the probes and what they printed are in
+// `Tools/SwiftUIProbes/Live text formats read back (wave 11a)/`, and the
+// wave's own write-up, deleted by that commit, is
+// `git show 3c8fcbff0^:Documentation/SwiftUI-API-completion-decisions-W11a.md`.
+/// The rules SwiftUI's unit spellings follow, measured on macOS 15:
 ///
 /// - The span is counted in whole units of `units`, **truncated**, by the
 ///   calendar: "1 hr, 2 min" until the third minute is complete.

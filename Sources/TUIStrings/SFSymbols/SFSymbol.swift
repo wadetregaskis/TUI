@@ -10,6 +10,8 @@
     import Foundation
 #endif
 
+// `TUI_SF_SYMBOLS`: owner ruling O-16, 2026-11-21. The table's generator is
+// `Tools/GenerateSFSymbols`.
 /// Resolves an SF Symbol name (`"star.fill"`, `"gearshape"`) to the terminal
 /// glyph that renders it, and enumerates every known symbol.
 ///
@@ -29,7 +31,7 @@
 ///   machine the app runs on; over ssh the terminal is the user's, on another
 ///   machine. So an app draws no symbols over a session from elsewhere unless
 ///   the user says so with `TUI_SF_SYMBOLS=1`, and none at all under
-///   `TUI_SF_SYMBOLS=0` (owner ruling O-16, 2026-11-21). The views read that
+///   `TUI_SF_SYMBOLS=0`. The views read that
 ///   launch decision from the environment, as `drawsSFSymbols`, which an app
 ///   can set too.
 ///
@@ -39,7 +41,7 @@
 /// everywhere — the glyph simply appears only where it can.
 ///
 /// The name → codepoint mapping is Apple's own, extracted from the SF Symbols
-/// app (see `Tools/GenerateSFSymbols`). It is a plain functional mapping; no
+/// app. It is a plain functional mapping; no
 /// glyph artwork is reproduced.
 ///
 /// ```swift

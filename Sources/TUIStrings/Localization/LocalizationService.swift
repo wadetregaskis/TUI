@@ -303,7 +303,7 @@ public final class LocalizationService: Sendable {
     /// Internal, and named for its one caller: the test suite's
     /// `.rendersEnglishUI` trait, which pins English on the shared service
     /// before a suite whose assertions read the framework's own words back out
-    /// of a rendered buffer. That pin is deliberately ONE-WAY — it never puts a
+    /// of a rendered buffer. That pin is deliberately one-way — it never puts a
     /// previous language back — because a window during which the process
     /// language is something else is exactly the defect the trait exists to
     /// prevent, and restoring one would reintroduce it.
@@ -343,10 +343,11 @@ public final class LocalizationService: Sendable {
             languageRegion: region)
     }
 
+    // The owner's O-06 (a), 2026-11-21: script and region told apart.
     /// Each of `asked` under its full tag and then its bare one
     /// (``LanguageTag/lookupCodes``: `pt-BR`, `pt`), then `language`'s code,
-    /// then English's, each once — the owner's O-06 (a), 2026-11-21: script
-    /// and region are told apart wherever a key is looked up.
+    /// then English's, each once: script and region are told apart wherever
+    /// a key is looked up.
     private static func lookupCodes(asked: [String], language: Language) -> [String] {
         var codes: [String] = []
         let expanded = asked.flatMap { LanguageTag($0)?.lookupCodes ?? [$0] }
@@ -417,13 +418,14 @@ public final class LocalizationService: Sendable {
         string(for: key, tableName: nil, bundle: nil)
     }
 
+    // Owner decision A14: the deviation from SwiftUI's named-table lookup.
     /// Resolves `key` as ``string(for:)`` does, in the table named
     /// `tableName` of `bundle` — `Localizable` and the main bundle where
     /// `nil`, as SwiftUI's `Text(_:tableName:bundle:comment:)` reads them.
     ///
     /// A table named explicitly is asked first in each language, ahead of the
     /// registered strings, since the call says where the key is; then the
-    /// rest as ``string(for:)`` — a deliberate deviation (owner decision A14):
+    /// rest as ``string(for:)`` — a deliberate deviation:
     /// where the named table lacks the key, SwiftUI shows the key itself, and
     /// this goes on to the app's other strings and TUI's. The default
     /// table written out — `tableName: "Localizable"`, `bundle: .main` — is
@@ -473,25 +475,28 @@ public final class LocalizationService: Sendable {
         Self.rootLanguage ?? state.withLock { $0.lookupCodes[0] }
     }
 
+    // The owner's A-APPSTATE-1, 2026-10-28.
     /// The language the app whose work is under way states at its scene's
     /// root (`\.locale`), where it states one other than the process's: what
-    /// a lookup with no language of its own is read in (the owner's
-    /// A-APPSTATE-1, 2026-10-28). `nil` outside every app's work, as on a
+    /// a lookup with no language of its own is read in. `nil` outside every
+    /// app's work, as on a
     /// queue of the app's own, where words are read in the process's
     /// language.
     static var rootLanguage: String? { AmbientApp.renderState?.rootLanguage }
 
+    // SwiftUI's `Text` under `\.locale` measured 2026-10-18; its script and
+    // region tables measured 2026-11-23. English fallback: Deliberate
+    // deviations E4.
     /// `key` as ``string(for:swiftUIKey:tableName:bundle:)`` resolves it, and
     /// the language it was read in first, from one lock.
     ///
     /// With a `language`, it is read as a subtree whose `\.locale` names that
-    /// language reads it, as SwiftUI's `Text` does (measured 2026-10-18): in
-    /// that language first — under its full tag and then its bare one, so
-    /// `zh-Hant-TW` reads `zh-Hant` strings and never `zh`'s, as SwiftUI's
-    /// `\.locale` picks a script's and a region's table (measured 2026-11-23)
-    /// — every place in turn, and then in English — where
-    /// SwiftUI shows the key itself when the language's table lacks it
-    /// (Deliberate deviations E4). `nil` reads it in the language the app's
+    /// language reads it, as SwiftUI's `Text` does: in that language first —
+    /// under its full tag and then its bare one, so `zh-Hant-TW` reads
+    /// `zh-Hant` strings and never `zh`'s, as SwiftUI's `\.locale` picks a
+    /// script's and a region's table — every place in turn, and then in
+    /// English — where SwiftUI shows the key itself when the language's table
+    /// lacks it. `nil` reads it in the language the app's
     /// scene states at its root (``rootLanguage``), in the app's work, and
     /// else, as the service's own first language does, as
     /// ``string(for:swiftUIKey:tableName:bundle:)`` does.

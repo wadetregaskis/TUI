@@ -52,16 +52,17 @@ struct LanguageTag: Hashable, Sendable {
         return identifier
     }
 
+    // The owner's O-06 (a), 2026-11-21: full tag first, then the bare one.
+    // Probe: `Tools/SwiftUIProbes/Small parity items (PARITYMISC)/locale-scripts/`.
     /// The codes a string is looked up under for this language, the full tag
-    /// first and then the bare one (the owner's O-06 (a), 2026-11-21):
-    /// `["pt-BR", "pt"]`, `["zh-Hant-TW", "zh-Hant"]`, `["de"]`.
+    /// first and then the bare one: `["pt-BR", "pt"]`,
+    /// `["zh-Hant-TW", "zh-Hant"]`, `["de"]`.
     ///
     /// Never the language code alone where the script is not the language's
     /// own: Traditional Chinese does not fall back to `zh`, which is
     /// Simplified, as Foundation's own matching does not
     /// (`Bundle.preferredLocalizations` gives `zh-Hant` no `zh.lproj`, and
-    /// SwiftUI's `\.locale` reads `zh-Hant.lproj` for `zh_TW`;
-    /// `Tools/SwiftUIProbes/Small parity items (PARITYMISC)/locale-scripts/`).
+    /// SwiftUI's `\.locale` reads `zh-Hant.lproj` for `zh_TW`).
     var lookupCodes: [String] {
         let full = identifier
         return full == bare ? [full] : [full, bare]
@@ -145,7 +146,7 @@ struct LanguageTag: Hashable, Sendable {
     /// language.
     ///
     /// A private, bounded, process-wide memo of a pure function, the one kind
-    /// of process-wide store the architecture rules allow without a ruling: the
+    /// of process-wide store TUI's architecture allows as a matter of course: the
     /// same name always reads as the same tag (Foundation's likely-subtag data
     /// is fixed for the process), and nothing outside can tell a hit from a
     /// miss. Keyed by the whole name, which is everything the parse reads.

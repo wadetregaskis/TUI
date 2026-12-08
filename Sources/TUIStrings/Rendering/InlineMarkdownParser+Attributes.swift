@@ -9,6 +9,8 @@
 //  License: MIT
 
 extension InlineMarkdownParser {
+    // B86's open item; probes: `Tools/SwiftUIProbes/Markdown attribute syntax/`
+    // (`attrs.swift`, `decode.swift`).
     /// The `(…)` of Apple's `^[text](attributes)`, or `nil` if no `(` follows
     /// the `]`. Leaves ``position`` past the `)` on success.
     ///
@@ -17,13 +19,12 @@ extension InlineMarkdownParser {
     /// and attributes that do not parse are no reason to keep the text
     /// literal: Foundation draws the bracket text whatever the attributes say,
     /// `^[x](a: ")")` closing at the quoted `)` and `^[x](a: "(")` left
-    /// literal, unbalanced (measured on macOS 15.8, B86's open item;
-    /// `Tools/SwiftUIProbes/Markdown attribute syntax/attrs.swift`).
+    /// literal, unbalanced (measured on macOS 15.8).
     ///
     /// What is inside is then read as a `key: value` list
     /// (``AttributeList``): every pair that reads, or none at all when the
     /// list does not — where Foundation, given a scope that reads any of its
-    /// keys, throws (`decode.swift` beside `attrs.swift`). A `Text` cannot
+    /// keys, throws. A `Text` cannot
     /// throw, so its text is drawn plain. An interpolated value inside the
     /// parentheses makes the list one that does not read: the parse is the
     /// template's, before any value is known, so there is nothing to decode.
@@ -51,10 +52,11 @@ extension InlineMarkdownParser {
     }
 }
 
+// Probe: `Tools/SwiftUIProbes/Markdown attribute syntax/decode.swift`.
 /// A reading of the `key: value, …` list inside a `^[…](…)`.
 ///
 /// The grammar is JSON5's members, as Foundation's decoder reads them
-/// (measured, `Tools/SwiftUIProbes/Markdown attribute syntax/decode.swift`):
+/// (measured):
 /// a key bare or quoted, a value a string in either quotes, a number, `true`,
 /// `false`, `null`, an object or an array; a trailing comma; `//` and `/* */`
 /// comments. Two liberties, both for a `Text` that cannot throw: an unquoted

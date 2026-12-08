@@ -14,12 +14,13 @@ import WinSDK
 #endif
 
 extension LocalizationService {
+    // Measured 2026-11-20.
     /// The user's preferred languages as the system keeps them, most preferred
     /// first: on Windows its display languages (Settings ▸ Time & language ▸
     /// Language & region), elsewhere `NSLocale.preferredLanguages`.
     ///
     /// On Windows, Foundation's list is the sentinel `["en-001"]`, as on Linux,
-    /// whatever the user chose (Swift 6.3.3, measured 2026-11-20 on a machine
+    /// whatever the user chose (Swift 6.3.3, measured on a machine
     /// set to `en-US`), and Windows sets none of the POSIX variables, so
     /// without this every Windows user read TUI in English.
     static var systemLanguageList: [String] {
@@ -30,12 +31,13 @@ extension LocalizationService {
         #endif
     }
 
+    // Measured 2026-11-20.
     /// The user's locale as the system keeps it, for its region: on Windows
     /// the one its regional format names (`GetUserDefaultLocaleName`),
     /// elsewhere `Locale.current`.
     ///
     /// On Windows, Foundation's `Locale.current` is `en_001`, the world region,
-    /// whatever the user chose (Swift 6.3.3, measured 2026-11-20 on a machine
+    /// whatever the user chose (Swift 6.3.3, measured on a machine
     /// set to `en-US`), so dates came out day first for an American.
     static var systemLocale: Locale? {
         #if os(Windows)
