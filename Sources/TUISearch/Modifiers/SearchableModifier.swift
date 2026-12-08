@@ -149,7 +149,8 @@ struct SearchableModifier<Content: View> {
         }
     }
 
-    // Measured: `Tools/SwiftUIProbes/Search field clear button`.
+    // Measured: `Tools/SwiftUIProbes/Search field clear button`. Widths: Terminal
+    // compatibility survey, "The search field's ✕".
     /// macOS's cancel button: a ✕ at the field's trailing end while it holds
     /// text, which empties it (measured on macOS 15.8.1). Not a Tab stop, as macOS's is not in the
     /// key view loop: its keyboard route is Ctrl-U, which kills everything
@@ -158,7 +159,7 @@ struct SearchableModifier<Content: View> {
     /// Drawn as `Shortcut.cross` (✗, U+2717), the framework's cancel symbol, in
     /// the secondary ink: a Dingbat of neutral East Asian width, so one cell
     /// everywhere, where macOS's ⓧ (U+24E7) is ambiguous-width and two cells in
-    /// a CJK terminal (Terminal compatibility survey, "The search field's ✕").
+    /// a CJK terminal.
     @MainActor private var clearButton: some View {
         let text = text
         return Button {
