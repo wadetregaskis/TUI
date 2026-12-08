@@ -54,6 +54,12 @@ package protocol ListRowSeparatorDeciding: AnyObject {
     /// The separator the row at `index`, drawn as `box`, draws below itself,
     /// or `nil`.
     func separatorLine(at index: Int, of box: LazyListRowContent) -> ListRowSeparatorLine?
+
+    /// The blank lines the list puts below the row at `index`, drawn as `box`,
+    /// after its separator: its section's spacing where it is a section's
+    /// last line, else the list's row spacing between two rows. None below the
+    /// list's last row. Known before the row renders.
+    func gapBelow(at index: Int, of box: LazyListRowContent) -> Int
 }
 
 /// A row's rendered buffer and badge, produced on demand and then memoised.
@@ -153,6 +159,8 @@ package final class LazyListRowContent {
         didSet { separatorDecided = false }
     }
     private var _separatorLine: ListRowSeparatorLine?
+    private var _sectionSpacingBelow: Int?
+    private var _gapBelow = 0
     private var _gradientRamp: ListRowRamp?
     private var _rowIndex = 0
     private var _typeSelectProbe: ((_ readsValue: Bool) -> TypeSelectReading)?
@@ -201,6 +209,29 @@ package final class LazyListRowContent {
     /// the list draws the rule there (`_ListCore.renderRow`); a hairline has no
     /// line of its own, and the list draws it along the top of the row below.
     package var separatorLine: ListRowSeparatorLine? { _separatorLine }
+
+    /// The spacing after the section this row ends, where it is a section's
+    /// last line — its footer, else its last row, else its header — and `nil`
+    /// for every other row. Set by the list's extraction from the section's
+    /// ``SectionInfo/spacingBelow``.
+    package var sectionSpacingBelow: Int? {
+        get { _sectionSpacingBelow }
+        set { _sectionSpacingBelow = newValue }
+    }
+
+    /// The blank lines below this row, after its separator's line where it
+    /// has one: the list's spacing between this row and the next
+    /// (``ListRowSeparatorDeciding/gapBelow(at:of:)``). Like a rule, they are
+    /// the buffer's last lines, so every height the list reads counts them,
+    /// and the list draws them on its own ground (`_ListCore.renderRow`).
+    package var gapBelow: Int { _gapBelow }
+
+    /// The lines at the bottom of the buffer that are the list's, not the
+    /// row's: the rule a separator takes, and the gap after it. The list
+    /// draws them on its own ground, whatever the row's fill.
+    package var groundLines: Int {
+        (separatorLine?.takesRow == true ? 1 : 0) + gapBelow
+    }
 
     /// This row's size without rendering it, when the content can answer —
     /// measured at the width the row would be rendered at, which comes back
@@ -438,6 +469,11 @@ package final class LazyListRowContent {
         // A rule's line; a hairline is drawn along the top of the row below
         // and takes none.
         if separatorLine?.takesRow == true { cached!.buffer.appendVertically(FrameBuffer(lines: [""])) }
+        // Then the gap before the next row, blank lines of the list's own.
+        _gapBelow = decider.gapBelow(at: rowIndex, of: self)
+        if _gapBelow > 0 {
+            cached!.buffer.appendVertically(FrameBuffer(lines: Array(repeating: "", count: _gapBelow)))
+        }
     }
 
     /// The row's rendered buffer, BORROWED rather than returned.
@@ -506,13 +542,15 @@ package final class LazyListRowContent {
         return cached!.badge
     }
 
-    /// The row's buffer without the line its separator is drawn on: the row
-    /// lifted out of the list — a drag's floating copy — where there is no row
-    /// below it to separate it from, and a blank line under each row of a
-    /// carried block read as a gap in it.
+    /// The row's buffer without the lines its separator and the gap after it
+    /// are drawn on (``groundLines``): the row lifted out of the list — a
+    /// drag's floating copy — where there is no row below it to separate it
+    /// from, and a blank line under each row of a carried block read as a gap
+    /// in it.
     package var bufferWithoutSeparator: FrameBuffer {
         var drawn = buffer
-        if separatorLine?.takesRow == true, !drawn.lines.isEmpty { drawn.lines.removeLast() }
+        let ground = min(groundLines, drawn.lines.count)
+        if ground > 0 { drawn.lines.removeLast(ground) }
         return drawn
     }
 
@@ -520,7 +558,11 @@ package final class LazyListRowContent {
     package var heightWithoutRendering: Int {
         // Through ``buffer``, not `cached`, so a separator not yet decided is.
         if cached != nil { return buffer.height }
-        if let measureSize { return max(minimumHeight, measureSize().size.height) }
+        // The gap is known before the row renders; the separator is not.
+        if let measureSize {
+            return max(minimumHeight, measureSize().size.height)
+                + (separatorDecider?.gapBelow(at: rowIndex, of: self) ?? 0)
+        }
         return buffer.height
     }
 

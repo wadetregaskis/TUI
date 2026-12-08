@@ -313,8 +313,11 @@ View.listRowInsets(_:) | nonisolated func listRowInsets(_ insets: EdgeInsets?) -
 View.listRowInsets(_:_:) | nonisolated func listRowInsets(_ edges: Edge.Set = .all, _ length: Int?) -> some View
 View.listRowSeparator(_:edges:) | nonisolated func listRowSeparator(_ visibility: Visibility, edges: VerticalEdge.Set = .all) -> some View
 View.listRowSeparatorTint(_:edges:) | nonisolated func listRowSeparatorTint(_ color: Color?, edges: VerticalEdge.Set = .all) -> some View
+View.listRowSpacing(_:) | nonisolated func listRowSpacing(_ spacing: Int?) -> some View
 View.listSectionSeparator(_:edges:) | nonisolated func listSectionSeparator(_ visibility: Visibility, edges: VerticalEdge.Set = .all) -> some View
 View.listSectionSeparatorTint(_:edges:) | nonisolated func listSectionSeparatorTint(_ color: Color?, edges: VerticalEdge.Set = .all) -> some View
+View.listSectionSpacing(_:) | nonisolated func listSectionSpacing(_ spacing: Int) -> some View
+View.listSectionSpacing(_:) | nonisolated func listSectionSpacing(_ spacing: ListSectionSpacing) -> some View
 View.listSeparatorStyle(_:) | nonisolated func listSeparatorStyle(_ style: ListSeparatorStyle) -> some View
 View.listStyle(_:) | nonisolated func listStyle<S>(_ style: S) -> some View where S : ListStyle
 View.moveDisabled(_:) | nonisolated func moveDisabled(_ isDisabled: Bool = true) -> some View

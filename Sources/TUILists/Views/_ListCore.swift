@@ -450,6 +450,24 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
         defaults: ListSeparatorDefaults, reports: RowEditRestrictions, hairline: Bool, automaticShows: Bool
     )?
 
+    /// The blank lines between two adjacent rows (`listRowSpacing(_:)`), 0 for
+    /// none.
+    var rowSpacing = 0
+
+    /// The blank lines below the row at `index`, drawn as `box`, after its
+    /// separator: where the row is a section's last line, its section's
+    /// spacing (`listSectionSpacing(_:)`); else, between two rows, neither of
+    /// them a section's header or footer, ``rowSpacing``. None below the last
+    /// row.
+    ///
+    /// Asks no row its type, for the reason ``separatorLine(at:of:)`` gives.
+    func gapBelow(at index: Int, of box: LazyListRowContent) -> Int {
+        guard index + 1 < count else { return 0 }
+        if let section = box.sectionSpacingBelow { return section }
+        guard rowSpacing > 0, !isSectionChrome(index), !isSectionChrome(index + 1) else { return 0 }
+        return rowSpacing
+    }
+
     /// The separator the row at `index` — drawn as `box` — draws below itself,
     /// or `nil`. Never below the last row or a footer; a section's header or
     /// last row by its section's edge, every other row by its own `.bottom`
@@ -2225,6 +2243,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         source.separators = (
             context.environment.listSeparatorDefaults, editRestrictions,
             context.environment.listSeparatorStyle.drawsHairlines, context.environment.listSeparatorsShowByDefault)
+        source.rowSpacing = context.environment.listRowSpacing ?? 0
         return source
     }
 
@@ -2857,7 +2876,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 hairlineAbove: state.isHighlighted ? nil : hairlineAbove, redraw: redraw)
             hairlineAbove = Self.hairline(below: row, isHighlighted: state.isHighlighted)
             let scrollClip = rowIndex == origin.offset ? origin.topClip : 0
-            let endsInRule = row.content.separatorLine?.takesRow == true
+            let endsInRule = row.content.separatorLine?.takesRow == true && row.content.gapBelow == 0
             guard let covered = pin.cover(rowIndex, lines: rendered.lines.count - scrollClip, endsInRule: endsInRule) else {
                 // Wholly under the pinned header: nothing of it is drawn, and it
                 // has no range to be clicked through.
@@ -3206,7 +3225,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             )
             hairlineAbove = Self.hairline(below: row, isHighlighted: state.isHighlighted)
             let scrollClip = rowIndex == origin.offset ? origin.topClip : 0
-            let endsInRule = row.content.separatorLine?.takesRow == true
+            let endsInRule = row.content.separatorLine?.takesRow == true && row.content.gapBelow == 0
             guard let covered = pin.cover(rowIndex, lines: rendered.lines.count - scrollClip, endsInRule: endsInRule) else {
                 if row.type.countsAsStripedRow { contentRowIndex += 1 }
                 hairlineAbove = nil
@@ -5029,6 +5048,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         {
             rows[0] = headerRow(drawn)
         }
+        // The gap after the section is under its last line, whichever that is:
+        // and its being set is what tells the list the section ends there.
+        rows.last?.content.sectionSpacingBelow = info.spacingBelow
 
         // The section's outline opens its own rows: the list asks the section,
         // which opens nothing (``RowSource/sectionOutlines``). So do the rows
@@ -5175,6 +5197,27 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             contentRowIndex: contentRowIndex, style: style, context: context, palette: palette)
     }
 
+    /// The line `offset` lines into `row`'s lines on the list's own ground,
+    /// with the width of what it draws: the separator's rule first, where it
+    /// takes a line, then the blank gap before the next row
+    /// (`listRowSpacing(_:)`, `listSectionSpacing(_:)`).
+    ///
+    /// On the list's own ground, whatever the row's fill: a separator and a gap
+    /// are between rows, not part of one. Painted in the row's fill, a selected
+    /// or focused row's highlight ran on over the rule under it, and read as a
+    /// row a line taller than its content.
+    private func groundLine(
+        _ offset: Int, of row: SelectableListRow<SelectionValue>, rowWidth: Int, palette: any Palette
+    ) -> (line: String, width: Int) {
+        guard offset == 0, let separator = row.content.separatorLine, separator.takesRow else {
+            return (renderPlainLine(line: "", lineLength: 0, rowWidth: rowWidth, backgroundColor: nil, gutter: " "), 0)
+        }
+        let rule = separator.drawn(width: max(0, rowWidth - listRowGutter), palette: palette)
+        let line = renderPlainLine(
+            line: rule, lineLength: rule.strippedLength, rowWidth: rowWidth, backgroundColor: nil, gutter: " ")
+        return (line, rule.strippedLength)
+    }
+
     private func renderRow(
         row: SelectableListRow<SelectionValue>,
         at rowIndex: Int,
@@ -5219,11 +5262,11 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             }
 
         /// The mark, the badge and the fill this row owes, per line (``rowClaims(over:lines:rowWidth:indicator:badgeColumns:badgeInk:)``).
-        /// Over every line but a separator's, which is drawn on the list's
-        /// own ground (below).
+        /// Over every line but a separator's and the gap's after it, which are
+        /// drawn on the list's own ground (below).
         func claims(over backgroundColor: Color?) -> [OpacityRegion] {
             Self.rowClaims(
-                over: backgroundColor, lines: row.buffer.lines.count - (row.content.separatorLine?.takesRow == true ? 1 : 0),
+                over: backgroundColor, lines: row.buffer.lines.count - row.content.groundLines,
                 rowWidth: rowWidth, indicator: indicator, badgeColumns: badgeColumns, badgeInk: badgeInk)
         }
 
@@ -5236,21 +5279,19 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         /// row's width exactly (``RenderedRow/lineWidth``).
         var widestContent = 0
 
+        /// Where the lines on the list's own ground start: the separator's
+        /// rule, if it takes one, then the gap before the next row.
+        let groundStart = row.buffer.lines.count - row.content.groundLines
+
         /// The row's lines over a given background — the ONE description of what
         /// this row looks like, called once for the frame on screen and once per
         /// point of a pulse for the runs that replay it.
         func lines(over backgroundColor: Color?) -> [String] {
             let drawn = content.lines(over: backgroundColor).enumerated().map { lineIndex, line in
-                // The separator's line: the rule across the content's width, on
-                // the list's own ground, whatever the row's fill. A separator
-                // is between rows, not part of one: painted in the row's fill,
-                // a selected or focused row's highlight ran on over the rule
-                // under it, and read as a row a line taller than its content.
-                if let separator = row.content.separatorLine, separator.takesRow, lineIndex == row.buffer.lines.count - 1 {
-                    let rule = separator.drawn(width: max(0, rowWidth - listRowGutter), palette: palette)
-                    widestContent = max(widestContent, rule.strippedLength)
-                    return renderPlainLine(
-                        line: rule, lineLength: rule.strippedLength, rowWidth: rowWidth, backgroundColor: nil, gutter: " ")
+                if lineIndex >= groundStart {
+                    let ground = groundLine(lineIndex - groundStart, of: row, rowWidth: rowWidth, palette: palette)
+                    widestContent = max(widestContent, ground.width)
+                    return ground.line
                 }
                 if let badge, lineIndex == 0 {
                     return renderLineWithBadge(

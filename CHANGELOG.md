@@ -56,6 +56,11 @@ the dots with `.never` (the tab view is then no Tab stop, and the app turns the 
 them for a single page with `.always`; `.indexViewStyle(.page(backgroundDisplayMode:))` says when they sit on a chip
 of their own. The page turns at once, as a tab does.
 
+**Added: `.listRowSpacing(_:)` and `.listSectionSpacing(_:)`.** They put blank lines between a list's rows and
+after its sections: whole lines, since a terminal has no smaller step. `.listSectionSpacing` takes
+`ListSectionSpacing`'s `.default`, `.compact` or `.custom(_:)`, or a number, and works on a whole list or on one
+section.
+
 **Added: `.searchable(…, placement: .navigationBarDrawer(displayMode:))`.** The field is drawn at the top of the
 searchable view, as every placement's is, in both display modes: a terminal has no pull-down gesture to bring a
 tucked-away field back, so `.automatic` keeps it shown, as `.always` does.

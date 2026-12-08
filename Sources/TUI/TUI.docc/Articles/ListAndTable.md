@@ -104,6 +104,33 @@ never on a header, as SwiftUI's keyboard never stands on one. Outside a `List`, 
 is its parts: a stack lays its header, rows and footer out as its own children,
 drawn as written.
 
+### Room Between Rows and Sections
+
+A list's rows and sections sit flush by default. `.listRowSpacing(_:)` puts
+blank lines between the rows, and `.listSectionSpacing(_:)` after each section,
+counted in whole lines:
+
+```swift
+List(selection: $selected) {
+    Section("Fruit") {
+        Text("Apple")
+        Text("Pear")
+    }
+    Section("Vegetables") {
+        Text("Leek")
+    }
+}
+.listRowSpacing(1)          // a blank line between Apple and Pear
+.listSectionSpacing(2)      // two after each section
+```
+
+Row spacing goes between a section's rows, never between a row and its
+section's header or footer. ``ListSectionSpacing`` has `.default` and
+`.compact`, both flush in a terminal, and `.custom(_:)`, which a plain number
+spells too. Written on one ``Section``, the section spacing sets the room below
+that section alone. The blank lines are the list's ground: the cursor and the
+selection never fill them, and nothing below the last row gets any.
+
 ## Badges
 
 Add badges to list rows using the `.badge(_:)` modifier:

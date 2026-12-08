@@ -121,6 +121,6 @@ nonisolated struct _SectionActionsView<Content: View, Actions: View>: View {
         }
         return SectionInfo(
             headerBuffer: reserved, footerBuffer: info.footerBuffer, separator: info.separator,
-            headerActions: headerActions)
+            headerActions: headerActions, spacingBelow: info.spacingBelow)
     }
 }

@@ -2632,6 +2632,12 @@ ListItemTint | struct ListItemTint
 ListItemTint.fixed(_:) | static func fixed(_ tint: Color) -> ListItemTint
 ListItemTint.monochrome | static let monochrome: ListItemTint
 ListItemTint.preferred(_:) | static func preferred(_ tint: Color) -> ListItemTint
+ListSectionSpacing | conforms to Swift.Equatable
+ListSectionSpacing | conforms to Swift.Sendable
+ListSectionSpacing | struct ListSectionSpacing
+ListSectionSpacing.compact | static let compact: ListSectionSpacing
+ListSectionSpacing.custom(_:) | static func custom(_ spacing: Int) -> ListSectionSpacing
+ListSectionSpacing.default | static let `default`: ListSectionSpacing
 ListStyle | protocol ListStyle
 ListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
 ListStyle.rowPadding | var rowPadding: EdgeInsets { get }

@@ -1923,6 +1923,42 @@ private struct GroupedListShapes: View {
     }
 }
 
+// MARK: - List row and section spacing
+
+// `.listRowSpacing(_:)` takes an optional length and `.listSectionSpacing(_:)`
+// a `ListSectionSpacing` or a length, as SwiftUI's do; TUI's lengths are whole
+// cells, so the literals below are the only spelling that compiles on both.
+@MainActor
+private struct ListSpacingShapes: View {
+    let spacing: ListSectionSpacing = .compact
+
+    var body: some View {
+        VStack {
+            List {
+                Section("Fruit") {
+                    Text("Apple")
+                }
+                .listSectionSpacing(.custom(2))
+                Section("Vegetables") {
+                    Text("Leek")
+                }
+            }
+            .listRowSpacing(8)
+            .listSectionSpacing(.compact)
+            List {
+                Text("Row")
+            }
+            .listRowSpacing(nil)
+            .listSectionSpacing(.default)
+            List {
+                Text("Row")
+            }
+            .listSectionSpacing(10)
+            .listSectionSpacing(spacing)
+        }
+    }
+}
+
 // MARK: - Table row drag and drop
 
 @MainActor

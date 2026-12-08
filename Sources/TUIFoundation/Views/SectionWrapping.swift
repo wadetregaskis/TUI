@@ -200,7 +200,8 @@ private struct _RewrappedSectionRows<W: ContentRewrapping>: SectionRowExtractor 
             headerBuffer: info.headerBuffer.map { redrawn($0, context: context) },
             footerBuffer: info.footerBuffer.map { redrawn($0, context: context) },
             separator: info.separator,
-            headerActions: info.headerActions.map { $0.mapping { redrawn($0, context: context) } })
+            headerActions: info.headerActions.map { $0.mapping { redrawn($0, context: context) } },
+            spacingBelow: info.spacingBelow)
     }
 
     func extractSectionContentRows<RowID: Hashable>(context: RenderContext) -> SectionContentRows<RowID> {

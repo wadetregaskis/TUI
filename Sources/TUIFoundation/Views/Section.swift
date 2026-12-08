@@ -541,18 +541,25 @@ package struct SectionInfo {
     /// as they come and go.
     package var headerActions: SectionHeaderActions?
 
+    /// The blank lines the list puts after this section, before whatever
+    /// follows it: its ``View/listSectionSpacing(_:)-(ListSectionSpacing)``, as
+    /// the section's environment has it, written on the section or on the list.
+    package var spacingBelow = 0
+
     /// The memberwise initializer, spelled out because the synthesized one is
     /// internal and TUILists makes these, for its lists.
     package init(
         headerBuffer: FrameBuffer?,
         footerBuffer: FrameBuffer?,
         separator: ListSeparatorPreference = ListSeparatorPreference(),
-        headerActions: SectionHeaderActions? = nil
+        headerActions: SectionHeaderActions? = nil,
+        spacingBelow: Int = 0
     ) {
         self.headerBuffer = headerBuffer
         self.footerBuffer = footerBuffer
         self.separator = separator
         self.headerActions = headerActions
+        self.spacingBelow = spacingBelow
     }
 }
 
@@ -673,7 +680,8 @@ package struct SectionHeaderActions {
             headerBuffer: info.headerBuffer.map { modified($0, context: context) },
             footerBuffer: info.footerBuffer.map { modified($0, context: context) },
             separator: info.separator,
-            headerActions: info.headerActions.map { $0.mapping { modified($0, context: context) } })
+            headerActions: info.headerActions.map { $0.mapping { modified($0, context: context) } },
+            spacingBelow: info.spacingBelow)
     }
 
     package func sectionContentRows<RowID: Hashable>(
@@ -721,7 +729,9 @@ package struct SectionHeaderActions {
         // frame: every row of the section, on screen or not, appeared, put up
         // its presentations and took a place in the focus ring, and each
         // drawn row was drawn twice (decisions B-LISTS-2, site 1).
-        return SectionInfo(headerBuffer: headerBuffer, footerBuffer: footerBuffer)
+        return SectionInfo(
+            headerBuffer: headerBuffer, footerBuffer: footerBuffer,
+            spacingBelow: context.environment.listSectionSpacing?.lines ?? 0)
     }
 }
 
