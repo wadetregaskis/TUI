@@ -11,24 +11,33 @@
 
 import TUIFoundation
 
-// No documentation, and long lines. Nothing here reaches a reader except its message,
-// and a message has to be one string literal.
-// swiftlint:disable missing_docs line_length
+// No documentation: nothing here reaches a reader except its message. A message has
+// to be one string literal, so the longest are given a line of their own.
+// swiftlint:disable missing_docs
 
 extension View {
     @available(*, unavailable, message: "Use .alert(_:isPresented:actions:message:), with a Button for each action. SwiftUI has deprecated this form too.")
     @_alwaysEmitIntoClient
     nonisolated public func alert(isPresented: Binding<Bool>, content: () -> Alert) -> Self { self }
 
-    @available(*, unavailable, message: "Use .alert(_:isPresented:presenting:actions:message:), with a Button for each action. SwiftUI has deprecated this form too.")
+    @available(
+        *, unavailable,
+        message: "Use .alert(_:isPresented:presenting:actions:message:), with a Button for each action. SwiftUI has deprecated this form too."
+    )
     @_alwaysEmitIntoClient
     nonisolated public func alert<Item: Identifiable>(item: Binding<Item?>, content: (Item) -> Alert) -> Self { self }
 
-    @available(*, unavailable, message: "Use .confirmationDialog(_:isPresented:actions:), with a Button for each choice. SwiftUI has deprecated actionSheet too.")
+    @available(
+        *, unavailable,
+        message: "Use .confirmationDialog(_:isPresented:actions:), with a Button for each choice. SwiftUI has deprecated actionSheet too."
+    )
     @_alwaysEmitIntoClient
     nonisolated public func actionSheet(isPresented: Binding<Bool>, content: () -> ActionSheet) -> Self { self }
 
-    @available(*, unavailable, message: "Use .confirmationDialog(_:isPresented:presenting:actions:), with a Button for each choice. SwiftUI has deprecated actionSheet too.")
+    @available(
+        *, unavailable,
+        message: "Use .confirmationDialog(_:isPresented:presenting:actions:), with a Button for each choice. SwiftUI has deprecated actionSheet too."
+    )
     @_alwaysEmitIntoClient
     nonisolated public func actionSheet<Item: Identifiable>(item: Binding<Item?>, content: (Item) -> ActionSheet) -> Self { self }
 }
@@ -68,4 +77,4 @@ public struct PresentationMode {
     public mutating func dismiss() {}
 }
 
-// swiftlint:enable missing_docs line_length
+// swiftlint:enable missing_docs
