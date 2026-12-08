@@ -10,6 +10,7 @@ import TUIFoundation
 // MARK: - View extension
 
 extension View {
+    // Right-click support by terminal: `Documentation/Terminals/Terminal compatibility survey.md`.
     /// Adds a context menu (right-click / Ctrl-click pop-up of `Button`s) to this
     /// view — mirrors SwiftUI's `contextMenu(menuItems:)`.
     ///
@@ -33,7 +34,7 @@ extension View {
     ///
     /// Where the terminal swallows right-click (iTerm2 does by default) a
     /// **Ctrl-click** opens it instead. Right-clicking works reliably in Apple
-    /// Terminal, Ghostty and Warp (see `Documentation/Terminals/Terminal compatibility survey.md`).
+    /// Terminal, Ghostty and Warp.
     ///
     /// From the keyboard: the modified view becomes a focus stop, and
     /// **Shift+F10** opens the menu while it is focused — the binding every

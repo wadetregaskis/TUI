@@ -198,12 +198,12 @@ extension ControlGroupStyle {
     }
 }
 
+// The look: the owner's ruling CONTROLGROUP-LOOK (a), 2026-10-23.
 /// The controls as one segmented face, as macOS draws a control group and a
 /// segmented `Picker` is drawn: caps only at the two ends, a rule between
 /// each pair, `▐ − │ 100% │ + ▌` — or `( − │ 100% │ + )` under
 /// `.controlStyle(.lines)` — the caps and rules a segmented picker's in the
-/// family in force (``ControlEnds``, owner, CONTROLGROUP-LOOK (a),
-/// 2026-10-23). Each control is drawn as a segment
+/// family in force (``ControlEnds``). Each control is drawn as a segment
 /// (``EnvironmentValues/isControlSegment``): a button's face without its
 /// caps, on one row at any size, showing the focus in its label as a capless
 /// face does.
