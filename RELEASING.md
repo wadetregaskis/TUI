@@ -26,8 +26,10 @@ framework bundles (`tuiVersion`). Nothing else in the repository carries it.
 ## As you go
 
 Every change a user would notice goes under `## Unreleased` in
-[CHANGELOG.md](CHANGELOG.md) in the commit that makes it. That section becomes
-the release's notes word for word, so write it for someone upgrading. GitHub
+[CHANGELOG.md](CHANGELOG.md) in the commit that makes it, while what changed
+and why is fresh. That section becomes the release's notes word for word, so
+write it for someone upgrading, and expect to edit it before the release
+([below](#before-cutting-one)). GitHub
 takes at most 125,000 characters of notes for a release, and the script stops
 before tagging when the section is longer.
 
@@ -37,7 +39,25 @@ that file and a link to `CHANGELOG.md` at the tag; the changelog and the tag's
 message keep the whole section, and the length check applies to the body. The
 1.0 draft is `Documentation/Release highlights 1.0 (draft).md`.
 
-For the first release, also rewrite the changelog preface's last paragraph,
+## Before cutting one
+
+Entries written a commit at a time are drafts, so edit `## Unreleased` as a
+whole before each release: it is the release's notes. Look for:
+
+- **Entries that cancel out:** a fix to something added since the last
+  release, or a behaviour a later commit changed again. Fold each into the
+  entry it amends, or drop it, since no release ever had the old behaviour.
+- **Repeats:** several entries about one feature, written as it grew. Merge
+  them into one.
+- **Order:** what an upgrading reader most needs comes first. That means
+  anything that asks them to change code, then new features, then fixes.
+
+## 1.0: a fresh changelog
+
+At 1.0 the changelog starts again. Below the preface, `## Unreleased` holds the
+1.0 notes, and everything older goes. In its place goes a short paragraph
+saying the history before 1.0 is in git, with a link to `CHANGELOG.md` at the
+last commit before the release. Rewrite the preface's last paragraph too,
 which says TUI has not been released and makes no compatibility promise.
 
 ## The public API record
