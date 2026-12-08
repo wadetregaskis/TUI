@@ -108,6 +108,8 @@ public final class AnimationCompletion: Sendable {
 }
 
 extension Transaction {
+    // Not `@preconcurrency`: the twin below takes a closure value, and with it
+    // this would have the twin's mangled name.
     /// Adds a completion to run when the animations created with this
     /// transaction are all complete.
     ///
@@ -125,16 +127,30 @@ extension Transaction {
     /// `transaction(_:)` modifier rewrites while rendering, which no change
     /// was made under.
     ///
-    /// The completion runs on the main actor, wherever it was added. SwiftUI's
-    /// parameter is a plain closure; a closure literal is accepted the same
-    /// way from any caller, and `@preconcurrency` lets one held in a variable
-    /// through with a warning rather than an error.
-    @preconcurrency
+    /// The completion runs on the main actor, wherever it was added. A
+    /// closure written in place may use main-actor state from any caller, and
+    /// a closure you hold in a variable is taken as it is.
     public mutating func addAnimationCompletion(
         criteria: AnimationCompletionCriteria = .logicallyComplete,
         _ completion: @escaping @MainActor () -> Void
     ) {
         appendCompletion(AnimationCompletion(criteria: criteria, handler: completion))
+    }
+
+    // SwiftUI's parameter takes a plain closure value, and TUI's `@MainActor`
+    // one can't (see MainActorClosureValues.swift). Disfavoured, so that a
+    // closure literal is still the main actor's; hidden, as it adds nothing
+    // to read.
+
+    /// As the method of the same shape taking a `@MainActor` completion, for a
+    /// closure value that is not one.
+    @_documentation(visibility: private)
+    @_disfavoredOverload
+    public mutating func addAnimationCompletion(
+        criteria: AnimationCompletionCriteria = .logicallyComplete,
+        _ completion: @escaping () -> Void
+    ) {
+        addAnimationCompletion(criteria: criteria, assumedMainActorAction(completion))
     }
 }
 
@@ -158,12 +174,12 @@ extension Transaction {
 /// }
 /// ```
 ///
-/// The completion runs on the main actor, wherever it was added. SwiftUI's
-/// parameter is a plain closure; a closure literal is accepted the same way from
-/// any caller, and one held in a variable is called from a literal (`{ done() }`).
-/// Not `@preconcurrency`, as `addAnimationCompletion(criteria:_:)` is: with an
-/// `isolated` parameter that trips an assertion in the compiler (6.2.4).
+/// The completion runs on the main actor, wherever it was added. A closure
+/// written in place may use main-actor state from any caller, and a closure you
+/// hold in a variable is taken as it is.
 public func withAnimation<Result>(
+    // Not `@preconcurrency`: with an `isolated` parameter that trips an
+    // assertion in the compiler (6.2.4), and the twin below takes a value.
     _ animation: Animation? = .default,
     completionCriteria: AnimationCompletionCriteria = .logicallyComplete,
     _ body: () throws -> Result,
@@ -173,4 +189,23 @@ public func withAnimation<Result>(
     var transaction = Transaction(animation: animation)
     transaction.addAnimationCompletion(criteria: completionCriteria, completion)
     return try withTransaction(transaction, body, isolation: isolation)
+}
+
+// Hidden and disfavoured, as `Transaction.addAnimationCompletion(criteria:_:)`'s
+// twin above.
+
+/// As the function of the same shape taking a `@MainActor` completion, for a
+/// closure value that is not one.
+@_documentation(visibility: private)
+@_disfavoredOverload
+public func withAnimation<Result>(
+    _ animation: Animation? = .default,
+    completionCriteria: AnimationCompletionCriteria = .logicallyComplete,
+    _ body: () throws -> Result,
+    completion: @escaping () -> Void,
+    isolation: isolated (any Actor)? = #isolation
+) rethrows -> Result {
+    try withAnimation(
+        animation, completionCriteria: completionCriteria, body, completion: assumedMainActorAction(completion),
+        isolation: isolation)
 }

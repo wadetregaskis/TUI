@@ -228,7 +228,14 @@ inserts the same space. Three things would, in increasing order of cost:
    the symbol diff cannot see at all, the isolation and `Sendable` shape of the
    protocols an app conforms to (a style holding a non-`Sendable` model, say),
    in the Swift 6 language mode, where a mismatch is an error, and again with
-   `-default-isolation MainActor`.
+   `-default-isolation MainActor`. `CompileCorpusHandlerValues.swift` hands a
+   closure VALUE (`let action: () -> Void`) to the handlers that take a
+   main-actor closure, `Button`'s action and `.onHover`'s among them, in both
+   language modes and with main-actor default isolation, with warnings as
+   errors, as far as SIL, where region isolation's diagnostics are made: SwiftUI
+   accepts every line without a word, because its parameter type is not
+   `Sendable`. It also gives each a closure LITERAL that uses main-actor state
+   from a nonisolated function, which must still compile.
 2. **Differential rendering.** Compile the *same* snippet against both, render
    SwiftUI headlessly (`NSHostingView` + `cacheDisplay`, which
    `Documentation/SwiftUI parity/SwiftUI compatibility guide.md` already cites for label metrics) and

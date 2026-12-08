@@ -808,7 +808,7 @@ Transaction | conforms to Swift.Sendable
 Transaction | struct Transaction
 Transaction.$ambient | static let $ambient: TaskLocal<Transaction?>
 Transaction.==(_:_:) | static func == (lhs: Transaction, rhs: Transaction) -> Bool
-Transaction.addAnimationCompletion(criteria:_:) | @preconcurrency mutating func addAnimationCompletion(criteria: AnimationCompletionCriteria = .logicallyComplete, _ completion: @escaping @MainActor () -> Void)
+Transaction.addAnimationCompletion(criteria:_:) | mutating func addAnimationCompletion(criteria: AnimationCompletionCriteria = .logicallyComplete, _ completion: @escaping @MainActor () -> Void)
 Transaction.ambient | static var ambient: Transaction? { get }
 Transaction.animation | var animation: Animation?
 Transaction.disablesAnimations | var disablesAnimations: Bool { get set }

@@ -53,6 +53,16 @@ $swiftc -typecheck -I "$modules" $c_includes -enable-upcoming-feature MemberImpo
 $swiftc -typecheck -I "$modules" $c_includes -swift-version 6 "$here/CompileCorpusConcurrency.swift"
 $swiftc -typecheck -I "$modules" $c_includes -swift-version 6 -default-isolation MainActor \
     "$here/CompileCorpusConcurrency.swift"
+# Closure values handed to handlers that take main-actor closures: in both
+# language modes and with main-actor default isolation, warnings as errors,
+# because SwiftUI accepts every line without a warning in all three. As far
+# as SIL, not `-typecheck`: region isolation's "sending … risks causing data
+# races" is diagnosed there, after type-checking.
+for mode in "-swift-version 5" "-swift-version 6" "-swift-version 6 -default-isolation MainActor"; do
+    # shellcheck disable=SC2086 # $mode is a list of flags
+    $swiftc -emit-sil -o /dev/null -I "$modules" $c_includes $mode -warnings-as-errors \
+        "$here/CompileCorpusHandlerValues.swift"
+done
 echo "compile corpus: every SwiftUI snippet type-checks against TUI"
 # The other way round: SwiftUI code that TUI refuses, each line stating the error
 # it must get. `-verify` fails on a missing error, an extra one, or a wrong message.

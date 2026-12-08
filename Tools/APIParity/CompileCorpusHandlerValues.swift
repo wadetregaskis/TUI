@@ -1,0 +1,122 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  CompileCorpusHandlerValues.swift
+//
+//  SwiftUI source that hands a handler taking a main-actor closure a closure
+//  VALUE: a stored `() -> Void`, a parameter, a `@MainActor () -> Void`.
+//  `compile_corpus.sh` compiles it as far as SIL, where region isolation's
+//  diagnostics are made, in the Swift 5 and the Swift 6 language modes, and
+//  in Swift 6 with main-actor default isolation, each time with warnings as
+//  errors, because SwiftUI accepts every line here without a word in all
+//  three (checked against the macOS 26.2 SDK).
+//
+//  SwiftUI declares these parameters `@MainActor () -> Void` in a module
+//  built in the Swift 5 language mode, where that type is not `Sendable`. A
+//  module built in the Swift 6 mode makes the same spelling `Sendable`, so a
+//  plain closure value no longer converts to it: an error in Swift 6, a
+//  warning in Swift 5. TUI takes a value through a hidden twin of each such
+//  API (`Button+PlainActions.swift` says how they rank), and the closure
+//  LITERALS at the end check that the twins never take one: a literal must
+//  still be the main actor's, wherever it is written.
+//
+//  A literal title must still be a key looked up, with a value as with a
+//  literal action: the compiler can't see that, so
+//  `BuildingViewsAnywhereTests` checks it.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+import TUI
+
+// MARK: - In a view's body
+
+struct CorpusHandlerValuesView: View {
+    let title: String
+    let closure: () -> Void
+    let mainActorClosure: @MainActor () -> Void
+    let hover: (Bool) -> Void
+    let phase: (HoverPhase) -> Void
+
+    var body: some View {
+        VStack {
+            Button("Save", action: closure)
+            Button("Delete", role: .destructive, action: closure)
+            Button("Star", systemImage: "star", action: closure)
+            Button("Star", systemImage: "star", role: .destructive, action: closure)
+            Button(action: closure) { Text("Label") }
+            Button(role: .cancel, action: closure) { Text("Label") }
+            Button(role: .cancel, action: closure)
+            Button("Save", action: mainActorClosure)
+            Button(action: mainActorClosure) { Text("Label") }
+            Menu(title, content: { Text("Item") }, primaryAction: closure)
+            Text("Hover").onHover(perform: hover)
+            Text("Hover").onContinuousHover(perform: phase)
+            Text("Hover").onContinuousHover(coordinateSpace: .global, perform: phase)
+        }
+        .onAppear {
+            withAnimation(.default, {}, completion: closure)
+            var transaction = Transaction()
+            transaction.addAnimationCompletion(closure)
+        }
+    }
+}
+
+// MARK: - In a main-actor function
+
+@MainActor func corpusHandlerValuesOnMainActor(
+    title: String, closure: @escaping () -> Void, hover: @escaping (Bool) -> Void
+) -> some View {
+    VStack {
+        Button("Save", action: closure)
+        Button(action: closure) { Text("Label") }
+        Text("Hover").onHover(perform: hover)
+    }
+}
+
+// MARK: - In a nonisolated function
+
+nonisolated func corpusHandlerValuesNonisolated(
+    title: String, closure: @escaping () -> Void, hover: @escaping (Bool) -> Void
+) {
+    _ = Button("Save", action: closure)
+    _ = Button("Delete", role: .destructive, action: closure)
+    _ = Button("Star", systemImage: "star", action: closure)
+    _ = Button("Star", systemImage: "star", role: .destructive, action: closure)
+    _ = Button(action: closure) { Text("Label") }
+    _ = Button(role: .cancel, action: closure) { Text("Label") }
+    _ = Text("Hover").onHover(perform: hover)
+    withAnimation(.default, {}, completion: closure)
+    var transaction = Transaction()
+    transaction.addAnimationCompletion(closure)
+}
+
+// MARK: - A closure literal still runs on the main actor
+
+/// Main-actor state, which only a main-actor closure may touch.
+@MainActor final class CorpusHandlerModel {
+    var count = 0
+    var isHovered = false
+    func add() { count += 1 }
+}
+
+/// Written anywhere, a closure literal given to one of these handlers is the
+/// main actor's, so it may call the model, as in SwiftUI: the twins that take
+/// a closure value never take a literal.
+nonisolated func corpusHandlerLiterals(title: String, model: CorpusHandlerModel) {
+    _ = Button(title) { model.add() }
+    _ = Button(title, action: { model.add() })
+    _ = Button("Add") { model.add() }
+    _ = Button("Add", action: { model.add() })
+    _ = Button(title, role: .destructive) { model.add() }
+    _ = Button("Delete", role: .destructive) { model.add() }
+    _ = Button(title, systemImage: "plus") { model.add() }
+    _ = Button("Add", systemImage: "plus") { model.add() }
+    _ = Button(title, systemImage: "plus", role: .destructive) { model.add() }
+    _ = Button(action: { model.add() }, label: { Text("Add") })
+    _ = Text("Hover").onHover { model.isHovered = $0 }
+    _ = Text("Hover").onContinuousHover { _ in model.add() }
+    _ = Text("Hover").onContinuousHover(coordinateSpace: .global) { _ in model.add() }
+    withAnimation(.default, {}, completion: { model.add() })
+    withAnimation(.default) {} completion: { model.add() }
+    var transaction = Transaction()
+    transaction.addAnimationCompletion { model.add() }
+}

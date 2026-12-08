@@ -264,6 +264,34 @@ extension View {
     }
 }
 
+// MARK: - Closure Values
+
+// SwiftUI's hover actions take a plain closure value, and TUI's `@MainActor`
+// ones can't (see MainActorClosureValues.swift in TUICore), so each has a twin
+// here that does. Disfavoured, so that a closure literal is still the main
+// actor's wherever it is written; hidden from the documentation, where it would
+// only read as a duplicate.
+extension View {
+    /// As the modifier of the same shape taking a `@MainActor` action, for a
+    /// closure value that is not one.
+    @_documentation(visibility: private)
+    @_disfavoredOverload
+    nonisolated public func onHover(perform action: @escaping (Bool) -> Void) -> some View {
+        onHover(perform: assumedMainActorHandler(action))
+    }
+
+    /// As the modifier of the same shape taking a `@MainActor` action, for a
+    /// closure value that is not one.
+    @_documentation(visibility: private)
+    @_disfavoredOverload
+    nonisolated public func onContinuousHover(
+        coordinateSpace: some CoordinateSpaceProtocol = .local,
+        perform action: @escaping (HoverPhase) -> Void
+    ) -> some View {
+        onContinuousHover(coordinateSpace: coordinateSpace.coordinateSpace, perform: assumedMainActorHandler(action))
+    }
+}
+
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
 /// Names its content so a container asking for a z-index or an alignment guide
