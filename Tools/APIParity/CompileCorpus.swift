@@ -2305,6 +2305,31 @@ private struct MeshGradientShapes: View {
     }
 }
 
+// MARK: - Search in a navigation bar's drawer
+
+/// iOS's search field below the navigation bar, in both its display modes and
+/// in its short form.
+@MainActor
+private struct SearchInTheNavigationBarDrawer: View {
+    @State private var query = ""
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Text("Ada")
+            }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
+        }
+        Text("Grace")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Find")
+        Text("Hedy")
+            .searchable(text: $query, placement: .navigationBarDrawer)
+        let mode: SearchFieldPlacement.NavigationBarDrawerDisplayMode = .always
+        Text("Joan")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: mode))
+    }
+}
+
 // MARK: - Search tokens in the suggestions menu
 
 private enum FruitToken: Hashable, Identifiable, CaseIterable {

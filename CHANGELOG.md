@@ -56,6 +56,10 @@ the dots with `.never` (the tab view is then no Tab stop, and the app turns the 
 them for a single page with `.always`; `.indexViewStyle(.page(backgroundDisplayMode:))` says when they sit on a chip
 of their own. The page turns at once, as a tab does.
 
+**Added: `.searchable(…, placement: .navigationBarDrawer(displayMode:))`.** The field is drawn at the top of the
+searchable view, as every placement's is, in both display modes: a terminal has no pull-down gesture to bring a
+tucked-away field back, so `.automatic` keeps it shown, as `.always` does.
+
 **Added: `.listStyle(.grouped)`, iOS's grouped list.** It is `.insetGrouped` without the inset: the same headers,
 footers and rows, with no box round them, so the rows run to the list's edges. `GroupedListStyle()` spells it too.
 

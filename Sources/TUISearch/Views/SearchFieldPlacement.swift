@@ -17,7 +17,7 @@ public struct SearchFieldPlacement: Sendable, Equatable {
         case automatic
         case toolbar
         case sidebar
-        case navigationBarDrawer
+        case navigationBarDrawer(NavigationBarDrawerDisplayMode)
         case toolbarPrincipal
     }
 
@@ -30,5 +30,58 @@ public struct SearchFieldPlacement: Sendable, Equatable {
     /// every placement is here, at the top of the searchable subtree.
     public static var toolbarPrincipal: Self { Self(kind: .toolbarPrincipal) }
     public static let sidebar = Self(kind: .sidebar)
-    public static let navigationBarDrawer = Self(kind: .navigationBarDrawer)
+
+    /// The search field in a drawer below an iPhone's navigation bar — drawn,
+    /// as every placement is here, at the top of the searchable subtree, and
+    /// always shown: ``navigationBarDrawer(displayMode:)`` with its
+    /// ``NavigationBarDrawerDisplayMode/automatic`` mode.
+    public static let navigationBarDrawer = Self(kind: .navigationBarDrawer(.automatic))
+
+    /// The search field in a drawer below an iPhone's navigation bar, shown as
+    /// `displayMode` says.
+    ///
+    /// The field is drawn at the top of the searchable subtree, as every
+    /// placement's is, and in either mode it stays there while the content
+    /// scrolls. On an iPhone, ``NavigationBarDrawerDisplayMode/automatic``
+    /// tucks the field away as the content scrolls up and brings it back when
+    /// it's pulled down. A terminal has no pull to bring it back with, so the
+    /// field never goes: both modes draw it as
+    /// ``NavigationBarDrawerDisplayMode/always`` does.
+    ///
+    /// ```swift
+    /// List(contacts) { Text($0.name) }
+    ///     .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
+    /// ```
+    ///
+    /// - Parameter displayMode: Whether the field is always shown, or as the
+    ///   system decides; the field is always shown either way.
+    /// - Returns: The placement.
+    public static func navigationBarDrawer(displayMode: NavigationBarDrawerDisplayMode) -> Self {
+        Self(kind: .navigationBarDrawer(displayMode))
+    }
+}
+
+extension SearchFieldPlacement {
+    /// When a search field in a navigation bar's drawer is shown. Mirrors
+    /// SwiftUI's `SearchFieldPlacement.NavigationBarDrawerDisplayMode`.
+    ///
+    /// A terminal shows the field in both modes: see
+    /// ``SearchFieldPlacement/navigationBarDrawer(displayMode:)``.
+    public struct NavigationBarDrawerDisplayMode: Sendable, Equatable {
+        // Kept, though nothing draws differently by it, so a placement says
+        // the mode it was made with when it is compared or printed.
+        private enum Mode: Sendable, Equatable {
+            case automatic, always
+        }
+
+        private let mode: Mode
+
+        /// Shown as the system decides: on an iPhone, tucked away as the
+        /// content scrolls. A terminal shows it always, as ``always`` does,
+        /// since it has no gesture to bring a tucked-away field back.
+        public static let automatic = Self(mode: .automatic)
+
+        /// Always shown.
+        public static let always = Self(mode: .always)
+    }
 }

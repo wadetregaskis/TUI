@@ -15,8 +15,14 @@ SearchFieldIconPlacement.trailing | case trailing
 SearchFieldPlacement | conforms to Swift.Equatable
 SearchFieldPlacement | conforms to Swift.Sendable
 SearchFieldPlacement | struct SearchFieldPlacement
+SearchFieldPlacement.NavigationBarDrawerDisplayMode | conforms to Swift.Equatable
+SearchFieldPlacement.NavigationBarDrawerDisplayMode | conforms to Swift.Sendable
+SearchFieldPlacement.NavigationBarDrawerDisplayMode | struct NavigationBarDrawerDisplayMode
+SearchFieldPlacement.NavigationBarDrawerDisplayMode.always | static let always: SearchFieldPlacement.NavigationBarDrawerDisplayMode
+SearchFieldPlacement.NavigationBarDrawerDisplayMode.automatic | static let automatic: SearchFieldPlacement.NavigationBarDrawerDisplayMode
 SearchFieldPlacement.automatic | static let automatic: SearchFieldPlacement
 SearchFieldPlacement.navigationBarDrawer | static let navigationBarDrawer: SearchFieldPlacement
+SearchFieldPlacement.navigationBarDrawer(displayMode:) | static func navigationBarDrawer(displayMode: SearchFieldPlacement.NavigationBarDrawerDisplayMode) -> SearchFieldPlacement
 SearchFieldPlacement.sidebar | static let sidebar: SearchFieldPlacement
 SearchFieldPlacement.toolbar | static let toolbar: SearchFieldPlacement
 SearchFieldPlacement.toolbarPrincipal | static var toolbarPrincipal: SearchFieldPlacement { get }
