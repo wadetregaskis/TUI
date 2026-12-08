@@ -288,10 +288,11 @@ package final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState
         }
     }
 
+    // Writing an edge is `anchor(to:)` of "Scroll anchoring" §3.2.
     /// The bound anchor as of the last render, so a *change* can be detected
     /// and adopted. The outer optional is "never seen yet"; the inner is the
     /// binding's own `nil` ("no departure from the declaration"). Writing
-    /// `.top`/`.bottom` into the binding is §3.2's `anchor(to:)`, and it is the
+    /// `.top`/`.bottom` into the binding anchors to that edge, and it is the
     /// CHANGE that jumps — thereafter the edge is held positionally, so the
     /// user can still scroll away from it.
     var lastBoundAnchor: ScrollAnchor<AnyHashable>??
@@ -572,8 +573,9 @@ extension ScrollViewHandler {
         }
     }
 
+    // The release is the shadow-switch of "Scroll anchoring" §1.2.
     /// A keyboard scroll by `delta` lines that behaves like a *user* scroll: it
-    /// releases a bound anchor (§1.2 shadow-switch) whenever it actually moves
+    /// releases a bound anchor whenever it actually moves
     /// the viewport, exactly as a wheel tick does. Without the release, an
     /// anchored view re-derives its offset from the anchor every render, so the
     /// arrow key changed `scrollOffset` for one instant and the next frame

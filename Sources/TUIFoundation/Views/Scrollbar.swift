@@ -974,6 +974,7 @@ package enum ScrollbarRenderer {
         return Character(UnicodeScalar(0x2590 - min(8, eighths))!)
     }
 
+    // "Opacity as composition" §31.1.
     /// The glyph one track cell draws, and the colours it draws it in.
     ///
     /// Fully-covered and empty cells are drawn as a *space* coloured by background
@@ -993,7 +994,7 @@ package enum ScrollbarRenderer {
     /// — with nowhere to put one. The row or column the cell lands in now turns this
     /// into bytes AND a claim in one statement, and an end cell is why that has to
     /// know both colours: its glyph is one of thumb and track and its field the
-    /// other, the same two-channel cell as `.blockFine`'s boundary (§31.1).
+    /// other, the same two-channel cell as `.blockFine`'s boundary.
     ///
     /// Without colour every cell the thumb touches is ``ScrollbarColors/thumbWithoutColor``,
     /// whole: a fill is nothing there, and a partial block would show as much as the

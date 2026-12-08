@@ -6,10 +6,11 @@
 
 // MARK: - Frame Dimension
 
+// SwiftUI compatibility guide, §2.1.
 /// Represents a frame dimension that can be a fixed value or infinity.
 ///
 /// An integer literal is a fixed value, so SwiftUI's `.frame(maxWidth: 200)`
-/// compiles as written — in cells (§2.1 of the compatibility guide).
+/// compiles as written — in cells.
 public enum FrameDimension: Equatable, Sendable, ExpressibleByIntegerLiteral {
     /// A fixed size in characters/lines.
     case fixed(Int)

@@ -39,8 +39,9 @@ protocol ScrollFillColumn: AnyObject {
     /// built — or `nil` when no row is.
     func firstOrdinal(forKey key: String) -> Int?
 
+    // "Locating things without drawing them" §5f.
     /// The rows the last frame drew, by key: the ladder an anchor whose row
-    /// left the data falls on (§5f).
+    /// left the data falls on.
     var ladder: [String: Int] { get }
 
     /// The pitch a row never measured is priced at: what a jump of more than
@@ -84,8 +85,9 @@ extension ScrollFillColumn {
 let scrollWalkableDelta = 256
 
 extension ScrollFillColumn {
-    // See Documentation/Layout and scrolling/Scroll anchoring.md §1.1 and §5.
-    /// Re-binds the persisted anchor ordinal to its stable key (§5f). The
+    // See Documentation/Layout and scrolling/Scroll anchoring.md §1.1 and §5, and
+    // "Locating things without drawing them" §5f (when the anchor disappears).
+    /// Re-binds the persisted anchor ordinal to its stable key. The
     /// fast path — the key still lives at the remembered ordinal — is one
     /// key build. On a miss, the key is searched nearby first (data shifts
     /// are usually small), then everywhere (the documented Ω(n) id→ordinal
@@ -93,7 +95,7 @@ extension ScrollFillColumn {
     /// to the LADDER: last frame's rendered rows, nearest survivor first,
     /// preserving the lines of it hidden (`within`). A dead ladder (the list was
     /// replaced) leaves the clamped index fallback — approximate, and
-    /// correct at the ends (§5f).
+    /// correct at the ends.
     ///
     /// Only when `holdsRow`: the anchor is a designated row, followed wherever
     /// it goes. Otherwise the ordinal is kept — the position stays where it is

@@ -15,6 +15,7 @@ import TUIView
 
 // MARK: - The glide
 
+// The glide's design note, §1.
 /// A programmatic scroll that is gliding to its target rather than jumping
 /// there: a `scrollTo` or a ``ScrollPosition`` write made inside
 /// `withAnimation`.
@@ -32,7 +33,7 @@ import TUIView
 /// thought for the event-time code that moves a scroll offset too, a new
 /// target with no animation in force jumps there, and its live values hold the
 /// 30 Hz lattice open, where a glide wants a frame only on the 1/60 s ticks at
-/// which its line changes (the design note, §1).
+/// which its line changes.
 ///
 /// Opaque outside the framework: the requirement it fills on
 /// `ScrollableOffsetState` is public because the protocol is.

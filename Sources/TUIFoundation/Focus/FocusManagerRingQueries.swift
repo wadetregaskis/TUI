@@ -13,9 +13,10 @@ extension FocusManager {
     /// How many sections are registered so far this frame.
     package var sectionCount: Int { sections.count }
 
+    // The per-frame enumeration: "Locating things without drawing them" §5d.
     /// The active section's registered focus IDs in ring order — the
-    /// per-frame enumeration (§5d of "Locating things without drawing
-    /// them"). Internal: tests assert exactly what the last walk registered.
+    /// per-frame enumeration. Internal: tests assert exactly what the last
+    /// walk registered.
     func registeredFocusIDsInActiveSection() -> [String] {
         activeSection?.focusables.map(\.focusID) ?? []
     }

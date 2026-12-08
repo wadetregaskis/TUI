@@ -153,8 +153,8 @@ package struct ScrollOverscrollState: Sendable, Equatable {
 }
 
 extension ScrollableOffsetState {
-    // Decisions B31.
-    /// Re-resolves this frame's overscroll allowance (§1.5) after the vertical
+    // Decisions B31. The allowance: "Scroll anchoring" §1.5.
+    /// Re-resolves this frame's overscroll allowance after the vertical
     /// bounce behaviour, and on a render pass springs a `.always` bounce back
     /// once the user's steps have stopped, asking for the
     /// frames that takes. Every scrollable's one call, so the rule cannot
@@ -203,6 +203,7 @@ extension ScrollOverscrollState {
             : Array(lines.dropFirst(gap)) + Array(repeating: blank, count: gap)
     }
 
+    // "Opacity as composition" §67.
     /// Where a row that occupied `yStart..<yStart + height` in the unslid
     /// content lands afterwards, clipped to `0..<lineCount` — or `nil` when the
     /// slide pushed it off entirely — and how many of the row's own lines that
@@ -217,7 +218,7 @@ extension ScrollOverscrollState {
     /// re-derived: anything positioned in the row's coordinates — its hit
     /// regions, its overlays, its claims — starts at the row's first DRAWN line,
     /// and a consumer measuring from the row's top instead lands it that many
-    /// lines low (§67).
+    /// lines low.
     package func slidRange(
         yStart: Int, height: Int, lineCount: Int
     ) -> (yStart: Int, height: Int, cutAbove: Int)? {

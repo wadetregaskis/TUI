@@ -112,12 +112,13 @@ package enum PaintRenderer {
         return (result, claims)
     }
 
+    // "Opacity as composition": §36 for what the last of the shapes cost, and §34.3
+    // for the estimate it replaced.
     /// One line's claims for a ramp of the given shape.
     ///
     /// All four shapes are rectangles; they differ in how many. The two that vary
     /// along the row are one case here — a run of equal alpha at a time — and the
-    /// two that do not are a single rectangle each. See §36 for what the last of
-    /// them cost, and §34.3 for the estimate it replaced.
+    /// two that do not are a single rectangle each.
     private static func claims(
         for shape: RampSampler.AlphaShape, row: Int, cells: Int,
         sampler: RampSampler, fieldAlpha: UInt8
@@ -155,6 +156,9 @@ package enum PaintRenderer {
         }
     }
 
+    // "Opacity as composition" §36.5: until then this returned bytes and nothing else,
+    // which is why §16.3 listed "`Text`'s concatenated-run arm under a ramp" as not
+    // honoured.
     /// The attributed twin: each line already cut into the pieces its
     /// `Text`'s runs gave it, so a ramp bands ACROSS the pieces instead of
     /// collapsing to one colour for the whole line.
@@ -165,12 +169,10 @@ package enum PaintRenderer {
     ///
     /// ## Claims
     ///
-    /// This returned bytes and nothing else until §36.5, which is why §16.3 listed
-    /// "`Text`'s concatenated-run arm under a ramp" as not honoured: a fragment's
-    /// own translucent colour was dropped here even though the very same colour on
-    /// an unramped concatenation was claimed (`Text.fragmentAlphaClaims`), and the
-    /// ramp's own alpha was dropped for every fragment it painted. Both halves are
-    /// stated now, and they are two different derivations over one row:
+    /// A fragment's own translucent colour is claimed here, as the very same colour
+    /// on an unramped concatenation is (`Text.fragmentAlphaClaims`), and so is the
+    /// ramp's own alpha for every fragment it paints. They are two different
+    /// derivations over one row:
     ///
     /// | piece | bytes | claim |
     /// |---|---|---|
@@ -275,14 +277,15 @@ package enum PaintRenderer {
         return (result, claims)
     }
 
+    // A gap that stood until "Opacity as composition" §36.5, for the same reason as
+    // the ramped arm's: the function returned bytes.
     /// Not a ramp, or a degenerate one — both mean paint flat, each piece in its own
     /// colour or the paint's.
     ///
     /// Its own function only because the ramped arm reached the complexity limit with
     /// it inline; it is a real seam, being the one arm with no sampler in it. A
     /// one-stop gradient lands here (`RampSampler.init?` refuses it), and its
-    /// representative can be translucent, so this arm claims too — a gap that stood
-    /// until §36.5 for the same reason as the ramped one: the function returned bytes.
+    /// representative can be translucent, so this arm claims too.
     private static func flatPieces(
         _ lines: [[StyledPiece]], paint: Paint, wantsClaims: Bool
     ) -> (lines: [String], claims: [[OpacityRegion]]) {
@@ -314,6 +317,8 @@ package enum PaintRenderer {
         return (painted, claims)
     }
 
+    // "Opacity as composition": `carriesAlpha` went in §36; the silently discarded
+    // alpha is §18.3.
     /// Paints one piece of a row, splitting it at the ramp's own boundaries.
     ///
     /// The single place the per-cell walk lives, so a plain line, one fragment
@@ -337,10 +342,10 @@ package enum PaintRenderer {
     /// SGR spelling at all. `style`'s own colours are the CALLER's to spell, because
     /// the caller is the one that claimed them.
     ///
-    /// There was a `carriesAlpha: Bool` here until §36. It existed for the one arm
+    /// There was once a `carriesAlpha: Bool` here. It existed for the one arm
     /// whose alpha was dropped rather than claimed — the bytes went in raw so the
     /// emitter's assertion still fired, because spelling them opaque without a claim
-    /// turns a loud gap into a silently discarded alpha (§18.3). Every arm claims
+    /// turns a loud gap into a silently discarded alpha. Every arm claims
     /// now, so the flag had one value, and a flag with one value is a place for the
     /// next caller to guess wrong.
     package static func band(
@@ -843,16 +848,16 @@ package struct RampSampler {
         /// into ``perCell`` and was declined for a cost it does not have.
         case perColumn
 
+        // Declined on cost until "Opacity as composition" §36.
         /// The alpha changes along a row AND down a column — radial, angular,
         /// elliptical, or a diagonal linear ramp. A run of equal alpha per ROW,
         /// which is ``perColumn``'s walk repeated rather than shared: the only
         /// shape whose claim count grows with the block's AREA.
         ///
-        /// Declined on cost until §36, when the resolver stopped answering per
-        /// column across the regions and started answering per row across them —
-        /// which is what made the count affordable. The case is still named
-        /// separately from ``perColumn`` because the two cost different amounts,
-        /// and a shape that cost nothing to tell apart is worth telling apart.
+        /// Affordable because the resolver answers per row across the regions,
+        /// not per column across them. The case is still named separately from
+        /// ``perColumn`` because the two cost different amounts, and a shape that
+        /// cost nothing to tell apart is worth telling apart.
         case perCell
     }
 

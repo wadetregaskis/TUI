@@ -303,12 +303,13 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
             cycle.run(dim: dim, bright: bright, offsetX: 0, offsetY: 0, draw: draw)
         }
 
+        // "Opacity as composition" §44.
         /// The claims this indicator owes: the drawn frame's, which every frame of its
         /// run shares. The only colour that moves is this cycle's, and both of its ends
         /// spend their alpha (`accentPulse` for the brackets, `SwitchTrackBreath` for a
         /// coloured track), so a moving cell owes nothing in any frame
         /// and a still one — the mark, the knob — owes the same in all. Asserted,
-        /// because a breath whose ends disagree is silent otherwise (§44).
+        /// because a breath whose ends disagree is silent otherwise.
         @MainActor
         func claims(at claimsAt: (Color) -> [OpacityRegion]) -> [OpacityRegion] {
             if cycle.isAnimating {

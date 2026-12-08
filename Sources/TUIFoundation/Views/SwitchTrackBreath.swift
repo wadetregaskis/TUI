@@ -8,13 +8,14 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// `Documentation/…/Opacity as composition.md`, §58.
 /// The two ends a focused coloured-track switch breathes between: its track, dimmed
 /// over the page, and a brighter tone in the state's own hue — the accent when on, the
 /// off track lifted toward the foreground when off — so the breathing never reads as a
 /// change of state.
 ///
 /// Both SPEND their alpha over the page, so every frame is opaque and the track's
-/// claims hold for all of them (§58). The bright end used to carry the accent's alpha
+/// claims hold for all of them. The bright end used to carry the accent's alpha
 /// when on; off, it lerped the track toward a translucent foreground, and a lerp
 /// interpolates alpha — 198 of 128, neither kept nor spent. An opaque palette's bytes
 /// do not change: spending an opaque colour returns it untouched.

@@ -21,6 +21,7 @@ import TUICore
 
 extension FrameBuffer {
 
+    // "Opacity as composition" §105: a run's frames read as the blend reads them.
     /// This buffer — a base about to have `layer` composited onto it at `position` —
     /// with its own claims under the layer's cells settled, the claims it keeps there,
     /// which the composite punches with the rest of the layer's footprint and the
@@ -42,7 +43,7 @@ extension FrameBuffer {
     /// - where the layer's drawn cell states a field of its own but a run of the layer
     ///   has frames that leave it to the base, the base's claims are kept BENEATH that
     ///   field (``FieldUnderContent/beneath(_:)``, in the base's colour), so each frame
-    ///   takes the field it shows as the blend reads a run's frames (§105).
+    ///   takes the field it shows as the blend reads a run's frames.
     /// - where the layer FADES, it is blended over the base's cell here, and that cell
     ///   is not what shows until its own claims are spent: they are spent first, over
     ///   nothing but what is known here (the surface, left unsaid where the blend

@@ -77,18 +77,20 @@ extension FrameBuffer {
         var ink: Double
         var field: Double
 
+        // "Opacity as composition" §105.
         /// The translucent fields painters put under the content here, the TOPMOST
         /// first — empty for every cell no such field is under. The three numbers
         /// above are the content's alone: a painter's field is below the content,
-        /// and composited before it (`OpacityRegion.fieldUnderContent`, §105).
+        /// and composited before it (`OpacityRegion.fieldUnderContent`).
         var painterFields: [PainterField] = []
 
         /// How the layer's colours combine with what is behind (``View/blendMode(_:)``):
         /// the first covering claim's that names one.
         var mode: BlendMode = .normal
 
+        // "Opacity as composition" §111.
         /// Whether a material's translucent field covers the cell, which drops
-        /// the glyph behind it (``OpacityRegion/frosts``, §111): any covering
+        /// the glyph behind it (``OpacityRegion/frosts``): any covering
         /// claim's.
         var frosts = false
 
@@ -416,6 +418,7 @@ extension FrameBuffer {
         return span
     }
 
+    // "Opacity as composition" §95.
     /// `cell` — a cell of a run's frame — given the field its records say it is drawn
     /// on: a stated 49 whatever the painters made of one — the terminal's own where
     /// they let it through, which is what the cell already says, and their field where
@@ -423,7 +426,7 @@ extension FrameBuffer {
     /// no records, as it is.
     ///
     /// In the background SLOT, both, and a reversed cell shows that slot as its ink:
-    /// its field is its foreground, which no painter touches (§95). The record's own
+    /// its field is its foreground, which no painter touches. The record's own
     /// slot likewise: in a row that reverses — which the frame is drawn in, reversed,
     /// by `restatingGroundStyle` — the field the painters left under a cell is in the
     /// record's background slot, which the record, reversed too, shows as its ink.
@@ -559,9 +562,10 @@ extension FrameBuffer {
         return cell.foreground ?? defaultForeground
     }
 
+    // "Opacity as composition" §105.
     /// One cell's answer.
     ///
-    /// Where painters' translucent fields are under the content (§105), each is
+    /// Where painters' translucent fields are under the content, each is
     /// composited first, bottom up, as the blank it is — a pane over what is behind,
     /// at what its claim lets through — and the content over the result at its own
     /// alphas: a fade inside a translucent fill fades toward the fill as it lands,
@@ -907,6 +911,7 @@ extension FrameBuffer {
         return nil
     }
 
+    // "Opacity as composition" §83.
     /// Whether `ink` is the terminal's page, unreported, and `field` is that page too.
     ///
     /// Only `.terminalBackground`, and only with no RGB. Reported, the foreground
@@ -915,7 +920,7 @@ extension FrameBuffer {
     /// ink, in the wrong colour (39), and dropping it would lose it.
     ///
     /// Shared with `OpacityFade`, whose rewrite of a drawn line reaches the same
-    /// cell (`Opacity as composition` §83).
+    /// cell.
     package static func isTheUnreportedPageOnItself(ink: Color?, field: Color) -> Bool {
         guard let ink, case .terminalBackground = ink.value, case .terminalBackground = field.value else {
             return false
@@ -923,6 +928,7 @@ extension FrameBuffer {
         return ink.rgbComponents == nil
     }
 
+    // "Opacity as composition" §85.
     /// `cell` spelled with reverse video where its colours have no spelling without it.
     ///
     /// A reversed cell is blended in the colours it displays, and the answer is
@@ -943,7 +949,6 @@ extension FrameBuffer {
     /// of the terminal's, so the glyph cannot be seen. It is dropped with the
     /// attributes that ink a blank cell, as ``isTheUnreportedPageOnItself(ink:field:)``
     /// drops one, and the blank takes whichever spelling states its field.
-    /// `Opacity as composition` §85.
     private static func spelledWithReverseWhereNeeded(_ cell: RowCell) -> RowCell {
         let paintsInk = cell.character != " " || cell.style.paintsInkOnBlankCell
         let inkIsSpelled = !paintsInk || !isUnreported(cell.foreground, page: true)

@@ -181,6 +181,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
             || context.environment.pinnedSectionScope?.windowsSectionLoops(of: context.identity) == true
     }
 
+    // The shadow switch: "Scroll anchoring" §1.2.
     /// Applies a DESIGNATED row anchor (`.anchorPosition(.row(id))`), which
     /// replaces the implicit top-visible anchor, and returns its key (or `nil`
     /// when no designation is in force).
@@ -189,8 +190,8 @@ extension AnchoredWindowFrame: ScrollFillColumn {
     /// `rebindAnchor` then finds wherever the row has moved to, so an insert or
     /// delete around it shifts the scroll position rather than the row. When
     /// the designation CHANGES the row is *adopted*: it keeps the screen line
-    /// it currently occupies (`adoptDesignatedRow`), so designating — or, via
-    /// the §1.2 shadow switch, selecting — a visible row does not jerk the
+    /// it currently occupies (`adoptDesignatedRow`), so designating — or, by
+    /// the shadow switch, selecting — a visible row does not jerk the
     /// viewport to the top.
     ///
     /// A row that is not in the data is not designated yet: nothing is held,
@@ -382,8 +383,9 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         if below < needed { frame.anchor.within = below - window.viewportHeight }
     }
 
+    // "Locating things without drawing them" §5e.
     /// Resolves a pending `scrollTo` against the anchored geometry: pins the
-    /// anchor to the TARGET (§5e — seek by anchor, not by absolute offset) and
+    /// anchor to the TARGET (seek by anchor, not by absolute offset) and
     /// re-aims `window.offset`, returning the offset to report (or `nil` when
     /// there is no request or its key is absent). The estimated y positions
     /// only the scrollbar and the clamp; the target row itself lands exactly
@@ -600,8 +602,9 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         frame.anchor.derivedOffset = top + within
     }
 
-    /// Where a seek takes its target row's top to be: at the running pitch
-    /// (§5e), except for a row fewer than a viewport of rows from the top,
+    // "Locating things without drawing them" §5e.
+    /// Where a seek takes its target row's top to be: at the running pitch,
+    /// except for a row fewer than a viewport of rows from the top,
     /// whose rows above are few and measured exactly — as the end is placed
     /// exactly from the last row up (`tailAnchor(endingAt:)`).
     ///
@@ -825,12 +828,13 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         return buffer
     }
 
+    // "Locating things without drawing them" §3.
     /// Assembles the full-height buffer: rendered rows at their y, exact
     /// blank blocks between, and the estimated suffix (exact when the fill
     /// reached the tail) that feeds contentHeight and so the scrollbar.
     /// Estimated-position rows that would overlap real ones are pushed down
     /// — their exact place is unknowable without the prefix sum nobody
-    /// computes (§3).
+    /// computes.
     private func assembleAnchoredBuffer(
         placed: [(ordinal: Int, y: Int)], grafts: [(ordinal: Int, y: Int, unseen: Bool)],
         lastPlaced: Int, bottomY: Int,
@@ -1063,9 +1067,10 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         return (max(-above, window.offset + y + rowHeight - window.viewportHeight + bottomPad), top)
     }
 
+    // "Locating things without drawing them" §5e.
     /// `renderWindow`'s seek ladder: a pulled column's band; else, under a
     /// request, uniform arithmetic, then for large variable-height content the
-    /// anchored walk (§5e); `nil` from all of them (no request, small N,
+    /// anchored walk; `nil` from all of them (no request, small N,
     /// spacers, a first frame with no hypothesis) leaves the exact paths.
     func renderWindowedLadder(context: RenderContext) -> FrameBuffer? {
         // Checked BEFORE `renderWindow`'s eager resolve (which would build

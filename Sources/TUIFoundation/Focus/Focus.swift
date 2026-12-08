@@ -361,10 +361,10 @@ public final class FocusManager {
     /// (``sweepSectionTablesIfGrown()``).
     var sectionSweepThreshold = FocusManager.minimumSectionSweepThreshold
 
+    // Durable focus intent: "Locating things without drawing them" §5d.
     /// A focus request whose target was not registered when it was made —
-    /// durable focus intent ("Locating things without drawing them" §5d:
-    /// focus identity is durable; the registration set is per-frame, exactly
-    /// the controls drawn last frame). Held until a registration with this ID
+    /// durable focus intent (focus identity is durable; the registration set
+    /// is per-frame, exactly the controls drawn last frame). Held until a registration with this ID
     /// appears: windowing containers consult it (`renderViewportWindow`) and
     /// render the routed-to row precisely so it registers, resolving the
     /// intent in the same pass. Expires after `pendingFocusPassBudget`

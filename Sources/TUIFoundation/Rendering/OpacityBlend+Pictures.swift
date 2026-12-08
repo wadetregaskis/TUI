@@ -96,6 +96,7 @@ extension FrameBuffer {
         return drawn
     }
 
+    // The backdrop laid under the whole glass: graphics notes §14.6 ("Terminal graphics protocols").
     /// What a cell of a translucent layer, `cell` at `alpha`, makes of the
     /// picture cell `behind` — or `nil` where `behind` is not a picture this
     /// app put in the terminal.
@@ -112,8 +113,7 @@ extension FrameBuffer {
     ///   for the cell laid under it (``PictureUnderTextMarker``).
     /// - There, every cell over a frost's backdrop carries the mark, glyph or
     ///   none: the backdrop is laid under the whole glass as one picture, with
-    ///   no seam where a placeholder cell would meet a laid one (graphics notes
-    ///   §14.6).
+    ///   no seam where a placeholder cell would meet a laid one.
     static func overPicture(
         _ behind: RowCell, under cell: RowCell, alpha: CellAlpha, images: TerminalImageStore
     ) -> RowCell? {

@@ -30,6 +30,7 @@ enum ShapeDrawing: Equatable, Sendable {
 }
 
 // The table is Documentation/Colour and styling/Opacity as composition.md §42.2's.
+// The ½ rule is §6a's of the shapes notes.
 /// The rasterizer tier of a shape: any path, at half-block resolution.
 ///
 /// A cell is two pixels, its top half and its bottom half — one column across
@@ -47,7 +48,7 @@ enum ShapeDrawing: Equatable, Sendable {
 ///
 /// "There" is any coverage at all, and each colour carries its coverage as
 /// alpha, so an edge blends into whatever is behind it at composite time.
-/// Unantialiased, a half is there when at least half covered (§6a's ½ rule),
+/// Unantialiased, a half is there when at least half covered (the ½ rule),
 /// and at full strength. On a terminal with no colour the halves are glyphs
 /// alone — `▀`, `▄`, `█` — by the same ½ rule.
 enum ShapeHalfBlocks {

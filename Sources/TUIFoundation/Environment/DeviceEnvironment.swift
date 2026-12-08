@@ -182,10 +182,11 @@ extension EnvironmentValues {
         set { self[DisplayScaleKey.self] = newValue }
     }
 
+    // Measurements are `Int`: "SwiftUI compatibility guide" §2.1.
     /// The size of the smallest thing the screen can draw: one cell.
     ///
-    /// `Int`, because it is a measurement and TUI measures in whole cells
-    /// (§2.1 of the compatibility doc) — so `.frame(height: pixelLength)`, the
+    /// `Int`, because it is a measurement and TUI measures in whole
+    /// cells — so `.frame(height: pixelLength)`, the
     /// hairline idiom, draws a one-row line. Read-only, as in SwiftUI.
     public var pixelLength: Int { 1 }
 
@@ -262,6 +263,7 @@ extension EnvironmentValues {
     /// a compile error instead.
     public var layoutDirection: LayoutDirection { .leftToRight }
 
+    // Bold drawn brighter: Terminal compatibility survey.
     /// The weight the user has asked text to be drawn at: `nil` unless
     /// something sets it, meaning no preference — macOS's answer under the
     /// default setting, and a terminal reports none.
@@ -274,8 +276,8 @@ extension EnvironmentValues {
     /// of those. What faint means other than a weight — a disabled control,
     /// ``View/dimmed()``, a redacted `.invalidated` figure — is not a weight,
     /// and stays faint; nor does anything that is not text, a border or a
-    /// bar, get heavier. Some terminals draw bold as a brighter colour (the
-    /// terminal compatibility survey), which the heavier text inherits.
+    /// bar, get heavier. Some terminals draw bold as a brighter colour, which
+    /// the heavier text inherits.
     public var legibilityWeight: LegibilityWeight? {
         get { self[LegibilityWeightKey.self] }
         set { self[LegibilityWeightKey.self] = newValue }

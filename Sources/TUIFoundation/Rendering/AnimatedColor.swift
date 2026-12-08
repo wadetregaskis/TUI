@@ -135,8 +135,9 @@ public struct AnimatedColor: Sendable, Equatable {
         return frames.contains { $0 != frames[0] }
     }
 
+    // "Opacity as composition" §59.
     /// Whether every frame is at one alpha — whether one static claim is true of every
-    /// replayed frame (§59). Not a property of the type: a pulse interpolates alpha as
+    /// replayed frame. Not a property of the type: a pulse interpolates alpha as
     /// a fourth channel, so this type's own example (`dim: palette.border, bright:
     /// palette.accent`) under `.tint(.red.opacity(0.5))` is a different alpha each tick.
     var hasOneAlpha: Bool {

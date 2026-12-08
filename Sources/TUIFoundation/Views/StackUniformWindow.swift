@@ -161,9 +161,10 @@ struct RowWidthRecords {
     }
 }
 
+// "Locating things without drawing them", §5e.
 /// The windowed stack's persisted window state: the uniformity
 /// hypothesis, and — for variable-height content — the scroll anchor
-/// (§5e: `ScrollAnchor { item, offsetWithin }`, held here in ordinal
+/// (`ScrollAnchor { item, offsetWithin }`, held here in ordinal
 /// form beside the running extent estimate). File-scope (not nested in
 /// `_VStackCore`) so non-generic helpers can hold it.
 final class StackWindowState {
@@ -976,10 +977,11 @@ final class StackWindowState {
         return (window, newOffset)
     }
 
+    // "Locating things without drawing them" §5d.
     /// The ordinals this frame renders: the contiguous window band (rows
     /// meeting the window plus one margin row past each edge), and the
     /// off-band focused row / pending focus target with their neighbours
-    /// (§5d — they must render to keep registering, wherever they are).
+    /// (they must render to keep registering, wherever they are).
     private func candidateOrdinals(
         children: ChildViewCollection, window: ScrollContentWindow, pitch: Int,
         state: StackWindowState, context: RenderContext

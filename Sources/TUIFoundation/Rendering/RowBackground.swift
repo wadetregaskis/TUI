@@ -194,11 +194,12 @@ package enum RowBackground: Sendable {
         return .fixed(color)
     }
 
+    // "Opacity as composition" §79.
     /// `highlight` as a background that does not animate.
     ///
     /// A breath is not one: a site that can show one asks ``breathing(_:in:)``, and
     /// here the bright end stands in, which is the colour such a cycle holds anyway
-    /// wherever it cannot be measured (§79).
+    /// wherever it cannot be measured.
     private static func still(_ highlight: HighlightFill) -> Self {
         switch highlight {
         case .fill(let color): return .fixed(color)
@@ -336,11 +337,12 @@ package enum RowBackground: Sendable {
         }
     }
 
+    // "Opacity as composition" §21, §29.
     /// The fill a claim would be about, or `nil` where there is nothing to claim.
     ///
     /// A PULSING background earns none and needs none: `accentFillPulse` returns both
     /// ends through ``Color/opacity(_:over:)``, which consumes a translucent tint's
-    /// alpha and stamps the result opaque (§21, §29). Every frame of the breath
+    /// alpha and stamps the result opaque. Every frame of the breath
     /// therefore states a concrete colour and no alpha is left over — which is also
     /// why the pulse can be a run at all, since a run's frames must all answer to one
     /// static region.

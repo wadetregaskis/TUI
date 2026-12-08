@@ -11,6 +11,7 @@ import TUIView
 
 @MainActor
 extension Group {
+    // Where the members differ from SwiftUI's: decisions D1S.
     /// Constructs a group from the subviews of the given view.
     ///
     /// Use this initializer to build a container of your own: `transform`
@@ -54,7 +55,7 @@ extension Group {
     /// view under a modifier, or whose body is an `if`/`else`, an `AnyView` or
     /// a modifier on several views, is one subview, not several, and so is an
     /// `AnyView` that is a `ForEach`'s row, or an arm of the `if`/`else` or the
-    /// view of the `if` that is one (decisions D1S).
+    /// view of the `if` that is one.
     ///
     /// Like any `Group`, the result is transparent: inside a stack, the views
     /// `transform` builds are the stack's children.

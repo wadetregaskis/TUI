@@ -24,6 +24,8 @@ extension FocusManager {
         case backward(Int)
     }
 
+    // The identity tax: the design doc's §12 ("Locating things without drawing
+    // them").
     /// Whether a focus ID (default form: `"<prefix>-<identity path>"`)
     /// addresses a control at or below the given identity path.
     ///
@@ -32,8 +34,8 @@ extension FocusManager {
     /// branch) or the end of the ID, so `…#7` never matches `…#70` and a
     /// keyed sibling (`…Row[7]`) never matches its unkeyed prefix. Explicit
     /// `.focusID("…")` strings embed no path and never match — routing to
-    /// those without rendering is the identity tax the design doc records
-    /// (§12): there is nothing to route by.
+    /// those without rendering is the identity tax: there is nothing to route
+    /// by.
     static func focusID(_ id: String, addressesSubtreeAt path: String) -> Bool {
         guard !path.isEmpty else { return false }
         // Over the bytes where they say what `range(of:)` would

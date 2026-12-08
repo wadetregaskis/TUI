@@ -398,8 +398,9 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
         return buffer.replacingLines(lines)
     }
 
+    // A fill under its content: "Opacity as composition" §105.
     /// The ramp's ``fieldClaims(for:width:rows:rowAlphas:sampler:)`` over `content`,
-    /// said of the ramp alone (`FrameBuffer.claimingPainterField(_:spelledAt:)`, §105):
+    /// said of the ramp alone (`FrameBuffer.claimingPainterField(_:spelledAt:)`):
     /// beneath a field the content states itself, the ramp's entry at that cell, spelled
     /// as the row painted it (`escape`, by entry).
     @MainActor private static func saidOfTheRamp(

@@ -43,10 +43,12 @@ final class ScrollContentAnchor {
     /// rows.
     var ordinal = 0
 
-    /// The anchored row's stable `ForEach` key (§5f): the anchor names a ROW,
+    // "Locating things without drawing them" §5f (the anchor's key) and §6d
+    // (prepending history).
+    /// The anchored row's stable `ForEach` key: the anchor names a ROW,
     /// not a position. Data edits shift ordinals; each frame the ordinal is
     /// re-bound to this key before scroll input applies, so an insertion above
-    /// the anchor moves nothing on screen (§6d) and a deleted anchor falls to
+    /// the anchor moves nothing on screen and a deleted anchor falls to
     /// its nearest surviving neighbour.
     var key: String?
 
@@ -56,9 +58,10 @@ final class ScrollContentAnchor {
     /// lines drawn above the column (a section's header).
     var within = 0
 
+    // "Locating things without drawing them" §3.
     /// The absolute offset the anchor was last derived against. Scroll input
     /// arrives as a new absolute offset; the DIFFERENCE is walked in row space
-    /// (one line up looks at one row, §3), so estimates never move what's on
+    /// (one line up looks at one row), so estimates never move what's on
     /// screen — only the scrollbar.
     var derivedOffset = 0
 

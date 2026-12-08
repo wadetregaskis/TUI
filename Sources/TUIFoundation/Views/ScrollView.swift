@@ -893,8 +893,9 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
             && (hasVerticalOverflow || hasHorizontalOverflow)
     }
 
+    // The render of "Scroll anchoring" §1.5.
     /// Slides the windowed content by the overscroll excursion, blank-filling the
-    /// gap that opens and clipping the far side — the render of §1.5.
+    /// gap that opens and clipping the far side.
     ///
     /// Applied to the CONTENT only, before the chrome: pushing the content past
     /// an edge must not carry the scrollbar or the "N more" indicators with it,

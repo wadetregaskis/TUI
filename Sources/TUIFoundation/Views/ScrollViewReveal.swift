@@ -403,6 +403,7 @@ extension _ScrollViewCore {
         axis.scrollToOffset(target)
     }
 
+    // "Locating things without drawing them" §3: estimates cover only what was never rendered.
     /// A coverage render refines the content-height estimate, which can move
     /// maxOffset out from under the earlier re-glue — leaving the view off the
     /// tail, where the NEXT frame's glue condition (offset >= maxOffset) would
@@ -411,8 +412,8 @@ extension _ScrollViewCore {
     /// still.
     ///
     /// Once used to be enough when the refined estimate was close: the guard
-    /// render's band then reaches the tail, whose totals are exact (§3:
-    /// estimates cover only what was never rendered). A burst of wrapped lines
+    /// render's band then reaches the tail, whose totals are exact
+    /// (estimates cover only what was never rendered). A burst of wrapped lines
     /// is not close. The band at the refined tail reaches only a row past the
     /// viewport, the rows beyond it are still estimates, the total grows again,
     /// and the view was left short of the end. The follow then let go, and a

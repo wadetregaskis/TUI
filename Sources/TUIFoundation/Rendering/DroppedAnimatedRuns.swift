@@ -20,9 +20,10 @@ import TUICore
 // MARK: - The alpha a dropped run leaves
 
 extension AnimatedCellRun {
+    // "Opacity as composition" §69.4.
     /// What this run said about its cells' ALPHA at the frame its lines were drawn
     /// at, as ordinary regions in its own buffer's coordinates — for a site that
-    /// keeps those lines and discards the run (§69.4). Right at that frame, frozen
+    /// keeps those lines and discards the run. Right at that frame, frozen
     /// after. Empty for a run that is not animating, which no container carries
     /// either, and for one with no payload.
     package var alphaLeftBehind: [OpacityRegion] {

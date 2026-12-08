@@ -11,6 +11,7 @@
 import TUICore
 import TUIStyling
 
+// Terminal compatibility survey, "Apple Terminal draws Block Elements short of the line".
 /// A `.background` ramp's rows at half-row resolution: each BARE cell of the
 /// content — a space with no styling in force — drawn as
 /// ``ShapeHalfBlocks/cell(upper:lower:)`` draws a rasterized shape's cell
@@ -20,9 +21,8 @@ import TUIStyling
 /// Made only where it can show and costs nothing it should not
 /// (``init(paint:sampler:opaque:extent:context:)``): a ramp that changes down
 /// a column, opaque throughout, with no blend mode, on a terminal with colour
-/// whose Block Elements fill the line. Apple Terminal draws them short of it
-/// (Terminal compatibility survey, "Apple Terminal draws Block Elements short
-/// of the line"), where the halves would be stripes, so it keeps one sample a
+/// whose Block Elements fill the line. Apple Terminal draws them short of it,
+/// where the halves would be stripes, so it keeps one sample a
 /// cell, as a rectangle-family shape's corners do there.
 struct GradientHalfRows {
     /// The ramp at half rows: row `2y` is cell row `y`'s top half, `2y + 1`

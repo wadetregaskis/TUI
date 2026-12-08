@@ -162,11 +162,12 @@ package protocol ScrollableOffsetState: AnyObject {
     /// nothing. See ``releaseAnchorOnUserScroll()``.
     var anchorPositionBinding: Binding<ScrollAnchor<AnyHashable>?>? { get set }
 
+    // The deferred question: "Scroll anchoring" §3.2.
     /// The edge this scrollable *declared* (`defaultScrollAnchor`), or `nil` when
     /// it declared none — Row and Window name no edge.
     ///
     /// Deliberately typed with the public ``ScrollAnchor`` rather than the
-    /// resolved-policy enum, which stays internal until §3.2's deferred
+    /// resolved-policy enum, which stays internal until the deferred
     /// "read-only effective mode" question is actually asked. The shared
     /// user-scroll path needs only this much: whether an edge it is about to
     /// engage is the one already declared, in which case engaging means writing
@@ -223,9 +224,10 @@ package protocol ScrollableOffsetState: AnyObject {
     /// pointer is over, which is resolved as an existential.
     func scrollToOffset(_ offset: Int)
 
+    // User-side restore: "Scroll anchoring" §1.3.
     /// A **user** jump to the very top — Home. Engages the top edge anchor
-    /// (§1.3: deliberately travelling to an edge is the clearest request to
-    /// sit at it) and drops any overscroll excursion.
+    /// (deliberately travelling to an edge is the clearest request to sit at
+    /// it) and drops any overscroll excursion.
     ///
     /// A requirement (with the obvious default) so a conformer with extra
     /// tail state — `ScrollViewHandler`'s `seekingTail` — can interpose,
@@ -626,6 +628,7 @@ extension ScrollableOffsetState {
         return scrollOffset != before
     }
 
+    // The shadow anchor and sticky edges: "Scroll anchoring" §1.2 and §1.3.
     /// A **user** fine step: like ``scrollFine(by:)``, but it also unwinds and
     /// extends the overscroll excursion (see
     /// ``TUI/View/scrollOverscroll(top:bottom:)``).
@@ -639,8 +642,8 @@ extension ScrollableOffsetState {
     /// 2. **Ordinary movement**, unchanged.
     /// 3. **Blocked at an edge**, so the step is spent on the allowance there.
     ///
-    /// The ordering is what gives §1.3 its graze-versus-push distinction for
-    /// free: a step that merely *reaches* the edge is consumed by case 2, and
+    /// The ordering is what gives sticky edges their graze-versus-push
+    /// distinction for free: a step that merely *reaches* the edge is consumed by case 2, and
     /// only the next one — which case 2 can no longer satisfy — pushes past. A
     /// scroll that happens to land on the edge therefore never overscrolls, and
     /// pushing into the excursion is unambiguously deliberate.
@@ -648,11 +651,11 @@ extension ScrollableOffsetState {
     /// With no allowance configured (the default) case 3 moves nothing, so the
     /// *scrolling* here is exactly ``scrollFine(by:)``.
     ///
-    /// This is also the one place that maintains the §1.2/§1.3 shadow anchor,
-    /// so every user-scroll entry point gets the same rule and none can drift:
+    /// This is also the one place that maintains the shadow anchor, so every
+    /// user-scroll entry point gets the same rule and none can drift:
     /// ordinary movement **releases** to `.window`, and reaching case 3 —
-    /// a step the content could not absorb — **engages** that edge (§1.3's
-    /// sticky edges). Case 3 is exactly the spec's "deliberate push": the step
+    /// a step the content could not absorb — **engages** that edge (sticky
+    /// edges). Case 3 is exactly the spec's "deliberate push": the step
     /// that merely reached the edge was spent by case 2, so a graze can never
     /// stick. Note the engage happens whether or not an overscroll allowance
     /// exists — being blocked at the edge is the signal, and the excursion is
@@ -802,9 +805,9 @@ extension ScrollableOffsetState {
         }
     }
 
+    // The spec's shadow-switch: "Scroll anchoring" §1.2.
     /// Records that the **user** moved this viewport, releasing a bound anchor
-    /// to ``ScrollAnchor/window`` — the spec's §1.2 shadow-switch
-    /// ("Scrolling → shadow-switches to Window").
+    /// to ``ScrollAnchor/window`` ("Scrolling → shadow-switches to Window").
     ///
     /// Only genuine user input may call this. A programmatic move — a
     /// `scrollTo` seek, a focus-driven reveal, a clamp after the data shrank —
@@ -823,7 +826,8 @@ extension ScrollableOffsetState {
         binding.wrappedValue = .window
     }
 
-    /// Records that this viewport is now anchored to `edge` — the §1.3 user-side
+    // User-side restore: "Scroll anchoring" §1.3.
+    /// Records that this viewport is now anchored to `edge` — the user-side
     /// restore ("**Home** restores an anchor-to-top default; **End** restores
     /// anchor-to-bottom"), and the counterpart of
     /// ``releaseAnchorOnUserScroll()``.

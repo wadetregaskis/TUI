@@ -97,9 +97,10 @@ extension FrameBuffer {
             fillingStatedTerminalField: false, buildingRuns: true, images: images, reusing: rows)
     }
 
-    // See Documentation/Colour and styling/Opacity as composition.md §108.
+    // See Documentation/Colour and styling/Opacity as composition.md §108; the surface
+    // stated as a field: §9.8; a stated 49 read as the field under it: §95.
     /// ``resolvingOpacity(over:at:surface:palette:)``, saying whether a covered cell the
-    /// blend leaves with no field states `surface` as its field (§9.8), whether a stated
+    /// blend leaves with no field states `surface` as its field, whether a stated
     /// `ESC[49m` is read as the field under it, and whether it builds the runs at all.
     ///
     /// The surface is stated wherever the resolved lines are what the row shows: the
@@ -111,7 +112,7 @@ extension FrameBuffer {
     ///
     /// `fillingStatedTerminalField` is a compositor's reading of the layer's stated 49:
     /// the composite that follows fills it with the field under its column, so a covered
-    /// cell stating one is blended as that field where `destination` shows one (§95).
+    /// cell stating one is blended as that field where `destination` shows one.
     /// A painter lets a stated 49 through, and a root has nothing under it.
     ///
     /// `buildingRuns: false` answers the LINES alone, every run it carried gone, for a
@@ -346,6 +347,8 @@ extension FrameBuffer {
         return result
     }
 
+    // "Opacity as composition": §34.3 declined a ramp whose alpha varies in both
+    // directions; §36 measured the per-row array; §111 the frost's averages.
     /// The alpha every cell of one row owes, folded across every region covering
     /// it, indexed from `columns.lowerBound`.
     ///
@@ -380,8 +383,8 @@ extension FrameBuffer {
     ///
     /// This was asked once per COLUMN, walking every region each time: O(width ×
     /// regions), which is 4 comparisons and a call per region per cell. Fine while
-    /// a row carried one or two claims, and the reason §34.3 declined a ramp whose
-    /// alpha varies in both directions — 80 width-1 claims on an 80-column row is
+    /// a row carried one or two claims, and the reason a ramp whose alpha varies in
+    /// both directions was once declined — 80 width-1 claims on an 80-column row is
     /// 6,400 containment tests, ~154,000 over a 24-row block, per resolve per
     /// frame.
     ///
@@ -394,7 +397,7 @@ extension FrameBuffer {
     /// for a cycling region that closure walks a phase array and compares clocks.
     ///
     /// The cost is one array per row, where the walk allocated nothing. That is
-    /// the trade, and it is measured: see §36.
+    /// the trade, and it is measured.
     ///
     /// - Parameters:
     ///   - regions: The regions already narrowed to this row.
@@ -421,8 +424,8 @@ extension FrameBuffer {
     ///   - covering: What covers the run from OUTSIDE it, and only that. A run's own
     ///     per-frame statement must not be in this list or every frame would be folded
     ///     with the drawn frame's alpha as well as its own.
-    ///   - frostFields: The averages a material's frost made of `destination`
-    ///     (§111), for a run's cells under one to blend over as the lines' did.
+    ///   - frostFields: The averages a material's frost made of `destination`, for
+    ///     a run's cells under one to blend over as the lines' did.
     private static func faded(  // swiftlint:disable:this function_parameter_count
         _ run: AnimatedCellRun,
         drawnLine: String,
@@ -756,10 +759,10 @@ extension FrameBuffer {
         }
     }
 
+    // "Opacity as composition" §107.
     /// The terminal's own foreground as an RGB field, where the terminal has reported
     /// it (OSC 10) and the depth draws an RGB as it is: what an overlay cell laid over a
-    /// cell reversed on the terminal's own ink is drawn on (`Opacity as composition`
-    /// §107). `nil` otherwise, and the compositor draws such a cell reversed itself,
+    /// cell reversed on the terminal's own ink is drawn on. `nil` otherwise, and the compositor draws such a cell reversed itself,
     /// 39 in its foreground slot — exact too, and the one spelling there is without a
     /// report; at a depth that quantises, the only exact one.
     static var reportedTerminalForegroundField: SGRState.Colour? {

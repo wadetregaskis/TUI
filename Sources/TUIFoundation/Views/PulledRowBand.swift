@@ -36,7 +36,8 @@ package final class PulledRows {
     private var sample = RowPitchSample()
     private var sampledShape: (width: Int, count: Int)?
 
-    /// The rows drawn last frame, by key (§5f's ladder).
+    // The ladder of "Locating things without drawing them" §5f.
+    /// The rows drawn last frame, by key.
     fileprivate(set) var ladder: [String: Int] = [:]
 
     package init() {}

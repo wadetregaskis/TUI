@@ -401,8 +401,9 @@ enum TopRowHold: UInt8, Sendable, Hashable {
 final class ScrollContentReply: Hashable {
     /// Content-space y of the first line the buffer holds.
     var sliceOriginY: Int?
+    // The scrollbar trade of "Locating things without drawing them" §3.
     /// The full content height the slice was cut from (estimated for
-    /// never-measured suffixes — the §3 scrollbar trade).
+    /// never-measured suffixes — the scrollbar's trade).
     var sliceTotalHeight: Int?
     /// Whether ``sliceTotalHeight`` involves ESTIMATED extents (the anchored
     /// path's unmeasured remainder at the running pitch average, and its

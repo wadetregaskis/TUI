@@ -100,11 +100,12 @@ func localizedInteger(_ value: Int, locale: Locale = .current) -> String {
     value.formatted(.number.grouping(.automatic).locale(locale))
 }
 
+// `Documentation/…/Opacity as composition.md`, §43.1.
 /// One "N more" line as drawn: its bytes, the claims its colours owe, and the run
 /// that breathes it.
 ///
 /// A type rather than a `(text:animation:)` tuple for the reason ``ClaimingColumn``
-/// is one (§43.1): `List`, both of `Table`'s paths and both of `ScrollView`'s put the
+/// is one: `List`, both of `Table`'s paths and both of `ScrollView`'s put the
 /// line on a row of their own, and a claim in the line's own coordinates lets each
 /// place it with the shift it already gives the run.
 package struct ScrollIndicatorLine {
@@ -122,17 +123,18 @@ package struct ScrollIndicatorLine {
     }
 }
 
+// `Documentation/…/Opacity as composition.md`: §44 (the scrollbar's), §29 (a moving alpha), §47.2 (the crumb), §79.1 (the snap).
 /// The two ends a focused scrollable's indicator breathes between — its resting
 /// tertiary and the accent — BOTH spending a translucent alpha against `surface`.
 ///
-/// Spent, not carried as the scrollbar's are (§44). Those are two re-spellings of one
+/// Spent, not carried as the scrollbar's are. Those are two re-spellings of one
 /// accent, which can share its alpha; these are two palette slots with alphas of their
 /// own, and a faded `.tint` alone put 255 at one end and 128 at the other — a run
-/// whose alpha moved with its phase (§29). A navigation crumb's breath is the exact
-/// twin: a resting rung and the accent, both spent (§47.2).
+/// whose alpha moved with its phase. A navigation crumb's breath is the exact
+/// twin: a resting rung and the accent, both spent.
 ///
 /// The accent twice where either end has no RGB (`Color.breathEnds(dim:bright:)`): the
-/// cycle's blend would snap, and the line would blink between the two (§79.1).
+/// cycle's blend would snap, and the line would blink between the two.
 func scrollIndicatorBreath(palette: any Palette, over surface: Color) -> (dim: Color, bright: Color) {
     Color.breathEnds(
         dim: palette.foregroundTertiary.spendingAlpha(over: surface),

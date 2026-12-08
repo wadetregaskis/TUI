@@ -12,11 +12,13 @@ import TUICore
 
 @MainActor extension _VStackCore {
     // B-SCROLLFIT-13: drawn whole below a container that does not pull.
+    // "Locating things without drawing them" §3 declares the scrollbar and the clip
+    // bound estimated. The walk priced at the sample was design D's.
     /// `windowSizeThatFits` for anchored (large, variable) content: the
     /// total is the running estimate, exact at the endpoints; width and
     /// flexibility come from a bounded sample. Estimation here is honest —
     /// the absolute total feeds only the scrollbar and the clip bound, both
-    /// of which the design declares estimated (§3).
+    /// of which are estimates.
     ///
     /// Honest wherever a request reaches the stack: at the scroll content's
     /// origin, or nested in it under containers that pull it — below a header,
@@ -31,9 +33,9 @@ import TUICore
     /// the height measured here — so it is measured over the rows its budget
     /// reaches instead (`reachedRows`): exactly the rows the walk draws. Priced
     /// at the sample, 300 rows of which all but sixteen were two lines ended
-    /// the scroll view at row 157 (design D, which was every nested stack's
-    /// path until the pull: forty groups of 300 rows built 27,932 rows on a
-    /// frame after a write).
+    /// the scroll view at row 157 (the path every nested stack took before the
+    /// pull: forty groups of 300 rows built 27,932 rows on a frame after a
+    /// write).
     func anchoredSizeThatFits(
         _ children: ChildViewCollection, proposal: ProposedViewSize, context: RenderContext
     ) -> ViewSize? {

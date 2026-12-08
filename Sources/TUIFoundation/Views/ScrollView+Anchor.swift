@@ -81,13 +81,13 @@ extension _ScrollViewCore {
         isChrome ? nil : handler.indicatorFlash.strength(context: context)
     }
 
+    // Found in lane SCROLLB's review.
     /// See ``pageAnchorPosition(_:)``: the overscroll allowances
     /// (`.scrollOverscroll`) and the bounce (`.scrollBounceBehavior(.always)`)
     /// this view takes — none for a framework scroller. A page's `.always`
     /// pushed a tall menu's column, a dialog body or a framed container two
     /// lines past its end, and a page's allowance as far as it said, where
-    /// the wheel had passed on to the scroller around it (lane SCROLLB's
-    /// review).
+    /// the wheel had passed on to the scroller around it.
     func pageOverscrollAllowances(
         _ environment: EnvironmentValues, overflowing: Bool
     ) -> (top: ScrollOverscroll, bottom: ScrollOverscroll, springs: Bool) {
@@ -97,7 +97,8 @@ extension _ScrollViewCore {
 
 extension _ScrollViewCore {
 
-    /// Bottom edge affinity (defaultScrollAnchor(.bottom), §5c/§6c): being
+    // "Locating things without drawing them" §5c (fill rules) and §6c (follow the log).
+    /// Bottom edge affinity (defaultScrollAnchor(.bottom)): being
     /// AT the bottom is the engagement — no stored flag. If last frame's
     /// numbers say the offset sits at (or past) the tail — BOTH of them,
     /// content and viewport, which is what `tailAsLastDrawn` records — the
@@ -198,11 +199,11 @@ extension _ScrollViewCore {
         return (requested, seekingTail)
     }
 
-    // Decisions B27-ANIMATING.
+    // Decisions B27-ANIMATING. The promise: "Scroll anchoring" §3.2.
     /// Adopts a bound anchor the app just *wrote*: `.top` jumps to the top,
-    /// `.bottom` to the tail. §3.2 promises that writing an edge into the
-    /// binding is `anchor(to:)`, and only the CHANGE can mean that — holding
-    /// the edge unconditionally every frame would nail an unbound
+    /// `.bottom` to the tail. Writing an edge into the binding is
+    /// `anchor(to:)`, and only the CHANGE can mean that — holding the edge
+    /// unconditionally every frame would nail an unbound
     /// `.defaultScrollAnchor(.top)` view to the top and make it unscrollable.
     /// After the jump the edge is held positionally, exactly as a declared one
     /// is (bottom re-glues while the offset sits at `maxOffset`; top needs

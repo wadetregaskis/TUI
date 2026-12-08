@@ -27,6 +27,7 @@ package enum BorderRenderer {
 // MARK: - Focus Indicator
 
 extension BorderRenderer {
+    // "Opacity as composition" §29: `Color.breathEnds`.
     /// The two ends a focus affordance breathes between, given the colour it
     /// rests at: that colour dimmed to ``ViewConstants/focusBorderDim`` over
     /// the surface it is DRAWN ON, and the colour itself.
@@ -53,7 +54,7 @@ extension BorderRenderer {
     /// consumed it — so a focused `Link` under a faded `.tint` breathed between an
     /// opaque colour and a translucent one, and no static claim could describe the
     /// run because its alpha really did differ per phase. `Color.breathEnds` is
-    /// that rule in one place; see §29.
+    /// that rule in one place.
     static func breathEnds(from resting: Color, on surface: Color) -> (dim: Color, bright: Color) {
         resting.breathEnds(dimmedTo: ViewConstants.focusBorderDim, over: surface)
     }

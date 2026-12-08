@@ -11,6 +11,7 @@
 import TUICore
 import TUIStyling
 
+// `Documentation/…/Opacity as composition.md`, §116 (veils) and §117 (splices).
 /// What the screen root's opacity resolution made of each row last frame, for a
 /// frame that draws the same row again.
 ///
@@ -38,12 +39,12 @@ import TUIStyling
 /// when the writer forgets what it drew: one instance for one app's screen,
 /// never shared. Where a layer is up the page is resolved before it is drawn
 /// over, by the overlay compositing, which keeps its rows the same way in an
-/// instance of its own, and its modals' veils theirs (``OverlayRowReuse``,
-/// §116): a veil is a rewrite of every row that reads nothing of the row but
+/// instance of its own, and its modals' veils theirs (``OverlayRowReuse``):
+/// a veil is a rewrite of every row that reads nothing of the row but
 /// its line, so it keys on the line alone (``rewritingEvery(_:under:with:)``). And
 /// each painted layer's splice into the rows below it keeps the pieces it cut each
 /// row into, keyed on the row's line and how wide the layer's line on it is
-/// (``splicing(_:layer:under:with:)``, §117).
+/// (``splicing(_:layer:under:with:)``).
 package final class OpacityRowReuse {
 
     /// Everything a rebuilt row reads besides its line and the claims over it.

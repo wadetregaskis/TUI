@@ -85,6 +85,7 @@ private enum DimmedOrnaments {
 }
 
 extension FrameBuffer {
+    // The faded theme's alpha, and the trap: "Opacity as composition" §39 and §68.5.
     /// Returns a flat, inert, dimmed copy of this buffer for use as the backdrop
     /// behind a modal / alert: every line is stripped of ANSI codes and ornament
     /// characters (borders, indicators) and re-rendered as a dimmed `foreground`
@@ -110,8 +111,8 @@ extension FrameBuffer {
     ///
     /// What replaces them is ONE region of the flatten's own, because the two colours
     /// it washes everything in can themselves be translucent — `overlayBackground`
-    /// and `foregroundTertiary` both carry a faded theme's alpha since §39, and both
-    /// reached the emitter and trapped (§68.5). The dim is flat, which is a statement
+    /// and `foregroundTertiary` both carry a faded theme's alpha, and both once
+    /// reached the emitter and trapped. The dim is flat, which is a statement
     /// about it being one colour everywhere and not about that colour being opaque:
     /// whether it is, is the theme's business. So the FIELD is claimed — every cell
     /// of a backdrop is painted in it, and a translucent theme means the terminal

@@ -46,6 +46,8 @@ extension FrameBuffer {
             }
     }
 
+    // "Opacity as composition" §95 (a stated 49), §22 (a translucent fill is no
+    // backdrop yet), §122 (a blend mode spent against the fill).
     /// This buffer — content a painter has just painted an OPAQUE field under,
     /// every cell of it and every run's ground, as it paints — with its opacity
     /// spent against that field, and its regions cleared, where anything in it
@@ -54,14 +56,14 @@ extension FrameBuffer {
     ///
     /// Painted first, so the blend reads each cell as the painter left it: a cell
     /// the content left bare is on the fill, one the content gave a field of its
-    /// own is on that, a stated 49 the painter let through is the terminal's own
-    /// (§95), and a reversed cell's unstated side is the fill the 7 exchanges.
+    /// own is on that, a stated 49 the painter let through is the terminal's own,
+    /// and a reversed cell's unstated side is the fill the 7 exchanges.
     /// Then each fades toward the fill under it, which is what is behind the fade.
     ///
-    /// Only for an opaque fill. A translucent one is not a backdrop yet (§22): the
+    /// Only for an opaque fill. A translucent one is not a backdrop yet: the
     /// content's fades travel up with the fill's own claim and resolve with it.
     ///
-    /// A blend mode is spent here too, against the fill (§122): the fill is the
+    /// A blend mode is spent here too, against the fill: the fill is the
     /// destination, and where its field shows under a blended cell — a cell whose
     /// field the painting changed from `unpainted` — that field is the painter's, said
     /// with a claim on it (``FieldUnderContent/shown``), so the resolution takes it off

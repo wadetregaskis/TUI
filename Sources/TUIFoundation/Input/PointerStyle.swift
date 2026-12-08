@@ -6,6 +6,7 @@
 
 import TUITerminalHost
 
+// Terminal compatibility survey, "Pointer shapes (OSC 22)".
 /// A style describing the appearance of the pointer (also called a cursor)
 /// when it's hovered over a view — SwiftUI's `PointerStyle`.
 ///
@@ -20,7 +21,7 @@ import TUITerminalHost
 /// names; iTerm2 from 3.5.0 and xterm in X11's — and leaves every other
 /// terminal alone, where a style changes nothing. Read
 /// ``EnvironmentValues/terminalCapabilities``' ``TerminalCapabilities/Feature/pointerShapes`` to tell which
-/// is the case. See *Terminal compatibility survey*, "Pointer shapes (OSC 22)".
+/// is the case.
 ///
 /// A style a terminal has no name for — a closed hand on iTerm2, say — shows
 /// that terminal's own pointer. SwiftUI's `image(_:hotSpot:)` is not available: no

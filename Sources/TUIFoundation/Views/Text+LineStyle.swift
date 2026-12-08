@@ -5,6 +5,7 @@
 //  License: MIT
 
 @MainActor extension Text {
+    // See *Terminal compatibility survey*, "Underline shapes and colours".
     /// How a line under or through text is drawn — mirrors SwiftUI's
     /// `Text.LineStyle`.
     ///
@@ -24,9 +25,8 @@
     /// terminal draws a different subset, and one that is sent a shape it
     /// does not know can draw a background or a blink instead, so what a
     /// line asks for is reduced to what the terminal draws: a shape it lacks
-    /// is a single line, a colour it lacks the text's own (see *Terminal
-    /// compatibility survey*, "Underline shapes and colours"). A strikethrough
-    /// is always one solid line; only iTerm2 colours it.
+    /// is a single line, a colour it lacks the text's own. A strikethrough is
+    /// always one solid line; only iTerm2 colours it.
     public struct LineStyle: Hashable, Sendable {
         /// The pattern a line is drawn in — mirrors SwiftUI's
         /// `Text.LineStyle.Pattern`, with two more for the shapes a terminal

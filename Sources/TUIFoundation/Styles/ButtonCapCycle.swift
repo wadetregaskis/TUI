@@ -6,6 +6,7 @@
 
 // Profile: `Documentation/Performance/Full performance profile of Stress and the
 // Example (2026-08).md`.
+// `Documentation/…/Opacity as composition.md`, §78.
 /// The breathing of a standard button's `▐ … ▌` end caps, as a whole cycle.
 ///
 /// A focused button's caps are the only thing on it that moves while it sits
@@ -19,8 +20,8 @@
 /// around different middles, and the rule for what colour they take — dim to
 /// the button's own face, bright to the full accent — belongs in one place.
 ///
-/// On a face the terminal decides, the rule is different (Opacity as
-/// composition, §78). When the face, or the accent it is tinted with, has no
+/// On a face the terminal decides, the rule is different. When the face, or
+/// the accent it is tinted with, has no
 /// RGB, the face is the page itself, and the foreground slot spells an
 /// unreported page as its own default, 39: a cap drawn in that face is a
 /// half-block in the terminal's foreground, by accident, and a breath from it
@@ -32,11 +33,12 @@ package struct ButtonCapCycle {
     /// `.selectionIndicatorStyle`.
     private let cycle: SelectionEmphasisCycle
 
+    // The hovered face: "Opacity as composition" §49.
     /// What an unfocused cap shows: the button's own face, which is also the
     /// recessive end of the breath, or the tertiary tier on a face the terminal
     /// decides. Always opaque — the face is a composite over the page, or an
-    /// opaque accent kept at its own spelling (`Palette.hoveredControlFace`,
-    /// §49), and the tier is spent against it — which is what lets the caps go
+    /// opaque accent kept at its own spelling (`Palette.hoveredControlFace`),
+    /// and the tier is spent against it — which is what lets the caps go
     /// to the emitter with no claim.
     private let resting: Color
 

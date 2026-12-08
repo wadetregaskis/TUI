@@ -12,18 +12,19 @@ import TUICore
 import TUIStyling
 
 // Made `@usableFromInline` in module split step A3, for the modules split off at B5–B7.
+// `Documentation/…/Opacity as composition.md`: row 8 of §16.1, the dials of §36.6, the band of §18.3.
 /// A row's finished bytes, the cells that owe a blend, and how many cells were
 /// actually drawn.
 ///
 /// `TrackRenderer.render` used to return a bare `String`, and that was the whole
-/// reason row 8 of §16.1 could not be migrated: nineteen `colorize` calls across
+/// reason the track's rows could not be migrated: nineteen `colorize` calls across
 /// six functions each knew exactly which columns they were painting — a track's
 /// entire job is to fill exactly `width` cells — and not one of them had anywhere
-/// to SAY so. The `Gauge`'s circular dials were a twentieth and twenty-first
-/// (§36.6), which is what made this a type of its own rather than the track's.
+/// to SAY so. The `Gauge`'s circular dials were a twentieth and twenty-first,
+/// which is what made this a type of its own rather than the track's.
 ///
 /// **The one place a row's cells become bytes and the one place its claims are
-/// derived**, for the reason `BorderRenderer.band` is (§18.3): the pairing —
+/// derived**, for the reason `BorderRenderer.band` is: the pairing —
 /// opaque bytes, alpha in a region — is a rule about the paint, not about a call
 /// site, and a drawing arm added later would otherwise silently reintroduce the
 /// trap.
@@ -209,6 +210,7 @@ package struct ClaimingRow: Sendable {
 
 // MARK: - A column of single cells
 
+// `Documentation/…/Opacity as composition.md`, §40.2.
 /// A column ``width`` cells wide — one, unless a double-width scrollbar asks for
 /// two (``View/scrollbarWidth(_:)``) — assembled a line at a time: each line's
 /// finished bytes, and the cells that owe a blend.
@@ -217,7 +219,7 @@ package struct ClaimingRow: Sendable {
 /// `ClaimingRow.append`, so the pairing is still stated in exactly one place. Its
 /// user is the vertical scrollbar, which used to be `[String]`: one styled cell per
 /// line, handed to call sites that each put it at a column of their own, with
-/// nowhere for a claim to travel (§40.2). Claims in the column's own coordinates
+/// nowhere for a claim to travel. Claims in the column's own coordinates
 /// are what let each of them place the bar with one shift.
 package struct ClaimingColumn {
     /// One finished single-cell string per line, top to bottom.
@@ -287,16 +289,17 @@ package struct ClaimingColumn {
 
 // MARK: - A run's frames and the one claim under them
 
+// `Documentation/…/Opacity as composition.md`, §29.2 (one alpha per cell) and §44 (what this first caught).
 /// Traps, in a debug build, when the frames of one breath do not all owe the same
 /// claims.
 ///
 /// A run replays BYTES, and the bytes are opaque spellings. The alpha is in the drawn
 /// picture's claims, which the resolver applies to every frame of a run at one alpha
-/// per cell (§29.2) — so a run is right only if every frame owes exactly what the
+/// per cell — so a run is right only if every frame owes exactly what the
 /// drawn one does. A breath whose ends disagree about alpha blends all but one of its
 /// frames at the wrong alpha with nothing on screen to say so, since the bytes are
 /// fine; this is what says so. The scrollbar's breath is where it was written and what
-/// it first caught (§44); anything that pre-renders a cycle and claims under it owes
+/// it first caught; anything that pre-renders a cycle and claims under it owes
 /// the same check.
 ///
 /// - Parameters:

@@ -28,8 +28,9 @@ package final class OverlayRowReuse {
     /// The veils, by their order in the frame.
     private var veils: [OpacityRowReuse] = []
 
+    // "Opacity as composition" §117.
     /// Each layer's splice into the rows below it, by the layer's order in the
-    /// frame (§117).
+    /// frame.
     private var splices: [OpacityRowReuse] = []
 
     /// How many of a frame's layers keep their splice's rows: every row of the
