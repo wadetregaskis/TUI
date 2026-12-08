@@ -8,6 +8,7 @@
 //  License: MIT
 
 import TUIFoundation
+import TUILists
 
 extension _TabViewCore {
     /// The paging style this core is drawn in, or `nil` for any other.
