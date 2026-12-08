@@ -23,14 +23,17 @@ public struct ToolbarPlacement: Equatable {
         case top
         case bottom
         case accessory(AccessoryBarID)
+        case tabBar
     }
 
-    /// The bar this names, as the window's chrome keys it.
-    var bar: WindowChromeState.BarKey {
+    /// The bar this names, as the window's chrome keys it, or `nil` for a bar
+    /// that is no window's: a tab view's strip.
+    var bar: WindowChromeState.BarKey? {
         switch edge {
         case .automatic, .top: .edge(.top)
         case .bottom: .edge(.bottom)
         case .accessory(let id): .accessory(id)
+        case .tabBar: nil
         }
     }
 
@@ -42,6 +45,14 @@ public struct ToolbarPlacement: Equatable {
 
     /// The bottom toolbar — SwiftUI's iOS spelling, here the bar below the page.
     public static var bottomBar: Self { Self(edge: .bottom) }
+
+    /// The tab bar: the strip of tabs of the ``TabView`` a view is drawn in.
+    ///
+    /// Only its visibility is honoured: ``View/toolbar(_:for:)`` or
+    /// ``View/toolbarVisibility(_:for:)`` with ``Visibility/hidden`` on a view
+    /// in a tab takes the strip away while that view is shown, as a pushed
+    /// screen does on iPhone. A background stated for it changes nothing.
+    public static var tabBar: Self { Self(edge: .tabBar) }
 
     /// Creates a unique accessory bar placement — mirrors SwiftUI's
     /// `ToolbarPlacement.accessoryBar(id:)`.
@@ -69,6 +80,7 @@ extension ToolbarPlacement.Edge: _ValueHashing {
         case .top: plans.mixCase(1, (), into: &hash)
         case .bottom: plans.mixCase(2, (), into: &hash)
         case .accessory(let id): plans.mixCase(3, id, into: &hash)
+        case .tabBar: plans.mixCase(4, (), into: &hash)
         }
     }
 }

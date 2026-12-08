@@ -15,6 +15,23 @@ import TUIFoundation
 
 extension View {
     /// Specifies the visibility of a bar managed by the window — mirrors
+    /// SwiftUI's `toolbar(_:for:)`, the earlier name of
+    /// ``toolbarVisibility(_:for:)``, which it is in every way.
+    ///
+    /// ```swift
+    /// DetailView()
+    ///     .toolbar(.hidden, for: .tabBar)
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - visibility: The preferred visibility of the bar.
+    ///   - bars: The bars to update, as for ``toolbarVisibility(_:for:)``.
+    /// - Returns: A view whose bars' preferred visibility is `visibility`.
+    nonisolated public func toolbar(_ visibility: Visibility, for bars: ToolbarPlacement...) -> some View {
+        _ToolbarBarStatementModifier(content: self, statement: .visibility(visibility), bars: bars)
+    }
+
+    /// Specifies the visibility of a bar managed by the window — mirrors
     /// SwiftUI's `toolbarVisibility(_:for:)`.
     ///
     /// The preferred visibility flows up to the window, as it does on macOS:
@@ -34,6 +51,13 @@ extension View {
     /// draws, not the keys: they still work. A hidden bar's items keep their
     /// `@State`, so the bar comes back as it went.
     ///
+    /// ``ToolbarPlacement/tabBar`` names the strip of the ``TabView`` the view
+    /// is drawn in: ``Visibility/hidden`` takes it away, a frame later, for as
+    /// long as the view is shown — a screen pushed onto a navigation stack in
+    /// a tab, say — and the tab's content has the rows it held. While it is
+    /// hidden the arrows have no strip to switch tabs with: going back, with
+    /// Escape on a pushed screen, brings it back.
+    ///
     /// In presented content it states nothing about the window's bars, which
     /// are not its to hide: a sheet that hid the bottom bar took away the line
     /// of key hints that says how to close it. In a sheet or a full-screen
@@ -48,7 +72,8 @@ extension View {
     ///     ``ToolbarPlacement/automatic``, or none at all) for the top bar's own
     ///     row, ``ToolbarPlacement/bottomBar`` for the bottom bar, and
     ///     ``ToolbarPlacement/accessoryBar(id:)`` for one of the top bar's
-    ///     accessory bars, which hiding the top bar's own row leaves.
+    ///     accessory bars, which hiding the top bar's own row leaves, and
+    ///     ``ToolbarPlacement/tabBar`` for the strip of the enclosing tab view.
     /// - Returns: A view whose bars' preferred visibility is `visibility`.
     nonisolated public func toolbarVisibility(_ visibility: Visibility, for bars: ToolbarPlacement...) -> some View {
         _ToolbarBarStatementModifier(content: self, statement: .visibility(visibility), bars: bars)
@@ -169,6 +194,15 @@ nonisolated struct _ToolbarBarStatementModifier<Content: View>: View, Renderable
         if !context.isMeasuring || context.environment.presentationToolbar?.isSeeding == true {
             declareToPresentation(context: context)
         }
+        // The strip of the tab view this is drawn in, for `.tabBar`: on the
+        // drawn walk, declared afresh by every walk, as the window's are.
+        if !context.isMeasuring, case .visibility(let visibility) = statement,
+            bars.contains(where: { $0.edge == .tabBar }),
+            let statements = context.environment.tabBarVisibilityStatements
+        {
+            context.environment.volatileReadTracker?.recordRenderSideEffect()
+            statements.declare(visibility, in: context.environment)
+        }
         // Not from presented content: a sheet's toolbar is the sheet's
         // (`ToolbarPresentationRows.swift`), and a sheet hiding the window's
         // bottom bar took the line of key hints that says how to close it.
@@ -180,7 +214,9 @@ nonisolated struct _ToolbarBarStatementModifier<Content: View>: View, Renderable
             // buffer would leave the window without the statement.
             context.environment.volatileReadTracker?.recordRenderSideEffect()
             for bar in bars.isEmpty ? [.automatic] : bars {
-                statement.declare(into: chrome, for: bar.bar)
+                // A tab view's strip is no bar of the window's.
+                guard let key = bar.bar else { continue }
+                statement.declare(into: chrome, for: key)
             }
         }
         return TUIView.renderToBuffer(content, context: context)
@@ -205,7 +241,7 @@ nonisolated struct _ToolbarBarStatementModifier<Content: View>: View, Renderable
             switch bar.edge {
             case .bottom: host.declare(visibility, for: .bottom)
             case .automatic, .top: host.declare(visibility, for: .top)
-            case .accessory: break
+            case .accessory, .tabBar: break
             }
         }
     }

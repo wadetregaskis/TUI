@@ -2944,6 +2944,10 @@ private struct ToolbarShapes: View {
                 .toolbarVisibility(.hidden, for: .windowToolbar)
                 .toolbarVisibility(.visible, for: .windowToolbar, .bottomBar)
                 .toolbarVisibility(.hidden)
+                .toolbar(.hidden, for: .tabBar)
+                .toolbar(.visible, for: .tabBar, .bottomBar)
+                .toolbarVisibility(.automatic, for: .tabBar)
+                .toolbarBackground(.blue, for: .tabBar)
                 .toolbarBackground(.blue, for: .windowToolbar)
                 .toolbarBackground(.ultraThinMaterial)
                 .toolbarBackground(

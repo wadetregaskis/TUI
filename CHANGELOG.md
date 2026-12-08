@@ -36,6 +36,13 @@ the navigation bar's and the status bar's modifiers, `.hoverEffect`, the wheel p
 `Image(uiImage:)`, `@UIApplicationDelegateAdaptor`) and UIKit's own types, such as `UIColor`, `UIApplication`,
 `UIScreen`, `UIDevice` and the haptic feedback generators. Coming from SwiftUI has a section on them.
 
+**A view in a tab can hide its tab view's strip: `.toolbar(.hidden, for: .tabBar)`.** `ToolbarPlacement.tabBar` names
+the strip of the `TabView` a view is drawn in, and `.toolbar(_:for:)`, SwiftUI's earlier name for
+`.toolbarVisibility(_:for:)`, is here too, for every placement. A screen pushed onto a navigation stack in a tab
+that says `.hidden` takes the strip away, a frame later, while it is shown, and its content has the rows; going back,
+with Esc, brings the strip back. `.visible` and `.automatic` leave it shown. A background stated for the tab bar
+changes nothing, as on macOS. The Tab Views page of the Example app has a reading screen that does it.
+
 **`TabView` has iOS's paging style, `.tabViewStyle(.page)`, and its index style, `.indexViewStyle(.page)`.** The tabs
 are pages, shown one at a time over a row of dots, `● ○ ○`, that marks the page on screen; there is no strip of
 titles. Tab to the dots, and ← and → turn the page, stepping over a disabled one. `.page(indexDisplayMode:)` hides

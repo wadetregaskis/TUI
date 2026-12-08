@@ -46,6 +46,7 @@ struct TabViewPage: View {
     @State private var online = true
     /// The page the paging demo shows.
     @State private var pageSelection = 0
+    @State private var libraryTab = 0
 
     // The nested demo: an outer strip whose tabs carry strips of their own.
     @State private var nestedOuter = 0
@@ -158,6 +159,26 @@ struct TabViewPage: View {
                 }
                 .tabViewStyle(.page)
                 .indexViewStyle(.page(backgroundDisplayMode: .always))
+            }
+
+            // iPhone's reading screen: a screen pushed in a tab hides the tab
+            // bar, `.toolbar(.hidden, for: .tabBar)`, and going back shows it.
+            DemoSection("page.tabView.hiddenStrip") {
+                TabView(selection: $libraryTab) {
+                    Tab("page.tabView.library", value: 0) {
+                        NavigationStack {
+                            NavigationLink("page.tabView.openBook") {
+                                Text("page.tabView.bookBody")
+                                    .toolbar(.hidden, for: .tabBar)
+                            }
+                        }
+                        .frame(height: 4, alignment: .topLeading)
+                    }
+                    Tab("page.tabView.settings", value: 1) {
+                        Toggle("page.tabView.notifications", isOn: $notify)
+                    }
+                }
+                .tabViewStyle(.compact)
             }
 
             DemoSection("page.tabView.adjustable") {

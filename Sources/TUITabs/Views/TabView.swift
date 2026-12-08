@@ -183,6 +183,11 @@ enum TabViewStateIndex {
     static let sizeCache = 2
     /// The index of the tab under the pointer, or `nil`.
     static let hoveredTab = 3
+    /// Whether the selected tab's content hid the strip, as the last frame's
+    /// walk found it (`.toolbarVisibility(.hidden, for: .tabBar)`).
+    static let stripHidden = 4
+    /// Where that content states it (``TabBarVisibilityStatements``).
+    static let stripStatements = 5
 }
 
 /// Each tab's natural content size, per extent — width AND height — measured
@@ -307,6 +312,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         // Without this a `TextField` in a tab computed "a step above the page"
         // — which is the tab's own colour — and disappeared into it.
         child.environment.surfaceBackground = surfaceColor(context)
+        child.environment.tabBarVisibilityStatements = stripStatements(context)
         return child
     }
 
@@ -336,6 +342,9 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         _ index: Int, available: Int, context: RenderContext
     ) -> RenderContext {
         var branch = context.withBranchIdentity("tab-\(tabs[index].identityKey)")
+        // As the render's (`contentContext`), so a measure and a draw of the
+        // tab see the same environment.
+        branch.environment.tabBarVisibilityStatements = stripStatements(context)
         branch.availableWidth = available
         branch.availableHeight = contentMeasureHeight(available: available, context: context)
         // The tab is its content's `containerRelativeFrame` container, as in
@@ -371,7 +380,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
             ? [Array(tabs.indices)] : stripRowGroups(style: .compact, available: available)
         // The render's own `chrome`: each strip row's labels, and under
         // `.bordered` each row's tops plus the box's content border and bottom.
-        let chrome = stripChrome(rows, bordered: context.environment.tabStripLook == .bordered)
+        let chrome = stripChrome(rows, bordered: stripLook(context) == .bordered)
         return max(0, context.availableHeight - chrome)
     }
 
@@ -531,7 +540,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     /// cells. Mirrors the render geometry so the `TabStripHandler`'s up/down keys
     /// move to the tab actually above/below the current one.
     private func navigationGeometry(context: RenderContext) -> (rows: [[Int]], centers: [Int: Int]) {
-        let style = context.environment.tabStripLook
+        let style = stripLook(context)
         let alignment = context.environment.tabViewHeaderAlignment
         let insets = resolvedContentInsets(style: style, context: context)
         let bordered = style == .bordered
@@ -565,7 +574,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         // (`PulledChromeRelay`): files this tab view as holding one, once the
         // tabs are measured below, which files the lazy stack.
         defer { context.notePulledContainer(holding: { [selectedContentIdentity(context)] }) }
-        let style = context.environment.tabStripLook
+        let style = stripLook(context)
         var ctx = context
         ctx.availableWidth = proposal.width ?? context.availableWidth
         let insets = resolvedContentInsets(style: style, context: ctx)
@@ -613,8 +622,12 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         if let spelled = spellingTitles(context) { return spelled.renderToBuffer(context: context) }
         if let measured = measuringCustomLabels(context) { return measured.renderToBuffer(context: context) }
         guard !tabs.isEmpty else { return FrameBuffer() }
-        let style = context.environment.tabStripLook
+        let style = stripLook(context)
         let palette = context.environment.palette
+        // What the selected tab's content states about the strip on this
+        // walk, gathered as it draws and adopted for the next frame below.
+        let statements = context.isMeasuring ? nil : stripStatements(context)
+        statements?.begin()
         let isDisabled = !context.environment.isEnabled
 
         // Focus handler (arrow-key tab switching).
@@ -683,6 +696,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
                 context: context)
         attachRevealRegion(
             to: &buffer, persistedFocusID: persistedFocusID, context: context)
+        if let statements { adoptStripVisibility(statements, context: context) }
         // Faint at every depth, as a disabled `List` or `Table` is: the strip greys
         // only a tab disabled on its own, so at a colour depth a disabled tab view
         // drew exactly as an enabled one without the focus.
@@ -918,7 +932,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     /// where it draws the selected tab's content alone — which is not there in
     /// a compact size class (``EnvironmentValues/tabStripLook``).
     func showsStrip(_ context: RenderContext) -> Bool {
-        switch context.environment.tabStripLook {
+        switch stripLook(context) {
         case .compact, .bordered: true
         // Pages show a row of dots beneath instead (`TabViewPage.swift`).
         case .sidebar, .page: false
