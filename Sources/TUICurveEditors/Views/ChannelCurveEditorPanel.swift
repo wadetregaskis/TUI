@@ -520,18 +520,20 @@ public struct ChannelCurveEditorPanel {
         plotWidth > 1 ? Double(column) / Double(plotWidth - 1) : 0
     }
 
+    // Bug hunt 11-20, CTRLS-3.
     /// The inverse of ``input(atColumn:)``, clamped into the plot.
     ///
     /// `Int(clamping:)` before the clamp: a ramp's points are whatever the
     /// binding holds, and a point at NaN or 1e308 trapped `Int(_:)`, which ran
-    /// first, as the editor opened (hunt 11-20, CTRLS-3). It sits at an end.
+    /// first, as the editor opened. It sits at an end.
     @MainActor static func column(forInput input: Double) -> Int {
         min(plotWidth - 1, max(0, Int(clamping: (input * Double(plotWidth - 1)).rounded())))
     }
 
+    // CTRLS-3: `1e308 * 100` trapped `Int(_:)`.
     /// `value`, a point's input or output, as the whole percent its slider
     /// shows: held to `0...100` as the slider and the plot hold it, with NaN
-    /// as none (CTRLS-3: `1e308 * 100` trapped `Int(_:)`).
+    /// as none.
     static func percent(_ value: Double) -> Int {
         min(100, max(0, Int(clamping: (value * 100).rounded())))
     }
