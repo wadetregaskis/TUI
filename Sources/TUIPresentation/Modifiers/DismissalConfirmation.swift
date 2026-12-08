@@ -163,8 +163,9 @@ final class PendingDismissal {
 
     var proceed: (() -> Void)?
 
+    // Decisions B37: the action the content reads is equal frame to frame.
     /// The content's `\.dismiss`, kept for the modifier's life so the action
-    /// the content reads is equal from frame to frame (decisions B37) — what
+    /// the content reads is equal from frame to frame — what
     /// it does is brought up to date on every render. Here rather than in a
     /// `@State` of its own: a `@State`'s initial value is made every time the
     /// modifier is, so that box was allocated on every frame and dropped;

@@ -63,6 +63,7 @@ extension View {
             arrowEdge: arrowEdge ?? .bottom, itemKey: nil)
     }
 
+    // Deviation W17: per-item state, as for sheet(item:).
     /// Presents a popover for a currently-selected item. Matches SwiftUI's
     /// `popover(item:attachmentAnchor:arrowEdge:content:)`.
     ///
@@ -71,8 +72,8 @@ extension View {
     /// different item starts with fresh state, and each item's content keeps
     /// its state while the popover is up, so switched back to an item it is
     /// as it was left. SwiftUI's `sheet(item:)` keeps one state for every item
-    /// instead (measured on macOS; its popover was not, deviation W17); to get
-    /// that, hold the state in the presenting view.
+    /// instead (measured on macOS; its popover was not); to get that, hold the
+    /// state in the presenting view.
     ///
     /// - Parameters:
     ///   - item: A binding to an optional, identifiable item; non-`nil` presents.
@@ -171,8 +172,9 @@ extension _AdaptivePopover: View {}
 
 // MARK: - In a Form
 
+// Probe: Tools/SwiftUIProbes/Form rows.
 /// A popover written on a form row goes around the row the form lays out,
-/// which keeps its place, as SwiftUI's form keeps it (measured, `Tools/SwiftUIProbes/Form rows`).
+/// which keeps its place, as SwiftUI's form keeps it (measured).
 @MainActor extension _AdaptivePopover: FormRowRewrapping {
     package var formRowContent: Base { base }
 

@@ -100,11 +100,11 @@ nonisolated struct _AppTerminationView<Content: View>: View, AppTerminationPreve
     var presentationTraitContent: any View { content }
 }
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension _AppTerminationView: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {
@@ -124,8 +124,9 @@ nonisolated struct _AppTerminationView<Content: View>: View, AppTerminationPreve
 // MARK: - The dialogs' rule
 
 @MainActor extension AlertPresentationModifier {
+    // Decisions B36: macOS's automatic rule.
     /// Whether a dialog with `buttons` stops the quit key: as stated, or by
-    /// macOS's automatic rule where `stated` is `nil` (decisions B36) — unless
+    /// macOS's automatic rule where `stated` is `nil` — unless
     /// it has a single button that is not destructive, is not critical, and
     /// holds no text field (a TUI dialog holds none). No buttons is the one
     /// standard OK button SwiftUI shows then.

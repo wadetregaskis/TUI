@@ -270,6 +270,8 @@ extension View {
             isPresented: isPresented, style: .sheet, itemKey: nil, onDismiss: onDismiss, modal: content)
     }
 
+    // Compiler bug report "a chain of opaque results ending at a private
+    // function breaks SIL deserialization", filed 2026-11-21.
     /// The one place a modal presentation is assembled — panel or cover, about
     /// an item or about nothing.
     ///
@@ -303,10 +305,8 @@ extension View {
     /// function's, breaks the importing module's optimised build where
     /// cross-module optimisation serialized the public one's body (Swift 6.2
     /// and 6.3, "Value Type mismatch?" in `PerformanceSILLinker`, deserializing
-    /// `sheet(isPresented:onDismiss:content:)`; report "a chain of opaque
-    /// results ending at a private function breaks SIL deserialization",
-    /// 2026-11-21). An internal one is fine wherever its body is serialized,
-    /// which `-enable-testing` does.
+    /// `sheet(isPresented:onDismiss:content:)`). An internal one is fine
+    /// wherever its body is serialized, which `-enable-testing` does.
     nonisolated func modalPresentation<Modal: View>(
         isPresented: Binding<Bool>,
         style: ModalPresentationModifier<Self, Modal>.Style,
@@ -348,6 +348,8 @@ extension View {
         modal(isPresented: isPresented, onDismiss: onDismiss, content: content)
     }
 
+    // Deviation W17; the owner's ruling SHEET-ITEM-STATE (2026-11-16): each
+    // item's content keeps its state while the sheet is up.
     /// Presents a sheet for a currently-selected item.
     ///
     /// SwiftUI-compatible: a non-`nil` `Identifiable` value presents the sheet;
@@ -371,11 +373,10 @@ extension View {
     ///
     /// This deviates from SwiftUI on macOS, which keeps one sheet and one
     /// state for every item and hands the content the new item, running no
-    /// `onAppear` (deviation W17; the owner's ruling SHEET-ITEM-STATE,
-    /// 2026-11-16). To get
-    /// that, hold the state in the presenting view and pass it in, or present
-    /// on a flag (``sheet(isPresented:onDismiss:content:)``) and read the item
-    /// in the content.
+    /// `onAppear`. To get that, hold the state in the presenting view and
+    /// pass it in, or present on a flag
+    /// (``sheet(isPresented:onDismiss:content:)``) and read the item in the
+    /// content.
     ///
     /// ```swift
     /// @State var editing: Row?
@@ -463,9 +464,10 @@ struct _AdaptiveModal<Base: View, Modal: View> {
 }
 extension _AdaptiveModal: View {}
 
+// Probe: Tools/SwiftUIProbes/Form rows.
 /// A sheet or a full-screen cover written on a form row goes around the row
 /// the form lays out, which keeps its place, as SwiftUI's form keeps a row
-/// under a sheet (measured, `Tools/SwiftUIProbes/Form rows`).
+/// under a sheet (measured).
 @MainActor extension _AdaptiveModal: FormRowRewrapping {
     var formRowContent: Base { base }
 
@@ -516,6 +518,7 @@ extension View {
             isPresented: isPresented, style: .fullScreen, itemKey: nil, onDismiss: onDismiss, modal: content)
     }
 
+    // Deviation W17: per-item state, as for sheet(item:).
     /// Presents a full-screen cover for a currently-selected item. Matches
     /// SwiftUI's `fullScreenCover(item:onDismiss:content:)`.
     ///
@@ -524,8 +527,8 @@ extension View {
     /// starts with fresh state, and each item's content keeps its state while
     /// the cover is up, so switched back to an item it is as it was left.
     /// SwiftUI's `sheet(item:)` keeps one state for every item instead
-    /// (measured on macOS, where there is no full-screen cover; deviation
-    /// W17); to get that, hold the state in the presenting view.
+    /// (measured on macOS, where there is no full-screen cover); to get that,
+    /// hold the state in the presenting view.
     ///
     /// - Parameters:
     ///   - item: A binding to an optional, identifiable item; non-`nil` presents.

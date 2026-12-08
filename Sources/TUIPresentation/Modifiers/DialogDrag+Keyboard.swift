@@ -187,15 +187,16 @@ final class _DialogKeyStop: PersistedFocusable, FocusDrawnOnlyAtItself {
         ("\u{2500}"..."\u{257F}").contains(cell) || cell == "\u{2588}"
     }
 
+    // A boxless sheet's stops stay in the ring: owner, 2026-11-07. Nothing
+    // hidden, nothing moved: owner, 2026-11-28, H31-BORDERLESS (b).
     /// The focused stop of a sheet that draws no box, shown on the content's
     /// own edge cells: their background breathes, in the focus wash a list's
     /// cursor row breathes in (``RowBackground/focused(in:palette:)``), under
     /// every glyph as drawn. Such a sheet has no border for Move to breathe and
-    /// no corner for Resize's grips, and its stops are in the ring all the same
-    /// (owner, 2026-11-07), so without this two Tab presses showed nothing.
-    /// Nothing is hidden and nothing moves (owner, 2026-11-28, H31-BORDERLESS
-    /// (b)); a cell that states a background of its own, a button's face, keeps
-    /// it (`String.paintedOver(background:)`).
+    /// no corner for Resize's grips, and its stops are in the ring all the
+    /// same, so without this two Tab presses showed nothing. Nothing is hidden
+    /// and nothing moves; a cell that states a background of its own, a
+    /// button's face, keeps it (`String.paintedOver(background:)`).
     ///
     /// The cells are those the pointer grabs for the stop
     /// (`appendGrabRegions`), so the two are told apart where a box tells them

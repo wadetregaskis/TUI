@@ -11,14 +11,15 @@ import TUICore
 import TUIFoundation
 import TUIView
 
+// Probe: Tools/SwiftUIProbes/Stacked presentations (HUNT-PRESENT), steps 19
+// to 26.
 /// What an alert presenter keeps, in a manual `StateStorage` box at its
 /// identity, about the sheets in its content: an alert asked for while a sheet
 /// or cover in its content is up, or in the same change as one, waits, drawing
 /// only its content, and is presented once the sheet goes.
 ///
-/// SwiftUI on macOS does this whichever of the two modifiers is written first
-/// (`Tools/SwiftUIProbes/Stacked presentations (HUNT-PRESENT)`, steps 19 to
-/// 26): a window takes one sheet at a time. TUI presented the alert over the
+/// SwiftUI on macOS does this whichever of the two modifiers is written
+/// first: a window takes one sheet at a time. TUI presented the alert over the
 /// sheet, or under it, by the modifiers' order, with the sheet drawn inert
 /// beneath.
 ///

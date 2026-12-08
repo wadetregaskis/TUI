@@ -511,9 +511,10 @@ struct _ImplicitDialogActions<A: View>: View, ButtonProvider {
 
 // MARK: - In a Form
 
+// Probe: Tools/SwiftUIProbes/Form rows.
 /// An alert or a confirmation dialog written on a form row — `Button("Delete")
 /// { … }.confirmationDialog(…)` — goes around the row the form lays out, which
-/// keeps its place, as SwiftUI's form keeps it (measured, `Tools/SwiftUIProbes/Form rows`).
+/// keeps its place, as SwiftUI's form keeps it (measured).
 @MainActor extension AlertPresentationModifier: FormRowRewrapping {
     package var formRowContent: Content { content }
 

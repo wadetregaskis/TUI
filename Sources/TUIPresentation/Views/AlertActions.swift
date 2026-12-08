@@ -10,13 +10,13 @@ import TUIFoundation
 
 // MARK: - An action
 
+// Probe: Tools/SwiftUIProbes/Menu items and alert buttons/alert.out.
 /// One of a dialog's actions: its button, and what the modifiers written on
 /// the button say that the dialog keeps.
 ///
 /// A dialog draws each action's button itself, so the modifiers written on one
 /// are looked through to find it — and a macOS alert, read back on 15.8, keeps
-/// two of them (`Tools/SwiftUIProbes/Menu items and alert buttons/alert.out`):
-/// `.disabled`, which disables its button, and
+/// two of them: `.disabled`, which disables its button, and
 /// `.keyboardShortcut`, which gives its button that key equivalent — Return for
 /// `.defaultAction`, Escape for `.cancelAction`. `.help`, `.tint` and
 /// `.foregroundStyle` show nothing there, and are left out here too. TUI's own
@@ -91,6 +91,7 @@ protocol ButtonProvider {
 /// so a view of the app's own among them keeps its `@State` apart.
 private enum AlertActionsID {}
 
+// Dropped members reported: owner ruling RC5.
 /// The actions an alert's `actions` builder produced, in declaration order.
 ///
 /// Resolved as ``Group/init(subviews:transform:)`` resolves members
@@ -102,7 +103,7 @@ private enum AlertActionsID {}
 /// it draws the button itself, so the others are looked through and left. A
 /// member that is no button is left out, as SwiftUI leaves out what an alert
 /// cannot show — reported where SwiftUI's shows it, a text field or a toggle
-/// (``DroppedMember``, owner ruling RC5).
+/// (``DroppedMember``).
 ///
 /// Shared by ``_AlertPanelCore``, which lays them out, and
 /// ``AlertPresentationModifier``, which needs the one that answers Escape.

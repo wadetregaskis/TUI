@@ -88,11 +88,11 @@ nonisolated struct _PresentationCompactAdaptationView<Content: View>: View, Pres
     var presentationTraitContent: any View { content }
 }
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension _PresentationCompactAdaptationView: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {
@@ -136,12 +136,13 @@ extension View {
             content: self, horizontalAdaptation: adaptation, verticalAdaptation: adaptation)
     }
 
+    // Decisions A21: the vertical adaptation wins.
     /// Specifies how to adapt a presentation to horizontally and vertically
     /// compact size classes — mirrors SwiftUI's
     /// `presentationCompactAdaptation(horizontal:vertical:)`.
     ///
     /// Where both size classes are compact, the vertical adaptation wins: a
-    /// presentation is shortest of room vertically there (decisions A21).
+    /// presentation is shortest of room vertically there.
     ///
     /// - Parameters:
     ///   - horizontalAdaptation: The adaptation in a horizontally compact

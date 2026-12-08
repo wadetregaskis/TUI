@@ -112,13 +112,14 @@ enum ModalPresentationStateIndex {
             as StateBox<PresentationToolbarItems>?)?.value.startOver()
     }
 
+    // Kept item contents: the owner's ruling SHEET-ITEM-STATE (2026-11-16).
     /// Starts the sheet over (``startOverPresenter(context:)``) when it is
     /// presented for another item than it was, and keeps the content of the
     /// item it leaves (``KeptItemContents``): an `item:` sheet switched to
     /// another item is never closed — its binding stays non-`nil` — but the
     /// item's id is its content's identity, so another item is another
     /// content, with state of its own; and switched back, an item's content
-    /// is as it was left (the owner's ruling SHEET-ITEM-STATE, 2026-11-16).
+    /// is as it was left.
     /// Every frame, it keeps the items left behind out of the pass's prune.
     ///
     /// All but the hold off the dock (`PresentationEntry.isKeptOffTheDock`),

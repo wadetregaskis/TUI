@@ -68,39 +68,42 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
     /// Resolved against the content once it is built, while it is presented.
     var sizeClasses: PresentationSizeClasses?
 
+    // Decisions B-MODALS-2: an item: sheet's content is made from the item
+    // read while its presenter was drawn.
     /// Whether the sheet posts a dock while it is dismissed
     /// (``postUnbuiltDock(sectionID:context:)``), for a sheet presented
     /// between two frames to dock on its first.
     ///
     /// Not where it never could. An `item:` sheet's content is made from the
     /// item read while its presenter was drawn, which is none while it is
-    /// dismissed (decisions B-MODALS-2). A popover's sheet form is presented
+    /// dismissed. A popover's sheet form is presented
     /// by a binding that holds the form read while the popover was drawn,
     /// which is a popover's while it is closed. Posted, each cost a closure,
     /// a ledger entry and two asks of the root every frame, for an answer
     /// that is always none.
     var postsDockWhileDismissed = true
 
+    // Per-item state: the owner's ruling SHEET-ITEM-STATE.
     /// The identity key of the item this presentation is ABOUT, or `nil` for
     /// the `isPresented:` forms, which are about nothing in particular.
     ///
     /// The `item:` forms fold it into the presented content's identity below,
     /// which is what makes a different item a different view, with `@State` of
     /// its own, each item's kept while the sheet stays presented
-    /// (``startOver(forItem:context:)``, the owner's ruling SHEET-ITEM-STATE;
-    /// macOS keeps one state for every item instead). Read at
+    /// (``startOver(forItem:context:)``; macOS keeps one state for every item
+    /// instead). Read at
     /// construction, from the same binding read the same moment as the item
     /// ``modal`` builds the content from, so the key and the content can never
     /// describe different items.
     var itemKey: String?
 
+    // Probe: Tools/SwiftUIProbes/Stacked presentations (HUNT-PRESENT).
     /// The app's `onDismiss`, run when the sheet goes because a sheet it was
     /// presented from is dismissed, or `nil` for none.
     ///
     /// Its binding is left as it is then, as SwiftUI leaves it, so watching
     /// the binding (`_AdaptiveModal`) never saw a dismissal; SwiftUI runs
-    /// `onDismiss` all the same (measured on macOS 15.8.3,
-    /// `Tools/SwiftUIProbes/Stacked presentations (HUNT-PRESENT)`).
+    /// `onDismiss` all the same (measured on macOS 15.8.3).
     var onDismissWithHost: (() -> Void)?
 
     @MainActor public var body: Never {
@@ -549,10 +552,11 @@ private typealias StateIndex = ModalPresentationStateIndex
 
 // MARK: - In a Form
 
+// Probe: Tools/SwiftUIProbes/Form rows.
 /// A modal written on a form row — `.modal { … }`, and the sheet or the
 /// full-screen cover `.sheet(…)` and `.fullScreenCover(…)` draw through one —
 /// goes around the row the form lays out, which keeps its place, as SwiftUI's
-/// form keeps a row under a sheet (measured, `Tools/SwiftUIProbes/Form rows`).
+/// form keeps a row under a sheet (measured).
 @MainActor extension ModalPresentationModifier: FormRowRewrapping {
     package var formRowContent: Content { content }
 

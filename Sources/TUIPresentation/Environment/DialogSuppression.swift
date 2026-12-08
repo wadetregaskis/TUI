@@ -158,10 +158,11 @@ extension _DialogSuppressionModifier: View {}
 
 // MARK: - Drawing
 
+// Centred toggle: the owner, 2026-10-28.
 /// An alert's footer: its buttons, and the suppression toggle above them when
 /// the environment asks for one — centred over them, as the alert centres the
 /// footer, with a blank row between. Flush left, the toggle sat askew above a
-/// wider row of buttons, and touching them (the owner, 2026-10-28).
+/// wider row of buttons, and touching them.
 ///
 /// The buttons are rendered FIRST and drawn second, so they register in the
 /// focus ring ahead of the toggle: the dialog's first button keeps the focus

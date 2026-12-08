@@ -19,10 +19,11 @@ import TUIView
 
 /// Whether a presented sheet is docked live, and how.
 enum LiveSheet {
+    // Decisions A18: a documented run-time capability.
     /// The fewest rows a docked sheet may take, and the page above it keep:
     /// one bordered row each. Shorter, the sheet is a modal over the whole
     /// page — which on a short terminal is what the feature comes to, a
-    /// documented run-time capability (decisions A18).
+    /// documented run-time capability.
     static let minimumRows = 3
 
     /// Where among the popovers a docked sheet is composited: above a page's
@@ -296,13 +297,14 @@ private let dismissedSheetDockKind = EffectJournal.Kind("dismissedSheetDock")
         return baseBuffer
     }
 
+    // Escape is the page's while the focus is on it: owner Q6.
     /// Makes the live sheet a pane beside the page for this frame: its focus
     /// section registered, and activated on ENTRY only; the quit key stopped
     /// if its content asked; and — unless its content forbade interactive
     /// dismissal — Escape bound to dismissing it, on the status bar (an item
     /// of its section, which shows while the focus is there) and as a key
     /// handler that hears Escape only while the focus is in its pane: with
-    /// the focus on the page, Escape is the page's (owner Q6).
+    /// the focus on the page, Escape is the page's.
     ///
     /// - Returns: The ESC item's registration, or `nil` when none was
     ///   published.

@@ -6,12 +6,12 @@
 
 import TUIFoundation
 
+// Called `Alert` until 2026-10-23; renamed by decisions DEPR-ALERT-NAME.
 /// A modal alert view that displays a title, message, and optional action buttons.
 ///
 /// TUI-specific. SwiftUI's own `Alert` is the old value type that
-/// `alert(isPresented:content:)` took, soft-deprecated, and TUI has none of
-/// its API; this view was called `Alert` until 2026-10-23 and was renamed so
-/// that its name does not read as that retired type (decisions DEPR-ALERT-NAME).
+/// `alert(isPresented:content:)` took, soft-deprecated. TUI has none of its
+/// API, and names this view so that it does not read as that retired type.
 /// SwiftUI code presents alerts with `alert(_:isPresented:actions:message:)`
 /// and its siblings, which build one of these.
 ///
@@ -296,14 +296,14 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
             context: alertContext)
     }
 
+    // VS-16 advances: Documentation/Terminals/Terminal compatibility survey.md.
     /// The caution sign a critical dialog's title starts with: U+26A0 WARNING
     /// SIGN with U+FE0F, the emoji presentation — two cells, coloured by the
     /// font rather than the palette.
     ///
     /// Spelt with the selector, not bare: bare, U+26A0 is a text-presentation
     /// character that terminals draw one cell wide or two, while the selector
-    /// form is a VS-16 pictograph, a measured row of the advance table in
-    /// `Terminal compatibility survey.md` — claimed two cells, and compensated where a
+    /// form is a VS-16 pictograph — claimed two cells, and compensated where a
     /// host advances it one (Terminal.app, iTerm2) by the writer, as every
     /// VS-16 pictograph in an app's own text is.
     static var criticalMark: String { AlertPanelMark.warning }

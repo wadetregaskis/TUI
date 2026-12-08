@@ -50,6 +50,7 @@ nonisolated struct _PresentationCornerRadiusView<Content: View>: View, Presentat
 }
 
 extension View {
+    // Decisions A24.
     /// Requests that the presentation have a specific corner radius — mirrors
     /// SwiftUI's `presentationCornerRadius(_:)`.
     ///
@@ -58,7 +59,7 @@ extension View {
     /// `.border()`), and the radius reaches that box's corners as a shape's does
     /// in lines: zero is square, `┌`; any other radius is rounded, `╭`; `nil` is
     /// the appearance's. Only light lines have both corners — under a heavy,
-    /// double, dotted or block appearance the box keeps its own. Decisions A24.
+    /// double, dotted or block appearance the box keeps its own.
     ///
     /// ```swift
     /// .sheet(isPresented: $showSettings) {
@@ -78,9 +79,9 @@ extension View {
 
 // MARK: - Each Member of a Group
 
-/// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
-/// container round the group still lays out, lists or lays out as form rows
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
+/// SwiftUI puts a modifier written on a group round each of its members, so
+/// the container round the group still lays out, lists or lays out as form rows
 /// each member, this modifier on each.
 @MainActor extension _PresentationCornerRadiusView: ContentRewrapping {
     var wrappedContent: Content { content }

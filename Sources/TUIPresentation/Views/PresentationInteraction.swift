@@ -20,6 +20,7 @@ import TUIView
 
 // MARK: - PresentationBackgroundInteraction
 
+// Decisions A19: a live page beside a docked sheet.
 /// The kinds of interaction available to views behind a presentation. Mirrors
 /// SwiftUI's `PresentationBackgroundInteraction`.
 ///
@@ -27,7 +28,7 @@ import TUIView
 /// sheet hid, Tab and the arrow keys could still reach — so where the page
 /// behind a detented sheet is live, the sheet docks at the bottom of the
 /// content area and the page is laid out in the rows above it: a pane beside
-/// the sheet, as the panes of a ``VSplitView`` are (decisions A19).
+/// the sheet, as the panes of a ``VSplitView`` are.
 public struct PresentationBackgroundInteraction: Sendable {
     enum Kind: Sendable {
         case automatic, disabled
@@ -235,11 +236,11 @@ nonisolated struct _PresentationContentInteractionView<Content: View>: View, Pre
     var presentationTraitContent: any View { content }
 }
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension _PresentationContentInteractionView: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {
@@ -292,11 +293,11 @@ nonisolated struct _PresentationBackgroundInteractionView<Content: View>: View, 
     var presentationTraitContent: any View { content }
 }
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension _PresentationBackgroundInteractionView: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {
