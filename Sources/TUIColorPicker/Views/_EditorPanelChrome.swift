@@ -8,6 +8,7 @@ import TUICore
 import TUIFoundation
 import TUIPresentation
 
+// Module split step C9b moved the two curve editors out to TUICurveEditors.
 /// The chrome every live-editing panel shares: a ``Dialog``, a Cancel / Done
 /// footer, and **revert on anything but Done**.
 ///
@@ -30,8 +31,7 @@ import TUIPresentation
 /// otherwise, and it says so by setting a flag first.
 ///
 /// `package`: ``ColorPickerPanel`` and ``GradientEditorPanel`` are here, and
-/// the two curve editors are TUICurveEditors' (C9b moved them out of this
-/// module).
+/// the two curve editors are TUICurveEditors'.
 package struct _EditorPanelChrome<Value, Content: View> {
     /// The dialog's title.
     let title: String

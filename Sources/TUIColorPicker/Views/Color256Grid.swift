@@ -212,6 +212,7 @@ final class Color256GridHandler: PersistedFocusable {
         cursor = max(0, min(255, index))
     }
 
+    // REST-13: the cursor left the swatch just picked when the binding stored RGB.
     /// Keeps the cursor on the swatch `color` is: the index of a palette colour,
     /// the cell the cursor is on while that cell's colour IS `color`, and only
     /// otherwise the nearest cell — without writing `selection`.
@@ -221,7 +222,7 @@ final class Color256GridHandler: PersistedFocusable {
     /// RGB (a hex string, a model's `r`, `g`, `b`) returns `.palette256(1)` as
     /// `.rgb(205, 0, 0)`. Re-derived from that, the cursor went to the nearest
     /// cube cell (`downsampledToPalette256` never answers the system strip), off
-    /// the swatch just picked, and an arrow moved on from there (REST-13).
+    /// the swatch just picked, and an arrow moved on from there.
     @MainActor func track(_ color: Color, palette: any Palette) {
         if let exact = _Color256GridCore.index(of: color) {
             syncCursor(to: exact)

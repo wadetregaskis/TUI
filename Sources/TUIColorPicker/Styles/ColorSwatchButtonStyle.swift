@@ -9,6 +9,7 @@ import TUIFoundation
 
 // MARK: - Swatch Style
 
+// Module split step C9b moved the tone-curve editor out to TUICurveEditors.
 /// A button whose whole body is a 3-cell block of one colour, using its CENTRE
 /// cell as the state indicator.
 ///
@@ -34,7 +35,7 @@ import TUIFoundation
 /// painted in the previous colour.
 ///
 /// `package`: the tone-curve editor, which draws its stop chips with it, is
-/// TUICurveEditors' (C9b moved it out of this module).
+/// TUICurveEditors'.
 nonisolated package struct _ColorSwatchButtonStyle: ButtonStyle, Equatable {
     /// The colour on show — the swatch fill and the bullet's backdrop.
     let color: Color

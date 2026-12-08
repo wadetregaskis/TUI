@@ -10,6 +10,8 @@ import TUIPresentation
 
 // MARK: - Color Picker
 
+// Opacity against the real backdrop: `Documentation/Colour and
+// styling/Opacity as composition.md` §27.
 /// A control for editing an RGB ``Color``.
 ///
 /// Mirrors SwiftUI's `ColorPicker(_:selection:)` signature, and its two halves:
@@ -26,7 +28,7 @@ import TUIPresentation
 /// opaque spelling and claims an ``OpacityRegion`` over its own cells, so the
 /// alpha is resolved against **whatever is actually behind the swatch on the
 /// page**. There is no checkerboard and no assumed backdrop, because the
-/// composite knows the real one; see `Documentation/Colour and styling/Opacity as composition.md` §27.
+/// composite knows the real one.
 ///
 /// `supportsOpacity: false` withholds the channel *and* draws the swatch opaque —
 /// a picker that does not deal in opacity should not display one — but it never
@@ -416,9 +418,10 @@ extension View {
 
 // MARK: - A Field Row of a Form
 
+// Probe: `Tools/SwiftUIProbes/Form rows`.
 /// A colour picker is a field row of a ``Form``: its label in the label
 /// column, the swatch and the channels in the value column, as SwiftUI's form
-/// lays it out (measured, `Tools/SwiftUIProbes/Form rows`). The label is drawn
+/// lays it out (measured). The label is drawn
 /// as the column draws the others', not in the secondary style the picker's
 /// own label column takes.
 @MainActor extension ColorPicker: FormFieldControl {

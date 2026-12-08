@@ -190,19 +190,21 @@ extension ColorPickerPanel: View {}
 
 // MARK: - Embeddable panel body
 
+// Module split step C9b moved the tone-curve editor out to TUICurveEditors.
 /// The colour panel's content — live preview plus the model tabs — free of
 /// dialog chrome, so it can be embedded inside other editors (the
 /// ``GradientEditorPanel`` hosts one to edit the selected gradient stop in
 /// place, instead of nesting dialogs).
 ///
 /// `package`: the tone-curve editor, which embeds one too, is
-/// TUICurveEditors' (C9b moved it out of this module).
+/// TUICurveEditors'.
 package struct _ColorPickerBody {
     let selection: Binding<Color>
 
+    // `Documentation/Colour and styling/Opacity as composition.md` §15.
     /// Whether the opacity row is offered. Defaulted on, because a gradient stop —
     /// the other editor that embeds this body — is exactly the place a translucent
-    /// colour is worth editing (see `Documentation/Colour and styling/Opacity as composition.md` §15).
+    /// colour is worth editing.
     /// The tone-curve editor turns it off: a tone curve keeps each pixel's own alpha
     /// and ignores its stops'.
     var supportsOpacity: Bool = true
@@ -334,6 +336,7 @@ package struct _ColorPickerBody {
             }
     }
 
+    // `Documentation/Colour and styling/Opacity as composition.md` §27.
     /// The opacity row — one channel, below the tabs rather than inside any of
     /// them.
     ///
@@ -347,7 +350,7 @@ package struct _ColorPickerBody {
     /// have earned: the preview block above states its colour's opaque spelling
     /// and claims an ``OpacityRegion`` over its own cells, so dragging this fades
     /// the block toward the panel actually behind it. No checkerboard, no assumed
-    /// backdrop — see `Documentation/Colour and styling/Opacity as composition.md` §27.
+    /// backdrop.
     @MainActor private var opacityRow: some View {
         HStack(spacing: 1) {
             Text(localized: LocalizationKey.ColorPicker.opacity).foregroundStyle(.palette.foregroundTertiary)
@@ -521,6 +524,7 @@ extension _ColorPickerBody: View {}
         return max(0, min(100, percent)) / 100 * upperBound
     }
 
+    // macOS's colour panel measured 2026-11-22.
     /// The number typed in `text`, or `nil` where it holds no digit: its digits
     /// read by value, in any script, and a fraction after the first decimal
     /// separator; anything else — a `%`, a `°`, a space, a stray letter — passes
@@ -531,7 +535,7 @@ extension _ColorPickerBody: View {}
     /// which reads ASCII alone, and the field went to its maximum.
     ///
     /// Fractions are taken, as macOS's colour panel takes them in every channel
-    /// field (measured 2026-11-22: "12.5" is 12.5/255 in an RGB field and 12.5%
+    /// field (measured: "12.5" is 12.5/255 in an RGB field and 12.5%
     /// in an HSB one); the filter dropped the point, and "12.5" read as 125.
     /// Any of `decimalSeparators` starts the fraction, whatever the locale:
     /// no channel reaches a thousand, so none can be a grouping separator.
