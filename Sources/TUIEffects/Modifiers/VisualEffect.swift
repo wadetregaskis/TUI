@@ -76,6 +76,7 @@ public struct EmptyVisualEffect: VisualEffect {
 }
 
 extension View {
+    // Predicted then redrawn when the prediction missed: design study A2.
     /// Applies effects to this view, while providing access to layout
     /// information through a geometry proxy.
     ///
@@ -95,7 +96,7 @@ extension View {
     /// in cells, and its frame in every space — `.global`, a name a view around
     /// it declared, the nearest scroll view's — answered as a `GeometryReader`'s
     /// is: predicted before the effect is drawn, and drawn once more by the
-    /// space's owner when the prediction missed (design study A2). The effect
+    /// space's owner when the prediction missed. The effect
     /// never moves where the view is in any of them.
     ///
     /// - Parameter effect: A closure that returns the effect to be applied. The
@@ -157,14 +158,16 @@ nonisolated struct _VisualEffectView<Content: View, Effect: VisualEffect>: View 
     }
 }
 
+// Owner decision A-D3M-1: under reduce motion the colours and opacity animate
+// and the offsets jump to their end.
 /// `effect` where its animation has got to: the effect animates as an
 /// animatable modifier does, keyed by this place and `owner`, and substituted
 /// with where its picture has got to.
 ///
 /// Under reduce motion a change of its offsets alone jumps there and starts
 /// nothing (`PartlySpatialAnimatable`); a change of anything else animates, the
-/// colours and opacity moving and the offsets at their end at once (owner
-/// decision A-D3M-1): one animation runs for the whole chain, and its motion is
+/// colours and opacity moving and the offsets at their end at once: one
+/// animation runs for the whole chain, and its motion is
 /// read from the target. Asked only while the effect is changing.
 ///
 /// - Parameters:
@@ -423,8 +426,8 @@ struct _ColorVisualEffect<Base: VisualEffect>: VisualEffect {
 
 // MARK: - Each Member of a Group
 
-/// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
+/// SwiftUI puts a modifier written on a group round each of its members, so the
 /// container round the group still lays out, lists or lays out as form rows
 /// each member, this modifier on each.
 @MainActor extension _VisualEffectView: ContentRewrapping {

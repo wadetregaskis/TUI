@@ -123,6 +123,8 @@ public struct AnyTransition: Sendable, Equatable {
     /// See ``Transition``.
     let custom: _AnyTransitionBox?
 
+    // Probe: Tools/SwiftUIProbes/Transitions/tr1.out T5 (`.animation(nil)` plays
+    // at once under `withAnimation`) and T4 (one animation for each half).
     /// The animation the view arrives with where this transition names one,
     /// overriding the change's: `nil` where it names none and arrives under
     /// the change's, and `.some(nil)` where it names none at all —
@@ -131,10 +133,9 @@ public struct AnyTransition: Sendable, Equatable {
     /// A double optional, the third state the style cascade's `Font??` and
     /// `TextCase??` carry for the same reason: `nil` stated is not `nil`
     /// unsaid. SwiftUI plays `.opacity.animation(nil)` at once under
-    /// `withAnimation`, both ways (measured,
-    /// `Tools/SwiftUIProbes/Transitions/tr1.out` T5).
+    /// `withAnimation`, both ways (measured).
     ///
-    /// One for each half, as SwiftUI keeps them (T4): `asymmetric(insertion:
+    /// One for each half, as SwiftUI keeps them: `asymmetric(insertion:
     /// .opacity.animation(.linear(duration: 2)), removal:
     /// .opacity.animation(.linear(duration: 8)))` arrives in two seconds and
     /// leaves in eight, whatever the change's animation.
@@ -254,11 +255,11 @@ extension AnyTransition {
             removal: .move(edge: edge.opposite).combined(with: .opacity))
     }
 
+    // Probe: Tools/SwiftUIProbes/Transitions/tr1.out T4 (each half keeps its animation).
     /// A transition that arrives one way and leaves another.
     ///
     /// Each half keeps the animation it was given: `insertion`'s arrives with
-    /// its own, and `removal`'s leaves with its own, as SwiftUI's do
-    /// (measured, `Tools/SwiftUIProbes/Transitions/tr1.out` T4).
+    /// its own, and `removal`'s leaves with its own, as SwiftUI's do.
     public static func asymmetric(
         insertion: AnyTransition, removal: AnyTransition
     ) -> AnyTransition {
@@ -272,12 +273,13 @@ extension AnyTransition {
             insertionAnimation: insertion.insertionAnimation, removalAnimation: removal.removalAnimation)
     }
 
+    // Probe: Tools/SwiftUIProbes/Transitions/tr2.out T12 (SwiftUI runs each part
+    // of a combined transition under its own animation).
     /// This transition and another, applied together.
     ///
     /// The pair plays as one effect, so each half runs under one animation:
     /// the one this transition names, `nil` included, or else the one
-    /// `other` names. SwiftUI runs each part under its own
-    /// (`Tools/SwiftUIProbes/Transitions/tr2.out` T12) — a deviation only
+    /// `other` names. SwiftUI runs each part under its own — a deviation only
     /// where both parts name different animations.
     public func combined(with other: AnyTransition) -> AnyTransition {
         // Spelt out rather than `??`, which on a double optional could as well
@@ -295,13 +297,15 @@ extension AnyTransition {
             insertionAnimation: insertionAnimation, removalAnimation: removalAnimation)
     }
 
+    // Probes: Tools/SwiftUIProbes/Transitions/tr1.out T5 (`nil` plays at once) and
+    // tr2.out T9–T11 (the animation nearest the view wins).
     /// This transition, run with a particular animation whatever the change
     /// that caused it was made under — or, with `nil`, with none: the view
     /// then comes and goes at once, even inside `withAnimation`, as SwiftUI's
-    /// does (measured, `Tools/SwiftUIProbes/Transitions/tr1.out` T5).
+    /// does.
     ///
     /// A half that already names an animation of its own keeps it, as in
-    /// SwiftUI, where the animation nearest the view wins (`tr2.out` T9–T11):
+    /// SwiftUI, where the animation nearest the view wins:
     /// `.opacity.animation(.linear(duration: 2)).animation(.linear(duration: 8))`
     /// runs in two seconds, `.opacity.animation(nil).animation(.linear(duration: 8))`
     /// at once, and an `asymmetric` whose insertion has one keeps it while its

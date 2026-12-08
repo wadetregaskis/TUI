@@ -40,6 +40,14 @@ public struct MatchedGeometryProperties: OptionSet, Sendable {
 // MARK: - The Modifier
 
 extension View {
+    // Records: the same-frame correction is design study A2's (the one a
+    // `GeometryReader` makes); clicks where drawn, decisions B-GUIDE-3; the
+    // carried view floats, Deliberate deviations A8; `.offset` no longer
+    // floats, L6; re-laid-out each frame, refusal review O4 (ruled 2026-10-12);
+    // a removed view keeps its size, Deliberate deviations A3, A8. Probes in
+    // Tools/SwiftUIProbes/Matched geometry/: mg1.out (siblings stay put),
+    // mg2b.out (a fixed frame's placement), mg3.out (no scaling of a cell; a
+    // removed view carried, A1, A2).
     /// Defines a group of views with synchronized geometry using an
     /// identifier and namespace that you provide.
     ///
@@ -76,21 +84,21 @@ extension View {
     /// global space — the screen — as `GeometryProxy.frame(in: .global)`
     /// answers it, found once the frame is drawn and corrected in the same
     /// frame when a view was drawn from where another one turned out not to be
-    /// (design study A2's correction, the one a `GeometryReader` makes).
+    /// (the same correction a `GeometryReader` makes).
     ///
     /// - **The view keeps its own place in its parent's layout**, as SwiftUI's
     ///   does (measured: a view following a larger source leaves its siblings
-    ///   where they were, `Tools/SwiftUIProbes/Matched geometry/mg1.out`). What follows the source is its drawing: its content
+    ///   where they were). What follows the source is its drawing: its content
     ///   is laid out at the source's size and drawn at the source's place, at
     ///   its own place in the stacking order — over the views before it and
     ///   under the views after it — with only the cells it paints drawn, and
-    ///   its clicks where it is drawn (as content drawn past its frame is,
-    ///   decisions B-GUIDE-3). Nothing is drawn where it is laid out. While an
+    ///   its clicks where it is drawn (as content drawn past its frame is).
+    ///   Nothing is drawn where it is laid out. While an
     ///   animation carries it, it floats over every view, a layer of its own
     ///   over the page: a terminal's blank cells paint, so in its place in the
     ///   stacking order a view carried toward the views before it would be
-    ///   lost under the views after it (Deliberate deviations A8). `.offset`
-    ///   no longer floats so (L6); a carried view is the exception.
+    ///   lost under the views after it. `.offset` no longer floats so; a
+    ///   carried view is the exception.
     /// - **A follower's `anchor` lands on the source's.** The source shares
     ///   the point of it its own `anchor` names; a follower matching
     ///   `.position` is drawn with the point its `anchor` names there.
@@ -98,24 +106,22 @@ extension View {
     ///   content that does not take the size it is offered — a fixed
     ///   `.frame` — is placed as SwiftUI was measured placing it: offset from
     ///   the matched frame by twice the anchor's share of the difference, so a
-    ///   centred one sits at the frame's trailing bottom
-    ///   (`Tools/SwiftUIProbes/Matched geometry/mg2b.out`).
+    ///   centred one sits at the frame's trailing bottom.
     /// - **Under an animated change it is carried.** A view inserted as one of
     ///   its group is removed moves from where that one was drawn to where it
     ///   belongs, and a follower whose source changes — its `id` changed, or
     ///   the source was replaced — moves from where it was drawn to its new
     ///   source. The rectangle is interpolated edge by edge, and the view is
-    ///   laid out again at each frame's size (refusal review O4, ruled
-    ///   2026-10-12); while its size is its own it is only moved, a whole cell
-    ///   at a time. SwiftUI scales a follower's drawing where its size
-    ///   changes instead of laying it out again (measured); a terminal cannot
-    ///   scale a cell (`mg3.out`). A source that its parent moves is not animated by this
+    ///   laid out again at each frame's size; while its size is its own it is
+    ///   only moved, a whole cell at a time. SwiftUI scales a follower's
+    ///   drawing where its size changes instead of laying it out again
+    ///   (measured); a terminal cannot scale a cell. A source that its parent moves is not animated by this
     ///   effect: that is the layout's own animation, and its followers follow
     ///   it frame by frame. Under reduce motion the change is drawn at once.
     /// - **A removed view is carried with the inserted one** while its
-    ///   removal transition plays, as SwiftUI's is (`mg3.out` A1, A2): the
+    ///   removal transition plays, as SwiftUI's is: the
     ///   picture it last drew — the size it was, since a removed view no longer
-    ///   exists to lay out again (Deliberate deviations A3, A8) — is placed in
+    ///   exists to lay out again — is placed in
     ///   the frame the inserted one is drawn at on each frame, as a content of
     ///   its size is placed in a matched frame, a whole cell at a time. A fade
     ///   reaches both as they move.
@@ -257,13 +263,15 @@ nonisolated struct _MatchedGeometryEffectView<Content: View>: View {
         return Self.floating(picture, by: dx, dy, from: ownFrame.size)
     }
 
+    // Probe: Tools/SwiftUIProbes/Matched geometry/mg3.out A1, A2; the fade where
+    // they are: decisions B-O4-1.
     /// Tells the departure store how far the member of the group that left as
     /// this one arrived is carried on this frame — the frame it lands on
     /// included: its picture is placed in the frame this one is drawn at, as
     /// a content of its size is placed in a matched frame
     /// (``MatchedGeometryPlacement/contentOffset(in:content:anchor:matchesPosition:)``),
-    /// so the two move together as SwiftUI's do (`mg3.out` A1, A2), and the
-    /// picture fades where they are (decisions B-O4-1). The picture is the one
+    /// so the two move together as SwiftUI's do, and the
+    /// picture fades where they are. The picture is the one
     /// it last drew, so it keeps its size: a cell cannot be scaled. Only its
     /// own cells move, found in what left by its marker: what was drawn round
     /// it fades where it was.
@@ -277,10 +285,11 @@ nonisolated struct _MatchedGeometryEffectView<Content: View>: View {
             byX: frame.x + inside.x - left.x, y: frame.y + inside.y - left.y)
     }
 
+    // Deliberate deviations L6, A8.
     /// `picture` drawn `(dx, dy)` from a footprint of `size`, floating over
     /// everything on the page, a layer of its own over the page — where
     /// `.offset` and `.position` are drawn at their place in the stacking
-    /// order (Deliberate deviations L6, A8): a view in flight is drawn over the views
+    /// order: a view in flight is drawn over the views
     /// after it as well as those before it — at its place in the stacking
     /// order, a terminal's blank cells paint, so a view carried toward the
     /// views before it was lost under every container after it until it
@@ -415,9 +424,10 @@ private struct MatchedMemberDrawing {
         return registration.state.offsets.applied(to: target, remaining: 1 - phase)
     }
 
+    // Owner decision A-D3M-1: a matched view moves in X and Y, so reduce motion stops it.
     /// The animation this frame's change runs under: the transaction's, where
     /// the frame may animate and motion is not reduced (a matched view moves
-    /// in X and Y, owner decision A-D3M-1).
+    /// in X and Y).
     private static func animation(in context: RenderContext) -> Animation? {
         let environment = context.environment
         guard environment.animationFrame.canAnimate, !environment.accessibilityReduceMotion else { return nil }
@@ -427,10 +437,10 @@ private struct MatchedMemberDrawing {
 
 // MARK: - Placement Arithmetic
 
+// Probes: Tools/SwiftUIProbes/Matched geometry/mg2.out, mg2b.out.
 /// Where a follower goes, and where a content that does not take the size it
-/// is offered sits — SwiftUI's arithmetic, measured
-/// (`Tools/SwiftUIProbes/Matched geometry/mg2.out`, `mg2b.out`), in whole
-/// cells: each answer is worked out in fractional cells and rounded down once.
+/// is offered sits — SwiftUI's arithmetic, measured, in whole cells: each
+/// answer is worked out in fractional cells and rounded down once.
 enum MatchedGeometryPlacement {
     /// The frame a follower with `anchor` matching `properties` takes from
     /// `source`: the source's size where it matches `.size`, and its own

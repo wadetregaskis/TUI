@@ -12,26 +12,28 @@ import TUIView
 /// The colour arithmetic behind ``View/opacity(_:)``, kept out of
 /// the generic view so there is one copy of it and tests can reach it.
 enum OpacityFade {
+    // See Documentation/Colour and styling/Opacity as composition.md (§76, §83:
+    // a glyph below ½ over an unreported page dropped; §91: a reversed cell;
+    // §95: a stated `ESC[49m`).
     /// Fades every colour in `line` toward `surface`.
     ///
     /// A thin face on ``SGRColorRewrite``, which is the general form: every
     /// colour effect in the framework is the same walk over the same escape
     /// sequences with a different function of the colour.
     ///
-    /// ``Color/opacity(_:over:)`` — the ENCODED-sRGB mix — and deliberately not
+    /// ``Color/opacity(_:over:)`` — the encoded-sRGB mix — and deliberately not
     /// ``Color/compositing(_:over:)``, which mixes in linear light. Both are
     /// correct arithmetic for different questions, and this one is a FADE
     /// watched by an eye rather than a translucent layer measured by a meter.
-    /// See `Documentation/Colour and styling/Opacity as composition.md`.
     ///
     /// Over the terminal's page before it has reported it, a colour below ½
     /// becomes that page, which the foreground slot can only spell 39. A glyph
     /// left in it would show at full strength in the terminal's foreground, so
-    /// it is dropped, as the composite drops it (§76, §83). A reversed cell is
-    /// judged in the colours it displays, and its 7 is dropped with it (§91).
+    /// it is dropped, as the composite drops it. A reversed cell is
+    /// judged in the colours it displays, and its 7 is dropped with it.
     ///
     /// A stated `ESC[49m` is a field of its own, the terminal's, and fades as
-    /// ``View/opacity(_:)`` fades it (§95): against a surface with an RGB it is the
+    /// ``View/opacity(_:)`` fades it: against a surface with an RGB it is the
     /// heavier side from ½, and mixes once the terminal has reported its page. It
     /// used to be read as the surface — so a transition faded
     /// `Text("ab").background(Color.default)` onto the page at every phase, where

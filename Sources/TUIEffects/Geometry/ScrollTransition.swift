@@ -12,6 +12,7 @@ import TUIFoundation
 import TUIView
 
 extension View {
+    // Placement predicted then checked: design study A2, the owner's answer 5.
     /// Applies the given transition, animating between the phases of the
     /// transition as this view appears and disappears within the visible
     /// region of the containing scroll view.
@@ -29,11 +30,11 @@ extension View {
     /// }
     /// ```
     ///
-    /// The view is placed where its containers PREDICT it will be in the
+    /// The view is placed where its containers predict it will be in the
     /// scroll view's viewport before it is drawn — exactly, for rows of a stack
     /// under a scroll view — and the scroll view checks that against where it
-    /// drew the view, drawing its content once more when they differ (design
-    /// study A2, the owner's answer 5). The effect never moves the view's
+    /// drew the view, drawing its content once more when they differ. The
+    /// effect never moves the view's
     /// place in the layout. Effects that need less than a cell (scale,
     /// rotation, blur) are not offered; see ``VisualEffect``.
     ///
@@ -239,8 +240,8 @@ struct ScrollTransitionPlace {
 
 // MARK: - Each Member of a Group
 
-/// SwiftUI puts a modifier written on a group round each of its members
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`), so the
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
+/// SwiftUI puts a modifier written on a group round each of its members, so the
 /// container round the group still lays out, lists or lays out as form rows
 /// each member, this modifier on each.
 @MainActor extension _ScrollTransitionView: ContentRewrapping {

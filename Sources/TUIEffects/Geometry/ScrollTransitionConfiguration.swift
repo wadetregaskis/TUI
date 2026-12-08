@@ -88,11 +88,11 @@ public struct ScrollTransitionConfiguration: Sendable {
 
     let kind: Kind
 
+    // Probe: Tools/SwiftUIProbes/Scroll transitions/.
     /// The point at which the view counts as fully visible: `.visible` unless
     /// the configuration says otherwise, and `.visible(0.5)` for an animated
     /// one, as SwiftUI's own defaults are (read from its configurations on
-    /// macOS 15, and seen to behave so: `Tools/SwiftUIProbes/Scroll
-    /// transitions/`).
+    /// macOS 15, and seen to behave so).
     var visibleThreshold: Threshold = .visible
 
     /// The animation the effect is moved with, if any.

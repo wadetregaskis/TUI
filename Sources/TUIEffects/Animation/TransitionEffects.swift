@@ -104,14 +104,14 @@ extension AnyTransition.Effect {
         }
     }
 
+    // Probe: Tools/SwiftUIProbes/Transitions/tr5.out T18 to T20 (an interrupted
+    // arrival's values taken to the removal's end).
     /// The view leaving, `presence` present on the way out, having arrived
     /// `arrived` of the way by now: a removal that interrupted its arrival,
     /// which runs on beneath it as SwiftUI's does (``TransitionClock``).
     ///
     /// SwiftUI takes each value a transition sets from wherever the arrival
-    /// has it to where the removal ends (measured,
-    /// `Tools/SwiftUIProbes/Transitions/tr5.out` T18 to T20), so for each
-    /// effect:
+    /// has it to where the removal ends (measured), so for each effect:
     ///
     /// - one the insertion and the removal both make — a symmetric
     ///   transition's, or `.push`'s fade — is `arrived × presence` present:
@@ -271,6 +271,9 @@ extension AnyTransition.Effect {
         return faded
     }
 
+    // History: the layers stayed put until 2026-10-29, so a toast offset into
+    // place and moved in from the bottom appeared where it ended, unmoved, and
+    // a blank box of its size was drawn where it was laid out (the Materials clip).
     /// The buffer moved by whole cells within its own frame, with whatever
     /// slides past the edge clipped and the vacated cells blank — and what it
     /// draws past its frame (an `.offset` child's picture, its layers) moved
@@ -279,10 +282,7 @@ extension AnyTransition.Effect {
     /// A buffer that draws nothing in flow — the empty footprint a view drawn
     /// displaced leaves — keeps its empty lines: blanked to the width, they
     /// painted out whatever the footprint stood over, and the moving picture
-    /// is all in its layers. Those layers stayed put until 2026-10-29, so a
-    /// toast offset into place and moved in from the bottom appeared where it
-    /// ended, unmoved, and a blank box of its size was drawn where it was laid
-    /// out (the Materials clip).
+    /// is all in its layers, which move with it.
     private static func translated(_ buffer: FrameBuffer, dx: Int, dy: Int) -> FrameBuffer {
         guard dx != 0 || dy != 0 else { return buffer }
         let width = buffer.width

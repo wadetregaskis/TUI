@@ -15,6 +15,11 @@ import TUIFoundation
 
 // MARK: - Phase Animator
 
+// A step lasts its animation whether or not anything animates: the owner's
+// ruling H66-PACE (a), 2026-11-23 ("Whether or not there's an actual effect
+// shown for the animation, it should run at the same speed. It definitely
+// shouldn't freeze."); deliberate deviations A11. SwiftUI's stall measured on
+// macOS 15.8 with probe p12.
 /// A container that animates its content by automatically cycling through a
 /// collection of phases that you provide, each defining a discrete step within
 /// an animation — mirrors SwiftUI's `PhaseAnimator`.
@@ -40,11 +45,9 @@ import TUIFoundation
 /// frame clock whether or not anything in the content animates: a `Text`
 /// whose string is the phase steps at the animation's pace, as a fade does.
 /// This is a deliberate deviation from SwiftUI, which stalls such an animator
-/// after its first step (measured on macOS 15.8, probe p12): "Whether or not
-/// there's an actual effect shown for the animation, it should run at the
-/// same speed. It definitely shouldn't freeze." (the owner, 2026-11-23,
-/// H66-PACE (a); deliberate deviations A11). A SwiftUI program's animator
-/// cycles here instead of freezing.
+/// after its first step (measured on macOS 15.8): whether or not the animation
+/// shows an effect, it runs at the same speed, and it never freezes. A SwiftUI
+/// program's animator cycles here instead of freezing.
 ///
 /// While it runs the content is drawn every frame its animations draw, as for
 /// any running animation; content that does not animate is drawn once a step.
@@ -197,8 +200,9 @@ private final class PhaseRun {
     var paceDeadline: Int64?
 }
 
+// The owner's ruling H66-PACE (a); deliberate deviations A11.
 /// Times each step of a ``PhaseAnimator`` by its animation, whether or not
-/// anything in the content animated (H66-PACE (a), deliberate deviations A11).
+/// anything in the content animated.
 ///
 /// A step's completion fires when the animations the frame drawing it started
 /// are logically complete, and at the end of that frame if it started none

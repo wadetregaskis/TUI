@@ -77,6 +77,7 @@ extension View {
         _ColorEffectView(content: self, effect: .invert, amount: 1)
     }
 
+    // The alpha as a fade of the layer: Documentation/Colour and styling/Opacity as composition.md §25.
     /// Multiplies every colour this view draws by `color`.
     ///
     /// A tint: white leaves everything alone, and a colour with a zero channel
@@ -90,8 +91,7 @@ extension View {
     /// `color`'s own opacity multiplies too, as SwiftUI's does — the multiply is of
     /// RGBA, not RGB — so `.colorMultiply(.white.opacity(0.5))` leaves every hue
     /// alone and fades the subtree by half, and `.colorMultiply(.clear)` hides it.
-    /// The alpha becomes a fade of the whole layer rather than of its colours: see
-    /// `Documentation/Colour and styling/Opacity as composition.md` §25.
+    /// The alpha becomes a fade of the whole layer rather than of its colours.
     ///
     /// - Parameter color: The colour to multiply by.
     /// - Returns: A tinted view.
@@ -100,10 +100,11 @@ extension View {
     }
 }
 
+// Nested in `_ColorEffectView` until 2026-09-20.
 /// Which arithmetic one of the colour-effect modifiers applies.
 ///
 /// At file scope rather than nested in ``_ColorEffectView``, which is what it
-/// reads like and was until 2026-09-20. A type nested in a generic one is
+/// reads like. A type nested in a generic one is
 /// parameterised by that generic even when it never mentions it, so
 /// `_ColorEffectView<A>.Effect` and `_ColorEffectView<B>.Effect` are different
 /// types and a value cannot cross between them. Nothing here depends on the

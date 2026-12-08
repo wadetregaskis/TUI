@@ -274,15 +274,17 @@ extension Transition where Self == PushTransition {
 
 // MARK: - Blur replace
 
+// Probe: Tools/SwiftUIProbes/Transitions/tr4.out (SwiftUI's blur replace).
+// The blur drawn as a fade: decisions A34.
 /// A transition that animates the insertion or removal of a view by
 /// combining blurring and scaling effects.
 ///
 /// SwiftUI scales the view between 0.9 and its full size from its centre,
-/// fades it, and blurs it (measured, `Tools/SwiftUIProbes/Transitions/tr4.out`).
+/// fades it, and blurs it (measured).
 /// A cell has no sub-cell detail to soften, so here **the blur is drawn as a
 /// fade**: at a cell's resolution a blurred view reads as one that has faded,
 /// and the opacity compositor already dissolves its colours toward what is
-/// behind it (decisions A34). The scale is ``ScaleTransition``'s reveal from
+/// behind it. The scale is ``ScaleTransition``'s reveal from
 /// the centre, a whole cell at a time, from 0.9 of the view.
 ///
 /// ``Configuration-swift.struct/upUp`` scales the view up as it leaves, which

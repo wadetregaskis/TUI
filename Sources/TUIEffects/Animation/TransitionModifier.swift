@@ -9,6 +9,11 @@ import TUIFoundation
 import TUIView
 
 extension View {
+    // Probes: Tools/SwiftUIProbes/Transitions/tr1.out (T6: a transition's own
+    // animation plays with no animated change; the default `.opacity`) and
+    // Tools/SwiftUIProbes/Insertion and removal (FB16)/samples.txt (the row
+    // below an inserted one moved 187 → 202 → 218 → 247). Fading in only is
+    // the owner's fallback, Deliberate deviations A10.
     /// How this view arrives when it is inserted, and how it leaves when it is
     /// removed.
     ///
@@ -22,8 +27,8 @@ extension View {
     /// inside ``withAnimation(_:_:)``, or under a ``View/animation(_:value:)``
     /// watching the condition — or when it names an animation of its own
     /// (``AnyTransition/animation(_:)``), which plays with no animated change
-    /// at all, as SwiftUI's does (`Tools/SwiftUIProbes/Transitions/tr1.out`
-    /// T6): an `if`'s view, a branch, a case or a row alike. Otherwise an
+    /// at all, as SwiftUI's does: an `if`'s view, a branch, a case or a row
+    /// alike. Otherwise an
     /// unanimated appearance is instant, which is what makes it safe to leave
     /// a transition on a view that appears for other reasons (a page being
     /// opened, a list being rebuilt).
@@ -34,9 +39,9 @@ extension View {
     /// layout changes at once, as SwiftUI's does: inserted, the view takes its
     /// room on the frame it appears; removed, it gives the room back on the
     /// frame it goes. Under the animation, every view the change moved glides
-    /// from its old place to its new one — measured in SwiftUI
-    /// (`Tools/SwiftUIProbes/Insertion and removal (FB16)/samples.txt`), the row below an inserted one moved 187 →
-    /// 202 → 218 → 247 over an 8 s linear animation, whatever the transition,
+    /// from its old place to its new one — measured in SwiftUI, the row below
+    /// an inserted one moved 187 → 202 → 218 → 247 over an 8 s linear
+    /// animation, whatever the transition,
     /// `.identity` included. So a fading view is drawn where it lands from the
     /// first frame, and the row below slides away from over it; a view fading
     /// out is drawn where it was, and the row below slides up over it. A view
@@ -123,8 +128,8 @@ extension View {
     /// A view that comes under an animated change fades in where it lands
     /// when no transition is written on it: the default is
     /// ``AnyTransition/opacity``, as SwiftUI's is — an `if`'s view, the branch
-    /// an `if`/`else` takes, a `switch`'s case, a `ForEach`'s row (measured,
-    /// `Tools/SwiftUIProbes/Transitions/tr1.out`). A fade is not motion, so it
+    /// an `if`/`else` takes, a `switch`'s case, a `ForEach`'s row (measured).
+    /// A fade is not motion, so it
     /// plays under reduce motion too.
     ///
     /// On the way out an `if`'s view fades where it was, beneath the views
@@ -135,8 +140,8 @@ extension View {
     /// `Group` with or without a modifier on it, an `if`/`else` — and the view
     /// of an `if` with `.id` written on it. Fading them would take every
     /// container keeping what each of its children drew from one frame to the
-    /// next, which cost too much with nothing animating — the owner's
-    /// fallback, fading in only (Deliberate deviations A10). An `if` rendered
+    /// next, which cost too much with nothing animating, so these fade in
+    /// only. An `if` rendered
     /// directly — a view's whole `body`, a modifier's content — fades out
     /// whatever it holds. Written on a branch, a case or a row,
     /// `.transition(.opacity)` fades it out as well. In a lazy stack, a
@@ -418,11 +423,11 @@ private enum StateIndex {
 
 @MainActor extension _TransitionView: CarriesTransition {}
 
+// Probe: Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. It also hands on
 /// the members of a group it is written on, each inside a copy of it, as
-/// SwiftUI puts a modifier written on a group round each member
-/// (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`).
+/// SwiftUI puts a modifier written on a group round each member.
 @MainActor extension _TransitionView: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
@@ -439,9 +444,10 @@ private enum StateIndex {
 
 // MARK: - In a Form
 
+// Probe: Tools/SwiftUIProbes/Form rows.
 /// A transition written on a form row — the row an animated `if` holds — is
 /// the row's the form lays out, which keeps its place, as SwiftUI's form keeps
-/// it (measured, `Tools/SwiftUIProbes/Form rows`).
+/// it (measured).
 @MainActor extension _TransitionView: FormRowRewrapping {
     var formRowContent: Content { content }
 
