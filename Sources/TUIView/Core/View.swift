@@ -154,20 +154,23 @@ public protocol View {
     /// nothing out and answers its content's.
     static var _fillsItsOffer: Bool { get }
 
+    // An app's `.border()` has put no blank cell inside since 2026-11-17. The
+    // 2% is Stress `anyview`, cold, 2026-10-17.
     /// Static witness: whether this view paints its own surface to its edges
     /// — a `TextEditor`'s field — or wraps one that does, so the framework's
     /// own bordered chrome (a `GroupBox`'s box, a menu's) puts no blank cell
     /// inside its line: the surface keeps the content off the line. An app's
-    /// `.border()` puts none round anything since 2026-11-17. `false` for
+    /// `.border()` puts none round anything. `false` for
     /// every view but those, and the single-content wrappers around them,
     /// which forward their content's answer.
     ///
     /// A witness rather than a cast, as ``_providesZIndex`` is: a border
     /// asks every time a body builds one, and a walk of casts down the
     /// wrappers, the value boxed to start it, was 2% of a frame of bordered
-    /// views (Stress `anyview`, cold, 2026-10-17).
+    /// views (Stress `anyview`, cold).
     nonisolated static var _paintsToItsEdges: Bool { get }
 
+    // Decisions B20.
     /// Static witness: whether this view type may state a spacing preference
     /// of its own (a `ViewSpacing` other than the default) — because it is a
     /// `Layout` (whose `spacing(subviews:cache:)` says), or holds one where a
@@ -178,14 +181,15 @@ public protocol View {
     ///
     /// Same shape and same reason as ``_providesZIndex``: a row resolves its
     /// gaps per pair of neighbours only when its content's type says a child
-    /// may state one (decisions B20), so a row of anything else — almost every
+    /// may state one, so a row of anything else — almost every
     /// row — asks no child anything.
     static var _statesSpacingPreference: Bool { get }
 
+    // Decisions D1S, B-D1S-6.
     /// Static witness: whether a container resolving this view may find other
     /// than ONE child in it — because it is a provider of children (a tuple, a
     /// `Group`, a loop, an `if`…), or a view of the app's own whose `body` is
-    /// one (decisions D1S, B-D1S-6). `false` for a primitive, whose `body` is
+    /// one. `false` for a primitive, whose `body` is
     /// `Never`.
     ///
     /// A composite answers what its body answers — the default below — so the

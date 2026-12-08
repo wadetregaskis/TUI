@@ -180,6 +180,7 @@ package final class BodyKeep {
         unservableSeen = true
     }
 
+    // The tuiarcade count: TUI-FEEDBACK.md, Milestone 3 item 3.
     /// Whether a composite of `V` is one to keep: seen to be slow, measured where
     /// no memo can hold anything (`unservable`), or a test says so.
     ///
@@ -190,10 +191,10 @@ package final class BodyKeep {
     /// draw takes the measure's, and each body runs once a frame, however quick:
     /// where nothing is served, a keep that is taken is cheaper than the body it
     /// saves, and one that is not is cooled as a slow type's is. tuiarcade
-    /// counted 125 bodies a second beside a 60 Hz timeline (TUI-FEEDBACK.md,
-    /// Milestone 3 item 3). Asked only once the pass has met such a value
-    /// (``unservableSeen``): the flag is a look in the environment's table, and
-    /// a page with none pays one load a measure for it.
+    /// counted 125 bodies a second beside a 60 Hz timeline. Asked only once the
+    /// pass has met such a value (``unservableSeen``): the flag is a look in
+    /// the environment's table, and a page with none pays one load a measure
+    /// for it.
     @inline(__always)
     func keeps<V: View>(_: V.Type, unservable: @autoclosure () -> Bool) -> Bool {
         guard isOn else { return false }

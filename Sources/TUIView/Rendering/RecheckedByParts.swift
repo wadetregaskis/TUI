@@ -75,8 +75,9 @@ package struct RowPartComparison {
 
 /// How a part is compared, by its type: kept per type.
 enum RowPartKind {
+    // Owner's ruling O-26: rows compare by bytes first.
     /// By its own `==`, or by its bytes first where every byte of it is
-    /// defined, as a row is (O-26).
+    /// defined, as a row is.
     case equatable(any Equatable.Type, comparesBytes: Bool)
     case fields(any _RecheckedByFields.Type)
     case parts(any _RecheckedByParts.Type)

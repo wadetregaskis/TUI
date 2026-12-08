@@ -171,6 +171,7 @@ package final class AnimationStore {
         return LogStart(records: declaredLog.count, triggers: declaredTriggerLog.count)
     }
 
+    // REPLAY-EFFECTS (2026-11-29): what `carried` holds is left out of the log.
     /// Ends the innermost memo's log and returns the keys its render
     /// declared that `carried` does not; the log empties when the outermost
     /// ends. An inner memo's keys stay in the log for the memo around it.
@@ -180,7 +181,7 @@ package final class AnimationStore {
     ///   again wherever the memo serves: asked only when the memo's slice of a
     ///   log holds something.
     ///
-    /// What `carried` holds is left out (REPLAY-EFFECTS, 2026-11-29). An inner
+    /// What `carried` holds is left out. An inner
     /// memo's keys stay in the log, so the memo around it logged them too, and
     /// kept the inner memo's entry, which declares them, beside its own: a
     /// chain of nested memos `d` deep held `d(d+1)/2` keys for `d` views, all
@@ -255,13 +256,15 @@ package final class AnimationStore {
         return kept
     }
 
+    // The To do clip's strikethrough found 2026-10-28; the `ForEach` trigger
+    // pruning found 2026-11-20 (VIEWS-1).
     /// Declares `keys` again, as the views that declared them would had they
     /// been drawn: what a memo serving a subtree does for the records in it
     /// (`ValueMemo`). Nothing in a served subtree is drawn, so nothing in it
     /// declares its records; dropped at the end of the pass, the value a
     /// change there animates FROM was gone, and the change jumped to its end
     /// — the To do clip's strikethrough, whose row the memo served on every
-    /// frame after the first, drew whole (found 2026-10-28). A record that has
+    /// frame after the first, drew whole. A record that has
     /// gone is not made again.
     ///
     /// A `View.animation(_:value:)` trigger in the subtree is asked about
@@ -270,8 +273,8 @@ package final class AnimationStore {
     /// draws nor serves it. Pruned on a served frame, the value it last saw
     /// was gone, and the next change to it was a first sight, which never
     /// animates: a `ForEach` row over `Equatable` data snapped on any page
-    /// where something else drew a frame between two changes (found
-    /// 2026-11-20, VIEWS-1). Stamped on every hit, not kept for
+    /// where something else drew a frame between two changes. Stamped on
+    /// every hit, not kept for
     /// ``keepPasses`` as records are, so that a row that left is still a
     /// first sight when it comes back; a memo holding no trigger pays one
     /// emptiness check for it.
@@ -387,8 +390,9 @@ package final class AnimationStore {
     /// sweep can be skipped entirely when nothing did.
     private var servedAnyByRuns = false
 
+    // STILL-PASS (2026-11-29).
     /// What lets ``endRenderPass()`` know, without walking every record, that
-    /// none has gone (STILL-PASS, 2026-11-29). A record goes at the end of a
+    /// none has gone. A record goes at the end of a
     /// pass it was neither asked about in (`lastPass`) nor kept through by a
     /// memo (`keptUntil`); the walk that found which was most of a still
     /// frame's end on a page of many animatable modifiers served from one memo
@@ -443,13 +447,14 @@ package final class AnimationStore {
     /// How many animating values are being tracked (tests, diagnostics).
     public var count: Int { records.count }
 
+    // WL-Q3.
     /// Whether every value the store is asked about draws exactly what the
     /// tree says it is, unless a change made now animates: no record is
     /// running or settled away from its target, and no transition scrub is
     /// answering for the records.
     ///
-    /// What lets the measure walk skip the store (WL-Q3,
-    /// ``animatedValue(of:owner:context:isMeasuring:)``): a measure writes
+    /// What lets the measure walk skip the store
+    /// (``animatedValue(of:owner:context:isMeasuring:)``): a measure writes
     /// nothing, so where this holds and no animation is in force its every
     /// lookup answers the target — and a lookup is not cheap on a deep tree,
     /// where the key's identity is compared node by node to the root.
@@ -826,6 +831,7 @@ extension AnimationStore {
         }
     }
 
+    // PAINT-ANIM (2026-11-29): the shared lookup below.
     /// Whether `key` is settled at `target`: recorded, unchanged, and with
     /// nothing running — so there is nothing to substitute and nothing to
     /// store. One lookup, two casts, no environment read.
@@ -868,8 +874,8 @@ extension AnimationStore {
     /// records DO exist: an `Animatable` view that reached the store once has a
     /// record from then on, and the guard answers from it. Anything that
     /// revisits this needs the settled test and the value fetch to share ONE
-    /// lookup, not two — which ``value(for:target:isMeasuring:inForce:)`` is
-    /// (PAINT-ANIM, 2026-11-29), and what the colour and ramp lookups use.
+    /// lookup, not two — which ``value(for:target:isMeasuring:inForce:)`` is,
+    /// and what the colour and ramp lookups use.
     public func isSettled<D: VectorArithmetic>(_ key: Key, at target: D, isMeasuring: Bool) -> Bool {
         // Never settled while a scrub is drawing: the value must reach
         // `value(for:…)`, where the scrub answers it.
@@ -924,9 +930,10 @@ extension AnimationStore {
         } ?? true
     }
 
+    // Decisions O3.
     /// The record of a change to `target` animated by `animation`, arriving
     /// while the picture stands at `presented` — SwiftUI's two ways to take
-    /// over a running animation (O3).
+    /// over a running animation.
     ///
     /// - **It merges** (`Animation.shouldMerge(previous:…)`, which a spring
     ///   answers yes): the new animation replaces the running one from where

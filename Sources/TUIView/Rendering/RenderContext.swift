@@ -27,6 +27,7 @@ public struct RenderContext {
     /// The available height in lines.
     public var availableHeight: Int
 
+    // The public symbol graph is the one `Tools/BuildDocs/build-docs.sh` emits.
     /// The environment values for this render pass.
     ///
     /// Mutating one value in place — `context.environment.foo = x`, which every
@@ -51,9 +52,9 @@ public struct RenderContext {
     /// checks it: `servicesAreMirrored` is asserted on every view rendered.
     ///
     /// Single backticks on those last two names, not DocC links: they are
-    /// `private` and `package`, so neither is in the public symbol graph
-    /// `Tools/BuildDocs/build-docs.sh` emits, an unresolved link is a DocC
-    /// warning, and CI runs that script with `--strict` — which fails on any
+    /// `private` and `package`, so neither is in the public symbol graph the
+    /// docs build emits, an unresolved link is a DocC warning, and CI runs
+    /// that build with `--strict` — which fails on any
     /// diagnostic at all.
     public var environment: EnvironmentValues
 
@@ -204,6 +205,7 @@ public struct RenderContext {
     /// which is a maximum over every row and is not.
     public var isMeasuring: Bool = false
 
+    // Bit 7 is the IDEAL-WIDTH mark.
     /// Which generation of the environment a measurement belongs to — the
     /// measure memo's only handle on an environment change.
     ///
@@ -272,7 +274,7 @@ public struct RenderContext {
     /// answers are kept apart by construction and at no cost. Neither is ever
     /// set at a committed render. A generation is the low six bits.
     ///
-    /// Bit 7 is the IDEAL-WIDTH mark: set while a horizontal natural-extent
+    /// Bit 7 is the ideal-width mark: set while a horizontal natural-extent
     /// probe asks "how wide would you be if nothing stopped you"
     /// (`asksIdealWidth`) — a windowed stack answers for every row under it and
     /// for the rows its budget reaches otherwise. Anything that compares
@@ -294,14 +296,15 @@ public struct RenderContext {
     /// would have had to be added to both keys.
     public var measureGeneration: UInt8 = 0
 
+    // The A2 design study, G4 (coordinate spaces).
     /// The column this view's top-left is PREDICTED to sit at, in the frame of
     /// reference the nearest geometry owner above started — or
     /// ``inactiveGeometryOrigin`` when nothing above asked for a prediction,
     /// which is almost always.
     ///
-    /// The carried origin of the A2 design study's G4 (coordinate spaces,
-    /// `GeometryProxy.frame(in:)`): a container that knows where it will place
-    /// a child before rendering it adds that offset for the child
+    /// The carried origin of coordinate spaces (`GeometryProxy.frame(in:)`): a
+    /// container that knows where it will place a child before rendering it
+    /// adds that offset for the child
     /// (``placingChild(gradient:x:y:)``), so a reader can be told where it is
     /// in a space as it builds its content — the difference between its origin
     /// and the space owner's. A container that does not know leaves it as it
@@ -369,7 +372,8 @@ public struct RenderContext {
         return copy
     }
 
-    /// Whether this measure is a horizontal natural-extent probe's IDEAL-WIDTH
+    // The IDEAL-WIDTH mark.
+    /// Whether this measure is a horizontal natural-extent probe's ideal-width
     /// ask — see ``measureGeneration``'s bit 7. Under it, a width proposal of
     /// `nil` means SwiftUI's unspecified: a view that fills whatever it is
     /// offered reports what it would be if it were offered nothing, rather than
@@ -420,6 +424,7 @@ public struct RenderContext {
         return copy
     }
 
+    // The nested-`AnyView` case: ANYVIEW-FLIP (2026-12-05).
     /// How many environment applications lie between the root and here.
     ///
     /// The disambiguator for `RenderCache.EnvironmentSlot`: two modifiers
@@ -434,9 +439,8 @@ public struct RenderContext {
     /// (`FocusableModifier`, `FocusSectionModifier`, a list's rows). Measured
     /// shallower, a place's slots and an `AnyView`'s erased type are noted
     /// at a second depth, and with `AnyView`s nested at one identity the
-    /// measure's outer note is the drawing's inner one (ANYVIEW-FLIP,
-    /// 2026-12-05). Bumped by whoever injects an environment
-    /// value AND notes it (`EnvironmentModifier`, `_StyleEnvironmentView`,
+    /// measure's outer note is the drawing's inner one. Bumped by whoever
+    /// injects an environment value AND notes it (`EnvironmentModifier`, `_StyleEnvironmentView`,
     /// `TintModifier`, and `.focusable()` / `.contextMenu` for the
     /// `\.isFocused` they publish); plain `setting()` writes do not note, so
     /// they have no slot to disambiguate.

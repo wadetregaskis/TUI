@@ -210,6 +210,7 @@ extension DepartureStore {
         logDeclaration(identity)
     }
 
+    // Probe: Tools/SwiftUIProbes/Transitions/tr5.out T21 to T24.
     /// The removal a view at `identity` has come back during, before it has
     /// declared itself this pass: the one still playing there, or the one it
     /// came back during on an earlier frame and is still arriving from. `nil`
@@ -219,7 +220,7 @@ extension DepartureStore {
     /// SwiftUI does not restart a view that comes back mid-removal: it is the
     /// same view, and the removal runs on beneath its return, which takes it
     /// from wherever the removal has it to fully present (``TransitionClock``;
-    /// measured, `Tools/SwiftUIProbes/Transitions/tr5.out` T21 to T24). So
+    /// measured). So
     /// the view's return is drawn with the REMOVAL's effect, from where it
     /// had got: an `asymmetric` move comes back from the side it was leaving
     /// by. Replaced by the view's ``present(_:at:returningFrom:)``, the record
@@ -579,14 +580,14 @@ extension DepartureStore {
         }
     }
 
+    // Probe: Tools/SwiftUIProbes/Matched geometry/mg3.out A1, A2; decisions
+    // B-O4-1.
     /// Notes that the matched view that drew at `member` — its geometry
     /// marker `marker`, `width` × `height` in the picture it left — has left
     /// and is carried `(dx, dy)` from where it was: the member of its group that
     /// arrived as it left is carried from its frame toward its own, and
-    /// SwiftUI moves the one leaving with it (measured,
-    /// `Tools/SwiftUIProbes/Matched geometry/mg3.out` A1, A2). Said by the
-    /// member arriving, on each frame it is carried and the frame it lands
-    /// (decisions B-O4-1).
+    /// SwiftUI moves the one leaving with it (measured). Said by the
+    /// member arriving, on each frame it is carried and the frame it lands.
     package func noteCarried(
         _ member: ViewIdentity, drawnAt marker: HitTestRegion.HandlerID, width: Int, height: Int,
         byX dx: Int, y dy: Int
@@ -714,6 +715,8 @@ extension DepartureStore {
         return records.isEmpty ? nil : DeclaredDepartures(records: records)
     }
 
+    // H91-TRANSITION (2026-11-28): before it, a view with a transition declined
+    // every memo above it on every frame.
     /// Leaves `declared` again, as the views that left them would had they
     /// been drawn: what a memo serving a subtree does for the views at rest
     /// in it (`ValueMemo`).
@@ -721,11 +724,11 @@ extension DepartureStore {
     /// A view re-declares its parting picture on every frame it renders,
     /// since nothing else can report its absence, and a record not declared
     /// by the end of a pass is dropped (``endRenderPass()``). Nothing in a
-    /// served subtree renders, so until 2026-11-28 a view with a transition
-    /// declined every memo above it on every frame, at rest as well: a page
+    /// served subtree renders, so without this a view with a transition would
+    /// decline every memo above it on every frame, at rest as well: a page
     /// holding one was drawn afresh on every idle frame (27.5 to 29.5 µs
-    /// against 7 to 8.7 µs without, Stress `app-shapes/resting-transition`;
-    /// H91-TRANSITION). At rest the record is a function of what the memo
+    /// against 7 to 8.7 µs without, Stress `app-shapes/resting-transition`).
+    /// At rest the record is a function of what the memo
     /// keys on — the picture it stored, the transition, the palette — so the
     /// one the memo kept is the one the view would leave.
     ///

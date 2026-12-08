@@ -175,12 +175,12 @@ extension PropertyWalk {
         return objectPlan
     }
 
+    // Probe: Tools/SwiftUIProbes/Class properties held by several views/cls.out.
     /// A class instance in a field whose declared type `plan` names: what it
     /// holds, walked in place — its `@State`, ids and `@Environment`
     /// (``applyObjectLeaf(_:at:position:scope:in:)``) and its nested
     /// properties' `update()` — and then its own `update()`, before the body
-    /// of every view holding it, as SwiftUI runs it (measured:
-    /// `Tools/SwiftUIProbes/Class properties held by several views/cls.out`).
+    /// of every view holding it, as SwiftUI runs it (measured).
     ///
     /// A render walk registers the view as holding it (``StateStorage/registerHolder(_:of:at:kind:)``),
     /// so a write to its state redraws the view; a measure makes, moves and

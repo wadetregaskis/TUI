@@ -36,12 +36,15 @@ package struct GlidingPlacements {
 }
 
 extension RenderContext {
+    // Probe: Tools/SwiftUIProbes/Insertion and removal (FB16)/samples.txt.
+    // Interruption: decisions O3. Reduce motion: owner decision A-D3M-1, a
+    // glide is motion.
     /// Where to draw `children`, which this container lays out at `targets`
     /// this frame, and `departing`, which it lays out nowhere — or `nil` when
     /// every child is drawn at its target and nothing is leaving, which is the
     /// answer on every frame but the ones something moves on.
     ///
-    /// SwiftUI's model, measured (`Tools/SwiftUIProbes/Insertion and removal (FB16)/samples.txt`): a change of layout
+    /// SwiftUI's model, measured: a change of layout
     /// takes effect at once, and under an animation every view whose place
     /// changed glides from its old place to its new one — siblings of an
     /// inserted or removed view included, whatever its transition. A child seen
@@ -54,8 +57,8 @@ extension RenderContext {
     ///
     /// A glide is the child's placement as an animated value in the
     /// ``AnimationStore``, asked about only while it moves, so it is interrupted
-    /// (merged or added to, decisions O3), held still by reduce motion — a
-    /// glide is motion, owner decision A-D3M-1 — and waited on by a
+    /// (merged or added to), held still by reduce motion — a glide is
+    /// motion — and waited on by a
     /// `withAnimation` completion as every other animated value is. Where each
     /// child was is the container's ``PlacementStore`` record.
     ///

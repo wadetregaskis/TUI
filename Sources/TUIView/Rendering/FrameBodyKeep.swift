@@ -365,6 +365,7 @@ func keepFrameBody<V: View>(_ body: V.Body, plan: FrameBodyPlan<V>, context: Ren
     return true
 }
 
+// The stampless-environment case: commit ab701fc43.
 /// Keeps across frames what a measure evaluated to keep for this pass's draw
 /// (`BodyKeep`), at a view a live timeline was drawn below last frame: the
 /// draw would take the pass's keep and never come to keep its own. Whether
@@ -375,7 +376,7 @@ func keepFrameBody<V: View>(_ body: V.Body, plan: FrameBodyPlan<V>, context: Ren
 /// each walk that takes it. Not kept: one whose evaluation read something
 /// volatile, as at the draw; and one under an environment with no stamp,
 /// whose key compares equal with none, so that the draw, finding nothing it
-/// can take here, takes the pass's keep (`ab701fc43`'s case).
+/// can take here, takes the pass's keep.
 ///
 /// Out of line, so a measure that keeps for the pass alone asks the runtime
 /// for no `PlainKey<V>?` metadata.

@@ -193,12 +193,12 @@ package enum DefaultTransition {
         storage.dropOptionalContent(at: scope, heldAt: emptied.heldAt)
     }
 
+    // Probes: Tools/SwiftUIProbes/Transitions/tr3.out T14,
+    // Tools/SwiftUIProbes/Matched geometry/mg3.out A1, A2.
     /// `buffer` at `factor` of its strength, as `.opacity` draws it: its
     /// lines, and the layers it draws past them — an `.offset` child, a matched
     /// view carried from another's frame — which are its own drawing,
-    /// displaced, and fade with it as SwiftUI's do (measured,
-    /// `Tools/SwiftUIProbes/Transitions/tr3.out` T14,
-    /// `Tools/SwiftUIProbes/Matched geometry/mg3.out` A1, A2). A layer over the
+    /// displaced, and fade with it as SwiftUI's do (measured). A layer over the
     /// whole screen it only hosts — a sheet — is left alone
     /// (``OpacityFading/fadingOverlays(_:by:cycle:)``).
     package static func faded(_ buffer: FrameBuffer, by factor: Double) -> FrameBuffer {
@@ -218,6 +218,7 @@ extension StateStorage {
         optionalPresence[scope]?.arrival != nil
     }
 
+    // A/B of 2026-10-14: the 3.4% below.
     /// Records that the `if` at `scope` holds a view that drew `picture` at
     /// `identity`, and returns how far it has arrived: `1` at rest, less while
     /// it fades in after an animated change put it there.
@@ -226,7 +227,7 @@ extension StateStorage {
     /// it lies, through the dictionary's in-place accessor — and no mark in the
     /// active set: the record carries the pass that wrote it, which is what
     /// the sweep keeps it by. A lookup, a store and a mark per `if` per frame
-    /// cost up to 3.4% of a cold `menus` frame (A/B, 2026-10-14).
+    /// cost up to 3.4% of a cold `menus` frame.
     ///
     /// An `if` that has come back after a pass unseen is a new view's, and
     /// what it holds appears rather than arrives

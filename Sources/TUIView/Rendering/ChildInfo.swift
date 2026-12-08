@@ -318,6 +318,8 @@ package func throughWrappers<T>(_ view: any View, as type: T.Type = T.self) -> T
     }
 }
 
+// `.frame`, `.border` and `.offset` translate guides since 2026-10-18. The
+// separator guide inside `.onTapGesture`: decisions B-D6L-3.
 /// The static witnesses, forwarded through a wrapper so the walk above is
 /// reachable at all.
 ///
@@ -352,13 +354,13 @@ package func throughWrappers<T>(_ view: any View, as type: T.Type = T.self) -> T
 ///   that know where they put their content — the stacks, and padding through
 ///   `BufferModifier._translatesAlignmentGuides` — forward the witness and
 ///   answer a context-carrying guide query that moves the content's guide by
-///   that offset — and `.frame`, `.border` and `.offset` since 2026-10-18.
+///   that offset — and so do `.frame`, `.border` and `.offset`.
 ///   A wrapper that does not change its content's geometry at all forwards
 ///   it unmoved, and says so with the witness for size-neutrality,
 ///   ``SingleContentWrapper/_keepsContentGeometry``, or by drawing its
 ///   content unchanged at its own identity (`DrawsContentUnchanged`): a
 ///   list row's separator guide written inside `.onTapGesture` was not found
-///   without it (decisions B-D6L-3), nor a stack's alignment guide inside
+///   without it, nor a stack's alignment guide inside
 ///   one. Every other wrapper stops a guide rather than report the wrong
 ///   position.
 ///
@@ -409,17 +411,20 @@ extension View where Self: SingleContentWrapper {
     /// `TextEditor(…).frame(height: 4).border()` writes it.
     nonisolated public static var _paintsToItsEdges: Bool { WrappedContent._paintsToItsEdges }
 
+    // SwiftUI measured in `Tools/SwiftUIProbes/Stack spacing per pair/spacing.out`.
     /// The content's answer: a spacing preference is about the view's EDGES,
     /// and a single-content wrapper — a tag, an `.id`, a focus or gesture
     /// modifier — moves none of them, so the content's preference is the
-    /// wrapper's. SwiftUI keeps it through `.id` and `.padding(0)` too
-    /// (`Tools/SwiftUIProbes/Stack spacing per pair/spacing.out`). Padding,
+    /// wrapper's. SwiftUI keeps it through `.id` and `.padding(0)` too. Padding,
     /// a frame that sets a width or a height, and `.position`, which do move
     /// their content's edges, say so themselves: each states the default on
     /// the edges it moves (`StackSpacingPreference.swift`).
     public static var _statesSpacingPreference: Bool { WrappedContent._statesSpacingPreference }
 }
 
+// GROUP-WRAPPERS (2026-12-06): SwiftUI measured in
+// `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`; some seventy-five
+// wrappers failed `GroupWrapperWalkTests` when it was written.
 /// A ``SingleContentWrapper`` that can also put a copy of itself around some
 /// OTHER view — which is what a container needs to reach past it to the members
 /// of multi-view content and still apply the adjustment to each of them.
@@ -437,14 +442,14 @@ extension View where Self: SingleContentWrapper {
 /// group round each member, so the container round it still lays out, lists
 /// or lays out as form rows each member, the modifier on each — overlays,
 /// clips, context menus, hover and key actions, focus, list-row settings,
-/// preferences (`Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`). The
+/// preferences. The
 /// few it applies to the group as one view (`.focusSection()`,
 /// `.onGeometryChange`, `.searchable`, …), those whose copy per member would
 /// show twice what was written once (`.popover`, `.toolbar { … }`, which
 /// SwiftUI does duplicate), and the rest that draw a group whole, are listed
 /// with their reasons in `GroupWrapperWalkTests`, which fails for a new
 /// modifier's wrapper that neither hands a group's members on nor is listed
-/// there (GROUP-WRAPPERS, 2026-12-06: some seventy-five did).
+/// there.
 @MainActor
 public protocol ContentRewrapping: SingleContentWrapper {
     /// A copy of this wrapper around `view` instead of its own content.

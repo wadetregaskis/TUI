@@ -204,6 +204,8 @@ extension RenderCache {
         let hasExplicitWidth: Bool
         let hasExplicitHeight: Bool
         let viewType: ObjectIdentifier
+        // Reused addresses: the 2026-08 performance profile, §60 and §62 (§60 found
+        // the erased view's box in a key).
         /// A hash of the view's value — the discriminator that makes this memo
         /// sound. `viewValueHash(_:plans:)`.
         ///
@@ -253,11 +255,11 @@ extension RenderCache {
         /// value only while that value lives — a class instance or a closure's
         /// context freed during a pass can have its address handed straight
         /// back to the next allocation, and a view holding the newcomer has the
-        /// old view's bytes (the 2026-08 performance profile, §60, §62) — so
+        /// old view's bytes — so
         /// the memo keeps every value it stored a size for alive until its
         /// entries are emptied (`RenderCache.measuredValues`), and no address
         /// in a key can name another value while the entry stands. An erased
-        /// view's box, the one such address §60 found in a key, is never
+        /// view's box, the one such address found in a key, is never
         /// hashed: its content is.
         let valueHash: Int
 

@@ -43,6 +43,7 @@ import TUICore
 
 // MARK: - Memoized Row
 
+// "Which writes save it" was measured on 2026-08-24.
 /// Memoizes a row's render (and measure) by the value of its *data element*,
 /// rather than by the view value (`EquatableView`) — because a `ForEach` row is
 /// `content(element)`, an arbitrary non-`Equatable` view, but is a pure function
@@ -74,7 +75,7 @@ import TUICore
 /// state }`) can serve a stale buffer when that data changes: the element key
 /// is unchanged, so nothing but `clearAffected` can save it.
 ///
-/// **Which writes save it, and which do not** — measured 2026-08-24, because
+/// **Which writes save it, and which do not** — measured, because
 /// the boundary decides whether a given `ForEach` is a bug or merely ugly.
 /// `clearAffected(by:)` drops the writer's identity, its ANCESTORS and its
 /// DESCENDANTS. So:
@@ -199,12 +200,13 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
             measure: { measureChild($0, proposal: proposal, context: $1) })
     }
 
+    // CHAT-SHAPES-2.
     /// The builder, when it captures nothing and builds the row from its key
     /// itself (``PureRowBuilder``): a `ForEach` row's, whose source is its
     /// element and whose key is that element as its own type, when its
     /// closure captures nothing — `ForEach(messages) { message in Bubble(message) }`.
     /// A re-check of a row so built and kept under an equal key serves it
-    /// without building it again to compare (CHAT-SHAPES-2). Asked only by a
+    /// without building it again to compare. Asked only by a
     /// store and a re-check, never a plain hit: the key's `==` is paid there.
     @MainActor private var pureBuilder: PureRowBuilder? {
         // The source as the element's type without a dynamic cast: they are
@@ -213,13 +215,14 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
         return PureRowBuilder(build)
     }
 
+    // REBUILD-ONCE.
     /// The row a re-check of a suspect compares (Option C): built once a walk.
     ///
     /// A row's size and its buffer are looked up apart, each a suspect after a
     /// write above it, and each re-check rebuilt the row to compare it: on
     /// `app-shapes/mail-client` the reading pane's paragraphs, sentences the
     /// row's builder synthesises, were built for the measure and again for the
-    /// draw, 8% of the frame (REBUILD-ONCE). A later re-check in the walk takes
+    /// draw, 8% of the frame. A later re-check in the walk takes
     /// the row an earlier one built when this row would build it from the same
     /// builder — the same closure, its captures held by the row kept, so its
     /// context cannot have been freed and another made at its address — and an

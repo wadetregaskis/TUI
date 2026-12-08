@@ -40,6 +40,7 @@ extension RenderCache {
         }
     }
 
+    // Counted with an interposed retain counter on 2026-09-27.
     /// The way back to a render cache for something that keeps it past the
     /// render that made it — a `@State` box, an observation registration, a
     /// control's handler, the focus manager — without a weak reference to the
@@ -53,7 +54,7 @@ extension RenderCache {
     /// referenced weakly from its first frame: its `StateStorage`, every
     /// `@State` box's sink (stamped again at every hydration), the focus
     /// manager and every observed body's registration held it so. Counted with
-    /// an interposed retain counter (2026-09-27), 27,688 of its retains and
+    /// an interposed retain counter, 27,688 of its retains and
     /// releases a frame went through the side table on the `chat` session,
     /// 16,053 on `notes`, 8,789 on `settings`.
     ///
@@ -122,10 +123,11 @@ extension RenderCache {
             package let clearAll: Bool
             /// The identities queued, when `clearAll` is not set.
             package let identities: Set<ViewIdentity>
+            // Option C, steps C4a (hard drain) and C4b (soft drain).
             /// Those of ``identities`` only ever reported softly — written by a
             /// composite `@State`, or read by a body whose observation fired.
-            /// The drain still drops what it drops for a hard writer (C4a);
-            /// Option C's soft drain keeps what is below them (C4b).
+            /// The drain still drops what it drops for a hard writer; the soft
+            /// drain keeps what is below them.
             package let softOnly: Set<ViewIdentity>
             /// Those of ``identities`` only ever reported by a kept result's
             /// scope with a scope at every result below it: the drain drops

@@ -104,6 +104,10 @@ nonisolated package struct _StyleFillBlock: View {
 
 // MARK: - A colour is a view
 
+// The pack-metadata segfault: still present on the 6.5-dev snapshot of
+// 2026-08-30. Reproduction: Tools/CompilerBugs/PackMetadataSegfault (twenty
+// lines, with a case matrix; run it against a new toolchain). The narrowing:
+// §14 of Documentation/Colour and styling/Gradients where a colour is accepted.md.
 /// A colour used as a view fills the space it is offered — SwiftUI's
 /// `Color: View`, and the reason `ZStack { Color.red; Text("hi") }` works.
 ///
@@ -126,17 +130,13 @@ nonisolated package struct _StyleFillBlock: View {
 /// same two views in an ordinary generic struct are fine) AND a conformance
 /// declared in a module that owns neither the type nor the protocol —
 /// reproduced from scratch on unrelated types, and unaffected by the shape of
-/// `body`. Confirmed on Swift 6.2.4 and still present on the 6.5-dev snapshot
-/// of 2026-08-30; release builds are unaffected.
+/// `body`. Confirmed on Swift 6.2.4 and still present on a 6.5-dev snapshot;
+/// release builds are unaffected.
 ///
 /// Declaring it in `View`'s own module is what makes it go away, and that is
 /// why `TUIView` came to depend on `TUIStyling`. It is no longer the
 /// only reason: the opacity claim helpers and the render cache name `Color`
 /// too (the comment on the target in `Package.swift` lists them).
-/// `Tools/CompilerBugs/PackMetadataSegfault` is the whole thing in twenty
-/// lines, with a case matrix — run it against a new toolchain to find out
-/// whether this is still needed. §14 of
-/// `Documentation/Colour and styling/Gradients where a colour is accepted.md` has the narrowing.
 /// **If the toolchain fixes it, this can move back up beside the gradients'
 /// conformances.** The dependency would stay, for those other uses.
 extension Color: View {

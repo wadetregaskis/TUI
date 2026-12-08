@@ -10,6 +10,8 @@ import TUICore
 
 // MARK: - Body-mutation diagnostic
 
+// The one-`Image` bug: commit 75a732fa. Upstream's Linux main-thread fix:
+// phranck 8d63dadf.
 /// Reports `@State` written *while the view tree is being walked*.
 ///
 /// Writing state during a walk is not illegal and is not swallowed — the write
@@ -20,7 +22,7 @@ import TUICore
 /// that never idles, and — because the next frame is usually identical — one
 /// that burns CPU while writing nothing at all.
 ///
-/// That exact bug cost 2% CPU on a screen showing one `Image` (`75a732fa`), and
+/// That exact bug cost 2% CPU on a screen showing one `Image`, and
 /// finding it took a purpose-built probe plus a guess about where to look. This
 /// turns the same question into a report that names the subtree.
 ///
@@ -54,7 +56,7 @@ import TUICore
 /// is walking. Two rejected alternatives, both wrong in ways worth recording:
 ///
 /// - `Thread.isMainThread` is not reliable under the Swift concurrency runtime
-///   on Linux (upstream hit this and had to fix it: phranck `8d63dadf`).
+///   on Linux (upstream hit this and had to fix it).
 /// - A `@TaskLocal` window looks tidier and is subtly wrong: a `.task` closure
 ///   started *during* the walk inherits the scope, so a perfectly legitimate
 ///   state write from that task — running much later — would be reported as a

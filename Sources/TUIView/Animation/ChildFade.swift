@@ -148,6 +148,8 @@ struct ChildFade {
 
     // MARK: - Leaving
 
+    // Probe: Tools/SwiftUIProbes/Transitions/tr1.out T6 (a transition's own
+    // animation plays with no animated change).
     /// What `entry`, which has gone, leaves as while this frame's change
     /// plays, drawn at `placement` — or `nil` where it simply goes: it drew
     /// nothing, it was a removal's slot already played, it carries no
@@ -155,8 +157,8 @@ struct ChildFade {
     /// transition says it goes at once.
     ///
     /// A transition that names an animation of its own plays under it with
-    /// no animated change at all, as SwiftUI's does (measured,
-    /// `Tools/SwiftUIProbes/Transitions/tr1.out` T6), and as an `if`'s view
+    /// no animated change at all, as SwiftUI's does (measured), and as an
+    /// `if`'s view
     /// does where its `nil` plays the removal. One with something drawn round
     /// it (`X.transition(t).padding()`) goes at once: its picture would lose
     /// what was drawn round it, and no picture of the whole is kept.

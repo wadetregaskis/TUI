@@ -54,6 +54,7 @@ package protocol _ValueComparing {
     ) -> Bool
 }
 
+// Owner's ruling O-26 (2026-11-21): plain data compares by its bytes, as SwiftUI does.
 /// How two values of one type compare: ``ValueHashPlans/comparison(for:)``.
 ///
 /// A field goes by the first of these that applies, the walk's rules
@@ -68,7 +69,7 @@ package protocol _ValueComparing {
 /// - ``_ValueComparing``: read through typed Swift;
 /// - plain data every byte of which is defined (`_isPOD`, and read whole by its
 ///   hash plan): its bytes, whatever its `==` says, as SwiftUI compares it
-///   (O-26, owner 2026-11-21: `-0.0` after `0.0` differs, a NaN is the same);
+///   (`-0.0` after `0.0` differs, a NaN is the same);
 /// - another `Equatable`: its own `==` (a `String`, an array, a type with
 ///   padding, a payload enum);
 /// - a struct or tuple: its fields; a class: by identity; a one-byte enum or an

@@ -253,12 +253,12 @@ enum PropertyPlans {
             reference: ReferenceField(ownership: ownership, isOptional: isOptional, object: object))
     }
 
+    // Decisions-DYNVFIX B-DYNVFIX-1.
     /// The step for a field held `weak` or `unowned` whose declared type,
     /// `declared`, is a plain class or a class-bound existential: its object
-    /// may be of a class that is a property, which
-    /// SwiftUI never looks for and TUI's walks found (decisions-DYNVFIX
-    /// B-DYNVFIX-1). The field's ownership is read from its mangled type name
-    /// (``FieldDescriptors``), which the field metadata gives only as "not
+    /// may be of a class that is a property, which SwiftUI never looks for and
+    /// TUI's walks found. The field's ownership is read from its mangled type
+    /// name (``FieldDescriptors``), which the field metadata gives only as "not
     /// strong":
     ///
     /// - `weak`: loaded each body, `nil` once its object has gone.

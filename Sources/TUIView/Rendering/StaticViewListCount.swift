@@ -18,17 +18,18 @@ package protocol StaticViewListCounting {
     static var staticViewListCount: Int? { get }
 }
 
+// Decisions A-GUIDE-2; SwiftUI measured in
+// `Tools/SwiftUIProbes/Alignment guides/layout1.out`.
 /// How many views a value of `type` puts where it is written, counted from the
 /// type alone as SwiftUI counts them, or `nil` when that depends on the value.
 ///
 /// SwiftUI's stacks report an edge or centre guide (`.leading`, `.top`, …)
 /// out of themselves only when their content is statically one view, and this
-/// is that count (measured, decisions A-GUIDE-2,
-/// `Tools/SwiftUIProbes/Alignment guides/layout1.out`): `VStack { G }`,
-/// `VStack { G; EmptyView() }`, `VStack { Group { G } }`, `VStack { G.padding(0)
-/// }` and a view of the app's own whose body is `G` count one; a `ForEach`
-/// of one row, an `if`, an `if`/`else` — even one whose arms are each one view
-/// — and a view of the app's own whose body is one of those count none known.
+/// is that count (measured): `VStack { G }`, `VStack { G; EmptyView() }`,
+/// `VStack { Group { G } }`, `VStack { G.padding(0) }` and a view of the app's
+/// own whose body is `G` count one; a `ForEach` of one row, an `if`, an
+/// `if`/`else` — even one whose arms are each one view — and a view of the
+/// app's own whose body is one of those count none known.
 ///
 /// Not ``staticMemberCount(_:)``, which answers how many children TUI's
 /// containers resolve and counts an `if`/`else` whose arms agree, so a loop of

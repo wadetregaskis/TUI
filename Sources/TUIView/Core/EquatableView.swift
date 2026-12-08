@@ -132,10 +132,10 @@ nonisolated public struct EquatableView<Content: View & Equatable>: View {
 }
 
 @MainActor extension EquatableView {
+    // O-26 (owner, 2026-11-21); Documentation/SwiftUI parity/POD-COMPARE.
     /// Whether the content is also equal when its bytes are the same: plain
     /// data every byte of which is defined (``ValueHashPlans/readsWhole(_:)``).
-    /// SwiftUI's rule for `.equatable()` and `EquatableView`, measured (O-26,
-    /// owner 2026-11-21; `Documentation/SwiftUI parity/POD-COMPARE`): a view
+    /// SwiftUI's rule for `.equatable()` and `EquatableView`, measured: a view
     /// of plain data is unchanged when its bits are the same OR its `==` says
     /// so — a NaN field is served, and so is a field an `==` leaves out. A view
     /// that is not plain data (a `String` field, a reference, padding) is

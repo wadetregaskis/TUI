@@ -10,6 +10,7 @@
 import TUICore
 
 extension PropertyWalk {
+    // Decisions-DYNP B-DYNP-1.
     /// What the enum at `address` holds: its case's payload, in a scope of
     /// that case's. When the case is not the one last recorded at `scope`,
     /// the state created while that one held is dropped first, so the new
@@ -19,7 +20,7 @@ extension PropertyWalk {
     /// The payload is walked where it lies — projected out of the enum
     /// through its value witnesses and the case put back after — so what
     /// `update()` changes in it is written back, as SwiftUI writes it back
-    /// (measured, decisions-DYNP B-DYNP-1). Not an `indirect` case's: its
+    /// (measured). Not an `indirect` case's: its
     /// payload lies in a box every copy of the enum shares, so it is walked
     /// on a copy, as it is where the witnesses are not called.
     ///

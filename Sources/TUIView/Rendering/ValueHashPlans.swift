@@ -9,6 +9,8 @@
 
 import TUICore
 
+// What the arrays' bounds checks cost the hash: `Documentation/Historical/Swift language and
+// platforms/Strict memory safety.md`.
 /// Every ``ValueHashPlan`` a table has built, keyed by type.
 ///
 /// Looked up once per measured view, so it is shaped for that: open addressing
@@ -34,9 +36,7 @@ import TUICore
 /// the hash reads them several times per value. Every access is a single read
 /// or write that calls nothing while it lasts — a step reads its list again
 /// for each step, after the last one may have planned a new type and grown
-/// it — so no two can overlap. What the hash costs for the bounds checks the
-/// arrays bring is in `Documentation/Historical/Swift language and
-/// platforms/Strict memory safety.md`.
+/// it — so no two can overlap.
 ///
 /// Nothing here is isolated to the main actor, though every caller is on it:
 /// the plans are only ever run from inside a measure, synchronously. That is
@@ -391,6 +391,7 @@ extension ValueHashPlans {
         }
     }
 
+    // The `sidebar-tabs` case: CHAT-SHAPES.
     /// For an array's ``_ValueHashing`` conformance: mixes `elements`' count,
     /// then each element by its type's plan, and says `true`; or leaves `hash`
     /// as it was and says `nil`, the array to be hashed by its bytes instead,
@@ -413,8 +414,7 @@ extension ValueHashPlans {
     /// A view's value is hashed for its measure key at every modifier around
     /// it, and each hash stepped into the same arrays again: a sidebar's
     /// tabs and sections, under six modifiers, hashed six times a measure, a
-    /// third of `sidebar-tabs`' frame (CHAT-SHAPES). With no `owner`, nothing
-    /// is kept.
+    /// third of `sidebar-tabs`' frame. With no `owner`, nothing is kept.
     package func mixElements<Element>(
         _ elements: UnsafeBufferPointer<Element>, keeping owner: Any? = nil, into hash: inout UInt64
     ) -> Bool? {

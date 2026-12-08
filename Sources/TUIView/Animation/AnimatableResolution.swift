@@ -36,13 +36,14 @@ func resolvingAnimation<V: View>(
     V._animated(view, context: context, isMeasuring: isMeasuring)
 }
 
+// Owner decision A-D3M-1 (2026-10-05): reduce motion means spatial motion.
 /// An ``Animatable`` kind whose data is where something is drawn or how much
 /// room it takes — an offset, a position, a fixed frame, a padding — so that
 /// animating it moves things in X and Y.
 ///
 /// Under ``EnvironmentValues/accessibilityReduceMotion`` a change to one of
 /// these jumps to its end value instead of animating: reduce motion means
-/// spatial motion (owner decision A-D3M-1, 2026-10-05). A colour, an opacity,
+/// spatial motion. A colour, an opacity,
 /// a breath, a spinner or a caret is not motion here, and animates as before;
 /// so does an ``Animatable`` view of the app's own, which reads the flag
 /// itself if it moves things, as in SwiftUI.
@@ -172,9 +173,10 @@ package func animatedValue<A: Animatable>(
     return copy
 }
 
+// WL-Q3.
 /// Whether `context` is a measure that every lookup of `animations` answers
 /// with its target, so that none need be made: nothing is moving, and no
-/// animation is in force (WL-Q3, as ``animatedValue(of:owner:context:isMeasuring:)``
+/// animation is in force (as ``animatedValue(of:owner:context:isMeasuring:)``
 /// decides for a view). For the colour lookups (``ColorAnimation``,
 /// `PaintAnimation`), which made every one of theirs on each measure of a
 /// styled subtree.
@@ -196,12 +198,13 @@ private func changesAnimate(in context: RenderContext) -> Bool {
     context.environment.transaction.effectiveAnimation != nil && context.environment.animationFrame.canAnimate
 }
 
+// Owner decision A-D3M-1: reduce motion means spatial motion.
 /// `value` at the value the animation store says to draw it at
 /// (``animatedValue(of:owner:context:isMeasuring:)``), with its motion at
 /// `value`'s own where motion is reduced: a ``PartlySpatialAnimatable`` change
 /// that moves only its motion starts nothing there, and one that moves
-/// anything else animates, its picture's motion at the end meanwhile (owner
-/// decision A-D3M-1). `nil` when there is nothing to substitute.
+/// anything else animates, its picture's motion at the end meanwhile.
+/// `nil` when there is nothing to substitute.
 @MainActor
 package func animatedValueHoldingMotion<A: PartlySpatialAnimatable>(
     of value: A, owner: Any.Type, context: RenderContext, isMeasuring: Bool

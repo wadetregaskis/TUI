@@ -11,6 +11,7 @@
 import TUICore
 
 extension StateStorage {
+    // Row state lifetime: `Row state lifetime (2026-10-29).md`.
     /// Drops the records of the `if`s that did not render this pass, except
     /// those still worth something. Run from ``endRenderPass()`` once the
     /// table has doubled since the last run, as every sweep of these records
@@ -30,8 +31,7 @@ extension StateStorage {
     /// its row comes back (``wasOnScreenLastPass(writtenOn:at:)``), and a new
     /// record behaves alike. So it goes, unless its `if` held a view that has
     /// state below it to drop — kept then without its picture, with the
-    /// row's state, which lives as long as the container
-    /// (`Row state lifetime (2026-10-29).md`).
+    /// row's state, which lives as long as the container.
     func sweepOptionalRecords(retained: inout RetainedSubtreeIndex) {
         let served = placements.servedThisPass()
         var stale: [ViewIdentity] = []

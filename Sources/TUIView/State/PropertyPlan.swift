@@ -62,13 +62,13 @@ package final class SlotPlan {
     /// modifier class is the exception (``storedCopySkipsUpdates``).
     let isModifier: Bool
 
+    // Probe: Tools/SwiftUIProbes/Dynamic property discovery/classmod.out;
+    // decisions DYNVFIX, B-DYNVFIX-4.
     /// Whether a stored copy of the planned value — one not applied — has
     /// nothing in it updated: a modifier struct or enum, or an optional of
     /// one. Not a modifier CLASS: it is a property class wherever it is held,
     /// and updated before the body of every view holding it, as SwiftUI runs
-    /// `update()` on a class that is both, held in a view's field (measured,
-    /// `Tools/SwiftUIProbes/Dynamic property discovery/classmod.out`; decisions
-    /// DYNVFIX, B-DYNVFIX-4).
+    /// `update()` on a class that is both, held in a view's field (measured).
     var storedCopySkipsUpdates: Bool {
         guard isModifier else { return false }
         switch action {

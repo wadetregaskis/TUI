@@ -89,6 +89,10 @@ enum UpdateMode {
     case inPlace
 }
 
+// Probes: Tools/SwiftUIProbes/State keys in dynamic properties/skey.out (an
+// enum's case) and Tools/SwiftUIProbes/Class properties held by several
+// views/cls.out (an object). Per-value objects: session notes DYNV2/notes.md
+// §4.11.
 /// One walk of a value's properties, by its type's plan (``SlotPlan``).
 ///
 /// **Keys.** A view's own `@State`, `@FocusState` and `@Namespace` are keyed
@@ -100,7 +104,7 @@ enum UpdateMode {
 /// property or modifier — holds what its current case's payload holds. When
 /// the case changes, the new case's `@State` starts at its defaults, and so
 /// does the old case's when it comes back, as SwiftUI's does (measured on
-/// macOS 15, `Tools/SwiftUIProbes/State keys in dynamic properties/skey.out`). The walk keeps, beside the
+/// macOS 15). The walk keeps, beside the
 /// state, which case it last saw and the keys of the state it created while
 /// that case held (``EnumCaseRecord``); when another case replaces it, all of
 /// that is dropped.
@@ -112,13 +116,12 @@ enum UpdateMode {
 /// key holds (``State/bindObjectState(at:to:key:in:isMeasuring:)``), its ids
 /// are the object's (``ObjectHub/idPath``), its nested properties are updated
 /// in place, and then its own `update()` runs, as SwiftUI runs it before each
-/// holder's body (measured: `Tools/SwiftUIProbes/Class properties held by
-/// several views/cls.out`). Two views showing one object read and write one
+/// holder's body (measured). Two views showing one object read and write one
 /// state, which no change of the views holding it moves or drops. Every view
 /// drawn holding it is registered on the object's hub (``ObjectHub``,
 /// ``HolderToken``), so a write redraws each of them, one served from the
 /// memo included. An object made with each value of the view holding it, in
-/// the pass that walks it (session notes `DYNV2/notes.md` §4.11), takes its
+/// the pass that walks it, takes its
 /// `@State` from its place instead, as a view value's does, so the object
 /// the next value makes finds it: the walk tells the two apart by when the
 /// `@State` was made (``StateBacking/createdIn``). Its `@Environment` is

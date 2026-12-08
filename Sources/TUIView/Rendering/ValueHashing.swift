@@ -125,6 +125,7 @@ extension UUID: _ValueHashing {
 
 // MARK: - String
 
+// The `Grid` slug case: DEBUG-BODIES.
 /// Its UTF-8 code units and their count, not its bytes. A string of more than
 /// fifteen code units keeps them in a buffer of its own, and its bytes are that
 /// buffer's address: two equal strings made apart, as a body makes a `Text`'s
@@ -134,7 +135,7 @@ extension UUID: _ValueHashing {
 /// frees sooner, was served where a debug build was not: `Stress
 /// --check-counts` ran the `Grid` cells holding a 16-character slug 20 times
 /// in a debug build and 11 in a release one, where every other cell ran 11 in
-/// both (DEBUG-BODIES). A string of fifteen or fewer is held inline, and
+/// both. A string of fifteen or fewer is held inline, and
 /// hashed the same either way.
 ///
 /// Not Unicode equivalence, which `==` is: a composed `é` and a decomposed one
@@ -207,6 +208,7 @@ private func mixCodeUnits(_ units: UnsafeRawBufferPointer, into hash: UInt64) ->
 
 // MARK: - Arrays
 
+// The mailbox `List` case: ARRAY-HASH.
 /// Its count and its elements, each by its element type's plan, not its bytes.
 /// An array's bytes are its buffer's address, so two equal arrays made apart,
 /// as a body makes `Array(items.enumerated())` for a `ForEach` each time it
@@ -215,7 +217,7 @@ private func mixCodeUnits(_ units: UnsafeRawBufferPointer, into hash: UInt64) ->
 /// was the allocator's choice, as it was for a string (above). Half of why
 /// `Stress --check-counts` ran the mail client's mailbox `List` one more time
 /// in a debug build than in a release one, which frees sooner (`mail-idle
-/// open`, 8155 bodies against 8154; ARRAY-HASH): the other half is the
+/// open`, 8155 bodies against 8154): the other half is the
 /// `ForEach`'s content closure, which captures a count, so its context is a
 /// new allocation each time too, and a closure can only be its address. With
 /// the closure capturing nothing, a debug build ran 8154 with this and 8155
@@ -393,6 +395,7 @@ enum ExistentialField: CustomStringConvertible {
     }
 }
 
+// The 2,000-deep `AnyView` overflow: a debug build, 2026-09-28.
 /// Mixes `value` — an existential's payload, opened — as its type, then its
 /// value by that type's plan.
 ///
@@ -407,7 +410,7 @@ enum ExistentialField: CustomStringConvertible {
 /// was built to. The measure that asked has its own guard, but asks for the
 /// whole subtree's hash before it descends: an `AnyView` chain 2,000 deep,
 /// which the measure truncates, overflowed the stack in the hash (a debug
-/// build, 2026-09-28). A value too deep to hash is measured unkeyed — and the
+/// build). A value too deep to hash is measured unkeyed — and the
 /// measure descends anyway, under its own guard — so giving up here is not a
 /// truncation, and is not counted as one (`StackGuard.truncationCount`, which
 /// a harness reads as "the tree was cut short"). The floor it compares with

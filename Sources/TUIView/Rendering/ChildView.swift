@@ -29,6 +29,7 @@ package struct ChildView {
     /// `ForEach` element's id) instead of `childIndex` — identity then follows
     /// the element across reorders, as SwiftUI's `ForEach` contract requires.
     private let identityKey: String?
+    // The shrink was tried and measured as nothing on 2026-08-25.
     /// The STATIC tuple slot of the provider this keyed child was spliced
     /// from, or `ProviderSlot.unnamespaced` for a child that was never spliced
     /// (a lone `ForEach` as a container's whole content) or is positionally
@@ -70,7 +71,7 @@ package struct ChildView {
     ///
     /// - Note: The struct measures **105 bytes / 112 stride** today, not the
     ///   97 above — later fields have re-crossed the boundary. Shrinking it
-    ///   back was tried on 2026-08-25 and **measured as nothing**: the only
+    ///   back was tried and **measured as nothing**: the only
     ///   way down is to shrink `childIndex` and `spacerMinLength` to `Int32`
     ///   too (a pure field REORDER measures 108/112, i.e. no help at all),
     ///   and those conversions cost per access what the smaller copy saves —
@@ -867,6 +868,7 @@ package struct ChildView {
         (wrappedView as? ExplicitIDProviding)?.explicitID
     }
 
+    // `.tag(_:)` on a `ForEach` row sets its selection value since 2026-09-20.
     /// Whether this child is the seek target named by `key` — the one place
     /// the two spellings SwiftUI's `ScrollViewProxy.scrollTo(_:anchor:)`
     /// accepts are decided between.
@@ -882,7 +884,7 @@ package struct ChildView {
     /// ``explicitIDKey`` paid.
     ///
     /// `.tag(_:)` no longer follows that rule, and the difference is what the
-    /// two modifiers are for: since 2026-09-20 a `.tag(_:)` on a `ForEach` row
+    /// two modifiers are for: a `.tag(_:)` on a `ForEach` row
     /// gives the row its `List` SELECTION value, overriding the element's
     /// `id`. It does not give the row an address — identity is still the `id`,
     /// which is what this matcher and every window resolve from.

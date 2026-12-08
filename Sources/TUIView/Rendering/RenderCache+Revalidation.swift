@@ -35,10 +35,11 @@ package final class RevalidationState {
     /// environment holds the cache, and kept past a pass, a cycle with it.
     package let derivedEnvironments = DerivedEnvironments()
 
+    // Option C, step C4b: the re-check that needs the stamps.
     /// Whether every value-memo store stamps the environment it was drawn
     /// under, so the stamps' counts say which keys would keep rows from being
     /// re-checked (`Stress --census`). Off, nothing is stamped: no store does
-    /// so until Option C's re-check needs it (C4b).
+    /// so until the re-check needs it.
     package var countsStamps = false
 
     /// What the soft drain and the lookups have done, for the census and
@@ -56,7 +57,8 @@ package final class RevalidationState {
         package var unstampedDropped = 0
         /// Suspects dropped when they were looked up without being re-checked.
         package var suspectsDropped = 0
-        /// Suspects re-checked and found unchanged: served (C4c).
+        // Option C, step C4c.
+        /// Suspects re-checked and found unchanged: served.
         package var rechecked = 0
         /// Suspect sizes whose environment differed only in ink: served, as a
         /// size is the same under any (``_InkEnvironmentKey``). Counted in
@@ -83,7 +85,8 @@ package final class RevalidationState {
         package var comparisonsShared = 0
     }
 
-    /// Whether a suspect is re-checked and served when it is unchanged (C4c),
+    // Option C, step C4c.
+    /// Whether a suspect is re-checked and served when it is unchanged,
     /// rather than dropped as a hard drain would have dropped it. On, now
     /// that every framework environment class has a decision
     /// (`EnvironmentClassAuditTests`); `TUI_OPTION_C=0` turns it off, to
@@ -183,11 +186,12 @@ package final class RevalidationState {
         return row
     }
 
-    /// Rows whose value keeps changing, by identity hash (Option C, C5): how
-    /// many re-checks in a row found the value unequal, and the pass until
-    /// which the row is neither recorded nor re-checked. A row that changes
-    /// every frame — a churning list — was rebuilt to be compared, found
-    /// unequal, and drawn anyway, every frame: +25% on `churn`.
+    // Option C, step C5.
+    /// Rows whose value keeps changing, by identity hash: how many re-checks
+    /// in a row found the value unequal, and the pass until which the row is
+    /// neither recorded nor re-checked. A row that changes every frame — a
+    /// churning list — was rebuilt to be compared, found unequal, and drawn
+    /// anyway, every frame: +25% on `churn`.
     private var cooldowns: [Int: (run: Int, until: Int)] = [:]
 
     /// Starts a pass: this pass's stamps, and the cooldowns that have run out.
@@ -368,6 +372,7 @@ package protocol _RebuildsRowsOnce {
     @MainActor func buildsSameRow(as kept: Self) -> Bool
 }
 
+// COMPARE-ONCE: the 1,349 pairs a frame on `app-shapes/chat-eager`.
 /// A row a re-check built this walk, by its name as a snapshot, and the last
 /// comparison of it: what a later re-check in the walk compares by, once.
 ///
@@ -377,7 +382,7 @@ package protocol _RebuildsRowsOnce {
 /// and an entry a re-check found unchanged takes the row it was compared with,
 /// so the next walk's re-checks of one row compare the same two values, bit
 /// for bit, again and again: 1,349 pairs a frame on `app-shapes/chat-eager`,
-/// each a walk down a bubble's parts (COMPARE-ONCE). The first comparison's
+/// each a walk down a bubble's parts. The first comparison's
 /// verdict stands for the rest. Not by value but by name: a snapshot is named
 /// when it is made (``RevalidationState/newSnapshotID()``) and takes this row's
 /// name when it takes this row, so two records share a name only where they
@@ -544,6 +549,8 @@ extension RenderCache {
 // MARK: - Re-checking a suspect
 
 extension RenderCache {
+    // The unscoped rebuild that lost a change: VIEWR-1 (2026-11-20). The
+    // `flow-10k` leases: CHAT-SHAPES-2.
     /// The value memo's re-check of a suspect, `record`: the row rebuilt
     /// (`build`) and compared by its `==` with the snapshot; the environment
     /// it would be drawn under now, by its stamp; and the depth of
@@ -564,7 +571,7 @@ extension RenderCache {
     /// equal verdict arms nothing else.
     /// Rebuilt under no scope, nothing watched what the row's builder read
     /// once a frame had re-checked every row and found each equal, and the
-    /// next change to it was never drawn (VIEWR-1, 2026-11-20). The scope is
+    /// next change to it was never drawn. The scope is
     /// armed under the walk's rebuild lease, which the record holds
     /// (``Revalidation/rebuildLease``), so it lives while the entry is kept,
     /// and once a row a walk: its size and its buffer, and each measure, are
@@ -575,7 +582,7 @@ extension RenderCache {
     /// (`scopeSentinel(forReader:at:)`), so the lease guards nothing it arms,
     /// and holding it made every row's measure a lease of its own, held by
     /// what encloses it and let go at the pass's end — on `flow-10k`, 10,000
-    /// leases a frame guarding nothing (CHAT-SHAPES-2).
+    /// leases a frame guarding nothing.
     /// `build` may hand back the row an earlier re-check in the walk built,
     /// which that one observed (`_MemoizedRow.rebuiltContent(at:)`), and
     /// that one's verdict where it compared it with this record's snapshot

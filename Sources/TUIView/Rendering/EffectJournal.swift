@@ -8,6 +8,7 @@ import TUICore
 
 // MARK: - Effect Journal
 
+// `@usableFromInline` since module split step A3.
 /// The per-frame registrations a memoized subtree made while it rendered, kept
 /// so that serving its cached buffer can make them again.
 ///
@@ -54,7 +55,7 @@ import TUICore
 /// it.
 ///
 /// `@usableFromInline`: the type of the `@usableFromInline`
-/// `RenderContext.recordingEffectJournal` (module split step A3).
+/// `RenderContext.recordingEffectJournal`.
 @usableFromInline
 package final class EffectJournal {
 
@@ -164,12 +165,12 @@ package final class EffectJournal {
 }
 
 extension RenderContext {
+    // `@usableFromInline` since module split step A3.
     /// The render cache's effect journal while a value memo is recording, and
     /// `nil` otherwise — so a registrar builds its replay closure only when
     /// something will keep it.
     ///
-    /// `@usableFromInline`: `@inlinable` registrations in TUI read it
-    /// (module split step A3).
+    /// `@usableFromInline`: `@inlinable` registrations in TUI read it.
     @usableFromInline
     package var recordingEffectJournal: EffectJournal? {
         guard let journal = renderCache?.effectJournal, journal.isRecording else { return nil }

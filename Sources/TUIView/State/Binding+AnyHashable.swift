@@ -11,6 +11,7 @@
 import TUICore
 
 extension Binding {
+    // Measured 2026-10-18 (SwiftUI traps). Deliberate deviations S7.
     /// Creates a binding by projecting the base value to a hashable value —
     /// mirrors SwiftUI's `Binding(_:)` with an `AnyHashable` value.
     ///
@@ -18,10 +19,10 @@ extension Binding {
     /// writes it to `base`, under `base`'s transaction where it has one.
     ///
     /// A write whose value is not a `V` has nowhere to go. SwiftUI traps on it
-    /// (measured 2026-10-18: an `AnyHashable(Int8(7))` written through a
+    /// (measured: an `AnyHashable(Int8(7))` written through a
     /// projection of a `Binding<Int>` fails its cast). TUI reports it through
     /// `SoftTrap` — a debug build stops there too — and a release build drops
-    /// the write, leaving `base` as it was (Deliberate deviations S7).
+    /// the write, leaving `base` as it was.
     ///
     /// - Parameter base: A `Hashable` value to project to an `AnyHashable` value.
     public init<V: Hashable>(_ base: Binding<V>) where Value == AnyHashable {

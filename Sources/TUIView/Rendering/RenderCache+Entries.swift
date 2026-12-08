@@ -83,6 +83,7 @@ extension RenderCache {
         /// notice it.
         public let surfaceBackground: Color?
 
+        // `SizeEntry` has had this arrangement since commit 7db94fe9.
         /// Where this view sat.
         ///
         /// Read by ``removeInactive()`` and ``clearAffected(by:keepingSizes:includingDescendants:)``
@@ -92,8 +93,7 @@ extension RenderCache {
         /// for those two to get one. Overwritten by each store, so it is the most
         /// recent structurally-equal chain rather than the first the bucket ever
         /// saw; both prunes compare identities structurally, so that is the same
-        /// answer to the same question. The arrangement `SizeEntry` has had
-        /// since `7db94fe9`.
+        /// answer to the same question. `SizeEntry` is arranged the same way.
         public let identity: ViewIdentity
 
         /// The replayable registrations the subtree made while it rendered,

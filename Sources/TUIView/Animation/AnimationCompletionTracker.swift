@@ -131,13 +131,14 @@ package final class AnimationCompletionTracker {
         waiting = stillWaiting
     }
 
+    // Hunt 11-20, VIEWS-3: the overflow and wrap below.
     /// `nowNanos` plus `seconds`, or `.max` for an animation that never gets
     /// there.
     ///
     /// Through `AnimationClock.deadline`, which saturates: an animation of
     /// 1e18 s (or `.speed(1e-12)`) trapped `Int64(_:)` here, and one just short
     /// of 292 years WRAPPED into a deadline in the past and fired its
-    /// completion at once (hunt 11-20, VIEWS-3).
+    /// completion at once.
     private func deadline(_ nowNanos: Int64, _ seconds: Double?) -> Int64 {
         guard let seconds, seconds.isFinite else { return .max }
         return AnimationClock.deadline(seconds, after: nowNanos, rounding: .up) ?? .max

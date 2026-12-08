@@ -93,6 +93,7 @@ public protocol BufferModifier {
     /// ``SingleContentWrapper/_keepsContentGeometry``.
     static var _keepsContentGeometry: Bool { get }
 
+    // Probe: Tools/SwiftUIProbes/Layout priority/priority.out.
     /// Static witness: whether this modifier lays its content out anew —
     /// changes the size it is offered or reports — so that a priority written
     /// inside it (``View/layoutPriority(_:)``) is not the modified view's.
@@ -100,7 +101,7 @@ public protocol BufferModifier {
     /// content's priority on; `true` for padding. SwiftUI's own split,
     /// measured: a priority survives `.foregroundStyle`, `.font`, `.opacity`,
     /// `.background`, `.id` and `.tag`, and is lost under `.padding` and
-    /// `.frame` (`Tools/SwiftUIProbes/Layout priority/priority.out`).
+    /// `.frame`.
     static var _changesLayout: Bool { get }
 
     /// Static witness: this modifier at the value the animation store says to

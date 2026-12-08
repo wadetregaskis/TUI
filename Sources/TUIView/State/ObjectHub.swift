@@ -199,8 +199,9 @@ final class HolderToken: DroppableBox {
 enum ObjectKind: UInt8 {
     /// It holds no `@State` the walk reached, which would say.
     case unknown
+    // Session notes DYNV2/notes.md §4.11.
     /// Made in the render pass that walked it, with a value of the view
-    /// holding it (session notes `DYNV2/notes.md` §4.11): its `@State` is the
+    /// holding it: its `@State` is the
     /// place's, as a view value's is.
     case perValue
     /// Made before the pass, or kept from one: its `@State` is its own.

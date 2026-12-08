@@ -9,6 +9,7 @@ import TUICore
 
 // MARK: - Renderable Protocol
 
+// The February 2026 migration: commits d9010bab, e2474a54 and friends.
 /// A protocol for views that produce terminal output directly.
 ///
 /// TUI uses a **dual rendering system** inspired by SwiftUI:
@@ -37,8 +38,8 @@ import TUICore
 /// The public controls are deliberately **not** on that list, and this list
 /// once said otherwise: `VStack`, `HStack`, `ZStack`, `Button`, `ButtonRow`,
 /// `Menu`, `StatusBar`, `Panel`, `ContainerView`, `AlertPanel`, `Dialog` and `Card`
-/// each moved behind a private core during the February 2026 migration
-/// (`d9010bab`, `e2474a54` and friends). Every one of them is now a `View`
+/// each moved behind a private core during the February 2026 migration.
+/// Every one of them is now a `View`
 /// with a real `body: some View`, which is what makes modifiers and
 /// environment values flow through the whole hierarchy the way SwiftUI's do.
 ///
@@ -614,6 +615,7 @@ private func rowBuildChange(
     }
 }
 
+// The sheet-search case: PERFCASE-F15.
 /// The link a scope armed under `context` reports its change to: its render
 /// cache's, or, for a walk drawn with none in an app that has one, the app's.
 ///
@@ -627,7 +629,7 @@ private func rowBuildChange(
 /// every `@State` box it hands out does. Reported through the fallback
 /// instead, a write to what such a walk read cleared the app's whole render
 /// cache: the first keystroke in a sheet's search field redrew the page behind
-/// the sheet (PERFCASE-F15). Through the storage's link it invalidates where
+/// the sheet. Through the storage's link it invalidates where
 /// the body was drawn, as the drawn walk's own scope does. Only a render with
 /// no cache anywhere, its storage's included, is left the whole-cache fallback.
 @inline(__always)

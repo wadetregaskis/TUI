@@ -39,6 +39,7 @@ extension RenderCache {
     }
 }
 
+// The bugs this catches: ANYVIEW-FLIP and HUNT-DEPTH.
 /// Whether every view a walk both measures and draws is measured at the
 /// environment depth it is drawn at.
 ///
@@ -47,7 +48,7 @@ extension RenderCache {
 /// erases, at two places: with `AnyView`s nested at one identity the measure's
 /// outer note is the drawing's inner one, and the place changes type whenever
 /// one walk visits it without the other, which clears its ancestors' kept
-/// answers (ANYVIEW-FLIP, HUNT-DEPTH). Record walks with
+/// answers. Record walks with
 /// ``record(_:during:)``, which listens to ``RenderCache/walkWitness``, and
 /// read ``disagreements``. Asked by the tests, and by `Stress --selfcheck`
 /// under `TUI_AUDIT_WALK_DEPTHS`.
@@ -106,6 +107,7 @@ package final class WalkDepthAudit {
         }
     }
 
+    // The settings-session case: HUNT-DEPTH-2.
     /// Every view a walk both measured and drew, and measured at a depth no
     /// walk drew it at, the topmost of each subtree only — what lies under
     /// a place measured too shallow is too shallow with it — one line each:
@@ -123,7 +125,7 @@ package final class WalkDepthAudit {
     /// memoised row) a walk that measured the row afresh and was served its
     /// picture drew the outer one only, and its measure of the inner one, at
     /// the depth every walk that drew it drew it at, looked one too deep
-    /// (`Stress`'s settings session, HUNT-DEPTH-2).
+    /// (`Stress`'s settings session).
     package var disagreements: [String] {
         var drawnEver: [Place: Set<Int>] = [:]
         for places in walks.values {

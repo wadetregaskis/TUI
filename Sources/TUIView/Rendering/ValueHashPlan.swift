@@ -91,6 +91,7 @@ package struct ValueHashPlan {
 
 // MARK: - The builder
 
+// The weak-existential and `Optional` layouts were measured on 2026-09-28.
 /// Builds a type's ``ValueHashPlan`` from the runtime's field metadata
 /// (``RuntimeFields`` — the walk the type walk rests on too), with no instance
 /// of the type: what is read is decided by the type, the same for every value.
@@ -113,7 +114,7 @@ package struct ValueHashPlan {
 ///   declared type — its storage is a reference the runtime manages. A weak
 ///   class-bound existential's `nil` writes its witness-table word too, as
 ///   zero: measured assigned in place over a scribbled word and initialised,
-///   at -Onone and -O (6.2.4, arm64, 2026-09-28).
+///   at -Onone and -O (Swift 6.2.4, arm64).
 /// - **Builtins, class references, existential metatypes, functions** (both
 ///   words of a closure): their bytes, all defined. Addresses, so equal
 ///   values built apart can differ, which costs a miss, never a wrong answer.
@@ -143,10 +144,10 @@ package struct ValueHashPlan {
 ///   value writes the byte.
 /// - **`_AllBytesDefined`** (TUICore: a non-generic, trivial enum only ever built
 ///   where its layout is known): its bytes.
-/// - **`Optional`**: whole bytes where every value's are all written, measured
-///   (2026-09-28) — a payload with no spare values, so `nil` has a tag byte of
-///   its own and the payload is zero-filled, over a payload that is itself
-///   dense (`Int?`, `Date?`); or a payload that is ONE builtin, reference,
+/// - **`Optional`**: whole bytes where every value's are all written, measured —
+///   a payload with no spare values, so `nil` has a tag byte of its own and
+///   the payload is zero-filled, over a payload that is itself dense
+///   (`Int?`, `Date?`); or a payload that is ONE builtin, reference,
 ///   existential metatype of one word (`Any.Type`: no witness tables) or
 ///   one-byte enum, whose spare values `nil` writes whole (`Bool?`, a class
 ///   reference's; not `[Int]?`, whose array is a typed step). Not a
@@ -384,15 +385,17 @@ package struct ValueHashPlan {
         }
     }
 
+    // Owner's ruling O-26 (2026-11-21); the measurement is in
+    // `Documentation/SwiftUI parity/POD-COMPARE`.
     /// What a comparison reads of `type` other than by the rules a hash goes by:
     /// `true` when that is all there is to it. In this order: a field the walk
     /// binds says nothing in its bytes, and is skipped; a `Binding` is `.opaque`;
-    /// another dynamic property is unknown, and refused; a type that reads itself (an optional's case, a conditional's branch) does, if
-    /// what it holds can be compared; and an `Equatable` type has its own `==`,
+    /// another dynamic property is unknown, and refused; a type that reads
+    /// itself (an optional's case, a conditional's branch) does, if what it
+    /// holds can be compared; and an `Equatable` type has its own `==`,
     /// whatever its fields would say — unless it is plain data every byte of
     /// which is defined (``readsWhole(_:)``): its bytes, whatever its `==` says.
-    /// SwiftUI's rule, measured (O-26, owner 2026-11-21; `Documentation/SwiftUI
-    /// parity/POD-COMPARE`): `-0.0` after `0.0` differs, a NaN is the same.
+    /// SwiftUI's rule, measured: `-0.0` after `0.0` differs, a NaN is the same.
     private func describeForComparison(
         _ type: Any.Type, at base: Int, path: PlanPath, into items: inout [Item]
     ) throws -> Bool {
@@ -610,6 +613,7 @@ package struct ValueHashPlan {
     }
 }
 
+// The runaway release build: Swift 6.2.4, 2026-09-30.
 /// Where in a planned type the walk is, named for a bypass's reason and only
 /// then: naming it demangles a type's name and reads its fields' names back from
 /// the runtime, work a plan that does not bypass never needs.
@@ -621,8 +625,8 @@ package struct ValueHashPlan {
 /// is handed, and each specialized copy of this recursion held the same four
 /// literals to specialize again: once the fixed-size array added its two, a
 /// release build of TUIView ran the compiler past 6 GB in forty seconds and
-/// on into tens of GB (Swift 6.2.4, 2026-09-30; a debug build does not
-/// specialize, and never showed it). A value gives it nothing to specialize.
+/// on into tens of GB (Swift 6.2.4; a debug build does not specialize, and
+/// never showed it). A value gives it nothing to specialize.
 private indirect enum PlanPath: CustomStringConvertible {
     /// The planned type itself.
     case root(Any.Type)

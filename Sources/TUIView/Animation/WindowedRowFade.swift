@@ -167,9 +167,10 @@ package struct WindowedRowFade {
     /// container's first, whose rows appear rather than arrive.
     let hasPast: Bool
     private let animation: Animation?
+    // Owner decision A-D3M-1: a glide is motion.
     /// The animation a change on this frame moves rows with: the frame's,
-    /// unless reduce motion holds still what moves — a glide is motion (owner
-    /// decision A-D3M-1), where a fade is not — as an eager stack's glide.
+    /// unless reduce motion holds still what moves — a glide is motion, where
+    /// a fade is not — as an eager stack's glide.
     let glideAnimation: Animation?
     /// The lines the container moved its window down its rows this frame to
     /// keep a row on screen where it was (the top-row hold): a row's place

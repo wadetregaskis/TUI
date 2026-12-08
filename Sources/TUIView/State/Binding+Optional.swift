@@ -71,6 +71,8 @@ extension Binding {
             })
     }
 
+    // See Documentation/SwiftUI parity/SwiftUI compatibility guide.md for the
+    // autoclosure key path.
     /// Substitutes a value for `nil`, producing a binding a control can take.
     ///
     /// A `Binding<Value?>` is what you get for anything that might be absent —
@@ -112,7 +114,7 @@ extension Binding {
     /// outcome. (It is also the reason `$dictionary[key, default: false]` does
     /// not compile in the first place — an autoclosure argument cannot form
     /// the key path a dynamic-member subscript needs. That is equally true of
-    /// SwiftUI; see `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.)
+    /// SwiftUI.)
     ///
     /// # TUI-only
     ///

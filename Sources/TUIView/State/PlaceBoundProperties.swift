@@ -15,13 +15,13 @@
 
 import TUICore
 
+// Probe: Tools/SwiftUIProbes/Dynamic property discovery/twoplaces.out;
+// decisions DYNVFIX, B-DYNVFIX-5.
 /// A property bound to an id from its view's render identity, whose copies
 /// share a reference — `@Namespace`, `@FocusState` — bound per place.
 ///
-/// SwiftUI gives each place its own (measured:
-/// `Tools/SwiftUIProbes/Dynamic property discovery/twoplaces.out`, a
-/// namespace for each place one value is drawn at; decisions DYNVFIX,
-/// B-DYNVFIX-5).
+/// SwiftUI gives each place its own (measured: a namespace for each place
+/// one value is drawn at).
 ///
 /// The rule, as `@State`'s and `@Environment`'s: a reference bound at another
 /// place in this pass is this copy's second place, which takes a reference of

@@ -10,6 +10,10 @@ import TUIStyling
 
 // MARK: - Render Cache
 
+// History: `@Observable` writes scoped to an identity since commit 96c12acb
+// (2026-09-05); the measure memo since ec91cabe (2026-08-12); the child-views
+// memo since 90a608df (2026-09-05); the size memo's `List` caller since
+// 32b87838 (2026-09-05).
 /// Caches rendered ``FrameBuffer`` results for views that opt into subtree memoization.
 ///
 /// `RenderCache` is Phase 5 of TUI's render pipeline optimization. It stores
@@ -36,9 +40,8 @@ import TUIStyling
 /// everything **below** it, and everything **above** it on the ancestor spine
 /// — in one walk of each table however many are queued. Siblings survive.
 ///
-/// An `@Observable` mutation is scoped the same way, and has been since
-/// commit 96c12acb (2026-09-05): every composite body is evaluated under
-/// `withObservationTracking` at its own identity, so the `onChange` calls
+/// An `@Observable` mutation is scoped the same way: every composite body is
+/// evaluated under `withObservationTracking` at its own identity, so the `onChange` calls
 /// ``invalidateRender(for:)`` with that identity — the same sink and the same
 /// scope as a `@State` write. It used to arrive with no identity, via
 /// `setNeedsRenderWithCacheClear`, and a model that changed every frame — a
@@ -64,14 +67,13 @@ import TUIStyling
 ///   `renderChild` does not, so a tree with neither is re-rendered in full
 ///   every frame, cache or no cache. That exclusivity is the buffer's alone;
 ///   the other three tables are not so narrow. Every measured child goes
-///   through the measure memo (`measureChild`, since `ec91cabe`, 2026-08-12)
-///   and every provider's child list through the child-views memo
-///   (`resolveChildViews`, since `90a608df`, 2026-09-05) — both per-pass
+///   through the measure memo (`measureChild`) and every provider's child
+///   list through the child-views memo (`resolveChildViews`) — both per-pass
 ///   scratch, emptied by ``beginRenderPass()``, so what they spare is the
 ///   SECOND walk of a subtree inside one frame, never the first. The size memo
-///   is cross-frame like the buffer's, and since `32b87838` (2026-09-05) it has
-///   a caller that is not a memo wrapper at all: a hugging `List` keeps its
-///   widest row there, asked by its rows' DATA rather than by a view value.
+///   is cross-frame like the buffer's, and it has a caller that is not a memo
+///   wrapper at all: a hugging `List` keeps its widest row there, asked by its
+///   rows' DATA rather than by a view value.
 ///
 /// ## Garbage Collection
 ///
@@ -94,10 +96,11 @@ import TUIStyling
 /// `entries` / `sizeEntries` happens on the main actor when the queue drains.
 @usableFromInline package final class RenderCache {
 
+    // `SizeKey`/`ChildViewsKey` took this bargain in commit 7db94fe9.
     /// Cached entries keyed by the view identity's STRUCTURAL HASH.
     ///
     /// The hash, not the identity — the bargain ``MeasureKey`` documents and
-    /// `SizeKey`/`ChildViewsKey` took in `7db94fe9`, made here last because here
+    /// `SizeKey`/`ChildViewsKey` took, made here last because here
     /// it is both the most valuable and the most consequential. A `ViewIdentity`
     /// is a chain of class nodes: every probe copies it (retain/release) and every
     /// HIT compares two *equal* chains step for step, because
@@ -330,7 +333,7 @@ import TUIStyling
 
     /// Memoized `measureChild` results — see ``lookupMeasure`` / ``storeMeasure``.
     ///
-    /// PER-PASS, unlike ``sizeEntries``: cleared by every ``beginRenderPass()``,
+    /// Per-pass, unlike ``sizeEntries``: cleared by every ``beginRenderPass()``,
     /// so nothing here outlives the frame that measured it. That is what makes
     /// an unkeyed-by-value memo defensible where the cross-frame one was not —
     /// within one pass the tree, the state and the environment are fixed, so a
@@ -422,6 +425,8 @@ import TUIStyling
     /// of every type. A cache made bare (``init()``) gets a table of its own.
     package let valueHashPlans: ValueHashPlans
 
+    // The count is from `Full performance profile of Stress and the Example
+    // (2026-08).md`, §3's measures/frame table.
     /// This pass's ``VolatileReadTracker``, mirrored here from the environment by
     /// ``EnvironmentValues/installVolatileReadTracker(_:)``.
     ///
@@ -438,9 +443,9 @@ import TUIStyling
     /// It exists because `measureChild` consulted the memo through
     /// `context.environment.volatileReadTracker`: an `ObjectIdentifier` hash, an
     /// `[ObjectIdentifier: Any]` probe, a `swift_dynamicCast` and a retain, paid
-    /// ~14,400 times on a `fanout` frame (`Full performance profile of Stress and the Example (2026-08).md`
-    /// §3's measures/frame table). `RenderContext` already mirrors this cache as
-    /// a stored field for the same reason, so from there this is one more load.
+    /// ~14,400 times on a `fanout` frame. `RenderContext` already mirrors this
+    /// cache as a stored field for the same reason, so from there this is one
+    /// more load.
     ///
     /// Strong, not weak like ``StateStorage/renderCache``: a weak read is a
     /// side-table check, and this is read once per measured node. The object is
@@ -494,9 +499,9 @@ import TUIStyling
         measureEntries.keys.filter { $0.viewType == key.viewType && $0.identityHash == key.identityHash }
     }
 
-    /// The views in scroll content that are pulled (SCROLL-FIT): kept across
-    /// passes, as each files itself from its own measure. See
-    /// ``PullConsumers``.
+    // SCROLL-FIT.
+    /// The views in scroll content that are pulled: kept across passes, as
+    /// each files itself from its own measure. See ``PullConsumers``.
     package var pullConsumers = PullConsumers()
 
     /// The width-traits generation this cache's contents were measured under.
@@ -981,6 +986,7 @@ extension RenderCache {
             UInt64(truncatingIfNeeded: hash) &* 0x5851_F42D_4C95_7F2D &+ 0x1405_7B7E_F767_814F)
     }
 
+    // `surfaceBackground` in the key: commit 54977d08 (2026-09-06).
     /// Stores a rendered buffer for a view identity.
     ///
     /// Overwrites any existing entry for the same identity.
@@ -996,7 +1002,7 @@ extension RenderCache {
     ///   - surfaceBackground: The surface the view was painted OVER while it
     ///     rendered, for the same reason: its translucent ink is already
     ///     blended against this colour, so a later lookup over another one
-    ///     misses (commit 54977d08, 2026-09-06).
+    ///     misses.
     public func store<V: Equatable>(
         identity: ViewIdentity,
         view: V,

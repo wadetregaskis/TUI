@@ -191,6 +191,7 @@ package final class PlainMemo {
         return gate.until > pass
     }
 
+    // The `sheet-search` case: PERFCASE-F15.
     /// Notes what a draw at `hash` came to: it served, or it drew and either stored
     /// or could not. A store is no evidence until the next pass says whether it was
     /// any use, which is the pass after a cooldown ends too, so that a composite
@@ -206,8 +207,7 @@ package final class PlainMemo {
     /// walks twice, was two failures running before it had drawn a second
     /// frame, and cooled its page through the frames after: `sheet-search`'s
     /// table behind the sheet was left out of the memo for the sheet's two
-    /// opening frames, where it could have been stored, and Find drew it
-    /// (PERFCASE-F15).
+    /// opening frames, where it could have been stored, and Find drew it.
     @inline(__always)
     func noteDrawn(at hash: Int, served: Bool, measuring: Bool) {
         if served {
@@ -258,6 +258,7 @@ package final class PlainMemo {
     }
 }
 
+// tuiarcade's feedback (2026-11-17), TUI-FEEDBACK.md.
 /// A view of the framework's own that the plain memo takes as it takes an app's:
 /// ``FrameworkModules`` keeps the framework's composites out, and this lets one
 /// back in.
@@ -267,17 +268,18 @@ package final class PlainMemo {
 /// what its deferred closure reads (observed at its identity). A `Canvas` is the
 /// one: its renderer is the app's, and a `Canvas` drawn beside a `TimelineView`
 /// ran it on every frame of the timeline, because the timeline's entry drops the
-/// timeline's ancestors and nothing below them kept the canvas (tuiarcade's
-/// feedback, 2026-11-17: 7 ms of a 16.7 ms frame for a canvas that never
-/// changed). SwiftUI runs only the timeline's content on a tick. Kept here, the
-/// canvas is a sibling of the timeline and survives its clear, and its renderer,
-/// a closure, is passed over in the comparison as an app's view's is, by the
-/// same argument: nothing above it wrote, so its parent built the same one.
+/// timeline's ancestors and nothing below them kept the canvas (in one app,
+/// 7 ms of a 16.7 ms frame for a canvas that never changed). SwiftUI runs only
+/// the timeline's content on a tick. Kept here, the canvas is a sibling of
+/// the timeline and survives its clear, and its renderer, a closure, is passed
+/// over in the comparison as an app's view's is, by the same argument: nothing
+/// above it wrote, so its parent built the same one.
 ///
 /// Not for a view whose drawing reads what no key sees — a hover, a style's
 /// configuration, the focus — which is why the framework's composites stay out.
 package protocol _PlainMemoizedFrameworkView {}
 
+// tuiarcade's feedback: TUI-FEEDBACK.md, M2 item 3.
 /// A control of the framework's own that the plain memo takes as it takes an
 /// app's view while a `TimelineView` is live, and only then: a `List`, a
 /// `Button`.
@@ -289,8 +291,8 @@ package protocol _PlainMemoizedFrameworkView {}
 /// from the body they kept (``FrameBodyKeep``), but a control beside the
 /// timeline drew itself whole: a `List` listed and laid out its rows, and a
 /// `Button` resolved its style and drew its label, at every entry, their
-/// rows' and labels' content served from their own memos (tuiarcade's
-/// TUI-FEEDBACK.md, M2 item 3). SwiftUI runs only the timeline's content.
+/// rows' and labels' content served from their own memos. SwiftUI runs only
+/// the timeline's content.
 ///
 /// The control's memo is the one an app's view gets, with its journal, its
 /// leases, its store gates and its invalidations, so it is as safe as the

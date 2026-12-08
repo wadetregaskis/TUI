@@ -10,6 +10,8 @@
 
 import TUICore
 
+// Tools/SwiftUIProbes/Dynamic property discovery/notes.md §5.5 (the swapped
+// values); decisions-DYNP A-DYNP-1 (no binding in an existential field).
 /// Where inside a view a property nested in another lies: the
 /// ``StateStorage/StateKey/scope`` of its key.
 ///
@@ -21,13 +23,12 @@ import TUICore
 /// view's other fields. One shared counter, which a property found inside a
 /// `nil` optional, an existential of another type or another enum case did
 /// not advance, moved every key after it, and two `@State`s of one type then
-/// swapped values (`Tools/SwiftUIProbes/Dynamic property discovery/notes.md` §5.5,
-/// `DynamicPropertyStateKeyTests`).
+/// swapped values (`DynamicPropertyStateKeyTests`).
 ///
 /// A container's type is part of its step because an existential field can
 /// hold another type from one value to the next: what a new type holds must
 /// not take over what the old one stored. (SwiftUI never binds a property
-/// in an existential field, measured — decisions-DYNP A-DYNP-1 — so there
+/// in an existential field, measured, so there
 /// is no behaviour of its to match; a type that comes back finds what it
 /// left, as an optional that comes back does.) For any other field the type
 /// is the same on every frame.

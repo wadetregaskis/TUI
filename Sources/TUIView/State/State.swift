@@ -342,11 +342,13 @@ extension AppState: AppRenderState {
         }
     }
 
+    // The owner's A-APPSTATE-1 (2026-10-28): the app's language is the root
+    // `\.locale` of its scene.
     /// The language the app's scene states at its root, as the run loop read
     /// it on the last frame (``noteRootLanguage(_:)``), or `nil` for the
     /// process's own. What `LocalizationService` reads the app's words in,
-    /// where no view is drawing (the owner's A-APPSTATE-1, 2026-10-28: the
-    /// app's language is the root `\.locale` of its scene).
+    /// where no view is drawing: the app's language is the root `\.locale` of
+    /// its scene.
     package var rootLanguage: String? {
         lock.withLock { $0.rootLanguage }
     }
@@ -428,12 +430,13 @@ extension AppState: AppRenderState {
 
 // MARK: - An Update For Each Transaction
 
+// Probes: Tools/SwiftUIProbes/Transactions of observed changes/, txn.out and
+// txn2.out. Deviation A7: with no walk, every change waits for the next pass.
 /// SwiftUI draws the changes of one turn of the run loop in order, one update
 /// for each transaction: `model.a += 1; withAnimation { model.b += 1 }` updates
 /// a body reading both at a = 1, b = 0, unanimated, and again at a = 1, b = 1,
-/// animated, so `a` jumps and `b` moves, and in the other order the same
-/// (`Tools/SwiftUIProbes/Transactions of observed changes/`, `txn.out` and
-/// `txn2.out`). A single pass cannot do that: nothing in a body says which
+/// animated, so `a` jumps and `b` moves, and in the other order the same.
+/// A single pass cannot do that: nothing in a body says which
 /// change moved which value. So the changes get a pass each. The walk of the
 /// first is made as the second is about to happen, while the state still says
 /// what it said between them, and draws nothing: only the frame after the last
@@ -458,7 +461,7 @@ extension AppState: AppRenderState {
 /// a completion run; on any thread but the main actor's; before the first
 /// frame; or after too many since the last frame. Then, and with no driver,
 /// every change waits for the next pass, under the last transaction, as they
-/// did before there were walks of this kind (deviation A7).
+/// did before there were walks of this kind.
 extension AppState {
     /// Makes `walk` what walks the tree under what is pending, drawing nothing,
     /// when changes under different transactions are about to be made. It
@@ -477,6 +480,7 @@ extension AppState {
         if owed { walkPendingChanges() }
     }
 
+    // Deviation A7.
     /// A ``withTransaction(_:_:isolation:)`` scope run in this app's work has ended:
     /// `transaction` was in force for whatever it changed.
     ///
@@ -487,7 +491,7 @@ extension AppState {
     /// the frame then draws every change under this transaction, as it draws
     /// every change where no walk can be made, its completions claimed for that
     /// frame. A `withAnimation` that wrote nothing such a body read is then
-    /// drawn animated too, and its completion waits (deviation A7).
+    /// drawn animated too, and its completion waits.
     package func transactionScopeEnded(_ transaction: Transaction) {
         let owed = lock.withLock { state -> Bool in
             if state.scopedObservationSpent, let pending = state.pendingTransaction,
@@ -650,9 +654,9 @@ package enum StateRegistration {
 
     @TaskLocal private static var published: PublishedEnvironment?
 
+    // Decisions B-DYNVFIX-3, option (c), the owner's ruling of 2026-10-26.
     /// The view an event's handler, a gesture's callback or a `.task` is
-    /// running for, while it runs (decisions B-DYNVFIX-3, option (c), the
-    /// owner's ruling of 2026-10-26): what an `@Environment` inside a class
+    /// running for, while it runs: what an `@Environment` inside a class
     /// property several views hold reads by — the environment of the holder
     /// that view is in (``ObjectHub/environment(dispatchedFrom:)``), so a
     /// sheet's Done calls the sheet's `dismiss`, not the page's. `nil`
@@ -689,6 +693,7 @@ package enum StateRegistration {
         $published.withValue(PublishedEnvironment(environment: environment), operation: block)
     }
 
+    // Probe: Tools/SwiftUIProbes/Swift runtime layouts/stamp.out.
     /// The render pass under way where this is read, a serial of
     /// ``StateStorage/currentPass``'s, or `0` outside every pass: what each
     /// `@State` notes when it is made (``StateBacking/createdIn``).
@@ -703,8 +708,7 @@ package enum StateRegistration {
     /// A task local, not a global the storage writes: a `@State` can be made
     /// on any thread, and a pass's binding must not reach another task's —
     /// the tests draw in parallel. Reading it costs a `@State`'s construction
-    /// 4.5 to 7.7 ns over a 92 ns `init` (measured in isolation, arm64 `-O`:
-    /// `Tools/SwiftUIProbes/Swift runtime layouts/stamp.out`).
+    /// 4.5 to 7.7 ns over a 92 ns `init` (measured in isolation, arm64 `-O`).
     @TaskLocal package static var renderPass: UInt32 = 0
 }
 
@@ -938,6 +942,7 @@ public struct State<Value> {
     /// that place's copy, by one of its own.
     private var backing: StateBacking<Value>
 
+    // The frame's snapshot: owner 2026-11-22, O25-D-2.
     /// The current state value.
     ///
     /// Read and written on any thread, as SwiftUI's, never waiting for the
@@ -949,7 +954,7 @@ public struct State<Value> {
     /// child's through a `Binding` included: a write from another thread shows
     /// from the next frame, which it asks for. A body that writes its state
     /// reads its write back. SwiftUI's snapshot is each body's; this one is
-    /// the frame's (owner 2026-11-22, O25-D-2).
+    /// the frame's.
     public var wrappedValue: Value {
         get { backing.value }
         nonmutating set { backing.value = newValue }
@@ -997,6 +1002,8 @@ extension State: Sendable where Value: Sendable {}
 
 // MARK: - State backing
 
+// Probe: Tools/SwiftUIProbes/Dynamic property discovery/dv.out, `twice` and
+// `value`.
 /// Reference-typed backing for ``State``: the box the state's value is in,
 /// which the property walk binds to the one `StateStorage` keeps for the
 /// place the view is drawn at, and the default it was declared with.
@@ -1008,8 +1015,7 @@ extension State: Sendable where Value: Sendable {}
 /// bound to its box while the storage keeps that box, and a place whose copy
 /// holds one bound to another kept box is given a backing of its own, in that
 /// copy (``State/bindState(at:to:key:)``), as SwiftUI installs each place's
-/// state in that place's copy (measured, `Tools/SwiftUIProbes/Dynamic property discovery/dv.out`,
-/// `twice` and `value`). Once the storage drops the box — its place pruned,
+/// state in that place's copy (measured). Once the storage drops the box — its place pruned,
 /// the storage reset, its enum case left — the backing is bound afresh, so a
 /// value kept across frames reads its place's state again, and pays for no
 /// backing of its own on every body.
@@ -1234,6 +1240,7 @@ extension State: StateBindable {
         return backing.createdIn != 0 && backing.createdIn == pass && backing.bound != .own ? .perValue : .longLived
     }
 
+    // Session notes DYNV2/notes.md §4.11 (objects made with a view value).
     /// Binds the `@State` at `address`, inside the storage of `object`'s
     /// object, which a view holds in a property field: the object's state,
     /// whichever view draws it.
@@ -1244,7 +1251,7 @@ extension State: StateBindable {
     ///   it moves, drops or shares it. Its sink is the object's hub, so a
     ///   write redraws every view drawn holding it.
     /// - One made in the pass that walks it, with a value of the view holding
-    ///   it (session notes `DYNV2/notes.md` §4.11), takes its state from its
+    ///   it, takes its state from its
     ///   place, as a view value's `@State` does — the box kept under `key`,
     ///   at the first holder drawn — so the object the next value makes finds
     ///   it. It takes a box the place already keeps only if the object the

@@ -94,6 +94,7 @@ enum DynamicTypes {
         }
     }
 
+    // Probe: Tools/SwiftUIProbes/Swift runtime layouts/unex.swift.
     /// The class of the object an `unowned` reference at `address` holds,
     /// read where the reference lies — or `.empty` for a `nil` optional of
     /// one, and for one only the runtime reads. A reference to a native
@@ -104,7 +105,7 @@ enum DynamicTypes {
     /// the address of a cell the runtime allocates for an Objective-C weak
     /// reference, marked by its lowest bit, which a native object's aligned
     /// address leaves clear (measured on macOS 15 arm64, alive and gone, and
-    /// for a tagged pointer: `Tools/SwiftUIProbes/Swift runtime layouts/unex.swift`). Elsewhere
+    /// for a tagged pointer). Elsewhere
     /// every object is a native one.
     static func unownedObject(at address: UnsafeRawPointer) -> DynamicTypeRead {
         #if _runtime(_ObjC)
@@ -124,14 +125,15 @@ enum DynamicTypes {
     }
 }
 
+// Probe: Tools/SwiftUIProbes/Swift runtime layouts/typedref.swift.
 /// Loading the object a field held `weak` or `unowned` holds, where the
 /// field lies, as Swift loads one: as a reference to `AnyObject` held the same
 /// way, whatever the field's declared class or class-bound existential. Each
 /// way of holding one reference has one layout, the runtime telling a native
 /// object from an Objective-C one by the reference itself — measured on macOS
 /// arm64 for a native class, a class with an Objective-C ancestor and a
-/// class-bound existential, each held `weak` and `unowned`, alive and gone
-/// (`Tools/SwiftUIProbes/Swift runtime layouts/typedref.swift`). Where Objective-C does not
+/// class-bound existential, each held `weak` and `unowned`, alive and gone.
+/// Where Objective-C does not
 /// interoperate, every reference is a native one.
 ///
 /// No copy of the struct or object holding the field is made, as a load
@@ -181,6 +183,7 @@ enum HeldReferences {
     }
 }
 
+// Found in the review of 4388af345 (2026-10-12).
 /// Dynamic types a field was found holding that hold nothing the walk acts
 /// on, kept so the next body that finds one there reads no further: the last
 /// two found in this field, compared first, and every one found in any field,
@@ -189,7 +192,7 @@ enum HeldReferences {
 /// A plan is kept per declared type, so every `Any` field shares one, and
 /// every `any Palette` field another: with three types in turn the last two
 /// kept missing, and each view holding one was copied and walked on every
-/// body (review of 4388af345, 2026-10-12). Whether a type holds nothing is
+/// body. Whether a type holds nothing is
 /// the type's alone (``PropertyPlans/exact(_:)``), so one answer serves every
 /// field.
 ///

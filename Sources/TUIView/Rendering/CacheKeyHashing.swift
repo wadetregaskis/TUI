@@ -25,6 +25,7 @@ func mixHashWord(_ accumulated: UInt64, _ value: UInt64) -> UInt64 {
     return mixed
 }
 
+// The 64-bit measurements: commits 1e1cfe25 and 21c3675b.
 /// The splitmix64 finalizer: avalanches the low bits, which is where a
 /// `Dictionary` takes its bucket from.
 ///
@@ -37,7 +38,7 @@ func mixHashWord(_ accumulated: UInt64, _ value: UInt64) -> UInt64 {
 /// on its first `@State` lookup. Nothing caught it because the trap is a
 /// runtime precondition and the wasm CI lane only compiles. On a 64-bit target
 /// this spelling is the same no-op bit reinterpretation as before, so the
-/// measurements in 1e1cfe25 and 21c3675b still stand.
+/// earlier measurements still stand.
 @inline(__always)
 func finalizeHashWord(_ value: UInt64) -> Int {
     Int(truncatingIfNeeded: finalizeHashWord64(value))

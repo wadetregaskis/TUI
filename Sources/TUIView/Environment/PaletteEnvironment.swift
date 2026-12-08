@@ -55,6 +55,7 @@ extension EnvironmentValues {
 
 // MARK: - Root Grounds
 
+// §75 is of Documentation/Colour and styling/Opacity as composition.md.
 /// A palette grounded on the terminal's own colours: its three ROOT grounds spent over
 /// the terminal's page, and its roles spelled `Color.default` re-spelled as the
 /// terminal's own background or foreground.
@@ -67,8 +68,7 @@ extension EnvironmentValues {
 /// - `.clear`, or any root at alpha 0, is the terminal's page, and the root emits 49.
 /// - Over a reported page, a translucent root is RGB between its colour and that page.
 /// - Over a page the terminal has not reported, no blend can mix, so a root keeps its
-///   colour at an alpha of ½ or more and is the terminal's page below (§75 of
-///   `Documentation/Colour and styling/Opacity as composition.md`).
+///   colour at an alpha of ½ or more and is the terminal's page below.
 /// - A root spelled `Color.default` is the terminal's page too.
 ///
 /// Before the terminal's page was a colour, spent meant the opaque spelling, so `.clear`

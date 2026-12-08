@@ -292,11 +292,12 @@ package final class EnvironmentStamps {
         Self.sweepDead(&derivedBuckets)
     }
 
+    // STILL-PASS (2026-11-29): rebuild only dying buckets, write after the walk.
     /// Drops the dead stamps of `table`'s buckets, and the buckets left empty
     /// (a bucket is never stored empty, so these are all it drops).
     ///
     /// A bucket is rebuilt only where a stamp in it has died, and the table is
-    /// written only after the walk over it (STILL-PASS, 2026-11-29). Filtering
+    /// written only after the walk over it. Filtering
     /// every bucket made a new array of each, every pass, to keep all of it on
     /// a frame where nothing died; and a write inside `for … in table` copied
     /// the whole table on its first. On `kitchensink`, whose still frames are
@@ -403,9 +404,10 @@ package final class EnvironmentStamps {
         return made
     }
 
+    // WINDOW-KEY-2: each pair of different stamps walked once a pass.
     /// Whether `stamp`, this pass's, and `kept`, one a record holds, are
     /// equivalent (``EnvironmentStamp/isEquivalent(to:)``), each pair of
-    /// different stamps walked once a pass (WINDOW-KEY-2).
+    /// different stamps walked once a pass.
     ///
     /// Equal stamps are one object when interned, but a stamp on an anchor is
     /// interned only among those on that anchor, and the anchor is the pass's

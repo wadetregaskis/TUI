@@ -12,19 +12,20 @@ import TUICore
 
 // MARK: - Effect Stage
 
+// Decisions B-D5G-4 and B-D5G-11. SwiftUI's order measured in
+// `Tools/SwiftUIProbes/Effect and update ordering/`.
 /// The side effects of the drawings a walk makes, held back until each is
-/// kept (decisions B-D5G-4 and B-D5G-11).
+/// kept.
 ///
 /// SwiftUI never runs an effect inside a body or a layout: it updates the
 /// view graph, then runs the effects that update gave rise to — the
 /// `onAppear`s, the `onChange` actions, the preference and geometry reports —
 /// and, where they wrote state, updates and draws again before anything is
-/// committed (`Tools/SwiftUIProbes/Effect and update ordering/`). TUI's walk
-/// is its update, so a walk hands every effect its views make here, and they
-/// run when the walk is done (``close(_:)``): a view drawn before an `onAppear`
-/// and one drawn after it see the same state, and what the action wrote is
-/// drawn by the walk made again for it (`FrameSettling`), not half-way through
-/// this one.
+/// committed. TUI's walk is its update, so a walk hands every effect its views
+/// make here, and they run when the walk is done (``close(_:)``): a view drawn
+/// before an `onAppear` and one drawn after it see the same state, and what
+/// the action wrote is drawn by the walk made again for it (`FrameSettling`),
+/// not half-way through this one.
 ///
 /// A drawing may also be thrown away: a geometry owner that finds a reader
 /// drew from a wrong answer draws its subtree again in the same walk
@@ -72,19 +73,19 @@ import TUICore
 /// Owned by `StateStorage`, one per app, and main-actor only in practice:
 /// every drawing opens, hands over, and closes during a render walk.
 package final class EffectStage {
+    // Measured in `Tools/SwiftUIProbes/Effect and update ordering/appear.out`.
     /// What an effect is: which decides when it runs among the others a kept
     /// drawing held — SwiftUI's order, as measured, the cases in the order they
     /// run.
     ///
     /// In SwiftUI's first update of a view carrying `onGeometryChange`,
     /// `onPreferenceChange` and `onAppear`, the geometry action ran first, then
-    /// the preference's, then the `onAppear`s, a parent's before its child's
-    /// (`Tools/SwiftUIProbes/Effect and update ordering/appear.out`). The order
-    /// of `onChange` among them was not measured — the probe's `onChange` was
-    /// of what the `onAppear` wrote, so it ran in the next round — and
-    /// ``change`` comes last. Within a kind the walk's order stands: a
-    /// parent's before its child's, as measured for `onAppear`; siblings, top
-    /// to bottom, which was not measured.
+    /// the preference's, then the `onAppear`s, a parent's before its child's.
+    /// The order of `onChange` among them was not measured — the probe's
+    /// `onChange` was of what the `onAppear` wrote, so it ran in the next
+    /// round — and ``change`` comes last. Within a kind the walk's order
+    /// stands: a parent's before its child's, as measured for `onAppear`;
+    /// siblings, top to bottom, which was not measured.
     package enum Kind: Int, CaseIterable, Sendable {
         /// `onGeometryChange`, and what a scroll view reports of what it shows:
         /// `onScrollGeometryChange`, `onScrollTargetVisibilityChange`, a bound

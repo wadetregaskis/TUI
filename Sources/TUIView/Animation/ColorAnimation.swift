@@ -33,6 +33,7 @@ import TUIStyling
 /// ``AnimatedColor``, which hands the run loop the whole cycle and costs no
 /// render passes at all. See <doc:AnimatingYourOwnView>.
 package enum ColorAnimation {
+    // PAINT-ANIM (2026-11-29): a measure where nothing moves asks the store nothing.
     /// A colour's animatable data: its resolved red, green, blue and alpha.
     ///
     /// Nested pairs because ``VectorArithmetic`` is a two-method protocol; the
@@ -59,7 +60,7 @@ package enum ColorAnimation {
     ///
     /// The real waste it sat on was older and larger: `resolving` consulted the
     /// animation store for every colour on every walk whether or not anything
-    /// was animating. Since PAINT-ANIM (2026-11-29) a measure where nothing
+    /// was animating. Now a measure where nothing
     /// moves and no animation is in force asks nothing, and a render asks with
     /// one lookup, reading what is in force only for a colour not settled. The
     /// render's lookup stays: its first sight is the record a later change

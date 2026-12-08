@@ -23,10 +23,11 @@ extension Optional where Wrapped: View {
 }
 
 @MainActor extension ConditionalView {
+    // SwiftUI measured in
+    // `Tools/SwiftUIProbes/Sections and subview counting/composite-bodies.out`.
     /// An `if`/`else` hands over what its live arm hands over, so it may hand
     /// over several when either arm may (``View/_handsOverChildren``) — and a
-    /// view whose body is one is taken apart, as SwiftUI's is (measured,
-    /// `Tools/SwiftUIProbes/Sections and subview counting/composite-bodies.out`:
+    /// view whose body is one is taken apart, as SwiftUI's is (measured:
     /// `if flag { a; b } else { c }` as a body lays `a` and `b` along an
     /// `HStack`). An `if`/`else` of one view each — the body of many of the
     /// framework's own controls (`TextField`'s is) — answers `false`, and is
@@ -59,18 +60,19 @@ extension View where Self: ContentRewrapping {
 // An `AnyView` answers `false` — what it erases is not in its type — so a view
 // whose body is one is the one child it was.
 
+// Probe: `Tools/SwiftUIProbes/Sections and subview counting/composite.swift`
+// (macOS 15.8). Decisions D1S, B-D1S-6.
 /// The children a view of the app's own hands the container resolving it,
 /// when its `body` is a provider of children, or `nil` for any other view —
 /// which is the one child it always was.
 ///
-/// Measured on macOS 15.8
-/// (`Tools/SwiftUIProbes/Sections and subview counting/composite.swift`): `struct Rows: View { var
-/// body: some View { a; b } }` beside a view is three subviews of a `Layout`,
-/// an `HStack` lays all three along its row, a `VStack` spaces each, a `ZStack`
-/// overlaps them, `Group(subviews:)` counts two, a `List` draws three rows; so
-/// is one inside another, a body that is a loop (each row), and one that is an
+/// Measured on macOS 15.8: `struct Rows: View { var body: some View { a; b } }`
+/// beside a view is three subviews of a `Layout`, an `HStack` lays all three
+/// along its row, a `VStack` spaces each, a `ZStack` overlaps them,
+/// `Group(subviews:)` counts two, a `List` draws three rows; so is one inside
+/// another, a body that is a loop (each row), and one that is an
 /// `if` (none while false). Here such a view was one child everywhere, its body
-/// stacked in a column (decisions D1S, B-D1S-6).
+/// stacked in a column.
 ///
 /// `context` is the view's own — the identity it would draw at as one child.
 /// Its body is evaluated as a render evaluates it (`evaluateCompositeBody`:

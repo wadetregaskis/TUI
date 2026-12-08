@@ -153,6 +153,7 @@ extension RenderCache {
         return (value as? any PartiallyComparable)?.isComparable ?? true
     }
 
+    // tuiarcade's measurement: TUI-FEEDBACK.md, Milestone 3 item 3.
     /// What a slot compares a value that is not `Equatable` by: its token as an
     /// environment stamp makes it (`EnvironmentStamps.token(for:hasher:)`) — an
     /// object by identity, held weakly; an `Optional`'s `nil` as such; a value
@@ -163,10 +164,9 @@ extension RenderCache {
     /// object handed down with `.environment(\.key, object)` was incomparable
     /// here, and its subtree refused every memo, while every stamp below it
     /// compared it by identity. SwiftUI compares it so too; tuiarcade measured
-    /// every body below a model object run twice a frame beside a timeline
-    /// (TUI-FEEDBACK.md, Milestone 3 item 3). A mutation inside the object is
-    /// no change here, as it is none to SwiftUI: an `@Observable`'s is
-    /// observed by whatever read it.
+    /// every body below a model object run twice a frame beside a timeline. A
+    /// mutation inside the object is no change here, as it is none to SwiftUI:
+    /// an `@Observable`'s is observed by whatever read it.
     private func stampToken(of value: Any) -> EnvironmentStamp.Token? {
         var hasher = Hasher()
         return revalidation.stamps.token(for: value, hasher: &hasher)

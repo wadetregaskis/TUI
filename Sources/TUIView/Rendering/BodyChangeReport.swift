@@ -13,6 +13,8 @@ import os
 #endif
 import TUICore
 
+// SwiftUI's key-path form measured in `Tools/SwiftUIProbes/Print changes/pc.out`
+// (macOS 15).
 /// Says why a body that called `_printChanges()` or `_logChanges()` was
 /// evaluated.
 ///
@@ -59,7 +61,7 @@ import TUICore
 /// **SwiftUI's words.** `@self`, `@identity`, a property's own name and
 /// `unchanged.` are SwiftUI's. For an `@Observable` write SwiftUI prints the
 /// key path of the property written, `Leaf: \Model.count changed.`
-/// (`Tools/SwiftUIProbes/Print changes/pc.out`, macOS 15). It learns it from
+/// (measured on macOS 15). It learns it from
 /// `ObservationTracking.changed`, which Observation declares
 /// `@_spi(SwiftUI)`: no SDK's public interface has it. The public API says
 /// only that something changed. `withObservationTracking(_:onChange:)` hands
@@ -89,6 +91,7 @@ package enum BodyChangeReport {
         pending = Request(type: type, logs: logs)
     }
 
+    // Counting bodies here, not in `RenderContext`: perf-case design, B-PERFCASE-6.
     /// Settles a request made while `view`'s body was evaluated at `context`,
     /// if there is one. Called by the walk straight after every composite body
     /// it evaluates; one load and a branch when nothing called.
@@ -96,7 +99,7 @@ package enum BodyChangeReport {
     /// Also where ``RenderCache/RowWork/bodies`` is counted, since this is the
     /// one call every evaluated body is followed by: an increment on the
     /// cache, which is a class, rather than a field carried in every
-    /// `RenderContext` (perf-case design, B-PERFCASE-6).
+    /// `RenderContext`.
     @inline(__always)
     package static func noteBodyEvaluated<V: View>(_ view: V, context: RenderContext) {
         unsafe context.renderCache?.rowWork.bodies &+= 1

@@ -7,11 +7,12 @@
 import Foundation
 import TUICore
 
+// Probes: Tools/SwiftUIProbes/Animation curves, springs and keyframes/p6.swift
+// and p7.swift.
 /// One track's keyframes, resolved into segments with every start, value and
 /// velocity known, so a value at any time is one segment's arithmetic.
 ///
-/// The rules are SwiftUI's, measured on its own timelines
-/// (`Tools/SwiftUIProbes/Animation curves, springs and keyframes/p6.swift`, `p7.swift`):
+/// The rules are SwiftUI's, measured on its own timelines:
 ///
 /// - A **cubic** keyframe is a Hermite segment. Its start velocity is the one
 ///   it names, else — after another cubic — the Catmull–Rom tangent through

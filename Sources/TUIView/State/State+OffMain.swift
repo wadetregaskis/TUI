@@ -40,8 +40,10 @@ extension StateBacking: @unchecked Sendable where Value: Sendable {}  // swiftli
 
 // MARK: - On any thread
 
-/// The owner's O-25 (2026-11-21): a `@State` is read and written on any
-/// thread; and O-25-FIRSTREAD's (d), "SwiftUI's shape" (2026-11-22): one value,
+// The owner's O-25 (2026-11-21): a `@State` is read and written on any thread.
+// O-25-FIRSTREAD's (d), "SwiftUI's shape" (2026-11-22): one value behind a lock.
+// The pass's snapshot: owner 2026-11-22, O25-D-2, "the safe option".
+/// A `@State` is read and written on any thread: one value,
 /// behind a lock of the box's, which no access holds while it waits for
 /// anything, so none ever waits for the main actor.
 ///
@@ -50,9 +52,8 @@ extension StateBacking: @unchecked Sendable where Value: Sendable {}  // swiftli
 ///   takes it, under the lock (``StateBox/stateValueOnMainActor()``). Only a
 ///   write on the main actor drops it, so a body that writes its state reads
 ///   it back, and every other read in the pass agrees with the first, a
-///   child's through a `Binding` included (owner 2026-11-22, O25-D-2: "the
-///   safe option"). A write off the main actor that lands mid-pass shows from
-///   the next pass, which its report asks for.
+///   child's through a `Binding` included. A write off the main actor that
+///   lands mid-pass shows from the next pass, which its report asks for.
 /// - **Every other read**, on the main actor (an action's, a handler's) or
 ///   off it, takes the lock.
 /// - **A write, on any thread**, stores the value under the lock at once, so

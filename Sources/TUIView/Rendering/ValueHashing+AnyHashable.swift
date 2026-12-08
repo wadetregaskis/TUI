@@ -6,6 +6,7 @@
 
 // MARK: - AnyHashable
 
+// Measured in PROFILE-ROUND-3 (2026-12-05).
 /// Its base, opened: the base's type, then the base by that type's plan — what
 /// any existential's payload mixes (``mixOpened(_:into:plans:)``).
 ///
@@ -17,7 +18,7 @@
 /// tabs' values as `AnyHashable`s, and its rows are hashed at every level of
 /// the sidebar's measure: Stress `app-shapes/sidebar-tabs` opened 1.16 million
 /// of them in 50 frames (`--census`, a `TUI_VALUE_HASH_CENSUS` build), 38% of
-/// its main thread in a Time Profiler trace (PROFILE-ROUND-3, 2026-12-05).
+/// its main thread in a Time Profiler trace.
 ///
 /// `base` is the value the box holds, as `Any`, and opening an `Any` reads
 /// its type from the container: no box for the existential, and no cast. What

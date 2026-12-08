@@ -8,13 +8,15 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Measured 2026-11-15: the boxed cost with `ab_bench.py`, the keep's share
+// with the Time Profiler.
 /// Values kept alive for a pass, in a buffer per type.
 ///
 /// Not an `[Any]`: a value of more than three words boxed into an `Any` is an
 /// allocation of its own, and the measure memo stores one per measured view.
 /// Boxed, that cost `app-shapes/grouped-form` +14.5% CPU a frame, 26% more
 /// allocations and 41 MB more memory, and `churn` +4.9%, against nothing kept
-/// (`ab_bench.py`, 2026-11-15). Kept in a buffer of its own type, a value is
+/// (A/B benchmark). Kept in a buffer of its own type, a value is
 /// copied into memory that is reused from pass to pass.
 ///
 /// Nor an `[Value]` reached by a downcast, the first typed cut: ``keep(_:)``
@@ -23,7 +25,7 @@
 /// up generic metadata, and the append asked whether `Value` is a class
 /// (bridging), on every store — 158,000 a frame on `grouped-form`, where the
 /// keep was 6.4% of the frame inclusive, most of it those lookups rather than
-/// the copy (Time Profiler, 2026-11-15). A buffer is asked to copy the value
+/// the copy (Time Profiler). A buffer is asked to copy the value
 /// through a method its own class overrides, which reads `Value` from the
 /// buffer it is called on: no lookup, and no `Array`. The keep is 3.3% of the
 /// same frame so, nearly all of it the copy's retains.

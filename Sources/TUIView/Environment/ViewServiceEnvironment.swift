@@ -58,6 +58,7 @@ extension EnvironmentValues {
         set { self[KeyChannelTokenKey.self] = newValue }
     }
 
+    // Module split step A3.
     /// The ID of the focus section that child views should register in.
     ///
     /// Declared in this module, not beside the focus manager, so the value
@@ -65,7 +66,7 @@ extension EnvironmentValues {
     /// made in with the one in force where it is served.
     ///
     /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-    /// in TUI reads it (module split step A3).
+    /// in TUI reads it.
     @usableFromInline
     package var activeFocusSectionID: String? {
         get { self[ActiveFocusSectionKey.self] }

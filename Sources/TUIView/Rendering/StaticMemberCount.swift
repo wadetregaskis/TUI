@@ -66,6 +66,7 @@ package func staticMemberCount<V: View>(_ type: V.Type) -> Int? {
     return nil
 }
 
+// Decisions D1S, B-D1S-3 and B-D1S-5: a loop places such a row whole.
 /// How many children a view of type `type` contributes as a `ForEach`'s whole
 /// row: ``staticMemberCount(_:)``, except that an `if` without `else` around
 /// ONE view is one — and so is an `if`/`else` of one view and an `EmptyView`
@@ -73,8 +74,8 @@ package func staticMemberCount<V: View>(_ type: V.Type) -> Int? {
 /// over their content's children, the arms of an `if`/`else` and the content
 /// of an `if`, too. A loop places such a row whole — one child, drawing
 /// nothing while an `if`'s condition is false — as it always has here, where
-/// SwiftUI counts none for the `if` and what it erases for the `AnyView`
-/// (decisions D1S, B-D1S-3, B-D1S-5): counting it as it is spliced would build
+/// SwiftUI counts none for the `if` and what it erases for the `AnyView`:
+/// counting it as it is spliced would build
 /// every row of a loop that filters its elements with an `if`, or erases its
 /// rows, to learn how many views each is. `.border()` erased its rings in an
 /// `if`/`else` arm until it handed them over as a type that counts one
@@ -184,6 +185,7 @@ private func wrappedIsOnlyEmptyView<W: SingleContentWrapper>(_: W.Type) -> Bool 
         return whenTrue == TUIView.staticMemberCount(FalseContent.self) ? whenTrue : nil
     }
 
+    // `EmptyView` became no member in decisions B-LAYOUT-5.
     /// The arms' counts as a loop's whole row, when they agree: the row is
     /// whichever arm is live, and the loop places it as it would that arm
     /// alone — an `AnyView` arm whole, as an `AnyView` row. Not the arms'
@@ -201,7 +203,7 @@ private func wrappedIsOnlyEmptyView<W: SingleContentWrapper>(_: W.Type) -> Bool 
     /// drawing nothing while the empty arm is live. Counted as the arms
     /// disagree, such a row was built and counted on every walk — a lazy
     /// stack of 3,000 of them evaluated every row's body to draw ten, since
-    /// `EmptyView` became no member (decisions B-LAYOUT-5).
+    /// `EmptyView` became no member.
     package static var staticRowMemberCount: Int? {
         let whenTrue = TUIView.staticRowMemberCount(TrueContent.self)
         let whenFalse = TUIView.staticRowMemberCount(FalseContent.self)

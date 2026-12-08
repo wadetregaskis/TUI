@@ -11,6 +11,7 @@ import TUICore
 
 // MARK: - What an AnyView's content made
 
+// The first version was of 2026-11-21, dropped unlanded.
 /// What an `AnyView` keeps at its identity and depth: the type of the content
 /// it draws, and the keys of the state that content made, so a change of type
 /// drops exactly that (``StateStorage/noteErasedContentDrawn(_:at:depth:handsOverMembers:)``).
@@ -23,7 +24,7 @@ import TUICore
 ///
 /// ## Why the keys, not a pattern
 ///
-/// The first version (2026-11-21, dropped unlanded) dropped everything below
+/// A first version, never shipped, dropped everything below
 /// the identity and the declaration-order values (scope `0`, indices `0...`)
 /// at it. But a procedural core may draw caller content at its own identity,
 /// where its own slots are, and the search field draws every suggestion's
@@ -148,18 +149,19 @@ extension StateStorage {
         return record
     }
 
+    // Probe: Tools/SwiftUIProbes/AnyView type swap (H-08)/anyview.out. The
+    // wizard bug: VIEWS-2.
     /// Notes that an `AnyView` at `identity` and `depth` draws content of
     /// `type`, and where that differs from the type it drew last, drops the
     /// state its content made: content of another type is a new view, as
-    /// SwiftUI makes it (measured on macOS 15.8,
-    /// `Tools/SwiftUIProbes/AnyView type swap (H-08)/anyview.out`: another
+    /// SwiftUI makes it (measured on macOS 15.8: another
     /// type, the first one back, or the first inside a modifier all start
     /// afresh; the same type in a new `AnyView` keeps its state).
     ///
     /// An `AnyView` draws its content at its own identity, and a view keeps
     /// its `@State` there by declaration order, with no type in the key, so a
     /// screen erased one frame and another the next found the first one's
-    /// boxes: text typed in one step of a wizard showed in the next (VIEWS-2).
+    /// boxes: text typed in one step of a wizard showed in the next.
     ///
     /// **What goes** is what the content made (``ErasedContentRecord``): not
     /// a core's slots at the same identity, an `onChange(of:)` around the

@@ -297,12 +297,13 @@ nonisolated public struct AnyView: View {
 
 // MARK: - EmptyView as Content With No Members
 
+// Measured 2026-09-24 and 2026-10-18: Tools/SwiftUIProbes/Alignment
+// guides/layout1.out, case D.
 /// No views, to a container that resolves its content as views: a stack, a
 /// layout, a grid, a list. SwiftUI treats `EmptyView` as it treats a `nil`, so
 /// a modifier on one has nothing to apply to — `EmptyView().frame(height: 50)`
 /// and `EmptyView().padding(20)` add nothing to a `VStack` (measured on macOS
-/// 15.8, 2026-09-24 and 2026-10-18, `Tools/SwiftUIProbes/Alignment
-/// guides/layout1.out`, case D). As a provider of none, it is reached through
+/// 15.8). As a provider of none, it is reached through
 /// every wrapper that hands its content's members on (``ContentRewrapping``,
 /// a ``ModifiedView``), as a `nil` already was. Drawn on its own — a sheet's
 /// whole content, say — it is still a view that draws nothing.

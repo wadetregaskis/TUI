@@ -380,6 +380,7 @@ extension EnvironmentValues {
 }
 
 extension EnvironmentValues {
+    // Module split step A3.
     /// Whether a control rendered here should stay OUT of the focus ring while
     /// everything else about it goes on working.
     ///
@@ -398,7 +399,7 @@ extension EnvironmentValues {
     /// does not.
     ///
     /// `@usableFromInline`: the `@inlinable` `FocusRegistration.register(context:handler:focusID:)`
-    /// in TUI reads it (module split step A3).
+    /// in TUI reads it.
     @usableFromInline
     package var isFocusSuppressed: Bool {
         get { self[FocusSuppressedKey.self] }

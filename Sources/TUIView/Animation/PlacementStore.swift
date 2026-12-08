@@ -6,6 +6,8 @@
 
 import TUICore
 
+// Probe: Tools/SwiftUIProbes/Insertion and removal (FB16)/samples.txt. The
+// +557% is a Time Profiler trace of 2026-10-18.
 /// Where each container last placed its children, so that a change of layout
 /// under an animation can move them from there instead of jumping.
 ///
@@ -13,7 +15,7 @@ import TUICore
 ///
 /// SwiftUI animates every view's frame: inside `withAnimation`, a row inserted
 /// above another pushes it down by gliding it, and a row removed lets the ones
-/// below glide up into its space (measured, `Tools/SwiftUIProbes/Insertion and removal (FB16)/samples.txt`: a sibling
+/// below glide up into its space (measured: a sibling
 /// below an inserted row moved 187 → 194 → 202 → 218 → 234 → 247 over an 8 s
 /// linear animation, for every transition, `.identity` included). A terminal
 /// rebuilds its whole frame from the tree, so on the frame of the change the
@@ -53,7 +55,7 @@ import TUICore
 /// takes a structural compare against every served root, and a page whose
 /// memos serve something on every frame — nearly every page — paid it for
 /// every record on every frame: 81.5% of a `fanout` frame, and that scenario
-/// +557% (Time Profiler, 2026-10-18, `PlacementStore.endRenderPass` under
+/// +557% (Time Profiler, `PlacementStore.endRenderPass` under
 /// `StateStorage.endRenderPass`). So the table is pruned only when it has
 /// grown past `pruneThreshold` — twice what the last prune left, and never
 /// below `minimumPruneThreshold` — which a page whose containers stay the

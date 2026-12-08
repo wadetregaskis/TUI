@@ -38,6 +38,7 @@ import TUICore
 
     // MARK: - State Key
 
+    // The -220… range is SCROLL-FIT's parallel pull.
     /// A unique key for a single `@State` property on a specific view.
     ///
     /// ## The property-index namespace
@@ -77,7 +78,7 @@ import TUICore
     /// | -190… | `DropDestinationModifier` (its own focus stop's id, for Paste) |
     /// | -200… | `_printChanges()`'s record of the body it last reported on (`bodyChangeRecordIndex`) |
     /// | -210… | a scrolling view's indicator placement, kept for its render as a backdrop (`heldIndicatorPlacementIndex`) |
-    /// | -220… | SCROLL-FIT's parallel pull: `_HStackCore`'s pulled row (-220), `_ZStackCore`'s pulled layers (-221), `_LayoutCore`'s pulled layout (-222), `_GridCore`'s pulled grid (-223) |
+    /// | -220… | The parallel pull: `_HStackCore`'s pulled row (-220), `_ZStackCore`'s pulled layers (-221), `_LayoutCore`'s pulled layout (-222), `_GridCore`'s pulled grid (-223) |
     /// | -230… | `_FormLayout`: a windowed columns form's kept widths (-230, `FormColumnsWindowing.swift`), the version of what its content walk read, which its loop rows are memoised under (-231, `FormRowMemo.swift`), and a windowed grouped form's kept widths (-232, `FormGroupedWindowing.swift`) |
     /// | -240… | `_TextEditorCore`'s first frame: the layout its measures make before its handler exists (a tracked value) |
     /// | -250… | `_TimelineViewCore`: the animation entry it shows until its next wake (a tracked value) |
@@ -227,6 +228,8 @@ import TUICore
 
     private var activeIdentities: Set<ViewIdentity> = []
 
+    // Probe: Tools/SwiftUIProbes/Row state lifetime. "Row state lifetime" is in
+    // Documentation/Historical/State and dynamic properties.
     /// Subtree roots whose descendants' state survives this pass's prune even
     /// when the descendant was not hydrated. Declared each frame by windowing
     /// containers (lazy stacks, `List`, `Table`): a row they skipped left the
@@ -236,12 +239,11 @@ import TUICore
     /// Deliberately NOT pruned per-row on data deletion: a deleted row's state
     /// lives until its container dies, as SwiftUI's lazy containers keep it
     /// (measured: a `List` or `LazyVStack` row whose id leaves the data and
-    /// comes back has its old `@State`, even after 300 other ids came and went
-    /// — `Tools/SwiftUIProbes/Row state lifetime`). Pruning on deletion would
+    /// comes back has its old `@State`, even after 300 other ids came and
+    /// went). Pruning on deletion would
     /// also need the full id set every frame, the identity tax. A row's
     /// decoded picture is not kept here but by the bounded image cache, so
-    /// what lingers is small ("Row state lifetime" in
-    /// `Documentation/Historical/State and dynamic properties`).
+    /// what lingers is small.
     private var retainedSubtreeRoots: [ViewIdentity] = []
 
     /// Whether the containers that window their rows note which they drew
@@ -522,10 +524,11 @@ extension StateStorage {
         }
     }
 
+    // Probe: Tools/SwiftUIProbes/State keys in dynamic properties/skey.out.
     /// Removes what is stored under each of `keys`: the state an enum's case
     /// created, when another case replaces it, so the case starts at its
-    /// defaults when it comes back, as SwiftUI's does (measured on macOS 15:
-    /// `Tools/SwiftUIProbes/State keys in dynamic properties/skey.out`). An enum's record among them —
+    /// defaults when it comes back, as SwiftUI's does (measured on macOS 15).
+    /// An enum's record among them —
     /// one inside the case — has what it lists removed with it. And a core's
     /// own slot that holds what no longer fits the view drawn there, so the
     /// next ``storage(for:default:)`` makes it afresh without a write (a
@@ -761,6 +764,7 @@ extension StateStorage {
         return tracked as? V
     }
 
+    // Hunt 11-20, VIEWS-5.
     /// Stores a tracked value for change detection across render passes.
     ///
     /// Only a key stored for the first time counts as a store for the prune
@@ -769,7 +773,7 @@ extension StateStorage {
     /// `onPreferenceChange` whose value did not change, on every pass it
     /// renders — leaves every verdict as the last prune found it. Counting
     /// every write made the state prune walk every value on every frame of a
-    /// page holding one (hunt 11-20, VIEWS-5).
+    /// page holding one.
     ///
     /// - Parameters:
     ///   - value: The value to store.
@@ -800,9 +804,10 @@ extension StateStorage {
         if !erasedContentDraws.isEmpty { noteMadeInErasedContent(key, tracked: true) }
     }
 
+    // Decisions B-D5G-11.
     /// How many times an `onChange` or `onPreferenceChange` action runs in one
     /// frame, at most: SwiftUI's, which runs one that keeps triggering itself
-    /// twice per draw and then refuses it (decisions B-D5G-11).
+    /// twice per draw and then refuses it.
     package static let actionRunsPerFrame = 2
 
     /// Whether the action whose value is tracked at `key` may run again in
@@ -1190,10 +1195,11 @@ package final class StateBox<Value> {
     /// takes, unlocked. Read and written on the main actor only.
     private var renderSnapshot: Value?
 
+    // O25-D-2.
     /// The render pass ``renderSnapshot`` is good for: `0` for none. Read and
     /// written on the main actor only, as ``renderSnapshot`` is: the pass's
-    /// first read sets it, and only a write on the main actor drops it
-    /// (O25-D-2), so a plain field, not the atomic a write on any thread
+    /// first read sets it, and only a write on the main actor drops it, so a
+    /// plain field, not the atomic a write on any thread
     /// dropping it needed.
     private var snapshotPass: UInt32 = 0
 
@@ -1214,6 +1220,7 @@ package final class StateBox<Value> {
 // MARK: - A @State's reads and writes, on any thread
 
 extension StateBox {
+    // Owner 2026-11-22, O25-D-2: "the safe option".
     /// The value as a `@State` reads it on the main actor: in a render pass,
     /// the pass's snapshot, unlocked once the pass's first read has taken it
     /// under the lock; elsewhere — an action, a handler — under the lock.
@@ -1226,8 +1233,7 @@ extension StateBox {
     /// its report asks for: the report is posted to the main actor, so it runs
     /// after this pass, which is drawn on the main actor without a break, and
     /// the next pass has a serial of its own, so its first read takes the
-    /// value afresh. Stronger than SwiftUI, whose snapshot is each body's
-    /// (owner 2026-11-22, O25-D-2: "the safe option").
+    /// value afresh. Stronger than SwiftUI, whose snapshot is each body's.
     func stateValueOnMainActor() -> Value {
         let pass = StateRegistration.renderPass
         guard pass != 0 else { return lockedValue() }
