@@ -9,6 +9,8 @@
 //  License: MIT
 
 import Foundation
+import TUIFoundation
+import TUIView
 
 #if canImport(Glibc)
     import Glibc
