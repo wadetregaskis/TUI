@@ -59,13 +59,15 @@ public struct AttributedTextSelection: Equatable, Sendable {
     /// it is read in.
     package var storedIndices: Indices?
 
+    // B-ATTRED-16.
     /// The attributes typing at the insertion point takes, where the app or a
     /// formatting change set them (``init(insertionPoint:typingAttributes:)``,
     /// ``AttributedString/transformAttributes(in:body:)``), and only
-    /// until the caret moves: a selection made anew has none (B-ATTRED-16).
+    /// until the caret moves: a selection made anew has none.
     package var storedTypingAttributes: AttributeContainer?
 
-    /// The side the caret leans to where a row wrapped (B-ATTRED-17).
+    // B-ATTRED-17.
+    /// The side the caret leans to where a row wrapped.
     ///
     /// Upstream for a selection made outside the editor, as the macOS text
     /// system reports a caret the program set (TextKit 1 and 2, measured on
@@ -138,12 +140,13 @@ public struct AttributedTextSelection: Equatable, Sendable {
         lean
     }
 
+    // B-ATTRED-16: the macOS text system's typing-attributes rule, measured.
     /// The attributes text typed at the selection takes.
     ///
     /// Those given with the insertion point (or by
     /// ``AttributedString/transformAttributes(in:body:)`` at it),
     /// until the caret moves. Otherwise the macOS text system's rule, measured
-    /// on macOS 15.8 (B-ATTRED-16): the attributes of the character before the
+    /// on macOS 15.8: the attributes of the character before the
     /// caret; at a paragraph's start, those of the paragraph's first character
     /// (its line break, if the paragraph is empty); at the text's start, those
     /// of its first character; over a selection, those of the selection's

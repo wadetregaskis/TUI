@@ -18,9 +18,10 @@ extension TextEditorHandler {
         yieldsControlFToFind = opensOnControlF
     }
 
+    // Decisions B81.
     /// Whether `event` is a Control chord on one of `letters` that the editor
     /// leaves to its find bar: Ctrl-F, which opens it, and Ctrl-G, which
-    /// steps through its matches — where it has a bar (decisions B81).
+    /// steps through its matches — where it has a bar.
     func isFindChord(_ event: KeyEvent, on letters: Set<Character>) -> Bool {
         guard yieldsControlFToFind, event.ctrl, !event.alt, case .character(let letter) = event.key else { return false }
         return letters.contains(letter)
@@ -51,8 +52,9 @@ extension TextEditorHandler {
         return marks.marks(ofLine: line, in: layout()).find
     }
 
+    // Decisions B-ATTRED-8.
     /// `styles`, `line`'s own with its highlighting, with the app's marks on
-    /// the line drawn over them (B-ATTRED-8).
+    /// the line drawn over them.
     func marked(_ styles: [EditorStyledRun], ofLine line: Int) -> [EditorStyledRun] {
         guard marks.hasMarks else { return styles }
         let runs = marks.marks(ofLine: line, in: layout()).runs

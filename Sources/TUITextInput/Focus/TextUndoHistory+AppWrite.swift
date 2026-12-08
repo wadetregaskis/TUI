@@ -11,13 +11,13 @@ import Foundation
 import TUIFoundation
 
 extension TextUndoHistory where Caret == Int {
+    // The owner's ruling EDITOR-UNDO, 2026-12-06; deviation T18 in
+    // `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`.
     /// Follows the edit the app has made to the text since the control last
     /// wrote it, if it has.
     ///
     /// Undo steps back through time: it never brings back a text that never
-    /// was, and never ends the app (the owner's ruling EDITOR-UNDO,
-    /// 2026-12-06; deviation T18 in `Documentation/SwiftUI parity/Deliberate
-    /// deviations from SwiftUI.md`). So the app's write is one of four things:
+    /// was, and never ends the app. So the app's write is one of four things:
     ///
     /// 1. **Made in the update of the person's edit** — drawn in the pass that
     ///    first drew the control's own write, as an `onChange` that

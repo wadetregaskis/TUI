@@ -8,6 +8,14 @@ import TUIFoundation
 
 // MARK: - TextEditor
 
+// The owner's ruling EDITOR-UNDO (2026-12-06): undo and the app's writes;
+// Deliberate deviations T18.
+// The owner's ruling A-DISED-1 (2026-11-19): a disabled editor fades everything
+// it draws; Deliberate deviations T13.
+// The owner's ruling O-28 (a) (2026-11-22): the selection moves through the
+// app's change.
+// The owner's ruling EDITOR-FOLLOW (a) (2026-12-06): the editor follows a caret
+// the app's change carries off the screen; Deliberate deviations T17.
 /// A control for editing multi-line text, mirroring SwiftUI's `TextEditor`.
 ///
 /// It fills the space it is given and edits the bound string in place. When
@@ -69,14 +77,15 @@ import TUIFoundation
 ///
 /// Undo steps back through time, and never brings back a text that never was.
 /// When the app writes the bound text, the write is one of four things
-/// (owner's ruling EDITOR-UNDO, 2026-12-06; `Transaction/preservesTextUndo`
-/// has an example of each): an `onChange` rewriting the person's edit is
-/// folded into it, so undo gives back the text before the key; a write for
+/// (`Transaction/preservesTextUndo` has an example of each): an `onChange`
+/// rewriting the person's edit is folded into it, so undo gives back the
+/// text before the key; a write for
 /// which the app registered a step of its own with `\.undoManager` in that
 /// update is that step, undone before the person's; a write under
 /// `Transaction.preservesTextUndo` keeps the steps, moved around it; and any
-/// other write is a barrier undo and redo stop at. SwiftUI's editor differs
-/// (it keeps its steps unmoved through any write, and undoes the wrong text or ends the app): deviation T18.
+/// other write is a barrier undo and redo stop at. SwiftUI's editor differs:
+/// it keeps its steps unmoved through any write, and undoes the wrong text or
+/// ends the app.
 ///
 /// An app's own keyboard shortcut beats most of the Emacs chords. Under the
 /// default ``EnvironmentValues/commandKey`` a SwiftUI ⌘ shortcut arrives as a
@@ -128,8 +137,7 @@ import TUIFoundation
 ///
 /// **A disabled editor fades everything it draws** — a deliberate deviation
 /// from SwiftUI, whose disabled `TextEditor` fades nothing (measured, macOS
-/// 15.8.3), approved by the owner on 2026-11-19 (ruling A-DISED-1; Deliberate
-/// deviations from SwiftUI, T13). A run with colours of its own, in an editor
+/// 15.8.3). A run with colours of its own, in an editor
 /// over an `AttributedString` or one with highlighting, keeps its hue, faded
 /// toward the page as a disabled `Slider`'s accent is: its ink, its
 /// background and its lines' colours. A terminal draws no greyed-out chrome,
@@ -162,15 +170,13 @@ import TUIFoundation
 /// the app writes in the same update wins. SwiftUI's `TextEditor(text:)` puts the
 /// caret at the end on any change, and with a selection binding keeps the
 /// selection's numbers, trapping where they no longer fit: a deliberate
-/// deviation, by the owner's ruling O-28 (a) of 2026-11-22.
+/// deviation.
 ///
 /// The editor keeps its top line through the app's change, and **follows a
 /// caret the change carries off the screen**, as it follows the caret after
 /// anything but the wheel, so a log whose caret sits at its end keeps its tail
 /// in view. An `NSTextView`, and SwiftUI's `TextEditor` over it, never move the
-/// scroll on the app's change (measured, macOS 15.8.3): a deliberate deviation,
-/// by the owner's ruling EDITOR-FOLLOW (a) of 2026-12-06 (Deliberate deviations
-/// from SwiftUI, T17).
+/// scroll on the app's change (measured, macOS 15.8.3): a deliberate deviation.
 ///
 /// ## The selection and the caret where the terminal decides the colours
 ///
@@ -312,9 +318,10 @@ extension TextEditor: View {}
         return find.isPresented?.wrappedValue ?? isFindShownLocally
     }
 
+    // The owner's ruling (2026-11-10): no find bar over redacted text.
     /// Whether the editor has no find bar: the app turned it off
     /// (``View/findDisabled(_:)``), or the text is hidden, where a match lit
-    /// up would show where a word is (the owner, 2026-11-10).
+    /// up would show where a word is.
     private var findIsOff: Bool { find.isFindDisabled || redaction.replacesContent }
 
     private func setFindPresented(_ presented: Bool) {
@@ -339,6 +346,7 @@ extension TextEditor: View {}
         }
     }
 
+    // H-80: two passes over the document on every evaluation of the bar.
     /// The text the find bar and Ctrl-G search: the app's. An attributed
     /// editor's is read through its handler's source, which keeps the
     /// characters of the value it last took or wrote, the very `String` its
@@ -346,7 +354,7 @@ extension TextEditor: View {}
     /// value is that one, in the same storage. Read through ``text``, it is a
     /// new `String` made of the whole value, which the matches' cache then
     /// told from its own byte for byte: two passes over the document on every
-    /// evaluation of the bar (H-80). Read as the core's `layout(context:)`
+    /// evaluation of the bar. Read as the core's `layout(context:)`
     /// reads it for a measure. Before the editor has drawn, ``text``.
     private func searchedText() -> String {
         if let attributed, let source = (menuTarget.handler as? TextEditorHandler)?.attributedSource {
@@ -381,6 +389,7 @@ extension TextEditor: View {}
         selectMatch(findMatch, of: matches)
     }
 
+    // HUNT-EDITOR-WRITES: the stale match index after an app write.
     /// Which of `matches` the editor's selection is, where it is one: the
     /// current match, wherever an edit has moved it among the others since
     /// the bar or Ctrl-G stepped to it. The app's write of a line with a match
@@ -388,7 +397,7 @@ extension TextEditor: View {}
     /// last stepped to then named the match before it: Return selected the
     /// match already selected again, the count said 2/4 of the third, and
     /// Replace replaced a match the person had not been shown
-    /// (HUNT-EDITOR-WRITES). Typing a match above it did the same. `nil`
+    /// Typing a match above it did the same. `nil`
     /// where the selection is no match, or the editor's layout is of another
     /// text than the matches', and the index last stepped to stands.
     private func selectedMatch(in matches: FindMatchSet) -> Int? {
@@ -1044,8 +1053,9 @@ struct _TextEditorCore: View, Renderable, Layoutable {
 // MARK: - Inside a border
 
 @MainActor extension TextEditor {
+    // The owner's ruling (2026-11-17): `.border()` puts no blank cell inside.
     /// Its field reaches its edges, so the framework's bordered chrome (a
     /// `GroupBox`) draws its line on them, with no blank cell of page between.
-    /// `.border()` puts none round any view (the owner, 2026-11-17).
+    /// `.border()` puts none round any view.
     nonisolated public static var _paintsToItsEdges: Bool { true }
 }

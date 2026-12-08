@@ -14,11 +14,12 @@
 import Synchronization
 import TUIFoundation
 
+// B-ATTRED-20: a frame runs none of the highlighter's code.
 /// TUI-specific. A ``TextEditorHighlighter``'s link to the editor it styles:
 /// where it takes the editor's text from, and where it publishes tokens.
 ///
 /// The editor never waits on it. A frame reads what was published under a
-/// lock and runs none of the highlighter's code (B-ATTRED-20). A publish is
+/// lock and runs none of the highlighter's code. A publish is
 /// checked where it is made, on the highlighter's task: one for a text that
 /// is no longer the editor's, or a line it does not have, is refused, and
 /// offsets that go backwards or past the line are clamped. Tokens are kept
@@ -38,11 +39,13 @@ public final class TextEditorHighlightSession<Token: Hashable & Sendable>: Senda
     let interned = Mutex(EditorHighlightTokens<Token>())
     /// Asks the editor for a frame: a line on screen changed its tokens.
     let requestFrame: @Sendable () -> Void
-    /// Told of each publish and what became of it: a test's (B-ATTRED-60).
+    // B-ATTRED-60.
+    /// Told of each publish and what became of it: a test's.
     let publishObserver = Mutex<(@Sendable (EditorHighlightPublishRecord) -> Void)?>(nil)
 
+    // B-ATTRED-15, 30.
     /// Lines longer than this many UTF-8 bytes are drawn unstyled, and their
-    /// tokens refused (B-ATTRED-15, 30): a minified file's one line would be
+    /// tokens refused: a minified file's one line would be
     /// hundreds of thousands of tokens.
     public let maximumLineLength: Int
 
@@ -116,8 +119,9 @@ public final class TextEditorHighlightSession<Token: Hashable & Sendable>: Senda
         return observed(keepPublished(CollectionOfOne(tokens), forLines: lines, of: version), lines: lines, of: version)
     }
 
+    // B-ATTRED-29.
     /// Publishes each of `tokens` for the line of `lines` at its place, under
-    /// one lock (B-ATTRED-29): as ``publish(_:forLine:of:)`` for each, and
+    /// one lock: as ``publish(_:forLine:of:)`` for each, and
     /// all refused if one line is out of the text or `tokens` is not one a
     /// line. Kept for the lines of `lines` in the window.
     @discardableResult
@@ -127,10 +131,11 @@ public final class TextEditorHighlightSession<Token: Hashable & Sendable>: Senda
         observed(keepPublished(tokens, forLines: lines, of: version), lines: lines, of: version)
     }
 
+    // B-ATTRED-61.
     /// Whether the text of `version` is still the editor's: what a publish
     /// for it is checked against, so `false` means the next update has a
     /// newer text, or the editor has gone. A long parse can ask it between
-    /// slices and leave a text the editor has moved on from (B-ATTRED-61).
+    /// slices and leave a text the editor has moved on from.
     public func isCurrent(_ version: Int) -> Bool {
         state.withLock { !$0.isClosed && $0.version == version }
     }
@@ -143,8 +148,9 @@ public final class TextEditorHighlightSession<Token: Hashable & Sendable>: Senda
         await Task.yield()
     }
 
+    // B-ATTRED-22.
     /// Runs `highlighter` on this session, off the main actor, and closes
-    /// the session when it returns (B-ATTRED-22).
+    /// the session when it returns.
     @concurrent
     package func run<Highlighter: TextEditorHighlighter>(_ highlighter: Highlighter) async
     where Highlighter.Token == Token {
@@ -210,8 +216,9 @@ extension TextEditorHighlightSession {
     var tokenCount: Int { interned.withLock { $0.tokens.count } }
 }
 
+// B-ATTRED-10, 33.
 /// The distinct tokens a session has been given, each with its style index:
-/// from 1, in the order first given, 0 being "none" (B-ATTRED-10, 33). Past
+/// from 1, in the order first given, 0 being "none". Past
 /// 65,535 a token is drawn as none, as ``EditorHighlightStyles`` draws one.
 struct EditorHighlightTokens<Token: Hashable & Sendable>: Sendable {
     private var indices: [Token: UInt16] = [:]

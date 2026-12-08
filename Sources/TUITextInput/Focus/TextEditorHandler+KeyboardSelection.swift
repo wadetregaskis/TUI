@@ -11,6 +11,9 @@
 import TUICore
 
 extension TextEditorHandler {
+    // The owner, 2026-10-25: TextEditor should support everything TextField
+    // does. Before that the editor selected only with the mouse, and
+    // Shift-arrows just moved the caret.
     /// Handles a key that selects, or that ends a selection by moving to its
     /// edge; `false` for every other key, which the editor then handles.
     ///
@@ -24,9 +27,7 @@ extension TextEditorHandler {
     /// - A plain ← or → with a selection puts the caret at its start or its end
     ///   and drops it, rather than moving a character from the caret.
     ///
-    /// A text field had all of this; the editor selected only with the mouse,
-    /// and Shift-arrows just moved the caret (the owner, 2026-10-25: TextEditor
-    /// should support everything TextField does).
+    /// A text field selects with the same keys.
     func handleSelectionKey(_ event: KeyEvent) -> Bool {
         guard !event.ctrl else { return false }
         if event.shift, let motion = selectingMotion(for: event) {

@@ -223,13 +223,14 @@ extension TextEditorHandler {
         return handled
     }
 
+    // Spliced since H-87; before, every undo was written whole.
     /// Restores `state`, as an undo or a redo does: the text alone, off the
     /// screen, where no caret is drawn.
     ///
     /// A `String`'s text is the step's edit spliced into the layout, as a
     /// key's edit is (``writeStep(_:leaving:)``), so it costs the lines the
-    /// step changed: written whole, as every undo was until H-87, the next
-    /// frame laid the whole document out and wrapped it again. Written whole
+    /// step changed: written whole, the next frame would lay the whole
+    /// document out and wrap it again. Written whole
     /// still where it cannot be spliced — no layout kept of the text, or line
     /// breaks of more than one kind — and an `AttributedString`'s, whose step
     /// keeps the value whole.

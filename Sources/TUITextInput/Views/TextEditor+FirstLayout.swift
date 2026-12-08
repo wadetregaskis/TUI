@@ -25,12 +25,13 @@ struct FirstEditorLayout {
 }
 
 extension _TextEditorCore {
+    // tuitree's M5 feedback, item 1.
     /// The layout of `current`, hidden with `glyph` where it is, for a measure
     /// of an editor that has no handler yet: the one an earlier measure of
     /// this frame made, while the text is the same, else a new one, kept for
     /// the next.
     ///
-    /// tuitree's M5 feedback, item 1: each measure of a new editor laid its
+    /// Each measure of a new editor used to lay its
     /// whole text out afresh, and its render once more, six times over in a
     /// pane beside a tree and under a heading (`EditorLayoutFirstFrameTests`).
     func firstLayout(of current: String, hidingWith glyph: Character?, context: RenderContext) -> EditorLayout {

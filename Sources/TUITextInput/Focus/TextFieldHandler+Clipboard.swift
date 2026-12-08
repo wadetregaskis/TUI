@@ -120,6 +120,7 @@ extension TextFieldHandler {
         if write(current) { cursorPosition = prefixLength }
     }
 
+    // Probe: `Tools/SwiftUIProbes/Pasted line breaks and drops (1117)/paste.out`.
     /// What a field on one line draws for `character`: as
     /// ``displayCharacter(_:)`` draws it, and a line break of any kind, U+2028
     /// and U+2029 included, as the replacement character `\u{FFFD}`, one cell.
@@ -128,8 +129,7 @@ extension TextFieldHandler {
     /// (``insertText(_:)``), but a row cannot show one. AppKit lays the text
     /// after it out on a second line inside the one-line field, which shows
     /// only the first while the field is not being edited (measured on macOS
-    /// 15.8.3: `Tools/SwiftUIProbes/Pasted line breaks and drops
-    /// (1117)/paste.out`), so text the field holds and would submit goes
+    /// 15.8.3), so text the field holds and would submit goes
     /// unseen. Drawn as a mark instead, every character stays in view, and the
     /// break draws as an app's own `"\n"` always has. Not a space, which would
     /// read as one typed; and never the raw U+2028 or U+2029, a line break the

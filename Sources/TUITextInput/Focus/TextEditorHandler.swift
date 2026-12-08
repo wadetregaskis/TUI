@@ -27,9 +27,10 @@ final class TextEditorHandler: PersistedFocusable {
     var canBeFocused: Bool
     var text: Binding<String>
 
+    // Decisions G3 L4.
     /// The `AttributedString` an editor bound to one edits, whose characters
     /// ``text`` is a binding over (``AttributedTextSource/plainText``), or
-    /// `nil` for an editor bound to a `String` (G3 L4).
+    /// `nil` for an editor bound to a `String`.
     var attributedSource: AttributedTextSource?
 
     /// What an attributed editor's lines' styles were last read under
@@ -125,13 +126,15 @@ final class TextEditorHandler: PersistedFocusable {
     /// `.downstream` draws every caret by that.
     var caretLean: TextSelectionAffinity = .downstream
 
+    // Decisions B81.
     /// Whether Ctrl-F goes on to the editor's find bar rather than moving
-    /// forward a character (decisions B81): set by the editor where it has a
+    /// forward a character: set by the editor where it has a
     /// bar to open. Right arrow moves forward a character still.
     var yieldsControlFToFind = false
 
+    // Decisions B-ATTRED-13.
     /// The app's marks and the find bar's matches (``noteMarks(app:find:environment:)``),
-    /// which the rows draw (B-ATTRED-13).
+    /// which the rows draw.
     var marks = EditorMarkStore()
 
     /// Where the find bar keeps its matches, while it is up: each of the
@@ -231,10 +234,10 @@ final class TextEditorHandler: PersistedFocusable {
     /// last frame drew it: what names the top row whatever the width wraps the
     /// line at (``scrollChoice``).
     var topRowStart = 0
+    // `Documentation/Scroll anchoring.md` §6.
     /// Where the person left the text, kept apart from where following the
     /// caret through a smaller size forced it, so a terminal shrunk and grown
-    /// again shows it again (`Scroll anchoring.md` §6,
-    /// ``resumeChosenScroll(width:height:in:)``).
+    /// again shows it again (``resumeChosenScroll(width:height:in:)``).
     var chosenScroll = ChosenPosition<EditorScrollChoice, CellSize>()
     /// Whether the wheel has scrolled the text since the caret last moved:
     /// the view then stays where the wheel left it rather than following the
@@ -260,8 +263,9 @@ final class TextEditorHandler: PersistedFocusable {
     /// never touches the real pasteboard; see ``ClipboardAccess``.
     var clipboard: ClipboardAccess
 
+    // Decisions G3 and B-ATTRED-2.
     /// Where the styles of the lines drawn come from, given a line's index, or
-    /// `nil` for a text drawn in the editor's own ink (G3, B-ATTRED-2). Read
+    /// `nil` for a text drawn in the editor's own ink. Read
     /// once a line, for the lines drawn (``styles(ofLine:)``). One that changes
     /// is set with ``replaceLineStyler(_:)``, which forgets what the last read.
     private(set) var lineStyler: ((Int) -> [EditorStyledRun])?
@@ -269,8 +273,9 @@ final class TextEditorHandler: PersistedFocusable {
     /// The styles read for the lines drawn, kept until an edit changes a line.
     var lineStyleCache = EditorLineStyleCache()
 
+    // Decisions B-ATTRED-8, lane H1.
     /// The highlighting drawn over the text, or `nil` for none: set with
-    /// ``replaceHighlightLayer(_:)`` (B-ATTRED-8, lane H1).
+    /// ``replaceHighlightLayer(_:)``.
     var highlightLayer: EditorHighlightLayer?
 
     /// The highlighter whose session the layer's runs come from, or `nil`
@@ -363,12 +368,14 @@ final class TextEditorHandler: PersistedFocusable {
     /// `nil` while it is shown. Synced by the editor's render pass.
     var hidingGlyph: Character?
 
+    // The owner, 2026-11-10: hidden text "should not reveal its contents in
+    // any way".
     /// Whether the editor hides its text (``hidingGlyph``), and so behaves as
     /// a ``SecureField`` does for every way the text could get out, as a
     /// field does (``TextFieldHandler/isSecure``): no copy or cut, no kill
     /// kept for Ctrl-Y, every word motion and word deletion one character, a
     /// double-click selecting the whole line rather than a word. Hidden text
-    /// "should not reveal its contents in any way" (the owner, 2026-11-10).
+    /// reveals nothing of its contents.
     var isSecure: Bool { hidingGlyph != nil }
 
     /// The hidden text laid out as it is drawn, for the text and glyph it was
@@ -591,10 +598,11 @@ final class TextEditorHandler: PersistedFocusable {
         }
     }
 
+    // Decisions-D1K B-D1K-6.
     /// Whether `event` is typing, as the macOS text system groups its undo:
     /// a character, a space, a newline, or Backspace, with neither Control
     /// nor Option, and Option-Tab's tab (measured on macOS 15.8, a plain-text
-    /// `NSTextView`; decisions-D1K B-D1K-6). The editor's other Control and
+    /// `NSTextView`). The editor's other Control and
     /// Option chords that edit are commands — a deletion forward or by the
     /// word, a kill, a yank, a transpose — each a step of its own, as Delete,
     /// a word's deletion and a paste measured (the kill, yank and transpose
@@ -1107,13 +1115,14 @@ extension TextEditorHandler: ScrollIndicatorPointerTracking {}
 // MARK: - Leaving the screen
 
 extension TextEditorHandler: StateStorageDeparting {
+    // Probe: `Tools/SwiftUIProbes/TextEditor undo after it leaves (FB4)/`;
+    // tuitree's M4 feedback, item 2.
     /// The editor is no longer drawn, and its steps stay in the app's undo
     /// manager, keeping it, so an undo restores the text through the binding,
     /// which may well outlive the editor — a pane hidden in a split view — as
     /// SwiftUI's `TextEditor`'s steps stay in the window's undo manager after
     /// it leaves the window, and restore the text it was bound to (measured on
-    /// macOS 15.8, `Tools/SwiftUIProbes/TextEditor undo after it leaves (FB4)/`;
-    /// tuitree's M4 feedback, item 2). It lets go of the layout, which only a
+    /// macOS 15.8). It lets go of the layout, which only a
     /// drawn editor reads, and is asked as each frame ends whether its steps
     /// still mean something (``keepsStepsOffScreen()``).
     ///

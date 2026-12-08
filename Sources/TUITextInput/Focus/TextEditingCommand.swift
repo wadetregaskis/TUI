@@ -111,6 +111,8 @@ enum TextEditingCommand: Equatable {
 // MARK: - Keyboard Shortcuts
 
 extension TextEditingCommand {
+    // The owner's rule of 2026-10-29, which replaces the exceptions of
+    // 2026-09-23 and O9.
     /// Whether an app's keyboard shortcut on the same chord takes the key from
     /// the focused text control, which then does nothing: always.
     ///
@@ -119,8 +121,7 @@ extension TextEditingCommand {
     /// `.commandKey(.control)` a SwiftUI ⌘ shortcut arrives as a Control chord,
     /// so ⌘F, "Find", is Ctrl-F, the chord for forward a character, and ⌘D is
     /// Ctrl-D; under `.commandKey(.option)` ⌘B and ⌘F arrive as Option-B and
-    /// Option-F, the word motions. The owner's rule (2026-10-29, which
-    /// replaces the exceptions of 2026-09-23 and O9): a chord whose modifiers
+    /// Option-F, the word motions. A chord whose modifiers
     /// reach no character — Control, Command — is the app's shortcut's first,
     /// with no exceptions, as a Mac menu's key equivalent comes before the text
     /// view; only a character a key types (Option's and Shift-Option's
@@ -232,13 +233,13 @@ enum StandInEditingCommand: Equatable {
         }
     }
 
+    // The owner, 2026-10-29, replacing O9's "a text field's ⌃W comes first".
     /// Whether an app's keyboard shortcut on the same chord takes the key from
     /// the focused text control (``TextEditingCommand/givesWayToKeyboardShortcuts``).
     ///
     /// The two kills do: Ctrl-U and Ctrl-W are the terminal's own erasures,
     /// but an app's ⌘U or ⌘W, which arrive as them, comes first, as any
-    /// Command chord does (the owner, 2026-10-29, replacing O9's "a text
-    /// field's ⌃W comes first"). The clipboard and undo stand-ins keep the
+    /// Command chord does. The clipboard and undo stand-ins keep the
     /// key: they ARE the command an app's ⌘C, ⌘X, ⌘V, ⌘Z or ⇧⌘Z asks the
     /// focused text to carry out, so no shortcut is passed over by it.
     var givesWayToKeyboardShortcuts: Bool {

@@ -11,11 +11,12 @@
 
 import Foundation
 
+// Availability: the G3 design's L0 table. Index cost: the G3 design's §9.
 /// What `AttributedTextSelection` and its `AttributedString` members do on
 /// macOS 15, whose Foundation has no index validity (`isValid(within:)`), no
 /// index tracking (`transform(updating:body:)`), no `removeSubranges(_:)` and
 /// no UTF-8 view: all macOS 26 there, and in swift-foundation from Swift 6.2,
-/// so Linux and Windows have them (the G3 design's L0 table).
+/// so Linux and Windows have them.
 ///
 /// Every member is called only from an `if #available(macOS 26, …)`'s `else`,
 /// and builds everywhere, so a test runs it on any platform.
@@ -23,7 +24,7 @@ import Foundation
 /// Positions are counted in Unicode scalars, where they must be counted:
 /// macOS 15's `AttributedString` finds an index from a scalar or character
 /// offset through its rope, in about a microsecond at the end of a 3 MB text
-/// (measured on macOS 15.8.3, the G3 design's §9).
+/// (measured on macOS 15.8.3).
 enum AttributedTextSelectionMacOS15Fallbacks {
     // MARK: Validity
 

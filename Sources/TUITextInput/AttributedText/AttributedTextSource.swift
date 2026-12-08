@@ -17,17 +17,18 @@ struct AttributedTextBinding {
     let selection: Binding<AttributedTextSelection>?
 }
 
+// G3 L4, B-ATTRED-1; the editor's own edit: B-ATTRED-3 (staging) and
+// B-ATTRED-16 (typing attributes); an app's write: B-ATTRED-4.
 /// The `AttributedString` an attributed ``TextEditor`` edits, and the `String`
-/// of its characters that the editor's lines are laid out from (G3 L4,
-/// B-ATTRED-1).
+/// of its characters that the editor's lines are laid out from.
 ///
 /// The editor works on the `String` as a `String`-bound editor does, through
 /// ``plainText``, a binding over this source, so the two share every key, the
 /// layout and the drawing. What differs is what a write of that binding does:
 ///
 /// - **The editor's own edit** is made in the value in place first
-///   (``stage(_:in:)``, B-ATTRED-3), the inserted text taking the typing
-///   attributes (B-ATTRED-16), and the write hands that value to the app.
+///   (``stage(_:in:)``), the inserted text taking the typing attributes,
+///   and the write hands that value to the app.
 ///   Read back, it is the same storage, and costs nothing to recognise.
 /// - **An undo** hands the value the step kept (``stageWhole(_:)``), its
 ///   attributes with it.
@@ -35,7 +36,7 @@ struct AttributedTextBinding {
 ///   as one replacement between the old text's and the new one's common
 ///   start and end.
 ///
-/// A value the app writes is taken whole (B-ATTRED-4, ``sync(with:)``): its
+/// A value the app writes is taken whole (``sync(with:)``): its
 /// characters read into a `String` and compared with the editor's, and the
 /// lines' styles read afresh. Foundation gives no way to learn that only the
 /// attributes changed.
@@ -52,9 +53,10 @@ final class AttributedTextSource {
     /// edit that write is for, and whether it was given whole (an undo).
     private var staged: (value: AttributedString, isWhole: Bool)?
 
+    // B-ATTRED-16.
     /// The typing attributes an insertion takes in place of its own: those of
-    /// a selection typed over, held from before the selection was removed
-    /// (B-ATTRED-16), until the next insertion or key.
+    /// a selection typed over, held from before the selection was removed,
+    /// until the next insertion or key.
     var heldTypingAttributes: AttributeContainer?
 
     /// Text carried somewhere else in the editor — the selection moved by a
@@ -110,9 +112,10 @@ final class AttributedTextSource {
         return string
     }
 
-    /// Takes `current` if it is not the value last written or taken
-    /// (B-ATTRED-4): reads its characters, keeps the `String` the layout was
-    /// made from if they are the same, and has the lines' styles read afresh.
+    // B-ATTRED-4.
+    /// Takes `current` if it is not the value last written or taken: reads its
+    /// characters, keeps the `String` the layout was made from if they are the
+    /// same, and has the lines' styles read afresh.
     ///
     /// Not an `==` of the values, which compares every character of two equal
     /// values in different storage (360 ns a character, measured; the
@@ -151,9 +154,10 @@ final class AttributedTextSource {
 
     // MARK: - The editor's edits
 
+    // B-ATTRED-3.
     /// Makes `replacements` in the value, as ``TextEditorReplacement/apply(to:)``
-    /// makes them in `layout`'s lines, for the next write to hand the app
-    /// (B-ATTRED-3). A text with more than one kind of line break is joined
+    /// makes them in `layout`'s lines, for the next write to hand the app.
+    /// A text with more than one kind of line break is joined
     /// afresh by the editor (``TextEditorHandler/writeReplacing(_:beforeWriting:)``),
     /// and is made by the write as one replacement instead.
     func stage(_ replacements: [TextEditorReplacement], in layout: EditorLayout) {
@@ -221,8 +225,9 @@ final class AttributedTextSource {
         staged = (whole, true)
     }
 
+    // B-ATTRED-16.
     /// `string` with the attributes it takes in place of `range` of `text`:
-    /// the typing attributes (B-ATTRED-16); and two characters swapped, as
+    /// the typing attributes; and two characters swapped, as
     /// Ctrl-T swaps them, each with its own.
     private func insertion(
         _ string: String, replacing range: Range<AttributedString.Index>, in text: AttributedString
@@ -244,7 +249,8 @@ final class AttributedTextSource {
         return AttributedString(string, attributes: typingAttributes(replacing: range, in: text))
     }
 
-    /// What text typed in place of `range` of `text` takes (B-ATTRED-16):
+    // B-ATTRED-16.
+    /// What text typed in place of `range` of `text` takes:
     /// those held from a selection typed over; over a range, its first
     /// character's; at an insertion point, those the app's selection gave it
     /// there, else the macOS text system's rule
@@ -267,9 +273,10 @@ final class AttributedTextSource {
         return text.characters.distance(from: text.startIndex, to: index) == offset ? typing : nil
     }
 
+    // B-ATTRED-16.
     /// The typing attributes for typing over the characters from `offset` on:
     /// the first one's, held while the selection is removed and the typed text
-    /// inserted, as two writes (B-ATTRED-16).
+    /// inserted, as two writes.
     func holdTypingAttributes(ofCharacterAt offset: Int) {
         let text = value
         guard let index = text.characters.index(text.startIndex, offsetBy: offset, limitedBy: text.endIndex),
@@ -334,6 +341,7 @@ final class AttributedTextSource {
     /// counts how often it lays one out.
     @TaskLocal static var readReporter: TaskLocalReporter<Void>?
 
+    // B-ATTRED-4: `==` over different storage is a character at a time.
     /// Whether `a` and `b` are the one value in the one storage.
     ///
     /// Not `==`: a bit comparison of the one reference an `AttributedString`
@@ -341,7 +349,7 @@ final class AttributedTextSource {
     /// same storage, so the same value; unequal bits say nothing, and the
     /// caller takes the value as a new one, which is right for an equal one
     /// too. `==` answers two values in the same storage as fast, but two equal
-    /// values in different storage a character at a time (B-ATTRED-4). Where
+    /// values in different storage a character at a time. Where
     /// Foundation lays the type out otherwise, `==` it is.
     static func isIdentical(_ a: AttributedString, _ b: AttributedString) -> Bool {
         guard unsafe MemoryLayout<AttributedString>.size == MemoryLayout<UnsafeRawPointer>.size else { return a == b }

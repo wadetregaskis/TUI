@@ -4,6 +4,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Decisions G3 and B-ATTRED-1.
 /// One edit a ``TextEditor`` makes to its text, as a range replaced: the
 /// characters from ``start`` to ``end`` of the lines as they are when it is
 /// made give way to ``replacement``.
@@ -11,10 +12,9 @@
 /// Every edit the editor makes is one or more of these
 /// (``TextEditorHandler/writeReplacing(_:)``), rather than whole lines built
 /// and written, so an editor bound to an `AttributedString` can make the same
-/// edit in its value and keep the attributes of everything around it (G3,
-/// B-ATTRED-1). Typing replaces an empty range at the caret; a deletion
-/// replaces its range with nothing; Ctrl-T replaces the two characters it
-/// swaps with them swapped.
+/// edit in its value and keep the attributes of everything around it. Typing
+/// replaces an empty range at the caret; a deletion replaces its range with
+/// nothing; Ctrl-T replaces the two characters it swaps with them swapped.
 struct TextEditorReplacement: Equatable {
     /// Where the replaced characters start.
     let start: TextEditorPosition

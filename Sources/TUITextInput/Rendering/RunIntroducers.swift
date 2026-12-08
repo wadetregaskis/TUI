@@ -10,6 +10,7 @@
 
 import TUIFoundation
 
+// Measured in B-ATTRED-44 (the highlighting design).
 /// The SGR introducer of each look a frame's runs are drawn in
 /// (``TextFieldContentRenderer/RunAccumulator``), derived the first time a run
 /// in that look is written and kept for the rest of the frame.
@@ -17,8 +18,7 @@ import TUIFoundation
 /// A highlighted editor's screen is hundreds of runs in a handful of looks
 /// (`bigtext-highlighted`'s record lines are 17 runs each, in five colours):
 /// a token's colour over the well, the selection's, a find match's. Deriving
-/// each run's introducer anew (``derive(_:)``) was 71% of writing it
-/// (B-ATTRED-44).
+/// each run's introducer anew (``derive(_:)``) was 71% of writing it.
 ///
 /// One a frame, made with the rows' styling (``_TextEditorCore/RowStyling``),
 /// and never kept past it: an introducer is spelled at the colour depth the

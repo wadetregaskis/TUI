@@ -31,10 +31,11 @@ extension TextEditorHandler {
         lineStyleCache.forgetDrawnRuns(ofLines: lines)
     }
 
+    // Decisions B-ATTRED-10.
     /// Takes the frame's text, or the attributed value's, and with a
     /// highlighter resolves its styles in `environment`, unless they are
-    /// already, forgetting the runs drawn in the old ones (B-ATTRED-10: a
-    /// palette change restyles, and asks the highlighter for nothing).
+    /// already, forgetting the runs drawn in the old ones: a palette change
+    /// restyles, and asks the highlighter for nothing.
     @MainActor
     func adopt(text: Binding<String>, attributed: AttributedTextBinding?, environment: EnvironmentValues) {
         if let attributed { adoptAttributed(attributed, environment: environment) } else { self.text = text }
@@ -44,9 +45,10 @@ extension TextEditorHandler {
         lineStyleCache.forgetDrawnRuns()
     }
 
+    // Decisions B-ATTRED-8.
     /// The styles `line` is drawn in under `layer`: the highlighting's runs
     /// over the line's own, where what a highlight run sets wins and what it
-    /// leaves unset is the line's (B-ATTRED-8). Made when the line is first
+    /// leaves unset is the line's. Made when the line is first
     /// drawn and kept, so a frame costs each line's runs only once.
     func highlightedStyles(ofLine line: Int, in layer: EditorHighlightLayer) -> [EditorStyledRun] {
         if let drawn = lineStyleCache.drawnRuns(ofLine: line) { return drawn }
@@ -70,7 +72,8 @@ extension TextEditorHandler {
 /// The highlighter an editor shows: its session, each style index's
 /// attributes, and the layout whose text the session last had.
 final class EditorHighlightConnection {
-    /// Which highlighter it is (B-ATTRED-25).
+    // Decisions B-ATTRED-25.
+    /// Which highlighter it is.
     let key: EditorHighlighterKey
     let feed: any EditorHighlightFeed
     let style: @MainActor (UInt16) -> AttributeContainer
@@ -80,8 +83,9 @@ final class EditorHighlightConnection {
     /// whole, its change found from the bytes the two texts share.
     weak var syncedLayout: EditorLayout?
 
+    // Decisions B-ATTRED-59.
     /// The highlighter's marks as last taken, and the lines each covers in
-    /// the layout they were found for (B-ATTRED-59).
+    /// the layout they were found for.
     var marks: [EditorMark] = []
     var marksByLine: [Int: [EditorMark]]?
     weak var marksLayout: EditorLayout?
@@ -131,9 +135,10 @@ extension TextEditorHandler {
         lineStyleCache.forgetDrawnRuns(ofEach: gone)
     }
 
+    // Decisions B-ATTRED-58.
     /// A frame's part, before its rows are drawn: the session given the text
     /// written whole if it does not have it (as the edit it is of the text
-    /// before, B-ATTRED-58), the lines whose tokens changed drawn again, the
+    /// before), the lines whose tokens changed drawn again, the
     /// tokens interned since styled, and the lines on screen told.
     @MainActor
     func syncHighlighting(visibleLines: Range<Int>) {

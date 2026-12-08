@@ -7,6 +7,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// The `bigtext` session's profile that motivated this was taken 2026-11-19.
 /// The lines an edit leaves: the lines before it, ``base``, with one span of
 /// them (``replaced``) given way to ``replacement``.
 ///
@@ -14,7 +15,7 @@
 /// replacements in, where it used to make them in a copy of the document's
 /// lines: an array of forty thousand lines copied on the first write, then
 /// released with the layout before (14.1% and 12.7% of the `bigtext`
-/// session's time, 2026-11-19). The base is the layout's own array, shared
+/// session's time). The base is the layout's own array, shared
 /// and never written; the replacement holds the lines the edit reached.
 struct EditedLines {
     /// The lines before the edit.

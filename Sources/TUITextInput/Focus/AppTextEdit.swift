@@ -11,13 +11,15 @@
 
 import TUIFoundation
 
+// Measured on macOS 15.8: `Documentation/SwiftUI parity/SELECTION-REPLACE/`,
+// Parts 1 and 1b; owner ruling O-28 (a), 2026-11-22. Compared as bytes per the
+// owner's ruling of 2026-11-22: no collections of `Character` for a document.
 /// An edit the app made to a text control's bound text — a log line appended,
 /// another user's change synced in, a reformat — found from the text before
 /// and the text after, and where the control's selection goes through it.
 ///
 /// The selection moves as an `NSTextView`'s does when its text storage is
-/// edited (measured on macOS 15.8, `Documentation/SwiftUI parity/SELECTION-REPLACE/`,
-/// Parts 1 and 1b; owner ruling O-28 (a), 2026-11-22):
+/// edited (measured on macOS 15.8):
 /// - an edit wholly before the selection shifts it, an insertion at its start
 ///   or at a caret included;
 /// - an edit wholly after it leaves it, an insertion at a selection's end
@@ -31,8 +33,7 @@ import TUIFoundation
 /// the two texts' common start and common end. A text that shares a start or
 /// an end with the one before is taken as edited between them, as a
 /// `replaceCharacters` of the middle would be. Compared as bytes, never as
-/// `Character`s (the owner, 2026-11-22: no collections of `Character` for a
-/// document), by the scan an undo step records its edit with
+/// `Character`s, by the scan an undo step records its edit with
 /// (``TextEdit/sharedEnds(_:_:)``).
 struct AppTextEdit: Equatable {
     /// The edit as the bytes it changed, placed as far towards the text's end

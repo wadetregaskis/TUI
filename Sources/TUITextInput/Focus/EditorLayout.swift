@@ -67,13 +67,14 @@ final class EditorLayout {
     /// document out, as `DroppedMember.reporter` is one for its reports.
     @TaskLocal static var buildReporter: TaskLocalReporter<Void>?
 
+    // EDMEM-1 (2026-11-22): the byte-wise split replaced one on `Character`
+    // comparisons.
     /// Splits `text` into its lines.
     ///
     /// Each line is its bytes between the breaks ``lineBreaks(in:)`` finds, a
     /// byte at a time: not the text split on `Character` comparisons, which
-    /// walked every character of it, as a layout was made until EDMEM-1
-    /// (2026-11-22). A line break is a character of its own (GB4, GB5), so a
-    /// line's bytes are the characters the split found.
+    /// walked every character of it. A line break is a character of its own
+    /// (GB4, GB5), so a line's bytes are the characters the split found.
     convenience init(text: String) {
         Self.buildReporter?()
         let breaks = Self.lineBreaks(in: text)
@@ -358,6 +359,8 @@ extension EditorLayout {
             characterShift: kept > 0 ? characterStart - characterStarts[replaced.upperBound] : 0)
     }
 
+    // The copy below cost 26.8% of the `bigtext` session's time until
+    // 2026-11-19, when `reusingStorage` was added.
     /// The layout `edit`, which ``replacing(_:)`` made from this layout,
     /// leaves: this layout's lines and line starts with the edit's spliced
     /// in, and its wrappings, the lines the edit replaced wrapped again
@@ -370,8 +373,8 @@ extension EditorLayout {
     ///   own arrays, in place, leaving it the layout of an empty text: for a
     ///   layout nothing else holds, whose arrays nothing else shares. Without
     ///   it they are copied and this layout keeps its lines. A copy of forty
-    ///   thousand lines, and their release with this layout, were 26.8% of
-    ///   the `bigtext` session's time until 2026-11-19.
+    ///   thousand lines, and their release with this layout, cost 26.8% of
+    ///   the `bigtext` session's time.
     func laidOut(_ edit: Edit, reusingStorage: Bool) -> EditorLayout {
         if edit.isUnchanged { return self }
         var (newLines, starts, characters) = (lines, lineStarts, characterStarts)
@@ -404,11 +407,12 @@ extension EditorLayout {
         return layout
     }
 
+    // The splice-and-decode way was replaced on 2026-11-19.
     /// `text` with the bytes in `span` given way to `inserted`: the bytes kept
     /// copied once, as blocks, into a string made the size it ends up.
     ///
-    /// Not the bytes spliced into an array and decoded, as an edit was made
-    /// until 2026-11-19: that copied the text twice and checked every byte of
+    /// Not the bytes spliced into an array and decoded, as an edit was once
+    /// made: that copied the text twice and checked every byte of
     /// it was UTF-8, which the text's own bytes are, and was 17.9% of the
     /// `bigtext` session's time. Only the inserted lines' bytes are decoded.
     static func splicing(_ text: String, bytes span: Range<Int>, with inserted: [UInt8]) -> String {
@@ -428,6 +432,7 @@ extension EditorLayout {
         return spliced
     }
 
+    // The old way was replaced on 2026-11-19.
     /// `starts` with its entries in `replaced` giving way to `inserted`, and
     /// those after them moved by `shift`, in place: in the array itself where
     /// nothing else shares it (``laidOut(_:reusingStorage:)``), else in its
@@ -435,8 +440,8 @@ extension EditorLayout {
     ///
     /// Not the prefix copied into an array, that array grown (copied again)
     /// and the rest appended an entry at a time through a lazy map, as both
-    /// of a key's line-start arrays were made until 2026-11-19: 3.6% of the
-    /// `bigtext` session's time then.
+    /// of a key's line-start arrays were once made: 3.6% of the `bigtext`
+    /// session's time.
     static func splice(_ starts: inout [Int], _ replaced: Range<Int>, with inserted: [Int], shiftingRestBy shift: Int) {
         starts.replaceSubrange(replaced, with: inserted)
         guard shift != 0 else { return }

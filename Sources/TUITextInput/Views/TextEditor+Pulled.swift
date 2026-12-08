@@ -36,13 +36,14 @@ extension _TextEditorCore {
         return pulled
     }
 
+    // SCROLL-FIT P7: the natural height of an editor that is not pulled.
     /// Whether the editor, not pulled, is asked how tall it would be with
     /// nothing to stop it — no height proposed, offered the natural-extent
     /// ladder's budget, given none: `.fixedSize` outside a scroll view, or
     /// scroll content below a container that does not pull. It is then its
     /// rows' height, drawn whole, where it was the budget or the height it was
     /// offered, whichever was less: 4,096 lines in a scroll view, 23 under
-    /// `.fixedSize` on a 24-line screen (SCROLL-FIT P7).
+    /// `.fixedSize` on a 24-line screen.
     func answersNaturalHeight(proposal: ProposedViewSize, context: RenderContext) -> Bool {
         proposal.height == nil && !context.hasExplicitHeight
             && isNaturalExtentBudget(context.availableHeight)

@@ -10,6 +10,9 @@ import Foundation
 import TUIFoundation
 
 extension TextEditor {
+    // The owner's ruling A-DISED-1 (2026-11-19): a disabled editor fades its runs,
+    // a deliberate deviation (Deliberate deviations T13).
+    // The Observable comparison cost was measured with Time Profiler on 2026-11-19.
     /// Creates a text editor over an attributed string — mirrors SwiftUI's
     /// `init(text:selection:)` for an `AttributedString`.
     ///
@@ -30,8 +33,7 @@ extension TextEditor {
     /// a cell cannot show — a font's size and family, kerning, tracking, a
     /// baseline offset — is not drawn. Disabled, the editor fades its runs'
     /// colours toward the page, keeping their hue, where SwiftUI's fades
-    /// nothing: a deliberate deviation the owner approved on 2026-11-19
-    /// (ruling A-DISED-1; see ``TextEditor``).
+    /// nothing: a deliberate deviation (see ``TextEditor``).
     ///
     /// The editor edits the value in place, so every character it does not
     /// touch keeps its attributes. Typed text takes the attributes macOS's
@@ -59,8 +61,8 @@ extension TextEditor {
     /// the one before (`==`, so an equal write notifies no one), and
     /// `AttributedString`'s `==` reads two values a character at a time up to
     /// where they differ: for a key, up to the edit. Typing into a 40,000-line,
-    /// 3.2 MB document, that was 98.7% of the time spent (Time Profiler,
-    /// 2026-11-19); the editor's own work was hidden under it. A model that
+    /// 3.2 MB document, that was 98.7% of the time spent (Time Profiler);
+    /// the editor's own work was hidden under it. A model that
     /// holds a large text can leave the check out for that one property by
     /// writing the accessors the macro would write, less the comparison:
     ///

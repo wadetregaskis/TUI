@@ -71,10 +71,11 @@ extension TextEditorHandler {
         return alignment.leadingPad(lineWidth: cells, blockWidth: width - 1)
     }
 
+    // Sampled cells: H-88.
     /// The character of `line` (as drawn) whose cells hold `column` across
     /// an editor that scrolls sideways, unscrolled: after the line's
     /// alignment, the column the vertical keys keep. Found from the line's
-    /// sampled cells (H-88), not a walk of the line to it.
+    /// sampled cells, not a walk of the line to it.
     func characterIndex(atColumn column: Int, inLine line: Int) -> Int {
         let drawn = displayLayout()
         let characters = drawn.lines[line]

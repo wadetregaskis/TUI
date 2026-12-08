@@ -10,12 +10,13 @@
 import TUIFoundation
 
 extension TextEditorHandler {
+    // TEXTIN-3.
     /// Selects the characters `range`, as character offsets, as a selection
     /// the app writes is taken (``adoptSelectionFromApp()``), and hands it to
     /// the app's selection binding, whichever kind it is: what the find bar
     /// shows a match by. The bar used to swap the editor's selection channel
     /// for its own, which an attributed editor's binding lives outside of,
-    /// and so cut it off from the moment the bar came up (TEXTIN-3).
+    /// and so cut it off from the moment the bar came up.
     @MainActor
     func select(characters range: Range<Int>) {
         let layout = layout()
@@ -29,12 +30,13 @@ extension TextEditorHandler {
         publishSelection()
     }
 
+    // TEXTIN-5.
     /// Replaces each of `matches`, UTF-8 offsets into the text in order and
     /// apart, with `replacement`, as one edit: Replace All's, or Replace's of
     /// one match. Each is a replacement of its own (``writeReplacing(_:beforeWriting:)``),
     /// so an attributed editor gives each the attributes of the match it
     /// replaces rather than everything from the first match to the last one
-    /// set (TEXTIN-5), and the edit costs the lines it touches, not the
+    /// set, and the edit costs the lines it touches, not the
     /// document laid out again. A selection is dropped, and the caret kept
     /// where it can be.
     @MainActor

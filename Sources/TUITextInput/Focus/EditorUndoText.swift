@@ -9,12 +9,14 @@
 
 import Foundation
 
+// Decisions G3 L4 (attributed steps); owner ruling B-PASTE-1-EDITOR (edits,
+// not snapshots, for a `String`).
 /// The text a ``TextEditor``'s undo history keeps: its `String`, kept as byte
 /// edits (``TextEdit``), or the `AttributedString` of an editor bound to one,
-/// whose steps give back its attributes with its characters (G3 L4).
+/// whose steps give back its attributes with its characters.
 ///
 /// An attributed step keeps the values before and after it whole. That is not
-/// the copy a `String`'s whole text would be (owner ruling B-PASTE-1-EDITOR):
+/// the copy a `String`'s whole text would be:
 /// an `AttributedString` is a tree, and a value edited in place shares every
 /// part of it the edit did not touch with the value before.
 enum EditorUndoText: UndoableText {

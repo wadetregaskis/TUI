@@ -8,13 +8,14 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// EDMEM-1 (2026-11-22): measured cost of the `[Character]` lines replaced.
 /// Characters, indexed from 0 as an array of them is, held as their UTF-8 in
 /// one string, with where each starts kept only when some character is more
 /// than one byte.
 ///
 /// What a ``TextEditor``'s lines and a vertical field's text are made of. They
 /// were `[Character]`, 16 bytes a character: 491 of the 680 bytes a line a 10
-/// MB document cost its editor (EDMEM-1, 2026-11-22). Here a line of ASCII is
+/// MB document cost its editor. Here a line of ASCII is
 /// its bytes, in a string's own storage (none of its own for up to 15 of them),
 /// and is indexed by them; any other line keeps a 4-byte start a character
 /// beside its bytes.

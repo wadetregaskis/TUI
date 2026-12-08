@@ -51,11 +51,11 @@ struct TextFieldContentRenderer: FieldTextLayout {
     /// The cursor, selection, and (dim) prompt keep their own colours.
     var contentForeground: Color?
 
+    // Probe: Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out.
     /// The colour stated for a field's entered text in `environment`, or `nil`
     /// for the palette foreground: a `.style(.control(control))` cascade
     /// foreground, else the ``View/foregroundStyle(_:)-(S)`` in force, as
-    /// SwiftUI's TextField and SecureField take it (measured on macOS 15.8,
-    /// `Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out`).
+    /// SwiftUI's TextField and SecureField take it (measured on macOS 15.8).
     /// The order is a `Text`'s: a cascade entry wins over the environment's
     /// style. A field's text is one colour, so a ramp gives its representative.
     /// A container's default for the text it holds — a form value's secondary
@@ -82,10 +82,11 @@ struct TextFieldContentRenderer: FieldTextLayout {
     /// Held here for the reason ``cursorSpeed`` is.
     var appearsActive: Bool = true
 
+    // Decisions B2: every piece of text is a tier heavier under bold legibility.
     /// The legibility weight the field draws under (`\.legibilityWeight`):
     /// under ``LegibilityWeight/bold`` its text — what was typed, the prompt,
     /// the character under the caret — is a tier heavier, as every piece of
-    /// text is (decisions B2). A field's text is always plain, so that is
+    /// text is. A field's text is always plain, so that is
     /// bold; the chrome around it, the caps and the `▾`, is not text.
     ///
     /// Held here for the reason ``cursorSpeed`` is.
@@ -346,13 +347,14 @@ struct TextFieldContentRenderer: FieldTextLayout {
 
     // MARK: - Cell Metrics
 
+    // H-48: a character with no width of its own is drawn as a one-cell stand-in.
     /// The per-character display widths, in terminal cells, for `text`.
     ///
     /// The *display* character decides the width — a `SecureField` bullet is
     /// one cell however wide the hidden character is, and a character with no
     /// width of its own is drawn as a one-cell stand-in
     /// (``TextFieldHandler/displayCharacter(_:)``), so the floor at one cell
-    /// here is a cell the row really takes (H-48). Everything that lays the
+    /// here is a cell the row really takes. Everything that lays the
     /// field out (rendering, horizontal scroll, click-to-caret mapping) must
     /// use these same widths, or a wide character (emoji, CJK) desynchronises
     /// the field's width from its neighbours and its hit regions — the combo
@@ -894,6 +896,8 @@ struct TextFieldContentRenderer: FieldTextLayout {
 
     // MARK: - Cursor State
 
+    // Profile: Documentation/Performance/Full performance profile of Stress and the
+    // Example (2026-08).md §9.
     /// Every frame of the caret's animation, plus where the clock is now.
     ///
     /// Shared by every text-input caret (``TextField``, ``SecureField``,
@@ -910,8 +914,7 @@ struct TextFieldContentRenderer: FieldTextLayout {
     ///
     /// A focused text field is the most expensive idle control there is: it used
     /// to re-render the whole screen 20 times a second to blink one cell. On the
-    /// Example's Forms page that was 41% of a core to emit two writes per second
-    /// (`Documentation/Performance/Full performance profile of Stress and the Example (2026-08).md` §9).
+    /// Example's Forms page that was 41% of a core to emit two writes per second.
     struct CursorCycle {
         /// One caret state per frame of a full cycle.
         let states: [(visible: Bool, color: Color)]
@@ -1012,11 +1015,12 @@ struct TextFieldContentRenderer: FieldTextLayout {
 }
 
 extension FrameBuffer {
+    // THEME-16 (2026-11-10): at 16 colours Violet's and Blue's tiers are one colour.
     /// A text input's buffer drawn faint, if `isDisabled`, wherever a control says so
     /// without colour (`fadedWithoutColor(if:greyDrawsAsEnabled:context:)`), and where
     /// the tertiary tier its text is drawn in disabled draws, at the terminal's depth,
     /// as the colour it is drawn in enabled — `text`, or the palette's foreground: at 16
-    /// colours Violet's and Blue's tiers are one colour (THEME-16, 2026-11-10). And where
+    /// colours Violet's and Blue's tiers are one colour. And where
     /// `runsDrawAsLive`: a disabled editor's coloured run faded to a colour the terminal
     /// draws as its enabled one (`_TextEditorCore.RowStyling.RunFade`).
     @MainActor

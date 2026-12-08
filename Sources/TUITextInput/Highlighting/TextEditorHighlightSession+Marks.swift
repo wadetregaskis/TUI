@@ -34,9 +34,11 @@ public struct TextEditorHighlightMark<Token: Hashable & Sendable>: Sendable, Equ
 }
 
 extension TextEditorHighlightSession {
+    // B-ATTRED-59 (marks replace marks); B-ATTRED-64 (the outcome);
+    // B-ATTRED-58 (carried through a whole write).
     /// Publishes `marks`, ranges of the text of `version`, in place of the
-    /// marks published before (B-ATTRED-59). Returns what became of them, as
-    /// a publish of tokens does (B-ATTRED-64): refused for a text that is no
+    /// marks published before. Returns what became of them, as a publish of
+    /// tokens does: refused for a text that is no
     /// longer the editor's, and then kept nowhere, the marks published before
     /// staying; else kept for every line of the text, `.kept(0..<lineCount)`,
     /// since marks are kept for the whole text, not the window.
@@ -45,8 +47,8 @@ extension TextEditorHighlightSession {
     /// an app's marks: text typed before a mark moves it, text typed inside
     /// it grows it, text typed at either of its ends stays outside it, and a
     /// mark whose text was deleted goes. A text written whole (the app's own
-    /// write, an undo, a redo) carries them through the change it is
-    /// (B-ATTRED-58). So a highlighter publishes marks only when its parse
+    /// write, an undo, a redo) carries them through the change it is. So a
+    /// highlighter publishes marks only when its parse
     /// finds them changed, and never needs to state them again for a text
     /// the editor has moved on from. Offsets past the text are clamped to it.
     @discardableResult

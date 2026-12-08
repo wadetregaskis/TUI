@@ -12,6 +12,9 @@
 
 import TUIFoundation
 
+// B-ATTRED-25 (one highlighter per type, as `.task(id:)`); B-ATTRED-26 (units);
+// owner's rulings A-ATTRED-10, 15 (the seam stays SPI until a real highlighter
+// has settled it).
 /// TUI-specific. Anything that styles a ``TextEditor``'s text: a tree-sitter
 /// adapter, a language server's client, a hand-written lexer that keeps its
 /// own line states.
@@ -28,9 +31,9 @@ import TUIFoundation
 ///
 /// Two values of one type are one highlighter, and an editor given one keeps
 /// the task it started, unless the type is `Equatable` and the two are
-/// unequal: as `.task(id:)` restarts only for a new id (B-ATTRED-25).
+/// unequal: as `.task(id:)` restarts only for a new id.
 ///
-/// Units (B-ATTRED-26): lines split at LF, CRLF and a lone CR, as the editor
+/// Units: lines split at LF, CRLF and a lone CR, as the editor
 /// splits them, numbered from 0; offsets in UTF-8 bytes, from the start of
 /// the text or of a line. tree-sitter's rows and byte columns are these,
 /// except that it does not take a lone CR for a line break.
@@ -41,7 +44,7 @@ import TUIFoundation
 /// It is outside the API stability policy, and may change in any release,
 /// minor ones included, until a real highlighter outside TUI (tuitree's
 /// tree-sitter adapter is to be the first) has been written against it and
-/// settled, and it is made public in a minor release (A-ATTRED-10, 15).
+/// settled, and it is made public in a minor release.
 @_spi(TextEditorHighlighting)
 public protocol TextEditorHighlighter: Sendable {
     /// What the highlighter calls a token: each distinct value is styled once,
@@ -55,6 +58,7 @@ public protocol TextEditorHighlighter: Sendable {
     func highlight(_ session: TextEditorHighlightSession<Token>) async
 }
 
+// B-ATTRED-60 (read back for a highlighter's tests).
 /// TUI-specific. The tokens of one line, each where it starts: a UTF-8 offset
 /// from the line's start, without its break. A token lasts to the next one's
 /// start, or to the line's end, so a gap between two tokens is a token too,
@@ -65,8 +69,7 @@ public protocol TextEditorHighlighter: Sendable {
 /// whole character.
 ///
 /// Read back in order, each token with its offset as published, before the
-/// session clamps it: so a highlighter's own tests can check what it made
-/// (B-ATTRED-60).
+/// session clamps it: so a highlighter's own tests can check what it made.
 @_spi(TextEditorHighlighting)
 public struct TextEditorTokens<Token: Hashable & Sendable>: Sendable, RandomAccessCollection {
     /// Each token, and where it starts.
@@ -112,16 +115,17 @@ public struct TextEditorText: Sendable {
     public let version: Int
     /// The text.
     public let string: String
+    // B-ATTRED-34.
     /// Where each line starts, in UTF-8 bytes: found from ``string`` by the
     /// highlighter's task when it takes the text, never shared with the
-    /// editor's layout, whose own array each key splices in place
-    /// (B-ATTRED-34).
+    /// editor's layout, whose own array each key splices in place.
     let lineStarts: [Int]
 
+    // B-ATTRED-60.
     /// `string` as version `version` of an editor's text, as a highlighter
     /// is given it: its lines found as the editor finds them, at LF, CRLF and
     /// a lone CR. For a highlighter's tests, and for code that takes a text
-    /// to be measured without an editor (B-ATTRED-60).
+    /// to be measured without an editor.
     ///
     /// - Parameters:
     ///   - string: The text.
@@ -140,8 +144,9 @@ public struct TextEditorText: Sendable {
         lineStarts = EditorLayout.lineBreaks(in: string).starts
     }
 
+    // B-ATTRED-45.
     /// `string` as version `version`, which `change` made from `previous`,
-    /// its lines found from `previous`'s (B-ATTRED-45): those before the
+    /// its lines found from `previous`'s: those before the
     /// change kept, those after it moved by the bytes it added or took, and
     /// only its own bytes walked, not the whole text's as
     /// ``init(version:string:)`` walks them. Where the change does not fit
@@ -232,10 +237,11 @@ public struct TextEditorText: Sendable {
         return string[start..<end].utf8
     }
 
+    // B-ATTRED-29.
     /// The line that holds the byte at `utf8Offset`, by a binary search of
     /// the line starts: a line's break is its own; an offset past the text's
-    /// end is the last line's (B-ATTRED-29, for a changed range or a capture
-    /// a tree styler maps to lines).
+    /// end is the last line's. For a changed range, or a capture a tree
+    /// styler maps to lines.
     public func line(containingUTF8Offset utf8Offset: Int) -> Int {
         var (low, high) = (0, lineStarts.count - 1)
         while low < high {
@@ -245,8 +251,9 @@ public struct TextEditorText: Sendable {
         return low
     }
 
+    // B-ATTRED-29.
     /// Calls `body` with the whole text's UTF-8, borrowed, not copied: for a
-    /// parse through a C library (B-ATTRED-29). The buffer is valid only
+    /// parse through a C library. The buffer is valid only
     /// while `body` runs.
     public func withUTF8<Result>(_ body: (UnsafeBufferPointer<UInt8>) throws -> Result) rethrows -> Result {
         // Contiguous since ``init(version:string:)``; copied only if not.
@@ -255,9 +262,10 @@ public struct TextEditorText: Sendable {
     }
 }
 
+// B-ATTRED-21.
 /// TUI-specific. What changed from the text a highlighter last took to the
 /// one it takes now, by whole lines, as the editor splices them: the lines
-/// replaced, the lines in their place, and their bytes (B-ATTRED-21). Every
+/// replaced, the lines in their place, and their bytes. Every
 /// edit made since the last update is folded into one.
 ///
 /// Both ranges start at the start of a line, so a tree-sitter `InputEdit` is
@@ -296,43 +304,46 @@ public struct TextEditorHighlightUpdate: Sendable {
     /// The latest text: only the latest is kept, so a slow highlighter holds
     /// one old text, never a queue of them.
     public var text: TextEditorText
+    // B-ATTRED-58 (a whole write as a change); B-ATTRED-27 (a scroll).
     /// Every edit since the text the highlighter took last, as one; `nil`
     /// when the text is all new: the first update, or a text written whole
     /// (by the app, an undo or a redo) that shares no byte at either end with
     /// the last; a text written whole that does comes as the change from it,
-    /// by whole lines (B-ATTRED-58). An update whose text has the version the
-    /// highlighter last had is a scroll: only ``visibleLines`` moved
-    /// (B-ATTRED-27).
+    /// by whole lines. An update whose text has the version the highlighter
+    /// last had is a scroll: only ``visibleLines`` moved.
     public var change: TextEditorTextChange?
     /// The lines on screen: what to style first.
     public var visibleLines: Range<Int>
+    // B-ATTRED-20, 30; B-ATTRED-57.
     /// The lines the editor keeps tokens for: those on screen and a screen
-    /// either side (B-ATTRED-20, 30). Tokens published for any other line
-    /// are kept nowhere (B-ATTRED-57).
+    /// either side. Tokens published for any other line are kept nowhere.
     public var window: Range<Int>
+    // B-ATTRED-38 (leaving the window); B-ATTRED-28 (edited in place);
+    // B-ATTRED-63 (refused publishes); B-ATTRED-57 (a stateless styler).
     /// The lines of ``window`` the editor holds no tokens of this text for:
     /// lines never published, lines that left the window and came back (a
-    /// line that leaves it loses its tokens, B-ATTRED-38), lines an edit put
-    /// in, and lines edited in place, which the editor draws in their old
-    /// tokens, moved, until they are published again (B-ATTRED-28). And the
-    /// lines a publish refused for an older text named (B-ATTRED-63), where
-    /// the edits since put them: a parse's changed ranges are of the tree
-    /// just made, which already has them, so the refused publish's lines
-    /// would otherwise hold the tokens it said were stale.
+    /// line that leaves it loses its tokens), lines an edit put in, and lines
+    /// edited in place, which the editor draws in their old tokens, moved,
+    /// until they are published again. And the lines a publish refused for an
+    /// older text named, where the edits since put them: a parse's changed
+    /// ranges are of the tree just made, which already has them, so the
+    /// refused publish's lines would otherwise hold the tokens it said were
+    /// stale.
     ///
     /// A highlighter that publishes these, and the lines of the window its
     /// own analysis says changed (tree-sitter's changed ranges), leaves no
     /// line drawn in another text's tokens: a line not listed holds the
     /// tokens last published for it, moved with its text where an edit moved
-    /// it. A stateless line styler publishes these alone (B-ATTRED-57).
+    /// it. A stateless line styler publishes these alone.
     ///
     /// Runs of lines, ascending, none empty and no two touching: each a batch
     /// to publish.
     public var linesToStyle: [Range<Int>]
 }
 
+// B-ATTRED-57, 64; B-ATTRED-37 (a batch not one a line); B-ATTRED-63.
 /// TUI-specific. What became of tokens or marks published to a
-/// ``TextEditorHighlightSession`` (B-ATTRED-57, 64).
+/// ``TextEditorHighlightSession``.
 @_spi(TextEditorHighlighting)
 public enum TextEditorPublishOutcome: Sendable, Equatable {
     /// Taken, and kept for these lines: those published that are in the
@@ -344,12 +355,12 @@ public enum TextEditorPublishOutcome: Sendable, Equatable {
     case kept(Range<Int>)
     /// Refused, and kept nowhere: the text is no longer the editor's (take
     /// the next update), a line is past its end, or a batch's tokens are not
-    /// one a line (B-ATTRED-37). Refused for an older text, the lines it
+    /// one a line. Refused for an older text, the lines it
     /// named are in the next update's
     /// ``TextEditorHighlightUpdate/linesToStyle`` where the window holds
     /// them, moved through the edits since (all the window's, for a text
     /// older than the update taken last), so a highlighter need remember
-    /// nothing of it (B-ATTRED-63).
+    /// nothing of it.
     case refused
 
     /// Whether it was refused.

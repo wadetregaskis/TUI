@@ -9,6 +9,7 @@
 
 import TUIFoundation
 
+// Decisions B62 and A43: one wrap shared by the vertical field and TextEditor.
 /// The rows an editable text soft-wraps into at a width, in terminal cells, and
 /// the two-way mapping between a character offset — a caret, an end of a
 /// selection — and a row and a column.
@@ -50,7 +51,7 @@ import TUIFoundation
 /// system keeps one per caret: upstream after an edit, downstream after an
 /// arrow key (measured on macOS 15.8).
 ///
-/// Shared by the vertical field and ``TextEditor`` (decisions B62 and A43): the
+/// Shared by the vertical field and ``TextEditor``: the
 /// field gives each character one width, the editor a width that depends on its
 /// column, for its tabs.
 struct SoftWrapLayout: Equatable {
@@ -170,6 +171,7 @@ struct SoftWrapLayout: Equatable {
         self.init(characters, width: width) { character, column in column + cellWidth(character) }
     }
 
+    // EDMEM-2: Characters were 90% of the time a document took to wrap.
     /// Lays out an editor's line in rows `width` cells wide, each character
     /// advancing as `TabLayout.advance(from:over:tabWidth:)` says: a tab to
     /// its next stop, the stops counted from its row's start.
@@ -178,7 +180,7 @@ struct SoftWrapLayout: Equatable {
     /// alone (`TabLayout.advance(from:overASCII:tabWidth:)`). A wrap reads
     /// each character two or three times, and made into a `Character`,
     /// compared with a space, a tab and the newlines and measured, the
-    /// characters were 90% of the time a document took to wrap (EDMEM-2).
+    /// characters were 90% of the time a document took to wrap.
     /// One that fits its row and holds no tab and no newline is not walked:
     /// each of its characters is one cell, and it is one row.
     init(_ characters: TextCharacters, width: Int, tabWidth: TabWidth) {

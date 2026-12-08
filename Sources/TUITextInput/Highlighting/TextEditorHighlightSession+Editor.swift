@@ -19,11 +19,12 @@ protocol EditorHighlightFeed: AnyObject, Sendable {
     /// the text before, or whole. Returns the lines whose tokens went
     /// because they left the window.
     func textChanged(to string: String, lineCount: Int, by edit: EditorHighlightEdit?) -> [Int]
+    // B-ATTRED-58.
     /// The text is now `string`, whose lines start at `lineStarts`, written
     /// whole (the app's write, an attributed editor's undo or redo, a
-    /// mixed-ending text's): told as an edit of the text
-    /// before, found from the bytes the two share (B-ATTRED-58). Returns the
-    /// lines whose tokens went because they left the window.
+    /// mixed-ending text's): told as an edit of the text before, found from
+    /// the bytes the two share. Returns the lines whose tokens went because
+    /// they left the window.
     func textWritten(to string: String, lineStarts: [Int]) -> [Int]
     /// The lines on screen are `lines`. Returns the lines whose tokens went
     /// because they left the window.
@@ -36,8 +37,8 @@ protocol EditorHighlightFeed: AnyObject, Sendable {
     var tokenCount: Int { get }
     /// The lines tokens are kept for: those on screen and a screen either side.
     var window: Range<Int> { get }
-    /// Whether the session holds marks, which an edit must carry
-    /// (B-ATTRED-59).
+    // B-ATTRED-59.
+    /// Whether the session holds marks, which an edit must carry.
     var hasMarks: Bool { get }
     /// The marks as they are now, and whether a publish changed them, if
     /// they changed since this was last asked.
@@ -55,11 +56,13 @@ struct EditorHighlightEdit: Sendable {
     /// (``EditorLayout/Edit``'s).
     var replaced: Range<Int>
     var replacementCount: Int
+    // B-ATTRED-28.
     /// For each line in the window edited in place (as many lines after the
-    /// edit as before), how its tokens' offsets move (B-ATTRED-28).
+    /// edit as before), how its tokens' offsets move.
     var carried: [Int: EditorLineShift] = [:]
+    // B-ATTRED-59.
     /// The edit by its bytes, which the highlighter's marks are carried
-    /// through (B-ATTRED-59): `nil` where the session held none to carry.
+    /// through: `nil` where the session held none to carry.
     var marks: EditorMarkEdit?
 }
 
@@ -101,17 +104,19 @@ struct EditorLineShift: Sendable, Equatable {
     }
 }
 
+// B-ATTRED-63 (refused publishes); B-ATTRED-24, 28 (moved tokens).
 /// A line's tokens as kept: provisional while they are the tokens of the
 /// line before an edit, moved with it, or tokens a publish refused for an
-/// older text would have replaced (B-ATTRED-63), until the highlighter
-/// publishes the line again (B-ATTRED-24, 28).
+/// older text would have replaced, until the highlighter publishes the line
+/// again.
 struct EditorHighlightLine: Sendable, Equatable {
     var runs: [EditorHighlightRun]
     var isProvisional = false
 }
 
+// B-ATTRED-21.
 /// What changed since the text the highlighter took last: everything, or
-/// how many lines and bytes at either end did not (B-ATTRED-21).
+/// how many lines and bytes at either end did not.
 enum EditorHighlightPending: Sendable, Equatable {
     case whole
     case ends(prefixLines: Int, suffixLines: Int, prefixBytes: Int, suffixBytes: Int)
@@ -158,9 +163,10 @@ struct EditorHighlightState: Sendable {
     var takenSize = (lines: 0, bytes: 0)
     /// What changed since: everything until the first update.
     var pending: EditorHighlightPending? = .whole
+    // B-ATTRED-63.
     /// The version of the update taken last, and each edit since, as the
     /// lines it replaced and how many took their place: where a refused
-    /// publish's lines now are (B-ATTRED-63). A text written whole replaces
+    /// publish's lines now are. A text written whole replaces
     /// them all. Past ``maximumSplices``, one splice from ``pending``.
     var takenVersion = -1
     var splices: [(replaced: Range<Int>, count: Int)] = []
@@ -169,12 +175,14 @@ struct EditorHighlightState: Sendable {
     var viewportMoved = false
     /// The highlighter, waiting for the next update.
     var waiter: CheckedContinuation<Void, Never>?
+    // B-ATTRED-59.
     /// The highlighter's marks, in UTF-8 offsets of the editor's text, and how
-    /// they changed since the editor last took them (B-ATTRED-59).
+    /// they changed since the editor last took them.
     var marks: [EditorMark] = []
     var marksChange: EditorHighlightMarksChange?
+    // B-ATTRED-60.
     /// A test's steps, waiting until the highlighter waits for an update
-    /// there is not, or the session closes (B-ATTRED-60).
+    /// there is not, or the session closes.
     var idleWaiters: [CheckedContinuation<Void, Never>] = []
 
     init(string: String, lineCount: Int, utf8Count: Int) {
@@ -225,13 +233,15 @@ enum EditorHighlightTake: Sendable {
         var text: TextEditorText?
         var change: TextEditorTextChange?
         var visible: Range<Int>
+        // B-ATTRED-57.
         /// The lines tokens are kept for, and those of them that hold none of
-        /// this text, or only provisional ones (B-ATTRED-57).
+        /// this text, or only provisional ones.
         var window: Range<Int>
         var linesToStyle: [Range<Int>]
+        // B-ATTRED-45.
         /// The text the highlighter took last, which ``change`` is from, and
         /// the lines of the one taken now: its lines are found from that
-        /// one's (B-ATTRED-45).
+        /// one's.
         var previous: TextEditorText?
         var lineCount: Int
 
@@ -290,9 +300,10 @@ extension EditorHighlightState {
         }
     }
 
+    // B-ATTRED-63.
     /// The tokens kept for the lines `refused` of the text of `version`, a
     /// publish refused because the editor has moved on from it, marked
-    /// provisional, so the next update lists them (B-ATTRED-63): the lines
+    /// provisional, so the next update lists them: the lines
     /// its parse said changed hold tokens it said were stale. Placed through
     /// the edits since; a line an edit replaced is the lines that took its
     /// place. A publish for a text older than the update taken last can't be
@@ -320,8 +331,9 @@ extension EditorHighlightState {
         return min(lines.lowerBound, replaced.lowerBound)..<upper
     }
 
-    /// The lines of the window that hold no tokens, or only provisional ones
-    /// (B-ATTRED-57): a look-up a line of the window, a few hundred at most.
+    // B-ATTRED-57.
+    /// The lines of the window that hold no tokens, or only provisional ones:
+    /// a look-up a line of the window, a few hundred at most.
     func linesToStyle() -> [Range<Int>] {
         var found: [Range<Int>] = []
         var start: Int?

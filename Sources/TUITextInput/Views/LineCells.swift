@@ -8,6 +8,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// H-88: 20 lines of 10,000 characters cost 200,000 steps a frame to draw.
 /// The cells one line's characters start at, sampled every ``stride``
 /// characters, for one ``TabWidth``: what lets an editor that scrolls sideways
 /// find the character a cell column falls in, or the column a character starts
@@ -16,7 +17,7 @@
 /// A row of a line far longer than the editor used to be walked from the
 /// line's first character, each character's width looked up, to find where
 /// the window starts, and on past its end to the line's: 20 lines of 10,000
-/// characters cost 200,000 steps a frame to draw 80 columns of each (H-88).
+/// characters cost 200,000 steps a frame to draw 80 columns of each.
 /// Made once for a line on screen, with a walk of the line, and kept by its
 /// ``EditorLayout`` until an edit replaces the line
 /// (``EditorLayout/cells(ofLine:tabWidth:)``).

@@ -77,6 +77,7 @@ extension ContainerValues {
 }
 
 extension View {
+    // Deliberate deviations T16; the owner's ruling H39-DEFAULT (a) (2026-11-23).
     /// Associates a fully formed completion string with this view when it is
     /// used as a text input suggestion.
     ///
@@ -95,8 +96,7 @@ extension View {
     /// - Important: SwiftUI shows a suggestion without this modifier but
     ///   leaves it inert: it does not react to taps or clicks. TUI makes it
     ///   pickable, its completion its label's words, so a SwiftUI program's
-    ///   inert rows simply become pickable (Deliberate deviations T16, the
-    ///   owner's ruling H39-DEFAULT (a), 2026-11-23).
+    ///   inert rows simply become pickable.
     ///
     /// - Parameter completion: The text inserted into the field when this
     ///   suggestion is picked.
@@ -108,6 +108,8 @@ extension View {
 
 // MARK: - Environment
 
+// Module split step C5 (the plan's tier 2 for that step): TUISearch began making
+// these on every evaluation of a searchable.
 /// What a `.textInputSuggestions` or `.searchSuggestions` above offers: the
 /// entries, and whether such a modifier is in force at all — one can be,
 /// offering nothing this frame, because its builder filtered everything out.
@@ -117,10 +119,9 @@ extension View {
 /// `@usableFromInline`, with its stored properties and the types they hold,
 /// and `none`, `offering(_:tokenSink:)` and the initializer they call
 /// `@inlinable`: TUISearch makes these on every evaluation of a
-/// searchable since module split step C5, and called each out of line until
-/// they were (the plan's tier 2 for that step). `tokenSink` is a `let` with
-/// no default for the same reason: an inlined initializer would call a
-/// stored property's default out of line (CONTRIBUTING.md, "Crossing a
+/// searchable, and called each out of line until they were. `tokenSink` is
+/// a `let` with no default for the same reason: an inlined initializer would
+/// call a stored property's default out of line (CONTRIBUTING.md, "Crossing a
 /// module boundary").
 @usableFromInline
 package struct TextSuggestions: Equatable {
@@ -352,13 +353,14 @@ extension View {
 
 // MARK: - Reading the Suggestions
 
+// Deviation V7, fixed by the owner's ruling of 2026-10-13: the walk of seven
+// view types this replaced.
 /// The entries of `suggestions`, in menu order, resolved in `scope` as
 /// ``Group/init(subviews:transform:)`` resolves members
 /// (`subviewGroups(of:in:)`): so a suggestion is found inside a view of the
 /// app's own, a `Group`, an `AnyView`, a `Section` or an `if`, and its
 /// completion or token behind any modifier written after it — where the walk
-/// of seven view types this replaced found none of those (deviation V7, fixed
-/// by the owner's ruling of 2026-10-13).
+/// of seven view types this replaced found none of those.
 ///
 /// A ``Divider`` is a rule, and so is the edge of each top-level `Section`
 /// with a header, as in a ``Picker``'s menu; edge and doubled rules are
@@ -500,6 +502,7 @@ enum TextFieldSuggestions {
         let isOpen: Bool
     }
 
+    // Hunt H-39: every label was drawn on every pass.
     /// Builds the menu model and syncs the handler's completions/highlight.
     /// Returns `nil` when there are no suggestions, or the field is disabled.
     ///
@@ -509,7 +512,7 @@ enum TextFieldSuggestions {
     /// rows, the labels drawn, only while the menu shows: a closed menu draws
     /// no option's label at all where each is a `Text`, whose words are read
     /// without drawing it (`suggestionWords(of:in:)`). Every label was drawn on
-    /// every pass before (hunt H-39); a suggested token's still is, for its
+    /// every pass before; a suggested token's still is, for its
     /// `@State`.
     ///
     /// Reads the entries itself, because reading them obliges it to declare: a

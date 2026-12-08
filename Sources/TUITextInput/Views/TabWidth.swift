@@ -62,9 +62,10 @@ public enum TabWidth: Sendable, Equatable, Hashable {
 /// every character one cell) take an O(1) fast path, so ASCII editing pays
 /// nothing.
 enum TabLayout {
+    // H-88: the test seam for a sideways editor's frame cost.
     /// Told how many characters a walk stepped over to find their cells,
     /// once a walk, while a task binds it: the test seam that counts what a
-    /// sideways editor's frame costs against the length of its lines (H-88),
+    /// sideways editor's frame costs against the length of its lines,
     /// as `EditorLayout.buildReporter` counts layouts. Told by the walk, not
     /// by each step, so a walk asks the task for it once.
     @TaskLocal static var walkReporter: TaskLocalReporter<Int>?
@@ -87,23 +88,25 @@ enum TabLayout {
         }
     }
 
+    // H-48: a character with no width of its own is drawn as a one-cell stand-in.
     /// The display column after `character` when it begins at `column`: the
     /// next tab stop for a tab, `column` + the character's cell width
     /// otherwise, floored at one cell so a zero-width oddity can't stall a
     /// layout walk. That cell is DRAWN: a character with no width of its own
     /// is written as a one-cell stand-in (`TextFieldHandler.displayCharacter`),
-    /// so the cells counted here are the cells the row takes (H-48).
+    /// so the cells counted here are the cells the row takes.
     static func advance(from column: Int, over character: Character, tabWidth: TabWidth) -> Int {
         character == "\t"
             ? tabWidth.advance(from: column)
             : column + max(1, character.terminalWidth)
     }
 
+    // EDMEM-2: the comparison and width lookup were most of what a row of ASCII cost.
     /// `advance(from:over:tabWidth:)` over the character `byte` is, an
     /// ASCII one: the next stop for a tab, else one cell, since every other
     /// ASCII character — a control character's 0 floored — is one. Told from
     /// the byte, without the character's comparison and width lookup, which
-    /// were most of what a row of ASCII cost to draw and to wrap (EDMEM-2).
+    /// were most of what a row of ASCII cost to draw and to wrap.
     static func advance(from column: Int, overASCII byte: UInt8, tabWidth: TabWidth) -> Int {
         byte == 0x09 ? tabWidth.advance(from: column) : column + 1
     }

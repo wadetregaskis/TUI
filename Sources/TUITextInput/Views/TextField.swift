@@ -8,6 +8,10 @@ import TUIFoundation
 
 // MARK: - TextField
 
+// The owner's ruling EDITOR-UNDO (2026-12-06): undo and the app's writes;
+// Deliberate deviations T18.
+// The owner's ruling O-28 (a) (2026-11-22): the selection moves through the
+// app's change.
 /// A control that displays an editable text interface.
 ///
 /// You create a text field with a label and a binding to a string value.
@@ -79,14 +83,15 @@ import TUIFoundation
 ///
 /// Undo steps back through time, and never brings back a text that never was.
 /// When the app writes the bound text, the write is one of four things
-/// (owner's ruling EDITOR-UNDO, 2026-12-06; `Transaction/preservesTextUndo`
-/// has an example of each): an `onChange` rewriting the person's edit is
-/// folded into it, so undo gives back the text before the key; a write for
+/// (`Transaction/preservesTextUndo` has an example of each): an `onChange`
+/// rewriting the person's edit is folded into it, so undo gives back the
+/// text before the key; a write for
 /// which the app registered a step of its own with `\.undoManager` in that
 /// update is that step, undone before the person's; a write under
 /// `Transaction.preservesTextUndo` keeps the steps, moved around it; and any
-/// other write is a barrier undo and redo stop at. SwiftUI's field differs
-/// (its field editor's undo makes the app's write a step, and never reaches the binding): deviation T18.
+/// other write is a barrier undo and redo stop at. SwiftUI's field differs:
+/// its field editor's undo makes the app's write a step, and never reaches
+/// the binding.
 /// It never brings back text the field did not produce: when the app replaces
 /// the bound text, clearing the field in `onSubmit` or loading other text into
 /// it, the field forgets its history. A ``SecureField`` keeps its own history
@@ -174,7 +179,7 @@ import TUIFoundation
 /// the app writes in the same update wins. SwiftUI's `TextField(text:)` puts the
 /// caret at the end on any change, and with a selection binding keeps the
 /// selection's numbers, trapping where they no longer fit: a deliberate
-/// deviation, by the owner's ruling O-28 (a) of 2026-11-22.
+/// deviation.
 ///
 /// ## The selection and the caret where the terminal decides the colours
 ///
@@ -267,11 +272,11 @@ public struct TextField<Label: View> {
     /// for none — the `selection:` initialisers.
     var selection: _TextSelectionChannel?
 
+    // Probe: Tools/SwiftUIProbes/Form rows/textfield-title.out.
     /// Whether the title stands in for a missing prompt while the field is
     /// empty (``fieldPrompt(_:title:titleIsPlaceholder:)``): `false` in a ``Form``, whose label
     /// column draws the title (``FormFieldControl``), so only a prompt is a
-    /// placeholder there, as in SwiftUI's form (measured,
-    /// `Tools/SwiftUIProbes/Form rows/textfield-title.out`).
+    /// placeholder there, as in SwiftUI's form (measured).
     var titleIsPlaceholder = true
 
     /// Where the field's context menu finds its handler — the same object
@@ -383,6 +388,7 @@ extension TextField where Label == Text {
         self.init(verbatimTitle: String(title), text: text, prompt: prompt)
     }
 
+    // Module split step A3.
     /// The text field every `Text`-labelled initializer above makes: `title`
     /// drawn as it is, never looked up (the key initializers look it up first).
     ///
@@ -391,19 +397,20 @@ extension TextField where Label == Text {
     /// used to go through the generic ones, and the generic ones each spelled
     /// the fields out.
     ///
-    /// `@usableFromInline` for the `@inlinable` ``init(_:text:)-(LocalizedStringKey,_)``
-    /// (module split step A3). It is not inlinable itself: it writes every stored
+    /// `@usableFromInline` for the `@inlinable` ``init(_:text:)-(LocalizedStringKey,_)``.
+    /// It is not inlinable itself: it writes every stored
     /// property, and those would all have to be exported.
     @usableFromInline
     init(verbatimTitle title: String, text: Binding<String>, prompt: Text?) {
         self.init(title: Text(verbatim: title), text: text, prompt: prompt)
     }
 
+    // Measured 2026-10-18.
     /// The one initializer the titled ones share: `title` is the field's
     /// label, and its placeholder where no prompt is given.
     ///
     /// A key's title is its `Text`, Markdown parsed as SwiftUI parses it
-    /// (measured 2026-10-18 on macOS 15: `TextField("**Bold** and *it*", …)`
+    /// (measured on macOS 15: `TextField("**Bold** and *it*", …)`
     /// shows the placeholder "Bold and it"), so the delimiters are gone; the
     /// placeholder draws its words in the prompt's colour, unstyled, as
     /// SwiftUI's plain placeholder string does.

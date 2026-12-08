@@ -9,12 +9,13 @@
 
 import TUIFoundation
 
+// Deliberate deviations T16; the owner's ruling H39-DEFAULT (a) (2026-11-23).
+// Hunt H-39: the menu's rows used to be the completion.
 /// The words a suggestion with no ``View/textInputCompletion(_:)`` fills its
 /// field with: its label's words, as written — not as the menu draws them.
 ///
 /// SwiftUI shows such a suggestion but leaves it inert; TUI makes it pickable,
-/// with these words as its completion (Deliberate deviations T16, the owner's
-/// ruling H39-DEFAULT (a), 2026-11-23).
+/// with these words as its completion.
 ///
 /// A `Text` — behind any modifiers written on it, a memoised `ForEach` row, an
 /// `AnyView` or a `Label`, whose title it is — gives its words straight
@@ -27,7 +28,7 @@ import TUIFoundation
 /// words. Drawn whole, at the identity the menu draws it at, so a view of the
 /// app's own keeps one `@State` for both.
 ///
-/// The menu's rows were the completion before (hunt H-39): the label drawn at
+/// The menu's rows were the completion before: the label drawn at
 /// the screen's width and the field's height, its first row, so a long or
 /// wrapped label wrote cut text to the binding.
 ///

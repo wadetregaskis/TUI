@@ -42,11 +42,12 @@ enum EditorWrittenText {
     /// (``TextEditorHandler/highlightEdit(_:from:)``).
     case edit(EditorHighlightEdit)
 
+    // B-ATTRED-41.
     /// `new`, whose lines start at `starts`, as a write over `old`, of
     /// `oldLineCount` lines: the lines from the first the two texts differ in
     /// to the last, at line starts both texts share. The lines of `window`
-    /// edited in place carry their tokens, shifted, as a key's line does
-    /// (B-ATTRED-41), unless the lines edited are far more than a window's.
+    /// edited in place carry their tokens, shifted, as a key's line does,
+    /// unless the lines edited are far more than a window's.
     init(
         _ new: String, lineStarts starts: [Int], over old: String, lineCount oldLineCount: Int,
         window: Range<Int>
@@ -208,10 +209,11 @@ enum EditorWrittenText {
         return low
     }
 
+    // B-ATTRED-58 (the measurement).
     /// The bytes `old` and `new` share at their start, and at their end, each
     /// found apart (so the two may overlap, by up to the shorter's length):
     /// by `memcmp`, a block at a time, then byte by byte. 122 µs for 3.4 MB
-    /// that differ in the middle (B-ATTRED-58), against 115 ms for the editor
+    /// that differ in the middle, against 115 ms for the editor
     /// to lay the text out.
     static func commonEnds(_ old: String, _ new: String) -> (prefix: Int, suffix: Int) {
         var (old, new) = (old, new)

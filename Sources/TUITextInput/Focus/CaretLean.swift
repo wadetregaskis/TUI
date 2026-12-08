@@ -9,10 +9,10 @@
 
 import TUIFoundation
 
+// Probe: `Tools/SwiftUIProbes/Vertical TextField keys, caret and size (wave 6b)/affinity-motions.out`.
 /// Where a row soft-wrapped, one offset is both the end of that row and the
 /// start of the next. The macOS text system keeps, per caret, which of the two
-/// it is drawn at, and each motion sets it (measured on macOS 15.8,
-/// `Tools/SwiftUIProbes/Vertical TextField keys, caret and size (wave 6b)/affinity-motions.out`):
+/// it is drawn at, and each motion sets it (measured on macOS 15.8):
 ///
 /// - **upstream**, at the end of the earlier row: typing, Backspace, Forward
 ///   Delete, a paste — any edit — and Ctrl-E, the end of a line (⌘→ too);

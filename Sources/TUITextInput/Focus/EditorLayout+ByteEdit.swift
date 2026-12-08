@@ -70,6 +70,9 @@ extension EditorLayout {
         return EditedLines(base: self.lines, replacing: first..<(last + 1), with: lines)
     }
 
+    // EDITOR-REWRAP (2026-12-05) made this; before it such a text was laid out
+    // and wrapped again whole: 22% of the frame of Stress's
+    // `app-shapes/text-editor-typing`.
     /// The edit of this layout's text that `text`, the app's write of a new
     /// one, makes: the bytes between the two texts' common start and common
     /// end (``TextEdit/sharedEnds(_:_:)``, a `memcmp` a block at a time),
@@ -77,9 +80,8 @@ extension EditorLayout {
     /// (``lines(after:)``, ``replacing(_:)``). So the layout of a text the
     /// app wrote a keystroke's change into — as a binding that hands back a
     /// new string for each key does, and SwiftUI's own `TextEditor` lets it —
-    /// keeps every line the change did not reach, and their rows, where it was
-    /// laid out and wrapped again whole until EDITOR-REWRAP (2026-12-05): 22%
-    /// of the frame of Stress's `app-shapes/text-editor-typing`.
+    /// keeps every line the change did not reach, and their rows, rather than
+    /// being laid out and wrapped again whole.
     ///
     /// The layout it leaves (``laidOut(_:reusingStorage:)``) is the one the
     /// text laid out afresh makes, line for line and row for row

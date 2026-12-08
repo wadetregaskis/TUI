@@ -148,11 +148,13 @@ extension TextEditorHandler {
         return EditedLines(after.lines)
     }
 
+    // Until TEXTIN-18 every key laid the whole hidden text out afresh, and
+    // wrapped all of it.
     /// Makes a hidden editor's drawn layout (``displayLayout()``) of the text
     /// `edit` leaves from the one of the text before it, `previous`, as the
     /// text's own is made: the lines the edit replaced hidden and spliced in,
-    /// and wrapped again, the rest kept. Until TEXTIN-18 every key laid the
-    /// whole hidden text out afresh, and wrapped all of it.
+    /// and wrapped again, the rest kept, so a key does not lay the whole
+    /// hidden text out afresh.
     ///
     /// Only where the hidden layout joins its lines with the ending the
     /// text's did (`previous.ending`), so its text is the edited text hidden,

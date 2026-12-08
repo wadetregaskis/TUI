@@ -12,9 +12,10 @@
 import Foundation
 import TUIFoundation
 
+// Decisions B-ATTRED-10: the run's 8-byte layout.
 /// Where a stretch of highlighting starts in its line, and what it is drawn
 /// in: a UTF-8 offset from the line's start (without its break) and a style
-/// of ``EditorHighlightStyles``, 8 bytes in all (B-ATTRED-10). A run lasts to
+/// of ``EditorHighlightStyles``, 8 bytes in all. A run lasts to
 /// the next run's start, or to the line's end.
 ///
 /// Not ranges: a highlighter's runs cover the line, and the gaps between its
@@ -31,12 +32,13 @@ struct EditorHighlightRun: Equatable, Sendable {
         self.style = style
     }
 
+    // Decisions B-ATTRED-9 and 15: a highlighter's runs are never trusted.
     /// `runs`, which start at UTF-8 offsets of `line`, as the columns of its
     /// characters, each drawn in its style under ``EditorHighlightStyles``'
     /// environment; a run of no style, or of one that draws nothing, is left
     /// out.
     ///
-    /// Never trusted (B-ATTRED-9, 15): an offset inside a character styles
+    /// Never trusted: an offset inside a character styles
     /// the whole character, so of two runs that start in one character the
     /// later wins; an offset that goes backwards is taken as the one before
     /// it, and one past the line as its end. Walks the line only as far as
@@ -69,9 +71,10 @@ struct EditorHighlightRun: Equatable, Sendable {
     }
 }
 
+// Decisions B-ATTRED-10: styles interned to a 16-bit index.
 /// The styles highlighting is drawn in: each distinct token's
 /// `AttributeContainer`, taken from the highlighter's style once and interned
-/// to a 16-bit index (B-ATTRED-10), and each resolved for drawing once per
+/// to a 16-bit index, and each resolved for drawing once per
 /// environment, so a palette change re-resolves them without asking again.
 ///
 /// The vocabulary is the attributed editor's (``EditorStyledRun/init(_:columns:styling:)``):
@@ -119,10 +122,10 @@ struct EditorHighlightStyles {
         Int(index) < resolved.count ? resolved[Int(index)] : nil
     }
 
+    // Why not `runs`: `Documentation/Windows port.md`, "Toolchain".
     /// `container` as an attributed editor draws a run with its attributes:
     /// read off a one-space string's substring, not its `runs`, which a
-    /// program on Windows cannot link (`Documentation/Windows port.md`,
-    /// "Toolchain").
+    /// program on Windows cannot link.
     private static func resolve(_ container: AttributeContainer, under styling: EditorAttributedStyling)
         -> EditorStyledRun?
     {
@@ -131,7 +134,8 @@ struct EditorHighlightStyles {
     }
 }
 
-/// A ``TextEditor``'s highlighting (B-ATTRED-8): where each line's runs come
+// Decisions B-ATTRED-8: highlighting, and how it draws over other styles.
+/// A ``TextEditor``'s highlighting: where each line's runs come
 /// from, and the styles they name. The editor reads a line's runs only when
 /// it draws the line, and keeps what it drew until the line, its runs or the
 /// environment change (``EditorLineStyleCache``).
@@ -142,8 +146,9 @@ struct EditorHighlightLayer {
 }
 
 extension CellDecoration {
+    // Decisions B-ATTRED-8.
     /// This decoration drawn over `below`: what it sets wins, and what it
-    /// leaves unset is `below`'s (B-ATTRED-8).
+    /// leaves unset is `below`'s.
     func over(_ below: Self) -> Self {
         Self(
             isBold: isBold || below.isBold, isDim: isDim || below.isDim, isItalic: isItalic || below.isItalic,
@@ -152,9 +157,10 @@ extension CellDecoration {
 }
 
 extension EditorStyledRun {
+    // Decisions B-ATTRED-8: highlighting over an attributed value's own runs.
     /// `top` drawn over `bottom`, both ascending and apart: where they meet,
-    /// what a run of `top` sets wins and what it leaves unset is `bottom`'s
-    /// (B-ATTRED-8: highlighting over an attributed value's own runs). In one
+    /// what a run of `top` sets wins and what it leaves unset is `bottom`'s,
+    /// as highlighting draws over an attributed value's own runs. In one
     /// pass, so its cost is the runs'.
     static func overlaying(_ top: [Self], on bottom: [Self]) -> [Self] {
         guard !top.isEmpty else { return bottom }

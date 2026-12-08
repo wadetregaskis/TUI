@@ -15,11 +15,13 @@ extension TextFieldHandler {
     /// every text, which says neither what it is nor how long.
     nonisolated static let hiddenInFocusLog = "<hidden>"
 
+    // The owner, 2026-11-10: hidden text "should not reveal its contents in
+    // any way".
     /// `string` as the field's focus-log lines show it: quoted, or, where the
     /// field hides its text (``isSecure``: a ``SecureField``, or a
-    /// ``TextField`` whose text is redacted), ``hiddenInFocusLog``. The owner
-    /// (2026-11-10): hidden text "should not reveal its contents in any way",
-    /// and a log a user turned on to report a focus bug goes into the report.
+    /// ``TextField`` whose text is redacted), ``hiddenInFocusLog``. Hidden text
+    /// reveals nothing of its contents, and a log a user turned on to report a
+    /// focus bug goes into the report.
     func focusLogText(_ string: String) -> String {
         isSecure ? Self.hiddenInFocusLog : string.debugDescription
     }

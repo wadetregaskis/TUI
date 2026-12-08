@@ -12,13 +12,14 @@ private struct PreservesTextUndoKey: TransactionKey {
 }
 
 extension Transaction {
+    // The owner's ruling EDITOR-UNDO (2026-12-06); Deliberate deviations T18.
     /// Whether a text field or editor whose bound text this change writes
     /// keeps the person's undo steps, moved around the app's edit, instead of
     /// stopping undo at it.
     ///
     /// TUI's own: SwiftUI has no such property. Undo in a `TextField` or a
     /// `TextEditor` steps back through time, and never brings back a text that
-    /// never was (the owner's ruling EDITOR-UNDO, 2026-12-06; deviation T18).
+    /// never was.
     /// The app's write to the bound text is one of four things:
     ///
     /// 1. Made in the update of the person's edit, as an `onChange` that

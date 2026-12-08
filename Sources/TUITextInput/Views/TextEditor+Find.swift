@@ -12,8 +12,9 @@ import TUIFoundation
 
 // MARK: - Matching
 
-/// How the find bar matches: the options its menu sets, as macOS's find bar's
-/// (decisions B81). By default, as SwiftUI's find interface does: anywhere,
+// Decisions B81: the find bar's options are macOS's find bar's.
+/// How the find bar matches: the options its menu sets, as macOS's find bar's.
+/// By default, as SwiftUI's find interface does: anywhere,
 /// without regard to case.
 struct FindOptions: Equatable {
     /// Where in a word a match may stand.
@@ -73,11 +74,12 @@ enum FindMatches {
         return (stepped % count + count) % count  // `delta` may be negative
     }
 
+    // TEXTIN-2: Replace All used to hang at thousands of matches.
     /// `text` with each of `matches`, UTF-8 offsets into it in order and
     /// apart, replaced by `replacement`: built in one pass, the text between
     /// the matches copied once. Replace All used to make each replacement in
     /// a copy of the whole text, found by walking it from its start, a hang
-    /// at thousands of matches in a large text (TEXTIN-2).
+    /// at thousands of matches in a large text.
     static func replacing(_ matches: [Range<Int>], in text: String, with replacement: String) -> String {
         let view = text.utf8
         var result = ""
@@ -97,6 +99,7 @@ enum FindMatches {
 
 // MARK: - The bar
 
+// TEXTIN-1: the matches used to be found two or three times a key.
 /// The find bar: a search field, the count, the previous and next buttons and
 /// Done, and below it, where replace is allowed, a replacement field with
 /// Replace and Replace All.
@@ -108,7 +111,7 @@ enum FindMatches {
 /// The matches are asked of the editor's ``FindMatchCache``, which finds them
 /// once for a query and a text and carries them through the editor's edits:
 /// asked afresh in this body and the editor's on every evaluation, a key
-/// with the bar up searched the whole document two or three times (TEXTIN-1).
+/// with the bar up searched the whole document two or three times.
 struct _FindBar: View {
     /// The text, written by Replace before the editor has drawn.
     let text: Binding<String>
@@ -197,11 +200,12 @@ struct _FindBar: View {
         count == 0 ? "0/0" : "\(min(current, count - 1) + 1)/\(count)"
     }
 
+    // Decisions B81: the options as a row of their own.
     /// The options macOS's find bar has in the menu under its magnifier:
     /// whether case matters, and where in a word a match may stand — here a
     /// row of their own, a toggle and a button that steps through the three
     /// placements, since `Menu` and `Picker` live in modules a text editor
-    /// does not depend on (decisions B81).
+    /// does not depend on.
     private var optionsRow: some View {
         HStack(spacing: 1) {
             Toggle(string(LocalizationKey.Label.ignoreCase.rawValue), isOn: $options.ignoresCase)

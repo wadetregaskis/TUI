@@ -13,6 +13,7 @@ import TUIFoundation
 
 @_spi(TextEditorHighlighting)
 extension View {
+    // B-ATTRED-15: a line past `maximumLineLength` is drawn unstyled.
     /// TUI-specific. Highlights the text of the ``TextEditor``s in this view
     /// with `highlighter`, each token drawn in the attributes `style` gives
     /// it: over the text, never written into it, under the app's marks
@@ -42,7 +43,7 @@ extension View {
     /// - Parameters:
     ///   - highlighter: What styles the text, in a task of its own.
     ///   - maximumLineLength: The longest line styled, in UTF-8 bytes; a
-    ///     longer one is drawn unstyled (B-ATTRED-15).
+    ///     longer one is drawn unstyled.
     ///   - style: A token's attributes.
     nonisolated public func textEditorHighlighter<Highlighter: TextEditorHighlighter>(
         _ highlighter: Highlighter, maximumLineLength: Int = 20_000,
@@ -104,7 +105,8 @@ struct EditorHighlighting {
     }
 }
 
-/// Which highlighter a value is (B-ATTRED-25): two of one type are one,
+// B-ATTRED-25.
+/// Which highlighter a value is: two of one type are one,
 /// unless the type is `Equatable` and they are unequal, as `.task(id:)`
 /// restarts only for a new id. Otherwise each body evaluation, which makes
 /// the value anew, would start highlighting again.

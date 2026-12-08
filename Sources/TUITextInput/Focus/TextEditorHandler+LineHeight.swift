@@ -13,21 +13,22 @@ import Foundation
 import TUIFoundation
 
 extension TextEditorHandler {
+    // Decisions B-ATTRED-2.
     /// The blank rows after each of each line's rows, by line, for the
     /// value's characters laid out as `layout`, or `nil` where no line read so
     /// far takes more than a row a line, the editor is bound to a `String`, or
     /// its text is hidden.
     ///
-    /// Read a line at a time, as its styles and its alignment are
-    /// (B-ATTRED-2): the lines a frame shows from the top, and the caret's,
-    /// each once, kept until an edit changes it or a value is taken whole. A
-    /// line never shown is never read, and counts as one row a line, so a
-    /// replaced value costs nothing until it is drawn. Not the whole value at
-    /// once: Foundation's runs of one key (`runs[\.lineHeight]`) take time
-    /// growing with the square of the runs on macOS 15.8 (3.9 s for 40,000,
-    /// 18.9 s for 80,000; `bigtext-rich`'s 640,003 would be hours), and even
-    /// one character of each paragraph is about 0.65 µs a line, 26 ms for
-    /// `bigtext`, against 1 ms for the rest of taking a value.
+    /// Read a line at a time, as its styles and its alignment are: the lines a
+    /// frame shows from the top, and the caret's, each once, kept until an edit
+    /// changes it or a value is taken whole. A line never shown is never read,
+    /// and counts as one row a line, so a replaced value costs nothing until it
+    /// is drawn. Not the whole value at once: Foundation's runs of one key
+    /// (`runs[\.lineHeight]`) take time growing with the square of the runs on
+    /// macOS 15.8 (3.9 s for 40,000, 18.9 s for 80,000; `bigtext-rich`'s
+    /// 640,003 would be hours), and even one character of each paragraph is
+    /// about 0.65 µs a line, 26 ms for `bigtext`, against 1 ms for the rest of
+    /// taking a value.
     ///
     /// So the rows below the screen are provisional: a paragraph of more than
     /// one row a line that has not been shown yet adds its blank rows when it
@@ -62,11 +63,11 @@ extension TextEditorHandler {
         if read { keptLineGaps = nil }
     }
 
+    // Why not `runs`: `Documentation/Windows port.md`, "Toolchain".
     /// The rows each line of `line`'s paragraph takes, read from its first
     /// character by `rowsOfRun`; one for a line past the text's last
     /// character. The character is read as a substring, not through `runs`,
-    /// which a program on Windows cannot link (`Documentation/Windows
-    /// port.md`, "Toolchain").
+    /// which a program on Windows cannot link.
     static func lineRows(
         ofLine line: Int, in value: AttributedString, characterStarts: [Int],
         reading rowsOfRun: (AttributedSubstring) -> Int

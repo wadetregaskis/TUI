@@ -11,11 +11,12 @@
 import Foundation
 import TUIFoundation
 
+// Decisions G3 and B-ATTRED-5.
 /// What a cell draws beside its colours: bold, faint, italic, and its lines.
 ///
 /// Part of a run's identity in the rows' run accumulator
 /// (``TextFieldContentRenderer/RunAccumulator``), so a run closes where it
-/// changes, as it closes where a colour does (G3, B-ATTRED-5).
+/// changes, as it closes where a colour does.
 struct CellDecoration: Equatable, Sendable {
     var isBold = false
     var isDim = false
@@ -44,10 +45,11 @@ struct CellDecoration: Equatable, Sendable {
         return mapped
     }
 
+    // Decisions B-ATTRED-6.
     /// The decoration as a terminal with `environment`'s line styles draws
     /// it, its lines' colours resolved by `environment`'s palette: each shape
     /// the terminal lacks a single line, each colour it lacks the text's own
-    /// (B-ATTRED-6), as `Text` fits its own (``TextStyle/fittingLines(to:)``).
+    /// as `Text` fits its own (``TextStyle/fittingLines(to:)``).
     @MainActor
     func fitted(to environment: EnvironmentValues) -> Self {
         fitted(to: environment.lineStyleSupport, palette: environment.palette)
@@ -67,8 +69,9 @@ struct CellDecoration: Equatable, Sendable {
     }
 }
 
+// Decisions G3 and B-ATTRED-5.
 /// A stretch of one of a ``TextEditor``'s lines, and what it states of its own
-/// drawing: its colours, resolved, and its decoration (G3, B-ATTRED-5).
+/// drawing: its colours, resolved, and its decoration.
 ///
 /// The rows draw it under the selection and a find match: a selection's
 /// colours win over its colours and a match's field over its field, and both
@@ -114,16 +117,19 @@ struct EditorStyledRun: Equatable {
     }
 }
 
+// Decisions G3 and B-ATTRED-2.
 /// The styles of the lines an editor has drawn, read once a line from where
-/// they come from and kept until an edit changes the line (G3, B-ATTRED-2):
+/// they come from and kept until an edit changes the line:
 /// a line never drawn is never read, so a large document costs a screenful.
 struct EditorLineStyleCache {
     private var kept: [Int: [EditorStyledRun]] = [:]
-    /// Each read line's paragraph alignment (A-ATTRED-3), `nil` inside for a
+    // Owner's ruling A-ATTRED-3: paragraph alignment.
+    /// Each read line's paragraph alignment, `nil` inside for a
     /// line whose paragraph states none: read for the lines drawn, and for
     /// those the caret, a click or a vertical key reaches.
     private var alignments: [Int: TextAlignment?] = [:]
-    /// Each read line's paragraph's rows a line (A-ATTRED-13), and, of those,
+    // Owner's ruling A-ATTRED-13: a paragraph's line height.
+    /// Each read line's paragraph's rows a line, and, of those,
     /// the lines of more than one: read for the lines drawn and the caret's.
     private var lineRows: [Int: Int] = [:]
     private var spacedLines: [Int: Int] = [:]

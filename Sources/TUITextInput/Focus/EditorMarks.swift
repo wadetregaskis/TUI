@@ -14,18 +14,20 @@
 import Foundation
 import TUIFoundation
 
+// Decisions B-ATTRED-8: marks drawn over highlighting.
 /// A mark as the editor keeps it: UTF-8 offsets into the editor's text, and
 /// the attributes an app gave it, interned in the store's
-/// ``EditorMarkStore/styles`` and drawn over highlighting (B-ATTRED-8).
+/// ``EditorMarkStore/styles`` and drawn over highlighting.
 struct EditorMark: Equatable, Sendable {
     var utf8: Range<Int>
     var style: UInt16
 }
 
-/// An app's marks stated with the text they were computed from
-/// (B-ATTRED-13). Equal when their ranges and attributes are and their texts
-/// are one (``EditorMarkStore/isSameText(_:_:)``), which is how the editor
-/// tells marks stated again from new ones each frame.
+// Decisions B-ATTRED-13.
+/// An app's marks stated with the text they were computed from. Equal when
+/// their ranges and attributes are and their texts are one
+/// (``EditorMarkStore/isSameText(_:_:)``), which is how the editor tells marks
+/// stated again from new ones each frame.
 struct EditorMarkStatement: Equatable {
     let text: String
     let ranges: [Range<String.Index>]
@@ -37,8 +39,9 @@ struct EditorMarkStatement: Equatable {
     }
 }
 
+// Decisions B-ATTRED-47.
 /// An edit as marks are carried through it: the bytes `start..<oldEnd` of
-/// the text before it gave way to `start..<newEnd` (B-ATTRED-47).
+/// the text before it gave way to `start..<newEnd`.
 ///
 /// A mark's ends do not take in text put in where they stand, as
 /// CodeMirror's marks do not by default: text typed at a mark's start goes
@@ -69,10 +72,11 @@ struct EditorMarkEdit: Equatable, Sendable {
         }
     }
 
+    // Found as decisions B-ATTRED-41 finds a line's.
     /// The edit `edit` makes to `before`'s text, by its bytes: from where the
     /// lines it replaced and those in their place first differ to where they
-    /// last do, found as B-ATTRED-41 finds a line's (``EditorLineShift``) but
-    /// over all of them. So a mark on a line edited keeps its place in it,
+    /// last do, found as a line's is (``EditorLineShift``) but over all of
+    /// them. So a mark on a line edited keeps its place in it,
     /// rather than the whole line being taken as replaced.
     init(_ edit: EditorLayout.Edit, from before: EditorLayout) {
         let (old, new) = (before.text.utf8, edit.text.utf8)
@@ -110,7 +114,8 @@ struct EditorLineMarks {
     var runs: [EditorStyledRun] = []
 }
 
-/// A ``TextEditor``'s marks (B-ATTRED-13): the app's as last stated and as
+// Decisions B-ATTRED-13.
+/// A ``TextEditor``'s marks: the app's as last stated and as
 /// carried to the editor's text, their attributes interned, the texts the
 /// editor wrote over its last few edits, the find bar's matches as the bar
 /// last gave them, and each drawn line's marks.
@@ -122,8 +127,8 @@ struct EditorMarkStore {
         var marks: [EditorMark] = []
     }
 
-    /// How many of its edits back the editor finds an app's marks' text
-    /// (B-ATTRED-48).
+    // Decisions B-ATTRED-48.
+    /// How many of its edits back the editor finds an app's marks' text.
     static let carriedEdits = 4
 
     private(set) var app = Source()
@@ -135,13 +140,15 @@ struct EditorMarkStore {
     private(set) var find: FindMatchSet?
     private weak var findLayout: EditorLayout?
 
+    // Decisions B-ATTRED-10 and 33.
     /// The attributes of the app's marks, interned and resolved as
-    /// highlighting's are (B-ATTRED-10, 33).
+    /// highlighting's are.
     private(set) var styles = EditorHighlightStyles()
 
+    // Decisions B-ATTRED-46.
     /// The layout whose text the marks are in. Any other (a text the app
     /// wrote, or one the editor wrote whole) hides every mark until it is
-    /// stated again (B-ATTRED-46).
+    /// stated again.
     private weak var layout: EditorLayout?
 
     /// The texts the editor wrote from, oldest first, each with the edit it
@@ -294,9 +301,10 @@ struct EditorMarkStore {
         return made
     }
 
+    // Decisions B-ATTRED-59.
     /// The runs `marks`, a line's in UTF-8 offsets from its start, are drawn
     /// in, in `styles`, in the line's columns: a mark stated later drawn over
-    /// one before it. The app's marks' and a highlighter's (B-ATTRED-59).
+    /// one before it. The app's marks' and a highlighter's.
     static func runs(of marks: [EditorMark], inLine line: TextCharacters, styles: EditorHighlightStyles) -> [EditorStyledRun] {
         var runs: [EditorStyledRun] = []
         for (mark, columns) in zip(marks, columns(of: marks.map(\.utf8), in: line)) where !columns.isEmpty {

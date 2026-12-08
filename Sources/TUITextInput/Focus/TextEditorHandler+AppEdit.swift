@@ -51,6 +51,8 @@ extension TextEditorHandler {
         }
     }
 
+    // Until HUNT-EDITOR-WRITES every write of the app's laid the hidden text
+    // out afresh, whole, and hid it a `Character` at a time.
     /// The layout of `current`, a text the app wrote, made from the one kept
     /// (``EditorLayout/edit(writing:)``): the lines its change reached laid
     /// out and wrapped again, every other line's kept. In the kept layout's
@@ -60,9 +62,9 @@ extension TextEditorHandler {
     /// change can't be spliced in, and nothing kept is touched.
     ///
     /// A hidden editor's drawn layout is carried through the same edit, as
-    /// through a key's (``carryDisplayLayout(through:from:)``): until
-    /// HUNT-EDITOR-WRITES every write of the app's laid the hidden text out
-    /// afresh, whole, and hid it a `Character` at a time.
+    /// through a key's (``carryDisplayLayout(through:from:)``), rather than
+    /// the hidden text being laid out afresh, whole, and hidden a `Character`
+    /// at a time.
     func laidOut(writing current: String) -> EditorLayout? {
         guard var before = cachedLayout, let edit = before.edit(writing: current) else { return nil }
         cachedLayout = nil

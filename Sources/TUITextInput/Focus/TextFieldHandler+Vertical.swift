@@ -46,11 +46,12 @@ extension TextFieldHandler {
         displayCharacter(character)
     }
 
+    // EDMEM-2: the property lookup was the hottest leaf.
     /// `displayCharacter(_:)` of the character `byte` is, an ASCII one,
     /// told from the byte: a tab a space, a C0 control or DEL (the ASCII
     /// characters whose category is `control`) `\u{FFFD}`. An editor's row of
     /// ASCII is drawn through this, without a property lookup a character,
-    /// which was the hottest leaf of drawing one (EDMEM-2).
+    /// which was the hottest leaf of drawing one.
     nonisolated static func displayCharacter(ascii byte: UInt8) -> Character {
         if byte == 0x09 { return " " }
         if byte < 0x20 || byte == 0x7F { return "\u{FFFD}" }
@@ -81,10 +82,11 @@ extension TextFieldHandler {
         return TextCharacters(text.wrappedValue.lazy.map { $0.isNewline ? $0 : TerminalSymbols.maskBullet })
     }
 
+    // Decisions B62.
     /// Scrolls a vertical field showing `rowCount` rows by `delta` of them,
     /// down for a positive one; the caret stays where it is, and the field
     /// stops following it (``isWheelScrolled``), as a Mac text view does
-    /// under the wheel (decisions B62).
+    /// under the wheel.
     ///
     /// - Returns: Whether the rows moved. A tick that cannot — the field at
     ///   its end already, or showing all its text — goes on to a scroll view

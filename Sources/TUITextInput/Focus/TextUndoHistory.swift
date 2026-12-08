@@ -7,6 +7,11 @@
 import Foundation
 import TUIFoundation
 
+// The owner's ruling EDITOR-UNDO, 2026-12-06: undo steps back through time.
+// Typing runs measured with the INPUT lane's probes,
+// `Tools/SwiftUIProbes/Undo and the pointer leaving (INPUT)/`; decisions-D1K
+// B-D1K-6. Owner ruling B-PASTE-1-EDITOR, 2026-10-26: edits, not snapshots.
+// Decisions G3 and B-ATTRED-1: attributed steps.
 /// What a text control's undo puts back: the text as it was before each edit,
 /// and where the caret was then, newest last.
 ///
@@ -18,57 +23,53 @@ import TUIFoundation
 /// The history describes the text the control itself produced. The bound text
 /// can also be written from outside: the app loads another document into the
 /// same editor, clears a field on submit, upper-cases what was typed. So the
-/// control tells the history what it writes (``noteWritten(_:)``), and at
-/// every render and before the history is used again a text that is not the
-/// one last written is the app's write, which the history follows as the
-/// owner ruled (EDITOR-UNDO, 2026-12-06): undo steps back through time, and
-/// never brings back a text that never was. A write in the update of the
-/// person's edit is folded into it, one the app registered a step of its own
-/// for is that step, one under `Transaction.preservesTextUndo` keeps the
-/// steps, moved around it, and any other is a barrier
+/// control tells the history what it writes (``noteWritten(_:)``), and at every
+/// render and before the history is used again a text that is not the one last
+/// written is the app's write, which the history follows: undo steps back
+/// through time, and never brings back a text that never was. A write in the
+/// update of the person's edit is folded into it, one the app registered a step
+/// of its own for is that step, one under `Transaction.preservesTextUndo` keeps
+/// the steps, moved around it, and any other is a barrier
 /// (``followAppWrite(to:drawnInPass:preserving:in:caret:)``).
 ///
-/// One step per edit, except a run of typing, which is one step, as the
-/// macOS text system makes it (measured on macOS 15.8, `NSTextView`, the INPUT
-/// lane's probes, `Tools/SwiftUIProbes/Undo and the pointer leaving (INPUT)/`;
-/// decisions-D1K B-D1K-6): characters typed — a space, a
-/// newline and a tab among them, Option-Return's and Option-Tab's too — and
-/// Backspace, each at the caret the edit before it left, with no selection;
-/// Ctrl-O's newline joins the run, but the caret it leaves behind ends it. A caret moved elsewhere ends the run
-/// (one moved away and back does not), as does any other edit: Delete, a
-/// word's deletion, a paste, a cut, an undo. A pause does not. Typing or
-/// Backspace over a selection starts a new run. So typing a word, a
-/// mistake rubbed out, and the rest of the sentence is one undo
-/// (``record(text:caret:continuingTyping:)``, ``noteTyped(text:caret:)``).
-/// Inside a running app the app's undo manager groups each event's steps into
-/// one undo too, as it does on macOS — see ``TextUndoBridge``; a key that
-/// continues a run registers nothing there, and a step registered there by
-/// anything else since the run's own ends the run, as it does on macOS
-/// (``endTypingRun(unlessNewestIn:)``), so the undos come back in the order
-/// of the edits. The focus moving away and back with nothing registered
-/// meanwhile does not end it.
+/// One step per edit, except a run of typing, which is one step, as the macOS
+/// text system makes it (measured on macOS 15.8, `NSTextView`): characters
+/// typed — a space, a newline and a tab among them, Option-Return's and
+/// Option-Tab's too — and Backspace, each at the caret the edit before it left,
+/// with no selection; Ctrl-O's newline joins the run, but the caret it leaves
+/// behind ends it. A caret moved elsewhere ends the run (one moved away and
+/// back does not), as does any other edit: Delete, a word's deletion, a paste,
+/// a cut, an undo. A pause does not. Typing or Backspace over a selection
+/// starts a new run. So typing a word, a mistake rubbed out, and the rest of
+/// the sentence is one undo (``record(text:caret:continuingTyping:)``,
+/// ``noteTyped(text:caret:)``). Inside a running app the app's undo manager
+/// groups each event's steps into one undo too, as it does on macOS — see
+/// ``TextUndoBridge``; a key that continues a run registers nothing there, and
+/// a step registered there by anything else since the run's own ends the run,
+/// as it does on macOS (``endTypingRun(unlessNewestIn:)``), so the undos come
+/// back in the order of the edits. The focus moving away and back with nothing
+/// registered meanwhile does not end it.
 ///
 /// It keeps redo as well: an undo puts the state it replaces on the redo
 /// stack, a redo puts it back, and a new edit forgets redo.
 ///
-/// **Edits, not snapshots** (owner ruling B-PASTE-1-EDITOR, 2026-10-26). A
-/// step is kept as the edit it made — where the text changed, the bytes it
-/// lost and the bytes it gained (``TextEdit``) — not as the whole text before
-/// it: fifty steps over a 16 MiB document held 800 MiB of copies. Only the
-/// newest step keeps its text whole, until the step after it is recorded and
-/// shows where it ended; then it too becomes an edit. Undo splices the lost
-/// bytes back over the gained ones, and redo the other way, so either gives
-/// back exactly the bytes there were. A text that does not hold the bytes an
-/// edit expects is one the history did not produce, and the history forgets
-/// itself rather than splice into it (``undo(from:mark:)``). Texts are
-/// compared by their bytes (``TextEdit/sameBytes(_:_:)``), not by `==`, which
-/// takes canonically equivalent texts for one. The snapshot
-/// history this replaced is the reference `TextUndoHistoryDifferentialTests`
-/// checks this one against.
+/// **Edits, not snapshots.** A step is kept as the edit it made — where the
+/// text changed, the bytes it lost and the bytes it gained (``TextEdit``) — not
+/// as the whole text before it: fifty steps over a 16 MiB document held 800 MiB
+/// of copies. Only the newest step keeps its text whole, until the step after
+/// it is recorded and shows where it ended; then it too becomes an edit. Undo
+/// splices the lost bytes back over the gained ones, and redo the other way, so
+/// either gives back exactly the bytes there were. A text that does not hold
+/// the bytes an edit expects is one the history did not produce, and the
+/// history forgets itself rather than splice into it (``undo(from:mark:)``).
+/// Texts are compared by their bytes (``TextEdit/sameBytes(_:_:)``), not by
+/// `==`, which takes canonically equivalent texts for one. The snapshot history
+/// this replaced is the reference `TextUndoHistoryDifferentialTests` checks
+/// this one against.
 ///
 /// Generic over the text too (``UndoableText``), for the editor bound to an
 /// `AttributedString`, whose steps have to give back its attributes as well
-/// as its characters (G3, B-ATTRED-1). A `String`'s edit is ``TextEdit``.
+/// as its characters. A `String`'s edit is ``TextEdit``.
 struct TextUndoHistory<Text: UndoableText, Caret: Equatable> {
     // The members below are internal, not private, for the carrying through
     // an app's write, in a file of its own (`TextUndoHistory+AppWrite.swift`).
@@ -87,10 +88,11 @@ struct TextUndoHistory<Text: UndoableText, Caret: Equatable> {
         var kept: Kept
         var caret: Caret
         let mark: TextUndoMark
+        // EDITOR-UNDO case 3.
         /// Whether this is a step of the app's own, registered with the app's
-        /// undo manager in the update of the person's edit it rewrote
-        /// (EDITOR-UNDO case 3): its mark is in no manager, and its undo and
-        /// redo are the app's (`followAppStep(to:)`).
+        /// undo manager in the update of the person's edit it rewrote: its mark
+        /// is in no manager, and its undo and redo are the app's
+        /// (`followAppStep(to:)`).
         var isAppStep = false
 
         /// Whether this state's step, recorded before a change to `text`,
@@ -138,14 +140,15 @@ struct TextUndoHistory<Text: UndoableText, Caret: Equatable> {
         self.limit = limit
     }
 
+    // What the controls did with every write of the app's until EDITOR-UNDO.
     /// Forgets the history if `current`, the bound text, is not the text the
     /// control last wrote.
     ///
-    /// What the controls did with any write of the app's until EDITOR-UNDO,
-    /// and what they still do with most (``followAppWrite(to:drawnInPass:preserving:in:caret:)``);
-    /// kept for the snapshot history `TextUndoHistoryDifferentialTests` checks
-    /// this one against. Comparing strings is cheap when nothing replaced the
-    /// text: the binding hands back the storage the control wrote.
+    /// What the controls do with most writes of the app's
+    /// (``followAppWrite(to:drawnInPass:preserving:in:caret:)``); kept for the
+    /// snapshot history `TextUndoHistoryDifferentialTests` checks this one
+    /// against. Comparing strings is cheap when nothing replaced the text: the
+    /// binding hands back the storage the control wrote.
     ///
     /// - Returns: Whether it forgot.
     @discardableResult
@@ -272,6 +275,7 @@ struct TextUndoHistory<Text: UndoableText, Caret: Equatable> {
         writtenPass = nil
     }
 
+    // H-87: the edit returned for splicing.
     /// Takes the newest state back for an undo, keeping `current` — the
     /// state it replaces — for redo under the same mark; `nil` when there is
     /// nothing to undo.
@@ -287,8 +291,7 @@ struct TextUndoHistory<Text: UndoableText, Caret: Equatable> {
     /// rather than splice into it.
     ///
     /// - Returns: The state, and the edit that turns `current`'s text into
-    ///   its text: what an editor splices into its layout, as a key's edit
-    ///   (H-87).
+    ///   its text: what an editor splices into its layout, as a key's edit.
     mutating func undo(
         from current: (text: Text, caret: Caret), mark: TextUndoMark? = nil
     ) -> (text: Text, caret: Caret, edit: Text.UndoEdit)? {
@@ -500,24 +503,25 @@ struct TextEdit: Equatable {
         return unsafe (start, Array(old[start..<(old.count - end)]), Array(new[start..<(new.count - end)]))
     }
 
+    // A byte at a time until H-87.
     /// How many bytes `old` and `new` share at their start, and then at their
     /// end, the end not reaching into the start: the scan from each end that
     /// finds where two texts differ. By `memcmp`, a block at a time
-    /// (`EditorWrittenText.commonEnds`), not a byte at a time, as it was
-    /// until H-87; the end found apart from the start is the same end, cut
-    /// short at the start.
+    /// (`EditorWrittenText.commonEnds`), not a byte at a time; the end found
+    /// apart from the start is the same end, cut short at the start.
     static func sharedEnds(_ old: UnsafeBufferPointer<UInt8>, _ new: UnsafeBufferPointer<UInt8>) -> (start: Int, end: Int) {
         let (start, end) = unsafe EditorWrittenText.commonEnds(old, new)
         return (start, min(end, min(old.count, new.count) - start))
     }
 
+    // H-87.
     /// Whether `a` and `b` are the same bytes — not `==`, which takes two
     /// canonically equivalent texts for one (a precomposed "é" and an "e"
     /// with a combining accent): a history of byte edits has to see the text
     /// it left, byte for byte. Storage two strings share is answered at once;
     /// otherwise one `memcmp` of the bytes — not `elementsEqual`, a loop of
     /// a byte at a time, which was 22.7% of an undo-heavy session's time
-    /// once an undo checked its splice with it (H-87).
+    /// once an undo checked its splice with it.
     static func sameBytes(_ a: String, _ b: String) -> Bool {
         var a = a
         var b = b

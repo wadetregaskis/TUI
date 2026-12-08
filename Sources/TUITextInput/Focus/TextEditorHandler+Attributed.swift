@@ -74,10 +74,12 @@ extension TextEditorHandler {
         attributedStyling = styling
     }
 
+    // Owner's ruling A-ATTRED-3 (the attributes drawn); decisions B-ATTRED-7
+    // (links).
     /// The styles `line` of an attributed editor's value is drawn in: each run
-    /// of the line, as a `Text` of the value draws it (A-ATTRED-3: colours,
-    /// a font's tier and weight as bold or faint, italic, its lines), a link
-    /// in the accent and underlined, not hyperlinked (B-ATTRED-7).
+    /// of the line, as a `Text` of the value draws it (colours, a font's tier
+    /// and weight as bold or faint, italic, its lines), a link in the accent
+    /// and underlined, not hyperlinked.
     @MainActor
     func attributedStyles(ofLine line: Int) -> [EditorStyledRun] {
         guard let source = attributedSource, let styling = attributedStyling else { return [] }
@@ -103,8 +105,9 @@ extension TextEditorHandler {
         return styles
     }
 
+    // Decisions B-ATTRED-16.
     /// Holds the attributes of `span`'s first character for the text typed
-    /// over it, which is inserted after the span is removed (B-ATTRED-16).
+    /// over it, which is inserted after the span is removed.
     func holdTypingAttributes(over span: SelectionSpan) {
         let layout = layout()
         let start = min(layout.characterOffset(of: span.start), layout.characterOffset(of: span.end))

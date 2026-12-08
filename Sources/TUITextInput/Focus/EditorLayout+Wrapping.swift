@@ -6,11 +6,12 @@
 
 import TUIFoundation
 
+// Owner's ruling A-ATTRED-13: a paragraph's `lineHeight` as blank rows.
 /// A document's lines wrapped into rows at one width: each line's
 /// ``SoftWrapLayout``, and where each line's rows start among all of them.
 ///
 /// An attributed editor's paragraph may take more rows a line (its
-/// `lineHeight`, the owner's ruling A-ATTRED-13): ``gaps`` blank rows after
+/// `lineHeight`): ``gaps`` blank rows after
 /// each of its rows, which are rows here like any other, so the scroll, the
 /// scroll bar and the screen count them, but which hold no text. A blank row
 /// belongs to the text row above it (``location(ofRow:)``), the caret is never

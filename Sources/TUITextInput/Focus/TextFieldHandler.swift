@@ -7,6 +7,9 @@
 import Foundation
 import TUIFoundation
 
+// Shortcuts take every chord: the owner, 2026-10-29, no exceptions.
+// Option+Left / Alt+b as one binding: commits `e9fc5b38` and `ac33ebbd`,
+// both 2026-05-26.
 /// A focus handler for text field components.
 ///
 /// `TextFieldHandler` manages text editing state and keyboard input for
@@ -88,7 +91,7 @@ import TUIFoundation
 ///   character (see ``isSecure``).
 ///
 /// An app's keyboard shortcut on the same chord takes every one of these from
-/// the field (the owner, 2026-10-29: no exceptions); Home, End, Left, Right,
+/// the field, with no exceptions; Home, End, Left, Right,
 /// Delete and Option+Left / Right do the same things, and a kill, yank or
 /// transpose can be done by selecting and typing. See
 /// ``TextEditingCommand/givesWayToKeyboardShortcuts``.
@@ -96,12 +99,11 @@ import TUIFoundation
 /// Option+Left and Alt+b are one binding, not two — likewise Option+Right and
 /// Alt+f: macOS Terminal sends the readline escapes `ESC b` / `ESC f` when
 /// Option is held with an arrow, in addition to the modified-arrow CSI
-/// sequences, so both spellings have to mean the same thing (`e9fc5b38` and
-/// `ac33ebbd`, both 2026-05-26). And a field carrying `textInputSuggestions`
-/// takes Down at the caret to open its pop-up, then the arrows — and, once a
-/// row is highlighted, the paging and jump keys too — plus Enter and Escape to
-/// drive it, before any row above applies; that half of the map is documented
-/// on the modifier.
+/// sequences, so both spellings have to mean the same thing. And a field
+/// carrying `textInputSuggestions` takes Down at the caret to open its pop-up,
+/// then the arrows — and, once a row is highlighted, the paging and jump keys
+/// too — plus Enter and Escape to drive it, before any row above applies; that
+/// half of the map is documented on the modifier.
 ///
 /// A vertical field (`TextField(…, axis: .vertical)`) changes a few rows: Up
 /// and Down move by a row, Option+Return and Ctrl+O insert a newline, the
@@ -124,6 +126,8 @@ final class TextFieldHandler: PersistedFocusable {
     /// focus by itself: a `.searchable`'s field (``AutomaticFocusDeclining``).
     var declinesAutomaticFocus = false
 
+    // The owner, 2026-11-10: hidden text "should not reveal its contents in
+    // any way".
     /// Whether the field masks its contents, i.e. is a ``SecureField``.
     ///
     /// `SecureField` reuses this handler because the key handling really is
@@ -145,8 +149,8 @@ final class TextFieldHandler: PersistedFocusable {
     /// A ``TextField`` whose text is redacted — `.redacted(reason:)`, or
     /// `.privacySensitive()` under `.privacy` — sets it too, and is masked as
     /// a secure field is (``redactedDisplay(_:keepingLineBreaks:)``): hidden
-    /// text "should not reveal its contents in any way" (the owner,
-    /// 2026-11-10), and a secure field is the control that already hides it.
+    /// text reveals nothing of its contents, and a secure field is the
+    /// control that already hides it.
     var isSecure: Bool = false
 
     /// Where this field's focus-log lines go (``logFocus(_:)``): `nil`, the
@@ -488,6 +492,7 @@ extension TextFieldHandler {
         return count
     }
 
+    // H-48: a character standing alone with no width.
     /// What a text field draws for `character`: a tab as one space (since a
     /// raw tab would move the terminal's cursor to its next tab stop), any
     /// other control character as a replacement character `\u{FFFD}` so escape
@@ -496,7 +501,7 @@ extension TextFieldHandler {
     ///
     /// That last is a character standing ALONE with no width — a ZWSP pasted
     /// from a web page, a file's BOM, a soft hyphen, a bidi mark, a combining
-    /// mark with no base before it (H-48). Every text input counts each
+    /// mark with no base before it. Every text input counts each
     /// character as at least one cell (a caret needs one to sit on, and a
     /// layout walk must advance), so written raw it was counted a cell the
     /// terminal did not give it: on Ghostty 1.4.0 a ZWSP or a BOM advances
@@ -521,6 +526,7 @@ extension TextFieldHandler {
         return character
     }
 
+    // The owner, 2026-11-10: typed text shows no more than its length.
     /// How a text input draws its text while `reasons` hide it, or `nil`
     /// where they hide nothing: every character as ONE cell of the
     /// redaction's glyph, as a ``SecureField`` draws a bullet for each.
@@ -530,7 +536,7 @@ extension TextFieldHandler {
     /// skeleton keeps the shape of its sentence. Typed text is the user's,
     /// and its shape is part of what is hidden — where its words break, which
     /// characters are wide — so it shows no more than a secure field's does,
-    /// its length (the owner, 2026-11-10). A line break stays one where
+    /// its length. A line break stays one where
     /// `keepingLineBreaks`, for an input of several lines, whose rows are its
     /// layout rather than its words.
     nonisolated static func redactedDisplay(

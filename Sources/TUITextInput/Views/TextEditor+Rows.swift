@@ -259,13 +259,15 @@ extension _TextEditorCore {
         /// How a disabled editor fades its lines' own styles, or `nil` while it
         /// is enabled, where the runs are drawn as they are and cost nothing more.
         let runFade: RunFade?
-        /// Each look's introducer, derived once for the frame's runs
-        /// (B-ATTRED-44).
+        // B-ATTRED-44: introducers derived once a frame.
+        /// Each look's introducer, derived once for the frame's runs.
         let introducers = RunIntroducers()
 
+        // The owner's ruling A-DISED-1 (2026-11-19): a disabled editor fades its runs,
+        // a deliberate deviation (Deliberate deviations T13).
         /// A disabled editor fades everything it draws, its runs' colours too
-        /// (the owner's ruling A-DISED-1, 2026-11-19, a deliberate deviation:
-        /// SwiftUI's disabled TextEditor fades nothing). Its plain text is in
+        /// (a deliberate deviation: SwiftUI's disabled TextEditor fades
+        /// nothing). Its plain text is in
         /// the tertiary tier; a run keeps its hue, faded toward the page by
         /// ``ViewConstants/disabledForeground`` — the expression a disabled
         /// slider fades its accent track by, and how macOS's disabled
@@ -348,11 +350,12 @@ extension _TextEditorCore {
         }
     }
 
+    // EDMEM-2: the character's comparison and lookup were most of a row's cost.
     /// The cells the character at `position` of `line` takes from `column`,
     /// the glyph a row draws for it, and whether it is a tab. A character of
     /// one ASCII byte — a tab is one — is told from its byte, without the
     /// character compared or its properties looked up, which were most of a
-    /// row's cost to draw (EDMEM-2).
+    /// row's cost to draw.
     static func glyph(
         at position: Int, of line: TextCharacters, column: Int, tabWidth: TabWidth
     ) -> (cells: Int, shown: Character, isTab: Bool) {
@@ -369,16 +372,18 @@ extension _TextEditorCore {
         )
     }
 
+    // The drawing order is B-ATTRED-8's; leading cells are A-ATTRED-3's
+    // paragraph alignment; the window's walk is H-88's.
     /// `styles` are the line's own (``EditorStyledRun``), with any
     /// highlighting already drawn over them
     /// (``TextEditorHandler/highlightedStyles(ofLine:in:)``), in the columns of
     /// `chars`, ascending: a run's colours give way to the selection's, and
     /// its field to a find match's; its decoration is drawn under both. So the
-    /// order is B-ATTRED-8's: the selection, the find bar's tint,
+    /// order is: the selection, the find bar's tint,
     /// highlighting, the line's own attributes, the editor's style.
     ///
     /// `leadingCells` are blank cells the line is drawn after, its
-    /// paragraph's alignment (A-ATTRED-3): scrolled with it, in the well's
+    /// paragraph's alignment: scrolled with it, in the well's
     /// field. The caret's, the selection's and the matches' columns stay the
     /// line's own, and so do its tab stops.
     ///
@@ -386,7 +391,7 @@ extension _TextEditorCore {
     /// cell it starts in, at or before the window's first: a sideways row's is
     /// found from its line's sampled cells (``LineCells/start(atOrBefore:)``),
     /// so the characters scrolled past are not stepped over, and the walk
-    /// stops at the window's end, so neither are those after it (H-88). What
+    /// stops at the window's end, so neither are those after it. What
     /// is drawn is what a walk from the first character to the last drew: a
     /// character's cells depend only on the cell it starts in, and nothing
     /// outside the window is drawn.
