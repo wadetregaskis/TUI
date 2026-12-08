@@ -30,6 +30,12 @@ extension Terminal {
     /// the rest back: identity through its own walk and ``enqueue(input:)``,
     /// the others through ``handBackUnconsumed(from:isReply:isFence:)``.
     ///
+    /// Except for one thing the hand-back would lose: the pause after a lone
+    /// `ESC`, which tells the Escape key from the Option prefix of the key
+    /// after it. Each read's arrival is noted, an `ESC` that ends what was read
+    /// is given its wait before the exchange ends, and one that was the Escape
+    /// key comes back spelt so that it needs no pause (``ExchangeReads``).
+    ///
     /// Nor a guard: callers check for a tty in raw mode before asking, since
     /// what "no answer" means differs per question.
     ///
@@ -41,33 +47,51 @@ extension Terminal {
     ///   - sawFence: Whether the bytes read so far contain the fence's reply.
     ///     Called with the whole buffer after every read, and once with no bytes
     ///     before the first, so a split reply is seen once its tail arrives.
-    /// - Returns: The bytes read, in arrival order. Empty when nothing came.
+    /// - Returns: The bytes read, in arrival order, each lone `ESC` that was
+    ///   the Escape key spelt as ``ExchangeReads/escapeKey``. Empty when
+    ///   nothing came.
     func fencedExchange(
         request: String, timeout: Double, sawFence: ([UInt8]) -> Bool
     ) -> [UInt8] {
         writeImmediate(request)
 
-        var collected: [UInt8] = []
-        var chunk = [UInt8](repeating: 0, count: 512)
+        var reads = ExchangeReads()
         let deadline = Date().addingTimeInterval(timeout)
-        while !sawFence(collected) {
-            // EINTR-aware, and against the same deadline throughout — see
-            // ``Terminal/waitForInput(on:until:)``.
-            #if os(Windows)
-                let ready =
-                    exchangeTransport?.waitForInput(deadline)
-                    ?? consoleInput.waitForInput(until: deadline)
-            #else
-                let ready =
-                    exchangeTransport?.waitForInput(deadline)
-                    ?? Self.waitForInput(until: deadline)
-            #endif
-            guard ready else { break }
-            let read = chunk.withUnsafeMutableBufferPointer { unsafe readSource($0) }
-            guard read > 0 else { break }
-            collected.append(contentsOf: chunk[0..<read])
+        while !sawFence(reads.bytes) {
+            guard readMore(into: &reads, before: deadline) else { break }
         }
-        return collected
+        // What comes after an `ESC` that ends the reads would otherwise be read
+        // straight after it, by the next exchange or the run loop, with no
+        // pause between: so it waits here, for no more than its wait.
+        if let wait = reads.waitLeft(forTrailingEscapeAt: nowNanos()) {
+            readMore(into: &reads, before: Date().addingTimeInterval(Double(wait) / 1_000_000_000))
+        }
+        return reads.settlingEscapes(endedAt: nowNanos())
+    }
+
+    /// Waits for input until `deadline`, and adds one read of it to `reads`,
+    /// noting when it arrived.
+    ///
+    /// - Returns: Whether the read brought anything.
+    @discardableResult
+    private func readMore(into reads: inout ExchangeReads, before deadline: Date) -> Bool {
+        // EINTR-aware, and against the same deadline throughout — see
+        // ``Terminal/waitForInput(on:until:)``.
+        #if os(Windows)
+            let ready =
+                exchangeTransport?.waitForInput(deadline)
+                ?? consoleInput.waitForInput(until: deadline)
+        #else
+            let ready =
+                exchangeTransport?.waitForInput(deadline)
+                ?? Self.waitForInput(until: deadline)
+        #endif
+        guard ready else { return false }
+        var chunk = [UInt8](repeating: 0, count: 512)
+        let read = chunk.withUnsafeMutableBufferPointer { unsafe readSource($0) }
+        guard read > 0 else { return false }
+        reads.append(chunk[0..<read], arrivedAt: nowNanos())
+        return true
     }
 
     /// The identity questions to send ahead of another exchange's own, where
@@ -233,6 +257,41 @@ enum TerminalQueryReplies {
             }
         }
         return kept
+    }
+
+    /// Each `ESC` in `bytes` that starts no sequence, by the walk
+    /// ``unconsumed(_:isReply:isFence:)`` makes: one before a byte that
+    /// introduces none, or the last byte of all. With each, where the
+    /// complete sequence straight after it ends, if one does follow it: what
+    /// tells the Option prefix of a key (`ESC ESC [ A` is ⌥↑) from an Escape
+    /// typed before a reply.
+    static func loneEscapes(in bytes: [UInt8]) -> [(index: Int, followingSequenceEnd: Int?)] {
+        var found: [(index: Int, followingSequenceEnd: Int?)] = []
+        var index = bytes.startIndex
+        while index < bytes.endIndex {
+            guard bytes[index] == 0x1B else {
+                index += 1
+                continue
+            }
+            switch extent(of: bytes, from: index) {
+            case .complete(let end):
+                index = end
+            case .incomplete:
+                // Alone at the end, or a sequence still open, whose `ESC`s are its own.
+                if index == bytes.endIndex - 1 { found.append((index, nil)) }
+                return found
+            case .notASequence:
+                var following: Int?
+                if index + 1 < bytes.endIndex, bytes[index + 1] == 0x1B,
+                    case .complete(let end) = extent(of: bytes, from: index + 1)
+                {
+                    following = end
+                }
+                found.append((index, following))
+                index += 1
+            }
+        }
+        return found
     }
 
     /// How far the escape sequence at an `ESC` reaches.

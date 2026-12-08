@@ -51,14 +51,15 @@ extension Terminal {
     /// CSI `[`, SS3 `O`, or one of the string-terminated families' introducers
     /// (`] P X ^ _`).
     ///
-    /// One copy of the rule because three places have to ask it — the two
-    /// deferred-`ESC` re-attaches in ``readEvent()`` and the stale-partial arm
-    /// in ``resolveStuckPartial(waited:)``. The re-attaches used to list only `[` and
+    /// One copy of the rule because four places have to ask it — the two
+    /// deferred-`ESC` re-attaches in ``readEvent()``, the stale-partial arm
+    /// in ``resolveStuckPartial(waited:)``, and a startup exchange settling
+    /// the `ESC`s it read (`ExchangeReads`). The re-attaches used to list only `[` and
     /// `O`, so a reply split across two `read()`s — its `ESC` in the first,
     /// `_Gi=1;OK ESC \` in the second — committed the Escape key and then
     /// typed the payload out, which is exactly what the string-family branch
     /// of ``tryExtractRegularEvent()`` exists to prevent.
-    private static func continuesEscapeSequence(_ byte: UInt8) -> Bool {
+    static func continuesEscapeSequence(_ byte: UInt8) -> Bool {
         byte == 0x5B || byte == 0x4F || String.isStringFamilyIntroducer(UInt32(byte))
     }
 
@@ -314,7 +315,10 @@ extension Terminal {
     /// The reports are named because the key parser does not refuse them
     /// all: a legacy mouse report's last byte is a coordinate, and at row 33
     /// it is `A`, which reads as Up.
-    private static func takesMetaPrefix(_ sequence: [UInt8]) -> Bool {
+    ///
+    /// Asked by a startup exchange too, of the sequence after an `ESC` it
+    /// read (`ExchangeReads`).
+    static func takesMetaPrefix(_ sequence: [UInt8]) -> Bool {
         if sequence == focusIn || sequence == focusOut || sequence == pasteStart { return false }
         // `ESC [ <`, an SGR mouse report; `ESC [ M`, a legacy one.
         if sequence.count >= 3, sequence[1] == 0x5B, sequence[2] == 0x3C || sequence[2] == 0x4D {
