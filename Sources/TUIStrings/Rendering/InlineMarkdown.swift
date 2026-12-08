@@ -102,11 +102,12 @@ package enum InlineMarkdown {
         package var traits: Traits
         /// Where it links, arguments in their slots; `nil` for no link.
         package var link: [Atom]?
+        // Measured in lane MDATTRS.
         /// The attributes of every `^[…](…)` around it, the innermost's
         /// first, each list in the order it was written: so the first of a
         /// key is the one that holds, as in Foundation's runs, where an inner
         /// attribute beats an outer one and the first of two equal keys wins
-        /// (measured on macOS 15.8, lane MDATTRS). Empty — which allocates
+        /// (measured on macOS 15.8). Empty — which allocates
         /// nothing — for nearly every span.
         package var attributes: [Attribute] = []
     }
