@@ -10,11 +10,12 @@ import TUICore
 
 // MARK: - Headless runners
 
+// The render harness it mirrors: `Tools/Profiling/RenderHarness`.
 /// No-PTY entry points: render scenarios via `renderToBuffer` without a
 /// terminal. `--selfcheck` is a smoke test (renders each scenario once);
 /// `--bench` is the profiling instrument — a counted render loop suitable for
 /// `xctrace --launch` (no debugger attach needed), mirroring the existing
-/// `Tools/Profiling/RenderHarness`.
+/// render harness.
 enum Headless {
 
     /// A checksum over the frame's *content*, not merely its dimensions.
@@ -416,13 +417,14 @@ enum Headless {
         return contentChecksum(next) != contentChecksum(first)
     }
 
+    // The 28 cuts were measured on 2026-11-17.
     /// One frame of `view`: the walk, the scene root's geometry correction,
     /// what the frame owes its geometry observers, the effects, and the walk
     /// made again while they wrote state (`FrameSettling`) — the part of
     /// `RenderLoop.render` a headless walk still needs — on the stack
     /// `RenderLoop` draws a frame on (`LargeStack`). On Windows's 1 MiB thread
-    /// stack the selfcheck's `deep` scenario was cut 28 times (6.3.3,
-    /// 2026-11-17), as the app's frames would have been.
+    /// stack the selfcheck's `deep` scenario was cut 28 times (6.3.3), as the
+    /// app's frames would have been.
     @MainActor
     private static func renderFrame(
         _ view: AnyView, context: RenderContext, channels: HeadlessInputChannels, cols: Int, rows: Int
@@ -462,9 +464,10 @@ enum Headless {
         return storage.inRenderPass(walk)
     }
 
+    // The acceptance metric of the A2 design study's prediction rungs.
     /// Prints how often the geometry owners drew their subtrees again, per
-    /// frame and by owner kind — the acceptance metric of the A2 design
-    /// study's prediction rungs. Silent for a scenario that corrected nothing,
+    /// frame and by owner kind — the acceptance metric of the geometry
+    /// prediction rungs. Silent for a scenario that corrected nothing,
     /// unless it is the one built to watch it.
     private static func printGeometryCorrections(
         from before: GeometryCorrections, to after: GeometryCorrections, frames: Int, always: Bool
@@ -770,9 +773,10 @@ enum Headless {
         }
     }
 
+    // The pulled pages were SCROLL-FIT's.
     /// Whether `id` scrolls every tick (``ScenarioVariant/scrolls``) and yet
     /// drew one frame throughout, printing why that fails the run: its timing
-    /// is its first frame redrawn. SCROLL-FIT's pulled pages did so, unnoticed,
+    /// is its first frame redrawn. The pulled pages once did so, unnoticed,
     /// for three lanes (a bound `ScrollPosition` acted on once).
     @MainActor
     private static func stoodStill(_ id: String, config: StressConfig, frames: Int, tally: FrameTally) -> Bool {

@@ -8,14 +8,15 @@
 
 import TUI
 
+// The column's fix: WINDOW-KEY; the row, layers and `Layout`: WINDOW-KEY-2.
 /// The container ``ChatApp`` lays its bubbles out in.
 ///
 /// `lazy` and `column` are the pair that prices laziness (`chat`,
 /// `chat-eager`). The rest are the other eager containers an app could hold a
 /// conversation in, each drawing every child it holds under a bottom anchor
 /// whose offset moves every frame: the shape that kept an eager column's rows
-/// from being re-checked until the column withheld the scroll window from them
-/// (WINDOW-KEY), asked of a row, layers and a `Layout` (WINDOW-KEY-2).
+/// from being re-checked until the column withheld the scroll window from
+/// them, asked of a row, layers and a `Layout`.
 enum ChatContainer {
     /// A `LazyVStack`: `chat`.
     case lazy

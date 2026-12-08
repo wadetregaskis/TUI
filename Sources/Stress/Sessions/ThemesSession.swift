@@ -185,9 +185,10 @@ final class ThemesSession: StressSession {
         return SessionStep(action: action)
     }
 
+    // Type select takes `t`: decisions B77-KEYTIME.
     /// `t`, which cycles the app's palette — from anywhere but the title
     /// field, where it would be typed, and the list and the table, whose type
-    /// select takes it (decisions B77-KEYTIME). From those, Tab out first.
+    /// select takes it. From those, Tab out first.
     private func cycleTheme() -> SessionStep {
         // Only where the status line says where the focus is: a short terminal
         // cuts it off, and a `t` into the title would be typed.

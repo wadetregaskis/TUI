@@ -54,9 +54,10 @@ struct StressConfig {
     /// `--bench --scenario table-api` works without one.
     var variant: String?
 
+    // A table stripes by default: decisions A29.
     /// The alternating-row behaviour `--bench` draws every scenario under, or
     /// `nil` for none stated — each table and list then stripes as it does by
-    /// default (a table does, decisions A29).
+    /// default (a table does).
     ///
     /// For pricing the stripe on ONE binary: the same build timed under
     /// `disabled` and under `automatic` differs by the stripe's own cost and

@@ -9,10 +9,11 @@
 
 import TUI
 
+// NAV-HIDDEN.
 /// Two hundred notes in a lazy stack, each a `NavigationLink` to its editor,
 /// with one note pushed and typed into: every tick writes the open note's
 /// text, which the list reads, as typing in a notes app writes the note the
-/// list shows (`session/notes`, NAV-HIDDEN).
+/// list shows (`session/notes`).
 ///
 /// The stack draws its root while a screen is pushed (`_NavigationStackCore`),
 /// so what a keystroke costs the hidden list is in every frame here. With

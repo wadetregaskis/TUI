@@ -8,6 +8,7 @@ import TUI
 
 // MARK: - Scenario
 
+// Micro-profiling trees: `Tools/Profiling/RenderHarness/Trees.swift`.
 /// One stress scenario: a heavy, scalable, deterministic view tree plus the
 /// metadata the menu and the headless runners need.
 ///
@@ -15,8 +16,8 @@ import TUI
 /// scenario's *internal* tree keeps its concrete types (where the real
 /// `measureChild`/`Layoutable` dispatch cost lives), so the single erasure at
 /// the root is negligible against the thousands of concrete nodes beneath it.
-/// (For AnyView-free micro-profiling of a specific shape, add a tree to
-/// `Tools/Profiling/RenderHarness/Trees.swift` instead.)
+/// (For AnyView-free micro-profiling of a specific shape, add a tree to the
+/// render harness instead.)
 struct Scenario {
     /// Stable id used by `--scenario` / `TUI_STRESS_SCENARIO`. Also the key
     /// stem for this scenario's localized strings (`stress.scenario.<id>.*`).

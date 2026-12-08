@@ -27,7 +27,8 @@ final class BigTextOpenings {
 
 // MARK: - The page
 
-/// tuitree's pane, as its M5 feedback, item 1, drew it: a tree beside the
+// tuitree's M5 feedback, item 1.
+/// tuitree's pane, as its feedback drew it: a tree beside the
 /// source, under a heading, so the editor is measured by an `HStack` and a
 /// `VStack` before its first render. `.id` gives each opening an editor of its
 /// own, as opening a file replaces the pane's.

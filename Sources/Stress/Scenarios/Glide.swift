@@ -8,9 +8,11 @@ import TUI
 
 // MARK: - Glide
 
+// Decisions B27-ANIMATING; the design note's §5, "a glide frame costs what a
+// one-line wheel step costs".
 /// A scroll view gliding over static rows, a line every frame: what an
-/// animated `scrollTo` costs per frame (decisions B27-ANIMATING; the design
-/// note's §5, "a glide frame costs what a one-line wheel step costs").
+/// animated `scrollTo` costs per frame, which should be what a one-line
+/// wheel step costs.
 ///
 /// No scenario drew that on static content before: `scrollfollow` and
 /// `scrolleager` change their content every tick, so a frame there pays for the

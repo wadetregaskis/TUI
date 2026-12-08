@@ -12,10 +12,11 @@
 
 import TUI
 
+// No string per case: B-PERFCASE-5.
 /// The perf cases, a variant each.
 ///
-/// One registered scenario with one translated title, and no string per case
-/// (B-PERFCASE-5): a variant's summary is its table line's columns, which
+/// One registered scenario with one translated title, and no string per
+/// case: a variant's summary is its table line's columns, which
 /// `--variants` prints, as every variant's summary is printed, in English.
 @MainActor
 enum CaseMatrix {

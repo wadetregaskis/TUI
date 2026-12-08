@@ -8,11 +8,12 @@ import TUI
 
 // MARK: - Grids
 
+// Decisions SPB6, B-SPB6-2; the lazy grid's shape: decisions B71.
 /// The dashboard's metric panels in a grid: what a `LazyVGrid` and a `Grid`
-/// cost per cell, which no other scenario draws (decisions SPB6, B-SPB6-2).
+/// cost per cell, which no other scenario draws.
 ///
 /// `lazy` is the default, so the sweep runs it: an adaptive `LazyVGrid` in a
-/// scroll view, the shape decisions B71 owes a lazy grid's cost to. `fixed` is
+/// scroll view, the shape a lazy grid's cost is owed to. `fixed` is
 /// the eager kind, a `Grid` of `GridRow`s whose every cell is measured for its
 /// column's width, a header spanning the row (`gridCellColumns(_:)`), and the
 /// figures trailing-aligned in their columns — the lattice's alignment offsets

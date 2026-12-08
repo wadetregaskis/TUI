@@ -245,10 +245,11 @@ private enum EnumRow: View {
 
 // MARK: - Class properties held by several views
 
+// Decisions-DYNVFIX B-DYNVFIX-3.
 /// A long-lived item that rows and a detail view both show: one object, held
 /// in a property field by every view that shows it, holding a `@State` and an
 /// `@Environment` — what the property walk installs inside a class property,
-/// which SwiftUI does not (decisions-DYNVFIX B-DYNVFIX-3).
+/// which SwiftUI does not.
 private final class SharedItem: DynamicProperty {
     @State var hits = 0
     @Environment(\.statefulRowsAccent) var accent

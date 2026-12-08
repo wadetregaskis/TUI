@@ -8,7 +8,9 @@ import TUI
 
 // MARK: - Geometry
 
-/// The coordinate-space users of design study A2, together, moving every
+// Design study A2: its coordinate-space users, the carried origin (G4), no
+// prediction (G1), and its §10 steps 5–7; the marker is probe L1's shape.
+/// The coordinate-space users, together, moving every
 /// frame: what decides whether the geometry owners' corrections are a cost an
 /// app pays, and which owner pays it.
 ///
@@ -18,23 +20,22 @@ import TUI
 /// in and out at the viewport's edges (`scrollTransition`). A
 /// reader in the header asks `.global` under an offset that moves. A marker
 /// follows the selected row, drawn by a reader in an `overlayPreferenceValue`
-/// layer from the row's anchor (probe L1's shape: exact with no correction).
+/// layer from the row's anchor (exact with no correction).
 /// The clock drives the script: the list scrolls, a row is inserted above
 /// every tenth tick, the selection moves, the header's offset moves, and the
 /// frame narrows and widens.
 ///
 /// A reader is told where the containers above it will place it (the carried
-/// origin, design study A2 G4), corrected by what its owner found last frame;
-/// an owner draws its subtree again only when that prediction missed. Under
-/// G1 (no prediction) scrolling corrected the scroll view's subtree and the
+/// origin), corrected by what its owner found last frame; an owner draws its
+/// subtree again only when that prediction missed. With no prediction,
+/// scrolling corrected the scroll view's subtree and the
 /// named space's every frame, an insertion the named space's, the offset the
 /// root; with the stacks predicting (rung 1) the named space corrects
 /// nothing, with the scroll view placing its content at minus its offset
 /// (rung 2) nor does the scroll view, and with `.offset` moving the carried
 /// origin (rung 3) nor does the root — past each reader's first frame, the
 /// counter should read zero. `--bench geometry` prints the
-/// corrections per frame by owner kind, the acceptance metric of the rungs
-/// (§10 steps 5–7).
+/// corrections per frame by owner kind, the acceptance metric of the rungs.
 enum GeometryScenario {
     @MainActor
     static let descriptor = Scenario(

@@ -8,15 +8,17 @@ import TUI
 
 // MARK: - Alpha ramps
 
+// The alpha claims are `Documentation/Colour and styling/Opacity as composition.md`
+// §34; §34.3 declined the per-cell shape on an estimate.
 /// Translucent gradients — every ``RampSampler`` alpha shape at once, which
 /// nothing else in this harness paints.
 ///
 /// `gradients` covers the ramp's *colour* cost and every one of its ramps is
-/// opaque, so the whole of `Documentation/Colour and styling/Opacity as composition.md` §34 — a
-/// ramp's alpha travelling as claims beside its bytes — was invisible to
-/// `ab_bench.py`. That is the same hole `gradients` was written to fill for
-/// gradients themselves, one layer down: a cost nothing measures is a cost
-/// nobody can price, and §34.3 declined the per-cell shape on an *estimate*.
+/// opaque, so a ramp's alpha travelling as claims beside its bytes was
+/// invisible to `ab_bench.py`. That is the same hole `gradients` was written
+/// to fill for gradients themselves, one layer down: a cost nothing measures
+/// is a cost nobody can price, and the per-cell shape was once declined on an
+/// *estimate*.
 ///
 /// The four bands are the four shapes, and they cost different amounts because
 /// the claim each owes is a different number of rectangles:
@@ -60,10 +62,11 @@ enum AlphaRampsScenario {
     @MainActor
     static var scenarioID: String { descriptor.id }
 
+    // The breath's cycle on each claim: hunt 11-20, H-14.
     /// The ramps on the page (the default), and the same page inside a
     /// repeating `.opacity` breath. Every claim a ramp makes is then a claim
     /// inside a fade that is replayed as pre-rendered phases, and each carries
-    /// the breath's cycle (hunt 11-20, H-14): this prices that, at the size
+    /// the breath's cycle: this prices that, at the size
     /// where a row holds a claim per cell.
     @MainActor
     static let variants: [ScenarioVariant] = [

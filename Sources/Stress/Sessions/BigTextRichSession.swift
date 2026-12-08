@@ -19,6 +19,7 @@ import TUI
 @Observable
 @MainActor
 final class BigTextRichDocument {
+    // The 98.7% was measured on 2026-11-19.
     /// The text, observed as the macro observes a stored property, but written
     /// without the macro's equality check.
     ///
@@ -26,7 +27,7 @@ final class BigTextRichDocument {
     /// before (`shouldNotifyObservers`), and `AttributedString`'s `==`
     /// compares two values in different storage a character at a time: up to
     /// the edit, half the document a key. That was 98.7% of this session's
-    /// time (Time Profiler, release, 2026-11-19), the app's cost rather than
+    /// time (Time Profiler, release), the app's cost rather than
     /// the editor's, and it hid the editor's. An app that binds an attributed
     /// editor to a stored property of an `@Observable` pays it on every key.
     var text: AttributedString {

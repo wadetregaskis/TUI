@@ -151,11 +151,12 @@ private struct GradientsView: View {
     }
 }
 
+// The W²/2 escapes: CORE1-6.
 /// Rows of text inked by a ramp across the row, each over a fill ramped the
 /// other way: the background cuts its row at every column and every column
 /// states a colour of its own, so a cut carries the style of every column
-/// before it. Replayed escape by escape, that was about W²/2 escapes per row
-/// (CORE1-6); netted, it is one. Neither band 2 (ink, no fill) nor band 4
+/// before it. Replayed escape by escape, that was about W²/2 escapes per row;
+/// netted, it is one. Neither band 2 (ink, no fill) nor band 4
 /// (fill under plain text) has both.
 private struct StyledOverRampView: View {
     let config: StressConfig

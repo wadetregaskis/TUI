@@ -22,44 +22,52 @@ enum PulledShape: Sendable {
     case twoStacked
     /// `VStack { title; GroupBox { LazyVStack } }`.
     case boxed
+    // SCROLL-FIT design B-SCROLLFIT-13.
     /// `VStack { title; TwoColumns { gutter; heading; LazyVStack; tail } }`,
-    /// an app's own two-column `Layout` (SCROLL-FIT design B-SCROLLFIT-13).
+    /// an app's own two-column `Layout`.
     case layout
+    // SCROLL-FIT design P3.
     /// `VStack { title; List }` and `VStack { title; Table }` of one-line
-    /// rows, pulled (SCROLL-FIT design P3).
+    /// rows, pulled.
     case titledList, titledTable
+    // SCROLL-FIT design P8.
     /// `VStack { title; GroupBox { ForEach } }`: a box with no lazy stack in
-    /// it, which builds only the rows on screen past 256 (design P8).
+    /// it, which builds only the rows on screen past 256.
     case boxedEager
+    // SCROLL-FIT design P8, A-SCROLLFIT-5.
     /// `VStack { title; FlowLayout { ForEach } }`: a flow of tags, drawn as
-    /// a lazy stack of its lines past 256 (design P8, A-SCROLLFIT-5).
+    /// a lazy stack of its lines past 256.
     case flow
+    // SCROLL-FIT design P4.
     /// `VStack { title; List }` of one- and two-line rows, and `VStack {
-    /// title; Form }` of a grouped form, pulled (SCROLL-FIT design
-    /// P4).
+    /// title; Form }` of a grouped form, pulled.
     case titledListVariable, groupedForm
+    // SCROLL-FIT design P5.
     /// `VStack { title; Table }.fixedSize(horizontal: false, vertical: true)`
     /// of one-line rows: `.fixedSize` in scroll
-    /// content, measured up the ladder (design P5).
+    /// content, measured up the ladder.
     case fixedSizeTable
+    // The SCROLL-FIT design's sections' follow-ups, S8.
     /// `LazyVStack(pinnedViews: .sectionHeaders) { Section { ForEach } }`:
-    /// one long section, its header pinned (the design's sections'
-    /// follow-ups, S8).
+    /// one long section, its header pinned.
     case oneSection
+    // S8.
     /// `LazyVStack(pinnedViews: .sectionHeaders) { ForEach(groups) { Section
     /// { ForEach } } }` of sections of 100 entries: fewer sections than the
     /// lazy stack's threshold, and fewer rows in each, their rows together
-    /// past it (S8).
+    /// past it.
     case sectionLoop
+    // The owner's O-14 (c), H-71.
     /// `LazyVStack { header; ForEach }` and `GroupBox { header; ForEach }` of
     /// fewer entries than the lazy stack's threshold: a loop beside another
-    /// view, drawn under the column's identity step whatever its count
-    /// (the owner's O-14 (c), H-71), which a loop this short did not take.
+    /// view, drawn under the column's identity step whatever its count,
+    /// which a loop this short did not take.
     case headedLazy, headedBox
+    // The owner's H71-SECTIONS (b) prices this.
     /// `LazyVStack { ForEach(groups) { Section { ForEach } } }` of a few
     /// short sections, their rows together within the lazy stack's threshold
-    /// — `perSection` entries each, headers pinned or not: the small
-    /// sectioned list the owner's H71-SECTIONS (b) prices.
+    /// — `perSection` entries each, headers pinned or not: a small sectioned
+    /// list.
     case smallSections(perSection: Int, pinned: Bool)
 }
 
@@ -85,13 +93,14 @@ struct PulledPageApp: View {
         }
     }
 
+    // The two shapes were P3's; the numbers: SCROLL-FIT design, "P8 leftovers
+    // as built".
     /// The page's content, erased: every shape at one depth. Not a view
     /// builder's `switch`, which nests its cases' conditionals deeper as
     /// cases are added and so lengthens the identity chain of every row of
-    /// every page: the two shapes P3 added made the lazy pages 1.2 to 2.5%
+    /// every page: two added shapes made the lazy pages 1.2 to 2.5%
     /// slower with nothing on their path changed, and erasing the eleven
-    /// made them 2.5 to 3.6% faster (SCROLL-FIT design, "P8 leftovers as
-    /// built").
+    /// made them 2.5 to 3.6% faster.
     private var content: AnyView {
         switch shape {
         case .titled:
@@ -394,8 +403,9 @@ private struct PulledTag: View, Equatable {
     }
 }
 
-/// A title over a `TextEditor` of `lines` wrapped paragraphs, pulled (SCROLL-FIT
-/// design P4), the page moved three lines a tick: an editor as tall as
+// SCROLL-FIT design P4.
+/// A title over a `TextEditor` of `lines` wrapped paragraphs, pulled, the
+/// page moved three lines a tick: an editor as tall as
 /// its text, of which only the rows on screen are drawn.
 struct PulledEditorApp: View {
     let lines: Int

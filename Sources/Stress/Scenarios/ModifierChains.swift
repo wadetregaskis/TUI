@@ -128,11 +128,12 @@ private struct ColorEffectChainsView: View {
     }
 }
 
+// Hunt 11-20, H-84.
 /// Rows drawn somewhere other than where they stand. `.offset` floats a row's
 /// drawing off as a layer, which the root composites onto the screen, and a
 /// badge `.overlay` is composited over each row before it floats. The offsets
 /// move with the tick, so no memo serves a row and every frame composites a
-/// layer per row: what a screen of displaced views costs (hunt 11-20, H-84).
+/// layer per row: what a screen of displaced views costs.
 private struct OffsetChainsView: View {
     let config: StressConfig
     @Environment(StressClock.self) private var clock

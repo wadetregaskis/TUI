@@ -345,13 +345,14 @@ struct SettingsFormApp: View {
 struct CodeEditorApp: View {
     let lines: Int
     let seed: UInt64
+    // Only the settled case was measured until 2026-09-22.
     /// Whether the document GROWS — a build log, a test run, a `tail -f` in an
     /// editor pane. A variant of its own because it is the only shape that
     /// makes the two-axis width walk miss: the collection's identity changes
     /// every tick, so everything keyed on the rows' DATA — the width over all
     /// rows above all (`StackContentWidth.swift`) — is re-derived rather than
-    /// served. A settled document is the easy case and was the only one
-    /// measured until 2026-09-22.
+    /// served. A settled document is the easy case and was once the only one
+    /// measured.
     var tailing = false
 
     @Environment(StressClock.self) private var clock

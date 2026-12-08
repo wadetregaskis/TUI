@@ -43,8 +43,9 @@ enum InboxVariant: String, CaseIterable {
     /// an `@Observable`'s property: the list reads it through a `Binding`,
     /// which nothing observes today.
     case observable = "inbox-observable"
-    /// Beside a live sheet docked under it, which shows the selected item
-    /// (A19, design C): the page is laid out in the rows the sheet leaves, at
+    // A19, design C.
+    /// Beside a live sheet docked under it, which shows the selected item:
+    /// the page is laid out in the rows the sheet leaves, at
     /// every height the sheet moves to, and every so often the script goes
     /// into the sheet, grows it past its `upThrough` into a modal and back,
     /// dismisses it and opens it again.
@@ -299,12 +300,13 @@ extension InboxVariantSession {
         }
     }
 
+    // The reflow's promise: the owner's Q1.
     /// The docked variant's checks, on top of `inbox`'s counts:
     ///
     /// - the page is laid out ABOVE the sheet, never under it: the counts are
     ///   over the grabber's rule, and the row a select moved the list's cursor
     ///   to is on the screen above it, where the reader can see it — the
-    ///   reflow's whole promise (owner Q1), which a page laid out at its full
+    ///   reflow's whole promise, which a page laid out at its full
     ///   height under the sheet, as on the frame a dock is learnt late, breaks
     ///   as soon as the cursor walks into the rows the sheet covers;
     /// - a sheet that covers the content area (past its `upThrough`) leaves

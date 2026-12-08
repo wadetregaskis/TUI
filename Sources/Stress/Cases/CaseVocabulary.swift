@@ -138,11 +138,12 @@ indirect enum CaseComposition: Equatable, Sendable, CustomStringConvertible {
     case tabs([Self])
     /// An `HSplitView` of two parts.
     case split(Self, Self)
+    // Off by default: HOVER-FOCUS (b).
     /// The page in a scene whose focus follows the pointer
     /// (`.focusFollowsPointer(true)`): `follows(<composition>)`. A scene's
     /// setting, so it wraps a whole page, never a part of one. Without it a
     /// hover moves no focus and no list's cursor row, as in an app that has
-    /// not turned it on (HOVER-FOCUS b).
+    /// not turned it on.
     case followsPointer(Self)
     /// The page in a scene that writes both size classes, as an app's
     /// `.environment(\.horizontalSizeClass, …)` and
@@ -161,9 +162,10 @@ indirect enum CaseComposition: Equatable, Sendable, CustomStringConvertible {
     /// The first part with `.sheet(isPresented:)` presenting the second,
     /// bound to ``CaseRows/presented``: `sheet(a,b)`.
     case sheet(Self, Self)
+    // Per-item state: W17.
     /// The first part with `.sheet(item:)` presenting the second for
     /// ``CaseRows/item``, under a line naming the item: `sheetitem(a,b)`.
-    /// Each item's content keeps its own state while the sheet is up (W17).
+    /// Each item's content keeps its own state while the sheet is up.
     case sheetItem(Self, Self)
     /// The first part under a line of title that a `.popover(isPresented:)`
     /// holding the second is attached to: `popover(a,b)`.
@@ -270,11 +272,11 @@ indirect enum CaseComposition: Equatable, Sendable, CustomStringConvertible {
 
 // MARK: - Containers
 
-/// What a case's composition sits in. A superset of the SCROLL-FIT
+// The baseline is SCROLL-FIT's; folding the two together waits until
+// SCROLL-FIT has landed (design, "What stays as it is").
+/// What a case's composition sits in. A superset of the scroll-fit
 /// baseline's situations (`ScrollFitSituation` in `TUIIntegrationTests`),
-/// whose subjects and situations are the seed of this vocabulary; folding the
-/// two together waits until SCROLL-FIT has landed (design, "What stays as it
-/// is").
+/// whose subjects and situations are the seed of this vocabulary.
 enum CaseContainer: String, CaseIterable, Sendable {
     /// The composition is the whole page.
     case alone
@@ -432,8 +434,9 @@ struct CasePhase: Equatable, Sendable {
 
 // MARK: - Scaling
 
+// B-PERFCASE-7.
 /// The complexity class a case's counts must keep, checked by playing the
-/// case again at a larger `n` (B-PERFCASE-7).
+/// case again at a larger `n`.
 enum CaseScaling: String, CaseIterable, Sendable {
     /// The counts at 10n equal the counts at n: every one is O(1).
     case flat

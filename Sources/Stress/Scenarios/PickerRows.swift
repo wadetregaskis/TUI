@@ -9,8 +9,9 @@ import TUI
 
 // MARK: - Picker Rows
 
+// Decisions SPB7, B-SPB7-4.
 /// The selection controls no other scenario draws: a graphical `DatePicker`,
-/// a `RadioButtonGroup` and a grouped `Form` (decisions SPB7, B-SPB7-4).
+/// a `RadioButtonGroup` and a grouped `Form`.
 ///
 /// `rows` is the default, so the sweep runs it: rows of a segmented `Picker`
 /// and a horizontal `RadioButtonGroup`, every fourth with a graphical

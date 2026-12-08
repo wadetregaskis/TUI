@@ -117,10 +117,10 @@ struct GlidesPage: View {
     }
 }
 
+// Decisions B52, A-TRANSITIONS2-1.
 /// A transition of the app's own that folds its two rows away to none: its
 /// body is drawn by scrubbing between its phases, inside the size it has at
-/// rest, while the rows below glide with the change (decisions B52,
-/// A-TRANSITIONS2-1).
+/// rest, while the rows below glide with the change.
 private struct GlidesFold: Transition {
     func body(content: Content, phase: TransitionPhase) -> some View {
         content.frame(height: phase.isIdentity ? 2 : 0, alignment: .top)
@@ -224,8 +224,9 @@ final class GlidesSession: StressSession {
         }
     }
 
+    // Decisions O3.
     /// The animations a change is made under: curves that add when a change
-    /// interrupts one in flight, and springs that merge (decisions O3).
+    /// interrupts one in flight, and springs that merge.
     static let animations: [Animation] = [
         .linear(duration: 0.3), .easeInOut(duration: 0.25), .spring(duration: 0.4), .spring(duration: 0.3, bounce: 0.3),
     ]

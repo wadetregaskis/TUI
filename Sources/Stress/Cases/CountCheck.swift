@@ -78,12 +78,14 @@ enum CountCheck {
         var shows = false
     }
 
+    // Measured 2026-11-28 on d791cb02a, 15 runs of each; the gate failure was
+    // batch 88c. The hashing fixes: DEBUG-BODIES (b927d714c) and ARRAY-HASH.
     /// Whether this is a debug build: the one configuration the counts are
     /// recorded in, as the gate and CI build `Stress` (`swift run`).
     ///
     /// A release build's counts are as deterministic as a debug build's, run
-    /// after run, but they are not the same counts: measured 2026-11-28 on
-    /// d791cb02a, 15 runs of each, nine `bodies` counts took one value in
+    /// after run, but they are not the same counts: in 15 runs of each, nine
+    /// `bodies` counts took one value in
     /// every debug run and another in every release run (`grid-scroll open`
     /// 5396 against 5378, `grid-edit open` 2747 against 2738, `mail-idle open`
     /// 8155 against 8154, and their `wheel:+3`, `edit:mid` and `@2n` lines).
@@ -92,10 +94,10 @@ enum CountCheck {
     /// build 11, as every other cell; `mail-idle`'s is one more run of its
     /// `List`'s body. Lanes checked their release A/B binaries, saw those
     /// nine "improved", and re-recorded them, and the gate then failed on
-    /// them (batch 88c). So a release build checks nothing and records nothing.
+    /// them. So a release build checks nothing and records nothing.
     ///
-    /// The grid's was a string hashed by its buffer's address (DEBUG-BODIES,
-    /// b927d714c), and half of `mail-idle`'s an array so (ARRAY-HASH); both
+    /// The grid's was a string hashed by its buffer's address, and half of
+    /// `mail-idle`'s an array so; both
     /// are hashed by their contents now. The other half stays: the mailbox
     /// `ForEach`'s content closure captures the unread count, so its context
     /// is a new allocation in every body, and a closure is hashed by its

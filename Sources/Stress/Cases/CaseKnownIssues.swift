@@ -8,6 +8,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Each finding is described in the design's "Findings":
+// `Documentation/Historical/Performance/A declarative perf-case table.md`.
 /// Findings a case's scaling rerun shows, by case: printed as `KNOWN` on every
 /// run, and failed for nothing, as a session's `knownIssues` are. Only the
 /// counts named are excused — a bare count (`"cells"`) in every phase, a count
@@ -16,8 +18,6 @@
 ///
 /// The scaling rerun's own counts are still recorded and compared exactly
 /// (the `@10n` / `@2n` lines), so a finding that gets worse fails there.
-/// Each is described in the design's "Findings" (`Documentation/Historical/
-/// Performance/A declarative perf-case table.md`).
 enum CaseKnownIssues {
     static let scaling: [String: (counts: Set<String>, finding: String)] = [
         "table-fit-tail": (

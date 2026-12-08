@@ -151,14 +151,16 @@ struct ContrastPromise {
         return nil
     }
 
-    /// The owner's accepted exceptions, as `PaletteContrastAuditTests` ledgers them:
-    /// the v5 row-fill design's calls (2026-09-29), where a shipped palette's
+    // Accepted by the owner: the v5 row-fill design's calls (2026-09-29).
+    /// The accepted exceptions, as `PaletteContrastAuditTests` ledgers them:
+    /// the v5 row-fill design's calls, where a shipped palette's
     /// selected cursor row peaks under its text's 2:1 for the breath it keeps.
     private static let acceptedAccentBreaths: Set<String> = [
         "Red @ palette256", "Violet @ palette256", "Red Sands @ palette256", "Red Sands @ truecolor",
     ]
 
-    /// Whether this promise, in this frame's look, is one the owner accepted short.
+    // Accepted short by the owner (``acceptedAccentBreaths``).
+    /// Whether this promise, in this frame's look, is one accepted as falling short.
     private func accepted(in frame: ThemeFrame) -> Bool {
         name.contains("accent's breath") && isStatedShipped(frame.rootPalette)
             && Self.acceptedAccentBreaths.contains("\(frame.rootPalette.name) @ \(frame.depth)")

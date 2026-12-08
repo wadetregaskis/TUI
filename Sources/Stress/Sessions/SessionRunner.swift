@@ -46,12 +46,13 @@ enum SessionRunner {
         /// arm and fire, by kind of reader (``ObservationCensus``), and print
         /// them at each checkpoint and at the end.
         var census = false
+        // Read by `Tools/Profiling/cache_growth.py`.
         /// Print every cache's entry count every this many steps (0: never),
-        /// for `Tools/Profiling/cache_growth.py`.
+        /// for the cache-growth tool.
         var cacheSizesEvery = 0
+        // Read by `Tools/Profiling/frame_parity.py`.
         /// Print a checksum of the screen after each step (`--frame-checksums`),
-        /// for `Tools/Profiling/frame_parity.py` to compare two builds frame by
-        /// frame.
+        /// for the frame-parity tool to compare two builds frame by frame.
         var frameChecksums = false
 
         /// These options at the size `descriptor` always plays at, if it has

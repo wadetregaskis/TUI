@@ -42,9 +42,10 @@ enum TranslucentScenario {
     @MainActor
     static var scenarioID: String { descriptor.id }
 
+    // Frosting: owner ruling O5-FROSTED (b).
     /// The faded labels (the default), and the same rows with each label on a
     /// material over text that redraws every frame: a material frosts what is
-    /// behind it (owner ruling O5-FROSTED (b)), so this prices the frost — the
+    /// behind it, so this prices the frost — the
     /// dropped glyphs and each cell's 5 × 3 average, a thin material's box —
     /// where nothing else does.
     @MainActor
