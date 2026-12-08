@@ -272,10 +272,23 @@ public final class FocusManager {
 
     /// How many keys have arrived, one more for each
     /// (``noteInputSource(_:)``): what a windowed stack whose rows carry no
-    /// data signature keeps the row its walk in from an edge found by, so the
-    /// walk is made again on the frame after a key, which may have changed
-    /// the rows, and on no other (`_VStackCore.edgeFocusStop`).
+    /// data signature keeps the row its walk in from an edge, or past the
+    /// focused row, found by, so the walk is made again on the frame after a
+    /// key, which may have changed the rows, and on no other
+    /// (`_VStackCore.edgeFocusStop`, `_VStackCore.farFocusContinuation`).
     package private(set) var keyGeneration: UInt64 = 0
+
+    /// How many rows the focus ring's walks have drawn to look at, ever: the
+    /// walk in from a windowed stack's edge, the way on from its focused row
+    /// and a pulled column's entry walk (`_VStackCore.nearestFocusableRow`).
+    /// What tests and the stress tool read to see what a frame walked; a
+    /// row the render cache serves counts, as it is still asked.
+    package private(set) var focusWalkRows = 0
+
+    /// Counts one row a focus-ring walk drew (``focusWalkRows``).
+    package func noteFocusWalkRow() {
+        focusWalkRows &+= 1
+    }
 
     /// Where an input event came from — see ``lastInputSource``.
     package enum InputSource {

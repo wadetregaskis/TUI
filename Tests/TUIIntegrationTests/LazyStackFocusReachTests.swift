@@ -136,6 +136,19 @@ struct LazyStackFocusReachTests {
         }
     }
 
+    /// The rows the focus ring's walks looked at in each of `frames` frames
+    /// nobody pressed a key for, the clock moved a step: drawn or served by
+    /// the render cache alike.
+    private static func idleFrameWalks(_ app: TestApp, frames: Int = 5) -> [Int] {
+        _ = app.screen
+        return (0..<frames).map { _ in
+            let start = app.headless.focusWalkRows
+            app.advance(by: .milliseconds(17))
+            _ = app.screen
+            return app.headless.focusWalkRows - start
+        }
+    }
+
     /// How many values the app's state storage holds.
     private static func stateValues(_ app: TestApp) -> Int {
         app.headless.cacheEntryCounts.first { $0.name == "state.values" }?.count ?? -1
@@ -171,5 +184,68 @@ struct LazyStackFocusReachTests {
         _ = app.press(.character("e"))
         _ = app.press(.tab)
         #expect(app.focusedID == "b150", "\(app.focusedID ?? "nil")")
+    }
+
+    @Test("Tab from a row goes on past more than 64 rows with nothing to focus, both ways")
+    func tabPassesALongRun() {
+        let log = ReachLog()
+        let app = Self.app(count: 400, buttons: [0, 200, 399], log: log)
+        _ = app.press(.tab)
+        #expect(app.focusedID == "b0", "\(app.focusedID ?? "nil")")
+        _ = app.press(.tab)
+        #expect(app.focusedID == "b200", "\(app.focusedID ?? "nil")")
+        _ = app.press(.tab)
+        #expect(app.focusedID == "b399", "\(app.focusedID ?? "nil")")
+        _ = app.press(.tab, modifiers: .shift)
+        #expect(app.focusedID == "b200", "\(app.focusedID ?? "nil")")
+        _ = app.press(.tab, modifiers: .shift)
+        #expect(app.focusedID == "b0", "\(app.focusedID ?? "nil")")
+    }
+
+    @Test(
+        "A frame nobody pressed a key for walks no row past the reach, the rows' data compared or not",
+        arguments: [true, false])
+    func idleFramesWalkNothing(signed: Bool) {
+        /// `count` rows, a button at the first and the last.
+        func app(_ count: Int, _ log: ReachLog) -> TestApp {
+            let buttons: Set<Int> = [0, count - 1]
+            return signed
+                ? Self.app(count: count, buttons: buttons, log: log)
+                : Self.unsignedApp(count: count, model: ReachModel(buttons: buttons), log: log)
+        }
+        let log = ReachLog()
+        let page = app(10_001, log)
+        _ = page.press(.tab)
+        #expect(page.focusedID == "b0", "\(page.focusedID ?? "nil")")
+        // 66 rows: the reach from row 0 ends at row 64, the last with nothing
+        // to focus, so the walk past it looks at the button at row 65 alone;
+        // the rows on screen are the same.
+        let twinLog = ReachLog()
+        let twin = app(66, twinLog)
+        _ = twin.press(.tab)
+        #expect(twin.focusedID == "b0", "\(twin.focusedID ?? "nil")")
+        // The rows looked at, which a row the render cache serves does not
+        // hide, and the rows drawn.
+        let walks = Self.idleFrameWalks(page)
+        #expect(walks == Self.idleFrameWalks(twin), "\(walks) rows looked at a frame")
+        let frames = Self.idleFrameRows(page, log)
+        #expect(frames == Self.idleFrameRows(twin, twinLog), "\(frames.map(\.count)) rows drawn a frame")
+        _ = page.press(.tab)
+        #expect(page.focusedID == "b10000", "\(page.focusedID ?? "nil")")
+    }
+
+    @Test("Rows with no data signature are walked again after a key, so a row a key gave a control is the next stop")
+    func unsignedRowsWalkedAfterAKey() {
+        let log = ReachLog()
+        let model = ReachModel(buttons: [0, 300])
+        let app = Self.unsignedApp(count: 400, model: model, log: log)
+        _ = app.press(.tab)
+        #expect(app.focusedID == "b0", "\(app.focusedID ?? "nil")")
+        _ = app.press(.character("e"))
+        #expect(model.buttons.contains(150))
+        _ = app.press(.tab)
+        #expect(app.focusedID == "b150", "\(app.focusedID ?? "nil")")
+        _ = app.press(.tab)
+        #expect(app.focusedID == "b300", "\(app.focusedID ?? "nil")")
     }
 }

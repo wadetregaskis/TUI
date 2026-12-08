@@ -317,6 +317,10 @@ package final class HeadlessApp {
         set { focusManager.lazySearchSlice = newValue }
     }
 
+    /// How many rows the focus ring's walks have drawn to look at, ever
+    /// (``FocusManager/focusWalkRows``).
+    package var focusWalkRows: Int { focusManager.focusWalkRows }
+
     /// The app's render state: what its work is told apart by
     /// (`AmbientApp`), as a language it chose is
     /// (`LocalizationService.languageChoices(madeIn:)`).

@@ -117,8 +117,8 @@ Three more modifiers shape the order that Tab follows:
 
 A `LazyVStack` in a `ScrollView` draws only the rows on screen, but Tab and
 Shift-Tab from one of its rows still step on to the next row off screen and
-scroll it in, so a walk started inside the stack reaches every row, in focus
-sections or not. Coming into the stack from outside its scroll view, Tab lands
+scroll it in, past any number of rows with nothing to focus, so a walk started
+inside the stack reaches every row, in focus sections or not. Coming into the stack from outside its scroll view, Tab lands
 on the stack's first row with something to focus and Shift-Tab on its last,
 however far off screen, as they do in a `VStack`; SwiftUI's lazy stack lands on
 the first or last row it has made. The stack can be the scroll view's content or
@@ -135,9 +135,10 @@ into the stack or pass over it, so the key lands on the row and no control on
 the way is given the focus. A stack with nothing to focus is passed by, and
 looked through once until its rows' data changes, as is the way to a row found:
 a row that gains a control with the data unchanged, say one enabled by state
-outside the rows, is not seen until then. Where the rows' data can't be compared
-(it isn't `Equatable`), the way to a row found is looked through again on the
-frame after each key instead, and on no other frame. So a button over ten thousand lines
+outside the rows, is not seen until then. The same goes for the way on from a
+focused row past rows with nothing to focus. Where the rows' data can't be
+compared (it isn't `Equatable`), the way to a row found is looked through again
+on the frame after each key instead, and on no other frame. So a button over ten thousand lines
 of text has all of them looked through once, on the first frame it is focused,
 whether or not Tab is pressed. A Tab the frame before could not foresee — the
 first key after launch, or one behind another key typed in the same instant

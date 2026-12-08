@@ -333,7 +333,12 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   "nothing to focus" until its rows' data changes. The same goes for a control
   beside the stack in the scroll content, and the walk past the views over or
   under the stack: neither has a cap either (2026-11-17; the first stopped 64
-  rows into the stack, the second 64 views short of it). Where the rows on
+  rows into the stack, the second 64 views short of it). Nor, since
+  2026-12-07 (LAZY-1206 D), has Tab from a row of the stack: past the 64 rows
+  asked on every frame, a run with nothing to focus is walked to its end on
+  the frame the focus moves, synchronously, and kept by the rows' version, or
+  where they have no data signature by the keys that have arrived, so no
+  frame without a key walks it (2026-12-08). Where the rows on
   screen have nothing to focus, last frame's order holds nothing of the
   stack's, and says only that the key would pass over it: Tab from the
   focused control lands on the scroll view's own stop, which registers just

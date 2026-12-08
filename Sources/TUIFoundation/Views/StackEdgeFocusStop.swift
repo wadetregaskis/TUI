@@ -23,9 +23,9 @@ import TUIView
     /// Walked in from the edge row by row, with no cap, however far the first
     /// row that registers a focusable lies, and holding the frame while it
     /// does, with nothing carried to a later frame. The
-    /// continuations beside the focused row keep their cap: they run on every
-    /// frame the focus is in the stack, this only on the frames the focus
-    /// stands just outside it.
+    /// continuations beside the focused row go as far, past the rows their
+    /// probe asks on every frame
+    /// (`_VStackCore.farFocusContinuation`).
     ///
     /// Two things keep the walk from being repeated for nothing:
     /// - A stack with nothing to focus is walked once, not on every Tab past

@@ -236,6 +236,17 @@ final class StackWindowState {
         var edgeStopsByVersion:
             [VerticalEdge: (version: DataVersion.Token?, keys: UInt64, count: Int, stop: Int)] = [:]
 
+        /// The row the last walk past the continuation probe's reach found in
+        /// each direction (+1, −1) from the focused row (`nil`, none to the
+        /// stack's end), by the rows' count, the focused row and the rows'
+        /// version (``rowsVersion``), or for rows with no data signature
+        /// (`version` `nil`) the keys that had arrived
+        /// (``FocusManager/keyGeneration``), so a walk asked on every frame
+        /// the focus is in the stack is made once a focus move, and once a data
+        /// change or a key (`_VStackCore.farFocusContinuation`).
+        var farContinuations:
+            [Int: (version: DataVersion.Token?, keys: UInt64, count: Int, focused: Int, stop: Int?)] = [:]
+
         /// The search of an app's lazy stack under way, for each store, for
         /// the row a waiting value binds, a slice of it a pass
         /// (`StackBoundFocusSeek.swift`).

@@ -118,6 +118,15 @@ confirmation dialog and a navigation destination still draw the group as one vie
 members on and presents once; so do `.popover`, `.toolbar { … }`, `.sensoryFeedback` and the others whose copy per
 member would show twice what was written once (SwiftUI shows such a popover twice).
 
+**Tab from a row of a `LazyVStack` goes on past any number of rows with nothing to focus.** Tab and Shift-Tab looked
+no more than 64 rows on from the focused row for the next with something to focus, so past a longer run of text, or
+of disabled controls, the focus went back to the start of the stack, or left it, and the rows beyond were out of reach
+by keyboard. They now go however far, as in a `VStack`. The run is looked through on the frame the focus moves, and
+not again while the focus stays put and the rows' data is the same; rows whose data isn't `Equatable` are looked
+through again after each key, and on no frame without one. The rows looked at keep no state, run no `onAppear` and
+leave nothing behind. Tab past 99,999 rows of text takes up to 0.15 s in a release build, and up to
+0.8 s where the rows' data isn't `Equatable`.
+
 **A `@FocusState` or a `.defaultFocus` naming a row a `LazyVStack` has not built focuses it.** A lazy stack builds only
 the rows on screen, so writing `focus = 300`, or a default naming that row, left the focus where it was, or gave it to
 the first control, because nothing in row 300 had registered. The stack now looks for the row as an eager stack's rows

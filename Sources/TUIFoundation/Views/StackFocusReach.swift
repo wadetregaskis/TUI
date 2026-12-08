@@ -24,12 +24,21 @@ import TUICore
 import TUIView
 
 @MainActor extension _VStackCore {
-    /// How far past the focused row the continuation probe reaches, per
-    /// direction, when the focus is IN the stack. A run of more than this many
-    /// consecutive non-focusable rows stops the Tab walk at the run (focus
-    /// then wraps) — pathological, and the cap keeps the per-frame probe
-    /// bounded. The walk in from an edge, when the focus stands just outside
-    /// the stack, has no cap (``edgeFocusStop(_:count:child:width:viewportHeight:state:rows:context:)``).
+    // Uncapped past the reach, synchronous rather than a slice a frame, and
+    // walked again only on a frame a key may have changed the rows: LAZY-1206
+    // D (2026-12-07 and 12-08), as the walk in from an edge was by LAZY-EDGE
+    // (owner, 2026-11-17). A cost on the frame a key is pressed is fine; one
+    // on every frame is not. Capped at 64, a run of 65 rows with nothing to
+    // focus stopped Tab at the run and wrapped it.
+    /// How far past the focused row the continuation probe reaches on every
+    /// frame, per direction, when the focus is IN the stack. Past it, a run of
+    /// rows with nothing to focus is walked to its end, however long, once,
+    /// and the answer kept until the focus moves, the rows change or, where
+    /// they carry no data signature, a key is pressed
+    /// (``farFocusContinuation(from:focused:direction:count:state:rows:keys:walk:)``),
+    /// so the frames the focus stays put walk no further than this. The walk
+    /// in from an edge, when the focus stands just outside the stack, has no
+    /// cap either (``edgeFocusStop(_:count:child:width:viewportHeight:state:rows:context:)``).
     static var focusReachProbeCap: Int { 64 }
 
     /// The nearest row beyond `origin` in `direction` (+1 down, −1 up) that
@@ -83,6 +92,7 @@ import TUIView
             // over a long run of a lazy stack's rows left the state of every
             // row it passed, which nothing prunes from a lazy stack.
             isolated.stateStorage?.beginThrowawayDraw()
+            isolated.environment.focusManager?.noteFocusWalkRow()
             _ = child(probe).render(
                 width: width, height: viewportHeight, context: probeContext)
             // Asked directly now, rather than inferred from the side effect of
@@ -105,21 +115,65 @@ import TUIView
     func focusRingContinuations(
         focusedOrdinal: Int?, count: Int,
         child: (Int) -> ChildView, width: Int, viewportHeight: Int,
-        context: RenderContext
+        state: StackWindowState, rows: AnyEquatableBox?, context: RenderContext
     ) -> [Int] {
         guard let focused = focusedOrdinal else { return [] }
         let isolated = probeContext(context)
+        /// The walk from `origin` in `direction` within `rows`, as far as
+        /// `cap` rows.
+        func walk(_ origin: Int, _ direction: Int, _ rows: Range<Int>, _ cap: Int?) -> Int? {
+            nearestFocusableRow(
+                from: origin, direction: direction, within: rows, cap: cap,
+                child: child, width: width, viewportHeight: viewportHeight, isolated: isolated)
+        }
+        // Read only where the rows carry no signature: a key that changes
+        // rows that carry one changes their version.
+        let keys = rows == nil ? context.environment.focusManager?.keyGeneration ?? 0 : 0
         var stops: [Int] = []
         for direction in [-1, 1] {
-            if let stop = nearestFocusableRow(
-                from: focused, direction: direction, within: 0..<count, cap: Self.focusReachProbeCap,
-                child: child, width: width, viewportHeight: viewportHeight,
-                isolated: isolated)
+            // The rows within reach are asked on every frame, as one there
+            // that comes to hold a control (a toggle beside it enables it)
+            // must be the next stop at once; past them, the walk is kept.
+            if let stop = walk(focused, direction, 0..<count, Self.focusReachProbeCap)
+                ?? farFocusContinuation(
+                    from: focused + direction * Self.focusReachProbeCap, focused: focused, direction: direction,
+                    count: count, state: state, rows: rows, keys: keys, walk: walk)
             {
                 stops.append(stop)
             }
         }
         return stops
+    }
+
+    /// The focusable row nearest the focused row at `focused` in `direction`,
+    /// past `start`, the last row the per-frame probe reached, however far; or
+    /// `nil` when there is none. Walked once for the focused row and the rows'
+    /// version and kept (``StackWindowState/farContinuations``): on the frames
+    /// after, only the row found is asked again, to see it still has
+    /// something to focus, and a run to the stack's end is not walked again.
+    /// A row past the reach that comes to hold a control with the rows
+    /// unchanged is not seen until the focus moves or the rows change, as for
+    /// the walk in from an edge. Rows with no data signature (`rows`), whose
+    /// change nothing would tell, are walked again on the frame after each
+    /// key, which may have changed them, and on no frame nobody pressed one.
+    /// `keys` is how many keys have arrived (``FocusManager/keyGeneration``)
+    /// for rows with no signature, and `walk` the probe's walk
+    /// (``nearestFocusableRow(from:direction:within:cap:child:width:viewportHeight:isolated:)``).
+    func farFocusContinuation(
+        from start: Int, focused: Int, direction: Int, count: Int, state: StackWindowState, rows: AnyEquatableBox?,
+        keys: UInt64, walk: (Int, Int, Range<Int>, Int?) -> Int?
+    ) -> Int? {
+        guard (0..<count).contains(start + direction) else { return nil }
+        let version = rows.map { state.rowsVersion.token(for: $0) }
+        if let kept = state.farContinuations[direction], kept.version == version, kept.keys == keys,
+            kept.count == count, kept.focused == focused
+        {
+            guard let stop = kept.stop else { return nil }
+            if let again = walk(stop - direction, direction, stop..<(stop + 1), 1) { return again }
+        }
+        let stop = walk(start, direction, 0..<count, nil)
+        state.farContinuations[direction] = (version, keys, count, focused, stop)
+        return stop
     }
 
     // Owner's ruling LAZY-EDGE (2026-11-17).
@@ -157,7 +211,7 @@ import TUIView
 
     /// The rows the render sweep draws off the band for the focus ring, in
     /// order: the focused row's continuations
-    /// (``focusRingContinuations(focusedOrdinal:count:child:width:viewportHeight:context:)``),
+    /// (``focusRingContinuations(focusedOrdinal:count:child:width:viewportHeight:state:rows:context:)``),
     /// and the rows the focus comes into this stack at from just past its
     /// edges (``RingEdges``) — its last focusable row past its end, its first
     /// before its top, however far, from a pulled column's neighbour
@@ -174,7 +228,7 @@ import TUIView
     ) -> [Int] {
         var stops = focusRingContinuations(
             focusedOrdinal: focusedOrdinal, count: count, child: child, width: width,
-            viewportHeight: viewportHeight, context: context)
+            viewportHeight: viewportHeight, state: edges.state, rows: edges.rows, context: context)
         // A neighbour's edge walks in as far as the way in from outside the
         // scroll view does (LAZY-EDGE, owner 2026-11-17: no cap) — Tab from a
         // header's button went no further than 64 rows into the stack under
