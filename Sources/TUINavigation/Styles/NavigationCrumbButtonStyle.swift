@@ -9,6 +9,7 @@ import TUIStyling
 
 // MARK: - Crumb Style
 
+// Translucency: `Documentation/Colour and styling/Opacity as composition.md` §47.
 /// Renders a ``NavigationStack`` breadcrumb as a **word in a trail** rather
 /// than as a button: no focus-indicator column, no chrome — the crumb's own
 /// text carries every state it has.
@@ -26,7 +27,7 @@ import TUIStyling
 ///
 /// Under a translucent palette or tint, a crumb at rest claims its colour's alpha
 /// over its own cells, and a focused one breathes between ends SPENT against the
-/// surface it sits on, so every frame is opaque (`Opacity as composition.md`, §47).
+/// surface it sits on, so every frame is opaque.
 ///
 /// `Equatable` for the reason given under ``ButtonStyle``: every crumb of a
 /// navigation bar is styled through the environment, and the bar is on screen

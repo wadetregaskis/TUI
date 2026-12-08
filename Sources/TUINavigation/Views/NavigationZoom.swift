@@ -258,11 +258,12 @@ extension NavigationCoordinator {
         "navigation-zoom-\(context.identity.path)"
     }
 
+    // Reduce Motion stops the zoom: owner decision A-D3M-1.
     /// How a zoom the path's change starts plays: the change's animation, or
     /// the default one where it brought none — a push animates in SwiftUI
     /// whatever the code asked for — and not at all where the transaction
     /// disables animations, the frame cannot animate, or motion is reduced (a
-    /// zoom moves in X and Y, owner decision A-D3M-1).
+    /// zoom moves in X and Y).
     private static func zoomAnimation(_ context: RenderContext) -> Animation? {
         let environment = context.environment
         let transaction = environment.transaction

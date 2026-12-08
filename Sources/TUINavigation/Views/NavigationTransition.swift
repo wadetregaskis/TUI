@@ -35,6 +35,7 @@ extension NavigationTransition where Self == AutomaticNavigationTransition {
     public static var automatic: AutomaticNavigationTransition { AutomaticNavigationTransition() }
 }
 
+// The zoom as a reveal: refusal review O4.
 /// A navigation transition that zooms the appearing view from a given source
 /// view. Mirrors SwiftUI's `ZoomNavigationTransition` (iOS 18; SwiftUI marks it
 /// unavailable on macOS, where nothing zooms).
@@ -44,7 +45,7 @@ extension NavigationTransition where Self == AutomaticNavigationTransition {
 ///
 /// ## In a terminal
 ///
-/// A cell cannot be scaled, so the zoom is a reveal (refusal review O4): the
+/// A cell cannot be scaled, so the zoom is a reveal: the
 /// pushed screen, laid out at its full size, is uncovered through a rectangle
 /// that grows from the source view's frame to the whole stack, over the screen
 /// it is replacing; popped, the rectangle shrinks back into the source over

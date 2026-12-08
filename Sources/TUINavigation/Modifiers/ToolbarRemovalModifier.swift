@@ -155,6 +155,7 @@ nonisolated struct ToolbarRemovalView<Content: View>: View {
 }
 
 extension View {
+    // See `Documentation/SwiftUI parity/SwiftUI compatibility guide.md` §2.6.
     /// Removes a control the framework provides by default.
     ///
     /// With ``ToolbarDefaultItemKind/sidebarToggle`` it removes a
@@ -214,8 +215,7 @@ extension View {
     /// The window's bars put two default items of their own beside what a
     /// `.toolbar` places in them: the title, and the button for the window's
     /// split view's sidebar at the top bar's leading edge. Those, the search
-    /// field and the split view's handles are all there is to remove (see
-    /// `Documentation/SwiftUI parity/SwiftUI compatibility guide.md` §2.6).
+    /// field and the split view's handles are all there is to remove.
     ///
     /// - Parameter defaultItemKind: The kind of control to remove, or `nil`.
     /// - Returns: A view whose window and split views omit that control.

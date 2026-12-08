@@ -11,13 +11,14 @@ import TUIFoundation
 import TUIView
 
 extension _NavigationSplitViewCore {
+    // The earlier one-line answer was SCROLL-FIT finding L0.
     /// The split's height offered none: the tallest visible column's, each
     /// measured offered no height at the width the render gives it, as
     /// ``HSplitView`` answers its tallest pane's. At least one line.
     ///
     /// It answered one line, flexible, whatever its columns held: in a scroll
     /// view it took the viewport's height, the sidebar's rows past it out of
-    /// reach, and under `.fixedSize` it was one line (SCROLL-FIT, L0).
+    /// reach, and under `.fixedSize` it was one line.
     ///
     /// Read-only: it reads the toggle's, the widths' and the collapse's state
     /// where a render has made them, and makes none. A column hidden by

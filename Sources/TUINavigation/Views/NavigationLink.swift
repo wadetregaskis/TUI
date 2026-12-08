@@ -10,6 +10,8 @@ import TUIView
 
 // MARK: - NavigationLink
 
+// In a List: the owner's rulings PL-LINKFACE (a) (2026-11-30), a row without a selection follows
+// its link, and OUTLINE-LINKFACE (a) (2026-12-01), a branch row keeps its link as a button.
 /// A control that pushes a screen onto the enclosing ``NavigationStack``.
 /// Matches SwiftUI's type of the same name.
 ///
@@ -36,14 +38,14 @@ import TUIView
 ///
 /// A list row reaches its link through the list, as SwiftUI's does. Without a
 /// selection the row draws the link as just its label, with no Tab stop of its
-/// own, and Return, Space or a click on the row follows the link (owner ruling
-/// PL-LINKFACE (a), 2026-11-30). A link that can follow nothing, with a `nil`
-/// value or no stack around it, keeps its disabled button. A row of two links
-/// or more, with a selection or without one, keeps them as buttons, each its
-/// own Tab stop and click, and Return on the row follows the first. In an
+/// own, and Return, Space or a click on the row follows the link. A link that
+/// can follow nothing, with a `nil` value or no stack around it, keeps its
+/// disabled button. A row of two links or more, with a selection or without
+/// one, keeps them as buttons, each its own Tab stop and click, and Return on
+/// the row follows the first. In an
 /// outline (`List(_:children:)`, an `OutlineGroup` in a list) a leaf row is
 /// such a row; a branch row keeps its link as a button, its Return opening and
-/// closing the branch (owner ruling OUTLINE-LINKFACE (a), 2026-12-01):
+/// closing the branch:
 ///
 /// ```swift
 /// List(recipes) { recipe in
@@ -114,11 +116,12 @@ nonisolated public struct NavigationLink<Label: View, Destination: View>: View {
 
 // MARK: - Re-checked as a row
 
+// Found with NAV-HIDDEN.
 /// A link to a value is re-checked as a row (Option C) by what it draws: its
 /// label, by the label's `==`, and the value it pushes. Without it a list of
 /// links was drawn and measured whole again on every write above it, a link not
 /// being `Equatable`: every row of a stack's root, drawn under a pushed screen,
-/// on every keystroke in that screen (NAV-HIDDEN).
+/// on every keystroke in that screen.
 ///
 /// Equal links draw the same: the label is drawn as it stands, in a button
 /// or as its row's content, and what following it does is push the value, of
@@ -270,10 +273,11 @@ private struct _NavigationLinkCore<Label: View, Destination: View>: View, Render
         return measureChild(button, proposal: proposal, context: context.withChildIdentity(type: type(of: button)))
     }
 
+    // The owner's ruling PL-LINKFACE (a), 2026-11-30.
     /// Whether this link is drawn as its label, its list row being the control:
     /// in a row its list can select, and in a list without a selection in a row
-    /// of content where the link can be followed (owner ruling PL-LINKFACE (a),
-    /// 2026-11-30), unless it is disabled, which only a button draws.
+    /// of content where the link can be followed, unless it is disabled, which
+    /// only a button draws.
     ///
     /// Not in a row of two links or more, which draws them as buttons, each its
     /// own Tab stop and click (`drawingRowLinksAsButtons(_:row:identity:in:)`).

@@ -10,6 +10,8 @@ import TUIView
 
 // MARK: - NavigationStack
 
+// Covered lazy rows wait: a deliberate deviation, the owner's ruling A-NAVHIDDEN-1 (b),
+// 2026-11-30; measured in `Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-lazy.out`.
 /// A view that displays a root view and lets you push additional views over it.
 /// Matches SwiftUI's type of the same name.
 ///
@@ -70,9 +72,7 @@ import TUIView
 ///   a covered row's `onChange`, `onAppear` and `.task` wait for it, and a
 ///   destination declared inside a lazy row is not found while it is covered.
 ///   SwiftUI's covered `List` and `Table` wait as well; its lazy stacks and
-///   grids evaluate their changed rows, which TUI's do not: a deliberate
-///   deviation, the owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30 (measured,
-///   `Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-lazy.out`).
+///   grids evaluate their changed rows, which TUI's do not, on purpose.
 /// - A screen comes and goes at once, unless it zooms
 ///   (`.navigationTransition(.zoom(sourceID:in:))` on the screen, with
 ///   ``View/matchedTransitionSource(id:in:)`` on the view it zooms from): it is
@@ -203,6 +203,8 @@ public struct NavigationStack<Root: View> {
         }
     }
 
+    // Measured: `Tools/SwiftUIProbes/Navigation path and view destinations/navpath.out`,
+    // cases D to H.
     /// The path a bound stack shows: `shadow`, the whole path as last
     /// written, so long as the values in it are still the binding's own; then
     /// whatever the binding holds beyond them.
@@ -213,10 +215,8 @@ public struct NavigationStack<Root: View> {
     /// no longer matches, and the binding's values from there: popping a value
     /// in the app's own code pops what was pushed over it too. A value the app
     /// appends takes the place of the screens kept over the last value still
-    /// there, as SwiftUI's does (measured,
-    /// `Tools/SwiftUIProbes/Navigation path and view destinations/navpath.out`,
-    /// cases D to H); the stack's own pushes are in `shadow` already, so they
-    /// go on top.
+    /// there, as SwiftUI's does; the stack's own pushes are in `shadow`
+    /// already, so they go on top.
     static func merging(
         _ shadow: [AnyHashable], over typed: [AnyHashable], keeps: (AnyHashable) -> Bool
     ) -> [AnyHashable] {
@@ -554,6 +554,7 @@ extension _NavigationStackCore: ScrollPlacing {}
 
 // MARK: - Identity tags
 
+// Measured: `Tools/SwiftUIProbes/Navigation identities (H-69)/navident.out`, case 1.
 /// Identity tag for a pushed screen, with its depth as the index: each depth
 /// is a place of its own, so a screen pushed over another of the same shape
 /// does not inherit its `@State`, and the one under it, retained while covered,
@@ -564,8 +565,7 @@ extension _NavigationStackCore: ScrollPlacing {}
 /// Not the pushed value: SwiftUI keys a screen by its place on the path, so
 /// `path[0] = 2`, or `removeLast()` and `append(2)` with no frame between,
 /// keeps the screen that showed `1`, with its `@State`, its running `.task`
-/// and no `onAppear`, and its body draws `2` (measured,
-/// `Tools/SwiftUIProbes/Navigation identities (H-69)/navident.out`, case 1).
+/// and no `onAppear`, and its body draws `2`.
 /// A destination of another type at the depth is a different view, and starts
 /// afresh as any erased view of a new type does.
 private enum NavigationScreen {}

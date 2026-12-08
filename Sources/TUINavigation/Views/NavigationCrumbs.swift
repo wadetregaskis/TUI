@@ -91,9 +91,10 @@ enum NavigationCrumbs {
         return nil
     }
 
+    // Widths: `Documentation/Terminals/Terminal compatibility survey.md`.
     /// The glyph between crumbs. `›` (U+203A) rather than `>` so it reads as
-    /// chrome rather than as text, and it is single-width everywhere TUI
-    /// measures (see Terminal compatibility survey.md).
+    /// chrome rather than as text, and it is single-width in every terminal
+    /// TUI has measured.
     static var separator: String { "\u{203A}" }
 
     /// The blank cell every crumb sits behind, separators included.

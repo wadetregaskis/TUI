@@ -9,6 +9,7 @@
 
 // MARK: - Erasing a pushed value
 
+// Measured: `Tools/SwiftUIProbes/Navigation identities (H-69)/navident.out`, case 2.
 /// How a value goes onto a navigation path, and how the stack reads it back.
 ///
 /// SwiftUI finds a pushed value's destination by the type the value was pushed
@@ -16,8 +17,7 @@
 /// pushed as a `Shape` (`path.append(circle as Shape)`, a `[Shape]` path,
 /// `NavigationLink(value: circle as Shape)`), shows
 /// `navigationDestination(for: Shape.self)`, and one appended as a `Circle`
-/// shows none (measured,
-/// `Tools/SwiftUIProbes/Navigation identities (H-69)/navident.out`, case 2).
+/// shows none.
 /// `AnyHashable` keeps only the dynamic type, so the stack looked the value up
 /// as a `Circle` and showed an empty screen.
 ///

@@ -41,6 +41,7 @@ struct NavigationViewToken: Hashable {
 @MainActor
 final class NavigationCoordinator {
 
+    // Measured: `Tools/SwiftUIProbes/Navigation identities (H-69)/navident.out`, case 3C.
     /// Destination builders, keyed by the type a value is pushed as
     /// (``PushedNavigationValue/lookupType(of:)``), each type's ordered by the
     /// depth of the screen that declared it, the root's (`0`) first.
@@ -50,8 +51,7 @@ final class NavigationCoordinator {
     /// frames where the modifier itself did not re-render, a buried screen's
     /// or a memoized root's. Forgotten when the stack no longer reaches its
     /// screen (``forgetDestinations(above:)``), as SwiftUI forgets a popped
-    /// screen's (measured,
-    /// `Tools/SwiftUIProbes/Navigation identities (H-69)/navident.out`, case 3C).
+    /// screen's.
     private var builders: [ObjectIdentifier: [DestinationBuilder]] = [:]
 
     /// One `.navigationDestination(for:)`, and the depth of the screen it is
@@ -171,12 +171,11 @@ extension NavigationCoordinator {
         write(elements)
     }
 
+    // Measured: `Tools/SwiftUIProbes/Navigation path and view destinations/navpath.out`, case B.
     /// Pushes `value`, a view destination's token, over the screen at
     /// `depth` — the root at `0` — taking off what is over that screen first,
     /// as SwiftUI does for a screen a view destination written on that screen
-    /// pushes (measured,
-    /// `Tools/SwiftUIProbes/Navigation path and view destinations/navpath.out`,
-    /// case B): a `navigationDestination(isPresented:)` on the root, presented
+    /// pushes: a `navigationDestination(isPresented:)` on the root, presented
     /// while values are pushed, empties the path, and Back returns to the root.
     ///
     /// Kept: the screens right over that one that destinations written beside
@@ -403,13 +402,13 @@ extension NavigationCoordinator {
         }
     }
 
+    // Measured: `Tools/SwiftUIProbes/Navigation identities (H-69)/navident.out`, case 3A.
     /// The view for a pushed value, or `nil` when nothing has claimed its type.
     ///
     /// `depth` is where the value's screen is: only the destinations declared
     /// below it can show it, and of those the one closest to the root does, as
     /// in SwiftUI, which warns that "only the destination declared closest to
-    /// the root view of the stack will be used" (measured,
-    /// `Tools/SwiftUIProbes/Navigation identities (H-69)/navident.out`, case 3A).
+    /// the root view of the stack will be used".
     /// The root renders first each pass, so the screen's, declared after it,
     /// used to win, and always did over a root served from its memo.
     ///

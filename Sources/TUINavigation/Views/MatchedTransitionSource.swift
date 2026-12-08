@@ -127,12 +127,12 @@ extension MatchedTransitionSourceConfiguration {
         _ClipShapeMatchedTransitionSourceConfiguration(base: self, shape: shape)
     }
 
+    // Whole-cell shadows: `Deliberate deviations from SwiftUI.md`, C10.
     /// Applies the specified shadow effect to the matched transition source.
     ///
     /// The zoom's rectangle — its clip shape, where it has one — casts a drop
     /// shadow onto the screen it grows over, in whole cells as
-    /// ``View/shadow(color:radius:x:y:)`` casts one (`Deliberate deviations
-    /// from SwiftUI.md`, C10): moved `x` columns and `y` rows, falling off
+    /// ``View/shadow(color:radius:x:y:)`` casts one: moved `x` columns and `y` rows, falling off
     /// across `radius` cells. It is at the colour's alpha at the start, and
     /// fades to nothing as the rectangle reaches the stack. A shadow past the
     /// stack's edge is cut there.

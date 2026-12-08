@@ -13,6 +13,12 @@ import TUICore
 import TUIFoundation
 import TUIView
 
+// Until 2026-10-27 the pictures were scaled by the map from the whole stack to the
+// rectangle: a photo under its screen's navigation bar, smaller than the stack, then
+// landed smaller than the thumbnail it folded into, the bar's rule cut across the rest
+// of the rectangle, and the page's own thumbnail replaced it with a pop once the zoom
+// was over. The owner, on the Navigation clip's photo folding back: "it should scale
+// and move, whereas it's scaling and *clipping*".
 /// How a navigation zoom draws the pictures of the screen it reveals or folds
 /// away: moved and scaled from the source's frame to the frame they have on
 /// that screen, as SwiftUI's zoom takes its destination from the source's
@@ -28,15 +34,7 @@ import TUIView
 /// share it as they share the screen. Their frame is always inside the
 /// rectangle, which goes from the same source to the whole stack.
 ///
-/// They were scaled by the map from the whole stack to the rectangle until
-/// 2026-10-27: a photo under its screen's navigation bar, smaller than the
-/// stack, then landed smaller than the thumbnail it folded into, the bar's
-/// rule cut across the rest of the rectangle, and the page's own thumbnail
-/// replaced it with a pop once the zoom was over.
-///
-/// The owner, on the Navigation clip's photo folding back: "it should scale
-/// and move, whereas it's scaling and *clipping*". A picture is drawn by a
-/// second placement of its image (`p=2`) at the scaled size
+/// A picture is drawn by a second placement of its image (`p=2`) at the scaled size
 /// (``TerminalImageStore/scaledPlaceholderRows(of:columns:rows:)``): no
 /// pixels are sent, and the image's own placement, which every other cell
 /// drawing it names, is untouched.

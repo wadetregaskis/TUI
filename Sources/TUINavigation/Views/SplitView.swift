@@ -255,6 +255,7 @@ private struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
 
     private typealias StateIndex = SplitPaneStateIndex
 
+    // The flexible answer was SCROLL-FIT finding P7.
     /// Fills what it is offered, as a split view in a window does; on an axis
     /// with no offer, its children's natural extent.
     ///
@@ -266,7 +267,7 @@ private struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
     /// took the scroll view's viewport when its panes were shorter and the
     /// measuring ladder's first rung, 4,096 lines, when they were taller, the
     /// rows past it out of reach; and a vertical split cut its top pane even
-    /// when the panes fitted (SCROLL-FIT P7).
+    /// when the panes fitted.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         let children = resolveChildViews(from: content, context: context)
         let fitsContent = fitsContentHeight(proposal: proposal, context: context)
@@ -281,9 +282,10 @@ private struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
             isWidthFlexible: true, isHeightFlexible: !fitsContent)
     }
 
+    // SCROLL-FIT.
     /// Whether the split is asked how tall it would be with nothing to stop
-    /// it (SCROLL-FIT): no height proposed, offered the
-    /// natural-extent ladder's budget, given none.
+    /// it: no height proposed, offered the natural-extent ladder's budget,
+    /// given none.
     private func fitsContentHeight(proposal: ProposedViewSize, context: RenderContext) -> Bool {
         proposal.height == nil && !context.hasExplicitHeight
             && isNaturalExtentBudget(context.availableHeight)
