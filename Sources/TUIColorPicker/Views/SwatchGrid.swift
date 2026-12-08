@@ -259,6 +259,7 @@ struct _SwatchGridCore: View, Renderable {
     /// any colour and follows the theme.
     static let selectionMark = "✔"
 
+    // Opacity as composition §79.1: a breath whose end has no RGB snaps.
     /// The two ends the cursor swatch's mark breathes between: the swatch's own
     /// colour, and the tone that reads on it.
     ///
@@ -270,7 +271,7 @@ struct _SwatchGridCore: View, Renderable {
     ///
     /// The ink twice where either end has no RGB (`Color.breathEnds(dim:bright:)`): the
     /// cycle's blend would snap, and the mark would blink between the swatch it sits on,
-    /// which hides it, and the ink (§79.1).
+    /// which hides it, and the ink.
     static func markEnds(for color: Color, palette: any Palette) -> (dim: Color, bright: Color) {
         Color.breathEnds(dim: color.resolve(with: palette), bright: ContrastingLabel.on(color, palette: palette))
     }

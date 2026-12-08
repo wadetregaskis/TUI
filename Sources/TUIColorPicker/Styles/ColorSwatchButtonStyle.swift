@@ -121,18 +121,20 @@ struct _ColorSwatchCells: View {
         return nil
     }
 
+    // Opacity as composition §29 (a breath's ends spend a translucent palette's alpha)
+    // and §29.1 (an opaque bright end comes back untouched).
     /// The two ends of the focused bullet's breath. One definition: the drawn
     /// bullet and the run that replays it have to agree, or the loop's first
     /// tick jumps to a different colour than the render left.
     ///
     /// Both ends SPEND a translucent palette's alpha against the fill, through
-    /// ``Color/breathEnds(dimmedTo:over:)`` (§29). `readableText(on:)` is a
+    /// ``Color/breathEnds(dimmedTo:over:)``. `readableText(on:)` is a
     /// re-spelling — it ends in a contrast floor, which carries the palette's
     /// foreground or background alpha — while the dim end was a composite, so under
     /// a faded palette the run breathed between an opaque colour and a translucent
     /// one, and building its frames tripped the emitter. The fill is not a guess:
     /// it is the cell the bullet is drawn on. An opaque palette's bright end comes
-    /// back untouched, spelling included (§29.1).
+    /// back untouched, spelling included.
     private func pulseEndpoints(on fill: Color) -> (dim: Color, bright: Color) {
         palette.readableText(on: fill).breathEnds(dimmedTo: ViewConstants.focusPulseMin, over: fill)
     }
