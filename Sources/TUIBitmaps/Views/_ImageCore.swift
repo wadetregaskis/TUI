@@ -791,6 +791,7 @@ extension _ImageCore {
         return Self.buffer(for: art, monoColours: monoColours)
     }
 
+    // Opacity as composition §42: the black a flattened picture was composited over.
     /// The buffer a converted picture becomes: its lines, inked if it is mono (a
     /// `monoColours` to ink it in), and its coverage as claims.
     ///
@@ -798,7 +799,7 @@ extension _ImageCore {
     /// the converter drew at less than full coverage states its colour at full strength
     /// — an emitter has no backdrop to composite against — and says here which cells owe
     /// a blend, so the compositor resolves them against what is actually behind the
-    /// image rather than against the black the flatten used to assume (§42).
+    /// image rather than against the black the flatten used to assume.
     ///
     /// A fully opaque picture's `coverage` is empty, so this is one `isEmpty` for the
     /// overwhelming majority of images and no allocation at all.
@@ -854,6 +855,8 @@ extension _ImageCore {
         return claims
     }
 
+    // Opacity as composition §42 and §42.2 (uncovered cells state no colour, the black
+    // rectangle) and §70.5 (a `.background(_:)` fill is not behind the picture).
     /// Mono output, in its ink and paper: the view's `.foregroundStyle` and
     /// `.backgroundStyle`, the theme's foreground and background where unstated
     /// (``ImageMonoColours``, which the pixel path reads too).
@@ -874,17 +877,17 @@ extension _ImageCore {
     /// cell is absent — the space where a pixel is transparent and the space where it is
     /// dark are the same byte — so the converter says it beside the lines, in
     /// ``ASCIIArt/uncovered``, and those spans go out stating no colour at all: exactly
-    /// what every colour mode emits for the same cells (§42.2). Wrapped whole, the
-    /// paper covered a logo's transparent surround in the theme's background and hid
-    /// the `.background(_:)`, selected row or dialog surface behind it — §42's black
-    /// rectangle, back in one mode.
+    /// what every colour mode emits for the same cells. Wrapped whole, the paper
+    /// covered a logo's transparent surround in the theme's background and hid the
+    /// `.background(_:)`, selected row or dialog surface behind it — the black
+    /// rectangle a flattened picture once drew, back in one mode.
     ///
     /// NOT a zero-field claim over papered cells, the other way to say it. A claim
     /// resolves against what the compositor sees behind the picture, and a
     /// `.background(_:)` fill is not behind it: `applyPersistentBackground` writes it
     /// into these very bytes, restating it only after a reset, and the paper stated at
     /// column 0 has already overridden it. The surround would resolve to the ambient
-    /// surface, not to the fill it sits on (§70.5).
+    /// surface, not to the fill it sits on.
     private static func inked(
         _ art: ASCIIArt, monoColours: ImageMonoColours?
     ) -> [String] {
@@ -948,13 +951,14 @@ extension _ImageCore {
 // MARK: - Coverage as claims
 
 extension ASCIIArt {
+    // Opacity as composition §42: the black a flattened picture was composited over.
     /// What this picture's cells owe the compositor, in the buffer's own coordinates.
     ///
     /// The glyph path's half of the claim/bytes pairing: every cell the converter drew
     /// at less than full coverage states its colour at full strength — an emitter has no
     /// backdrop to composite against — and this says which cells owe a blend, so the
     /// compositor resolves them against what is actually behind the image rather than
-    /// against the black the flatten used to assume (§42).
+    /// against the black the flatten used to assume.
     ///
     /// A run per rectangle, one row tall, which is what `CoverageRun` already coalesced
     /// to. `[]` for a fully opaque picture, which is nearly every picture: one `isEmpty`
