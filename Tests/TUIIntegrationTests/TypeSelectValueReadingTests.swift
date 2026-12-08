@@ -315,11 +315,18 @@ struct TypeSelectValueReadingTests {
         // its neighbours.
         #expect(reading(HStack { Text(verbatim: "a"); HStack { Text(verbatim: "b"); Spacer() } }) == nil)
         context.environment.drawsSFSymbols = true
+        #if canImport(AppKit)
         guard case .whole(let symbol?) = reading(Label("Alpha", systemImage: "folder")) else {
             Issue.record("a label of a drawn symbol is not read whole")
             return
         }
         #expect(symbol.hasSuffix(" Alpha") && symbol.unicodeScalars.count == 7, "\(symbol.debugDescription)")
+        #else
+        // Off Apple platforms there is no symbol table (`SFSymbol.glyph(named:)`
+        // is nil), so the label draws its title alone, as it does with
+        // symbols off, and reads as that.
+        #expect(reading(Label("Alpha", systemImage: "folder")) == .whole("Alpha"))
+        #endif
     }
 
     @Test(
