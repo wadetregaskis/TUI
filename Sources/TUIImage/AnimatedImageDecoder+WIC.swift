@@ -13,6 +13,7 @@ import Foundation
 import WinSDK
 
 extension AnimatedImageDecoder {
+    // WIC's WebP behaviour measured 2026-11-20 on Windows build 26300.
     /// The frames of the animated WebP `data` holds, or `nil` if it holds
     /// fewer than two, Windows has no WebP codec, the codec does not composite
     /// them, or the calling task was cancelled.
@@ -21,7 +22,7 @@ extension AnimatedImageDecoder {
     /// whole canvas, with the frame's rectangle blended or replaced and the
     /// last one's disposed as the file says. It states each frame's duration,
     /// in milliseconds, as `/ANMF/FrameDuration`, and the plays as
-    /// `/ANIM/LoopCount`, 0 for forever (measured 2026-11-20, build 26300, on
+    /// `/ANIM/LoopCount`, 0 for forever (measured on Windows build 26300, on
     /// a file of four frames that blend, replace and dispose). A frame of
     /// another size than the first would be one it did not composite, which
     /// this does not do either, so the file stays a still picture then.

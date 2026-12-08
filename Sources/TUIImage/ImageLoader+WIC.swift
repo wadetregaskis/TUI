@@ -19,11 +19,12 @@ import WinSDK
 // MARK: - Orientation (platform-independent)
 
 extension PlatformImageLoader {
+    // Flip-then-turn order measured 2026-11-20.
     /// The rotation (clockwise, in quarter turns) and the horizontal flip that
     /// show a picture stored with EXIF `orientation` upright, as WIC's flip
     /// rotator takes them: it flips before it turns, so the two orientations
     /// that mirror across a diagonal take the turn each other would without a
-    /// flip (measured 2026-11-20 on JPEGs of all eight).
+    /// flip (measured on JPEGs of all eight).
     static func wicTransform(forOrientation orientation: Int) -> (quarterTurns: Int, flipsHorizontally: Bool) {
         switch orientation {
         case 2: (0, true)

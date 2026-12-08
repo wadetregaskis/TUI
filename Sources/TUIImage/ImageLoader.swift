@@ -347,9 +347,10 @@ extension PlatformImageLoader {
             return CGPDFDocument(provider)
         }
 
+        // The loader stopped importing AppKit under decisions B50 and B-D3M-4.
         /// A PDF's first page, rasterised at one pixel a point, turned as the page
         /// says, on a clear ground: what `NSImage` drew of one before this loader
-        /// stopped importing AppKit (decisions B50, B-D3M-4), now through Core
+        /// stopped importing AppKit, now through Core
         /// Graphics alone. At a pixel a point the image's natural size is its
         /// page's, in points, as SwiftUI's is.
         ///

@@ -128,6 +128,8 @@ extension ASCIIConverter {
     /// the noise down the middle and render it as speckle.
     static let minimumSeparableSpread = 16
 
+    // The Example's bouncing ball described below is the 80 × 40 one it had before
+    // 2026-11-11; its flashing ground was the owner's report (2026-11-10, item 23).
     /// The ink threshold an animation's frames share: Otsu's split of all of
     /// them together, as ``inkThreshold`` states one (`0...1`), for every frame
     /// to be converted with.
@@ -136,16 +138,15 @@ extension ASCIIConverter {
     ///
     /// Measured from each frame, the split moves with what moves in the
     /// picture, and a part that holds still can cross it. The Example's
-    /// bouncing ball (the 80 × 40 one, before 2026-11-11) was a dark sky
+    /// bouncing ball (an earlier 80 × 40 one) was a dark sky
     /// (luminance 29), a ground a little lighter (61) and a ball much lighter
     /// (102 to 221), whose split falls right by the ground's level. Resampled
     /// to the cells, the ball's edges blend into the pixels around them, and
     /// where the ball was moved the split from one side of the ground to the
     /// other: drawn in mono at 100 × 25 cells the ground was ink in 6 frames of
-    /// 16 and paper in the rest, flashing white and black as the ball bounced
-    /// (the owner, 2026-11-10, item 23). One split, from every frame, puts each
-    /// tone on one side for the whole animation, so what holds still stays
-    /// still.
+    /// 16 and paper in the rest, flashing white and black as the ball bounced.
+    /// One split, from every frame, puts each tone on one side for the whole
+    /// animation, so what holds still stays still.
     ///
     /// ## What it is measured on
     ///

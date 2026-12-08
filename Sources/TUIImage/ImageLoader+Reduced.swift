@@ -63,6 +63,7 @@ extension PlatformImageLoader {
         return reduction > 1 ? "\(key)#1/\(reduction)" : key
     }
 
+    // Decode times measured 2026-11-28.
     /// Whether the file at `path` is decoded at a reduction straight from its
     /// own data (``loadImage(from:maxPixelCount:reducedBy:)``), so that the
     /// decode costs about the reduced picture's pixels rather than all of its
@@ -72,7 +73,7 @@ extension PlatformImageLoader {
     /// picture is decoded whole and averaged down after: every other format,
     /// and every file on stb_image or WIC.
     ///
-    /// Measured with ImageHarness `--path decode` (release, 2026-11-28): a
+    /// Measured with ImageHarness `--path decode` (release): a
     /// 3000 × 2000 JPEG decodes through ImageIO in 21 ms whole and in 2.7 ms at
     /// a quarter, a PNG of the same size in 24 ms whole and 22 ms at a
     /// quarter; through stb_image, the JPEG in 19 ms whole and 20 ms at a

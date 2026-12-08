@@ -125,6 +125,8 @@ public enum ASCIICharacterSet: Sendable, Equatable {
     /// case the resolution is not used.
     case blocks(BlockStyle)
 
+    // Right-to-left ramps: measured by `Tools/TerminalProbes/rtl_image_card.py`; still an
+    // open question in `Documentation/Terminals/Terminal compatibility survey.md`.
     /// A caller-supplied luminance ramp, ordered darkest pixel → brightest
     /// pixel: the FIRST character renders black pixels (usually a space,
     /// so dark regions stay blank on a dark terminal) and the LAST renders
@@ -156,11 +158,9 @@ public enum ASCIICharacterSet: Sendable, Equatable {
     /// > looks odd; here every character is a pixel and moving one is
     /// > corruption with nothing gained.
     /// >
-    /// > Whether a mark or an isolate around each cell suppresses it is
-    /// > measured by `Tools/TerminalProbes/rtl_image_card.py` and is an open
-    /// > question in `Documentation/Terminals/Terminal compatibility survey.md` — the obvious
-    /// > candidate, U+202D … U+202C, is already ruled out: Apple Terminal
-    /// > paints those two as the missing-glyph box.
+    /// > Whether a mark or an isolate around each cell suppresses it is still
+    /// > an open question. The obvious candidate, U+202D … U+202C, does not
+    /// > work: Apple Terminal paints those two as the missing-glyph box.
     case customRamp(String)
 
     /// The full ASCII repertoire (`.ascii(glyphs: nil)`).
@@ -390,15 +390,16 @@ public struct ASCIIConverter: Sendable {
     /// matcher already reads 96 staggered samples per cell.
     let supersampling: Int?
 
+    // Since every shrink became an area average (O-36), `.none` can no longer be a factor
+    // of 1: that was a 2 × 2 bilinear read, which at a whole ratio lands on single pixels.
     /// Whether each sample is the one source pixel it falls on rather than an
     /// average: what ``Image/interpolation(_:)`` `.none` and
     /// ``Image/antialiased(_:)`` `false` ask for, SwiftUI's nearest-neighbour
     /// read (`RGBAImage.scaled(to:_:)`). Set by the image view, which reads
     /// the request from ``nearestSamplingFactor`` in its sampling factor.
     ///
-    /// It needs saying since every shrink became an area average (O-36):
-    /// before, `.none` was a factor of 1, and a factor of 1 was a 2 × 2
-    /// bilinear read, which at a whole ratio lands on single pixels.
+    /// It is a setting of its own because every shrink is an area average, so
+    /// no sampling factor reads single pixels.
     package var samplesNearest = false
 
     /// The sampling factor that stands for ``samplesNearest`` on its way from
@@ -456,19 +457,20 @@ public struct ASCIIConverter: Sendable {
     /// neighbours, so a flat region does not move at all.
     let edgeContrast: Double
 
+    // A stated ink threshold was the owner's request (2026-10-28, afternoon list #29).
     /// The luminance, `0...1`, at or above which a pixel is ink where the
     /// drawing is ink or none — braille's dots and the mono modes' cells — or
     /// `nil` to measure it from each picture (``monoInkThreshold(for:)``,
     /// Otsu's split). Stated, it is a black level the person sets: where a
     /// picture's two most different tones are not its subject and its
-    /// background, the measured split can lose half the subject (the owner,
-    /// 2026-10-28, afternoon list #29).
+    /// background, the measured split can lose half the subject.
     let inkThreshold: Double?
 
     /// The picture's adjustments (``ImageAdjustments``), applied before the
     /// tone curve and before anything reads the picture.
     let adjustments: ImageAdjustments
 
+    // Posterize with a dither at true colour: the owner's request (2026-10-28).
     /// How many evenly spaced levels each channel is reduced to — a posterize,
     /// `2...255` — or `nil` (the default) to leave the picture alone.
     ///
@@ -477,8 +479,8 @@ public struct ASCIIConverter: Sendable {
     /// reduction of its colours. So it is what gives a dither something to do
     /// at ``ASCIIColorMode/trueColor``, which reduces nothing of its own: two
     /// levels with Floyd–Steinberg draws a photograph in the eight primaries'
-    /// pattern, in 24-bit colour (the owner, 2026-10-28). A colour mode that
-    /// does reduce draws the posterized picture in its own colours. See
+    /// pattern, in 24-bit colour. A colour mode that does reduce draws the
+    /// posterized picture in its own colours. See
     /// ``ChannelLevels``.
     let posterizationLevels: Int?
 

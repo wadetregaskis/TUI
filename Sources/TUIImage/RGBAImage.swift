@@ -192,6 +192,7 @@ extension RGBAImage {
         return RGBAImage(width: targetWidth, height: targetHeight, pixels: result)
     }
 
+    // One resampling step for every picture: the owner's ruling O-36 (a), 2026-11-22.
     /// Returns a copy resampled to `targetWidth` × `targetHeight` pixels: the
     /// one resampler every picture is resized by (`PixelResampler`).
     ///
@@ -211,8 +212,8 @@ extension RGBAImage {
     ///
     /// It replaced a bilinear read that took 2 × 2 source pixels per target
     /// pixel however far it shrank (and so aliased fine detail) and a box
-    /// reduction by whole factors that files were given ahead of it: one step
-    /// for every picture, the owner ruled on 2026-11-22 (O-36 (a)).
+    /// reduction by whole factors that files were given ahead of it, so every
+    /// picture is resized in one step.
     ///
     /// - Parameters:
     ///   - targetWidth: The desired width.

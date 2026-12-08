@@ -21,12 +21,13 @@ package final class SharedAnimation: Sendable {
     }
 }
 
+// Found in bug hunt H-96 (IMAGE-10).
 /// The frames of the animated files views are playing, by file and pixel
 /// limit, held weakly: a file's frames last as long as a view plays them and
 /// no longer, as each view's own did, so sharing them costs nothing in
 /// memory. Twelve rows of a list showing one spinner decoded it twelve times
 /// and held twelve copies of its frames, up to
-/// ``AnimatedImageDecoder/byteBudget`` each (hunt H-96, IMAGE-10).
+/// ``AnimatedImageDecoder/byteBudget`` each.
 ///
 /// A view arriving while the file decodes waits on that decode
 /// (``JoinedLoads``); one arriving after takes the frames another holds.

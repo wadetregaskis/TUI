@@ -10,6 +10,7 @@ import TUIStyling
 
 extension ASCIIPalette {
 
+    // The demo picture measured below was `demo-image.jpg`, the Example's before 2026-10-25.
     /// The output an ``ASCIIPalette/adaptive(_:by:target:)`` palette is chosen
     /// for.
     ///
@@ -17,8 +18,7 @@ extension ASCIIPalette {
     /// palette derived without knowing what those colours ARE cannot. The
     /// derivation used to run in continuous colour and be quantised afterwards,
     /// which collapses entries onto each other: on the Example's demo picture of
-    /// the time (`demo-image.jpg` before 2026-10-25) at 256
-    /// colours, asking for five gave four — a palette **bit-identical** to the
+    /// the time, at 256 colours, asking for five gave four — a palette **bit-identical** to the
     /// one four gave — and asking for 256 gave 51, which is why "Least error at
     /// 256 colours" looked worse than plain 256-colour mode on Terminal.app.
     /// Choosing from the target's own colours instead measured 12% better at

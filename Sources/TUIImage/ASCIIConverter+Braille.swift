@@ -8,6 +8,7 @@
 
 extension ASCIIConverter {
 
+    // The cell background was added at the owner's request (2026-10-28, afternoon list #29).
     /// Converts using 2x4 Braille character cells for maximum resolution.
     ///
     /// Each Braille character (U+2800-U+28FF) represents a 2x4 pixel grid.
@@ -17,10 +18,10 @@ extension ASCIIConverter {
     /// a tone below the threshold keeps its colour; in mono there is one ink,
     /// and the dots alone draw the picture.
     ///
-    /// The background is new (the owner, 2026-10-28, afternoon list #29):
-    /// with only the dots drawn, every tone below the threshold vanished into
-    /// the page, Tux's black showing as the page, and half the Finder
-    /// mascot's face, which Otsu's split put below it, black.
+    /// The background is drawn because with only the dots, every tone below
+    /// the threshold would vanish into the page: Tux's black would show as the
+    /// page, and half the Finder mascot's face, which Otsu's split puts below
+    /// it, would be black.
     ///
     /// Hot-path notes:
     /// - The eight 2x4-grid → braille-bit mappings are precomputed as a

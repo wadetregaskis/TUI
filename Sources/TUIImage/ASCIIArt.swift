@@ -7,6 +7,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// See `Documentation/Colour and styling/Opacity as composition.md` §42.
 /// One converted picture.
 ///
 /// ``ASCIIConverter/convert(_:width:height:)`` returned `[String]` until the glyph
@@ -16,8 +17,6 @@
 /// one of them read colour and never alpha — so a logo with a transparent surround
 /// came out as an explicit black rectangle: invisible on a dark theme, glaring on a
 /// light one.
-///
-/// See `Documentation/Colour and styling/Opacity as composition.md` §42.
 public struct ASCIIArt: Sendable, Equatable {
     /// The styled lines, one per cell row.
     public var lines: [String]
@@ -30,6 +29,7 @@ public struct ASCIIArt: Sendable, Equatable {
     /// at all.
     public var coverage: [CoverageRun]
 
+    // See `Documentation/Colour and styling/Opacity as composition.md` §70.5.
     /// The cells nothing of the picture reaches: every pixel each one was drawn from is
     /// fully transparent. Runs in reading order, at `ink` and `field` 0 — which is what
     /// those cells were drawn at.
@@ -46,8 +46,6 @@ public struct ASCIIArt: Sendable, Equatable {
     /// Recorded by every renderer in every mode, so it is a fact about the picture and
     /// not about one caller's mode. Empty for a picture with no fully transparent cell,
     /// which is nearly every picture: nothing is recorded and nothing allocated.
-    ///
-    /// See `Documentation/Colour and styling/Opacity as composition.md` §70.5.
     public var uncovered: [CoverageRun]
 
     public init(lines: [String], coverage: [CoverageRun] = [], uncovered: [CoverageRun] = []) {

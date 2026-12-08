@@ -64,6 +64,8 @@ extension ASCIIConverter {
     }
 }
 
+// The palette copy's price: §42 of
+// `Documentation/Performance/Full performance profile of Stress and the Example (2026-08).md`.
 /// A colour mode resolved once per conversion into what a per-cell loop asks of
 /// it: the per-CELL twin of `PixelQuantiser`, and it exists for the same two
 /// reasons that one does.
@@ -71,9 +73,9 @@ extension ASCIIConverter {
 /// `cellColor(for:mode:)` switched on the mode per cell, and
 /// `case .palette(let palette)` copies the palette out of the enum's payload —
 /// four references retained and released for every cell, TWICE a cell in the
-/// default half-block renderer, before a distance is computed. §42 of
-/// `Documentation/Performance/Full performance profile of Stress and the Example (2026-08).md` priced that copy at 14.0 →
-/// 18.8 ns on a per-pixel lookup nothing else had changed.
+/// default half-block renderer, before a distance is computed. A profile
+/// priced that copy at 14.0 → 18.8 ns on a per-pixel lookup nothing else had
+/// changed.
 ///
 /// And the palette re-resolved its search index per cell: `searchIndex` is a
 /// computed property that takes the handle's `NSLock` on every read, so a
