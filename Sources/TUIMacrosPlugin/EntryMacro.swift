@@ -16,13 +16,14 @@ import SwiftSyntaxMacros
 
 // MARK: - @Entry
 
+// SwiftUI's expansion measured 2026-10-18.
 /// Writes an entry's key and accessors, as SwiftUI's `@Entry` does: the
 /// property reads and writes `self[__Key_name.self]`, and a private peer
 /// `__Key_name` conforms to the key protocol of the type being extended, its
 /// default value the property's initializer.
 ///
-/// The expansion is SwiftUI's, spelled with TUI's modules (measured
-/// 2026-10-18 with `-dump-macro-expansions` on macOS 15): the default value is
+/// The expansion is SwiftUI's, spelled with TUI's modules (measured with
+/// `-dump-macro-expansions` on macOS 15): the default value is
 /// re-evaluated at each read (`@__EntryDefaultValue`, so a stored static never
 /// has to be `Sendable`), an `Optional` with no initializer defaults to `nil`,
 /// and a focused value's key names the type without its `?`.
