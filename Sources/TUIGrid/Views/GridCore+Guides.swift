@@ -57,18 +57,20 @@ import TUIView
 // MARK: - Drawing a Guided Cell's Overhang
 
 extension FrameBuffer {
+    // Decisions B-GUIDE-1 (a stack draws a run of guides past its edge). Probe:
+    // Tools/SwiftUIProbes/Grid narrower than its columns/h76.out, case C. Owner's ruling H76-OVERHANG (a),
+    // 2026-11-28: a guided cell overhangs the grid, as SwiftUI's does.
     /// `cell` composited at `seat` on a grid's canvas `width` by `height`,
     /// where a guide placed it: what lies past the canvas is drawn past it, at
     /// the cell's place in the stacking order (``splitPlacing(at:inWidth:height:)``),
     /// as a stack draws a run of guides wider than it
-    /// (`placedHorizontallyDrawingOverhang(inWidth:offset:isMeasuring:)`;
-    /// decisions B-GUIDE-1), rather than cut at the grid's edge. A measure
-    /// pass draws nothing past the canvas: it keeps the part inside.
+    /// (`placedHorizontallyDrawingOverhang(inWidth:offset:isMeasuring:)`),
+    /// rather than cut at the grid's edge. A measure pass draws nothing past
+    /// the canvas: it keeps the part inside.
     ///
-    /// SwiftUI's grid draws such a cell outside its frame (measured,
-    /// `Tools/SwiftUIProbes/Grid narrower than its columns/h76.out`, case C);
-    /// the owner's ruling H76-OVERHANG (a), 2026-11-28, is to match it. A
-    /// `.clipped()` on the grid still cuts it there, as it cuts a stack's.
+    /// SwiftUI's grid draws such a cell outside its frame (measured), and TUI's
+    /// matches it. A `.clipped()` on the grid still cuts it there, as it cuts
+    /// a stack's.
     mutating func compositeGuidedCell(
         _ cell: FrameBuffer, at seat: (x: Int, y: Int), inWidth width: Int, height: Int, isMeasuring: Bool
     ) {

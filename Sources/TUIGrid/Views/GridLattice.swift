@@ -13,14 +13,15 @@ import TUIView
 
 // MARK: - Grid Lattice
 
+// Probe: Tools/SwiftUIProbes/Grid narrower than its columns/h45.out, case E. Owner, 2026-11-28, H45-SPAN (a):
+// deviation L23 in Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md.
 /// A grid's column widths, row heights and per-column alignments, decided by
 /// its cells.
 ///
 /// Column widths come from the single-column cells alone. A spanning cell that
 /// needs more than the columns it covers grows them by what it needs past
-/// them, in equal shares, as SwiftUI's grid does (measured,
-/// `Tools/SwiftUIProbes/Grid narrower than its columns/h45.out`, case E: a
-/// 36-wide span over two columns of 1 makes them 17½ and 17½). In whole cells
+/// them, in equal shares, as SwiftUI's grid does (measured: a 36-wide span
+/// over two columns of 1 makes them 17½ and 17½). In whole cells
 /// the cell a division leaves goes to the first of them, as a lazy grid's
 /// track shares do (``GridItem``), so those are 18 and 17. A row that spans
 /// the whole grid (a child that is not in any row, such as a `Divider` between
@@ -36,8 +37,7 @@ import TUIView
 /// That is a deliberate deviation from SwiftUI, which deals a squeezed grid's
 /// columns equal shares and gives a spanning cell only the sum of its columns'
 /// shares, leaving unused what a narrow column does not need (23 wide at 30
-/// where TUI is 28; owner, 2026-11-28, H45-SPAN (a): deviation L23 in
-/// `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`).
+/// where TUI is 28).
 struct GridLattice {
     /// One cell, as the lattice needs it.
     struct Cell {
@@ -50,17 +50,17 @@ struct GridLattice {
         /// The axes on which the cell does not size its column or row.
         let unsizedAxes: Axis.Set
 
+        // Probe: Tools/SwiftUIProbes/Grid narrower than its columns/h76.out, case A. Owner's ruling
+        // H76-UNSIZED (a), 2026-11-28: deviation L22 in Documentation/SwiftUI parity/Deliberate deviations
+        // from SwiftUI.md.
         /// The width the cell asks its columns for: none, when it is unsized
         /// horizontally.
         ///
         /// - Note: Offered no width, too, where SwiftUI's grid lets such a
-        ///   cell size its column after all (a grid 13 wide where TUI's is 4;
-        ///   `Tools/SwiftUIProbes/Grid narrower than its columns/h76.out`,
-        ///   case A): TUI's filling cells answer the whole width when offered
-        ///   none, so matching would widen every grid in a stack holding a
-        ///   filling cell to the screen. A deliberate deviation, the owner's
-        ///   ruling H76-UNSIZED (a), 2026-11-28 (`Documentation/SwiftUI
-        ///   parity/Deliberate deviations from SwiftUI.md`, L22).
+        ///   cell size its column after all (a grid 13 wide where TUI's is 4):
+        ///   TUI's filling cells answer the whole width when offered none, so
+        ///   matching would widen every grid in a stack holding a filling cell
+        ///   to the screen. A deliberate deviation from SwiftUI.
         var sizingWidth: Int { unsizedAxes.contains(.horizontal) ? 0 : size.width }
 
         /// The height the cell asks its row for: none, when it is unsized
@@ -90,11 +90,11 @@ struct GridLattice {
     /// flexible in width, such as `.frame(maxWidth: .infinity)`.
     private(set) var fills: [Bool] = []
 
+    // Probe: Tools/SwiftUIProbes/Grid narrower than its columns/h76.out, case B. Hunt 11-20, SCROLL-8.
     /// Whether a column fills, so the grid takes the width it is offered past
     /// its columns' own — the flexibility it reports to its container, as
-    /// SwiftUI's does (measured, `Tools/SwiftUIProbes/Grid narrower than its
-    /// columns/h76.out`, case B: beside a 3-wide view in 40, such a grid is
-    /// 37; hunt 11-20, SCROLL-8).
+    /// SwiftUI's does (measured: beside a 3-wide view in 40, such a grid is
+    /// 37).
     var hasFillingColumn: Bool { fills.contains(true) }
 
     /// A cell that made the columns it covers wider than their single-column
@@ -366,10 +366,11 @@ extension GridLattice {
         let cell: Int
     }
 
+    // Probe: Tools/SwiftUIProbes/Grid narrower than its columns/grid.out.
     /// Shares `width` among the columns, as an `HStack` shares a row among its
     /// children, and finds each row's height at the widths its cells get.
     ///
-    /// Measured (`Tools/SwiftUIProbes/Grid narrower than its columns/grid.out`):
+    /// Measured:
     /// SwiftUI's `Grid` asks each cell its width offered nothing and offered
     /// everything, and deals the columns the width left, the least flexible
     /// first, each offered an equal share of what is left; a column takes its

@@ -51,11 +51,12 @@ public struct GridItem: Sendable, Equatable {
         case adaptive(minimum: Int, maximum: Int = .max)
     }
 
+    // Hunt 11-20, SCROLL-10: a size set after init skipped the hold.
     /// How this track claims space.
     ///
     /// Held on every write, as `init` holds it: a value set after `init`
     /// skipped the hold, and `.fixed(.max)` beside another track overflowed
-    /// the track sums (hunt 11-20, SCROLL-10).
+    /// the track sums.
     public var size: Size {
         didSet { size = size.held }
     }
@@ -130,10 +131,10 @@ extension GridItem {
         axis == .vertical ? 1 : 0
     }
 
+    // Probe: Tools/SwiftUIProbes/Grid narrower than its columns/h76.out, case D.
     /// Turns track *descriptions* into concrete tracks that fit `available`.
     ///
-    /// SwiftUI's rule, measured (`Tools/SwiftUIProbes/Grid narrower than its
-    /// columns/h76.out`, case D):
+    /// SwiftUI's rule, measured:
     ///
     /// 1. Every gap between two items, and every `.fixed` track, comes off
     ///    the top.

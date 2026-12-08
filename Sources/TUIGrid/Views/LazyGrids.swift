@@ -215,6 +215,8 @@ private struct _LazyGridLayout: Layout, Sendable, Equatable {
 
 // MARK: - LazyVGrid
 
+// Probe: Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-lazy.out. Owner's ruling
+// A-NAVHIDDEN-1 (b), 2026-11-30: a covered lazy grid draws none of its cells (deviation F5).
 /// A grid that grows downward, flowing its content across a fixed set of
 /// columns.
 ///
@@ -269,9 +271,7 @@ private struct _LazyGridLayout: Layout, Sendable, Equatable {
 /// - Note: Under a screen pushed over a `NavigationStack`'s root, a grid in the
 ///   root draws none of its cells, and keeps their state for the pop, whose
 ///   frame draws them. SwiftUI's evaluates a covered lazy grid's changed cells
-///   (measured, `Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-lazy.out`):
-///   a deliberate deviation, the owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30
-///   (deviation F5).
+///   (measured): a deliberate deviation.
 nonisolated public struct LazyVGrid<Content: View>: View {
     /// The column tracks.
     public let columns: [GridItem]
@@ -443,6 +443,8 @@ private struct _LazyGridSections<Content: View>: View, Renderable, Layoutable {
 
 // MARK: - LazyHGrid
 
+// Probe: Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-lazy.out. Owner's ruling
+// A-NAVHIDDEN-1 (b), 2026-11-30: a covered lazy grid draws none of its cells (deviation F5).
 /// A grid that grows rightward, flowing its content down a fixed set of rows.
 ///
 /// Mirrors SwiftUI's `LazyHGrid`, and the horizontal mirror of ``LazyVGrid`` in
@@ -488,9 +490,7 @@ private struct _LazyGridSections<Content: View>: View, Renderable, Layoutable {
 /// - Note: Under a screen pushed over a `NavigationStack`'s root, a grid in the
 ///   root draws none of its cells, and keeps their state for the pop, whose
 ///   frame draws them. SwiftUI's evaluates a covered lazy grid's changed cells
-///   (measured, `Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-lazy.out`):
-///   a deliberate deviation, the owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30
-///   (deviation F5).
+///   (measured): a deliberate deviation.
 nonisolated public struct LazyHGrid<Content: View>: View {
     /// The row tracks.
     public let rows: [GridItem]

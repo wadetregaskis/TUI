@@ -38,13 +38,13 @@ extension GridLattice {
     /// default), past which a grid's canvas draws nothing of it anyway.
     static let guideReach = 1 << 20
 
+    // Probe: Tools/SwiftUIProbes/Grid narrower than its columns/h76.out, case C.
     /// Where each cell sits when some cell in its column (or row) sets an
     /// explicit value for the guide that column (or row) aligns on — `nil`
     /// when no cell can hold a guide, so a grid without one pays a `Bool` read
     /// a cell.
     ///
-    /// SwiftUI's grid, measured (`Tools/SwiftUIProbes/Grid narrower than its
-    /// columns/h76.out`, case C): a column's cells are put with their guides
+    /// SwiftUI's grid, measured: a column's cells are put with their guides
     /// on one line, as a `VStack`'s children are, and that run as a whole sits
     /// in the column's box where the alignment puts a view of the run's width
     /// — its leading edge on the box's for `.leading`, its trailing edge on
