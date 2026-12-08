@@ -37,6 +37,21 @@ public struct RadioGroupPickerStyle: PickerStyle, Equatable, Sendable {
     public init() {}
 }
 
+/// A picker style that shows the label and the current value on one row, and
+/// opens the options on a screen of their own, as iOS's settings do.
+///
+/// Inside a ``NavigationStack`` the row is a navigation link: Return, Space or
+/// a click pushes a screen listing the options, the selected one checked.
+/// Choosing an option selects it and comes back; Escape comes back with the
+/// selection as it was. Outside a stack the row has nowhere to go, so it is
+/// drawn disabled, as a `NavigationLink` is there.
+///
+/// `Equatable` on the same terms as ``DefaultPickerStyle``.
+public struct NavigationLinkPickerStyle: PickerStyle, Equatable, Sendable {
+    /// Creates a navigation-link picker style.
+    public init() {}
+}
+
 // MARK: - PickerStyle Static Accessors
 
 extension PickerStyle where Self == DefaultPickerStyle {
@@ -57,6 +72,12 @@ extension PickerStyle where Self == InlinePickerStyle {
 extension PickerStyle where Self == RadioGroupPickerStyle {
     /// A picker style that presents the options as a radio-button group.
     public static var radioGroup: RadioGroupPickerStyle { RadioGroupPickerStyle() }
+}
+
+extension PickerStyle where Self == NavigationLinkPickerStyle {
+    /// A picker style that pushes its options onto the enclosing navigation
+    /// stack.
+    public static var navigationLink: NavigationLinkPickerStyle { NavigationLinkPickerStyle() }
 }
 
 // MARK: - PickerStyle Resolution

@@ -74,6 +74,8 @@ enum _PickerEntry<SelectionValue: Hashable> {
 ///   opens a drop-down list of options.
 /// - ``InlinePickerStyle`` and ``RadioGroupPickerStyle`` present the options
 ///   inline as a radio-button group.
+/// - ``NavigationLinkPickerStyle`` draws one row, the label and the current
+///   value, that pushes the options onto the enclosing ``NavigationStack``.
 /// - ``SegmentedPickerStyle`` and ``PalettePickerStyle`` draw the options as
 ///   the segments of one control, `▐ S │ M │ L ▌`, which follows the
 ///   ``ControlSize`` as a button's face does on one row: `▐S│M│L▌` at
@@ -87,7 +89,9 @@ enum _PickerEntry<SelectionValue: Hashable> {
 /// highlight, typing an option's first characters moves it to that option
 /// (type select, as in a `List`), Enter or Space commits the highlighted
 /// option, and Escape closes without changing the selection. For an inline picker, the arrow keys move
-/// between options and Enter or Space selects. A segmented or palette picker is
+/// between options and Enter or Space selects. A navigation-link picker is a link: Enter or Space opens
+/// its options, the arrow keys move among them, Enter or Space chooses one and comes back, and Escape
+/// comes back without changing the selection. A segmented or palette picker is
 /// one stop too: Left and Right move a cursor among the segments, wrapping at
 /// the ends, and Enter or Space chooses the segment under it.
 public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
@@ -208,6 +212,9 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
                 _CollapsingLabel(label: label, controlDisabled: true)
                 Text(verbatim: "—").foregroundStyle(.palette.foregroundTertiary)
             }
+        } else if style is NavigationLinkPickerStyle {
+            _PickerNavigationLinkRow(
+                label: label, entries: entries, selection: selection, isMixed: isMixed, isDisabled: isDisabled)
         } else if style.resolvesToSegments {
             _LabelledControlRow {
                 HStack(alignment: .top, spacing: 0) {
@@ -246,7 +253,9 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
     /// than a submenu. The one rule the drawing and the menu's separators
     /// (``drawsAsMenuSection(in:)``) both go by.
     @MainActor static func isMenuSection(_ style: any PickerStyle) -> Bool {
-        !(style.resolvesToMenu || style.resolvesToSegments)
+        // A navigation-link picker opens its options elsewhere: in a menu,
+        // that is a submenu.
+        !(style.resolvesToMenu || style.resolvesToSegments || style is NavigationLinkPickerStyle)
     }
 
     /// Builds the radio-button group used for the inline / radio-group

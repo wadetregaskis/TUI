@@ -28,7 +28,32 @@ struct PickerPage: View {
         VStack(alignment: .leading, spacing: 1) {
             menuStyleSection
             longMenuSection
+            navigationLinkSection
         }
+    }
+
+    /// The fruit again, as iOS's settings ask for it: a row with the current
+    /// value that opens the options on a screen of their own. It needs a
+    /// navigation stack to push onto, so it has one, the height of its
+    /// options.
+    @ViewBuilder
+    private var navigationLinkSection: some View {
+            DemoSection("page.picker.navigationLinkStyle") {
+                NavigationStack {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Picker("page.picker.favouriteFruit", selection: $fruit) {
+                            Text("page.picker.apple").tag("apple")
+                            Text("page.picker.banana").tag("banana")
+                            Text("page.picker.cherry").tag("cherry")
+                            Text("page.picker.dragonfruit").tag("dragonfruit")
+                        }
+                        .pickerStyle(.navigationLink)
+                        Text("page.picker.navigationLinkHint")
+                            .foregroundStyle(.palette.foregroundSecondary)
+                    }
+                }
+                .frame(height: 7, alignment: .topLeading)
+            }
     }
 
     /// Pickers that lay their options out in place.

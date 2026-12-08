@@ -36,6 +36,12 @@ the navigation bar's and the status bar's modifiers, `.hoverEffect`, the wheel p
 `Image(uiImage:)`, `@UIApplicationDelegateAdaptor`) and UIKit's own types, such as `UIColor`, `UIApplication`,
 `UIScreen`, `UIDevice` and the haptic feedback generators. Coming from SwiftUI has a section on them.
 
+**`Picker` has iOS's navigation-link style, `.pickerStyle(.navigationLink)`.** In a `NavigationStack` the picker is
+one row, its label and the current value, that opens the options on a screen of their own, the selected one ticked.
+Return or Space opens them; choosing one sets it and comes back, the focus on the row again, and Esc comes back
+without changing it. Outside a stack there is nowhere to go, so the row is drawn disabled, as a `NavigationLink`
+there is. The Pickers page of the Example app has one.
+
 **A view in a tab can hide its tab view's strip: `.toolbar(.hidden, for: .tabBar)`.** `ToolbarPlacement.tabBar` names
 the strip of the `TabView` a view is drawn in, and `.toolbar(_:for:)`, SwiftUI's earlier name for
 `.toolbarVisibility(_:for:)`, is here too, for every placement. A screen pushed onto a navigation stack in a tab

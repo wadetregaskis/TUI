@@ -2390,6 +2390,20 @@ private struct D2CPickersAndDates: View {
             }
             .pickerStyle(.palette)
             .paletteSelectionEffect(.symbolVariant(.fill))
+            // iOS's settings row: the options on a screen of their own.
+            NavigationStack {
+                Form {
+                    Picker("Size", selection: $size) {
+                        Text("S").tag(0)
+                        Text("L").tag(2)
+                    }
+                    .pickerStyle(.navigationLink)
+                    Picker("Shape", selection: $size) {
+                        Text("Circle").tag(0)
+                    }
+                    .pickerStyle(NavigationLinkPickerStyle())
+                }
+            }
             DatePicker("Starts", selection: $when).datePickerStyle(.stepperField)
             DatePicker("Day", selection: $when, displayedComponents: .date).datePickerStyle(.compact)
         }
