@@ -238,7 +238,15 @@ struct BoundFocusSeek {
             } else {
                 context.environment.focusManager?.keepHoldingDefaultFocus(ofStore: seek.store)
             }
-            context.renderCache?.invalidateRender(for: context.identity)
+            // The next pass, with nothing the cache keeps dropped: the
+            // search's progress is a read no memo keys on, so nothing above
+            // the column stores this drawing and the next pass draws the
+            // column, and its next slice, afresh, while every size stays.
+            // Invalidating the column dropped the sizes of the column and the
+            // scroll view around it as well, and the rows on screen were
+            // measured and drawn twice on each frame a search ran.
+            context.environment.volatileReadTracker?.recordUnkeyedRead()
+            context.renderCache?.link.requestFrame()
         }
     }
 

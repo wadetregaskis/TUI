@@ -1,0 +1,111 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  LazyStackFocusSearchFrameTests.swift
+//
+//  What a frame costs the rows on screen while an app's lazy stack searches
+//  its rows for the one a `@FocusState` value binds: no more than a frame
+//  with no search. The search asks for each next frame with nothing the
+//  render cache keeps dropped; dropping the column's entries instead dropped
+//  its size and the scroll view's, and each row on screen was measured and
+//  drawn twice a frame for as long as the search ran.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+import Observation
+import Testing
+
+@testable import TUI
+@testable import TUIApp
+@testable import TUIFoundation
+import TUITesting
+@testable import TUIView
+
+/// How often each row was measured and drawn, by its index.
+@MainActor
+private final class PassLog {
+    var measures: [Int: Int] = [:]
+    var draws: [Int: Int] = [:]
+}
+
+/// A row that counts its measures and its draws.
+private struct PassRow: View, Renderable, Layoutable {
+    let log: PassLog
+    let index: Int
+
+    var body: Never { fatalError("PassRow renders via Renderable") }
+
+    func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        MainActor.assumeIsolated { log.draws[index, default: 0] += 1 }
+        return FrameBuffer(lines: ["r\(index)"], width: 8)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        MainActor.assumeIsolated { log.measures[index, default: 0] += 1 }
+        return ViewSize.fixed(8, 1)
+    }
+}
+
+/// The row the test writes the focus to, observed.
+@Observable
+@MainActor
+private final class PassTarget {
+    var row: Int?
+}
+
+/// 10,000 buttons in a lazy stack, each bound by a value that is not its
+/// data id, so a write is found by the search.
+private struct PassPage: View {
+    let log: PassLog
+    let target: PassTarget
+    @FocusState private var focus: String?
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(0..<10_000, id: \.self) { index in
+                    Button { } label: { PassRow(log: log, index: index) }
+                        .focusID("b\(index)").focused($focus, equals: "v\(index)")
+                }
+            }
+        }
+        .frame(height: 10)
+        .onChange(of: target.row) { _, new in focus = new.map { "v\($0)" } }
+    }
+}
+
+@MainActor
+@Suite("Lazy stack focus search frames")
+struct LazyStackFocusSearchFrameTests {
+    @Test("A frame of a search measures and draws the rows on screen as often as a frame with none")
+    func searchFrameCostsTheRowsOnScreenNothing() {
+        let log = PassLog()
+        let target = PassTarget()
+        let app = TestApp(width: 40, height: 14) { PassPage(log: log, target: target) }
+        app.advance(by: .milliseconds(30))
+        _ = app.screen
+        let onScreen = 0..<10
+        func read() -> (frames: Int, measures: [Int], draws: [Int], looked: Int) {
+            log.measures = [:]
+            log.draws = [:]
+            let frames = app.headless.framesDrawn
+            app.advance(by: .milliseconds(17))
+            _ = app.screen
+            return (
+                app.headless.framesDrawn - frames, onScreen.map { log.measures[$0] ?? 0 },
+                onScreen.map { log.draws[$0] ?? 0 }, log.measures.count)
+        }
+        let idle = read()
+        #expect(idle.frames == 1, "a read with nothing sought draws one frame: \(idle.frames)")
+        target.row = 9_000
+        _ = read()
+        // A read wholly inside the search, which looks at 256 rows a frame.
+        let searching = read()
+        #expect(searching.looked > 1_000, "the search went on: \(searching.looked) rows measured")
+        #expect(
+            searching.measures == idle.measures.map { $0 * searching.frames },
+            "measures over \(searching.frames) frames: \(searching.measures), a frame with none: \(idle.measures)")
+        #expect(
+            searching.draws == idle.draws.map { $0 * searching.frames },
+            "draws over \(searching.frames) frames: \(searching.draws), a frame with none: \(idle.draws)")
+    }
+}
