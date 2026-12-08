@@ -45,7 +45,8 @@ import TUILists
 /// disturb another tab's editing state.
 ///
 /// In the ``PageTabViewStyle`` there is no strip: the tabs are pages, shown one
-/// at a time over a row of dots, and the dots take the focus and the arrows.
+/// at a time over a row of dots, and the dots take the focus and the arrows,
+/// as does a control on the page that doesn't use ← and → itself.
 public struct TabView<SelectionValue: Hashable, Content: View>: View {
     /// The selection binding, or `nil` for a tab view built without one, which
     /// keeps its own (``implicitSelection``).
@@ -661,6 +662,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         handler.values = tabs.map(\.value)
         handler.disabledValues = Set(tabs.filter(\.isDisabled).map(\.value))
         handler.canBeFocused = !isDisabled
+        handler.declinesAutomaticFocus = false
         // The core's state — the size memo above all — is kept for the next
         // frame whether or not the strip registers, which marks it too.
         // Beside a sidebar nothing did: the memo the measure pass wrote was
@@ -668,13 +670,14 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         // for another and cleared every memo around the tab view.
         if !context.isMeasuring { stateStorage.markActive(context.identity) }
         // Beside a sidebar the strip is not drawn and is no focus stop: the
-        // sidebar's list takes the keys and the clicks. Pages have no strip,
-        // and their row of dots is the stop in its place, its ← and → turning
-        // the page; where the dots are hidden there is no stop, and the app
-        // turns the pages.
-        let pageIndexShown = pageIndexHeight(context) > 0
-        if !context.isMeasuring, showsStrip(context) || pageIndexShown {
-            let geometry = showsStrip(context) ? navigationGeometry(context: context) : (rows: [], centers: [:])
+        // sidebar's list takes the keys and the clicks. Pages have no strip:
+        // they register once their page is drawn (`renderPage`), which says
+        // whether the tab view is a stop of its own.
+        let pager = pageStyle(context).map { _ in
+            PageTurns(handler: handler, focusID: persistedFocusID, isDisabled: isDisabled)
+        }
+        if !context.isMeasuring, showsStrip(context) {
+            let geometry = navigationGeometry(context: context)
             handler.rows = geometry.rows
             handler.centers = geometry.centers
             FocusRegistration.register(
@@ -692,8 +695,8 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
             ? renderBordered(
                 selectedIndex: selected, isFocused: isFocused, palette: palette, context: context)
             : renderCompact(
-                selectedIndex: selected, isFocused: isFocused && (showsStrip(context) || pageIndexShown),
-                palette: palette,
+                selectedIndex: selected, isFocused: isFocused && (showsStrip(context) || pager != nil),
+                palette: palette, pager: pager,
                 context: context)
         attachRevealRegion(
             to: &buffer, persistedFocusID: persistedFocusID, context: context)
@@ -953,7 +956,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     /// subtle surface, so they read as one island; inactive chips recede onto the
     /// base background.
     private func renderCompact(
-        selectedIndex: Int, isFocused: Bool, palette: any Palette, context: RenderContext
+        selectedIndex: Int, isFocused: Bool, palette: any Palette, pager: PageTurns?, context: RenderContext
     ) -> FrameBuffer {
         let surface = surfaceColor(context)
         let insets = resolvedContentInsets(style: .compact, context: context)
@@ -1002,8 +1005,9 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
             },
             addressing: contentCtx.identity)
         if let relay { contentCtx = relay.contentContext(contentCtx) }
-        let full = TUIView.renderToBuffer(
-            tabs[selectedIndex].content.padding(insets).background(surface), context: contentCtx)
+        let (full, isPageStop) = renderPage(
+            tabs[selectedIndex].content.padding(insets).background(surface), turns: pager,
+            context: context, contentContext: contentCtx)
         let content = full.clamped(toWidth: widths.natural, height: full.height)
 
         let strip = compactStripLines(
@@ -1072,6 +1076,9 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
                 pageIndexRow(
                     selectedIndex: selectedIndex, isFocused: isFocused, width: panelWidth, palette: palette,
                     context: context))
+        } else if isPageStop, isFocused {
+            overlayFocusedPageIndex(
+                on: &buffer, selectedIndex: selectedIndex, width: panelWidth, palette: palette, context: context)
         }
         attachTabClicks(to: &buffer, regions: regions, context: context)
         let drawn = buffer.reversedForActiveTab(

@@ -11,8 +11,13 @@ import TUIFoundation
 /// Switches the active tab with the arrow keys when the strip is focused:
 /// left/right step through the tabs in order; up/down move between rows of a
 /// wrapped strip, to the tab nearest above/below the current one's centre.
-final class TabStripHandler: PersistedFocusable {
+final class TabStripHandler: PersistedFocusable, AutomaticFocusDeclining {
     var focusID: String
+
+    /// ``AutomaticFocusDeclining``: a paging tab view with its dots hidden,
+    /// whose stop draws its dots over the page while it has the focus, takes
+    /// the focus only from a key or a click, or where nothing else can.
+    var declinesAutomaticFocus = false
 
     /// ``PersistedFocusable``: answers to `focusID` from now on.
     func repoint(focusID: String) { self.focusID = focusID }
@@ -71,6 +76,24 @@ final class TabStripHandler: PersistedFocusable {
             abs((centers[$0] ?? 0) - cx) < abs((centers[$1] ?? 0) - cx)
         }) else { return false }
         selection.wrappedValue = values[nearest]
+        return true
+    }
+
+    /// A paging tab view's ← and → from inside its page: the arrow the
+    /// focused control there let go, which reaches this through the page's
+    /// move-command route (`_TabViewCore.renderPage`). It turns the page as
+    /// the dots' arrows do, stepping over a disabled page and stopping at the
+    /// ends, where the arrow is still taken, as the dots take it.
+    ///
+    /// Bare arrows only: a chorded one is left to the app's shortcuts and the
+    /// focus.
+    func turnPage(_ event: KeyEvent) -> Bool {
+        guard !event.ctrl, !event.alt, !event.shift, !event.command else { return false }
+        switch event.key {
+        case .left: move(by: -1)
+        case .right: move(by: 1)
+        default: return false
+        }
         return true
     }
 

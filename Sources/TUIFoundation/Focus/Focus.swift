@@ -318,6 +318,13 @@ public final class FocusManager {
     /// registered before it. Never reset: only its change is read.
     private(set) var registrationCount = 0
 
+    /// How many elements have registered with this manager able to take the
+    /// focus as they did, ever: what a paging tab view reads before and after
+    /// drawing its page, to learn whether anything on the page can hold the
+    /// focus (`_TabViewCore.renderPage`). A disabled control registers too,
+    /// and is not counted. Never reset: only its change is read.
+    package private(set) var focusableRegistrationCount = 0
+
     /// Whether this manager is the throwaway one a dimmed backdrop renders
     /// under (see `RenderContext.isolatedForBackground()`), rather than the
     /// app's real focus system.
@@ -632,6 +639,7 @@ extension FocusManager {
         guard let section = section(id: targetID) else { return }
         section.register(element)
         registrationCount &+= 1
+        if element.canBeFocused { focusableRegistrationCount &+= 1 }
 
         // Auto-activate section and auto-focus first element if needed — and
         // take the keyboard from a passive section holding none.

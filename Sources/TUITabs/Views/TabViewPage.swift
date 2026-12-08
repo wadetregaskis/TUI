@@ -2,7 +2,8 @@
 //  TabViewPage.swift
 //
 //  A tab view in the `.page` style: its pages one at a time with no strip,
-//  and the row of dots beneath them that marks the page on screen.
+//  the row of dots beneath them that marks the page on screen, and the ← and
+//  → that turn the page from inside it.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -10,7 +11,95 @@
 import TUIFoundation
 import TUILists
 
+/// What a paging tab view's page needs to turn from inside, and to register
+/// the tab view as a stop: its handler, the focus id it answers to, and
+/// whether it is disabled.
+struct PageTurns {
+    let handler: TabStripHandler
+    let focusID: String
+    let isDisabled: Bool
+}
+
 extension _TabViewCore {
+    /// Draws the page on screen, `page`, in `contentContext`, and registers
+    /// the tab view's handler once it has (`context` is the tab view's own),
+    /// answering whether the tab view is a stop of its own this frame.
+    ///
+    /// The page hears ← and → through the move-command route, as an
+    /// `onMoveCommand` written round it would: once the focused control
+    /// inside the page has let the arrow go, before the focus moves with it
+    /// (`TabStripHandler.turnPage`). A text field or a slider keeps its
+    /// arrows; a button lets them go, and the page turns. Not while the tab
+    /// view is disabled, which the route itself sees to, nor with one page,
+    /// where there is nothing to turn to and the arrow moves the focus as
+    /// ever.
+    ///
+    /// The tab view is a stop of its own where its dots are shown, as ever,
+    /// and also where they are hidden and the page holds nothing that takes
+    /// the focus: otherwise a keyboard that turned onto such a page could
+    /// never come back to turn it again. That stop does not take the focus by
+    /// itself while anything else can, so the hidden dots stay hidden until
+    /// the person comes to it. It registers after the page, so a
+    /// focus the turn took off the page lands where the page's controls
+    /// stood: on the new page's first, or on the tab view where the new page
+    /// has none.
+    func renderPage(
+        _ page: some View, turns: PageTurns?, context: RenderContext, contentContext: RenderContext
+    ) -> (page: FrameBuffer, isStop: Bool) {
+        // The owner's ruling PAGE-NEVER (c), 2026-12-08: under `.never` the dots
+        // stay hidden and the arrows turn the page from inside it, as a
+        // horizontal scroll view passes on what it does not use. The stop for a
+        // page with nothing to focus is this lane's choice.
+        guard let turns, !context.isMeasuring else {
+            return (TUIView.renderToBuffer(page, context: contentContext), false)
+        }
+        let manager = context.environment.focusManager
+        let mark = manager?.focusableRegistrationCount
+        let turnsPages = tabs.count > 1
+        let buffer =
+            turnsPages
+            ? TUIView.renderToBuffer(
+                FocusPathModifier(content: page, stage: .command) { _ in turns.handler.turnPage },
+                context: contentContext)
+            : TUIView.renderToBuffer(page, context: contentContext)
+        let pageTakesFocus = manager.map { $0.focusableRegistrationCount != mark } ?? false
+        // Where the dots are hidden and the page takes the focus, the tab view
+        // is not registered at all, rather than registered unable to take
+        // it: a tab view that had the focus as it turned onto such a page
+        // then gives it up as a control that has left, to what stands in its
+        // place, the page's first control. Registered, it would walk from
+        // where it stands, to the next control after it.
+        let indexShown = pageIndexHeight(context) > 0
+        guard indexShown || (turnsPages && !pageTakesFocus) else { return (buffer, false) }
+        turns.handler.rows = []
+        turns.handler.centers = [:]
+        turns.handler.canBeFocused = !turns.isDisabled
+        // A hidden index stays hidden until a key or a click brings the focus
+        // to the tab view, unless nothing else could take it.
+        turns.handler.declinesAutomaticFocus = !indexShown
+        FocusRegistration.register(context: context, handler: turns.handler, focusID: turns.focusID)
+        return (buffer, true)
+    }
+
+    /// Where the dots are hidden and the tab view itself has the focus as a
+    /// stop of its own (its page holds nothing that takes it), its dots are drawn over the page's
+    /// bottom row, centred, as the mark of the focus: a hidden index keeps
+    /// the page's rows all its own, and the focus still shows.
+    func overlayFocusedPageIndex(
+        on buffer: inout FrameBuffer, selectedIndex: Int, width: Int, palette: any Palette, context: RenderContext
+    ) {
+        guard buffer.height > 0 else { return }
+        let chip = pageIndexRow(
+            selectedIndex: selectedIndex, isFocused: true, width: pageIndexChipWidth, palette: palette,
+            context: context)
+        buffer.composite(with: chip, at: (x: max(0, (width - pageIndexChipWidth) / 2), y: buffer.height - 1))
+    }
+
+    /// The cells the row of dots takes between its ends, the caps included:
+    /// ` ● ○ ○ ` between the caps, a dot a page, a space between, and one
+    /// each side, as a chip's label has.
+    var pageIndexChipWidth: Int { 2 * tabs.count + 3 }
+
     /// The paging style this core is drawn in, or `nil` for any other.
     func pageStyle(_ context: RenderContext) -> PageTabViewStyle? {
         guard context.environment.tabStripLook == .page else { return nil }
@@ -43,9 +132,7 @@ extension _TabViewCore {
         let ends = ControlEnds(in: context.environment, size: .regular)
         let lineInk = ControlEnds.lineInk(palette: palette, surface: ground, hovered: false, disabled: false)
 
-        // ` ● ○ ○ ` between the caps: a dot a page, a space between, and one
-        // each side, as a chip's label has.
-        let chipWidth = 2 * tabs.count + 3
+        let chipWidth = pageIndexChipWidth
         let leftPad = max(0, (width - chipWidth) / 2)
         var row = ClaimingRow()
         if leftPad > 0 { row.append(String.spaces(leftPad), cells: leftPad, ink: nil) }

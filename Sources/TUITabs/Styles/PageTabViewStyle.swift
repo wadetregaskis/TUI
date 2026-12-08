@@ -24,9 +24,16 @@ import TUIFoundation
 /// ```
 ///
 /// There is no strip of titles: the dots, `● ○ ○`, are the whole index. Tab
-/// to the dots, and ← and → turn the page, stepping over a disabled tab. The
-/// controls on a page are Tab stops of their own, so the arrows keep their
-/// usual meaning inside a page, as they do in the content of any tab view.
+/// to the dots, and ← and → turn the page, stepping over a disabled tab and
+/// stopping at the first and the last.
+///
+/// The arrows turn the page from inside it too. The controls on a page are
+/// Tab stops of their own, and one that uses ← and →, such as a text field or
+/// a slider, keeps them; from one that doesn't, such as a button, they turn
+/// the page, and the focus moves to the first control on the new one. This
+/// is how a keyboard turns the pages when the dots are hidden. Where a page
+/// has nothing to focus, the tab view itself is the Tab stop, and its dots
+/// show over the page's bottom row while it has the focus.
 ///
 /// The page turns at once, as a tab view's tab does: a terminal has no finger
 /// to follow, so there is no slide.
@@ -52,8 +59,9 @@ nonisolated public struct PageTabViewStyle: TabViewStyle, Equatable, Sendable {
         /// Shows the dots always, even for a single page.
         public static let always = Self(mode: .always)
 
-        /// Never shows the dots. The pages still turn with ← and → while the
-        /// tab view has the focus.
+        /// Never shows the dots. The pages still turn with ← and → from a
+        /// control on the page that doesn't use them, and from the tab view
+        /// itself where the page has nothing to focus.
         public static let never = Self(mode: .never)
     }
 

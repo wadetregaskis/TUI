@@ -51,10 +51,13 @@ changes nothing, as on macOS. The Tab Views page of the Example app has a readin
 
 **`TabView` has iOS's paging style, `.tabViewStyle(.page)`, and its index style, `.indexViewStyle(.page)`.** The tabs
 are pages, shown one at a time over a row of dots, `● ○ ○`, that marks the page on screen; there is no strip of
-titles. Tab to the dots, and ← and → turn the page, stepping over a disabled one. `.page(indexDisplayMode:)` hides
-the dots with `.never` (the tab view is then no Tab stop, and the app turns the pages through its selection) or shows
-them for a single page with `.always`; `.indexViewStyle(.page(backgroundDisplayMode:))` says when they sit on a chip
-of their own. The page turns at once, as a tab does.
+titles. Tab to the dots, and ← and → turn the page, stepping over a disabled one and stopping at the first and the
+last. The arrows turn it from inside the page too: a control that uses them, such as a text field or a slider, keeps
+them, and from one that doesn't, such as a button, they turn the page and the focus moves to the new page's first
+control. `.page(indexDisplayMode:)` hides the dots with `.never`, and that is how a keyboard turns the pages then; a
+page with nothing to focus makes the tab view itself the Tab stop, its dots drawn over the page's bottom row while it
+has the focus. `.always` shows them for a single page, and `.indexViewStyle(.page(backgroundDisplayMode:))` says when
+they sit on a chip of their own. The page turns at once, as a tab does.
 
 **Changed: the size classes follow the terminal's size.** `\.horizontalSizeClass` is `.compact` in a terminal
 narrower than 80 columns, and `\.verticalSizeClass` in one shorter than 24 rows; otherwise both are `.regular`, as

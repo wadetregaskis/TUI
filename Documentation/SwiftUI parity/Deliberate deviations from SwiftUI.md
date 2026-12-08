@@ -1236,6 +1236,32 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **Decided:** [the owner's decisions of 2026-11-08](<../Historical/SwiftUI parity process/The owner's decisions of 2026-11-08.md#the-api-polish-questions-answered-2026-11-10>),
   BELL. **Owner** (2026-11-10).
 
+### I14. A paging tab view turns its page with ← and →, from its dots or from inside the page
+
+- **SwiftUI:** `TabView` in `.tabViewStyle(.page)` (iOS, tvOS, watchOS)
+  turns its page with a swipe, whether or not
+  `.page(indexDisplayMode:)` shows the dots; the dots themselves turn it with
+  a tap on either side. Not measured: Apple's documentation and the platforms'
+  behaviour.
+- **TUI:** there is no swipe. The dots are a Tab stop, and ← and → turn the
+  page from there. They also turn it from inside the page: the page hears the
+  arrows the focused control lets go through the move-command route (the one
+  `onMoveCommand` uses), so a text field or a slider keeps its arrows, and
+  from a button the page turns and the focus moves to the new page's first
+  control. Under `.never` that is the keyboard's way to turn the pages, and a
+  page with nothing to focus makes the tab view itself the Tab stop, its dots
+  drawn over the page's bottom row while it has the focus. The arrows step
+  over a disabled page and stop at the ends
+  ([TabViewPage.swift](../../Sources/TUITabs/Views/TabViewPage.swift),
+  `TabStripHandler.turnPage`, `TabViewPageTurnFromInsideTests`,
+  `TabViewPageStyleTests`).
+- **Why:** a terminal has no swipe, and a keyboard user must be able to turn
+  the pages whatever the dots show. Arrows a control does not use are the
+  ones a horizontal scroll view passes on, so the page takes only those.
+- **Decided:** the owner's ruling PAGE-NEVER (c), 2026-12-08, on the open
+  questions of 2026-12-07; the Tab stop for a page with nothing to focus is
+  the lane's. **Owner** (2026-12-08).
+
 ---
 
 ## Text

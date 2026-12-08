@@ -99,18 +99,37 @@ struct TabViewPageStyleTests {
         #expect(!one.screen.contains("●"), "\(one.screen.text)")
         let always = app(Pager(pages: Pages(), indexDisplayMode: .always, count: 1))
         #expect(always.screen.contains("●"), "\(always.screen.text)")
-        let never = app(Pager(pages: Pages(), indexDisplayMode: .never))
+        // Beside a button, which takes the focus first: the tab view, a stop
+        // while its page holds nothing to focus, does not take it by itself.
+        let never = TestApp(width: 40, height: 10) {
+            VStack {
+                Button("Elsewhere") {}
+                Pager(pages: Pages(), indexDisplayMode: .never)
+            }
+        }
         #expect(!never.screen.contains("●") && !never.screen.contains("○"), "\(never.screen.text)")
         #expect(never.screen.contains("PAGE 0"), "\(never.screen.text)")
     }
 
-    @Test("With the dots hidden the tab view is no Tab stop: the app turns its pages")
-    func hiddenIndexIsNoStop() {
+    @Test("With the dots hidden, a page with nothing to focus makes the tab view the Tab stop, its dots over the page")
+    func hiddenIndexOverAnEmptyPage() {
         let pages = Pages()
         let app = app(Pager(pages: pages, indexDisplayMode: .never))
         app.press(.tab)
-        #expect(app.focusedID == nil, "focused \(String(describing: app.focusedID))")
+        #expect(app.focusedID != nil, "a keyboard could not reach the pages")
+        // The focus shows as the dots, over the page's bottom row.
+        #expect(app.screen.contains("● ○ ○"), "\(app.screen.text)")
         app.press(.right)
+        #expect(pages.page == 1)
+        // The second page has a button, which takes the focus off the tab
+        // view: the dots go, and the arrows turn the page from the button.
+        app.press(.tab)
+        #expect(!app.screen.contains("●") && !app.screen.contains("○"), "\(app.screen.text)")
+        app.press(.right)
+        #expect(pages.page == 2)
+        // And the third, with nothing to focus, gives the focus back to the tab view.
+        #expect(app.screen.contains("○ ○ ●"), "\(app.screen.text)")
+        app.press(.left, times: 2)
         #expect(pages.page == 0)
     }
 
