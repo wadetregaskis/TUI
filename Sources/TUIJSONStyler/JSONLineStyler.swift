@@ -37,7 +37,8 @@ package enum JSONToken: Hashable, Sendable {
     case space
 }
 
-/// Styles a line of JSON: tokens from its bytes alone (B-ATTRED-42).
+// Decision B-ATTRED-42.
+/// Styles a line of JSON: tokens from its bytes alone.
 package enum JSONLineStyler {
     /// `line`'s tokens: each where it starts, a run of one kind one token.
     package static func tokens(of line: Substring.UTF8View) -> TextEditorTokens<JSONToken> {
@@ -68,14 +69,14 @@ package enum JSONLineStyler {
         return container
     }
 
+    // Decisions B-ATTRED-57 (moved lines keep their tokens) and B-ATTRED-15 (long lines).
     /// Styles the lines of `update`'s window that the session holds no
     /// tokens of its text for (``TextEditorHighlightUpdate/linesToStyle``),
     /// and publishes them to `session`, a batch for each run of them. Those
     /// alone: a line's tokens are its bytes' alone, so a line the session
     /// holds tokens of this text for, moved with it through an edit, has the
-    /// tokens a scan would give it (B-ATTRED-57). A line longer than the
-    /// session styles is published empty, without being scanned
-    /// (B-ATTRED-15).
+    /// tokens a scan would give it. A line longer than the session styles is
+    /// published empty, without being scanned.
     package static func publish(_ update: TextEditorHighlightUpdate, in session: TextEditorHighlightSession<JSONToken>) {
         let text = update.text
         for lines in update.linesToStyle {
