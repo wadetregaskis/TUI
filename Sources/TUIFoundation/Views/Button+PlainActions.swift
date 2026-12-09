@@ -26,28 +26,6 @@ func mainActorAction(_ action: @escaping @MainActor () -> Void) -> () -> Void {
     unsafe unsafeBitCast(action, to: (() -> Void).self)
 }
 
-/// `action`, given to one of the `String`-title twins below, as the plain
-/// closure a ``Button`` keeps.
-///
-/// An `@isolated(any)` closure is an ordinary closure whose context begins with
-/// its isolation, so the cast keeps the same function; called through the plain
-/// type it runs where it is called, without the hop an `await` would make. That
-/// is right for the isolations a button's action can have: none, a plain closure
-/// value, which SwiftUI also calls on the main actor; or the main actor. An
-/// action isolated to another actor is run there instead, as soon as it can be,
-/// as an `await` would run it.
-func plainAction(_ action: @escaping @isolated(any) () -> Void) -> () -> Void {
-    let isolation = action.isolation
-    guard isolation == nil || isolation === MainActor.shared else {
-        // A function with an isolation only runs isolated to it, so a task may
-        // hold it as safely as its maker did: the cast says only that, as no
-        // conversion adds `Sendable`.
-        let elsewhere = unsafe unsafeBitCast(action, to: (@isolated(any) @Sendable () -> Void).self)
-        return { Task { await elsewhere() } }
-    }
-    return unsafe unsafeBitCast(action, to: (() -> Void).self)
-}
-
 // Each `Button` initializer taking a `@MainActor` action has one here taking a
 // plain closure, so that `let action: () -> Void; Button("x", action: action)`
 // compiles. SwiftUI's single overload takes both through `@preconcurrency`,
