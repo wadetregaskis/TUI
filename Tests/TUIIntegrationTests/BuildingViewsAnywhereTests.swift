@@ -11,6 +11,7 @@
 import Foundation
 import Testing
 import TUI
+import TUICore
 import TUIStrings
 import TUITesting
 
@@ -132,9 +133,11 @@ private func keyedButtons(action: @escaping () -> Void) -> some View {
     }
 }
 
-/// Where each press of the buttons above ran.
-private final class PressThreads {
-    var onMainThread: [Bool] = []
+/// Whether each press of the buttons above ran on the main actor: asked of
+/// `MainActorCheck`, which answers on every platform (WebAssembly has no
+/// `Thread` to ask).
+private final class PressIsolation {
+    var onMainActor: [Bool] = []
 }
 
 /// An actor of an app's own, for an action isolated to it.
@@ -223,15 +226,15 @@ struct BuildingViewsAnywhereTests {
 
     @Test("A plain closure value given to a button with a String title runs on the main actor when pressed")
     func plainActionValue() throws {
-        let threads = PressThreads()
+        let presses = PressIsolation()
         let titles = ["Open", "Delete", "Star", "Remove"]
         let app = TestApp(width: 40, height: 8) {
-            titledButtons(titles) { threads.onMainThread.append(Thread.isMainThread) }
+            titledButtons(titles) { presses.onMainActor.append(MainActorCheck.isCurrent) }
         }
         for title in titles {
             try app.click(title)
         }
-        #expect(threads.onMainThread == [true, true, true, true], "\(app.screen)")
+        #expect(presses.onMainActor == [true, true, true, true], "\(app.screen)")
     }
 
     @Test("A literal title given with a plain closure value is still a key looked up")
