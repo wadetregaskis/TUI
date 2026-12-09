@@ -48,6 +48,7 @@ enum InternalVariables {
         "TUI_COLLISION_REPORT": "A test alone reads it.",
         "TUI_COLLISION_SWEEP": "A test alone reads it.",
         "TUI_EDITOR_MEMORY": "A test alone reads it.",
+        "TUI_LAZY_SEEK_COSTS": "A test alone reads it, to print what a lazy stack's focus seek cost.",
         "TUI_MEASURE_FLEX_PROBE": "A test alone reads it.",
         "TUI_PERF_TREND_CSV": "A tool alone reads it.",
         "TUI_PARALLEL_TEST_LOCK": "A tool alone reads it.",
