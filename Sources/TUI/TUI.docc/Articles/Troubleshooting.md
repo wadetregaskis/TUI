@@ -24,6 +24,21 @@ The app says `standard input is not a terminal, so this app cannot read keys.` i
 
 If running that way should do something useful, such as printing a report, see "Running Without a Terminal" in <doc:ScenesAndQuitting>.
 
+## The build fails: "TUI needs the macOS 26 SDK"
+
+**`swift build` stops before compiling anything, with an error in TUI's `Package.swift` saying it needs the macOS 26 SDK.**
+
+On a Mac, TUI is built with the macOS 26 SDK, which comes with Xcode 26 or Command Line Tools 26 (or newer). Your app still runs on macOS 15. `xcode-select -p` shows which developer tools `swift` uses. To use Xcode 26's:
+
+```bash
+# For every shell:
+sudo xcode-select --switch /Applications/Xcode.app
+# Or for this shell only:
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+```
+
+If you use the Command Line Tools without Xcode, update them to version 26 in Software Update.
+
 ## The build fails: "requires macos 10.13"
 
 **`error: the executable 'MyApp' requires macos 10.13, but depends on the product 'TUI' which requires macos 15.0`**

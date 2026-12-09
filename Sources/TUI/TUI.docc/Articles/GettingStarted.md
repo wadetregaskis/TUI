@@ -6,6 +6,17 @@ Create a terminal app with TUI, run it, and make it respond to a key press.
 
 You need Swift 6.2 or newer, which on a Mac comes with Xcode 26 or its Command Line Tools. On Windows you need Swift 6.4 or newer, from swift.org (see <doc:RunningOnWindows> for the one setting it needs). Swift's package manager does the rest, so there is nothing else to install. Your app will run on macOS 15 or later, on Linux, and on Windows.
 
+On a Mac, TUI needs the macOS 26 SDK, which comes with Xcode 26 or Command Line Tools 26 (or newer). An older SDK can't build it, even with a newer Swift, and the build stops at once to say so. If you have more than one installed, `xcode-select -p` shows which one `swift` uses. To use Xcode 26's:
+
+```bash
+# For every shell:
+sudo xcode-select --switch /Applications/Xcode.app
+# Or for this shell only:
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+```
+
+If you use the Command Line Tools without Xcode, update them to version 26 in Software Update, or download them from [Apple's developer downloads](https://developer.apple.com/download/all/).
+
 ## Create a Package
 
 In a terminal, make a folder for your app and create an executable package in it:

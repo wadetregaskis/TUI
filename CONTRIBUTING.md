@@ -283,7 +283,8 @@ support in 0.64.0.
 # Build. With swiftly's `swift` the SDK is whichever `xcode-select` points at.
 # TUI needs Swift 6.2 or newer, and on macOS the macOS 26 SDK, from Xcode 26 or
 # Command Line Tools 26 (or newer): Xcode 26.3 runs on macOS 15. The macOS 15
-# SDKs (Command Line Tools 16.x) cannot build TUI (the owner, 2026-11-19). The
+# SDKs (Command Line Tools 16.x) cannot build TUI (the owner, 2026-11-19): with
+# one, Package.swift stops with an error saying so before anything compiles. The
 # macOS 15 RUNTIME is supported: the package's macOS 15 deployment target, built
 # with the 26 SDK, is what CI's macOS 15 lane builds and runs.
 swift build

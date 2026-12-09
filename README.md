@@ -153,6 +153,14 @@ Actual screen recordings (demo apps, but otherwise completely real - see [their 
 
 ## Getting started
 
+You need Swift 6.2 or newer. On a Mac, TUI also needs the macOS 26 SDK, which comes with Xcode 26 or Command Line Tools 26 (or newer); an older SDK can't build it, even with a newer Swift. Your app still runs on macOS 15 and later. If `swift build` says it needs the macOS 26 SDK, point it at Xcode 26:
+
+```bash
+sudo xcode-select --switch /Applications/Xcode.app
+# or, for this shell only:
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+```
+
 Add TUI to your package:
 
 ```swift

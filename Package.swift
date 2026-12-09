@@ -3,6 +3,37 @@
 import CompilerPluginSupport
 import PackageDescription
 
+// ── The macOS 26 SDK ──────────────────────────────────────────────────────────────────────────────────
+// On a Mac, TUI builds only with the macOS 26 SDK (Xcode 26 or Command Line Tools 26, or newer), whatever macOS
+// it is deployed to (the owner's ruling, 2026-11-19). An older one, such as Command Line Tools 16's macOS 15.5 SDK,
+// gave 87 errors (`InlineArray` is missing from its standard library) and about 30,000 warnings (it lacks the
+// memory-safety annotations, so every `unsafe` is "no unsafe operations occur within 'unsafe' expression"), with
+// nothing to say what was wrong. This stops it first, before any module compiles.
+//
+// The manifest is compiled against the SDK the package is built with (the selected developer directory's, or
+// SDKROOT's), so this sees the same SDK. Only `swift build --sdk <path>` builds with one the manifest does not see.
+// What it tests (measured 2026-12-08 on Xcode's 6.2.4 and swift.org's 6.2.4, 6.3.3 and 6.4.3, each with the
+// 15.5 and the 26.2 SDK): the version of the SDK's Foundation module, which only rises: 2503.1 in the 14.5 SDK,
+// 3208 in 15.2, 3502.1.401 in 15.5, the last of the 15s, and 4201 in 26.2. Not the compiler's version, nor
+// `hasFeature`, which belong to the compiler and are the same with either SDK; nor the `Swift` module's version,
+// which swift.org's toolchains, using their own standard library, do not carry (a warning, and the test is
+// ignored); nor Darwin's, which went from 5.10.0.12.5 in 14.5 to 234.60.42 in 15.2. Darwin is only on Apple's
+// platforms, so Linux, Windows and WebAssembly never evaluate the inner test (Foundation there has no version
+// either, and would warn).
+#if canImport(Darwin)
+    #if !canImport(Foundation, _version: 3503)
+        #error(
+            """
+            TUI needs the macOS 26 SDK, from Xcode 26 or Command Line Tools 26 or newer.
+            (Apps built with it still run on macOS 15.) `xcode-select -p` shows the tools in use. To use Xcode 26's:
+                sudo xcode-select --switch /Applications/Xcode.app
+            or, for this shell only:
+                export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+            """
+        )
+    #endif
+#endif
+
 /// Every library module: what TUIIntegrationTests, the one test target that can see everything, depends on.
 let umbrellaTestDependencies: [Target.Dependency] = [
     "TUI", "TUIApp", "TUIBitmaps", "TUIChrome", "TUIColorPicker", "TUICommands", "TUICurveEditors",
