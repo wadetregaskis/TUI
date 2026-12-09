@@ -1,0 +1,53 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  HSplitView.swift
+//
+//  SwiftUI's HSplitView: children in a row with a divider between each pair,
+//  which the user drags — or moves with the arrow keys — to resize the two
+//  panes either side of it.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+import TUICore
+import TUIFoundation
+
+/// A layout container that arranges its children in a horizontal line and
+/// allows the user to resize them using dividers placed between them.
+///
+/// ```swift
+/// HSplitView {
+///     FileList()
+///     Editor()
+/// }
+/// ```
+///
+/// A child that sizes to its content starts at its natural width and children
+/// that fill share the rest. Each divider is a focus stop: Left and Right move
+/// it a cell, five with Shift, and Home and End take it as far to the start or
+/// the end as the panes' bounds allow, as a `NavigationSplitView`'s divider's do;
+/// a mouse drags it. A pane is never narrower than
+/// one cell, and the sizes the user chose are kept until the children change.
+///
+/// A pane's frame bounds it, as in SwiftUI: a pane written
+/// `.frame(minWidth: 20, idealWidth: 30, maxWidth: .fixed(50))` starts 30 cells wide,
+/// and the divider stops where it would take that pane — or the one on its
+/// other side — below its minimum or past its maximum. The frame must be the
+/// pane's own, outside anything that moves or resizes it (`.padding`, another
+/// `.frame`); environment, event and lifecycle modifiers outside it are seen
+/// through. A `.frame(width:)` pins the pane. When the split has too little
+/// room for every pane's minimum, or more than every pane's maximum, the
+/// panes give way from the last.
+nonisolated public struct HSplitView<Content: View>: View {
+    let content: Content
+
+    /// Creates a horizontal split view of the given children.
+    ///
+    /// - Parameter content: The panes, left to right.
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    @MainActor public var body: some View {
+        _SplitViewCore(axis: .horizontal) { content }
+    }
+}
