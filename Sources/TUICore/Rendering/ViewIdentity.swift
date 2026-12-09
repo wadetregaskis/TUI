@@ -676,12 +676,7 @@ func cachedTypeName(_ type: Any.Type) -> String {
 /// no `<`.
 func pathName(of fullName: String) -> String {
     guard let open = fullName.utf8.firstIndex(of: UInt8(ascii: "<")) else { return fullName }
-    var digest: UInt64 = 0xcbf2_9ce4_8422_2325
-    for byte in fullName.utf8 {
-        digest = (digest ^ UInt64(byte)) &* 0x0000_0100_0000_01b3
-    }
-    let hex = String(digest, radix: 16)
-    return String(fullName[..<open]) + "<" + String(repeating: "0", count: 16 - hex.count) + hex + ">"
+    return String(fullName[..<open]) + "<" + fullName.stableDigest + ">"
 }
 
 // MARK: - Asking "is this under any of these roots?" of many identities

@@ -8,6 +8,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 // MARK: - The Session's Keys
 
@@ -30,21 +31,8 @@ enum SceneStorageSessions {
     /// characters can run into the key after it, and no terminal's
     /// identifiers are written into the app's preferences.
     static func key(_ scopedKey: String, session: String) -> String {
-        "@" + digest(session) + "." + scopedKey
-    }
-
-    /// FNV-1a over the session's UTF-8, as sixteen hex digits: the same from
-    /// run to run and platform to platform, as `Hasher`, seeded per process,
-    /// is not. Not a defence against anyone choosing a collision, which
-    /// would only mix two of one user's own sessions.
-    private static func digest(_ session: String) -> String {
-        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in session.utf8 {
-            hash ^= UInt64(byte)
-            hash = hash &* 0x0000_0100_0000_01b3
-        }
-        let hex = String(hash, radix: 16)
-        return String(repeating: "0", count: 16 - hex.count) + hex
+        // A collision would only mix two of one user's own sessions.
+        "@" + session.stableDigest + "." + scopedKey
     }
 
     // MARK: - The Ledger
