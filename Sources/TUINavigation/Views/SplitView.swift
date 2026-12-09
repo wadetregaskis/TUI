@@ -50,7 +50,7 @@ nonisolated public struct HSplitView<Content: View>: View {
     }
 
     @MainActor public var body: some View {
-        _SplitViewCore(axis: .horizontal, content: content)
+        _SplitViewCore(axis: .horizontal) { content }
     }
 }
 
@@ -70,7 +70,7 @@ nonisolated public struct VSplitView<Content: View>: View {
     }
 
     @MainActor public var body: some View {
-        _SplitViewCore(axis: .vertical, content: content)
+        _SplitViewCore(axis: .vertical) { content }
     }
 }
 
@@ -91,10 +91,21 @@ final class SplitPaneSizes {
     /// a divider's move since, which becomes the new ``reference``.
     var resolved: [Int] = []
 
-    /// The ``reference`` the split last had at each number of panes, so a pane
-    /// that goes and comes back — an inspector hidden and shown — finds the
-    /// panes as the reader left them, not at a fresh start.
-    var remembered: [Int: (sizes: [Int], total: Int)] = [:]
+    /// The ``reference`` the split last had at each number of panes in each
+    /// layout, so a pane that goes and comes back — an inspector hidden and
+    /// shown, or moved to another edge and back — finds the panes as the
+    /// reader left them, not at a fresh start.
+    var remembered: [Arrangement: (sizes: [Int], total: Int)] = [:]
+
+    /// The layout the sizes are for (``_SplitViewCore/layout``).
+    var layout = 0
+
+    /// A layout and a number of panes in it: what a ``remembered`` reference
+    /// is for.
+    struct Arrangement: Hashable {
+        var layout: Int
+        var count: Int
+    }
 
     /// Each pane's bounds, as the last frame found them — read by the divider
     /// handlers, which move at event time, outside any render.
@@ -250,9 +261,21 @@ private enum SplitPaneStateIndex {
 
 /// Lays the children along `axis` with a one-cell divider between each pair,
 /// at the sizes ``SplitPaneSizes`` holds.
-private struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
+struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
     let axis: Axis
+
+    /// Which arrangement of its panes the owner draws, for an owner that draws
+    /// more than one at the same identity — an inspector, at whichever edge it
+    /// is placed. Sizes are kept apart for each: a pane's place and extent in
+    /// one mean nothing in another.
+    let layout: Int
     let content: Content
+
+    init(axis: Axis, layout: Int = 0, @ViewBuilder content: () -> Content) {
+        self.axis = axis
+        self.layout = layout
+        self.content = content()
+    }
 
     var body: Never {
         fatalError("_SplitViewCore renders via Renderable")
@@ -375,13 +398,22 @@ private struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
         let count = children.count
         let available = max(count, total - (count - 1))
         var stored = panes.sizes
+        // Another layout of the panes: the sizes of the last one are not
+        // theirs. They start as they stood when last in this layout, if ever.
+        if panes.layout != layout {
+            panes.layout = layout
+            panes.reference = nil
+            panes.resolved = []
+            stored = []
+        }
+        let arrangement = SplitPaneSizes.Arrangement(layout: layout, count: count)
         // As many panes as some earlier frame had: they start as they stood then.
-        if stored.count != count, let earlier = panes.remembered[count] {
+        if stored.count != count, let earlier = panes.remembered[arrangement] {
             panes.reference = earlier
             panes.resolved = earlier.sizes
             stored = earlier.sizes
         }
-        defer { if let reference = panes.reference { panes.remembered[count] = reference } }
+        defer { if let reference = panes.reference { panes.remembered[arrangement] = reference } }
         // Its panes' height (``sizeThatFits``), each pane at its own every
         // frame until a divider moves (which sets a reference to scale from):
         // the first frame's measuring walk lays the split out in the lines

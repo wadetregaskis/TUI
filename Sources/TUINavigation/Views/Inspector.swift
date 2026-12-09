@@ -2,7 +2,8 @@
 //  Inspector.swift
 //
 //  `inspector(isPresented:content:)` and `inspectorColumnWidth`: a trailing
-//  column beside a view, shown and hidden by a binding.
+//  column beside a view, shown and hidden by a binding — or, placed by
+//  `inspectorPlacement(_:)`, a leading column or a band above or below it.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -32,13 +33,18 @@ extension View {
     /// pointer drags it, as an ``HSplitView``'s is. The column starts at the width ``View/inspectorColumnWidth(_:)``
     /// names, or 30 columns, and the divider stops at the minimum and maximum
     /// ``View/inspectorColumnWidth(min:ideal:max:)`` names. The view keeps its
-    /// state while the inspector comes and goes.
+    /// state while the inspector comes and goes. TUI's
+    /// ``View/inspectorPlacement(_:)`` puts the inspector at another edge
+    /// instead: a column at the leading edge, or a band at the top or the
+    /// bottom. The window's size never moves it.
     ///
     /// The divider's middle row is a ▶ that hides the inspector — a still click
     /// on it, or Return or Space with the divider focused — writing `false`
     /// through `isPresented`, as a split view's leftmost divider carries a ◀.
-    /// To show it again, an app gives the reader a control of its own, as in
-    /// SwiftUI, or places TUI's `DefaultToolbarItem(kind: .inspectorToggle)`
+    /// (At another edge, the arrow points that way.) To show it again, an app
+    /// gives the reader a control of its own, as in SwiftUI; adds
+    /// `InspectorCommands` to its commands, for View ▸ Show Inspector and its
+    /// shortcut; or places TUI's `DefaultToolbarItem(kind: .inspectorToggle)`
     /// in a bar: a button that hides and shows the inspector it is declared
     /// round or in, else the window's first. The window puts none in its bars
     /// by default, as SwiftUI puts none in a toolbar. `.toolbar(removing:
@@ -85,11 +91,13 @@ extension View {
 
 // MARK: - The inspector
 
-/// The view and its inspector, as the two panes of a horizontal split.
+/// The view and its inspector, as two panes of a split: side by side for an
+/// inspector at the leading or trailing edge, one above the other for one at
+/// the top or the bottom (``View/inspectorPlacement(_:)``).
 ///
-/// The view is the split's first child whether or not the inspector shows, so
-/// its identity — and with it its `@State` — survives the inspector coming and
-/// going.
+/// The view is the split's second child whether or not the inspector shows,
+/// and wherever it is placed, so its identity — and with it its `@State` —
+/// survives the inspector coming, going and moving.
 nonisolated struct _InspectorModifier<Content: View, Inspector: View>: View {
     let content: Content
     let isPresented: Binding<Bool>
@@ -99,51 +107,75 @@ nonisolated struct _InspectorModifier<Content: View, Inspector: View>: View {
     /// macOS opens an inspector at, in nine-point columns.
     @MainActor static var defaultWidth: Int { 30 }
 
+    /// The band's height when the content names none, in rows: room for a
+    /// handful of lines of detail, and most of a terminal left for the view.
+    @MainActor static var defaultHeight: Int { 10 }
+
     @MainActor var body: some View {
-        let width = presentationTrait(InspectorColumnWidthProviding.self, of: inspector)
-        let ideal = Swift.max(1, width?.idealWidth ?? Self.defaultWidth)
-        return _InspectorToggleHost(isPresented: isPresented) {
-            HSplitView {
-            // The view takes what the column leaves: a split gives a pane that
-            // fills the rest, and two that hug an even share each.
-            content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            if isPresented.wrappedValue {
-                // The split reads the column's bounds off this frame: it starts
-                // at the ideal width, and the divider stops at the others.
-                inspector.frame(
-                    minWidth: width?.minimumWidth, idealWidth: ideal,
-                    maxWidth: width?.maximumWidth.map { .fixed($0) } ?? .infinity, alignment: .topLeading)
-            }
-            }
-        }
+        _InspectorHost(content: content, isPresented: isPresented, inspector: inspector)
     }
 }
 
-// MARK: - The inspector's toggle
+// MARK: - The inspector's host
 
-/// Publishes an inspector's toggle round the view and its inspector, so a
-/// `DefaultToolbarItem(kind: .inspectorToggle)` declared in either toggles this
-/// inspector; offers it to the window, for one declared round it; and hands it
-/// to the split's last divider, which draws a ▶ that hides the inspector.
+/// Lays the view and its inspector out as a split at the edge the environment
+/// places the inspector at, and publishes the inspector's toggle round them,
+/// so a `DefaultToolbarItem(kind: .inspectorToggle)` declared in either toggles
+/// this inspector; offers it to the window, for one declared round it; and
+/// hands it to the split's divider beside the inspector, which draws an arrow
+/// that hides it.
 ///
-/// Renders its content at its own identity, so its one slot is in the range
+/// Renders the split at its own identity, so its one slot is in the range
 /// reserved for it (`StateStorage.StateKey`).
 ///
-/// None of it where `.toolbar(removing: .inspectorToggle)` is on or above it,
+/// No toggle where `.toolbar(removing: .inspectorToggle)` is on or above it,
 /// or it is disabled, or measuring — and then a toolbar item declared inside
 /// reaches no inspector further out.
-struct _InspectorToggleHost<Content: View>: View, Renderable, Layoutable {
-    let isPresented: Binding<Bool>
+struct _InspectorHost<Content: View, Inspector: View>: View, Renderable, Layoutable {
     let content: Content
+    let isPresented: Binding<Bool>
+    let inspector: Inspector
 
-    init(isPresented: Binding<Bool>, @ViewBuilder content: () -> Content) {
-        self.isPresented = isPresented
-        self.content = content()
+    var body: Never { fatalError("_InspectorHost renders via Renderable") }
+
+    /// The view and the inspector as the panes of a split along the axis that
+    /// `edge` crosses, the inspector at `edge`. One type for every edge, so
+    /// that moving the inspector keeps the split's identity and the view's.
+    private func split(at edge: Edge) -> some View {
+        let shown = isPresented.wrappedValue
+        let first = edge == .leading || edge == .top
+        let pane = inspectorPane(at: edge)
+        return _SplitViewCore(
+            axis: edge == .leading || edge == .trailing ? .horizontal : .vertical, layout: Int(edge.rawValue)
+        ) {
+            if shown && first { pane }
+            // The view takes what the inspector leaves: a split gives a pane
+            // that fills the rest, and two that hug an even share each.
+            content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            if shown && !first { pane }
+        }
     }
 
-    var body: Never { fatalError("_InspectorToggleHost renders via Renderable") }
+    /// The inspector in the frame the split reads its bounds off: it starts at
+    /// the ideal extent, and the divider stops at the others. A column's are
+    /// those `inspectorColumnWidth` names; a band's, those a frame on the
+    /// inspector's content states, as a ``VSplitView`` pane's frame does.
+    private func inspectorPane(at edge: Edge) -> some View {
+        guard edge == .top || edge == .bottom else {
+            let width = presentationTrait(InspectorColumnWidthProviding.self, of: inspector)
+            return inspector.frame(
+                minWidth: width?.minimumWidth,
+                idealWidth: Swift.max(1, width?.idealWidth ?? _InspectorModifier<Content, Inspector>.defaultWidth),
+                maxWidth: width?.maximumWidth.map { .fixed($0) } ?? .infinity, alignment: .topLeading)
+        }
+        let height = SplitPaneBounds.of(inspector, along: .vertical)
+        return inspector.frame(
+            minHeight: height.minimum > 1 ? height.minimum : nil,
+            idealHeight: height.ideal ?? _InspectorModifier<Content, Inspector>.defaultHeight,
+            maxHeight: height.maximum == .max ? .infinity : .fixed(height.maximum), alignment: .topLeading)
+    }
 
-    /// `context` for the content, with the inspector's toggle published.
+    /// `context` for the split, with the inspector's toggle published.
     private func toggling(_ context: RenderContext) -> RenderContext {
         var inner = context
         inner.environment.inspectorToggleScope = .split(nil)
@@ -159,7 +191,8 @@ struct _InspectorToggleHost<Content: View>: View, Renderable, Layoutable {
         let binding = isPresented
         action.perform = { binding.wrappedValue.toggle() }
         let toggle = PanelToggle(
-            panel: .inspector, owner: context.identity, isShown: binding.wrappedValue, action: action)
+            panel: .inspector, owner: context.identity, isShown: binding.wrappedValue, action: action,
+            edge: context.environment.inspectorPlacement)
         PanelToggleOffer.offer(
             toggle, itemIdentity: context.withChildIdentity(erasedType: _InspectorToggleItemSlot.self, key: "bar").identity,
             context: context)
@@ -169,11 +202,11 @@ struct _InspectorToggleHost<Content: View>: View, Renderable, Layoutable {
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        TUIView.renderToBuffer(content, context: toggling(context))
+        TUIView.renderToBuffer(split(at: context.environment.inspectorPlacement), context: toggling(context))
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(content, proposal: proposal, context: toggling(context))
+        measureChild(split(at: context.environment.inspectorPlacement), proposal: proposal, context: toggling(context))
     }
 }
 
@@ -181,7 +214,7 @@ struct _InspectorToggleHost<Content: View>: View, Renderable, Layoutable {
 /// inspector's.
 enum _InspectorToggleItemSlot {}
 
-/// ``_InspectorToggleHost``'s `StateStorage` slots, at file scope because a
+/// ``_InspectorHost``'s `StateStorage` slots, at file scope because a
 /// generic type cannot hold static stored properties.
 private enum InspectorToggleStateIndex {
     /// The toggle's ``PanelToggle/Action``, kept so each render's toggle

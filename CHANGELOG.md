@@ -15,6 +15,14 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An inspector can sit at the leading edge, or in a band across the top or the bottom.** TUI's own
+`.inspectorPlacement(_:)` takes an `Edge` and places the inspectors in a view there: `.trailing`, where SwiftUI
+puts one and where they stay unless you say otherwise, `.leading`, `.top` or `.bottom`. A band's rule moves with
+Up and Down, five rows with Shift, or with the pointer, and its arrow hides the inspector, as a column's divider
+and its ▶ do. A band starts 10 rows tall; a `.frame(minHeight:idealHeight:maxHeight:)` on the inspector's content
+sizes it instead. The window's size never moves an inspector. When your app moves one, the view keeps its state,
+and each edge remembers the size you left the inspector at there.
+
 **Building on a Mac with an SDK older than macOS 26 stops at once and says what to install.** TUI needs the macOS 26 SDK, from Xcode 26 or Command Line Tools 26 (or newer), though your app still runs on macOS 15. An older SDK, such as Command Line Tools 16's macOS 15 SDK, used to give dozens of errors deep inside TUI and tens of thousands of warnings. Now the package says, before anything is compiled, that it needs the macOS 26 SDK and how to choose one: `sudo xcode-select --switch /Applications/Xcode.app`, or `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for one shell.
 
 **Escape, and a key typed after it while an app starts, are two keys.** At startup an app asks the terminal a few questions, and what you type meanwhile waits until the answers are in. The pause after an Escape, which is all that tells the Escape key from the Option prefix of the next key, was lost while it waited: Escape and then ⌃Q, typed half a second apart, arrived as one chord, ⌥⌃Q, and the app didn't quit. A terminal that answers none of the questions keeps the keys waiting for about two seconds, and one that answers for a round trip a question, which over a slow connection is long enough to type in. The pause is now kept, so each key arrives as you typed it, and Option chords still arrive as chords.

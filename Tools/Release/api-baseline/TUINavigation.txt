@@ -121,6 +121,7 @@ VSplitView.init(content:) | init(@ViewBuilder content: () -> Content)
 View.inspector(isPresented:content:) | nonisolated func inspector<V>(isPresented: Binding<Bool>, @ViewBuilder content: () -> V) -> some View where V : View
 View.inspectorColumnWidth(_:) | nonisolated func inspectorColumnWidth(_ width: Int) -> some View
 View.inspectorColumnWidth(min:ideal:max:) | nonisolated func inspectorColumnWidth(min: Int? = nil, ideal: Int, max: Int? = nil) -> some View
+View.inspectorPlacement(_:) | nonisolated func inspectorPlacement(_ edge: Edge) -> some View
 View.matchedTransitionSource(id:in:) | nonisolated func matchedTransitionSource(id: some Hashable, in namespace: Namespace.ID) -> some View
 View.matchedTransitionSource(id:in:configuration:) | nonisolated func matchedTransitionSource(id: some Hashable, in namespace: Namespace.ID, configuration: (EmptyMatchedTransitionSourceConfiguration) -> some MatchedTransitionSourceConfiguration) -> some View
 View.navigationDestination(for:destination:) | nonisolated func navigationDestination<D, C>(for data: D.Type, @ViewBuilder destination: @escaping (D) -> C) -> some View where D : Hashable, C : View

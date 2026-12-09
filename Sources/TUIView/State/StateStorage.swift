@@ -72,7 +72,7 @@ import TUICore
     /// | -130… | the property walk's record of an enum's case (`enumCaseIndex`) |
     /// | -140… | the property walk's record of a view holding an object (`objectHolderIndex`) |
     /// | -150… | `_ScrollIndicatorsFlashCore` (`scrollIndicatorsFlash(trigger:)`, a tracked value) |
-    /// | -160… | `_InspectorToggleHost` (`inspector(isPresented:content:)`'s toggle) |
+    /// | -160… | `_InspectorHost` (`inspector(isPresented:content:)`'s toggle) |
     /// | -170… | `_SwipeActionsView` (`swipeActions(edge:allowsFullSwipe:content:)`'s revealed strip) |
     /// | -180… | `DraggableModifier` (its own focus stop's id, for Copy) |
     /// | -190… | `DropDestinationModifier` (its own focus stop's id, for Paste) |

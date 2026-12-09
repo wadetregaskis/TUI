@@ -256,7 +256,9 @@ expands again.
 
 - `.navigationSubtitle(_:)` adds a second line under a screen's title.
 - ``View/inspector(isPresented:content:)`` puts a column of detail at the trailing edge, with a divider that can be
-  dragged or moved from the keyboard; ``View/inspectorColumnWidth(min:ideal:max:)`` sizes it.
+  dragged or moved from the keyboard; ``View/inspectorColumnWidth(min:ideal:max:)`` sizes it, and
+  `InspectorCommands` adds View ▸ Show Inspector. TUI's ``View/inspectorPlacement(_:)`` puts it at the leading
+  edge instead, or in a band across the top or the bottom.
 - ``View/navigationTransition(_:)`` with `.zoom(sourceID:in:)`, and
   ``View/matchedTransitionSource(id:in:)`` on the view it starts from, makes a pushed screen grow out of that view.
 
