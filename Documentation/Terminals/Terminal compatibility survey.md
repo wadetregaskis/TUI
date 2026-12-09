@@ -1285,6 +1285,16 @@ Measured 2026-07-27 (455): Shift+F5…F12 send F13…F20 (`ESC[25~`…`ESC[34~`)
 Apple Terminal only (`KeyEvent.normalizingLegacyShiftedFunctionKeys()` in `Terminal.finalize`); Option+Fn is not
 normalised.
 
+### Ctrl-Return is Terminal's own (Apple Terminal)
+
+Measured 2026-12-09 (455.1, macOS 15.8.3; one ⌃↩ from System Events into a raw-mode byte logger): Terminal keeps the
+chord and opens a menu of its own at the pointer (New Tab with Profile, then the profiles). With no mouse mode on, the
+app gets **nothing**. With `?1003` and `?1006` on, it gets one right-button press at the pointer, `CSI <2;41;13M`, and
+no release, so a TUI app opens the context menu of whatever is under the pointer, not of the focused row, beneath
+Terminal's menu. Escape closes Terminal's menu. Neither menu hung: both were up within 2 s, and the app's RSS and
+Terminal's CPU stayed flat (tuitop, 45 s, its RSS polled every 50 ms). Ctrl-Return as itself (`CSI 13;5u`) needs the kitty
+protocol, which Apple Terminal lacks.
+
 ### The menu bar's keys — F10 and Alt-letter
 
 - F10 (`ESC[21~`; fn-F10 on a default Mac) enters bar mode (`_MenuBarCore.isMenuBarKey`). DOCUMENTED.
