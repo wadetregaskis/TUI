@@ -166,7 +166,7 @@ package final class LazyListRowContent {
     private var _gradientRamp: ListRowRamp?
     private var _rowIndex = 0
     private var _typeSelectProbe: ((_ readsValue: Bool) -> TypeSelectReading)?
-    private var _refusalProbe: (() -> Void)?
+    private var _measureProbe: ((_ purpose: RowMeasurePurpose) -> FrameBuffer?)?
     private var _tagProbe: ((String) -> Bool)?
 
     /// `buffer` with blank lines above and below to make ``minimumHeight``,
@@ -328,20 +328,61 @@ package final class LazyListRowContent {
     }
 
     // Owner's ruling O-04 (2026-11-21): a key learns an undrawn row's refusals
-    // by a probe.
-    /// Draws the row's view as a measure that reports what it refuses —
-    /// `.deleteDisabled()`, `.moveDisabled()`, `.selectionDisabled()` — to the
-    /// list, through ``RowEditRestrictions/probingRefusals(ofRow:_:)``, and
-    /// registers nothing: what a key acting on a row no frame has drawn learns
-    /// its refusals by. `nil` for a row handed
-    /// over already drawn, which reported as it drew.
-    package var refusalProbe: (() -> Void)? { get { _refusalProbe } set { _refusalProbe = newValue } }
+    // by a probe. LIST-COPY: Copy reads a row by the same probe.
+    /// Draws the row's view as a measure, which registers nothing, for
+    /// `purpose`, and answers with what it drew: what a key acting on a row no
+    /// frame has drawn asks it by. For ``RowMeasurePurpose/refusals`` the draw
+    /// reports what the row refuses — `.deleteDisabled()`, `.moveDisabled()`,
+    /// `.selectionDisabled()` — to the list, through
+    /// ``RowEditRestrictions/probingRefusals(ofRow:_:)``, and answers `nil`
+    /// where there is no list to report to. `nil` for a row handed over
+    /// already drawn, which reported as it drew and whose buffer is its text.
+    ///
+    /// One closure for both purposes: a second would be one more allocation
+    /// for every row of every frame, as ``typeSelectProbe`` says of its own.
+    package var measureProbe: ((_ purpose: RowMeasurePurpose) -> FrameBuffer?)? {
+        get { _measureProbe }
+        set { _measureProbe = newValue }
+    }
+
+    /// The row's text as a list's Copy puts it on the clipboard
+    /// (`listCopyCommands(_:)`): the lines it draws, without their styling,
+    /// the blank lines above and below them, the spaces after each, or the
+    /// indent they all share. Drawn as a measure where the row's view is at
+    /// hand (``measureProbe``), so a row far out of sight registers nothing,
+    /// and an outline's row is its label alone; read off the drawn buffer
+    /// otherwise.
+    package var copiedText: String {
+        Self.copiedText(drawnIn: measureProbe?(.copy) ?? buffer)
+    }
+
+    /// The text `buffer` draws, as ``copiedText`` reads it.
+    package static func copiedText(drawnIn buffer: FrameBuffer) -> String {
+        var lines = buffer.lines.map { line in
+            var text = Substring(line.stripped)
+            while let last = text.last, last.isWhitespace { text.removeLast() }
+            return text
+        }
+        while lines.last?.isEmpty == true { lines.removeLast() }
+        while lines.first?.isEmpty == true { lines.removeFirst() }
+        // Spelled out: one chained expression was past the type checker's
+        // budget on Swift 6.2.
+        var indent = Int.max
+        for line in lines where !line.isEmpty {
+            indent = min(indent, line.prefix(while: { $0 == " " }).count)
+        }
+        if indent == .max { indent = 0 }
+        return lines.map { String($0.dropFirst(indent)) }.joined(separator: "\n")
+    }
 
     /// Whether the row's view carries a key as a `.id(_:)` tag, on its own view
     /// or anywhere inside it: the row's view built and measured for a
     /// `scrollTo` search (`ScrollKeyLocate`), which draws nothing and registers
     /// nothing. What a `scrollTo` whose key no row's id matches asks each row.
     /// `nil` for a row handed over already drawn.
+    ///
+    /// Beside ``measureProbe`` rather than one of its purposes: it draws
+    /// nothing, and answers whether the key is there, not what the row draws.
     package var tagProbe: ((String) -> Bool)? { get { _tagProbe } set { _tagProbe = newValue } }
 
     /// Whether the row has rendered in this box — so, a box living for one
@@ -447,7 +488,8 @@ package final class LazyListRowContent {
             mapped = LazyListRowContent(buffer: transform(rendered.buffer), rowBadge: rendered.badge)
         }
         mapped.typeSelectProbe = typeSelectProbe
-        mapped.refusalProbe = refusalProbe
+        // A copy reads what the row draws, so through the transform too.
+        mapped.measureProbe = measureProbe.map { probe in { purpose in probe(purpose).map(transform) } }
         mapped.tagProbe = tagProbe
         return mapped
     }
@@ -599,4 +641,16 @@ package final class LazyListRowContent {
             ? measured.availableWidth
             : min(measured.size.width, measured.availableWidth)
     }
+}
+
+/// What a list row's view is drawn as a measure for
+/// (``LazyListRowContent/measureProbe``).
+package enum RowMeasurePurpose {
+    /// To report what the row refuses to its list.
+    case refusals
+
+    /// To read the text a list's Copy puts on the clipboard
+    /// (``LazyListRowContent/copiedText``). An outline's row draws its label
+    /// alone, as a table's copy leaves out its tree's triangle and indent.
+    case copy
 }

@@ -247,7 +247,7 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
         let rowContext = context.withChildIdentity(
             erasedType: _OutlineRow<Data.Element, ID, Leaf>.self, key: identityKey(node.id))
         let restrictions = context.environment.listRowEditRestrictions
-        return LazyListRowContent(
+        let box = LazyListRowContent(
             identity: rowContext.identity,
             ownID: AnyHashable(node.id),
             carriesBadge: false,
@@ -270,6 +270,21 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
                     in: rowContext)
                 return (buffer, nil)
             })
+        // A copy reads the row's label alone, drawn as a measure, without the
+        // triangle and indent; what it refuses is learnt by drawing it, as
+        // for a box with no probe.
+        box.measureProbe = { [weak box] purpose in
+            switch purpose {
+            case .copy:
+                let label = view.outlineLabel
+                var probe = rowContext.withChildIdentity(erasedType: type(of: label), index: 0)
+                probe.isMeasuring = true
+                return TUIView.renderToBuffer(label, context: probe)
+            case .refusals:
+                return box?.buffer
+            }
+        }
+        return box
     }
 
     /// Points the list's disclosure keys at this pass's rows.

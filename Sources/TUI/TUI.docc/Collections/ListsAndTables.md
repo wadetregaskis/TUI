@@ -11,6 +11,7 @@ Show rows of data, with selection, sorting, outlines and reordering.
 ### Lists
 
 - ``List``
+- ``View/listCopyCommands(_:)``
 - ``SelectionMode``
 - ``RowReorderFeedback``
 - ``AlternatingRowBackgroundBehavior``

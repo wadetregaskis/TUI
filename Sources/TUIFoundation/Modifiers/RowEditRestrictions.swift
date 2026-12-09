@@ -111,17 +111,30 @@ package final class RowEditRestrictions {
         _rowMenus[row] = open
     }
 
-    /// What opens the Copy Image menu of each list row's one picture, by list
-    /// row, as the pictures reported it while their rows rendered: what the
-    /// list's Shift+F10 opens on the cursor row when the row has no menu of
-    /// its own; `nil` for one with none, or with two pictures or more.
-    package func rowPictureMenu(_ row: Int) -> (@MainActor () -> Void)? { _rowPictureMenus[row].flatMap { $0 } }
-    private var _rowPictureMenus: [Int: (@MainActor () -> Void)?] = [:]
+    /// A list row's one picture, as it reported itself while its row rendered.
+    package struct RowPicture {
+        /// Opens the picture's own Copy Image menu: what the list's Shift+F10
+        /// opens on the cursor row when the row has no menu of its own and
+        /// the list has none for it.
+        package let open: @MainActor () -> Void
+
+        /// Copies the picture, as its menu's Copy Image does: what a list's
+        /// own row menu offers beside Copy (`listCopyCommands(_:)`).
+        package let copy: @MainActor () -> Void
+    }
+
+    /// Each list row's one picture, by list row: none for a row with none, or
+    /// with two pictures or more, since the keyboard cannot say which.
+    package var rowPictures: [Int: RowPicture] { _rowPictures.compactMapValues { $0 } }
+    private var _rowPictures: [Int: RowPicture?] = [:]
 
     /// Reports that list row `row` draws a picture whose Copy Image menu
-    /// `open` opens: the row's only one so far, or one of several.
-    package func reportRowPicture(row: Int, open: @escaping @MainActor () -> Void) {
-        _rowPictureMenus[row] = _rowPictureMenus[row] == nil ? .some(open) : .some(nil)
+    /// `open` opens and whose Copy Image is `copy`: the row's only one so
+    /// far, or one of several.
+    package func reportRowPicture(
+        row: Int, open: @escaping @MainActor () -> Void, copy: @escaping @MainActor () -> Void
+    ) {
+        _rowPictures[row] = _rowPictures[row] == nil ? .some(RowPicture(open: open, copy: copy)) : .some(nil)
     }
 
     /// What following each list row's `NavigationLink` does, by list row, as

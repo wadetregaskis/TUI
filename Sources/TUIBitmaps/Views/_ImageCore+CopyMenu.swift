@@ -27,7 +27,7 @@ extension _ImageCore {
     /// no cost to the focus ring: Shift+F10 on a focused `.focusable()` view
     /// holding this one picture, or on a list's cursor row holding it with no
     /// menu of its own, opens it (``EnvironmentValues/focusStopPictures``,
-    /// `RowEditRestrictions.rowPictureMenu(_:)`).
+    /// `RowEditRestrictions.rowPictures`).
     @MainActor
     func attachingCopyMenu(
         to buffer: FrameBuffer,
@@ -50,7 +50,7 @@ extension _ImageCore {
 
         guard state.isOpen else {
             state.tearDownSectionIfNeeded(sectionID: sectionID, in: context)
-            reportKeyboardRoute(stateBox: stateBox, context: context)
+            reportKeyboardRoute(stateBox: stateBox, image: image, reloadFullFile: reloadFullFile, context: context)
             var result = buffer
             ContextMenuPresentation.attachTrigger(to: &result, stateBox: stateBox, focusID: nil, context: context)
             return result
@@ -60,9 +60,23 @@ extension _ImageCore {
         var base = buffer
         base.removeHitTargets()
 
+        let copyImage = copyImageAction(image: image, reloadFullFile: reloadFullFile, context: context)
+        let menuItem = Button(localized: LocalizationKey.Menu.copyImage) { copyImage() }
+        ContextMenuPresentation.present(
+            menuItem, over: &base, stateBox: stateBox, sectionID: sectionID, context: context)
+        return base
+    }
+
+    /// What Copy Image does: puts the picture on the clipboard as PNG, read
+    /// afresh from its file where `reloadFullFile` says the drawn `image` is
+    /// a reduced copy.
+    @MainActor
+    private func copyImageAction(
+        image: RGBAImage, reloadFullFile: Bool, context: RenderContext
+    ) -> @MainActor () -> Void {
         let clipboard = context.environment.clipboardAccess
         let source = self.source
-        let menuItem = Button(localized: LocalizationKey.Menu.copyImage) {
+        return {
             let png: Data
             if reloadFullFile, case .file(let path) = source,
                 let full = try? PlatformImageLoader().loadImage(from: path)
@@ -76,32 +90,34 @@ extension _ImageCore {
                 "", representations: [ClipboardRepresentation(type: "image/png", data: png)],
                 announcingSuccess: true)
         }
-        ContextMenuPresentation.present(
-            menuItem, over: &base, stateBox: stateBox, sectionID: sectionID, context: context)
-        return base
     }
 
     /// Leaves the way to open this picture's menu with the focus stop it is
-    /// drawn in, or with the list row: their Shift+F10 opens it.
+    /// drawn in, or with the list row: their Shift+F10 opens it. A row is
+    /// given Copy Image itself too, of `image`, for a list whose own row
+    /// menu offers it.
     ///
     /// To a focused stop, as a render side effect, as a help inside one is: a
     /// memo between here and the stop must not serve a frame that would not
     /// post again. To a row, as a replayable effect, as a row's `.contextMenu`
     /// reports itself, so a row served from a memo reports it again.
     @MainActor
-    private func reportKeyboardRoute(stateBox: StateBox<ContextMenuState>, context: RenderContext) {
+    private func reportKeyboardRoute(
+        stateBox: StateBox<ContextMenuState>, image: RGBAImage, reloadFullFile: Bool, context: RenderContext
+    ) {
         let onOpen = context.environment.menuOpenAction
         if let pictures = context.environment.focusStopPictures {
             pictures.add { ContextMenuPresentation.openFromKeyboard(stateBox, onOpen: onOpen) }
             context.environment.volatileReadTracker?.recordRenderSideEffect()
         } else if context.environment.listRowEditRestrictions?.currentRowIndex != nil {
-            RowPictureReporter.report(stateBox: stateBox, onOpen: onOpen, context: context)
+            let copy = copyImageAction(image: image, reloadFullFile: reloadFullFile, context: context)
+            RowPictureReporter.report(stateBox: stateBox, onOpen: onOpen, copy: copy, context: context)
             context.environment.volatileReadTracker?.recordReplayableEffect()
             if let journal = context.recordingEffectJournal {
                 let channel = context.environment.keyChannelToken
                 journal.append(
                     EffectJournal.Entry(kind: RowPictureReporter.kind, channelToken: channel) { replay in
-                        RowPictureReporter.report(stateBox: stateBox, onOpen: onOpen, context: replay)
+                        RowPictureReporter.report(stateBox: stateBox, onOpen: onOpen, copy: copy, context: replay)
                     })
             }
         }
@@ -115,14 +131,16 @@ private enum RowPictureReporter {
     /// The journal kind of the report.
     static let kind = EffectJournal.Kind("image.copyMenu.listRow")
 
-    /// Reports the picture whose menu `stateBox` holds to the list row
-    /// `context` is drawing.
-    static func report(stateBox: StateBox<ContextMenuState>, onOpen: MenuOpenAction?, context: RenderContext) {
+    /// Reports the picture whose menu `stateBox` holds, and whose Copy Image
+    /// is `copy`, to the list row `context` is drawing.
+    static func report(
+        stateBox: StateBox<ContextMenuState>, onOpen: MenuOpenAction?, copy: @escaping @MainActor () -> Void,
+        context: RenderContext
+    ) {
         guard let restrictions = context.environment.listRowEditRestrictions,
             let row = restrictions.currentRowIndex
         else { return }
-        restrictions.reportRowPicture(row: row) {
-            ContextMenuPresentation.openFromKeyboard(stateBox, onOpen: onOpen)
-        }
+        restrictions.reportRowPicture(
+            row: row, open: { ContextMenuPresentation.openFromKeyboard(stateBox, onOpen: onOpen) }, copy: copy)
     }
 }

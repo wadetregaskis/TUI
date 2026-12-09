@@ -428,13 +428,13 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
 
     /// Has the row at `index`, which has not drawn this frame, report what it
     /// refuses: drawn as a measure through its box's
-    /// ``LazyListRowContent/refusalProbe``, or drawn outright where its box
+    /// ``LazyListRowContent/measureProbe``, or drawn outright where its box
     /// has none. A box this frame did not build is made for the probe and not
     /// kept, so Select All over ten thousand rows keeps none of them.
     func probeRefusals(at index: Int) {
         let box = materialized[index]?.content ?? materializedContent[index] ?? make(index)
         guard !box.hasRendered else { return }
-        if let probe = box.refusalProbe { probe() } else { _ = box.buffer.height }
+        if let probe = box.measureProbe { _ = probe(.refusals) } else { _ = box.buffer.height }
     }
 
     /// Drops this frame's render of any row already built whose content renders
@@ -1419,7 +1419,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 viewport: CellRect(x: 0, y: contentTop, width: buffer.width, height: targetContentHeight))
             presentRowMenu(
                 over: &buffer, cursorRow: { cursorRowLines(state, contentTop: contentTop) },
-                context: context)
+                handler: state.handler, source: source, context: context)
             if let overflow = state.overflow {
                 buffer.overlays += Self.overflowLayers(
                     overflow, over: buffer, contentLeft: (style.showsBorder ? 1 : 0) + style.rowPadding.leading)
@@ -1753,6 +1753,10 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // Not from a measure, whose rows report nothing: it would forget
         // what the drawn rows refused.
         if !context.isMeasuring { applyRowReports(editRestrictions, source: source, to: handler) }
+        // The list's own Copy, where it offers it, ahead of the rows' drags
+        // below: the key asks the latest registration first, so a draggable
+        // cursor row's Copy wins, as in a table.
+        registerCopyKey(handler: handler, source: source, context: context)
         // The rows' `.draggable`s, for the keyboard: Copy and the pick-up
         // chord on the cursor row (A53-KEYBOARD-DRAG).
         handler.offerRowDrags(editRestrictions.rowDrags, context: context)
@@ -2193,22 +2197,10 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         handler.rowLinks = editRestrictions.rowLinks
         handler.rowControls = editRestrictions.rowControls
         if handler.sectionActionSpans.isEmpty { handler.hoveredSectionRow = nil }
-        // Where the list has no selection menu, its Shift+F10 opens the cursor
-        // row's own `.contextMenu` (`RowEditRestrictions.rowMenus`): a context
-        // menu in a list row is no focus stop of its own. Read when the key
-        // comes, so the menus drawn on screen are the ones it finds; the cursor
-        // stays on the row while its menu is up.
-        guard handler.openContextMenu == nil else { return }
-        handler.openContextMenu = { [weak handler, editRestrictions] in
-            // A row with no menu of its own offers its one picture's Copy Image.
-            guard let handler,
-                let open = editRestrictions.rowMenus[handler.focusedIndex]
-                    ?? editRestrictions.rowPictureMenu(handler.focusedIndex)
-            else { return false }
-            handler.focusLeavesForRowMenu = true
-            open()
-            return true
-        }
+        // The rows' own context menus and their pictures, which the cursor
+        // row's Shift+F10 opens (``keyboardMenuOpener(_:context:)``).
+        handler.rowMenus = editRestrictions.rowMenus
+        handler.rowPictures = editRestrictions.rowPictures
     }
 
     // HUNT-TYPESELECT (2026-11-30): installed before type select moves the cursor.

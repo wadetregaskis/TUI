@@ -5,7 +5,8 @@
 //  right-click or Ctrl-click without adding a keyboard focus stop, exports
 //  `image/png` over OSC 5522, and yields to an enclosing `.contextMenu`. The
 //  keyboard opens it with Shift+F10 through what the picture is drawn in: a
-//  focused `.focusable()` view, or a list's cursor row.
+//  focused `.focusable()` view, or a list's cursor row. A list that offers
+//  Copy (`listCopyCommands(_:)`) puts Copy Image in its own row menu.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -239,6 +240,74 @@ struct ImageCopyMenuTests {
         }
         let copied = try Self.copiedFromTheKeyboard(view, harness: harness, writer: writer)
         #expect(copied.pixels == Self.sampleImage.pixels)
+    }
+
+    /// The lines `view`, drawn in `harness`, shows Copy and Copy Image on,
+    /// `nil` for one not shown.
+    private static func copyLines(_ harness: InputChainHarness, _ view: some View) -> (copy: Int?, image: Int?) {
+        let copy = LocalizationService.shared.string(for: LocalizationKey.Button.copy)
+        let copyImage = LocalizationService.shared.string(for: LocalizationKey.Menu.copyImage)
+        let lines = harness.frame(view).compositingOverlays(
+            maxWidth: 40, maxHeight: 12, palette: harness.context.environment.palette
+        ).lines.map(\.stripped)
+        return (
+            lines.firstIndex { $0.contains(copy) && !$0.contains(copyImage) },
+            lines.firstIndex { $0.contains(copyImage) }
+        )
+    }
+
+    @Test("A list that offers Copy puts Copy Image after Copy in its menu on a row holding one picture")
+    func listCopyMenuOffersCopyImage() throws {
+        let (harness, writer) = Self.clipboardHarness()
+        let view = List {
+            HStack {
+                Text("Row")
+                Self.picture("listcopy")
+            }
+        }
+        .listCopyCommands(.visible)
+        _ = harness.frame(view)
+        _ = harness.frame(view)
+        _ = harness.press(KeyEvent(key: .f10, shift: true))
+        let shown = Self.copyLines(harness, view)
+        let copyLine = try #require(shown.copy, "Shift+F10 opened no menu with Copy")
+        let imageLine = try #require(shown.image, "the list's menu has no Copy Image")
+        #expect(imageLine == copyLine + 1, "Copy Image comes straight after Copy")
+        // Opened from the keyboard on Copy: Down lights Copy Image.
+        _ = harness.press(KeyEvent(key: .down))
+        _ = harness.press(KeyEvent(key: .enter))
+        _ = harness.frame(view)
+        let copied = try PlatformImageLoader().loadImage(from: Self.osc5522PNGPayload(from: writer.takePendingSequences()))
+        #expect(copied.pixels == Self.sampleImage.pixels)
+    }
+
+    @Test("In a list that offers Copy, a secondary click on the row opens the list's menu, and on the picture its own")
+    func listCopyMenuFromThePointer() throws {
+        let (harness, _) = Self.clipboardHarness()
+        let view = List {
+            HStack {
+                Text("Row")
+                Self.picture("listcopy-pointer")
+            }
+        }
+        .listCopyCommands(.visible)
+        _ = harness.frame(view)
+        let drawn = harness.frame(view).lines.map(\.stripped)
+        let y = try #require(drawn.firstIndex { $0.contains("Row") })
+        let x = drawn[y].distance(from: drawn[y].startIndex, to: try #require(drawn[y].range(of: "Row")).lowerBound)
+        func rightClick(_ x: Int, _ y: Int) {
+            _ = harness.mouse(MouseEvent(button: .right, phase: .pressed, x: x, y: y))
+            _ = harness.mouse(MouseEvent(button: .right, phase: .released, x: x, y: y))
+        }
+        rightClick(x, y)
+        let onTheRow = Self.copyLines(harness, view)
+        #expect(onTheRow.copy != nil && onTheRow.image != nil, "the row's menu is the list's: Copy, then Copy Image")
+        _ = harness.press(KeyEvent(key: .escape))
+        _ = harness.frame(view)
+        // The picture starts after the text and the stack's spacing.
+        rightClick(x + 6, y)
+        let onThePicture = Self.copyLines(harness, view)
+        #expect(onThePicture.copy == nil && onThePicture.image != nil, "the picture's own menu: Copy Image alone")
     }
 
     @Test("Shift+F10 opens no Copy Image where the focused view holds two pictures")

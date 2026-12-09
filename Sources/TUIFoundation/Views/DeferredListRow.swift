@@ -79,18 +79,41 @@ package func deferredListRow(
             LazyListRowContent.typeSelectText(
                 drawnIn: child.render(width: context.availableWidth, height: context.availableHeight, context: probe)))
     }
-    box.refusalProbe = {
-        guard let restrictions = context.environment.listRowEditRestrictions else { return }
+    box.measureProbe = { purpose in
         var probe = context
         probe.isMeasuring = true
-        restrictions.probingRefusals(ofRow: listRow) {
-            _ = child.render(width: context.availableWidth, height: context.availableHeight, context: probe)
+        if purpose == .copy, let label = copiedOutlineLabel(of: child.wrappedView) {
+            return TUIView.renderToBuffer(
+                label, context: child.renderContext(under: probe).withChildIdentity(erasedType: type(of: label), index: 0))
+        }
+        return measuringListRow(for: purpose, row: listRow, restrictions: context.environment.listRowEditRestrictions) {
+            child.render(width: context.availableWidth, height: context.availableHeight, context: probe)
         }
     }
     // Whether a `scrollTo` key is a tag on or in the row, asked only when no
     // row's id is the key.
     box.tagProbe = { key in NestedSeek.holds(key, in: child, context: context) }
     return box
+}
+
+/// A list row drawn as a measure for `purpose` by `draw`
+/// (``LazyListRowContent/measureProbe``): for its refusals, inside
+/// ``RowEditRestrictions/probingRefusals(ofRow:_:)``, so what it refuses
+/// reports against row `row` — and not at all, `nil`, with no `restrictions`
+/// to report to; for a copy, as it stands.
+@MainActor
+package func measuringListRow(
+    for purpose: RowMeasurePurpose, row: Int, restrictions: RowEditRestrictions?, draw: () -> FrameBuffer
+) -> FrameBuffer? {
+    switch purpose {
+    case .copy:
+        return draw()
+    case .refusals:
+        guard let restrictions else { return nil }
+        var drawn: FrameBuffer?
+        restrictions.probingRefusals(ofRow: row) { drawn = draw() }
+        return drawn
+    }
 }
 
 // Owner's ruling PL-LINKFACE (a), applied to lone rows on 2026-12-01: a lone

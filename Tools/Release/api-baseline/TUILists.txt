@@ -303,6 +303,7 @@ SurfaceListStyle.showsBorder | var showsBorder: Bool { get }
 View.alternatingRowBackgrounds(_:) | nonisolated func alternatingRowBackgrounds(_ behavior: AlternatingRowBackgroundBehavior = .enabled) -> some View
 View.contextMenu(forSelectionType:menu:primaryAction:) | nonisolated func contextMenu<I, M>(forSelectionType itemType: I.Type = I.self, @ViewBuilder menu: @escaping (Set<I>) -> M, primaryAction: ((Set<I>) -> Void)? = nil) -> some View where I : Hashable, M : View
 View.deleteDisabled(_:) | nonisolated func deleteDisabled(_ isDisabled: Bool = true) -> some View
+View.listCopyCommands(_:) | nonisolated func listCopyCommands(_ visibility: Visibility) -> some View
 View.listEmptyPlaceholder(_:) | nonisolated func listEmptyPlaceholder(_ placeholderKey: LocalizedStringKey) -> some View
 View.listEmptyPlaceholder(_:) | nonisolated func listEmptyPlaceholder<S>(_ placeholder: S) -> some View where S : StringProtocol
 View.listItemTint(_:) | nonisolated func listItemTint(_ tint: Color?) -> some View

@@ -642,6 +642,21 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     package var rowControls: [Int: RowControls] { get { _rowControls } set { _rowControls = newValue } }
     private var _rowControls: [Int: RowControls] = [:]
 
+    /// What opens each row's own `.contextMenu`, as the rows on screen
+    /// reported them (`RowEditRestrictions.rowMenus`): what Shift+F10 opens on
+    /// the cursor row of a list with no selection menu.
+    package var rowMenus: [Int: @MainActor () -> Void] { get { _rowMenus } set { _rowMenus = newValue } }
+    private var _rowMenus: [Int: @MainActor () -> Void] = [:]
+
+    /// Each row's one picture, as the rows on screen reported them
+    /// (`RowEditRestrictions.rowPictures`): its Copy Image, for the cursor
+    /// row's Shift+F10 and the list's own row menu.
+    package var rowPictures: [Int: RowEditRestrictions.RowPicture] {
+        get { _rowPictures }
+        set { _rowPictures = newValue }
+    }
+    private var _rowPictures: [Int: RowEditRestrictions.RowPicture] = [:]
+
     /// Each row's swipe actions, by edge, as its rows reported them
     /// (`RowEditRestrictions.swipeEdges`): what the swipe keys can reveal.
     package var swipeEdges: [Int: [HorizontalEdge: Bool]] { get { _swipeEdges } set { _swipeEdges = newValue } }
@@ -976,7 +991,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     var rowRefusalMemory = RowRefusalMemory()
 
     /// Has the rows in a set that no frame has drawn report their refusals,
-    /// drawn as a measure (``LazyListRowContent/refusalProbe``), and
+    /// drawn as a measure (``LazyListRowContent/measureProbe``), and
     /// republishes the three sets — kept rows too when the `Bool` is true.
     /// Installed by the `List` each frame, over that frame's rows; `nil` in a
     /// `Table`, whose restrictions are its rows' own.

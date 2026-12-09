@@ -535,15 +535,14 @@ extension ListRowsPassThrough {
                 })
         }
         // What the row refuses, asked only by a key that acts on a row no
-        // frame has drawn (owner ruling O-04): the row's view built and drawn
-        // as a measure that reports its refusals and registers nothing.
-        box.refusalProbe = { [content] in
-            guard let restrictions = context.environment.listRowEditRestrictions else { return }
+        // frame has drawn (owner ruling O-04), and what Copy reads of it: the
+        // row's view built and drawn as a measure, which registers nothing.
+        box.measureProbe = { [content] purpose in
             var probe = rowContext
             probe.isMeasuring = true
-            restrictions.probingRefusals(ofRow: listRowIndex) {
-                _ = TUIView.renderToBuffer(content(element), context: probe)
-            }
+            return measuringListRow(
+                for: purpose, row: listRowIndex, restrictions: context.environment.listRowEditRestrictions
+            ) { TUIView.renderToBuffer(content(element), context: probe) }
         }
         // Whether a `scrollTo` key is a tag on or in the row, asked only when
         // no row's id is the key.

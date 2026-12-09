@@ -33,6 +33,18 @@ package protocol OutlineRowMarking {
     /// and with `includingDescendants` every branch beneath it. Whether
     /// anything moved: `false` for a leaf, and for a branch already so.
     func setOutlineRowExpanded(_ target: Bool?, includingDescendants: Bool) -> Bool
+
+    /// The row's label, without the triangle and indent the outline draws
+    /// before it: what a list's Copy reads of the row.
+    var outlineLabel: any View { get }
+}
+
+/// The label of `row`, where it is an outline's row at its outside or inside
+/// single-content wrappers (``OutlineRowMarking/outlineLabel``): what a list's
+/// Copy draws of it. `nil` for any other row, which is copied as it draws.
+@MainActor
+package func copiedOutlineLabel(of row: any View) -> (any View)? {
+    throughWrappers(row, as: (any OutlineRowMarking).self)?.outlineLabel
 }
 
 /// `child`, where it is a row a list's walk took an outline apart into

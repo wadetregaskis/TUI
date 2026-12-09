@@ -37,9 +37,15 @@ package final class RowMenuState {
     /// What the open menu acts on.
     package var target: RowMenuTarget { get { _target } set { _target = newValue } }
 
-    /// ``target``'s storage: private, under the `package` accessor
-    /// (CONTRIBUTING.md, "Crossing a module boundary").
+    /// Copy Image for the one picture in the row a list's menu was opened on,
+    /// where the list's own menu offers it beside Copy (`listCopyCommands(_:)`):
+    /// `nil` for every other menu.
+    package var copyImage: (@MainActor () -> Void)? { get { _copyImage } set { _copyImage = newValue } }
+
+    // The storage under the `package` accessors: private (CONTRIBUTING.md,
+    // "Crossing a module boundary").
     private var _target: RowMenuTarget = .selection([])
+    private var _copyImage: (@MainActor () -> Void)?
 }
 
 // MARK: - The host

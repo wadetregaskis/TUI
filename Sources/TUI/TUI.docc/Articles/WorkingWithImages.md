@@ -257,7 +257,7 @@ These change the picture before anything is drawn, in both real pixels and text:
 
 Right-clicking (or Control-clicking) a loaded raster picture offers **Copy Image**, sending its pixels as a PNG (`image/png`) over OSC 5522 on terminals that support rich clipboard writes, unless the enclosing list row or an app's own `.contextMenu` claims the click.
 
-From the keyboard, Shift+F10 offers the same menu through what the picture sits in: a list's highlighted row with no menu of its own, or a view you made focusable with ``View/focusable(_:)``. A picture is no Tab stop of its own, and the row or the view needs to hold just the one picture. To let people copy a picture that sits on its own, make it focusable:
+From the keyboard, Shift+F10 offers the same menu through what the picture sits in: a list's highlighted row with no menu of its own, or a view you made focusable with ``View/focusable(_:)``. A picture is no Tab stop of its own, and the row or the view needs to hold just the one picture. In a list that offers Copy (``View/listCopyCommands(_:)``), the row's menu is the list's, with **Copy Image** after **Copy**. To let people copy a picture that sits on its own, make it focusable:
 
 ```swift
 Image(.file(path))

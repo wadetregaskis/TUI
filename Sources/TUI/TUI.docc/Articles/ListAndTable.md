@@ -1009,6 +1009,22 @@ scrolled out of sight, and none that's hidden. Each cell is copied in full,
 not cut to fit: a key path's value, or a `Text`'s words. A cell that is some
 other view copies the text it draws.
 
+A list has no columns, so it has a modifier of its own,
+``View/listCopyCommands(_:)``, with Copy alone. Copy puts the rows on the
+clipboard as the text they show, a row after the row before, in the list's
+order. A row of several lines gives all of them. ⌃C copies the selected rows,
+and Copy at the end of the row's context menu copies the rows the menu acts
+on, as in a table. On a row holding one picture, Copy Image comes after it.
+Section headers and footers are left out, and an outline's row gives its label
+without the triangle and indent before it:
+
+```swift
+List(files, selection: $selection) { file in
+    Text(file.name)
+}
+.listCopyCommands(.visible)
+```
+
 ## Scroll Indicators
 
 When the rows don't all fit, a list or table draws a scroll bar at its right-hand edge: over the rows' last column while the pointer is over it, and in a column of its own while the focus is in it (on the list, or on a control in one of its rows), when the rows have one column less. The bar shows where you are in the rows, and can be dragged or clicked. ``View/scrollIndicatorPlacement(_:)`` with `.besideContent` keeps the bar in its own column whenever it shows.
@@ -1091,6 +1107,7 @@ List("Items", selection: $selected) {
 | `.listFooterSeparator(_:)` | Controls the separator line before the footer |
 | ``View/selectionFollowsCursor(_:)`` | A key that moves the cursor selects the row it lands on, as on macOS (lists and tables alike) |
 | ``View/typeSelectDisabled(_:)`` | Turns type select off, so a typed character goes on to the app's bare keys (lists and tables alike) |
+| ``View/listCopyCommands(_:)`` | Copy for the rows, as the text they show (see <doc:ListAndTable#Copying-Rows>) |
 | `.disabled(_:)` | Prevents keyboard interaction |
 
 A ``Table`` has its own:

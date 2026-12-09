@@ -49,6 +49,8 @@ import TUIView
 
     var outlineDepth: Int { depth }
 
+    var outlineLabel: any View { content(element) }
+
     /// As an outline list's disclosure moves a row (`installActivation`): a
     /// recursive gesture takes its direction from this node and carries it
     /// down the subtree.
