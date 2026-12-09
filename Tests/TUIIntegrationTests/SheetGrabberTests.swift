@@ -121,6 +121,35 @@ struct SheetGrabberTests {
         #expect(layer.content.hitTestRegions.contains { $0.focusID?.hasPrefix("sheet-grabber") == true && $0.offsetY == 0 })
     }
 
+    @Test(
+        "A box of a border or an unlabelled group box takes the grabber into its top edge, as a panel does",
+        arguments: [false, true])
+    func boxedContentTakesTheHandle(groupBox: Bool) throws {
+        struct Boxed: View {
+            let groupBox: Bool
+            var body: some View {
+                Text("PAGE").sheet(isPresented: .constant(true)) {
+                    content.presentationDetents([.height(6), .large]).presentationDragIndicator(.visible)
+                }
+            }
+
+            @ViewBuilder private var content: some View {
+                if groupBox {
+                    GroupBox { Text("SHEET").frame(maxWidth: .infinity, maxHeight: .infinity) }
+                } else {
+                    Text("SHEET").frame(maxWidth: .infinity, maxHeight: .infinity).border()
+                }
+            }
+        }
+        let harness = harness()
+        let layer = try #require(sheet(frame(harness, Boxed(groupBox: groupBox))))
+        let rows = layer.content.lines.map(\.stripped)
+        #expect(rows.count == 6, "the detent's height, the box filling it: \(rows)")
+        let top = try #require(rows.first)
+        #expect("╭┌╔┏".contains(top.first ?? " "), "the box's own top edge, no rule above it: \(rows)")
+        #expect(top.contains("═"), "the handle in it: \(rows)")
+    }
+
     @Test("Plain content still has the grabber's rule for its top edge, with a seven-cell handle")
     func plainContentHasTheRule() throws {
         struct Plain: View {

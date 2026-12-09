@@ -289,4 +289,4 @@ extension Dialog where Footer == EmptyView {
 /// A dialog draws its own box, so a detented sheet's grabber goes into its
 /// top edge (`SheetGrabber`), and a split view's divider beside it into its
 /// side.
-@MainActor extension Dialog: SheetContentDrawsBox {}
+@MainActor extension Dialog: DrawsBox {}

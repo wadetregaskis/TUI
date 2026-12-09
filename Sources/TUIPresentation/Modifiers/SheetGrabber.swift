@@ -116,10 +116,10 @@ final class _SheetGrabberHandler: PersistedFocusable {
 @MainActor
 enum SheetGrabber {
     /// Whether a sheet of `content` with its grabber shown draws the grabber
-    /// into the content's own top edge (``SheetContentDrawsBox``), drawing
+    /// into the content's own top edge (``DrawsBox``), drawing
     /// the content as tall as its detent, rather than on a row above it.
     static func isInTopBorder(of content: any View) -> Bool {
-        presentationTrait(SheetContentDrawsBox.self, of: content) != nil
+        drawsBox(content, throughSingleContentWrappers: false)
     }
 
     /// Whether a sheet with `detents` shows its grabber, `visibility` being
@@ -143,7 +143,7 @@ enum SheetGrabber {
     ///     or as tall as it, with `inTopBorder`.
     ///   - detents: The sheet's detents this frame.
     ///   - inTopBorder: Whether the grabber is drawn into the content's own
-    ///     top edge (``SheetContentDrawsBox``) rather than as a rule above
+    ///     top edge (``DrawsBox``) rather than as a rule above
     ///     it. Where the top row turns out not to be a box's edge, the rule
     ///     is drawn above it after all, a row more than the detent.
     ///   - sectionID: The sheet's focus section.

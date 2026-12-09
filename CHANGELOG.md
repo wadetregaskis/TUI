@@ -22,6 +22,8 @@ and moved with the keys as the divider was, its grip the handle a resizable box'
 boxes, they share one line, joined at its ends as a table's column rule is. Where a box doesn't reach the divider, the
 divider draws its own rule there.
 
+**A detented sheet of a `.border()`ed view, or of a `GroupBox` with no label, draws its grabber into the box's top edge.** That is what a sheet of a `Panel` or a `Dialog` already did: the sheet is its detent's height, with no rule above the box.
+
 **An inspector can sit at the leading edge, or in a band across the top or the bottom.** TUI's own
 `.inspectorPlacement(_:)` takes an `Edge` and places the inspectors in a view there: `.trailing`, where SwiftUI
 puts one and where they stay unless you say otherwise, `.leading`, `.top` or `.bottom`. A band's rule moves with

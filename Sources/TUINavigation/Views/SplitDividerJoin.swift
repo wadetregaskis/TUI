@@ -44,41 +44,22 @@ enum SplitDividerJoin: Equatable {
     /// Whether the divider is drawn in the pane after it.
     var usesPaneAfter: Bool { self == .edgeAfter || self == .shared }
 
-    /// How each divider between `children` meets them, first to last.
+    /// How each divider between `children` meets them, first to last: a pane
+    /// draws a box where ``drawsBox(_:throughSingleContentWrappers:)`` finds
+    /// one in it, through the wrappers that hold one view round a pane (a
+    /// frame, a padding, an environment modifier), as the divider reads its
+    /// edge back (``SplitEdgeLine``) and draws its rule wherever the box's
+    /// line is not.
     @MainActor
     static func joins(of children: [ChildView]) -> [Self] {
         guard children.count > 1 else { return [] }
-        let boxes = children.map { drawsBox($0.wrappedView) }
+        let boxes = children.map { drawsBox($0.wrappedView, throughSingleContentWrappers: true) }
         return (0..<(children.count - 1)).map { index in
             switch (boxes[index], boxes[index + 1]) {
             case (true, true): .shared
             case (true, false): .edgeBefore
             case (false, true): .edgeAfter
             case (false, false): .rule
-            }
-        }
-    }
-
-    /// Whether `view` draws a box: it, or the view inside the wrappers round
-    /// it that hold one view (a frame, a padding, an environment modifier, a
-    /// view builder's `if`), as a sheet finds a box in its content. A view of
-    /// the app's own is not looked into: the box must be written at the pane.
-    ///
-    /// A promise about the usual case, not a guarantee — a box can be smaller
-    /// than its pane, a padding can stand between them — so the divider reads
-    /// the edge it is drawn over, and draws its own rule where that is not a
-    /// box's line (``SplitEdgeLine``).
-    @MainActor
-    static func drawsBox(_ view: any View) -> Bool {
-        var current = view
-        while true {
-            if current is any DrawsBox { return true }
-            if let wrapper = current as? any SingleContentWrapper {
-                current = wrapper.wrappedContent
-            } else if let wrapper = current as? any PresentationTraitWrapper {
-                current = wrapper.presentationTraitContent
-            } else {
-                return false
             }
         }
     }
