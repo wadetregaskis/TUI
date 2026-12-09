@@ -1,0 +1,57 @@
+run: 1 (move)
+HSplitView: 1 split view(s)
+  controller NSHostingController<AnyView> restorable=[]
+  [0] NSSplitView delegate=SplitViewController vertical=true autosaveName=nil restorable=[] extents=[799, 100]
+      its controller's restorable=[] keyPaths=[] items' collapsed=[false, false]
+      moved: extents=[836, 63]
+VSplitView: 1 split view(s)
+  controller NSHostingController<AnyView> restorable=[]
+  [0] NSSplitView delegate=SplitViewController vertical=false autosaveName=nil restorable=[] extents=[471, 100]
+      its controller's restorable=[] keyPaths=[] items' collapsed=[false, false]
+      moved: extents=[508, 63]
+NavigationSplitView: 1 split view(s)
+  controller NSHostingController<AnyView> restorable=[]
+  [0] NSSplitView delegate=NavigationSplitViewController vertical=true autosaveName=nil restorable=[] extents=[140, 759]
+      its controller's restorable=[] keyPaths=[] items' collapsed=[false, false]
+      moved: extents=[177, 722]
+inspector: 1 split view(s)
+  controller NSHostingController<AnyView> restorable=[]
+  [0] NSSplitView delegate=SplitViewController vertical=true autosaveName=nil restorable=[] extents=[629, 270]
+      its controller's restorable=[] keyPaths=[] items' collapsed=[false, false]
+      moved: extents=[629, 270]
+NavigationSplitView+inspector: 2 split view(s)
+  controller NSHostingController<AnyView> restorable=[]
+  [0] NSSplitView delegate=NavigationSplitViewController vertical=true autosaveName=nil restorable=[] extents=[140, 759]
+      its controller's restorable=[] keyPaths=[] items' collapsed=[false, false]
+      moved: extents=[177, 722]
+  [1] NSSplitView delegate=SplitViewController vertical=true autosaveName=nil restorable=[] extents=[451, 270]
+      its controller's restorable=[] keyPaths=[] items' collapsed=[false, false]
+      moved: extents=[451, 270]
+defaults keys naming a split or an inspector: []
+----
+run: 2 (fresh launch)
+HSplitView: 1 split view(s)
+  controller NSHostingController<AnyView> restorable=[]
+  [0] NSSplitView delegate=SplitViewController vertical=true autosaveName=nil restorable=[] extents=[799, 100]
+      its controller's restorable=[] keyPaths=[] items' collapsed=[false, false]
+VSplitView: 1 split view(s)
+  controller NSHostingController<AnyView> restorable=[]
+  [0] NSSplitView delegate=SplitViewController vertical=false autosaveName=nil restorable=[] extents=[471, 100]
+      its controller's restorable=[] keyPaths=[] items' collapsed=[false, false]
+NavigationSplitView: 1 split view(s)
+  controller NSHostingController<AnyView> restorable=[]
+  [0] NSSplitView delegate=NavigationSplitViewController vertical=true autosaveName=nil restorable=[] extents=[140, 759]
+      its controller's restorable=[] keyPaths=[] items' collapsed=[false, false]
+inspector: 1 split view(s)
+  controller NSHostingController<AnyView> restorable=[]
+  [0] NSSplitView delegate=SplitViewController vertical=true autosaveName=nil restorable=[] extents=[629, 270]
+      its controller's restorable=[] keyPaths=[] items' collapsed=[false, false]
+NavigationSplitView+inspector: 2 split view(s)
+  controller NSHostingController<AnyView> restorable=[]
+  [0] NSSplitView delegate=NavigationSplitViewController vertical=true autosaveName=nil restorable=[] extents=[140, 759]
+      its controller's restorable=[] keyPaths=[] items' collapsed=[false, false]
+  [1] NSSplitView delegate=SplitViewController vertical=true autosaveName=nil restorable=[] extents=[488, 270]
+      its controller's restorable=[] keyPaths=[] items' collapsed=[false, false]
+defaults keys naming a split or an inspector: []
+---- `defaults read splitsizes` after both runs:
+Domain splitsizes does not exist

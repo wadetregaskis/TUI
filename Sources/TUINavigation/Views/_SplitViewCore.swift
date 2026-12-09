@@ -100,6 +100,14 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
             for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.sizes),
             default: SplitPaneSizes())
         let panes = panesBox.value
+        // The sizes an earlier launch kept, taken up once, before the first
+        // sizes are worked out; and where to keep new ones, pointed each frame
+        // at the window the split is drawn in.
+        if let restoration = panes.restoration {
+            restoration.refresh(context.environment)
+        } else if let restoration = SplitPaneRestoration(context: context) {
+            panes.restore(from: restoration)
+        }
         let axis = axis
         let bounds = children.map { SplitPaneBounds.of($0.wrappedView, along: axis) }
         let joins = SplitDividerJoin.joins(of: children)

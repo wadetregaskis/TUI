@@ -1185,7 +1185,7 @@ extension RenderLoop {
             environment.controlStyle = style
         }
         environment.notificationService = notificationService ?? NotificationService.current
-        environment.viewPreferenceOverrides = viewPreferenceOverrides
+        viewPreferenceOverrides.publish(into: &environment)
         // TUI's settings beneath the scene's own statements: the user's
         // `TUI_*` variable for this launch, else what the person saved for
         // this program, then for all programs, else the host's own setting

@@ -362,9 +362,23 @@ private struct ViewPreferenceOverridesKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// What the person chose in the View menu for this run, or `nil` outside
-    /// a running app. The render loop writes it at the root of every frame.
+    /// a running app. The render loop writes it at the root of every frame,
+    /// through ``ViewPreferenceOverrides/publish(into:)``.
     package var viewPreferenceOverrides: ViewPreferenceOverrides? {
         get { self[ViewPreferenceOverridesKey.self] }
         set { self[ViewPreferenceOverridesKey.self] = newValue }
+    }
+}
+
+extension ViewPreferenceOverrides {
+    /// Puts these choices in `environment`, and says there whether the views
+    /// keep what the reader set in them (``EnvironmentValues/keepsViewState``):
+    /// where the app keeps its settings — a running app in its store, a
+    /// `TestApp` in memory — its views keep their state beside them, so the
+    /// next launch puts a split view's dividers back. A bare render keeps
+    /// nothing.
+    package func publish(into environment: inout EnvironmentValues) {
+        environment.viewPreferenceOverrides = self
+        environment.keepsViewState = programStore != nil
     }
 }

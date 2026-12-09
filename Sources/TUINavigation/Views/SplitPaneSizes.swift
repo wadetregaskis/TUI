@@ -43,4 +43,31 @@ final class SplitPaneSizes {
     /// Each pane's bounds, as the last frame found them — read by the divider
     /// handlers, which move at event time, outside any render.
     var bounds: [SplitPaneBounds] = []
+
+    /// The sizes the reader chose with a divider, in each arrangement: what
+    /// ``restoration`` keeps across launches. A fresh start is not a choice,
+    /// so it is never kept, and the next launch starts afresh, at the
+    /// terminal's size then.
+    var chosen: [Arrangement: [Int]] = [:]
+
+    /// Where ``chosen`` is kept across launches, or `nil` where the app keeps
+    /// nothing (``EnvironmentValues/keepsViewState``).
+    var restoration: SplitPaneRestoration?
+
+    /// Notes `sizes`, just set by a divider, as the reader's choice for the
+    /// current layout, and keeps it.
+    func choose(_ sizes: [Int]) {
+        chosen[Arrangement(layout: layout, count: sizes.count)] = sizes
+        restoration?.keep(chosen)
+    }
+
+    /// Takes up the sizes `restoration` kept from an earlier launch, as if the
+    /// reader had just left the panes at them in this one.
+    func restore(from restoration: SplitPaneRestoration) {
+        self.restoration = restoration
+        chosen = restoration.kept()
+        for (arrangement, sizes) in chosen {
+            remembered[arrangement] = (sizes, sizes.reduce(0, +))
+        }
+    }
 }

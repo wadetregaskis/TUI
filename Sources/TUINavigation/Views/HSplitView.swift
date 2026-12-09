@@ -25,8 +25,13 @@ import TUIFoundation
 /// that fill share the rest. Each divider is a focus stop: Left and Right move
 /// it a cell, five with Shift, and Home and End take it as far to the start or
 /// the end as the panes' bounds allow, as a `NavigationSplitView`'s divider's do;
-/// a mouse drags it. A pane is never narrower than one cell, and the sizes the
-/// user chose are kept until the children change.
+/// a mouse drags it. A pane is never narrower than one cell.
+///
+/// The sizes the user chose are kept while the app runs, and in the window's
+/// scene storage, as an `@SceneStorage` value is, so the next launch puts
+/// them back, scaled to the terminal's size then. SwiftUI keeps them only
+/// while the app runs. A split that the user has not resized starts afresh
+/// each launch.
 ///
 /// A divider is a rule a cell wide. Beside a pane that draws a box — a
 /// `Panel`, a `.border()`, a `GroupBox` with no label — the box's edge is

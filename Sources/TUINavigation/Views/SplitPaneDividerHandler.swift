@@ -81,5 +81,6 @@ final class _SplitPaneDividerHandler: PersistedFocusable {
         sizes[index] = min(max(lowest, sizes[index] + delta), highest)
         sizes[index + 1] = pair - sizes[index]
         panes.sizes = sizes
+        panes.choose(sizes)
     }
 }

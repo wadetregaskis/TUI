@@ -1,0 +1,141 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  SplitViewRestorationTests.swift
+//
+//  A split view's divider positions and an inspector's width kept in the
+//  window's scene storage, so the next launch of the app puts them back.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+import Testing
+
+import TUI
+@testable import TUIAppTestSupport
+@testable import TUICore
+@testable import TUIFoundation
+@testable import TUINavigation
+import TUITesting
+@testable import TUITestSupport
+
+/// Two panes that fill, each its name at its leading edge, so the second
+/// name's column is where the divider is, plus one.
+private struct Panes: View {
+    var body: some View {
+        HSplitView {
+            Text("left").frame(maxWidth: .infinity, alignment: .leading)
+            Text("right").frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+@MainActor
+@Suite("Split view restoration", .rendersEnglishUI)
+struct SplitViewRestorationTests {
+    /// The column of the first `text` in `buffer`.
+    private func column(of text: String, in buffer: FrameBuffer) -> Int? {
+        for line in buffer.lines.map(\.stripped) {
+            if let range = line.range(of: text) { return line.distance(from: line.startIndex, to: range.lowerBound) }
+        }
+        return nil
+    }
+
+    /// A launch of an app that keeps its view state in `store`, as a running
+    /// app keeps it in its own.
+    private func launch(keepingStateIn store: MockStorageBackend) -> InputChainHarness {
+        InputChainHarness(width: 41, height: 4) { environment in
+            environment.keepsViewState = true
+            environment.defaultAppStorage = DefaultAppStorage(store)
+        }
+    }
+
+    @Test("A divider moved in one launch is where the next launch starts")
+    func relaunchRestores() throws {
+        let store = MockStorageBackend()
+        let first = launch(keepingStateIn: store)
+        first.frame(Panes())
+        #expect(column(of: "right", in: first.frame(Panes())) == 21, "an even start")
+        first.play([KeyEvent(key: .right, shift: true), KeyEvent(key: .right)]) { Panes() }
+        #expect(column(of: "right", in: first.frame(Panes())) == 27)
+
+        let second = launch(keepingStateIn: store)
+        second.frame(Panes())
+        #expect(column(of: "right", in: second.frame(Panes())) == 27, "where the first launch left it")
+    }
+
+    @Test("A launch in a wider terminal scales the kept sizes, as a resize does")
+    func relaunchWider() throws {
+        let store = MockStorageBackend()
+        let first = launch(keepingStateIn: store)
+        first.play([KeyEvent(key: .left, shift: true), KeyEvent(key: .left, shift: true)]) { Panes() }
+        #expect(column(of: "right", in: first.frame(Panes())) == 11)
+
+        let wider = InputChainHarness(width: 81, height: 4) { environment in
+            environment.keepsViewState = true
+            environment.defaultAppStorage = DefaultAppStorage(store)
+        }
+        wider.frame(Panes())
+        // 10 of 40 cells, a quarter, is 20 of 80.
+        #expect(column(of: "right", in: wider.frame(Panes())) == 21)
+    }
+
+    @Test("A fresh start is not a choice: nothing is kept until a divider moves")
+    func freshStartKeepsNothing() throws {
+        let store = MockStorageBackend()
+        let launch = launch(keepingStateIn: store)
+        launch.frame(Panes())
+        launch.frame(Panes())
+        #expect(store.sceneStateMock.storedKeyCount == 0)
+        launch.play([KeyEvent(key: .right)]) { Panes() }
+        #expect(store.sceneStateMock.storedKeyCount == 1)
+        #expect(store.storedKeyCount == 0, "scene state, never the app's own settings")
+    }
+
+    @Test("A render outside an app that keeps its settings reads and writes no store")
+    func bareRenderKeepsNothing() throws {
+        let store = MockStorageBackend()
+        let bare = InputChainHarness(width: 41, height: 4) { environment in
+            environment.defaultAppStorage = DefaultAppStorage(store)
+        }
+        bare.play([KeyEvent(key: .right)]) { Panes() }
+        #expect(column(of: "right", in: bare.frame(Panes())) == 22)
+        #expect(store.sceneStateMock.storedKeyCount == 0)
+    }
+
+    @Test("An inspector's width is kept across launches, and each edge's apart")
+    func inspectorWidth() throws {
+        let store = MockStorageBackend()
+        let page = {
+            Text("content").inspector(isPresented: .constant(true)) { Text("traits") }
+        }
+        let first = InputChainHarness(width: 60, height: 6) { environment in
+            environment.keepsViewState = true
+            environment.defaultAppStorage = DefaultAppStorage(store)
+        }
+        let start = try #require(column(of: "traits", in: first.frame(page())))
+        first.play([KeyEvent(key: .left, shift: true)]) { page() }
+        #expect(column(of: "traits", in: first.frame(page())) == start - 5)
+
+        let second = InputChainHarness(width: 60, height: 6) { environment in
+            environment.keepsViewState = true
+            environment.defaultAppStorage = DefaultAppStorage(store)
+        }
+        second.frame(page())
+        #expect(column(of: "traits", in: second.frame(page())) == start - 5)
+        // At the leading edge, the inspector has no choice kept: its default.
+        let leading = { page().inspectorPlacement(.leading) }
+        second.frame(leading())
+        #expect(column(of: "content", in: second.frame(leading())) == _InspectorModifier<Text, Text>.defaultWidth + 1)
+    }
+
+    @Test("An app's run loop keeps a split's sizes where the app keeps its settings")
+    func throughTheRunLoop() throws {
+        let store = MockStorageBackend()
+        let first = TestApp(width: 41, height: 4) { Panes().defaultAppStorage(store) }
+        #expect(first.screen.location(of: "right")?.x == 21)
+        first.press(.right, times: 3)
+        #expect(first.screen.location(of: "right")?.x == 24)
+
+        let second = TestApp(width: 41, height: 4) { Panes().defaultAppStorage(store) }
+        #expect(second.screen.location(of: "right")?.x == 24)
+    }
+}

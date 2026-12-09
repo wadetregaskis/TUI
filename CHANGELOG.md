@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A split view's dividers, and an inspector's, stay where they were left from one launch to the next.** When the
+reader moves the divider of an `HSplitView`, a `VSplitView` or an inspector, the sizes are kept in the window's scene
+storage, beside your app's `@SceneStorage` values, and the next launch puts them back, scaled to the terminal's size
+then. A split nobody has resized starts afresh each time, as before. SwiftUI keeps these sizes only while the app
+runs.
+
 **A document's save that fails is always reported.** One still under way when New or Open replaced the document, or when a later save began, failed without a word, so a Save followed by New and Don't Save could lose the edits unannounced.
 
 **A file panel's locale changed while it is open keeps its type pop-up's choice, and writes its rows' sizes and dates anew.** The change reset the files shown to the caller's types whatever the pop-up said, and the rows already read kept the old locale's dates.

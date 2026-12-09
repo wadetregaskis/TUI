@@ -261,7 +261,8 @@ expands again.
   edge instead, or in a band across the top or the bottom.
 - ``HSplitView`` and ``VSplitView`` lay out panes with a divider between each pair, which the reader drags or moves
   from the keyboard. Beside a pane that draws a box — a `Panel`, a `.border()` — the box's edge is the divider, and
-  costs no column of its own.
+  costs no column of its own. Where the reader moves a split view's divider, or an inspector's, the next launch of
+  the app puts it back, from the window's scene storage.
 - ``View/navigationTransition(_:)`` with `.zoom(sourceID:in:)`, and
   ``View/matchedTransitionSource(id:in:)`` on the view it starts from, makes a pushed screen grow out of that view.
 

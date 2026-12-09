@@ -324,3 +324,21 @@ extension EnvironmentValues {
         set { self[SceneStorageNamespaceKey.self] = newValue }
     }
 }
+
+private struct KeepsViewStateKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Whether TUI's own views keep what the reader set in them — a split
+    /// view's divider positions — in the window's scene storage, as an
+    /// `@SceneStorage` keeps its value, so that the next launch puts it back.
+    ///
+    /// Set by an app's render loop where the app keeps its settings: a running
+    /// app, in its store, and a `TestApp`, in memory. Never set for a bare
+    /// render, so a test that draws a view alone reads and writes no store.
+    package var keepsViewState: Bool {
+        get { self[KeepsViewStateKey.self] }
+        set { self[KeepsViewStateKey.self] = newValue }
+    }
+}
