@@ -93,8 +93,11 @@ final class OutputCapture {
         spoolPath: String = OutputSpool.newPath(), capturesError: Bool = isatty(2) == 1,
         observer: (@Sendable (CapturedStream, Data) -> Void)? = nil
     ) -> OutputCapture? {
-        _ = unsafe fflush(stdout)
-        _ = unsafe fflush(stderr)
+        // Every C stream flushed, so what was written goes where it was meant
+        // before the descriptors move. `nil` rather than `stdout` and
+        // `stderr`: glibc declares those mutable globals, which Swift 6 won't
+        // name.
+        _ = fflush(nil)
         guard let terminal = Self.duplicate(1) else { return nil }
         var output: [Int32] = [-1, -1]
         var error: [Int32] = [-1, -1]
@@ -163,8 +166,7 @@ final class OutputCapture {
     /// first. Does nothing where they are not the pipes.
     func suspend() {
         guard isCapturing else { return }
-        _ = unsafe fflush(stdout)
-        _ = unsafe fflush(stderr)
+        _ = fflush(nil)
         // Under standard error's lock: Darwin's `dup2` is not atomic for
         // another thread's write to the descriptor (`StandardError`).
         StandardError.lock.withLock { _ in
@@ -180,13 +182,12 @@ final class OutputCapture {
     /// nothing while capturing or once finished.
     func resume() {
         guard !isCapturing, !finished else { return }
-        _ = unsafe fflush(stdout)
-        _ = unsafe fflush(stderr)
+        _ = fflush(nil)
         StandardError.lock.withLock { _ in
             _ = dup2(outputWrite, 1)
             if errorWrite >= 0 { _ = dup2(errorWrite, 2) }
         }
-        _ = unsafe setvbuf(stdout, nil, _IOLBF, 0)
+        Self.lineBufferStandardOutput()
         isCapturing = true
     }
 

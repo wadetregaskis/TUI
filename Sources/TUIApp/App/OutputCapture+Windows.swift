@@ -70,8 +70,10 @@ final class OutputCapture {
         spoolPath: String = OutputSpool.newPath(), capturesError: Bool = isatty(2) == 1,
         observer: (@Sendable (CapturedStream, Data) -> Void)? = nil
     ) -> OutputCapture? {
-        _ = unsafe fflush(stdout)
-        _ = unsafe fflush(stderr)
+        // Every C stream flushed, as `OutputCapture.swift` does: `nil` there
+        // because glibc's `stdout` is a global Swift 6 won't name, and here
+        // to match.
+        _ = fflush(nil)
         let consoleOutput = GetStdHandle(STD_OUTPUT_HANDLE)
         let consoleError = GetStdHandle(STD_ERROR_HANDLE)
         let savedOutput = _dup(1)
@@ -159,8 +161,7 @@ final class OutputCapture {
     /// were: for a hand-off of the console, until ``resume()``.
     func suspend() {
         guard isCapturing else { return }
-        _ = unsafe fflush(stdout)
-        _ = unsafe fflush(stderr)
+        _ = fflush(nil)
         StandardError.lock.withLock { _ in
             _ = _dup2(savedOutput, 1)
             if savedError >= 0 { _ = _dup2(savedError, 2) }
@@ -176,8 +177,7 @@ final class OutputCapture {
     /// in blocks, and on Windows asks for lines as blocks too.
     func resume() {
         guard !isCapturing, !finished else { return }
-        _ = unsafe fflush(stdout)
-        _ = unsafe fflush(stderr)
+        _ = fflush(nil)
         StandardError.lock.withLock { _ in
             _ = _dup2(outputWrite, 1)
             _ = SetStdHandle(STD_OUTPUT_HANDLE, consoleOutput)

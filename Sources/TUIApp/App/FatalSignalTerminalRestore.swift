@@ -518,9 +518,10 @@ enum FatalSignalTerminalRestore {
             return
         }
         // What the C library still holds was written before the exit: into
-        // the pipes with it, so it comes out in its place.
-        _ = unsafe fflush(stdout)
-        _ = unsafe fflush(stderr)
+        // the pipes with it, so it comes out in its place. Every stream, as
+        // `exit(3)` flushes them, rather than `stdout` and `stderr` by name:
+        // glibc declares those mutable globals, which Swift 6 won't name.
+        _ = fflush(nil)
         giveBackCapturedStreams(namingSpool: false)
         endCapture()
     }
