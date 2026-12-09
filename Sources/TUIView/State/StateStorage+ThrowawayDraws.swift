@@ -32,6 +32,10 @@ extension StateStorage {
         throwawayDraws.append(ThrowawayDraw())
     }
 
+    /// Whether a draw nobody keeps is under way. A memo keeps no buffer of
+    /// what is drawn in one (``RenderCache/isStorable(buffer:context:readVolatile:invalidatedDuringRender:)``).
+    package var isDrawingThrowaway: Bool { !throwawayDraws.isEmpty }
+
     /// Ends what ``beginThrowawayDraw()`` began, removing the state the draw
     /// made unless `keeping`; kept inside another such draw, it is that one's
     /// to keep or remove. Never traps: a ``reset()`` in the middle of a draw

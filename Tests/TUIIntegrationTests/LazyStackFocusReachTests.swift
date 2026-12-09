@@ -179,6 +179,27 @@ struct LazyStackFocusReachTests {
         #expect((0..<200).contains(values), "\(values) values")
     }
 
+    /// How many buffers the app's render cache holds.
+    private static func cachedBuffers(_ app: TestApp) -> Int {
+        app.headless.cacheEntryCounts.first { $0.name == "render.entries" }?.count ?? -1
+    }
+
+    @Test("The rows Tab looks past for a row to stop at leave no buffer in the render cache")
+    func walkLeavesNoBuffers() {
+        let log = ReachLog()
+        let app = Self.app(count: 2_001, buttons: [2_000], log: log)
+        let before = Self.cachedBuffers(app)
+        _ = app.press(.tab)
+        _ = app.screen
+        #expect(app.focusedID == "b2000", "\(app.focusedID ?? "nil")")
+        #expect(log.plainDrawn >= 2_000, "\(log.plainDrawn) rows drawn")
+        // Nothing draws them on the next frame, so each would be kept one
+        // frame only to be freed on the next. The rows on screen, the stop
+        // and the rows around it are cached as drawn rows are.
+        let after = Self.cachedBuffers(app)
+        #expect(before > 0 && after - before < 200, "\(before) buffers cached, then \(after)")
+    }
+
     @Test("A frame nobody pressed a key for walks no row in from the edge of a stack whose rows cannot be compared")
     func unsignedEdgeWalkIdle() {
         let log = ReachLog()

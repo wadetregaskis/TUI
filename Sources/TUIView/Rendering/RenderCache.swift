@@ -1102,6 +1102,12 @@ extension RenderCache {
     /// - **An uncomparable environment value** could change under the subtree
     ///   with nothing to notice, the cache key being free of the environment
     ///   precisely because the modifier compares.
+    /// - **A draw nobody keeps** (``StateStorage/isDrawingThrowaway``): a row
+    ///   of a lazy stack drawn only to see whether Tab can stop at it, or to
+    ///   find the row a waiting focus value binds. Nothing draws it on the
+    ///   next frame, so the entry lived one frame to be pruned on the next: a
+    ///   Tab past 100,000 rows stored 60,000 entries, and the still frame after
+    ///   it spent 100 ms freeing them.
     public static func isStorable(
         buffer: FrameBuffer,
         context: RenderContext,
@@ -1113,6 +1119,7 @@ extension RenderCache {
             && !readVolatile
             && !invalidatedDuringRender
             && !context.environment.hasUncomparableEnvironmentValue
+            && context.stateStorage?.isDrawingThrowaway != true
     }
 
     /// The memoized measurement for `key`, or `nil` when there is none or the
