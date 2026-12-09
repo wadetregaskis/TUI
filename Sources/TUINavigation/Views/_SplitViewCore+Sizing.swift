@@ -11,7 +11,8 @@ import TUICore
 import TUIFoundation
 
 extension _SplitViewCore {
-    /// The panes' sizes for `total` cells: while there are as many panes as
+    /// The panes' sizes for `total` cells, less the `dividerCells` the
+    /// dividers take (``SplitDividerJoin/cells``): while there are as many panes as
     /// before, the sizes last set (``SplitPaneSizes/reference``), rescaled to
     /// the new total when the split itself changed size; otherwise a fresh
     /// start — a pane whose frame names an ideal extent at that, a child that
@@ -19,11 +20,11 @@ extension _SplitViewCore {
     /// sharing the rest, or the last child taking it when none fills. Either
     /// way held inside the panes' bounds.
     func resolvedSizes(
-        _ panes: SplitPaneSizes, children: [ChildView], bounds: [SplitPaneBounds], total: Int, across: Int,
-        context: RenderContext
+        _ panes: SplitPaneSizes, children: [ChildView], bounds: [SplitPaneBounds], total: Int, dividerCells: Int,
+        across: Int, context: RenderContext
     ) -> [Int] {
         let count = children.count
-        let available = max(count, total - (count - 1))
+        let available = max(count, total - dividerCells)
         var stored = panes.sizes
         // Another layout of the panes: the sizes of the last one are not
         // theirs. They start as they stood when last in this layout, if ever.

@@ -238,6 +238,10 @@ nonisolated struct _BorderRings<Bordered: View>: View, Renderable, Layoutable {
     }
 }
 
+/// A border is a box round all it shows, so a split view's divider beside it
+/// is drawn into its edge.
+@MainActor extension _BorderRings: DrawsBox {}
+
 /// A border in a re-checked row (Option C): by the rings it erases, of the same
 /// type and equal by their parts. The rings hold the bordered view, so a
 /// bordered view that cannot be re-checked keeps the row from it, as a type.

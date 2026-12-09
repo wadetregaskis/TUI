@@ -15,6 +15,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A split view's divider is the edge of a box beside it, and costs no column.** Where a pane of an `HSplitView`, a
+`VSplitView` or an inspector draws a box against the divider — a `Panel`, a `.border()`, a `GroupBox` with no label —
+the box's edge is the divider: the pane gets the column (or row) the divider took, and the edge is dragged, focused
+and moved with the keys as the divider was, its grip the handle a resizable box's edge carries. Where both panes draw
+boxes, they share one line, joined at its ends as a table's column rule is. Where a box doesn't reach the divider, the
+divider draws its own rule there.
+
 **An inspector can sit at the leading edge, or in a band across the top or the bottom.** TUI's own
 `.inspectorPlacement(_:)` takes an `Edge` and places the inspectors in a view there: `.trailing`, where SwiftUI
 puts one and where they stay unless you say otherwise, `.leading`, `.top` or `.bottom`. A band's rule moves with

@@ -270,5 +270,5 @@ struct _PanelCore<Content: View, Footer: View>: View, Renderable, Layoutable {
 // MARK: - In a detented sheet
 
 /// A panel draws its own box, so a detented sheet's grabber goes into its top
-/// edge (`SheetGrabber`).
+/// edge (`SheetGrabber`), and a split view's divider beside it into its side.
 @MainActor extension Panel: SheetContentDrawsBox {}

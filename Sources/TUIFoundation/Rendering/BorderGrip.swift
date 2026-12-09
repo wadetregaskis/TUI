@@ -31,14 +31,14 @@ package enum BorderGrip {
     /// that used to be reserved either side.
     package enum Size {
         package static let horizontal = 7
-        static let vertical = 3
+        package static let vertical = 3
     }
 
     /// The glyphs a handle is drawn with — chosen to stand out from the border
     /// it sits on, which is the whole job of a mark.
     package struct Glyphs {
         package let horizontal: String
-        let vertical: String
+        package let vertical: String
         package let corner: String
 
         // Every terminal in Documentation/Terminals/Terminal compatibility survey.md.

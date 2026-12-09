@@ -22,8 +22,9 @@ enum SplitPaneStateIndex {
 
 // MARK: - Core
 
-/// Lays the children along `axis` with a one-cell divider between each pair,
-/// at the sizes ``SplitPaneSizes`` holds.
+/// Lays the children along `axis` with a divider between each pair, at the
+/// sizes ``SplitPaneSizes`` holds: a rule a cell wide, or, beside a pane that
+/// draws a box, the box's edge (``SplitDividerJoin``).
 struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
     let axis: Axis
 
@@ -65,7 +66,8 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
         let paneProposal =
             fitsContent && axis == .vertical ? ProposedViewSize(width: proposal.width, height: nil) : .unspecified
         let natural = children.map { $0.measure(proposal: paneProposal, context: context) }
-        let along = natural.reduce(0) { $0 + extent(of: $1) } + max(0, children.count - 1)
+        let dividers = SplitDividerJoin.joins(of: children).reduce(0) { $0 + $1.cells }
+        let along = natural.reduce(0) { $0 + extent(of: $1) } + dividers
         let across = natural.map { crossExtent(of: $0) }.max() ?? 0
         return ViewSize(
             width: proposal.width ?? (axis == .horizontal ? along : across),
@@ -100,7 +102,10 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
         let panes = panesBox.value
         let axis = axis
         let bounds = children.map { SplitPaneBounds.of($0.wrappedView, along: axis) }
-        panes.sizes = resolvedSizes(panes, children: children, bounds: bounds, total: total, across: across, context: context)
+        let joins = SplitDividerJoin.joins(of: children)
+        panes.sizes = resolvedSizes(
+            panes, children: children, bounds: bounds, total: total,
+            dividerCells: joins.reduce(0) { $0 + $1.cells }, across: across, context: context)
         panes.resolved = panes.sizes
         panes.bounds = bounds
 
@@ -116,22 +121,45 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
         var paneContext = context
         paneContext.environment.edgePaneToggle = nil
         var result = FrameBuffer(emptyWithWidth: width, height: height)
+        // The dividers drawn over a box's edge, drawn once every pane is.
+        var edges: [(mark: SplitDividerMark, at: Int, before: [Character?], after: [Character?])] = []
         var offset = 0
         for (index, child) in children.enumerated() {
             let size = panes.sizes[index]
             let buffer = child.render(
                 width: axis == .horizontal ? size : across, height: axis == .horizontal ? across : size,
                 context: paneContext)
+            if index > 0, joins[index - 1].usesPaneAfter {
+                edges[edges.count - 1].after = SplitEdgeLine.edge(
+                    of: buffer, leading: true, across: axis, extent: size, length: across)
+            }
             result.compositeCarryingClaimsOverNothing(
                 with: buffer, at: position(offset), in: composite)
             offset += size
             guard index + 1 < children.count else { break }
-            let divider = dividerBuffer(
+            // Registered between the panes either side, so it is their stop
+            // between theirs in the focus ring, wherever it is drawn.
+            let mark = registerDivider(
                 index: index, panes: panes, length: across,
                 hides: index == hidingDivider ? edgeToggle : nil, context: context)
-            result.compositeCarryingClaimsOverNothing(
-                with: divider, at: position(offset), in: composite)
-            offset += 1
+            let join = joins[index]
+            guard join != .rule else {
+                result.compositeCarryingClaimsOverNothing(
+                    with: dividerBuffer(mark, length: across), at: position(offset), in: composite)
+                offset += 1
+                continue
+            }
+            let before =
+                join.usesPaneBefore
+                ? SplitEdgeLine.edge(of: buffer, leading: false, across: axis, extent: size, length: across) : []
+            edges.append((mark, join.usesPaneBefore ? offset - 1 : offset, before, []))
+            // Two boxes' edges overlap in one line.
+            if join == .shared { offset -= 1 }
+        }
+        for edge in edges {
+            drawEdgeDivider(
+                edge.mark, line: SplitEdgeLine(across: axis, before: edge.before, after: edge.after), at: edge.at,
+                into: &result, environment: context.environment)
         }
         return result.clamped(toWidth: width, height: height)
     }

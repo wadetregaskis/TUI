@@ -89,8 +89,11 @@ extension Optional: PresentationTraitWrapper where Wrapped: View {
 /// top edge a detented sheet's grabber is drawn into, as a live sheet's plain
 /// content has the grabber's rule for its top edge, rather than on a row of
 /// its own above the box: two rules where a sheet has one edge.
+///
+/// Every such view draws a box (``DrawsBox``), so a split view's divider beside
+/// one is drawn into its edge too.
 @MainActor
-package protocol SheetContentDrawsBox {}
+package protocol SheetContentDrawsBox: DrawsBox {}
 
 // MARK: - interactiveDismissDisabled()
 

@@ -25,8 +25,15 @@ import TUIFoundation
 /// that fill share the rest. Each divider is a focus stop: Left and Right move
 /// it a cell, five with Shift, and Home and End take it as far to the start or
 /// the end as the panes' bounds allow, as a `NavigationSplitView`'s divider's do;
-/// a mouse drags it. A pane is never narrower than
-/// one cell, and the sizes the user chose are kept until the children change.
+/// a mouse drags it. A pane is never narrower than one cell, and the sizes the
+/// user chose are kept until the children change.
+///
+/// A divider is a rule a cell wide. Beside a pane that draws a box — a
+/// `Panel`, a `.border()`, a `GroupBox` with no label — the box's edge is
+/// the divider instead, and the pane has the cell: the edge is dragged and
+/// moved from the keyboard as the rule is, and carries the grip. Two boxes
+/// either side share one line, as a table's columns share a rule. Where a box
+/// does not reach the divider, the divider draws its rule there.
 ///
 /// A pane's frame bounds it, as in SwiftUI: a pane written
 /// `.frame(minWidth: 20, idealWidth: 30, maxWidth: .fixed(50))` starts 30 cells wide,

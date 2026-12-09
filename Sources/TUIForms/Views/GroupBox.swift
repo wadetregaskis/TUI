@@ -55,6 +55,10 @@ extension GroupBox where Label == EmptyView {
     }
 }
 
+/// A group box with no label is a box round all it shows, so a split view's
+/// divider beside it is drawn into its edge. A label sits above the box.
+@MainActor extension GroupBox: DrawsBox where Label == EmptyView {}
+
 extension GroupBox where Label == Text {
     /// Creates a group box with the provided view content and a localized title.
     ///
