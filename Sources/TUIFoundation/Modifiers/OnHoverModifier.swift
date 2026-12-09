@@ -266,29 +266,58 @@ extension View {
 
 // MARK: - Closure Values
 
-// SwiftUI's hover actions take a plain closure value, and TUI's `@MainActor`
-// ones can't (see MainActorClosureValues.swift in TUICore), so each has a twin
-// here that does. Disfavoured, so that a closure literal is still the main
-// actor's wherever it is written; hidden from the documentation, where it would
-// only read as a duplicate.
+// SwiftUI's hover actions take a plain closure value, and a `@MainActor` method
+// or closure value from a module built in the Swift 5 language mode, and TUI's
+// `@MainActor` ones refuse the first and warn at the second (see
+// MainActorClosureValues.swift in TUICore), so each has a twin here taking an
+// `@isolated(any)` action, as `Button`'s do. Not disfavoured, as its
+// `@MainActor` modifier isn't: disfavoured, it lost a Swift 5 module's
+// `@MainActor` value, and its warning, to that modifier. A closure literal is
+// still the main actor's wherever it is written. Hidden from the
+// documentation, where it would only read as a duplicate.
 extension View {
     /// As the modifier of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
-    @_disfavoredOverload
-    nonisolated public func onHover(perform action: @escaping (Bool) -> Void) -> some View {
-        onHover(perform: assumedMainActorHandler(action))
+    nonisolated public func onHover(perform action: @escaping @isolated(any) (Bool) -> Void) -> some View {
+        onHover(perform: assumedMainActorHandler(plainHandler(action)))
     }
 
     /// As the modifier of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
-    @_disfavoredOverload
     nonisolated public func onContinuousHover(
         coordinateSpace: some CoordinateSpaceProtocol = .local,
-        perform action: @escaping (HoverPhase) -> Void
+        perform action: @escaping @isolated(any) (HoverPhase) -> Void
     ) -> some View {
-        onContinuousHover(coordinateSpace: coordinateSpace.coordinateSpace, perform: assumedMainActorHandler(action))
+        onContinuousHover(
+            coordinateSpace: coordinateSpace.coordinateSpace, perform: assumedMainActorHandler(plainHandler(action)))
+    }
+
+    // `onContinuousHover(perform:)` again, as a pair of its own that is not
+    // generic. The pair above is generic over the space, and between two
+    // generic overloads a Swift 5 client's `@MainActor` value took the
+    // `@MainActor` one, and its warning, everywhere but inside a view builder
+    // of more than one view (measured on 6.2.4, 6.3.3 and 6.4.3); between these
+    // two it takes the twin, as `onHover`'s does, and a literal still takes
+    // the `@MainActor` one. With a space given, such a value still warns: the
+    // one pair that would fix it takes a `CoordinateSpace`, SwiftUI's
+    // deprecated spelling, which TUI doesn't offer.
+
+    /// As ``View/onContinuousHover(coordinateSpace:perform:)`` measured from
+    /// the view's own top-left cell.
+    @_documentation(visibility: private)
+    nonisolated public func onContinuousHover(perform action: @escaping @MainActor (HoverPhase) -> Void) -> some View {
+        onContinuousHover(coordinateSpace: CoordinateSpace.local, perform: action)
+    }
+
+    /// As the modifier of the same shape taking a `@MainActor` action, for a
+    /// closure value that is not one.
+    @_documentation(visibility: private)
+    nonisolated public func onContinuousHover(
+        perform action: @escaping @isolated(any) (HoverPhase) -> Void
+    ) -> some View {
+        onContinuousHover(coordinateSpace: CoordinateSpace.local, perform: assumedMainActorHandler(plainHandler(action)))
     }
 }
 

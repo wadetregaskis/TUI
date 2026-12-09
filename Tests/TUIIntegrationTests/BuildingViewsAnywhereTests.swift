@@ -172,6 +172,12 @@ private final class PressIsolation {
     var onMainActor: [Bool] = []
 }
 
+/// What the hover actions and completions under test heard, and whether on
+/// the main actor.
+private final class HoverIsolation {
+    var events: [String] = []
+}
+
 /// A type that isn't `Sendable` (it holds a `PressIsolation`), handing its own
 /// `@MainActor` method to buttons with a literal title.
 private struct NonSendableActions {
@@ -365,6 +371,47 @@ struct BuildingViewsAnywhereTests {
         for _ in buttons {
             #expect(await iterator.next() != nil)
         }
+    }
+
+    @Test("A main-actor hover action that reaches the hover's twin runs on the main actor, given the pointer")
+    func mainActorHoverThroughTwin() throws {
+        let heard = HoverIsolation()
+        let hovered: @isolated(any) (Bool) -> Void = { @MainActor isHovered in
+            heard.events.append("hover \(isHovered) \(MainActorCheck.isCurrent)")
+        }
+        let moved: @isolated(any) (HoverPhase) -> Void = { @MainActor phase in
+            if case .active = phase { heard.events.append("moved \(MainActorCheck.isCurrent)") }
+        }
+        let movedGlobally: @isolated(any) (HoverPhase) -> Void = { @MainActor phase in
+            if case .active = phase { heard.events.append("global \(MainActorCheck.isCurrent)") }
+        }
+        let app = TestApp(width: 40, height: 12) {
+            VStack(spacing: 0) {
+                Text("hovered").onHover(perform: hovered)
+                Text("moved").onContinuousHover(perform: moved)
+                Text("global").onContinuousHover(coordinateSpace: .global, perform: movedGlobally)
+                Spacer()
+            }
+        }
+        try app.hover(over: "hovered")
+        try app.hover(over: "moved")
+        try app.hover(over: "global")
+        #expect(heard.events.contains("hover true true"), "\(heard.events)")
+        #expect(heard.events.contains("hover false true"), "\(heard.events)")
+        #expect(heard.events.contains("moved true"), "\(heard.events)")
+        #expect(heard.events.contains("global true"), "\(heard.events)")
+        #expect(heard.events.allSatisfy { $0.hasSuffix(" true") }, "each on the main actor: \(heard.events)")
+    }
+
+    @Test("A main-actor completion that reaches the completion's twin runs on the main actor, at once")
+    func mainActorCompletionThroughTwin() {
+        let heard = HoverIsolation()
+        let completion: @isolated(any) () -> Void = { @MainActor in
+            heard.events.append("completed \(MainActorCheck.isCurrent)")
+        }
+        // A body that changes nothing runs its completion as soon as it returns.
+        withAnimation(.linear(duration: 1), {}, completion: completion)
+        #expect(heard.events == ["completed true"])
     }
 
     @Test("An action isolated to another actor runs there when its button is pressed")

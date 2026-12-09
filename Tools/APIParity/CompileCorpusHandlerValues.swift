@@ -115,7 +115,11 @@ nonisolated func corpusHandlerValuesNonisolated(
 struct CorpusHandlerMainActorValues: View {
     let title: String
     let mainActorClosure: @MainActor () -> Void
+    let mainActorHover: @MainActor (Bool) -> Void
+    let mainActorPhase: @MainActor (HoverPhase) -> Void
     func duplicate() {}
+    func hovered(_ isHovered: Bool) {}
+    func moved(_ phase: HoverPhase) {}
 
     var body: some View {
         VStack {
@@ -138,7 +142,39 @@ struct CorpusHandlerMainActorValues: View {
             Button(role: .destructive, action: mainActorClosure) { Text("Label") }
             Button("Star", systemImage: "star", action: mainActorClosure)
             Button("Star", systemImage: "star", role: .destructive, action: mainActorClosure)
+            Text("Hover").onHover(perform: hovered)
+            Text("Hover").onHover(perform: mainActorHover)
+            Text("Hover").onContinuousHover(perform: moved)
+            Text("Hover").onContinuousHover(coordinateSpace: .global, perform: moved)
+            single
         }
+        .onAppear {
+            withAnimation(.default, {}, completion: duplicate)
+            withAnimation(.default, {}, completion: mainActorClosure)
+            var transaction = Transaction()
+            transaction.addAnimationCompletion(duplicate)
+            transaction.addAnimationCompletion(criteria: .removed, mainActorClosure)
+        }
+    }
+
+    // The same as statements and as a lone expression, where which overload a
+    // value takes has differed from inside a view builder. Not
+    // `.onContinuousHover(coordinateSpace:perform:)` with a method: it still
+    // warns outside a view builder (see OnHoverModifier.swift).
+    var single: some View {
+        Text("Hover").onContinuousHover(perform: moved)
+    }
+
+    func statements() {
+        _ = Button("Duplicate", action: duplicate)
+        _ = Button(LocalizedStringKey(title), role: .destructive, action: duplicate)
+        _ = Button(role: .cancel, action: mainActorClosure)
+        _ = Button(action: duplicate) { Text("Label") }
+        _ = Button(role: .destructive, action: duplicate) { Text("Label") }
+        _ = Button("Star", systemImage: "star", action: duplicate)
+        _ = Text("Hover").onHover(perform: hovered)
+        _ = Text("Hover").onContinuousHover(perform: moved)
+        _ = Text("Hover").onContinuousHover(perform: mainActorPhase)
     }
 }
 

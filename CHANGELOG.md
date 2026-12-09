@@ -26,12 +26,15 @@ it. Nor did `Button(title, role:action:)`, `Button(title, systemImage:action:)` 
 and runs it on the main actor. A literal title is still a key that's looked up, and a closure written in place is still
 the main actor's wherever you write it.
 
-**A main-actor method can be a button's action in the Swift 5 language mode without a warning, as in SwiftUI.** In a
+**A main-actor method can be a button's action, a hover action or an animation completion in the Swift 5 language mode
+without a warning, as in SwiftUI.** In a
 `@MainActor` type, `Button("Duplicate", action: duplicate)`, with `duplicate` one of its methods or a
 `@MainActor () -> Void` it holds, drew "converting non-Sendable function value to '@MainActor @Sendable () -> Void' may
 introduce data races" in the Swift 5 mode, where SwiftUI says nothing. So did `Button(_:role:action:)`,
 `Button(role:action:)`, `Button(action:label:)`, `Button(role:action:label:)`, `Button(_:systemImage:action:)` and
-`Button(_:systemImage:role:action:)`. Now none does, and the action still runs on the main actor.
+`Button(_:systemImage:role:action:)`, and `.onHover(perform:)`, `.onContinuousHover(perform:)`,
+`withAnimation(_:_:completion:)` and `Transaction.addAnimationCompletion(_:)` given such a method. Now none does, and
+the action still runs on the main actor.
 
 **iOS SwiftUI code compiles where TUI has the same thing, and otherwise says what to write instead.**
 `ToolbarItem(placement: .navigationBarLeading)` and `.navigationBarTrailing`, iOS's earlier names for `.topBarLeading`

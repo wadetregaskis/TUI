@@ -137,20 +137,22 @@ extension Transaction {
         appendCompletion(AnimationCompletion(criteria: criteria, handler: completion))
     }
 
-    // SwiftUI's parameter takes a plain closure value, and TUI's `@MainActor`
-    // one can't (see MainActorClosureValues.swift). Disfavoured, so that a
-    // closure literal is still the main actor's; hidden, as it adds nothing
-    // to read.
+    // SwiftUI's parameter takes a plain closure value, and a `@MainActor` one
+    // from a module built in the Swift 5 language mode, and TUI's `@MainActor`
+    // one refuses the first and warns at the second (see
+    // MainActorClosureValues.swift), so this twin takes an `@isolated(any)`
+    // one. Not disfavoured, as its `@MainActor` method isn't, so that it takes
+    // the second; a closure literal is still the main actor's. Hidden, as it
+    // adds nothing to read.
 
     /// As the method of the same shape taking a `@MainActor` completion, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
-    @_disfavoredOverload
     public mutating func addAnimationCompletion(
         criteria: AnimationCompletionCriteria = .logicallyComplete,
-        _ completion: @escaping () -> Void
+        _ completion: @escaping @isolated(any) () -> Void
     ) {
-        addAnimationCompletion(criteria: criteria, assumedMainActorAction(completion))
+        addAnimationCompletion(criteria: criteria, assumedMainActorAction(plainAction(completion)))
     }
 }
 
@@ -191,21 +193,20 @@ public func withAnimation<Result>(
     return try withTransaction(transaction, body, isolation: isolation)
 }
 
-// Hidden and disfavoured, as `Transaction.addAnimationCompletion(criteria:_:)`'s
-// twin above.
+// Hidden, and taking an `@isolated(any)` completion, as
+// `Transaction.addAnimationCompletion(criteria:_:)`'s twin above.
 
 /// As the function of the same shape taking a `@MainActor` completion, for a
 /// closure value that is not one.
 @_documentation(visibility: private)
-@_disfavoredOverload
 public func withAnimation<Result>(
     _ animation: Animation? = .default,
     completionCriteria: AnimationCompletionCriteria = .logicallyComplete,
     _ body: () throws -> Result,
-    completion: @escaping () -> Void,
+    completion: @escaping @isolated(any) () -> Void,
     isolation: isolated (any Actor)? = #isolation
 ) rethrows -> Result {
     try withAnimation(
-        animation, completionCriteria: completionCriteria, body, completion: assumedMainActorAction(completion),
-        isolation: isolation)
+        animation, completionCriteria: completionCriteria, body,
+        completion: assumedMainActorAction(plainAction(completion)), isolation: isolation)
 }

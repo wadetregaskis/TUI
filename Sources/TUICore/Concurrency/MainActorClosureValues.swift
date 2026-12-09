@@ -9,12 +9,16 @@
 
 // SwiftUI declares its handlers `@MainActor () -> Void` in a module built in
 // the Swift 5 language mode, where that type is not `Sendable`, so a plain
-// closure VALUE converts to it. TUI is built in the Swift 6 mode, where the
-// same spelling is `Sendable` (SE-0434) and a plain value does not convert.
-// So each such API has a hidden, disfavoured twin taking a plain closure,
-// which hands it on through one of these. A disfavoured twin never takes a
-// closure LITERAL while the main-actor overload can, so a literal is still
-// the main actor's wherever it is written.
+// closure VALUE converts to it, and so does a `@MainActor` method or closure
+// value from a module built in that mode, which isn't `Sendable` there
+// either. TUI is built in the Swift 6 mode, where the same spelling is
+// `Sendable` (SE-0434): a plain value does not convert, and a Swift 5 module's
+// `@MainActor` one converts with a warning. So each such API has a hidden twin
+// taking an `@isolated(any)` closure, which hands it on through
+// `plainAction(_:)` or `plainHandler(_:)` and one of the casts below. A closure
+// LITERAL costs the same conversion to either, and the main-actor overload is
+// the more specialised, so a literal is still the main actor's wherever it is
+// written. `Button+PlainActions.swift` has the record of how they rank.
 //
 // These are casts, not conversions, because no conversion adds `Sendable` or
 // a global actor. Neither is any part of a synchronous closure's
@@ -60,4 +64,18 @@ package func plainAction(_ action: @escaping @isolated(any) () -> Void) -> () ->
         return { Task { await elsewhere() } }
     }
     return unsafe unsafeBitCast(action, to: (() -> Void).self)
+}
+
+/// `handler`, given as an `@isolated(any)` closure taking one value, as a
+/// plain closure to call on the main actor: ``plainAction(_:)`` for a handler.
+package func plainHandler<Value: Sendable>(
+    _ handler: @escaping @isolated(any) (Value) -> Void
+) -> (Value) -> Void {
+    let isolation = handler.isolation
+    guard isolation == nil || isolation === MainActor.shared else {
+        // As in `plainAction(_:)`.
+        let elsewhere = unsafe unsafeBitCast(handler, to: (@isolated(any) @Sendable (Value) -> Void).self)
+        return { value in Task { await elsewhere(value) } }
+    }
+    return unsafe unsafeBitCast(handler, to: ((Value) -> Void).self)
 }
