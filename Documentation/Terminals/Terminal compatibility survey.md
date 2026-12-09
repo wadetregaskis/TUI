@@ -150,9 +150,14 @@ it paints shifts every later write on the row left.
 - **Colour:** 256 colours (`ColorDepth.detect()` gives `.palette256`). A `38;2;r;g;b` that reaches it is read as plain
   SGR parameters: the `2` is faint and stays latched, a `5` blinks. Anything that changes a colour after
   `effective(for:)` must fit it again (`ASCIIConverter.convert`).
-- **Block elements** fall short of the line (by eye) and adjacent `█` show seams: `blockElementsFillTheLine` false,
+- **Block elements** fall short of the line and adjacent `█` show seams: `blockElementsFillTheLine` false,
   `ToggleCharacterSet.automatic` = `.emoji` (VS-15 ⬛︎ ⬜︎ is seamless here), image half blocks use `▀`, block styles set
-  `paintsBackground`.
+  `paintsBackground`, a canvas at its automatic grain draws half blocks. Measured 2026-12-09 (455.1, macOS 15.8.3, the
+  Basic profile's font; `block_height_card.py`, 2× pixels): of a 28-pixel line the ink spans 22, rows 5…26, so **5
+  pixels short at the top and 1 at the bottom**, every glyph alike; the eighths step 3 pixels (`▁` 3 … `█` 22); a
+  half's split is at row 16, not the line's 14 (upper quadrants rows 5…15, lower 16…26). A cell of one colour (a
+  space on its field) fills all 28, so any glyph whose ink reaches its top stands 5 pixels lower than a field cell
+  beside it: tuitop's quadrant area charts rose and fell as they scrolled. See [Canvas glyph grains](#canvas-glyph-grains).
 - **Right-edge phantom cells:** `FrameDiffWriter.repaintRightEdge` runs a scoped second pass; autowrap is kept on
   ([Autowrap](#autowrap-off-while-the-app-runs--not-on-apple-terminal)).
 - Bidi controls LRO/PDF draw as boxes ([Right-to-left text](#right-to-left-text)); shaped scripts drift
@@ -730,8 +735,11 @@ local font present **and** `SessionLocality.isLocal()`. Unmeasured: which termin
 
 ### Canvas glyph grains
 
-NOT MEASURED. `Canvas` uses pictures where `KittyGraphics.isSupported`, else quadrants; sextants and octants only via
-`.canvasGrain(_:)` (a missing glyph draws a box).
+`Canvas` uses pictures where `KittyGraphics.isSupported`, else quadrants; half blocks where the font has none
+(conhost in Consolas) or `blockElementsFillTheLine` is false (Apple Terminal, measured above: an upper quadrant's ink
+starts 5 of 28 pixels below the line's top, where a neighbouring field cell starts at it); sextants and octants only
+via `.canvasGrain(_:)` (a missing glyph draws a box). In half blocks a two-colour cell is `▄` on the top's field, which
+fills the line, so only a lone `▀` over nothing shows the gap. Sextants and octants: not measured.
 
 ## What an ANSI colour actually paints
 

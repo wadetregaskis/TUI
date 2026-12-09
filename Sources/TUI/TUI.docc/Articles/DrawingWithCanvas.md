@@ -38,7 +38,7 @@ Paths and images land on pixels, and what a pixel is depends on the terminal:
 
 | ``CanvasGrain`` | Pixels a cell | Glyphs |
 |---|---|---|
-| ``CanvasGrain/automatic`` | the terminal's, 2 × 2, or 1 × 2 | a picture, or quadrants (half blocks where the font has none) |
+| ``CanvasGrain/automatic`` | the terminal's, 2 × 2, or 1 × 2 | a picture, or quadrants (half blocks where the font has none, or where the terminal draws them short of the line, as Apple's Terminal does) |
 | ``CanvasGrain/cells`` | 1 × 1 | a colour |
 | ``CanvasGrain/halfBlocks`` | 1 × 2 | `▀ ▄`, as a ``Shape`` is rasterized |
 | ``CanvasGrain/quadrants`` | 2 × 2 | `▘ ▝ ▖ ▗ ▚ ▞` and so on |

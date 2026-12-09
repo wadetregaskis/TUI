@@ -94,6 +94,10 @@ when unset), the visual/aspect probes print to the terminal.
   three, every row ending in a `|` that lines up only when each glyph advances
   one cell. Read on four hosts 2026-10-17 (the survey's "Bracket pairs for a
   compact face").
+- `block_height_card.py` — each Block Elements glyph's ink, red on a blue
+  line, beside a field cell; `--read PNG` reads the ink's pixel rows off a
+  window screenshot (`screencapture -x -o -l ID`). Read on Apple Terminal
+  455.1 on 2026-12-09 (the survey's Apple Terminal "Block elements").
 - `mirrored_ramp_card.py` — a track's fill that starts within a cell
   (B33-SUBCELL): the eighth-block ramp glyph drawn in the track's colour over
   the fill's, beside the plain ramp TUI already draws, at each of the seven

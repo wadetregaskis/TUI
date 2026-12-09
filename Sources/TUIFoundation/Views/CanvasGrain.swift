@@ -23,8 +23,11 @@ public struct CanvasGrain: Equatable, Sendable {
     /// The finest the terminal offers: the terminal's own pixels where it
     /// places pictures in its cell grid (``View/terminalGraphics(_:)`` and
     /// ``View/gradientGraphics(_:)`` can turn them off), otherwise
-    /// ``quadrants``, or ``halfBlocks`` where the terminal's font has no
-    /// quadrants: the classic Windows console in its default font, Consolas.
+    /// ``quadrants``, or ``halfBlocks`` where quadrants wouldn't draw well:
+    /// where the terminal's font has none (the classic Windows console in its
+    /// default font, Consolas), or where the terminal draws block glyphs short
+    /// of the line (Apple's Terminal), so a quadrant's top would stand lower
+    /// than the colour of the cell beside it.
     public static let automatic = Self(kind: nil)
 
     /// One colour a cell.
@@ -56,11 +59,23 @@ public struct CanvasGrain: Equatable, Sendable {
 
     /// This grain where the terminal `environment` describes draws it in
     /// cells: ``automatic`` is ``halfBlocks`` where the font has no quadrants
-    /// (``EnvironmentValues/fontHasQuadrants``), and every grain asked for by
-    /// name is itself, as a grain the font may lack is asked for, never
-    /// assumed.
+    /// (``EnvironmentValues/fontHasQuadrants``) or the terminal draws Block
+    /// Elements short of the line (``EnvironmentValues/blockElementsFillTheLine``),
+    /// and every grain asked for by name is itself, as a grain the font may
+    /// lack is asked for, never assumed.
+    ///
+    /// Short of the line, a glyph's ink misses the top of its cell, where a
+    /// cell of one colour (a space on its field) fills it: Apple's Terminal
+    /// inks 22 of a line's 28 pixels, leaving 5 above and 1 below. Half blocks
+    /// keep that from showing where quadrants can't. A cell of two colours is
+    /// `▄` on the top's field, which reaches the top; and the bottom half of a
+    /// shape's edge is `▄` alone. Only a top half over nothing, `▀`, still
+    /// shows the gap. Quadrants would show it in every cell whose ink reaches
+    /// the top, `▘ ▝ ▛ ▜ ▙ ▟` among them: the edge of an area chart, which
+    /// rose and fell by a sixth of a row as it scrolled. (`BlockElementDrawing`
+    /// keeps a shape's corners out of quadrants there for the same reason.)
     func inCells(of environment: EnvironmentValues) -> Self {
-        kind == nil && !environment.fontHasQuadrants ? .halfBlocks : self
+        kind == nil && !BlockElementDrawing(environment).drawsQuadrants ? .halfBlocks : self
     }
 }
 
