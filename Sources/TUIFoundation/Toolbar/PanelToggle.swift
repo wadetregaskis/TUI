@@ -71,11 +71,17 @@ package struct PanelToggle: Equatable {
     /// What toggling does.
     package let action: Action
 
-    package init(panel: Panel, owner: ViewIdentity, isShown: Bool, action: Action) {
+    /// The edge the panel sits against, which it closes towards: the leading
+    /// edge for a sidebar or a content column; for an inspector, the edge it
+    /// was placed at, the trailing one unless the app chose another.
+    package let edge: Edge
+
+    package init(panel: Panel, owner: ViewIdentity, isShown: Bool, action: Action, edge: Edge? = nil) {
         self.panel = panel
         self.owner = owner
         self.isShown = isShown
         self.action = action
+        self.edge = edge ?? (panel == .inspector ? .trailing : .leading)
     }
 
     /// Where a toolbar's button for a panel finds the toggle it works.
@@ -91,14 +97,22 @@ package struct PanelToggle: Equatable {
 
     package static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.panel == rhs.panel && lhs.owner == rhs.owner && lhs.isShown == rhs.isShown && lhs.action === rhs.action
+            && lhs.edge == rhs.edge
     }
 
-    /// The button's arrow: which way the panel's edge moves. A sidebar or a
-    /// content column, closing towards the leading edge, goes with ◀ and comes
-    /// back with ▶, as the split view's own handles draw it; an inspector,
-    /// against the trailing edge, the other way round.
+    /// The button's arrow: which way the panel's edge moves. Shown, it points
+    /// at the ``edge`` the panel closes towards; hidden, away from it. So a
+    /// sidebar goes with ◀ and comes back with ▶, as the split view's own
+    /// handles draw it, and an inspector against the trailing edge the other
+    /// way round.
     package var arrow: String {
-        (panel != .inspector) == isShown ? TerminalSymbols.leftArrow : TerminalSymbols.rightArrow
+        let towardsEdge = isShown
+        return switch edge {
+        case .leading: towardsEdge ? TerminalSymbols.leftArrow : TerminalSymbols.rightArrow
+        case .trailing: towardsEdge ? TerminalSymbols.rightArrow : TerminalSymbols.leftArrow
+        case .top: towardsEdge ? TerminalSymbols.upArrow : TerminalSymbols.downArrow
+        case .bottom: towardsEdge ? TerminalSymbols.downArrow : TerminalSymbols.upArrow
+        }
     }
 
     /// What the button's help says it does — SwiftUI's own labels for its
@@ -240,9 +254,9 @@ private struct InspectorToggleScopeKey: EnvironmentKey {
     static var defaultValue: PanelToggle.Scope { .window }
 }
 
-/// Environment key for the toggle of the pane a split view's last divider
-/// hides: an inspector's column.
-private struct TrailingPaneToggleKey: EnvironmentKey {
+/// Environment key for the toggle of the pane at one end of a split view,
+/// which the divider beside it hides: an inspector's.
+private struct EdgePaneToggleKey: EnvironmentKey {
     static var defaultValue: PanelToggle? { nil }
 }
 
@@ -256,11 +270,13 @@ extension EnvironmentValues {
         set { self[InspectorToggleScopeKey.self] = newValue }
     }
 
-    /// The toggle of the pane after an ``HSplitView``'s last divider, which
-    /// draws a ▶ that hides it: set by an inspector for the split it is the
-    /// last pane of, and cleared by the split for its panes.
-    package var trailingPaneToggle: PanelToggle? {
-        get { self[TrailingPaneToggleKey.self] }
-        set { self[TrailingPaneToggleKey.self] = newValue }
+    /// The toggle of the pane at one end of a split view — the end its
+    /// ``PanelToggle/edge`` names, in a split along the axis that edge
+    /// crosses — whose divider draws an arrow that hides it: set by an
+    /// inspector for the split it is a pane of, and cleared by the split for
+    /// its panes.
+    package var edgePaneToggle: PanelToggle? {
+        get { self[EdgePaneToggleKey.self] }
+        set { self[EdgePaneToggleKey.self] = newValue }
     }
 }

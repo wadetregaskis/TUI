@@ -171,24 +171,29 @@ final class _SplitPaneDividerHandler: PersistedFocusable {
     func repoint(focusID: String) { self.focusID = focusID }
 
     var canBeFocused = true
-    let axis: Axis
+
+    /// The axis the divider moves along: set every render, as the split that
+    /// owns it may lay its panes out along the other axis from one frame to
+    /// the next (an inspector moved from the side to the bottom).
+    var axis: Axis
     let index: Int
     let panes: SplitPaneSizes
 
     /// The pointer's gesture, from the sizes when it began.
     var drag = DividerDrag<[Int]>()
 
-    /// Hides the pane after the divider — an inspector — or `nil` where the
-    /// divider hides nothing. Rebuilt every render.
+    /// Hides the pane at the split's end beside the divider — an inspector —
+    /// or `nil` where the divider hides nothing. Rebuilt every render.
     var hide: (() -> Void)?
 
-    /// The row of the divider's ▶, which a still click on hides the pane after
-    /// it; `nil` without one.
-    var arrowRow: Int?
+    /// The cell along the divider of its arrow, which a still click on hides
+    /// the pane beside it; `nil` without one.
+    var arrowCell: Int?
 
-    /// Where the pointer pressed, and whether it has moved since: a press and
-    /// release on the ▶ with no movement between is a click on it.
-    var press: (row: Int, moved: Bool)?
+    /// Where along the divider the pointer pressed, and whether it has moved
+    /// since: a press and release on the arrow with no movement between is a
+    /// click on it.
+    var press: (cell: Int, moved: Bool)?
 
     init(focusID: String, axis: Axis, index: Int, panes: SplitPaneSizes) {
         self.focusID = focusID
@@ -314,11 +319,16 @@ private struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
         panes.bounds = bounds
 
         let composite = CompositeEnvironment(context.environment)
-        // The pane after the last divider's toggle, an inspector's; its panes
-        // are no inspector's last pane.
-        let trailingToggle = axis == .horizontal ? context.environment.trailingPaneToggle : nil
+        // The toggle of the pane at one end, an inspector's, and the divider
+        // beside that pane; the split's panes are no inspector's.
+        let edgeToggle = context.environment.edgePaneToggle.flatMap { toggle in
+            Self.axis(across: toggle.edge) == axis ? toggle : nil
+        }
+        let hidingDivider = edgeToggle.map { toggle in
+            toggle.edge == .leading || toggle.edge == .top ? 0 : children.count - 2
+        }
         var paneContext = context
-        paneContext.environment.trailingPaneToggle = nil
+        paneContext.environment.edgePaneToggle = nil
         var result = FrameBuffer(emptyWithWidth: width, height: height)
         var offset = 0
         for (index, child) in children.enumerated() {
@@ -332,7 +342,7 @@ private struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
             guard index + 1 < children.count else { break }
             let divider = dividerBuffer(
                 index: index, panes: panes, length: across,
-                hides: index == children.count - 2 ? trailingToggle : nil, context: context)
+                hides: index == hidingDivider ? edgeToggle : nil, context: context)
             result.compositeCarryingClaimsOverNothing(
                 with: divider, at: position(offset), in: composite)
             offset += 1
@@ -341,6 +351,11 @@ private struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
     }
 
     // MARK: Geometry
+
+    /// The axis a split lays its panes out along to have a pane at `edge`.
+    private static func axis(across edge: Edge) -> Axis {
+        edge == .leading || edge == .trailing ? .horizontal : .vertical
+    }
 
     private func extent(of size: ViewSize) -> Int { axis == .horizontal ? size.width : size.height }
     private func crossExtent(of size: ViewSize) -> Int { axis == .horizontal ? size.height : size.width }
@@ -466,10 +481,11 @@ private struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
     /// border colour or the accent while it holds the focus, registered as a
     /// focus stop and a drag target.
     ///
-    /// With `hides`, the toggle of the pane after it — an inspector's — the
-    /// rule carries a ▶ on its middle row, as a split view's leftmost divider
-    /// carries a ◀: a still click on it, or Return or Space with the divider
-    /// focused, hides the pane.
+    /// With `hides`, the toggle of the pane at the split's end beside it — an
+    /// inspector's — the rule carries an arrow at its middle that points the
+    /// way the pane closes (▶ before a trailing pane), as a split view's
+    /// leftmost divider carries a ◀: a still click on it, or Return or Space
+    /// with the divider focused, hides the pane.
     private func dividerBuffer(
         index: Int, panes: SplitPaneSizes, length: Int, hides: PanelToggle?, context: RenderContext
     ) -> FrameBuffer {
@@ -482,10 +498,11 @@ private struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
                 identity: context.identity, propertyIndex: StateIndex.dividerHandlerBase + index),
             default: _SplitPaneDividerHandler(focusID: focusID, axis: axis, index: index, panes: panes))
         let handler = handlerBox.value
+        handler.axis = axis
         handler.canBeFocused = context.environment.isEnabled
         let hideAction = hides.map { toggle in toggle.action }
         handler.hide = hideAction.map { action in { action.perform() } }
-        handler.arrowRow = hides == nil || length <= 0 ? nil : length / 2
+        handler.arrowCell = hides == nil || length <= 0 ? nil : length / 2
         FocusRegistration.register(context: context, handler: handler, focusID: focusID)
         let isFocused = FocusRegistration.isFocused(context: context, focusID: focusID)
         if let hides {
@@ -496,13 +513,10 @@ private struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
 
         let palette = context.environment.palette
         let colour = showsFocus ? palette.accent : palette.border
-        var buffer =
-            context.environment.splitViewDividerGrip == .hidden
-            ? DividerRule.buffer(across: axis, length: length, colour: colour)
-            : DividerRule.buffer(across: axis, length: length, colour: colour, gripSkipping: handler.arrowRow)
-        if let hides, let row = handler.arrowRow {
-            buffer.lines[row] = ANSIRenderer.colorize(hides.arrow, foreground: colour.opaqueSpelling)
-        }
+        let marker = hides.flatMap { toggle in handler.arrowCell.map { cell in (cell: cell, glyph: toggle.arrow) } }
+        var buffer = DividerRule.buffer(
+            across: axis, length: length, colour: colour,
+            grip: context.environment.splitViewDividerGrip != .hidden, marker: marker)
 
         if context.environment.isEnabled, !context.isMeasuring,
             let dispatcher = context.environment.mouseEventDispatcher
@@ -510,10 +524,12 @@ private struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
             let focusManager = context.environment.focusManager
             let axis = self.axis
             let handlerID = dispatcher.register(in: context) { event in
+                // Along the axis the divider moves, and along the rule.
+                let (moved, cell) = axis == .horizontal ? (event.x, event.y) : (event.y, event.x)
                 if event.button == .left {
                     switch event.phase {
-                    case .pressed: handler.press = (event.y, false)
-                    case .dragged: if event.x != 0 { handler.press?.moved = true }
+                    case .pressed: handler.press = (cell, false)
+                    case .dragged: if moved != 0 { handler.press?.moved = true }
                     default: break
                     }
                 }
@@ -524,11 +540,11 @@ private struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
                         return handler.panes.sizes
                     },
                     move: { delta, start in handler.move(by: delta, from: start) })
-                // A still click on the ▶ hides the pane after it: pressed and
-                // released on its row, the pointer never moving between.
+                // A still click on the arrow hides the pane beside it: pressed
+                // and released on its cell, the pointer never moving between.
                 if event.button == .left, event.phase == .released, let press = handler.press {
                     handler.press = nil
-                    if !press.moved, event.x == 0, let row = handler.arrowRow, press.row == row, event.y == row {
+                    if !press.moved, moved == 0, let arrow = handler.arrowCell, press.cell == arrow, cell == arrow {
                         handler.hide?()
                     }
                 }

@@ -147,7 +147,7 @@ struct _InspectorToggleHost<Content: View>: View, Renderable, Layoutable {
     private func toggling(_ context: RenderContext) -> RenderContext {
         var inner = context
         inner.environment.inspectorToggleScope = .split(nil)
-        inner.environment.trailingPaneToggle = nil
+        inner.environment.edgePaneToggle = nil
         guard !context.isMeasuring, context.environment.isEnabled, !context.environment.inspectorToggleRemoved,
             let storage = context.stateStorage
         else { return inner }
@@ -164,7 +164,7 @@ struct _InspectorToggleHost<Content: View>: View, Renderable, Layoutable {
             toggle, itemIdentity: context.withChildIdentity(erasedType: _InspectorToggleItemSlot.self, key: "bar").identity,
             context: context)
         inner.environment.inspectorToggleScope = .split(toggle)
-        if toggle.isShown { inner.environment.trailingPaneToggle = toggle }
+        if toggle.isShown { inner.environment.edgePaneToggle = toggle }
         return inner
     }
 

@@ -46,6 +46,13 @@ package enum TerminalSymbols {
     /// Right-pointing triangle (U+25B6), used by Stepper and Slider.
     public static let rightArrow = "\u{25B6}"
 
+    /// Up-pointing triangle (U+25B2): the arrow on the divider of a panel at
+    /// the top, and on its bar button, as ``leftArrow`` is on a sidebar's.
+    package static let upArrow = "\u{25B2}"
+
+    /// Down-pointing triangle (U+25BC): the arrow for a panel at the bottom.
+    package static let downArrow = "\u{25BC}"
+
     // MARK: - Disclosure Triangles
 
     /// Right-pointing triangle (U+25B6) marking a **collapsed** disclosure —

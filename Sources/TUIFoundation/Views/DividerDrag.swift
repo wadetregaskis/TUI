@@ -24,20 +24,27 @@ package enum DividerRule {
             : FrameBuffer(lines: [String(repeating: painted, count: max(0, length))])
     }
 
-    /// ``buffer(across:length:colour:)`` with a grip at its middle: three `◦`
-    /// in the rule's colour, as a `NavigationSplitView`'s resizable divider
-    /// draws them — the cue that the rule is there to be dragged. None on a
-    /// rule too short to keep some of itself either side, and none at
-    /// `skipping`, a cell its owner draws something else in.
+    /// ``buffer(across:length:colour:)`` with a grip at its middle, a marker,
+    /// or both. The grip is three `◦` in the rule's colour, as a
+    /// `NavigationSplitView`'s resizable divider draws them — the cue that the
+    /// rule is there to be dragged — and none on a rule too short to keep some
+    /// of itself either side. The marker is a glyph of its owner's at one cell
+    /// along the rule, in the rule's colour, where the grip does not draw.
     package static func buffer(
-        across axis: Axis, length: Int, colour: Color, gripSkipping skipped: Int?
+        across axis: Axis, length: Int, colour: Color, grip: Bool, marker: (cell: Int, glyph: String)?
     ) -> FrameBuffer {
-        guard length >= 5 else { return buffer(across: axis, length: length, colour: colour) }
+        guard grip && length >= 5 || marker != nil else { return buffer(across: axis, length: length, colour: colour) }
         let glyph = axis == .horizontal ? "│" : "─"
         let centre = length / 2
-        let grip = Set([centre - 1, centre, centre + 1].filter { $0 != skipped })
-        let cells = (0..<length).map { index in
-            ANSIRenderer.colorize(grip.contains(index) ? "◦" : glyph, foreground: colour.opaqueSpelling)
+        let gripCells = grip && length >= 5 ? Set([centre - 1, centre, centre + 1]) : []
+        let cells = (0..<max(0, length)).map { index in
+            let drawn: String
+            if let marker, marker.cell == index {
+                drawn = marker.glyph
+            } else {
+                drawn = gripCells.contains(index) ? "◦" : glyph
+            }
+            return ANSIRenderer.colorize(drawn, foreground: colour.opaqueSpelling)
         }
         return axis == .horizontal ? FrameBuffer(lines: cells) : FrameBuffer(lines: [cells.joined()])
     }
