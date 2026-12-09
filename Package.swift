@@ -1322,7 +1322,9 @@ package.traits.insert(
 //   TUI_BENCHMARKS=1 swift package benchmark run TUIBenchmarks <name>
 if Context.environment["TUI_BENCHMARKS"] != nil {
     package.dependencies.append(
-        .package(url: "https://github.com/ordo-one/benchmark", from: "1.29.4", traits: [])
+        // 1.43 guards `Benchmark.defaultConfiguration` with a lock, so setting it
+        // is safe and needs no `unsafe`.
+        .package(url: "https://github.com/ordo-one/benchmark", from: "1.43.0", traits: [])
     )
     package.targets.append(
         .executableTarget(

@@ -24,12 +24,9 @@ let skipViewBenchmarks =
 /// Configuration helper for view-using benchmarks. Stamps
 /// the default config with `skip: skipViewBenchmarks` so
 /// the suite can run cleanly under the current
-/// MainActor-deadlock constraint. `nonisolated(unsafe)` is
-/// safe here: the configuration is built once during
-/// benchmark registration on the main thread before any
-/// async benchmark closures run.
+/// MainActor-deadlock constraint.
 func viewBenchmarkConfiguration() -> Benchmark.Configuration {
-    var config = unsafe Benchmark.defaultConfiguration
+    var config = Benchmark.defaultConfiguration
     config.skip = skipViewBenchmarks
     return config
 }
@@ -55,7 +52,7 @@ let benchmarks: @Sendable () -> Void = {
     // `maxDuration: 1.0` keeps the full suite runtime
     // reasonable — most benchmarks here are cheap enough that
     // one second gives plenty of samples.
-    unsafe Benchmark.defaultConfiguration = Benchmark.Configuration(
+    Benchmark.defaultConfiguration = Benchmark.Configuration(
         metrics: [
             .cpuTotal,
             .wallClock,
