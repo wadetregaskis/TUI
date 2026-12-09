@@ -542,7 +542,10 @@ struct _OutlineRow<Element, ID: Hashable, Leaf: View> {
                 .padding(.leading, BorderRenderer.focusIndicatorWidth)
                 .onTapGesture { toggle() }
         } else {
-            Button(action: toggle, label: { glyph })
+            // A literal, not `action: toggle`: this type isn't `Sendable`, so
+            // its method would reach the `@isolated(any)` twin, at an
+            // allocation per row per body.
+            Button(action: { toggle() }, label: { glyph })
                 // A disclosure's own appearance, as a `DisclosureGroup`'s
                 // header: borderless, in the secondary tier.
                 .buttonStyle(.disclosure)

@@ -133,11 +133,60 @@ private func keyedButtons(action: @escaping () -> Void) -> some View {
     }
 }
 
+/// Buttons with a key, a role or a label and an action that is a plain closure
+/// VALUE, which each takes through its `@isolated(any)` twin.
+private func keyedValueButtons(action: @escaping () -> Void) -> some View {
+    VStack {
+        Button("Open", action: action)
+        Button("Delete", role: .destructive, action: action)
+        Button(role: .cancel, action: action)
+        Button(action: action) { Text("Labelled") }
+        Button(role: .destructive, action: action) { Text("Removing") }
+        Button("Star", systemImage: "star", action: action)
+        Button("Trash", systemImage: "trash", role: .destructive, action: action)
+    }
+}
+
+/// Every form given an `@isolated(any)` value: how a `@MainActor` method or
+/// closure from a module built in the Swift 5 language mode reaches them.
+private func isolatedValueButtons(action: @escaping @isolated(any) () -> Void) -> [Button] {
+    [
+        Button("Open", action: action),
+        Button("Delete", role: .destructive, action: action),
+        Button(role: .cancel, action: action),
+        Button(action: action) { Text("Labelled") },
+        Button(role: .destructive, action: action) { Text("Removing") },
+        Button("Star", systemImage: "star", action: action),
+        Button("Trash", systemImage: "trash", role: .destructive, action: action),
+        Button(String("Open"), action: action),
+        Button(String("Delete"), role: .destructive, action: action),
+        Button(String("Star"), systemImage: "star", action: action),
+        Button(String("Trash"), systemImage: "trash", role: .destructive, action: action),
+    ]
+}
+
 /// Whether each press of the buttons above ran on the main actor: asked of
 /// `MainActorCheck`, which answers on every platform (WebAssembly has no
 /// `Thread` to ask).
 private final class PressIsolation {
     var onMainActor: [Bool] = []
+}
+
+/// A type that isn't `Sendable` (it holds a `PressIsolation`), handing its own
+/// `@MainActor` method to buttons with a literal title.
+private struct NonSendableActions {
+    let presses: PressIsolation
+
+    @MainActor func press() {
+        presses.onMainActor.append(MainActorCheck.isCurrent)
+    }
+
+    @MainActor func buttons() -> some View {
+        VStack {
+            Button("test.handler-values.method", action: press)
+            Button("test.handler-values.method-role", role: .destructive, action: press)
+        }
+    }
 }
 
 /// An actor of an app's own, for an action isolated to it.
@@ -148,6 +197,18 @@ private actor PressActor {
 
 private func elsewhereButton(_ title: String, action: @escaping @PressActor () -> Void) -> Button {
     Button(title, action: action)
+}
+
+/// The forms with a key, a role or a label, given an action isolated to
+/// another actor.
+private func elsewhereButtons(action: @escaping @PressActor () -> Void) -> [Button] {
+    [
+        Button("Elsewhere", action: action),
+        Button("Elsewhere", role: .destructive, action: action),
+        Button(role: .cancel, action: action),
+        Button(action: action) { Text("Elsewhere") },
+        Button("Elsewhere", systemImage: "star", action: action),
+    ]
 }
 
 // MARK: - A view of one's own
@@ -248,6 +309,61 @@ struct BuildingViewsAnywhereTests {
         let drawing = drawn(keyedButtons {})
         for (key, word) in words {
             #expect(drawing.contains(word), "\(key) not looked up:\n\(drawing)")
+        }
+    }
+
+    @Test("A plain closure value given to a button with a key, a role or a label runs on the main actor when pressed")
+    func plainActionValueKeyed() throws {
+        let presses = PressIsolation()
+        let titles = ["Open", "Delete", "Cancel", "Labelled", "Removing", "Star", "Trash"]
+        let app = TestApp(width: 40, height: 40) {
+            keyedValueButtons { presses.onMainActor.append(MainActorCheck.isCurrent) }
+        }
+        for title in titles {
+            try app.click(title)
+        }
+        #expect(presses.onMainActor == titles.map { _ in true }, "\(app.screen)")
+    }
+
+    @Test("A main-actor action that reaches a button's twin runs on the main actor, at once")
+    func mainActorActionThroughTwin() {
+        let presses = PressIsolation()
+        let buttons = isolatedValueButtons { @MainActor in presses.onMainActor.append(MainActorCheck.isCurrent) }
+        for button in buttons {
+            button.action()
+        }
+        // Checked before anything is awaited: a hop to the main actor would
+        // leave this empty.
+        #expect(presses.onMainActor == buttons.map { _ in true })
+    }
+
+    @Test("A main-actor method of a type that isn't Sendable, given with a literal title, is a key looked up")
+    func nonSendableMethodKeyed() throws {
+        let words = ["test.handler-values.method": "Method word", "test.handler-values.method-role": "Role word"]
+        // Keys no other test draws or registers.
+        LocalizationService.shared.register(translations: [LocalizationService.shared.stringLanguage: words])
+        let presses = PressIsolation()
+        let app = TestApp(width: 40, height: 12) {
+            NonSendableActions(presses: presses).buttons()
+        }
+        try app.click("Method word")
+        try app.click("Role word")
+        #expect(presses.onMainActor == [true, true], "\(app.screen)")
+    }
+
+    @Test("An action isolated to another actor runs there when a button with a key, a role or a label is pressed")
+    func otherActorActionKeyed() async {
+        let (presses, continuation) = AsyncStream.makeStream(of: Void.self)
+        let buttons = elsewhereButtons {
+            PressActor.shared.preconditionIsolated()
+            continuation.yield()
+        }
+        for button in buttons {
+            button.action()
+        }
+        var iterator = presses.makeAsyncIterator()
+        for _ in buttons {
+            #expect(await iterator.next() != nil)
         }
     }
 

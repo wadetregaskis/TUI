@@ -518,7 +518,9 @@ private struct _Link<Label: View>: View {
     /// adapts to the size classes (`TUIPresentation`): the destination is a
     /// note beside the link at any size, not a presentation of its own.
     private func linkControl(activate: @escaping () -> Void) -> some View {
-        Button(action: activate, label: { resolvedLabel })
+        // Kept as it is: the public initializer would take this plain value
+        // through `@isolated(any)`, at an allocation per body.
+        Button(storedAction: activate, role: nil, label: { resolvedLabel })
         .buttonStyle(_LinkButtonStyle(indicator: focusIndicator))
         // Outermost, so the link covers everything the button style drew —
         // its hover prefix included. The control IS the link; a hyperlink over

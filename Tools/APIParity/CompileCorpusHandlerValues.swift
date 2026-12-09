@@ -103,6 +103,66 @@ nonisolated func corpusHandlerValuesNonisolated(
     transaction.addAnimationCompletion(closure)
 }
 
+// MARK: - A main-actor type's own methods and closures
+
+/// A `@MainActor` type handing its own method or closure to a handler, as
+/// SwiftUI's `Menu` example does (`Button("Duplicate", action: duplicate)`).
+/// In the Swift 5 language mode neither is `Sendable`, and TUI's `@MainActor`
+/// parameters are, so these drew "converting non-Sendable function value to
+/// '@MainActor @Sendable () -> Void' may introduce data races", where SwiftUI
+/// says nothing.
+@MainActor
+struct CorpusHandlerMainActorValues: View {
+    let title: String
+    let mainActorClosure: @MainActor () -> Void
+    func duplicate() {}
+
+    var body: some View {
+        VStack {
+            Button("Duplicate", action: duplicate)
+            Button(LocalizedStringKey(title), action: duplicate)
+            Button(title, action: duplicate)
+            Button("Delete", role: .destructive, action: duplicate)
+            Button(title, role: .destructive, action: duplicate)
+            Button(role: .cancel, action: duplicate)
+            Button(action: duplicate) { Text("Label") }
+            Button(role: .destructive, action: duplicate) { Text("Label") }
+            Button("Star", systemImage: "star", action: duplicate)
+            Button(title, systemImage: "star", action: duplicate)
+            Button("Star", systemImage: "star", role: .destructive, action: duplicate)
+            Button(title, systemImage: "star", role: .destructive, action: duplicate)
+            Button("Duplicate", action: mainActorClosure)
+            Button("Delete", role: .destructive, action: mainActorClosure)
+            Button(role: .cancel, action: mainActorClosure)
+            Button(action: mainActorClosure) { Text("Label") }
+            Button(role: .destructive, action: mainActorClosure) { Text("Label") }
+            Button("Star", systemImage: "star", action: mainActorClosure)
+            Button("Star", systemImage: "star", role: .destructive, action: mainActorClosure)
+        }
+    }
+}
+
+/// A type that isn't `Sendable`, handing its own `@MainActor` method on.
+struct CorpusHandlerNonSendableMethods {
+    let box = CorpusHandlerBox()
+    @MainActor func duplicate() {}
+
+    @MainActor func view() -> some View {
+        VStack {
+            Button("Duplicate", action: duplicate)
+            Button("Delete", role: .destructive, action: duplicate)
+            Button(role: .cancel, action: duplicate)
+            Button(action: duplicate) { Text("Label") }
+            Button("Star", systemImage: "star", action: duplicate)
+        }
+    }
+}
+
+/// Neither `Sendable` nor isolated.
+final class CorpusHandlerBox {
+    var count = 0
+}
+
 // MARK: - A closure literal still runs on the main actor
 
 /// Main-actor state, which only a main-actor closure may touch.

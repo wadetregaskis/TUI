@@ -38,7 +38,10 @@ for include in "$repo"/Sources/C*/include; do
 done
 swiftc="xcrun swiftc"
 
-$swiftc -typecheck -I "$modules" $c_includes "$here/CompileCorpus.swift"
+# Warnings as errors, in the Swift 5 language mode, the compiler's default: the
+# file is SwiftUI source, and SwiftUI compiles it without a word, so a warning
+# here is one a SwiftUI program would meet only in TUI.
+$swiftc -typecheck -I "$modules" $c_includes -warnings-as-errors "$here/CompileCorpus.swift"
 # On its own, never beside the file above: that one imports AppKit for the
 # bridges, and within one compilation an import in one file loads its module
 # for all of them — which is the very leak this one proves is gone.

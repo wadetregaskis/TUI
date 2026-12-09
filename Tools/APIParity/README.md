@@ -214,7 +214,8 @@ inserts the same space. Three things would, in increasing order of cost:
 
 1. **A compile corpus — now seeded.** `CompileCorpus.swift` is SwiftUI source
    that must compile against TUI; `compile_corpus.sh` type-checks it and
-   nothing else (a clean exit IS the assertion). It catches what the symbol
+   nothing else (a clean exit IS the assertion), with warnings as errors, as
+   SwiftUI compiles it without one. It catches what the symbol
    diff cannot, in both directions: a symbol reported MISSING that in fact
    compiles because of added optional arguments, and one reported PRESENT that
    does not, because only the labels matched. Mutation-checked — deleting the
@@ -229,12 +230,14 @@ inserts the same space. Three things would, in increasing order of cost:
    protocols an app conforms to (a style holding a non-`Sendable` model, say),
    in the Swift 6 language mode, where a mismatch is an error, and again with
    `-default-isolation MainActor`. `CompileCorpusHandlerValues.swift` hands a
-   closure VALUE (`let action: () -> Void`) to the handlers that take a
+   closure VALUE (`let action: () -> Void`, or a `@MainActor` type's own method,
+   as in `Button("Duplicate", action: duplicate)`) to the handlers that take a
    main-actor closure, `Button`'s action and `.onHover`'s among them, in both
    language modes and with main-actor default isolation, with warnings as
    errors, as far as SIL, where region isolation's diagnostics are made: SwiftUI
    accepts every line without a word, because its parameter type is not
-   `Sendable`. It also gives each a closure LITERAL that uses main-actor state
+   `Sendable`. So a new warning on any of its lines, in any mode, fails the
+   corpus. It also gives each a closure LITERAL that uses main-actor state
    from a nonisolated function, which must still compile.
 2. **Differential rendering.** Compile the *same* snippet against both, render
    SwiftUI headlessly (`NSHostingView` + `cacheDisplay`, which
