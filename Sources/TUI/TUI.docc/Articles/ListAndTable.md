@@ -934,6 +934,40 @@ picks a column — ←/→ pick another, <kbd>&lt;</kbd>/<kbd>&gt;</kbd> move it
 it go. ``TableColumnContent/disabledCustomizationBehavior(_:)`` takes away what it
 names; ``RowAction/customizeColumns`` rebinds the chord.
 
+## Copying Rows
+
+As in SwiftUI, a table copies nothing of its own: put `copyable(_:)` or
+`onCopyCommand(perform:)` on it to say what Copy (⌃C) puts on the clipboard.
+Add ``View/tableCopyCommands(_:)`` and the table does it for you, as text:
+
+```swift
+Table(processes, selection: $selection) {
+    TableColumn("Name", value: \.name)
+    TableColumn("CPU", value: \.cpu)
+}
+.tableCopyCommands(.visible)
+```
+
+- **Copy** puts the selected rows on the clipboard as tab-separated text,
+  which pastes into a spreadsheet's cells. ⌃C does the same while the table has
+  the focus. With nothing selected, ⌃C goes on to whatever is around the table.
+- **Copy As** puts them on as **Plain Text**, with the columns lined up as the
+  table aligns them; **Tab-Separated**; **CSV**, quoted as RFC 4180 says; or a
+  **Markdown** table, with each `|` in a cell escaped.
+
+Both end the row's context menu, which a secondary click on a row opens, or
+⇧F10 on the cursor row. There they act on the rows a selection menu acts on:
+the selection, when the row is in it, or else the row alone. They also end the
+header's menu, opened by a secondary click on the header or by Return on a
+column picked with ⌃K, where they act on the selection. Copy As with no rows to
+act on copies every row.
+
+The text has a line of the columns' titles first, then a line for each row.
+It holds every column the table shows, in the order shown, including any
+scrolled out of sight, and none that's hidden. Each cell is copied in full,
+not cut to fit: a key path's value, or a `Text`'s words. A cell that is some
+other view copies the text it draws.
+
 ## Scroll Indicators
 
 When the rows don't all fit, a list or table draws a scroll bar at its right-hand edge: over the rows' last column while the pointer is over it, and in a column of its own while the focus is in it (on the list, or on a control in one of its rows), when the rows have one column less. The bar shows where you are in the rows, and can be dragged or clicked. ``View/scrollIndicatorPlacement(_:)`` with `.besideContent` keeps the bar in its own column whenever it shows.
@@ -1025,6 +1059,7 @@ A ``Table`` has its own:
 | ``View/tableEmptyPlaceholder(_:)-(LocalizedStringKey)`` | Text shown when a table has no rows |
 | ``View/tableColumnSpacing(_:)`` | Cells between columns (default 2) |
 | ``View/tableRowHeights(_:)`` | Whether rows keep to one line or grow to their tallest cell (``TableRowHeights``) |
+| ``View/tableCopyCommands(_:)`` | Copy and Copy As for the rows, as text (see <doc:ListAndTable#Copying-Rows>) |
 
 The placeholders and the column spacing are view modifiers, like
 `.listStyle(_:)` and `.tableStyle(_:)`: they can come anywhere in a chain, and

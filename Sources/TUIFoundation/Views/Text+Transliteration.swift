@@ -110,6 +110,19 @@ extension EnvironmentValues {
             string, textCase: textCase, redaction: redaction, spelling: context.textSpelling,
             keepingEscapes: context.environment.textKeepsEscapeSequences)
     }
+
+    /// The words this text shows in `context`, as a copy of them holds them:
+    /// cased and redacted as drawn, its links as the context shows them, but
+    /// spelled as written rather than as the terminal is sent them, with no
+    /// escape sequences, and neither wrapped nor cut to fit. What a table's
+    /// Copy takes from a `Text` cell.
+    package func copiedCharacters(in context: RenderContext) -> String {
+        let font = resolvedFont(stating: style.font, context: context)
+        return Self.displayString(
+            shownWords(in: context.environment).content,
+            textCase: cascadedAttributes(context: context, font: font).effectiveTextCase,
+            redaction: context.environment.effectiveRedactionReasons, spelling: .asWritten, keepingEscapes: false)
+    }
 }
 
 extension BadgeValue {

@@ -116,6 +116,13 @@ public enum LocalizationKey {
         /// A table's column menu: the item that hides the column it was opened
         /// on, its title as `%@`.
         case hideColumn = "label.hideColumn"
+        /// A table's menus: the submenu that copies rows in a form of the
+        /// reader's choosing, and its items.
+        case copyAs = "label.copyAs"
+        case copyAsPlainText = "label.copyAsPlainText"
+        case copyAsTabSeparated = "label.copyAsTabSeparated"
+        case copyAsCSV = "label.copyAsCSV"
+        case copyAsMarkdown = "label.copyAsMarkdown"
         /// A toolbar's sidebar button, while the sidebar is hidden: its help.
         case showSidebar = "label.showSidebar"
         /// A toolbar's sidebar button, while the sidebar shows: its help.

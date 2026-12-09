@@ -98,6 +98,11 @@ LocalizationKey.Label | enum Label
 LocalizationKey.Label.accent | case accent
 LocalizationKey.Label.background | case background
 LocalizationKey.Label.border | case border
+LocalizationKey.Label.copyAs | case copyAs
+LocalizationKey.Label.copyAsCSV | case copyAsCSV
+LocalizationKey.Label.copyAsMarkdown | case copyAsMarkdown
+LocalizationKey.Label.copyAsPlainText | case copyAsPlainText
+LocalizationKey.Label.copyAsTabSeparated | case copyAsTabSeparated
 LocalizationKey.Label.customizeToolbar | case customizeToolbar
 LocalizationKey.Label.description | case description
 LocalizationKey.Label.dragMore | case dragMore

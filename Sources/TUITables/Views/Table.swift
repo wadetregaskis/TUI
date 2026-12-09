@@ -3139,31 +3139,46 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
 
     /// What a secondary click on row `index` — or Shift+F10 with the cursor
     /// on it — opens: the selection menu, by its rule, when there is one;
-    /// else the row's own menu; else nothing, `nil`.
+    /// else the row's own menu; else, where the table offers Copy
+    /// (``copies(_:)``), its copy items for the rows the selection menu's rule
+    /// gives; else nothing, `nil`.
     private func rowMenuTarget(
-        ofRow index: Int?, handler: ItemListHandler<Value.ID>, selection: SelectionContextMenu?
+        ofRow index: Int?, handler: ItemListHandler<Value.ID>, selection: SelectionContextMenu?, copies: Bool
     ) -> RowMenuTarget? {
         if selection != nil {
             return .selection(RowContextMenuHost.targets(ofRow: index, in: handler))
         }
         guard let index, let traits = rowTraits, traits.indices.contains(index),
             traits[index].contextMenu != nil, let id = handler.id(at: index)
-        else { return nil }
+        else { return copies ? .selection(RowContextMenuHost.targets(ofRow: index, in: handler)) : nil }
         return .row(AnyHashable(id))
     }
 
     /// The menu `target` opens to, built now — `nil` for a row that has gone.
-    private func rowMenuItems(_ target: RowMenuTarget, selection: SelectionContextMenu?) -> AnyView? {
+    /// Where the table offers Copy, its items end the menu
+    /// (``copyMenuItems(rows:context:)``), acting on the rows the target names.
+    private func rowMenuItems(
+        _ target: RowMenuTarget, selection: SelectionContextMenu?, handler: ItemListHandler<Value.ID>,
+        context: RenderContext
+    ) -> AnyView? {
+        let own: AnyView?
+        let ids: [AnyHashable]
         switch target {
-        case .selection(let ids):
-            return selection?.menu(for: ids)
+        case .selection(let targets):
+            own = selection?.menu(for: targets)
+            ids = targets
         case .row(let id):
             guard let traits = rowTraits,
                 let index = data.firstIndex(where: { AnyHashable($0.id) == id }),
                 traits.indices.contains(index)
             else { return nil }
-            return traits[index].contextMenu?()
+            own = traits[index].contextMenu?()
+            ids = RowContextMenuHost.targets(ofRow: index, in: handler)
         }
+        guard copies(context.environment) else { return own }
+        let wanted = Set(ids)
+        let rows = data.indices.filter { wanted.contains(AnyHashable(data[$0].id)) }
+        return AnyView(_TableRowMenu(own: own, copy: copyMenuItems(rows: rows, context: context)))
     }
 
     /// What Return and a double-click do to a row — see
@@ -3180,12 +3195,13 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         _ handler: ItemListHandler<Value.ID>, context: RenderContext
     ) -> (() -> Bool)? {
         let selection = selectionMenu(context.environment)
-        guard selection != nil || hasRowMenus, let box = rowMenuBox(context) else { return nil }
+        let copies = copies(context.environment)
+        guard selection != nil || hasRowMenus || copies, let box = rowMenuBox(context) else { return nil }
         let onOpen = context.environment.menuOpenAction
         return { [weak handler] in
             guard let handler,
                 let target = rowMenuTarget(
-                    ofRow: handler.focusedIndex, handler: handler, selection: selection)
+                    ofRow: handler.focusedIndex, handler: handler, selection: selection, copies: copies)
             else { return false }
             RowContextMenuHost.openByKeyboard(box, target: target, onOpen: onOpen)
             return true
@@ -3200,11 +3216,12 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         opened: @escaping @MainActor () -> Void
     ) -> RowContextMenuHost.PointerMenu? {
         let selection = selectionMenu(context.environment)
-        guard selection != nil || hasRowMenus, let box = rowMenuBox(context) else { return nil }
+        let copies = copies(context.environment)
+        guard selection != nil || hasRowMenus || copies, let box = rowMenuBox(context) else { return nil }
         let onOpen = context.environment.menuOpenAction
         return RowContextMenuHost.PointerMenu(
             open: { index, x, y in
-                guard let target = rowMenuTarget(ofRow: index, handler: handler, selection: selection)
+                guard let target = rowMenuTarget(ofRow: index, handler: handler, selection: selection, copies: copies)
                 else { return false }
                 RowContextMenuHost.openByPointer(
                     box, target: target, x: x, y: y, dispatcher: dispatcher, onOpen: onOpen)
@@ -3221,7 +3238,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         over buffer: inout FrameBuffer, state: PopulatedRenderState, context: RenderContext
     ) {
         let selection = selectionMenu(context.environment)
-        guard !context.isMeasuring, selection != nil || hasRowMenus, let box = rowMenuBox(context)
+        guard !context.isMeasuring, selection != nil || hasRowMenus || copies(context.environment),
+            let box = rowMenuBox(context)
         else { return }
         let cursor = state.handler.focusedIndex
         let interiorTopY = borderWidth(context.environment) + headerLines(context.environment)
@@ -3233,9 +3251,107 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             return false
         }.map { (x: rowLeft, y: interiorTopY + $0.yStart, height: max(1, $0.height)) }
         RowContextMenuHost.present(
-            items: rowMenuItems(box.value.target, selection: selection), over: &buffer,
+            items: rowMenuItems(box.value.target, selection: selection, handler: state.handler, context: context),
+            over: &buffer,
             stateBox: box, sectionID: "tablemenu-\(context.identity.path)", keyboardAnchor: anchor,
             context: context)
+    }
+
+    // MARK: - Copy
+
+    // TABLE-COPY (the owner's tuitop batch B5 and C4), 2026-12-09.
+    /// Whether this table offers Copy and Copy As: only where
+    /// ``View/tableCopyCommands(_:)`` makes them visible, since a SwiftUI table
+    /// copies nothing of its own.
+    private func copies(_ environment: EnvironmentValues) -> Bool {
+        environment.tableCopyCommands == .visible
+    }
+
+    /// The selected rows' indices, in the order the table shows them.
+    private func selectedRows(_ handler: ItemListHandler<Value.ID>) -> [Int] {
+        data.indices.filter { handler.isSelected(at: $0) }
+    }
+
+    /// Copy and Copy As for a menu acting on `rows`: Copy for those rows, and
+    /// disabled where there are none; Copy As for those rows, or every row
+    /// where there are none. The text is made when an item is chosen.
+    private func copyMenuItems(rows: [Int], context: RenderContext) -> _TableCopyMenuItems {
+        let copyToClipboard = context.environment.copyToClipboard
+        return _TableCopyMenuItems(
+            copy: rows.isEmpty
+                ? nil : { copyToClipboard(copyText(rows: rows, context: context).text(as: .tabSeparated)) },
+            copyAs: { format in
+                let chosen = rows.isEmpty ? Array(data.indices) : rows
+                copyToClipboard(copyText(rows: chosen, context: context).text(as: format))
+            })
+    }
+
+    /// The Copy key (⌘C, through ``EnvironmentValues/commandKey``) while the
+    /// table has the focus: the selected rows as tab-separated text. Declined
+    /// with nothing selected, so the key goes on to whatever is around the
+    /// table.
+    private func registerCopyKey(state: PopulatedRenderState, context: RenderContext) {
+        guard copies(context.environment), !context.isMeasuring, !isDisabled(in: context) else { return }
+        let handler = state.handler
+        TransferKeys.register("c", focusIDs: [state.focusID], context: context) { [weak handler] _, clipboard in
+            guard let handler else { return false }
+            let rows = selectedRows(handler)
+            guard !rows.isEmpty else { return false }
+            clipboard.write(copyText(rows: rows, context: context).text(as: .tabSeparated))
+            return true
+        }
+    }
+
+    /// The rows at `indices` as Copy puts them: every column the table shows,
+    /// in its order, whether or not it is on screen, each cell's text read
+    /// as a measure reads it, so that nothing registers.
+    private func copyText(rows indices: [Int], context: RenderContext) -> _TableCopyText {
+        let probe = Self.probing(context)
+        let width = max(1, context.availableWidth)
+        let columns = allColumns
+        return _TableCopyText(
+            columns: columns.map { _TableCopyText.Column(title: $0.title, alignment: $0.alignment) },
+            rows: indices.map { index in
+                columns.map { copiedCell(of: data[index], in: $0, probe: probe, width: width) }
+            })
+    }
+
+    /// The text a cell's copy holds: in full, not cut to its column. A key
+    /// path's value and a `Text`'s words are read as they are shown
+    /// (``Text/copiedCharacters(in:)``); a view is drawn at the table's width,
+    /// as type select draws one, and gives its lines. A tree's first column
+    /// loses the indent and triangle the table puts before its words
+    /// (``_TableOutline/prefix(for:)``), as type select's reading does.
+    private func copiedCell(
+        of item: Value, in column: _TableColumnSpec<Value>, probe: RenderContext, width: Int
+    ) -> String {
+        let prefix = outline?.prefix(for: item.id)
+        var cell: String
+        switch column.cell {
+        case .string(let extract):
+            cell = Text(verbatim: extract(item)).copiedCharacters(in: probe)
+        case .text(let make):
+            cell = make(item, probe).copiedCharacters(in: probe)
+        case .view(let render):
+            var lines = render(item, cellContext(column, for: item, width: width, context: probe)).lines
+                .prefix(column.lineLimit).map { Substring($0.stripped) }
+            // The tree's prefix starts a view cell's first line, and as many
+            // blanks start each line after it.
+            if let prefix, let first = lines.first, first.hasPrefix(prefix) {
+                let indent = prefix.strippedLength
+                lines = lines.enumerated().map { line, text in
+                    line == 0
+                        ? text.dropFirst(prefix.count) : text.dropFirst(min(indent, text.prefix { $0 == " " }.count))
+                }
+            }
+            return lines.map { line in
+                var line = line
+                while let last = line.last, last.isWhitespace { line.removeLast() }
+                return String(line)
+            }.joined(separator: "\n")
+        }
+        if let prefix, cell.hasPrefix(prefix) { cell.removeFirst(prefix.count) }
+        return cell
     }
 
     /// Fetches (or creates) the persistent ``ItemListHandler``
@@ -4249,6 +4365,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         focusManager: FocusManager?
     ) -> _TableHeaderGesture? {
         let customizes = columnCustomization != nil
+        // The column menu: a customization's, or Copy and Copy As alone.
+        let hasMenu = customizes || copies(context.environment)
         // Every table with a header: a column's edge resizes it whether or not
         // anything records the width (decisions B-D4T-7).
         guard !state.columnWidths.isEmpty, headerLines(context.environment) > 0 else { return nil }
@@ -4273,16 +4391,16 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             focusManager: focusManager, focusID: state.focusID, line: headerY,
             titlesX: originX + selectionGutter(context.environment), columnWidths: state.columnWidths,
             widest: max(1, state.rowContentWidth),
-            openMenu: customizes ? columnMenuOpener(context: context, dispatcher: mouseDispatcher) : nil)
+            openMenu: hasMenu ? columnMenuOpener(context: context, dispatcher: mouseDispatcher) : nil)
         fileGapPointerShapes(
             ranges, y: headerY, widest: max(1, state.rowContentWidth), into: &buffer, context: context,
             mouseDispatcher: mouseDispatcher)
-        // A title takes the pointer only to sort or to be customized, so a
+        // A title takes the pointer only to sort or to open a menu, so a
         // table that does neither walks its titles not at all.
-        guard sortModel != nil || customizes else { return gesture }
+        guard sortModel != nil || hasMenu else { return gesture }
         for (index, xRange) in ranges where index < columns.count {
             let sortable = sortModel != nil && columns[index].sortComparator != nil
-            guard sortable || customizes else { continue }
+            guard sortable || hasMenu else { continue }
             let column = columns[index]
             let handlerID = mouseDispatcher.register(in: context) { event in
                 headerTitleEvent(
@@ -4644,8 +4762,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// What the column keys reach (``TableColumnEditing``) — `nil` for a table
     /// with no header; one that lists no column for a table with no column a
     /// user may do anything to. Without a customization binding the keys pick
-    /// a column and resize it, and move nothing and open no menu, as the
-    /// pointer resizes there and does nothing else.
+    /// a column and resize it, and move nothing, as the pointer resizes there;
+    /// Return opens the menu only on a table that offers Copy, whose menu then
+    /// holds Copy and Copy As alone.
     ///
     /// Made on every pass of every table with a header, and asked only when a
     /// column key arrives, so it works nothing out ahead: its closures hold
@@ -4658,7 +4777,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     ) -> TableColumnEditing? {
         guard headerLines(context.environment) > 0 else { return nil }
         guard let binding = columnCustomization, allColumns.contains(where: { $0.customizationID != nil }) else {
-            return resizingColumnEditing(handler)
+            return resizingColumnEditing(handler, context: context)
         }
         // Each key asks the customization as it stands, not this frame's
         // columns: a key earlier in the same batch may have moved, resized or
@@ -4712,10 +4831,14 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
 
     /// The column keys of a table with no customization binding: every shown
     /// column a user may resize, by its key, resized into the table's own
-    /// state; nothing moves, and no menu opens. Lists no column when none may
-    /// be resized.
-    private func resizingColumnEditing(_ handler: ItemListHandler<Value.ID>) -> TableColumnEditing {
+    /// state; nothing moves, and the menu opens only where the table offers
+    /// Copy (``copies(_:)``). Lists no column when none may be resized.
+    private func resizingColumnEditing(
+        _ handler: ItemListHandler<Value.ID>, context: RenderContext
+    ) -> TableColumnEditing {
         let columns = allColumns
+        let box = copies(context.environment) ? columnMenuBox(context) : nil
+        let onOpen = context.environment.menuOpenAction
         return TableColumnEditing(
             currentColumns: { columns.filter(\.isResizable).map(\.columnKey) },
             move: { _, _ in },
@@ -4724,8 +4847,11 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 else { return }
                 Self.resizeKeptWidth(of: column, by: delta, in: handler)
             },
-            openMenu: { _ in },
-            menuIsOpen: { false })
+            openMenu: { id in
+                guard let box else { return }
+                RowContextMenuHost.openByKeyboard(box, target: .row(AnyHashable(id)), onOpen: onOpen)
+            },
+            menuIsOpen: { box?.value.menu.isOpen ?? false })
     }
 
     /// Resizes `column`, whose width the table keeps rather than a
@@ -4749,7 +4875,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     private func presentColumnMenu(
         over buffer: inout FrameBuffer, state: PopulatedRenderState, context: RenderContext
     ) {
-        guard !context.isMeasuring, let binding = columnCustomization, let box = columnMenuBox(context)
+        let copies = copies(context.environment)
+        guard !context.isMeasuring, columnCustomization != nil || copies, let box = columnMenuBox(context)
         else { return }
         let target: String? =
             if case .row(let id) = box.value.target { id.base as? String } else { nil }
@@ -4757,7 +4884,11 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let anchor = target.flatMap { id in state.handler.headerColumns.first { $0.id == id } }
             .map { (x: $0.x.lowerBound, y: headerY, height: 1) }
         RowContextMenuHost.present(
-            items: AnyView(columnMenu(on: target, binding: binding)), over: &buffer, stateBox: box,
+            items: AnyView(
+                columnMenu(
+                    on: target, binding: columnCustomization,
+                    copy: copies ? copyMenuItems(rows: selectedRows(state.handler), context: context) : nil)),
+            over: &buffer, stateBox: box,
             sectionID: "tablecolumns-\(context.identity.path)", keyboardAnchor: anchor, context: context)
     }
 
@@ -4766,10 +4897,12 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// shown, marked when it is visible — a column with no identifier, or one
     /// whose visibility may not change, listed but disabled. The last column
     /// shown cannot be hidden: a table of no columns has nothing to right-click
-    /// to bring one back.
+    /// to bring one back. Copy and Copy As follow, where `copy` gives them; a
+    /// table with no customization binding lists them alone.
     private func columnMenu(
-        on target: String?, binding: Binding<TableColumnCustomization<Value>>
+        on target: String?, binding: Binding<TableColumnCustomization<Value>>?, copy: _TableCopyMenuItems?
     ) -> _TableColumnMenu {
+        guard let binding else { return _TableColumnMenu(hide: nil, entries: [], copy: copy) }
         // Every column the table shows, on screen or not: in a table scrolled
         // sideways ``columns`` is the window's alone, and the columns past it
         // were listed as hidden — choosing one "showed" it, a no-op — with
@@ -4799,7 +4932,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     ? { binding.wrappedValue[visibility: column.customizationID ?? ""] = .hidden } : nil
             )
         }
-        return _TableColumnMenu(hide: hide, entries: entries)
+        return _TableColumnMenu(hide: hide, entries: entries, copy: copy)
     }
 
     private func attachMouseHandlers(
@@ -4808,6 +4941,10 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         state: PopulatedRenderState,
         scopesBefore: Int
     ) {
+        // The Copy key, whatever the mouse: here, before the row drags below
+        // offer a draggable row's Copy, since the key asks the latest
+        // registration first, and that one is the cursor row's own.
+        registerCopyKey(state: state, context: context)
         guard !isDisabled(in: context), !context.isMeasuring,
             let mouseDispatcher = context.environment.mouseEventDispatcher
         else { return }
@@ -7854,7 +7991,8 @@ private struct _TableColumnResizer {
 }
 
 /// A table's column menu: "Hide" for the column it was opened on, then every
-/// column with a mark while it is shown.
+/// column with a mark while it is shown, then Copy and Copy As where the table
+/// offers them.
 private struct _TableColumnMenu: View {
     /// One column's row: its title, whether it is shown, and what choosing it
     /// does — `nil` for a column whose visibility may not change.
@@ -7870,6 +8008,9 @@ private struct _TableColumnMenu: View {
 
     let entries: [Entry]
 
+    /// Copy and Copy As, or `nil` where the table does not offer them.
+    let copy: _TableCopyMenuItems?
+
     var body: some View {
         if let hide {
             Button(hide.title) { hide.action?() }
@@ -7881,6 +8022,27 @@ private struct _TableColumnMenu: View {
             Toggle(entry.title, isOn: Binding(get: { entry.isShown }, set: { _ in entry.toggle?() }))
                 .disabled(entry.toggle == nil)
         }
+        if let copy {
+            if !entries.isEmpty { Divider() }
+            copy
+        }
+    }
+}
+
+/// A table's row menu where the table offers Copy: the menu of the row or the
+/// selection, when there is one, then Copy and Copy As.
+private struct _TableRowMenu: View {
+    /// The selection menu's items or the row's own, or `nil` for neither.
+    let own: AnyView?
+
+    let copy: _TableCopyMenuItems
+
+    var body: some View {
+        if let own {
+            own
+            Divider()
+        }
+        copy
     }
 }
 

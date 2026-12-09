@@ -26,6 +26,7 @@ Show rows of data, with selection, sorting, outlines and reordering.
 ### Tables
 
 - ``Table``
+- ``View/tableCopyCommands(_:)``
 - ``TableOutlineGroupContent``
 - ``DisclosureTableRow``
 

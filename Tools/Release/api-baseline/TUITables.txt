@@ -410,6 +410,7 @@ TupleTableRowContent.tableRowBody | @MainActor var tableRowBody: Never { get }
 TupleTableRowContent.value | @MainActor var value: T
 View.tableColumnHeaders(_:) | nonisolated func tableColumnHeaders(_ visibility: Visibility) -> some View
 View.tableColumnSpacing(_:) | nonisolated func tableColumnSpacing(_ spacing: Int) -> some View
+View.tableCopyCommands(_:) | nonisolated func tableCopyCommands(_ visibility: Visibility) -> some View
 View.tableEmptyPlaceholder(_:) | nonisolated func tableEmptyPlaceholder(_ placeholderKey: LocalizedStringKey) -> some View
 View.tableEmptyPlaceholder(_:) | nonisolated func tableEmptyPlaceholder<S>(_ placeholder: S) -> some View where S : StringProtocol
 View.tableRowHeights(_:) | nonisolated func tableRowHeights(_ heights: TableRowHeights) -> some View
