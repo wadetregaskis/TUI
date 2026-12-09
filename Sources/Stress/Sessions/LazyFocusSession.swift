@@ -176,8 +176,10 @@ final class LazyFocusSession: StressSession {
         }
         var note = "\(searches.count) writes settled; first: \(line(searches[0]))"
         if searches.count > 1 { note += "; second: \(line(searches[1]))" }
-        let frames = searches.map(\.frames).reduce(0, +) / searches.count
-        let nanos = searches.map(\.nanos).reduce(0, +) / UInt64(searches.count)
+        let totalFrames: Int = searches.reduce(0) { $0 + $1.frames }
+        let totalNanos: UInt64 = searches.reduce(0) { $0 + $1.nanos }
+        let frames = totalFrames / searches.count
+        let nanos = totalNanos / UInt64(searches.count)
         return note + "; mean: \(line((frames, nanos)))"
     }
 

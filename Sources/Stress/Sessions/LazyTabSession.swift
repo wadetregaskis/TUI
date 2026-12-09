@@ -138,7 +138,9 @@ final class LazyTabSession: StressSession {
     func finish() -> String? {
         let lines = ["tab", "idle"].compactMap { action -> String? in
             guard let rows = looked[action], !rows.isEmpty else { return nil }
-            return "\(action) mean \(rows.reduce(0, +) / rows.count), max \(rows.max() ?? 0)"
+            let total: Int = rows.reduce(0, +)
+            let most: Int = rows.max() ?? 0
+            return "\(action) mean \(total / rows.count), max \(most)"
         }
         return lines.isEmpty ? nil : "rows looked at a frame: " + lines.joined(separator: "; ")
     }
