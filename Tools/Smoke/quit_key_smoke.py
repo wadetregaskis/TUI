@@ -517,9 +517,17 @@ app.finish()
 # key; and the driver's, as in a shell, while the driver does.
 app = App(env={"IDLE_PROBE_MODE": "keys"})
 app.settle()
+# Paste only once the app reads the key itself: until it has turned the terminal's
+# quit character off, the driver still turns 0x1C into SIGQUIT, as for any program.
+# (CI 127, macOS 27: the settle's first frame and 0.3 s weren't always enough.)
+deadline = time.time() + pty_harness.BOUND
+while time.time() < deadline and quit_key_of(app.termios_now()) != DISABLED:
+    app.pump(0.1)
+check(quit_key_of(app.termios_now()) == DISABLED, "a paste holding 0x1C: the app reads the quit key first")
 os.write(app.master, b"\x1b[200~pasted \x1c text\x1b[201~")
 app.pump(1.0)
-check(running(app) and not asks(app, 0), "a paste holding 0x1C: nothing happens")
+check(running(app), "a paste holding 0x1C: nothing happens: still running")
+check(not asks(app, 0), "a paste holding 0x1C: nothing happens: no quit dialog")
 app.finish()
 app = App(env={"IDLE_PROBE_MODE": "keys", **WHEN_WARNED})
 app.settle()
