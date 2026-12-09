@@ -346,8 +346,12 @@ struct BuildingViewsAnywhereTests {
     @Test("A main-actor method of a type that isn't Sendable, given with a literal title, is a key looked up")
     func nonSendableMethodKeyed() throws {
         let words = ["test.handler-values.method": "Method word", "test.handler-values.method-role": "Role word"]
-        // Keys no other test draws or registers.
-        LocalizationService.shared.register(translations: [LocalizationService.shared.stringLanguage: words])
+        // Keys no other test draws or registers. In English, the language a
+        // `TestApp` speaks, not the process's: run alone on a machine whose
+        // first language was en-AU, keys registered in that one were never
+        // read, and only a test that set the process's language to English
+        // earlier in the run hid it.
+        LocalizationService.shared.register(translations: ["en": words])
         let presses = PressIsolation()
         let app = TestApp(width: 40, height: 12) {
             NonSendableActions(presses: presses).buttons()
