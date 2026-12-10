@@ -34,7 +34,7 @@ import Testing
 /// the test runner.
 ///
 /// The time limit is for a source that never arms — a real bug, and one that
-/// would otherwise hang the suite. It is HALF AN HOUR, and the size is the
+/// would otherwise hang the suite. It is 45 MINUTES, and the size is the
 /// whole point: this limit cannot be a budget, only a hang-breaker, because of
 /// where the wake arrives. The source's handler runs on the main queue, and in
 /// a full run that queue already holds every main-actor test not yet started,
@@ -46,16 +46,15 @@ import Testing
 /// That is not hypothetical. One minute failed a Linux 6.2 lane whose run took
 /// 72.7 s. Five minutes then failed `Linux · Swift 6.3 · x86_64` at 480bf113,
 /// the last pushed commit: the limit expired at 300 s of a run that took
-/// 338.4 s, so the wake was about 18 s from arriving. The same test passed on
-/// the 6.2 lane in the same CI run, whose identical 6,158 tests took 165.9 s —
-/// the discriminator was the runner's speed and nothing else.
-///
-/// Thirty minutes is ~5x the longest run yet seen and far past anything
-/// healthy, so it fires only when a source genuinely never arms. The job's own
-/// timeout is the real backstop for a wedged run; this one only has to be
-/// bigger than a run and smaller than forever.
+/// 338.4 s, so the wake was about 18 s from arriving. Then as the suite grew
+/// to 17,905 tests, thirty minutes expired at 1,800 s in `macOS 26 · Xcode 26`
+/// group `g1` (which ran 1,923.6 s before the main queue drained, and `macOS 15`
+/// ran 1,908.4 s). Forty-five minutes matches `NamedTaskTests` and the
+/// highlighter suites, and still fires if a source genuinely never arms. The
+/// job's own timeout is the real backstop for a wedged run; this one only has
+/// to be bigger than a run and smaller than forever.
 @MainActor
-@Suite("SignalManager", .serialized, .timeLimit(.minutes(30)))
+@Suite("SignalManager", .serialized, .timeLimit(.minutes(45)))
 struct SignalManagerTests {
     /// Installs `signals`, sends `signal`, and returns once the source handler
     /// has run and woken us — proving delivery reached the main-actor handler.
