@@ -44,10 +44,11 @@ final class OutputCapture {
     private let savedOutput: Int32
     private let savedError: Int32
 
-    /// The process's standard handles as they were: the console's, which TUI
-    /// draws through.
-    private let consoleOutput: HANDLE?
-    private let consoleError: HANDLE?
+    /// The process's standard handles as they were, kept as `Int` bit patterns
+    /// so `OutputCapture` holds no unsafe pointer storage: the console's,
+    /// which TUI draws through.
+    private let consoleOutput: Int
+    private let consoleError: Int
 
     /// The pipes' write ends, kept so ``resume()`` can point descriptors at
     /// them again: standard error's `-1` where it is not captured.
@@ -74,8 +75,8 @@ final class OutputCapture {
         // because glibc's `stdout` is a global Swift 6 won't name, and here
         // to match.
         _ = fflush(nil)
-        let consoleOutput = GetStdHandle(STD_OUTPUT_HANDLE)
-        let consoleError = GetStdHandle(STD_ERROR_HANDLE)
+        let consoleOutput = unsafe Int(bitPattern: GetStdHandle(STD_OUTPUT_HANDLE))
+        let consoleError = unsafe Int(bitPattern: GetStdHandle(STD_ERROR_HANDLE))
         let savedOutput = _dup(1)
         guard savedOutput >= 0 else { return nil }
         var made: [Int32] = [savedOutput]
@@ -132,7 +133,7 @@ final class OutputCapture {
     }
 
     private init(
-        spool: OutputSpool, savedOutput: Int32, savedError: Int32, consoleOutput: HANDLE?, consoleError: HANDLE?,
+        spool: OutputSpool, savedOutput: Int32, savedError: Int32, consoleOutput: Int, consoleError: Int,
         outputWrite: Int32, errorWrite: Int32, drained: [DispatchSemaphore]
     ) {
         self.spool = spool
@@ -165,8 +166,8 @@ final class OutputCapture {
         StandardError.lock.withLock { _ in
             _ = _dup2(savedOutput, 1)
             if savedError >= 0 { _ = _dup2(savedError, 2) }
-            _ = SetStdHandle(STD_OUTPUT_HANDLE, consoleOutput)
-            _ = SetStdHandle(STD_ERROR_HANDLE, consoleError)
+            _ = unsafe SetStdHandle(STD_OUTPUT_HANDLE, HANDLE(bitPattern: consoleOutput))
+            _ = unsafe SetStdHandle(STD_ERROR_HANDLE, HANDLE(bitPattern: consoleError))
         }
         isCapturing = false
     }
@@ -180,10 +181,10 @@ final class OutputCapture {
         _ = fflush(nil)
         StandardError.lock.withLock { _ in
             _ = _dup2(outputWrite, 1)
-            _ = SetStdHandle(STD_OUTPUT_HANDLE, consoleOutput)
+            _ = unsafe SetStdHandle(STD_OUTPUT_HANDLE, HANDLE(bitPattern: consoleOutput))
             if errorWrite >= 0 {
                 _ = _dup2(errorWrite, 2)
-                _ = SetStdHandle(STD_ERROR_HANDLE, HANDLE(bitPattern: _get_osfhandle(2)))
+                _ = unsafe SetStdHandle(STD_ERROR_HANDLE, HANDLE(bitPattern: _get_osfhandle(2)))
             }
         }
         _ = unsafe setvbuf(stdout, nil, _IONBF, 0)
@@ -202,7 +203,7 @@ final class OutputCapture {
         _ = _close(outputWrite)
         if errorWrite >= 0 { _ = _close(errorWrite) }
         for done in drained { _ = done.wait(timeout: .now() + 1) }
-        FatalSignalTerminalRestore.noteCapture(output: -1, error: -1, consoleOutput: nil, consoleError: nil)
+        FatalSignalTerminalRestore.noteCapture(output: -1, error: -1, consoleOutput: 0, consoleError: 0)
         FatalSignalTerminalRestore.noteSpool(path: nil)
         spool.close()
         if replays {
@@ -216,15 +217,15 @@ final class OutputCapture {
     /// Writes every record in `spool` to standard output's or standard
     /// error's handle, by its stream, in order.
     nonisolated private static func replay(_ spool: OutputSpool) {
-        let output = GetStdHandle(STD_OUTPUT_HANDLE)
-        let error = GetStdHandle(STD_ERROR_HANDLE)
+        let output = unsafe Int(bitPattern: GetStdHandle(STD_OUTPUT_HANDLE))
+        let error = unsafe Int(bitPattern: GetStdHandle(STD_ERROR_HANDLE))
         spool.forEachRecord { stream, payload, _ in
             unsafe payload.withUnsafeBytes { bytes in
                 guard var base = unsafe bytes.bindMemory(to: UInt8.self).baseAddress else { return }
                 var left = bytes.count
                 while left > 0 {
-                    let written = unsafe StandardHandle.write(
-                        to: stream == .standardOutput ? output : error, base, left)
+                    let handle = unsafe HANDLE(bitPattern: stream == .standardOutput ? output : error)
+                    let written = unsafe StandardHandle.write(to: handle, base, left)
                     guard written > 0 else { return }
                     unsafe base += written
                     left -= written
