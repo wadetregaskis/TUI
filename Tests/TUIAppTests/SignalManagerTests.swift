@@ -254,6 +254,37 @@ struct SignalManagerTests {
         #expect(sent.map(\.signal) == [SIGSTOP])
     }
 
+    @Test("SavedSignalAction survives low non-zero pointer bytes without turning into Optional.none")
+    func savedSignalActionSurvivesLowPointerBytes() {
+        var dirty = sigaction()
+        withUnsafeMutableBytes(of: &dirty) { buffer in
+            let stride = MemoryLayout<UInt>.size
+            for offset in Swift.stride(from: 0, through: buffer.count - stride, by: stride) {
+                unsafe buffer.storeBytes(
+                    of: offset == 0 ? UInt(0xffd4_3bb5_ca00) : UInt(1),
+                    toByteOffset: offset,
+                    as: UInt.self)
+            }
+        }
+        let saved = [
+            SignalManager.SavedSignalAction(number: SIGTSTP, action: dirty),
+            SignalManager.SavedSignalAction(number: SIGCONT, action: sigaction()),
+        ]
+
+        let matched = saved.first { $0.number == SIGTSTP }
+        #expect(matched?.number == SIGTSTP)
+        var visited: [Int32] = []
+        for entry in saved {
+            visited.append(entry.number)
+        }
+        #expect(visited == [SIGTSTP, SIGCONT])
+
+        let restored = saved[0].action
+        let expectedBytes = withUnsafeBytes(of: dirty) { unsafe Array($0) }
+        let actualBytes = withUnsafeBytes(of: restored) { unsafe Array($0) }
+        #expect(actualBytes == expectedBytes)
+    }
+
     #if !os(Linux)
         @Test("stop() puts a default disposition back, rather than leaving the signal ignored")
         func stopRestoresTheDefaultDisposition() async {

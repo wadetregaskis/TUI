@@ -327,13 +327,49 @@ final class SignalManager {
 
     // MARK: Handing the terminal to another program
 
+    // CI run 117 (Linux 6.4 arm64) and CI run 127 (Linux nightly arm64):
+    // `sigaction` on Glibc includes `sa_restorer`, which gave `(Int32, sigaction)`
+    // function-pointer extra inhabitants and turned dirty stack bytes into `nil`.
+    /// One signal's `sigaction`, kept as its raw bytes rather than as the C
+    /// struct itself.
+    ///
+    /// Glibc's `struct sigaction` carries `void (*sa_restorer)(void)` outside
+    /// its handler union, which Swift gives function-pointer extra inhabitants
+    /// (`0x1...0xfff`), and on arm64 Linux `sigaction(2)` can leave small
+    /// stack values in that unused field. Held as a `sigaction` in an array,
+    /// both `first(where:)` and a `for`-`in` loop's `Iterator.next()` wrap the
+    /// element in `Optional` and read such a value as `nil` — skipping the
+    /// loop in ``SignalManager/resume(_:)`` and leaving `SIGTSTP` at `SIG_DFL`.
+    struct SavedSignalAction {
+        /// The signal number whose action was saved.
+        let number: Int32
+        private let bytes: [UInt8]
+
+        /// Copies the raw bytes of `action` for `number`.
+        init(number: Int32, action: sigaction) {
+            self.number = number
+            self.bytes = withUnsafeBytes(of: action) { unsafe Array($0) }
+        }
+
+        /// Reconstructs the saved `sigaction` from its bytes.
+        var action: sigaction {
+            var restored = sigaction()
+            withUnsafeMutableBytes(of: &restored) { destination in
+                bytes.withUnsafeBytes { source in
+                    unsafe destination.copyMemory(from: source)
+                }
+            }
+            return restored
+        }
+    }
+
     /// What ``pause(_:saving:)`` changed, for ``resume(_:)`` to put back: for a
     /// hand-off, and for a suspend's stop.
     private struct PausedSignals {
         /// Each signal's action before, whole: a handler's flags and mask with
         /// it (`FatalSignalTerminalRestore`'s `SIGQUIT` handler runs on the
         /// alternate stack).
-        var actions: [(number: Int32, action: sigaction)]
+        var actions: [SavedSignalAction]
         /// The calling thread's signal mask before.
         var mask: sigset_t
         /// The sources cancelled, to be made again.
@@ -506,11 +542,11 @@ final class SignalManager {
         let paused = registrations.filter { numbers.contains($0.number) }
         for registration in paused { registration.source.cancel() }
         registrations.removeAll { numbers.contains($0.number) }
-        var actions: [(number: Int32, action: sigaction)] = []
+        var actions: [SavedSignalAction] = []
         for number in saving {
             var action = sigaction()
             guard unsafe sigaction(number, nil, &action) == 0 else { continue }
-            actions.append((number, action))
+            actions.append(SavedSignalAction(number: number, action: action))
         }
         // Set by a call of its own, never from a list of handlers: a handler
         // is a C function pointer, and `SIG_IGN`'s is 1, one of the low
@@ -539,10 +575,10 @@ final class SignalManager {
     /// a ⌃C pressed in the other program would shut the app down after all,
     /// and the `fg` after a stop take the terminal back a second time.
     private func resume(_ state: PausedSignals) {
-        for (number, saved) in state.actions {
-            signal(number, SIG_IGN)
-            var action = saved
-            _ = unsafe sigaction(number, &action, nil)
+        for saved in state.actions {
+            signal(saved.number, SIG_IGN)
+            var action = saved.action
+            _ = unsafe sigaction(saved.number, &action, nil)
         }
         var mask = state.mask
         _ = unsafe pthread_sigmask(SIG_SETMASK, &mask, nil)
