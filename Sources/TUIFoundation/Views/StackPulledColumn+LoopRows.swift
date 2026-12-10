@@ -116,7 +116,7 @@ struct ColumnOfSeveralRows {
         }
         self.spans = spans
         let uniformIDs = uniform?.ids
-        ids = { ordinal in
+        ids = { [named, loopIDs] ordinal in
             guard ordinal >= 0 else { return nil }
             guard ordinal < named.count else { return uniformIDs?(ordinal - firstUniform) }
             let (view, row) = named[ordinal]
