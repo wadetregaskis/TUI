@@ -69,6 +69,11 @@ struct BoundFocusSeek {
     let value: AnyHashable
     let isDefault: Bool
     var write: UInt64?
+
+    /// Whether `seeking` still holds an entry for this store and value.
+    func isSought(in seeking: [Self]) -> Bool {
+        seeking.contains { $0.store == store && $0.value == value }
+    }
 }
 
 @MainActor extension _VStackCore {
@@ -197,8 +202,7 @@ struct BoundFocusSeek {
         }
         // Then a search for each value, out from the window, a slice a pass.
         for seek in seeking {
-            func sought() -> Bool { seeking.contains { $0.store == seek.store && $0.value == seek.value } }
-            guard sought() else { continue }
+            guard seek.isSought(in: seeking) else { continue }
             var search = lazy.search(for: seek, count: count, choice: focusManager.focusChoiceGeneration)
             // The focus moved since the search began: whoever moved it chose,
             // and a late find must not take it from there.
@@ -211,12 +215,12 @@ struct BoundFocusSeek {
             if search.pass != focusManager.focusRenderGeneration {
                 search.pass = focusManager.focusRenderGeneration
                 var slice = focusManager.lazySearchSlice.start()
-                while sought(), slice.goesOn(), let ordinal = search.ordinals.next() {
+                while seek.isSought(in: seeking), slice.goesOn(), let ordinal = search.ordinals.next() {
                     guard !located.contains(ordinal) else { continue }
                     draw(ordinal)
                 }
             }
-            settle(search, of: seek, found: !sought(), lazy: lazy, count: count, context: context)
+            settle(search, of: seek, found: !seek.isSought(in: seeking), lazy: lazy, count: count, context: context)
         }
         return rows
     }
