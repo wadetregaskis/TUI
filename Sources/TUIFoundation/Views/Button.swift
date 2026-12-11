@@ -584,12 +584,15 @@ private struct _ButtonCore: View, Renderable, Layoutable {
             // What Return does here, for the status bar: a menu trigger opens
             // its menu, a row of a menu chooses, and a button on the page
             // activates.
-            let verb =
-                isMenuTrigger
-                ? MenuPresentationLabels.popUp.open
-                : LocalizationService.shared.string(
-                    for: context.environment.isInsideMenu
-                        ? LocalizationKey.StatusBar.choose : .activate)
+            let language = context.environment.stringLanguage
+            let verb: String
+            if isMenuTrigger {
+                verb = MenuPresentationLabels.popUp(in: language).open
+            } else {
+                let key: LocalizationKey.StatusBar = context.environment.isInsideMenu ? .choose : .activate
+                verb = language.map { LocalizationService.shared.frameworkReading(key.rawValue, in: $0).text }
+                    ?? LocalizationService.shared.string(for: key)
+            }
             FocusRegistration.publishActivationLabel(
                 verb, context: context, isFocused: isFocused)
             return isFocused

@@ -33,8 +33,17 @@ nonisolated package struct HelpModifier<Content: View>: View {
     /// The localized help text.
     let text: String
 
+    /// The source that produced ``text`` when constructed from a key or localized
+    /// `Text`, used to re-localise inside subtrees with a different `\.locale`.
+    var textSource: LocalizedTextSource?
+
     @MainActor public var body: Never {
         fatalError("HelpModifier renders via Renderable")
+    }
+
+    @MainActor
+    private func resolvedText(in context: RenderContext) -> String {
+        textSource?.relocalizedWords(in: context) ?? text
     }
 }
 
@@ -42,6 +51,7 @@ nonisolated package struct HelpModifier<Content: View>: View {
 
 @MainActor extension HelpModifier: Renderable {
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        let text = resolvedText(in: context)
         let owner = "\(context.identity.path)#\(context.environmentApplicationDepth)"
         var childContext = context
         childContext.environmentApplicationDepth += 1
@@ -219,6 +229,7 @@ private final class HandlerIDBox {
     /// child is measured with `helpText` set, so a control that reads it while
     /// measuring sees the same value it will render with.
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        let text = resolvedText(in: context)
         let owner = "\(context.identity.path)#\(context.environmentApplicationDepth)"
         var childContext = context
         childContext.environmentApplicationDepth += 1
@@ -259,7 +270,8 @@ extension View {
     ///
     /// - Parameter textKey: The key for the help text.
     nonisolated public func help(_ textKey: LocalizedStringKey) -> some View {
-        HelpModifier(content: self, text: textKey.localized)
+        let resolved = textKey.resolvedLocalizedTitle
+        return HelpModifier(content: self, text: resolved.plain, textSource: resolved.source)
     }
 
     /// Adds help text to this view, displayed as written.
@@ -274,7 +286,7 @@ extension View {
     /// - Parameter text: The help text.
     @_disfavoredOverload
     nonisolated public func help<S: StringProtocol>(_ text: S) -> some View {
-        HelpModifier(content: self, text: String(text))
+        HelpModifier(content: self, text: String(text), textSource: nil)
     }
 
     /// Adds help text to this view, from a `Text`.
@@ -285,7 +297,7 @@ extension View {
     ///
     /// - Parameter text: The help text.
     nonisolated public func help(_ text: Text) -> some View {
-        HelpModifier(content: self, text: text.content)
+        HelpModifier(content: self, text: text.content, textSource: text.localization)
     }
 }
 
@@ -304,6 +316,7 @@ extension View {
 
     /// Its content's context: the help text it publishes (``SingleContentWrapper/wrappedContentContext(_:)``).
     public func wrappedContentContext(_ context: RenderContext) -> RenderContext? {
+        let text = resolvedText(in: context)
         let owner = "\(context.identity.path)#\(context.environmentApplicationDepth)"
         var childContext = context
         childContext.environmentApplicationDepth += 1
@@ -318,7 +331,7 @@ extension View {
 /// shows it, and an `HStack` lays the members side by side.
 @MainActor extension HelpModifier: ContentRewrapping {
     public func rewrapping<V: View>(_ view: V) -> any View {
-        HelpModifier<V>(content: view, text: text)
+        HelpModifier<V>(content: view, text: text, textSource: textSource)
     }
 }
 
@@ -330,6 +343,6 @@ extension View {
 /// keeps its place: SwiftUI's form keeps a row with help in it (measured).
 @MainActor extension HelpModifier: FormRowRewrapping {
     package func rewrappingFormRow<V: View>(_ row: V) -> any View {
-        HelpModifier<V>(content: row, text: text)
+        HelpModifier<V>(content: row, text: text, textSource: textSource)
     }
 }

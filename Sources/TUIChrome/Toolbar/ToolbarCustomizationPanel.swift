@@ -53,9 +53,9 @@ struct _ToolbarCustomizationHost<Content: View>: View {
         if let choose = chrome.choosesToolbarLabelStyle {
             ForEach(_ToolbarCustomizationPanel.labelStyles.indices, id: \.self) { index in
                 let (style, key) = _ToolbarCustomizationPanel.labelStyles[index]
-                Toggle(
-                    LocalizationService.shared.string(for: key),
-                    isOn: Binding(get: { labelStyle == style }, set: { if $0 { choose(style) } }))
+                Toggle(isOn: Binding(get: { labelStyle == style }, set: { if $0 { choose(style) } })) {
+                    Text(localized: key)
+                }
             }
             Divider()
         }
@@ -114,9 +114,9 @@ struct _ToolbarCustomizationPanel: View {
                     Text(localized: LocalizationKey.Label.toolbarShow)
                     ForEach(Self.labelStyles.indices, id: \.self) { index in
                         let (style, key) = Self.labelStyles[index]
-                        Toggle(
-                            LocalizationService.shared.string(for: key),
-                            isOn: Binding(get: { labelStyle == style }, set: { if $0 { choose(style) } }))
+                        Toggle(isOn: Binding(get: { labelStyle == style }, set: { if $0 { choose(style) } })) {
+                            Text(localized: key)
+                        }
                     }
                 }
             }

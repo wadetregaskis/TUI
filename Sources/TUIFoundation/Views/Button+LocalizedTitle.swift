@@ -51,6 +51,30 @@ extension LocalizedTextSource {
     }
 }
 
+/// Plain text paired with its optional localization source, so eager callers
+/// (help modifiers, list titles, empty placeholders) re-localise inside
+/// subtrees that override `\.locale`.
+package struct _LocalizedPlainText: Equatable, Sendable {
+    package let text: String
+    package let source: LocalizedTextSource?
+
+    package init(_ text: String, source: LocalizedTextSource? = nil) {
+        self.text = text
+        self.source = source
+    }
+
+    package init(_ key: LocalizedStringKey) {
+        let resolved = key.resolvedLocalizedTitle
+        self.text = resolved.plain
+        self.source = resolved.source
+    }
+
+    @MainActor
+    package func resolved(in context: RenderContext) -> String {
+        source?.relocalizedWords(in: context) ?? text
+    }
+}
+
 extension Text {
     /// One of TUI's own words, of any family, read again where it is drawn
     /// under a locale of another language (``init(frameworkKey:language:)``).
