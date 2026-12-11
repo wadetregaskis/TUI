@@ -43,12 +43,13 @@ struct _SearchFindChord: View, Renderable, Layoutable {
         // serving the field registers the chord again from the entry below.
         context.environment.volatileReadTracker?.recordReplayableEffect()
         let search = search
+        let language = context.environment.stringLanguage
         let action = { MainActor.assumeIsolated { search.focusField() } }
-        Self.register(shortcut, action: action, context: context)
+        Self.register(shortcut, language: language, action: action, context: context)
         if let journal = context.recordingEffectJournal {
             journal.append(
                 EffectJournal.Entry(kind: Self.kind, channelToken: context.environment.keyChannelToken) { replay in
-                    Self.register(shortcut, action: action, context: replay)
+                    Self.register(shortcut, language: language, action: action, context: replay)
                 })
         }
         return FrameBuffer()
@@ -57,9 +58,12 @@ struct _SearchFindChord: View, Renderable, Layoutable {
     /// Registers `action` as the framework default for `shortcut`, in the
     /// registry `context` holds — the replaying walk's, for a replay.
     @MainActor
-    private static func register(_ shortcut: KeyboardShortcut, action: @escaping () -> Void, context: RenderContext) {
+    private static func register(
+        _ shortcut: KeyboardShortcut, language: String?, action: @escaping () -> Void, context: RenderContext
+    ) {
         context.environment.keyboardShortcutRegistry?.registerDefault(
             shortcut, section: context.environment.shortcutSectionID,
-            title: { LocalizationService.shared.string(for: LocalizationKey.Menu.find) }, action: action)
+            title: { LocalizationService.shared.string(for: LocalizationKey.Menu.find, in: language) },
+            action: action)
     }
 }

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Find shortcut listings from `.searchable` follow a subtree's `.environment(\.locale, _)`.**
+
 **`DefaultToolbarItem(kind: .search)` preserves `.disabled` and `.environment(\.locale, _)` from the `.searchable` subtree.**
 
 **`presentationCornerRadius` preserves single-content wrapper traversal and context forwarding.**
