@@ -7731,7 +7731,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             var column = gutter
             for index in 0..<count {
                 let travel: Double = Double(handX[index] - gridX[index]) * phase
-                let target = gridX[index] + Int(travel.rounded())
+                let target = gridX[index] + Int(cells: travel.rounded())
                 let start = max(column, target)
                 line += String.spaces(start - column)
                 line += ANSIRenderer.colorize(clipped[index], foreground: foregroundColor, bold: bold)

@@ -144,8 +144,8 @@ package enum ScrollExtentEstimator {
             let cachedMean: Double? = if case .mean(let value) = cached { value } else { nil }
             let mean = cachedMean ?? meanRowHeight(count: count, height: height)
             profileUsed = .mean(mean)
-            linesAbove = Int((Double(clamped.lowerBound) * mean).rounded())
-            linesBelow = Int((Double(count - clamped.upperBound) * mean).rounded())
+            linesAbove = Int(cells: (Double(clamped.lowerBound) * mean).rounded())
+            linesBelow = Int(cells: (Double(count - clamped.upperBound) * mean).rounded())
         }
 
         return (

@@ -28,7 +28,7 @@ extension ItemListHandler {
         let slack = max(0, rowLineBudget - height)
         let linesAbove: Int
         if let anchor {
-            linesAbove = Int((Double(slack) * min(1, max(0, anchor.y))).rounded(.down))
+            linesAbove = Int(cells: (Double(slack) * min(1, max(0, anchor.y))).rounded(.down))
         } else if index < scrollOffset || (index == scrollOffset && scrollTopClipLines > 0) {
             linesAbove = 0
         } else if linesFromTop(to: index, rowHeight: rowHeight, within: slack) <= slack {
