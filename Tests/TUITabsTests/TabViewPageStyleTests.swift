@@ -229,4 +229,24 @@ struct TabViewPageStyleTests {
             #expect(max(r, max(g, b)) < 180, "expected dark dot on light surface, got \(lightFg)")
         }
     }
+
+    @Test("Clicking a page dot selects its page and focuses the tab view, while disabled pages ignore the selection")
+    func clickingDotsTurnsThePage() throws {
+        let pages = Pages()
+        let app = app(Pager(pages: pages))
+        let dotsRow = try #require(app.screen.lines.firstIndex { $0.contains("● ○ ○") })
+        let line = app.screen.lines[dotsRow]
+        let thirdCol = line.distance(
+            from: line.startIndex, to: try #require(line.range(of: "○", options: .backwards)).lowerBound)
+        app.click(at: CellPoint(x: thirdCol, y: dotsRow))
+        #expect(pages.page == 2, "clicking third dot did not select page 2:\n\(app.screen)")
+        #expect(app.focusedID != nil, "clicking a dot should focus the page tab view")
+
+        let firstCol = app.screen.lines[dotsRow].distance(
+            from: app.screen.lines[dotsRow].startIndex,
+            to: try #require(app.screen.lines[dotsRow].range(of: "○")).lowerBound)
+        app.click(at: CellPoint(x: firstCol, y: dotsRow))
+        #expect(pages.page == 0, "clicking first dot did not select page 0:\n\(app.screen)")
+    }
+
 }

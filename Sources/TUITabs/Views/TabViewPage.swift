@@ -161,9 +161,12 @@ extension _TabViewCore {
         }
         if drawsCaps { cap(ends.open) }
         var selectedColumn: Int?
+        var dotRegions: [(x: Int, y: Int, width: Int, height: Int, index: Int)] = []
         for (offset, index) in shownIndices.enumerated() {
             if drawsCaps || offset > 0 { row.append(" ", cells: 1, ink: nil, field: field) }
-            if index == selectedIndex { selectedColumn = row.cells }
+            let dotColumn = row.cells
+            dotRegions.append((x: dotColumn, y: 0, width: 1, height: 1, index: index))
+            if index == selectedIndex { selectedColumn = dotColumn }
             let ink = index == selectedIndex ? chip.labelNow : palette.foregroundTertiary
             row.append(index == selectedIndex ? "●" : "○", cells: 1, ink: ink, field: field)
         }
@@ -175,6 +178,7 @@ extension _TabViewCore {
 
         var buffer = FrameBuffer(lines: [row.text])
         buffer.opacityRegions = row.claims
+        attachTabClicks(to: &buffer, regions: dotRegions, context: context)
         let resting = isFocused && chip.drawsAsResting(context: context)
         if let selectedColumn {
             if !context.isMeasuring, !resting,

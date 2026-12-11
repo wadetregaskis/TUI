@@ -25,7 +25,9 @@ extension _TabViewCore {
         regions: [(x: Int, y: Int, width: Int, height: Int, index: Int)],
         context: RenderContext
     ) {
-        guard !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher else { return }
+        guard !context.isMeasuring, context.environment.isEnabled,
+            let dispatcher = context.environment.mouseEventDispatcher
+        else { return }
         let captureFocusID = persistedFocusIDForClicks(context)
         let focusManager = context.environment.focusManager
         // A tab is a click target, so it answers the pointer like one.

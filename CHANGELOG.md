@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Clicking a `.page` `TabView`'s index dots jumps straight to that page.** Disabled pages ignore the selection.
+
 **`.help(_:)` tooltips present as a floating `.popover` by default rather than in the status bar.** Pass `.tooltipStyle(.statusBar)` on a scene or view subtree to keep the status-bar presentation.
 
 **Keyboard-revealed `.help(_:)` popovers anchor cleanly to `.focusable()` stops and duplicate-text controls.** Pressing `?` on a view with `.help` inside and outside `.focusable()` attaches the inner help's popover instead of dropping both, and siblings sharing identical help text draw a popover only on the focused control.
