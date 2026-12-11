@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Undimmed modal sheets (`.presentationBackdropDimming(.hidden)`) and full-screen covers attached to subviews now strip hit targets from sibling controls outside the presenting subtree, keeping the entire backdrop inert to pointer input.**
+
 **Grouped `Form` views (`.formStyle(.grouped)`) now size their width to fit their content by default (keeping scrollbars beside the hugged boxes), with `.formStyle(.grouped(fillsWidth: true))` available when full-width SwiftUI layout is desired.**
 
 **Fixed `LazyVStack` uniform-row height measurement when multi-line rows overflow a height budget or exceed the viewport height, preventing scroll truncation past 4,096 lines and zero-width ideal-size collapses.**

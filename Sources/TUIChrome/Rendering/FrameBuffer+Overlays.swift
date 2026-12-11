@@ -155,6 +155,15 @@ extension FrameBuffer {
                         by: palette.overlayBackground, surface: palette.background, palette: palette, images: images,
                         reusing: rows?.veil(veils))
                     veils += 1
+                } else if layer.level == .modal || layer.level == .alert {
+                    // Blocking modal layers (such as `.sheet` with
+                    // `.presentationBackdropDimming(.hidden)` or `.fullScreenCover`
+                    // attached to a subview) leave everything beneath them
+                    // visually intact or full-screen covered, yet still make
+                    // sibling controls outside the presenter's own subtree
+                    // inert to pointer input. Non-blocking sheets run at
+                    // `.popover` and keep background interaction enabled.
+                    result.removeHitTargets()
                 }
                 let placed = layer.placed(
                     maxWidth: maxWidth, maxHeight: maxHeight, centringHeight: centringHeight ?? maxHeight)

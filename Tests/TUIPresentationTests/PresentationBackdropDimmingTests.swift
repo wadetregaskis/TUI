@@ -12,7 +12,9 @@ import Testing
 
 @testable import TUIFoundation
 import TUIPresentation
+import TUITesting
 @testable import TUITestSupport
+import TUIView
 
 @MainActor
 @Suite("Presentation backdrop dimming", .rendersEnglishUI)
@@ -101,5 +103,55 @@ struct PresentationBackdropDimmingTests {
             context: context)
         // Base buffer removed hit targets so only overlay controls/borders are hit-testable.
         #expect(rendered.hitTestRegions.isEmpty, "background button hit targets must remain stripped:\n\(rendered.hitTestRegions)")
+    }
+
+    @Test("Undimmed sheet blocks clicks on sibling controls outside the presenting subtree")
+    func undimmedSheetBlocksSiblingControlsOutsideSubtree() {
+        final class Counter { var taps = 0 }
+        let counter = Counter()
+        let app = TestApp(width: 60, height: 24) {
+            VStack(alignment: .leading) {
+                Button("Outside") { counter.taps += 1 }
+                Spacer()
+                Text("Host")
+                    .sheet(isPresented: .constant(true)) {
+                        Dialog(title: "Inspector") {
+                            VStack {
+                                Text("Body")
+                                Button("Cancel", role: .cancel) {}
+                            }
+                        }
+                        .presentationBackdropDimming(.hidden)
+                    }
+            }
+        }
+        let point = app.screen.location(of: "Outside")
+        #expect(point != nil, "undimmed backdrop still shows Outside button:\n\(app.screen)")
+        if let point {
+            app.click(at: point)
+        }
+        #expect(counter.taps == 0, "clicking Outside behind an undimmed sheet must not trigger it")
+    }
+
+    @Test("Full-screen cover blocks clicks on sibling controls outside the presenting subtree")
+    func fullScreenCoverBlocksSiblingControlsOutsideSubtree() {
+        final class Counter { var taps = 0 }
+        let counter = Counter()
+        let app = TestApp(width: 50, height: 14) {
+            VStack(alignment: .leading) {
+                Button("Outside") { counter.taps += 1 }
+                Spacer()
+                Text("Host")
+                    .fullScreenCover(isPresented: .constant(true)) {
+                        VStack {
+                            Text("Cover")
+                            Button("Close", role: .cancel) {}
+                        }
+                    }
+            }
+        }
+        let point = app.screen.location(of: "Outside") ?? CellPoint(x: 2, y: 0)
+        app.click(at: point)
+        #expect(counter.taps == 0, "clicking Outside behind a fullScreenCover must not trigger it")
     }
 }
