@@ -197,4 +197,22 @@ struct DocumentSessionRaceTests {
         #expect(!session.isAskingToSave)
         #expect(session.fileURL == file)
     }
+
+    @Test("Sequence counters wrap cleanly at Int.max without trapping")
+    func sequenceCountersWrapCleanly() async {
+        let store = Store()
+        let session = DocumentSession(store: store, isViewer: false)
+        session.editCount = Int.max
+        session.watchNumber = Int.max
+        session.documentNumber = Int.max
+
+        session.noteEdit()
+        #expect(session.editCount == Int.min)
+
+        session.new()
+        session.answerDontSave()
+        await settle(until: { session.documentNumber == Int.min })
+        #expect(session.documentNumber == Int.min)
+        #expect(session.watchNumber == Int.min)
+    }
 }

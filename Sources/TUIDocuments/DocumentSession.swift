@@ -47,7 +47,7 @@ final class DocumentSession {
 
     /// Counts the documents the window has shown, so that what the app drew of
     /// one, its `@State` above all, is not kept for the next.
-    private(set) var documentNumber = 0
+    var documentNumber = 0
 
     /// Whether the open panel is up.
     var isOpenPanelShown = false
@@ -68,11 +68,11 @@ final class DocumentSession {
     @ObservationIgnored private var waitingOnSavePanel: PendingWork?
 
     /// Counts the edits, so a save knows whether any came during it.
-    @ObservationIgnored private var editCount = 0
+    @ObservationIgnored var editCount = 0
 
     /// Counts the watches begun, so a change told of late, by a watch since
     /// replaced, is known for one a snapshot since has already seen.
-    @ObservationIgnored private var watchNumber = 0
+    @ObservationIgnored var watchNumber = 0
 
     /// The app's undo manager, as the window last read it from
     /// `\.undoManager`: what a replacement of the document empties.
@@ -132,13 +132,13 @@ final class DocumentSession {
 
     /// The document changed.
     func noteEdit() {
-        editCount += 1
+        editCount &+= 1
         if !isEdited { isEdited = true }
     }
 
     /// Watches the document for changes that do not come through a binding.
     private func watch() {
-        watchNumber += 1
+        watchNumber &+= 1
         let number = watchNumber
         store.watchForEdits(contentType: contentType) { [weak self] in
             guard let self, self.watchNumber == number else { return }
@@ -316,7 +316,7 @@ final class DocumentSession {
         contentType = type
         isEdited = false
         isFileWritable = url.map { FileManager.default.isWritableFile(atPath: $0.path) } ?? true
-        documentNumber += 1
+        documentNumber &+= 1
         // Nothing of the last document's to undo or redo, as in SwiftUI, where
         // each document's window has an undo manager of its own. Here the
         // window, and so the manager, stays: a step the app registered against
