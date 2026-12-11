@@ -206,7 +206,8 @@ private struct _SectionHeaderHandle: View, Renderable, Layoutable {
             mover.letGo(section)
         }
         var buffer = TUIView.renderToBuffer(content, context: context)
-        guard !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher,
+        guard !context.isMeasuring, context.environment.isEnabled,
+            let dispatcher = context.environment.mouseEventDispatcher,
             let session = context.environment.dragAndDropSession
         else { return isHeld ? Self.faint(buffer) : buffer }
         let identity = context.identity

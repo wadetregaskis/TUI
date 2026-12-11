@@ -267,4 +267,24 @@ struct SidebarSectionMoveTests {
         #expect(!folded.contains("Work") && folded.contains("Red"), "\(folded)")
         #expect(store.sectionOrder == nil)
     }
+
+    @Test("A disabled sidebar ignores section header drags")
+    func disabledSidebarIgnoresDrag() {
+        let store = Store()
+        let harness = InputChainHarness(width: 50, height: 14)
+        let drawn = harness.frame(sidebar(store).disabled(true))
+        guard let folders = cell(of: "Folders", in: drawn), let tags = cell(of: "Tags", in: drawn) else {
+            Issue.record("no headers in \(drawn.lines.map(\.stripped))")
+            return
+        }
+        harness.mouse(MouseEvent(button: .left, phase: .pressed, x: folders.x + 1, y: folders.y))
+        harness.mouse(MouseEvent(button: .left, phase: .dragged, x: folders.x + 2, y: folders.y))
+        _ = harness.frame(sidebar(store).disabled(true))
+        harness.mouse(MouseEvent(button: .left, phase: .dragged, x: tags.x + 1, y: tags.y))
+        _ = harness.frame(sidebar(store).disabled(true))
+        harness.mouse(MouseEvent(button: .left, phase: .released, x: tags.x + 1, y: tags.y))
+        let after = harness.frame(sidebar(store).disabled(true))
+        #expect(store.sectionOrder == nil, "\(String(describing: store.sectionOrder))")
+        #expect(isAbove("Folders", "Tags", in: after), "\(after.lines.map(\.stripped))")
+    }
 }

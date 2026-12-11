@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Disabled sidebar section headers ignore reorder drags.**
+
 **Disabled segmented `Picker`s remain registered with `canBeFocused == false` so focus identities stay stable.**
 
 **Disabled menu `Picker`s and `RadioButtonGroup`s propagate `isEnabled == false` to their item and value labels.**
