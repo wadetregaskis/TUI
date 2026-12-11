@@ -208,4 +208,25 @@ struct TabViewPageStyleTests {
         #expect(app.screen.contains("●"), "selected dot clipped off screen:\n\(app.screen.text)")
     }
 
+    @Test("Unfilled page dots contrast against the enclosing surface rather than the root page")
+    func unfilledDotsContrastAgainstEnclosingSurface() throws {
+        @MainActor func makePager() -> some View {
+            TabView(selection: .constant(0)) {
+                Tab("One", value: 0) { Text("PAGE 0") }
+                Tab("Two", value: 1) { Text("PAGE 1") }
+            }
+            .tabViewStyle(.page)
+            .indexViewStyle(.page(backgroundDisplayMode: .never))
+        }
+        let rootApp = TestApp(width: 30, height: 6) { makePager() }
+        let lightApp = TestApp(width: 30, height: 6) {
+            makePager().environment(\.surfaceBackground, .rgb(245, 245, 245))
+        }
+        let rootFg = try #require(rootApp.screen.style(of: "●")?.foreground)
+        let lightFg = try #require(lightApp.screen.style(of: "●")?.foreground)
+        #expect(lightFg != rootFg, "dot ignored enclosingSurface: \(lightFg)")
+        if case .rgb(let r, let g, let b) = lightFg {
+            #expect(max(r, max(g, b)) < 180, "expected dark dot on light surface, got \(lightFg)")
+        }
+    }
 }

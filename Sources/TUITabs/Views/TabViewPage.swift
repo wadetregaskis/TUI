@@ -126,7 +126,7 @@ extension _TabViewCore {
         guard width > 0, !tabs.isEmpty else { return FrameBuffer() }
         let filled = context.environment.pageIndexViewStyle.drawsBackground(isFocused: isFocused)
         let surface = context.environment.liftedSurface
-        let ground = filled ? surface : palette.background.resolve(with: palette)
+        let ground = filled ? surface : context.environment.enclosingSurface
         let field: Color? = filled ? surface : nil
         let chip = ActiveChipCycle(
             surface: ground, restingLabel: ContrastingLabel.on(ground, palette: palette), palette: palette,
