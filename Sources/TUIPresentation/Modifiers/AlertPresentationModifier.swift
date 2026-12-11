@@ -149,94 +149,7 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
         // beneath registers its controls in the now-inactive page section (and
         // can't steal focus/scroll) while the alert's own controls auto-focus.
         if !context.isMeasuring {
-            // Section registration/activation is a per-frame render side
-            // effect: a memoised replay of this subtree would skip it, leaving
-            // an alert that no longer grabs focus. Declare it so value/measure
-            // memos decline caching.
-            context.environment.volatileReadTracker?.recordRenderSideEffect()
-            let focusManager = context.environment.focusManager
-            if !sectionIsTaken { takeSection(sectionID, context: context) }
-            // Mark this section input-grabbing so the app's global default key
-            // bindings (appearance/theme) don't fire behind the alert.
-            focusManager?.markSectionModal(id: sectionID)
-            // …and take the keyboard, so only handlers rendered inside the
-            // alert run. Isolation already covers the page BENEATH; this also
-            // covers a sibling elsewhere in the tree.
-            context.environment.keyEventDispatcher!.grabInput(sectionID: sectionID)
-            // A claim on Escape made before this, outside the alert, names a
-            // key the alert now holds (`StatusBarState.withdrawEscapeClaim`).
-            context.environment.statusBar?.withdrawEscapeClaim()
-            // Whether the quit key works while the dialog is drawn: as
-            // `.dialogPreventsAppTermination(_:)` outside this modifier says,
-            // and by macOS's automatic rule where it says nothing.
-            let environment = context.environment
-            if Self.preventsTermination(
-                stated: environment.dialogPreventsAppTermination,
-                buttons: alertActions(from: shownActions, in: context),
-                isCritical: environment.dialogSeverity == .critical
-                    || (environment.dialogSeverity == .automatic && presentsError))
-            {
-                environment.statusBar?.preventQuit()
-            }
-
-            // Escape ANSWERS the alert with its cancel button, rather than
-            // merely closing it. An alert is a question; a `.cancel`-role button
-            // is its "no", and Escape is how a keyboard says no — which is why
-            // macOS gives Cancel the Escape key equivalent, and what
-            // ``ButtonRole/cancel`` has always documented. Closing without
-            // running that action is a different outcome: the caller is never
-            // told what the user chose, so a dialog escaped rather than clicked
-            // silently reports nothing at all.
-            //
-            // With no `.cancel` role, a button written with
-            // `.keyboardShortcut(.cancelAction)` is the "no": a macOS alert
-            // gives that button Escape (`AlertAction`, `escapeAction`).
-            //
-            // A disabled cancel button cannot be chosen by pointer or keyboard,
-            // so Escape does not choose it either; nor is one invented when the
-            // alert has neither. Both cases just close.
-            let isPresented = self.isPresented
-            // Dismissed with the sheet it was presented from, as SwiftUI's is:
-            // its binding set false, and no action run.
-            focusManager?.noteClosingWithHost(id: sectionID) { isPresented.wrappedValue = false }
-            let cancel = alertActions(from: shownActions, in: context).escapeAction
-            let dismiss = {
-                cancel?.button.action()
-                isPresented.wrappedValue = false
-            }
-
-            // Saying so on the STATUS BAR is what makes Escape work at all, not
-            // merely discoverable. `InputHandler` runs the status bar (layer 1)
-            // BEFORE the view key handlers (layer 2), so a page carrying its own
-            // "⎋ back" item would otherwise eat the key and navigate away with
-            // the alert still on screen. Publishing this item takes the key
-            // first AND stops the bar lying about where it goes. Section items
-            // are cleared each render pass, so dismissing restores the page's
-            // own item. Same mechanism, and the same reasoning, as
-            // `ModalPresentationModifier`.
-            //
-            // The general form of that hazard is closed now: the backdrop
-            // render publishes into a THROWAWAY status bar and shortcut
-            // registry (`isolatedForBackground`), so the page's items neither
-            // show nor fire while an alert is up. This item is still what
-            // makes Escape mean "dismiss" rather than nothing.
-            let dismissItem = StatusBarItem(
-                shortcut: Shortcut.escape,
-                label: LocalizationService.shared.string(
-                    for: LocalizationKey.StatusBar.dismiss, in: context.environment.stringLanguage),
-                action: dismiss)
-            context.environment.statusBar?.registerSectionItems(
-                sectionID: sectionID, items: [dismissItem], composition: .merge)
-
-            // The same dismissal, as a key handler, for a tree rendered without
-            // the app's status bar (a test harness, an embedded surface): there
-            // is no layer 1 to claim ESC there, so this is the only route. In a
-            // running app the item above fires first and this never runs.
-            context.environment.keyEventDispatcher!.addHandler(sectionID: sectionID) { event in
-                guard event.key == .escape else { return false }
-                dismiss()
-                return true
-            }
+            takeKeyboard(sectionID: sectionID, sectionIsTaken: sectionIsTaken, context: context)
         }
 
         // The drag-offset handler below is a MANUAL box at this identity, and
@@ -417,6 +330,48 @@ private enum AlertWait {
         hold.isHeld = false
         hold.isShown = true
         return .present(backdrop: nil, hold: hold, sectionIsTaken: false)
+    }
+
+    /// Claims focus, input and Escape/quit rules while the alert is presented.
+    private func takeKeyboard(sectionID: String, sectionIsTaken: Bool, context: RenderContext) {
+        // Section registration/activation is a per-frame render side effect:
+        // a memoised replay of this subtree would skip it, leaving an alert
+        // that no longer grabs focus. Declare it so memos decline caching.
+        context.environment.volatileReadTracker?.recordRenderSideEffect()
+        let focusManager = context.environment.focusManager
+        if !sectionIsTaken { takeSection(sectionID, context: context) }
+        focusManager?.markSectionModal(id: sectionID)
+        context.environment.keyEventDispatcher!.grabInput(sectionID: sectionID)
+        context.environment.statusBar?.withdrawEscapeClaim()
+        let environment = context.environment
+        let resolvedActions = alertActions(from: shownActions, in: context)
+        if Self.preventsTermination(
+            stated: environment.dialogPreventsAppTermination,
+            buttons: resolvedActions,
+            isCritical: environment.dialogSeverity == .critical
+                || (environment.dialogSeverity == .automatic && presentsError))
+        {
+            environment.statusBar?.preventQuit()
+        }
+        let isPresented = self.isPresented
+        focusManager?.noteClosingWithHost(id: sectionID) { isPresented.wrappedValue = false }
+        let cancel = resolvedActions.escapeAction
+        let dismiss = {
+            cancel?.button.action()
+            isPresented.wrappedValue = false
+        }
+        let dismissItem = StatusBarItem(
+            shortcut: Shortcut.escape,
+            label: LocalizationService.shared.string(
+                for: LocalizationKey.StatusBar.dismiss, in: context.environment.stringLanguage),
+            action: dismiss)
+        context.environment.statusBar?.registerSectionItems(
+            sectionID: sectionID, items: [dismissItem], composition: .merge)
+        context.environment.keyEventDispatcher!.addHandler(sectionID: sectionID) { event in
+            guard event.key == .escape else { return false }
+            dismiss()
+            return true
+        }
     }
 
     /// Registers the alert's focus section and activates it — as a PRESENTED
