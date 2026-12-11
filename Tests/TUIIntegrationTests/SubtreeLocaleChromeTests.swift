@@ -68,4 +68,49 @@ struct SubtreeLocaleChromeTests {
         #expect(harness.statusBar.activationLabelOverride == expected)
     }
 
+    @Test("Modal sheet and popover Escape hints follow the subtree's locale")
+    func modalAndPopoverEscapeLabelsRespectSubtreeLocale() {
+        let service = LocalizationService.shared
+        let expectedDismiss = service.frameworkReading(LocalizationKey.StatusBar.dismiss.rawValue, in: "de").text
+        let expectedCancel = service.frameworkReading(LocalizationKey.StatusBar.cancel.rawValue, in: "de").text
+        let expectedClosePopover = service.frameworkReading(
+            LocalizationKey.StatusBar.closePopover.rawValue, in: "de"
+        ).text
+
+        // Sheet without a cancel button -> localized "dismiss"
+        let sheetHarness = InputChainHarness(width: 60, height: 14)
+        let plainSheet = Text("Base")
+            .sheet(isPresented: .constant(true)) { Text("Body") }
+            .environment(\.locale, deLocale)
+        _ = sheetHarness.frame(plainSheet)
+        _ = sheetHarness.frame(plainSheet)
+        let plainEsc = sheetHarness.statusBar.currentItems.filter { $0.shortcut == Shortcut.escape }.map(\.label)
+        #expect(plainEsc == [expectedDismiss], "plain sheet escape labels: \(plainEsc)")
+
+        // Sheet with a Cancel button -> localized "cancel"
+        let cancelHarness = InputChainHarness(width: 60, height: 14)
+        let cancelSheet = Text("Base")
+            .sheet(isPresented: .constant(true)) {
+                VStack {
+                    Text("Body")
+                    Button("Revert") {}
+                        .keyboardShortcut(.cancelAction)
+                }
+            }
+            .environment(\.locale, deLocale)
+        _ = cancelHarness.frame(cancelSheet)
+        _ = cancelHarness.frame(cancelSheet)
+        let cancelEsc = cancelHarness.statusBar.currentItems.filter { $0.shortcut == Shortcut.escape }.map(\.label)
+        #expect(cancelEsc == [expectedCancel], "cancel-button sheet escape labels: \(cancelEsc)")
+
+        // Popover -> localized "close popover"
+        let popoverHarness = InputChainHarness(width: 60, height: 14)
+        let popoverView = Text("Base")
+            .popover(isPresented: .constant(true)) { Text("Note") }
+            .environment(\.locale, deLocale)
+        _ = popoverHarness.frame(popoverView)
+        _ = popoverHarness.frame(popoverView)
+        #expect(popoverHarness.statusBar.escapeLabelOverride == expectedClosePopover)
+    }
+
 }

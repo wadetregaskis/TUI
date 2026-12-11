@@ -327,7 +327,9 @@ private let dismissedSheetDockKind = EffectJournal.Kind("dismissedSheetDock")
         guard !presented.dismissIsDisabled else { return nil }
         let escape = presented.escape
         let registration = context.environment.statusBar?.registerSectionItems(
-            sectionID: sectionID, items: [escapeItem(gate: presented.gate, escape: escape)], composition: .merge)
+            sectionID: sectionID,
+            items: [escapeItem(gate: presented.gate, language: context.environment.stringLanguage, escape: escape)],
+            composition: .merge)
         let gate = presented.gate
         context.environment.keyEventDispatcher?.addHandler(sectionID: sectionID) { event in
             guard event.key == .escape, focusManager?.activePaneID == sectionID, !gate.interactiveDismissIsDisabled

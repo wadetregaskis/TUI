@@ -424,7 +424,8 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         if let escapeItemRegistration {
             let item =
                 gate.interactiveDismissIsDisabled && !gate.escapePressesCancelButton
-                ? SystemStatusBarItem.heldEscape : escapeItem(gate: gate, escape: presented.escape)
+                ? SystemStatusBarItem.heldEscape
+                : escapeItem(gate: gate, language: context.environment.stringLanguage, escape: presented.escape)
             context.environment.statusBar?.keepPresentationItem(
                 item, inSection: sectionID, registeredAs: escapeItemRegistration)
         }
@@ -507,7 +508,9 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         // live: the Example's "⎋ back" took the page away from under a sheet
         // that would not close.
         let registration = context.environment.statusBar?.registerSectionItems(
-            sectionID: sectionID, items: [escapeItem(gate: gate, escape: escape)], composition: .merge)
+            sectionID: sectionID,
+            items: [escapeItem(gate: gate, language: context.environment.stringLanguage, escape: escape)],
+            composition: .merge)
         // The same as a layer-2 key handler, the way the alert and popover
         // presenters register theirs. The item alone was unreachable from a
         // pushed NavigationStack screen: its bar claims the ESC label ("go

@@ -110,8 +110,8 @@ package final class DismissalGate: Equatable {
     /// What the status bar calls the presenter's Escape: `dismissal`, the
     /// presenter's own name for it, unless Escape presses the content's
     /// cancel button.
-    package func escapeLabel(dismissal: LocalizationKey.StatusBar) -> String {
-        LocalizationService.shared.string(for: escapePressesCancelButton ? .cancel : dismissal)
+    package func escapeLabel(dismissal: LocalizationKey.StatusBar, in language: String? = nil) -> String {
+        LocalizationService.shared.string(for: escapePressesCancelButton ? .cancel : dismissal, in: language)
     }
 
     /// Draws the presented content with `render`, and takes the cancel button

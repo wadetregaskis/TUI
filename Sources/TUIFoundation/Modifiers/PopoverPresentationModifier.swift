@@ -173,7 +173,9 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
         // button, or nothing (below). Left to fall through, it reached what
         // the app had bound Escape to behind the popover, live there: an
         // app-wide "⎋ back" took the page away from under it.
-        let escapeClaim = context.environment.statusBar?.claimEscape(gate.escapeLabel(dismissal: .closePopover))
+        let language = context.environment.stringLanguage
+        let escapeClaim = context.environment.statusBar?.claimEscape(
+            gate.escapeLabel(dismissal: .closePopover, in: language))
         // A claim that does not grab the input in the escape claim's sense,
         // which silences the focus path as an open drop-down menu does
         // (`InputHandler.focusPathHearsKeys`): a popover's content is views
@@ -243,7 +245,7 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
         // presented inside this one claims with the same "close popover".
         if let escapeClaim, gate.escapePressesCancelButton {
             context.environment.statusBar?.renameEscapeClaim(
-                escapeClaim, to: gate.escapeLabel(dismissal: .closePopover))
+                escapeClaim, to: gate.escapeLabel(dismissal: .closePopover, in: language))
         } else if let escapeClaim, dismissIsDisabled || gate.interactiveDismissIsDisabled {
             // No name for a way out that does nothing: the claim goes, and the
             // key stays — held by an item of the popover's own section that
