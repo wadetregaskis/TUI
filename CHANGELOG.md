@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`ImageAdjustments` handles non-finite and extreme values without trapping.**
+
 **`ColorChannelRow` clamps extreme and non-finite channel bounds cleanly.**
 
 **`ToneCurveEditorPanel` handles empty stop lists without trapping.**

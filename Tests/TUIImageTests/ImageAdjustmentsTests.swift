@@ -62,4 +62,22 @@ struct ImageAdjustmentsTests {
         ImageAdjustments(exposure: 1).apply(to: &image)
         #expect(image.pixels[0] == RGBA(r: 128, g: 128, b: 128, a: 77))
     }
+
+    @Test("Non-finite adjustments clamp cleanly without trapping")
+    func nonFiniteAdjustmentsNeverTrap() {
+        let extreme = [
+            ImageAdjustments(exposure: .infinity),
+            ImageAdjustments(exposure: -.infinity),
+            ImageAdjustments(exposure: .nan),
+            ImageAdjustments(blackPoint: 1.0, highlights: .infinity, contrast: .infinity),
+            ImageAdjustments(blackPoint: .nan, highlights: .nan, contrast: -.infinity),
+        ]
+        for adjustment in extreme {
+            let lut = adjustment.table()
+            #expect(lut.count == 256)
+            var image = RGBAImage(width: 1, height: 1, pixels: [RGBA(r: 128, g: 64, b: 200, a: 255)])
+            adjustment.apply(to: &image)
+            #expect(image.pixels[0].a == 255)
+        }
+    }
 }

@@ -60,17 +60,22 @@ public struct ImageAdjustments: Sendable, Hashable {
 
     /// The adjusted value of a channel `value`, `0...1`.
     func adjusted(_ value: Double) -> Double {
-        var tone = value * pow(2, exposure)
-        tone = max(0, (tone - blackPoint) / (1 - blackPoint))
-        if tone > 0.5 { tone = 0.5 + (tone - 0.5) * (1 + highlights) }
-        tone = 0.5 + (tone - 0.5) * (1 + contrast)
-        return min(1, max(0, tone))
+        let safeExposure = exposure.isFinite ? exposure : 0
+        let safeBlack = blackPoint.isFinite ? min(0.99, max(0, blackPoint)) : 0
+        let safeHighlights = highlights.isFinite ? min(1, max(-1, highlights)) : 0
+        let safeContrast = contrast.isFinite ? min(1, max(-1, contrast)) : 0
+        var tone = value * pow(2, safeExposure)
+        if !tone.isFinite { tone = safeExposure > 0 ? 1 : 0 }
+        tone = max(0, (tone - safeBlack) / (1 - safeBlack))
+        if tone > 0.5 { tone = 0.5 + (tone - 0.5) * (1 + safeHighlights) }
+        tone = 0.5 + (tone - 0.5) * (1 + safeContrast)
+        return tone.isFinite ? min(1, max(0, tone)) : 0
     }
 
     /// Each channel byte's adjusted byte: worked out once a picture, so the
     /// pixels pay a lookup each.
     func table() -> [UInt8] {
-        (0..<256).map { UInt8((adjusted(Double($0) / 255) * 255).rounded()) }
+        (0..<256).map { UInt8(clamping: Int(clamping: (adjusted(Double($0) / 255) * 255).rounded())) }
     }
 
     /// `image` with every pixel's channels adjusted, its alpha kept.
