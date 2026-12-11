@@ -11,9 +11,10 @@ import Foundation
 /// Sanitizes a process name for safe use as a file system path component.
 ///
 /// Removes characters that could cause path traversal or file system issues:
-/// - Forward slashes (`/`)
-/// - Null bytes (`\0`)
-/// - Replaces `..` sequences (path traversal)
+/// - Path separators (`/`, `\`) and null bytes (`\0`)
+/// - Windows reserved filename characters (`:`, `<`, `>`, `"`, `|`, `?`, `*`)
+/// - Repeated `..` sequences (path traversal) and single/double-dot names
+/// - Leading/trailing whitespace and trailing dots
 ///
 /// Falls back to `"app"` if the result is empty after sanitization.
 ///
@@ -22,13 +23,16 @@ import Foundation
 ///
 /// `package` for TUIFoundation's tests, which check it directly.
 package func sanitizedProcessName(_ name: String) -> String {
-    var sanitized =
-        name
-        .replacingOccurrences(of: "/", with: "")
-        .replacingOccurrences(of: "\0", with: "")
-        .replacingOccurrences(of: "..", with: "")
+    let forbidden = Set<Character>(["/", "\\", "\0", ":", "<", ">", "\"", "|", "?", "*"])
+    var sanitized = String(name.filter { !forbidden.contains($0) })
+    while sanitized.contains("..") {
+        sanitized = sanitized.replacingOccurrences(of: "..", with: "")
+    }
     sanitized = sanitized.trimmingCharacters(in: .whitespacesAndNewlines)
-    return sanitized.isEmpty ? "app" : sanitized
+    while let last = sanitized.last, last == "." || last.isWhitespace {
+        sanitized.removeLast()
+    }
+    return sanitized.isEmpty || sanitized == "." || sanitized == ".." ? "app" : sanitized
 }
 
 /// This program's name as the person knows it: the process's name, less the

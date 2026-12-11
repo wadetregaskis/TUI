@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`sanitizedProcessName` strips backslashes, Windows reserved characters and leading/trailing dot segments.**
+
 **`InlineMarkdown` rejects attributes containing unterminated `/*` block comments.**
 
 **Time format styles (`DateOffset`, `DateReference`, `Timer`, `ClockFace`, `TimeSpan`) respect locale clock-face punctuation and guard infinite or overflowing ranges.**

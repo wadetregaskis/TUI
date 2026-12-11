@@ -44,6 +44,11 @@ struct SanitizedProcessNameTests {
             ("/", "app"),
             ("..", "app"),
             ("/..", "app"),
+            (".", "app"),
+            ("...", "app"),
+            (". ..", "app"),
+            ("a\\b", "ab"),
+            ("C:foo", "Cfoo"),
         ]
     )
     func sanitizes(input: String, expected: String) {
