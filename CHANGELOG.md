@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Scene-level `.environment(\.locale, _)` governs ASCII transliteration for both scene content and chrome bars.**
+
 **Multi-rung size-dependent live `Text` keeps its subtree `.environment(\.locale, _)` across rung fallbacks.**
 
 **Split-view sidebar/inspector toggles and divider hints follow a subtree's `.environment(\.locale, _)`.**

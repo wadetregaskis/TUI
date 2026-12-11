@@ -9,10 +9,13 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
 import TUI
 @testable import TUIApp
+@testable import TUIAppTestSupport
+@testable import TUICore
 @testable import TUIFoundation
 @testable import TUITesting
 @testable import TUITestSupport
@@ -82,6 +85,31 @@ struct TransliteratedChromeTests {
             let app = TestApp(width: 30, height: 3) { Text(verbatim: "你好 🙂") }
             app.headless.configureEnvironment { $0.spellTextInASCII() }
             #expect(app.screen.contains("ni hao :)"))
+        }
+
+        private struct UkrainianSceneApp: App {
+            init() {}
+            var body: some Scene {
+                WindowGroup {
+                    Button("Галина") {}
+                        .help("Галина")
+                        .environment(\.tooltipTrigger, .always)
+                }
+                .environment(\.locale, Locale(identifier: "uk"))
+            }
+        }
+
+        @Test("A scene's .environment(\\.locale, ...) governs ASCII transliteration for content and bar chrome")
+        func sceneLocaleTransliteration() {
+            let harness = RenderLoopHarness()
+            harness.terminal.size = (60, 10)
+            let loop = harness.loop(UkrainianSceneApp())
+            loop.textRespelling = .all
+            _ = loop.render()
+            _ = loop.render()
+            let lines = loop.diffWriter.shownLines.map(\.stripped).joined(separator: "\n")
+            #expect(lines.contains("Halyna"), "scene should use Ukrainian transliteration:\n\(lines)")
+            #expect(!lines.contains("Galina"), "scene leaked standard/Russian transliteration:\n\(lines)")
         }
     #endif
 }

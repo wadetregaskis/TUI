@@ -69,6 +69,13 @@ extension RenderLoop {
         // 2026-10-28). `stringLanguage` is set exactly where a locale was
         // written, so a scene that writes none leaves the process's.
         tuiContext.appState.noteRootLanguage(environment.stringLanguage)
+        // Re-read the ASCII script when the scene overrides the root locale
+        // (`WindowGroup { … }.environment(\.locale, …)`), and mirror it onto
+        // the loop before resolving the status bar or walking the scene.
+        if case .ascii = environment.textSpelling, environment.stringLanguage != nil {
+            environment.spellTextInASCII()
+        }
+        textSpelling = environment.textSpelling
         // The app's undo and redo keys, which the scene may have set
         // (`.undoShortcuts`), resolved through its `\.commandKey`, for the keys
         // that arrive before the next frame. Rebuilt only when they changed.
