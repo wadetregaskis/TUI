@@ -52,7 +52,12 @@ final class DatePickerHandler: PersistedFocusable {
 
     /// Digits typed into the active component before it auto-advances.
     private var digitBuffer = "" {
-        didSet { if digitBuffer.isEmpty { typingBase = nil } }
+        didSet {
+            if digitBuffer.isEmpty {
+                typingBase = nil
+                lastTypedDate = nil
+            }
+        }
     }
 
     /// The date as it was before the first of the ``digitBuffer``'s digits:
@@ -64,6 +69,11 @@ final class DatePickerHandler: PersistedFocusable {
     /// "2024" over 29 February went through year 2 and lost the leap day.
     /// `nil` while no digits are pending.
     private var typingBase: Date?
+
+    /// The bound date right after the most recent partial digit write, used to
+    /// detect external `selection` mutations that should reset `digitBuffer`
+    /// and discard the stale `typingBase`.
+    private var lastTypedDate: Date?
 
     init(focusID: String, selection: Binding<Date>, model: DateFieldModel, canBeFocused: Bool = true) {
         self.focusID = focusID
@@ -151,7 +161,26 @@ final class DatePickerHandler: PersistedFocusable {
         digitBuffer = ""
     }
 
+    /// Updates the handler's model for a render pass and clears any in-flight
+    /// partial digits if the active component kind, calendar, or bound date
+    /// changed underneath them.
+    func sync(model: DateFieldModel, currentDate: Date) {
+        let previousKind = kinds.isEmpty ? nil : activeKind
+        let calendarChanged = self.model.calendar != model.calendar
+        self.model = model
+        activeIndex = min(max(0, activeIndex), max(0, kinds.count - 1))
+        let currentKind = kinds.isEmpty ? nil : activeKind
+        if currentKind != previousKind || calendarChanged
+            || (!digitBuffer.isEmpty && lastTypedDate != currentDate)
+        {
+            digitBuffer = ""
+        }
+    }
+
     private func typeDigit(_ digit: Int) {
+        if !digitBuffer.isEmpty, let lastTypedDate, selection.wrappedValue != lastTypedDate {
+            digitBuffer = ""
+        }
         let base = typingBase ?? selection.wrappedValue
         digitBuffer += String(digit)
         typingBase = base
@@ -161,6 +190,7 @@ final class DatePickerHandler: PersistedFocusable {
         let raw = Int(digitBuffer) ?? 0
         let kind = activeKind
         selection.wrappedValue = model.setting(date: base, kind: kind, to: raw)
+        lastTypedDate = selection.wrappedValue
         // Advance once the component is full (max digits typed).
         if digitBuffer.count >= model.width(kind) {
             digitBuffer = ""

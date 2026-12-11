@@ -411,10 +411,9 @@ struct _DatePickerCore: View, Renderable, Layoutable {
         // keys one step; the picker's own clamp is not a person's.
         handler.selection = context.undoable(selection, coalescing: true, propertyIndex: StateIndex.undo)
         handler.plainSelection = selection
-        handler.model = model
         handler.canBeFocused = !isDisabled
         handler.onActivate = isDisabled ? nil : onActivate
-        handler.activeIndex = min(max(0, handler.activeIndex), max(0, model.orderedKinds().count - 1))
+        handler.sync(model: model, currentDate: selection.wrappedValue)
         return handler
     }
 
