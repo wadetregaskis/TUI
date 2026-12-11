@@ -5,6 +5,7 @@
 //  License: MIT
 
 import Foundation
+import Observation
 import TUI
 
 /// The demo's determinate pace: **1% every half-second**, so 0 to 1 over 50 s.
@@ -27,29 +28,26 @@ private enum DemoProgress {
     static let steps = 100
 }
 
+/// Holds the determinate demo's step count in its own observable model so only
+/// the determinate and gauge child sections observe 500 ms ticks — leaving
+/// `ProgressViewPage.body` and the ten indeterminate bars untouched.
+@MainActor
+@Observable
+private final class DemoProgressClock {
+    var step = 0
+    var fraction: Double { Double(step) / Double(DemoProgress.steps) }
+
+    func advance() {
+        step = (step + 1) % (DemoProgress.steps + 1)
+    }
+}
+
 /// Progress-view demo page.
 ///
 /// Shows ``ProgressView`` in its determinate (a known fraction) and
 /// indeterminate (no known total) modes, across every built-in style.
 struct ProgressViewPage: View {
-    /// The determinate demo's value, advanced by ``runDemoProgress()``.
-    ///
-    /// State, driven by a task — NOT a wall-clock read at render time, which is
-    /// what this was. Reading `Date()` while rendering produces a value that
-    /// changes without anything having asked to be re-rendered, so it advances
-    /// only for as long as something ELSE on the page happens to be forcing
-    /// renders. It worked here because the indeterminate bars were demanding 30
-    /// frames a second; the moment they stopped (they leave an
-    /// `AnimatedCellRun` behind instead), these bars froze — while still
-    /// looking, in a screenshot, exactly as they had.
-    ///
-    /// A real app's determinate bar is driven by its data. This is the
-    /// demo's data.
-    @State private var demoStep = 0
-
-    /// The demo's value: the step count as a fraction, so 0 and 1 are both
-    /// reachable exactly.
-    private var demoFraction: Double { Double(demoStep) / Double(DemoProgress.steps) }
+    @State private var demoClock = DemoProgressClock()
 
     /// The determinate track styles the top "Determinate" section cycles
     /// through with the `s` shortcut. The "Determinate styles" section below
@@ -120,13 +118,13 @@ struct ProgressViewPage: View {
     private func runDemoProgress() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: DemoProgress.interval)
-            demoStep = (demoStep + 1) % (DemoProgress.steps + 1)
+            demoClock.advance()
         }
     }
 
     var body: some View {
         let current = Self.cyclableStyles[determinateStyleIndex]
-        VStack(alignment: .leading, spacing: 1) {
+        LazyVStack(alignment: .leading, spacing: 1) {
 
             // Two columns of the same shape: each mode, then that mode's
             // catalogue of styles directly under it.
@@ -138,22 +136,42 @@ struct ProgressViewPage: View {
             // 36 for an indeterminate one) and cannot.
             if terminalWidth >= Self.twoColumnWidth {
                 HStack(alignment: .top, spacing: 2) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        determinateSection(style: current.style)
-                        determinateStylesSection
-                    }
+                    ProgressDeterminateColumn(
+                        clock: demoClock, topStyle: current.style,
+                        gradientScaling: $gradientScaling,
+                        gradientGraphics: $gradientGraphics)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .leading, spacing: 1) {
-                        indeterminateSection
-                        indeterminateStylesSection
+                        ProgressIndeterminateSection()
+                            .equatable()
+                        ProgressIndeterminateStylesSection(
+                            speedValue: indeterminateSpeed,
+                            widthValue: indeterminateWidth,
+                            indeterminateSpeed: $indeterminateSpeed,
+                            indeterminateWidth: $indeterminateWidth,
+                            editingGradient: $editingGradient,
+                            gradientStops: gradientStops
+                        )
+                        .equatable()
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
-                determinateSection(style: current.style)
-                determinateStylesSection
-                indeterminateSection
-                indeterminateStylesSection
+                ProgressDeterminateColumn(
+                    clock: demoClock, topStyle: current.style,
+                    gradientScaling: $gradientScaling,
+                    gradientGraphics: $gradientGraphics)
+                ProgressIndeterminateSection()
+                    .equatable()
+                ProgressIndeterminateStylesSection(
+                    speedValue: indeterminateSpeed,
+                    widthValue: indeterminateWidth,
+                    indeterminateSpeed: $indeterminateSpeed,
+                    indeterminateWidth: $indeterminateWidth,
+                    editingGradient: $editingGradient,
+                    gradientStops: gradientStops
+                )
+                .equatable()
             }
 
             // Build-your-own TrackConfiguration: every ingredient the named
@@ -170,90 +188,7 @@ struct ProgressViewPage: View {
                 IndeterminateStyleEditor()
             }
 
-            // A Gauge is the sibling of ProgressView — it shows where a value
-            // sits in a range rather than progress toward completion — so it
-            // lives here. Its default shaded meter reads distinctly from the
-            // ProgressView bars above; the `GaugeStyle` variants follow.
-            DemoSection("page.progressView.gaugeSection") {
-                VStack(alignment: .leading, spacing: 1) {
-                    let fraction = demoFraction
-                    Gauge(value: fraction, in: 0...1) {
-                        Text("page.newControls.gaugeLabel")
-                    } currentValueLabel: {
-                        Text("\(Int((fraction * 100).rounded()))%")
-                    } minimumValueLabel: {
-                        Text("0")
-                    } maximumValueLabel: {
-                        Text("100")
-                    }
-                    gaugeRow(label: "accessoryLinear         ", fraction: fraction, style: .accessoryLinear)
-                    gaugeRow(label: "accessoryLinearCapacity ", fraction: fraction, style: .accessoryLinearCapacity)
-                    // The bare number in the plain ring, whose whole content is
-                    // its read-out and whose four-cell interior "100%" fills
-                    // corner to corner. Its two siblings keep the unit: the
-                    // capacity ring is read as a proportion, which is what a
-                    // percent sign says, and the tiny one puts its text OUTSIDE
-                    // the glyph where there is room for it.
-                    HStack(spacing: 3) {
-                        circularGauge(
-                            label: "accessoryCircular", fraction: fraction,
-                            text: percent(fraction), style: .accessoryCircular)
-                        circularGauge(
-                            label: "…Capacity", fraction: fraction,
-                            text: "\(percent(fraction))%", style: .accessoryCircularCapacity)
-                        circularGauge(
-                            label: "…Tiny", fraction: fraction,
-                            text: "\(percent(fraction))%", style: .accessoryCircularTiny)
-                    }
-
-                    // Tinted: a colour fills the bar; a gradient — SwiftUI's own
-                    // gauge example — runs across it, and around the rings from
-                    // the start of their sweep.
-                    gaugeRow(label: ".tint(.green)           ", fraction: fraction, style: .linearCapacity)
-                        .tint(.green)
-                    gaugeRow(label: ".tint(Gradient(…))      ", fraction: fraction, style: .linearCapacity)
-                        .tint(heat)
-                    HStack(spacing: 3) {
-                        circularGauge(
-                            label: "accessoryCircular", fraction: fraction,
-                            text: percent(fraction), style: .accessoryCircular)
-                        circularGauge(
-                            label: "…Capacity", fraction: fraction,
-                            text: "\(percent(fraction))%", style: .accessoryCircularCapacity)
-                        circularGauge(
-                            label: "…Tiny", fraction: fraction,
-                            text: "\(percent(fraction))%", style: .accessoryCircularTiny)
-                    }
-                    .tint(heat)
-
-                    // Non-percentage read-outs: the same gauges over other
-                    // ranges, exercising the label rendering with varied text
-                    // widths — decimals ("0.62"), plain integers up to three
-                    // digits, and signed degrees ("-12°").
-                    Text("page.progressView.gaugeNonPercent")
-                        .foregroundStyle(.palette.foregroundSecondary)
-                    gaugeRow(
-                        label: "0…1                     ", fraction: fraction,
-                        text: fraction.formatted(.number.precision(.fractionLength(2))), style: .accessoryLinear)
-                    gaugeRow(
-                        label: "0…140                   ", fraction: fraction,
-                        text: "\(Int((fraction * 140).rounded()))", style: .accessoryLinear)
-                    gaugeRow(
-                        label: "0…140 (capacity)        ", fraction: fraction,
-                        text: "\(Int((fraction * 140).rounded()))", style: .accessoryLinearCapacity)
-                    HStack(spacing: 3) {
-                        circularGauge(
-                            label: "0…1", fraction: fraction,
-                            text: fraction.formatted(.number.precision(.fractionLength(2))), style: .accessoryCircular)
-                        circularGauge(
-                            label: "0…140", fraction: fraction,
-                            text: "\(Int((fraction * 140).rounded()))", style: .accessoryCircular)
-                        circularGauge(
-                            label: "−20…40°", fraction: fraction,
-                            text: "\(Int((-20 + fraction * 60).rounded()))°", style: .accessoryCircular)
-                    }
-                }
-            }
+            ProgressGaugeSection(clock: demoClock)
 
             Spacer()
         }
@@ -292,52 +227,57 @@ struct ProgressViewPage: View {
     /// by side. Their rows are fixed-width, so below this they stack rather
     /// than clip.
     private static let twoColumnWidth = 106
+}
 
-    /// The determinate catalogue: every built-in ``TrackStyle`` at the
-    /// page's shared fraction, so they fill together.
+// MARK: - Determinate & Gauge Child Views (sole observers of DemoProgressClock)
+
+private struct ProgressDeterminateColumn: View {
+    let clock: DemoProgressClock
+    let topStyle: TrackStyle
+    @Binding var gradientScaling: TrackGradientScaling
+    @Binding var gradientGraphics: Bool
+
+    var body: some View {
+        let fraction = clock.fraction
+        VStack(alignment: .leading, spacing: 1) {
+            determinateSection(style: topStyle, fraction: fraction)
+            determinateStylesSection(fraction: fraction)
+        }
+    }
+
     @ViewBuilder
-    private var determinateStylesSection: some View {
+    private func determinateStylesSection(fraction: Double) -> some View {
         DemoSection("page.progressView.determinateStyles") {
             VStack(alignment: .leading, spacing: 0) {
                 Picker("page.progressView.gradientScaling", selection: $gradientScaling) {
                     Text("page.progressView.gradientScalingTrack").tag(TrackGradientScaling.track)
                     Text("page.progressView.gradientScalingFill").tag(TrackGradientScaling.region)
                 }
+                .pickerStyle(.inline)
                 Toggle("page.progressView.gradientGraphics", isOn: $gradientGraphics)
                     .disabled(!KittyGraphics.isSupported)
-                .pickerStyle(.inline)
                 HStack(spacing: 1) {
                     Text("Style        ").dim()
                     Text("    Progress       ").dim().frame(width: 24)
                 }
-                determinateRow(label: "block        ", style: .block)
-                determinateRow(label: "blockFine    ", style: .blockFine)
-                determinateRow(label: "shade        ", style: .shade)
-                determinateRow(label: "bar          ", style: .bar)
-                determinateRow(label: "dot          ", style: .dot)
-                determinateRow(label: "braille      ", style: .braille)
-                determinateRow(
-                    label: "shadeRamp    ",
-                    style: .shadeRamp(gradient: nil)
-                )
+                determinateRow(label: "block        ", style: .block, fraction: fraction)
+                determinateRow(label: "blockFine    ", style: .blockFine, fraction: fraction)
+                determinateRow(label: "shade        ", style: .shade, fraction: fraction)
+                determinateRow(label: "bar          ", style: .bar, fraction: fraction)
+                determinateRow(label: "dot          ", style: .dot, fraction: fraction)
+                determinateRow(label: "braille      ", style: .braille, fraction: fraction)
+                determinateRow(label: "shadeRamp    ", style: .shadeRamp(gradient: nil), fraction: fraction)
                 determinateRow(
                     label: "shadeRamp(g) ",
                     style: .shadeRamp(gradient: Gradient(colors: [
-                        .rgb(255, 80, 80),
-                        .rgb(255, 200, 80),
-                        .rgb(80, 220, 120),
-                    ]))
-                )
+                        .rgb(255, 80, 80), .rgb(255, 200, 80), .rgb(80, 220, 120),
+                    ])),
+                    fraction: fraction)
                 determinateRow(
                     label: "threeSegment ",
                     style: .threeSegment(
-                        leading: "Sw",
-                        middle: "i",
-                        trailing: "ft",
-                        backgroundPattern: "·"
-                    )
-                )
-                // Segment colouring: one colour per segment…
+                        leading: "Sw", middle: "i", trailing: "ft", backgroundPattern: "·"),
+                    fraction: fraction)
                 determinateRow(
                     label: "threeSeg(per)",
                     style: .threeSegment(
@@ -345,85 +285,38 @@ struct ProgressViewPage: View {
                         coloring: .perSegment(
                             leading: .rgb(255, 120, 60),
                             middle: .rgb(220, 220, 220),
-                            trailing: .rgb(80, 160, 255))
-                    )
-                )
-                // …or a per-cell gradient across the whole lit span.
+                            trailing: .rgb(80, 160, 255))),
+                    fraction: fraction)
                 determinateRow(
                     label: "threeSeg(gr) ",
                     style: .threeSegment(
                         leading: "Sw", middle: "i", trailing: "ft", backgroundPattern: "·",
                         coloring: .gradient(Gradient(colors: [
                             .rgb(255, 80, 80), .rgb(255, 200, 80), .rgb(80, 220, 120),
-                        ]))
-                    )
-                )
-                // A hand-rolled `.custom` recipe: a shade-ramp fill with a
-                // solid background — a combination
-                // no named preset provides (showcasing TrackConfiguration).
+                        ]))),
+                    fraction: fraction)
                 determinateRow(
                     label: "custom       ",
                     style: .custom(
                         TrackConfiguration(
-                            fullGlyph: "█", leadingEdge: ["░", "▒", "▓"],
-                            background: .solid))
-                )
+                            fullGlyph: "█", leadingEdge: ["░", "▒", "▓"], background: .solid)),
+                    fraction: fraction)
             }
             .trackGradientScaling(gradientScaling)
         }
     }
 
-    /// The indeterminate catalogue — the peer of
-    /// ``determinateStylesSection``, and the second column's lower half.
     @ViewBuilder
-    private var indeterminateStylesSection: some View {
-        let width = IndeterminateCatalogueWidth.valid(indeterminateWidth)
-        DemoSection("page.progressView.indeterminateStyles") {
-            VStack(alignment: .leading, spacing: 0) {
-                IndeterminateCatalogueControls(
-                    speed: $indeterminateSpeed, width: $indeterminateWidth)
-                indeterminateRow(label: "sweep        ", style: .sweep, width: width)
-                indeterminateRow(label: "barberPole   ", style: .barberPole, width: width)
-                indeterminateRow(label: "pulse        ", style: .pulse, width: width)
-                indeterminateRow(label: "knightRider  ", style: .knightRider, width: width)
-                indeterminateRow(label: "gradient     ", style: .gradient(), width: width)
-                // The same slide with caller-supplied stops: any ≥2 RGB
-                // colours, cyclically wrapped — editable via the gradient
-                // editor below (teal → violet until you change it).
-                indeterminateRow(
-                    label: "gradient(c)  ",
-                    style: .gradient(gradientStops), width: width)
-                HStack(spacing: 1) {
-                    ForEach(Array(gradientStops.stops.enumerated()), id: \.offset) { _, stop in
-                        Text("██").foregroundStyle(stop.color)
-                    }
-                    Button("page.progressView.editGradient") { editingGradient = true }
-                }
-            }
-            // One speed around every bar, as the Spinners page sets its catalogue's.
-            .indicatorAnimationSpeed(
-                IndeterminateSpeedChoice(stored: indeterminateSpeed).speed,
-                for: .indeterminateProgress)
-        }
-    }
-
-    /// The "Determinate" section — two labelled bars animating via the shared
-    /// wall-clock fraction (they stay in sync; the animation clock's 20 Hz
-    /// re-render makes the animation look continuous despite being
-    /// state-less). The `s` shortcut cycles the style applied to just these.
-    @ViewBuilder
-    private func determinateSection(style: TrackStyle) -> some View {
+    private func determinateSection(style: TrackStyle, fraction: Double) -> some View {
         DemoSection("page.progressView.determinate") {
             VStack(alignment: .leading, spacing: 1) {
-                let fraction = demoFraction
                 ProgressView("page.progressView.downloadingFiles", value: fraction)
                     .trackStyle(style)
-
                 ProgressView(value: fraction) {
                     Text("page.progressView.buildProgress")
                         .foregroundStyle(.palette.foreground)
                 } currentValueLabel: {
-                    Text("\(Int((fraction * 100).rounded()))%")
+                    Text("\(Int(clamping: (fraction * 100).rounded()))%")
                         .foregroundStyle(.palette.foregroundSecondary)
                 }
                 .trackStyle(style)
@@ -431,54 +324,90 @@ struct ProgressViewPage: View {
         }
     }
 
-    /// The "Indeterminate" section — labelled, custom-label and bare spinners.
     @ViewBuilder
-    private var indeterminateSection: some View {
-        DemoSection("page.progressView.indeterminate") {
+    private func determinateRow(label: String, style: TrackStyle, fraction: Double) -> some View {
+        HStack(spacing: 1) {
+            Text(label).dim()
+            ProgressView(value: fraction)
+                .trackStyle(style)
+                .frame(width: 24)
+        }
+    }
+}
+
+private struct ProgressGaugeSection: View {
+    let clock: DemoProgressClock
+
+    private var heat: Gradient { Gradient(colors: [.green, .yellow, .orange, .red]) }
+
+    var body: some View {
+        let fraction = clock.fraction
+        DemoSection("page.progressView.gaugeSection") {
             VStack(alignment: .leading, spacing: 1) {
-                ProgressView("page.progressView.connecting")
-
-                ProgressView {
-                    Text("page.progressView.reticulatingSplines")
-                        .foregroundStyle(.palette.foreground)
+                Gauge(value: fraction, in: 0...1) {
+                    Text("page.newControls.gaugeLabel")
+                } currentValueLabel: {
+                    Text("\(Int(clamping: (fraction * 100).rounded()))%")
+                } minimumValueLabel: {
+                    Text("0")
+                } maximumValueLabel: {
+                    Text("100")
                 }
-
-                // Pure indeterminate, no label — useful inline against
-                // another control.
-                HStack(spacing: 1) {
-                    Text("page.progressView.working").dim()
-                    ProgressView()
+                gaugeRow(label: "accessoryLinear         ", fraction: fraction, style: .accessoryLinear)
+                gaugeRow(label: "accessoryLinearCapacity ", fraction: fraction, style: .accessoryLinearCapacity)
+                HStack(spacing: 3) {
+                    circularGauge(
+                        label: "accessoryCircular", fraction: fraction,
+                        text: percent(fraction), style: .accessoryCircular)
+                    circularGauge(
+                        label: "…Capacity", fraction: fraction,
+                        text: "\(percent(fraction))%", style: .accessoryCircularCapacity)
+                    circularGauge(
+                        label: "…Tiny", fraction: fraction,
+                        text: "\(percent(fraction))%", style: .accessoryCircularTiny)
+                }
+                gaugeRow(label: ".tint(.green)           ", fraction: fraction, style: .linearCapacity)
+                    .tint(.green)
+                gaugeRow(label: ".tint(Gradient(…))      ", fraction: fraction, style: .linearCapacity)
+                    .tint(heat)
+                HStack(spacing: 3) {
+                    circularGauge(
+                        label: "accessoryCircular", fraction: fraction,
+                        text: percent(fraction), style: .accessoryCircular)
+                    circularGauge(
+                        label: "…Capacity", fraction: fraction,
+                        text: "\(percent(fraction))%", style: .accessoryCircularCapacity)
+                    circularGauge(
+                        label: "…Tiny", fraction: fraction,
+                        text: "\(percent(fraction))%", style: .accessoryCircularTiny)
+                }
+                .tint(heat)
+                Text("page.progressView.gaugeNonPercent")
+                    .foregroundStyle(.palette.foregroundSecondary)
+                gaugeRow(
+                    label: "0…1                     ", fraction: fraction,
+                    text: fraction.formatted(.number.precision(.fractionLength(2))), style: .accessoryLinear)
+                gaugeRow(
+                    label: "0…140                   ", fraction: fraction,
+                    text: "\(Int(clamping: (fraction * 140).rounded()))", style: .accessoryLinear)
+                gaugeRow(
+                    label: "0…140 (capacity)        ", fraction: fraction,
+                    text: "\(Int(clamping: (fraction * 140).rounded()))", style: .accessoryLinearCapacity)
+                HStack(spacing: 3) {
+                    circularGauge(
+                        label: "0…1", fraction: fraction,
+                        text: fraction.formatted(.number.precision(.fractionLength(2))), style: .accessoryCircular)
+                    circularGauge(
+                        label: "0…140", fraction: fraction,
+                        text: "\(Int(clamping: (fraction * 140).rounded()))", style: .accessoryCircular)
+                    circularGauge(
+                        label: "−20…40°", fraction: fraction,
+                        text: "\(Int(clamping: (-20 + fraction * 60).rounded()))°", style: .accessoryCircular)
                 }
             }
         }
     }
 
-    /// A `[label | determinate bar]` row at a fixed column width.
-    /// Uses the page's shared animated fraction so every determinate
-    /// example fills together — a single visual cue rather than a wall
-    /// of static-looking bars at different fixed values.
-    @ViewBuilder
-    private func determinateRow(label: String, style: TrackStyle) -> some View {
-        HStack(spacing: 1) {
-            Text(label).dim()
-            ProgressView(value: demoFraction)
-                .trackStyle(style)
-                .frame(width: 24)
-        }
-    }
-
-    /// A `[label | indeterminate bar]` row, the bar `width` cells wide,
-    /// publishing the chosen indeterminate animation via the env modifier.
-    @ViewBuilder
-    private func indeterminateRow(label: String, style: IndeterminateStyle, width: Int) -> some View {
-        HStack(spacing: 1) {
-            Text(label).dim()
-            ProgressView().frame(width: width).indeterminateStyle(style)
-        }
-    }
-
-    /// A `[style name | linear gauge]` row, echoing the ProgressView catalogue.
-    /// `text` overrides the read-out (default: the fraction as a percentage).
     @ViewBuilder
     private func gaugeRow<S: GaugeStyle>(
         label: String, fraction: Double, text: String? = nil, style: S
@@ -486,17 +415,13 @@ struct ProgressViewPage: View {
         HStack(spacing: 1) {
             Text(label).dim()
             Gauge(value: fraction) { EmptyView() } currentValueLabel: {
-                Text(text ?? "\(Int((fraction * 100).rounded()))%")
+                Text(text ?? "\(Int(clamping: (fraction * 100).rounded()))%")
             }
             .gaugeStyle(style)
             .frame(width: 28)
         }
     }
 
-    /// A circular gauge with its style name below it.
-    ///
-    /// `text` is required rather than defaulted: a ring has four cells for its
-    /// read-out, so what goes in one is always a decision.
     @ViewBuilder
     private func circularGauge<S: GaugeStyle>(
         label: String, fraction: Double, text: String, style: S
@@ -510,12 +435,85 @@ struct ProgressViewPage: View {
         }
     }
 
-    /// The tinted gauges' ramp: SwiftUI's own gauge example's.
-    private var heat: Gradient { Gradient(colors: [.green, .yellow, .orange, .red]) }
-
-    /// `fraction` as a whole number of percent, with no unit — the read-out
-    /// the ring gauges take.
     private func percent(_ fraction: Double) -> String {
-        "\(Int((fraction * 100).rounded()))"
+        "\(Int(clamping: (fraction * 100).rounded()))"
+    }
+}
+
+// MARK: - Indeterminate Child Views (memoised across demoStep ticks)
+
+/// The "Indeterminate" section — isolated in its own composite view so
+/// `demoStep` updates on the determinate bars leave these spinners memoised.
+private struct ProgressIndeterminateSection: View, Equatable {
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { true }
+    var body: some View {
+        DemoSection("page.progressView.indeterminate") {
+            VStack(alignment: .leading, spacing: 1) {
+                ProgressView("page.progressView.connecting")
+
+                ProgressView {
+                    Text("page.progressView.reticulatingSplines")
+                        .foregroundStyle(.palette.foreground)
+                }
+
+                HStack(spacing: 1) {
+                    Text("page.progressView.working").dim()
+                    ProgressView()
+                }
+            }
+        }
+    }
+}
+
+/// The indeterminate catalogue — isolated in its own composite view so
+/// `demoStep` updates on the determinate bars do not rebuild all seven
+/// animated runs every 500 ms.
+private struct ProgressIndeterminateStylesSection: View, Equatable {
+    let speedValue: String
+    let widthValue: Int
+    @Binding var indeterminateSpeed: String
+    @Binding var indeterminateWidth: Int
+    @Binding var editingGradient: Bool
+    let gradientStops: Gradient
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.speedValue == rhs.speedValue
+            && lhs.widthValue == rhs.widthValue
+            && lhs.gradientStops == rhs.gradientStops
+    }
+
+    var body: some View {
+        let width = IndeterminateCatalogueWidth.valid(indeterminateWidth)
+        DemoSection("page.progressView.indeterminateStyles") {
+            VStack(alignment: .leading, spacing: 0) {
+                IndeterminateCatalogueControls(
+                    speed: $indeterminateSpeed, width: $indeterminateWidth)
+                indeterminateRow(label: "sweep        ", style: .sweep, width: width)
+                indeterminateRow(label: "barberPole   ", style: .barberPole, width: width)
+                indeterminateRow(label: "pulse        ", style: .pulse, width: width)
+                indeterminateRow(label: "knightRider  ", style: .knightRider, width: width)
+                indeterminateRow(label: "gradient     ", style: .gradient(), width: width)
+                indeterminateRow(
+                    label: "gradient(c)  ",
+                    style: .gradient(gradientStops), width: width)
+                HStack(spacing: 1) {
+                    ForEach(Array(gradientStops.stops.enumerated()), id: \.offset) { _, stop in
+                        Text("██").foregroundStyle(stop.color)
+                    }
+                    Button("page.progressView.editGradient") { editingGradient = true }
+                }
+            }
+            .indicatorAnimationSpeed(
+                IndeterminateSpeedChoice(stored: indeterminateSpeed).speed,
+                for: .indeterminateProgress)
+        }
+    }
+
+    @ViewBuilder
+    private func indeterminateRow(label: String, style: IndeterminateStyle, width: Int) -> some View {
+        HStack(spacing: 1) {
+            Text(label).dim()
+            ProgressView().frame(width: width).indeterminateStyle(style)
+        }
     }
 }
