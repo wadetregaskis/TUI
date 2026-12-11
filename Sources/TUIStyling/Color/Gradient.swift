@@ -228,7 +228,7 @@ extension Gradient {
     package var ordered: [Stop] {
         var previous = -Double.infinity
         for stop in stops {
-            if stop.location < previous { return sortedStops() }
+            if stop.location.isNaN || stop.location < previous { return sortedStops() }
             previous = stop.location
         }
         return stops
@@ -237,9 +237,9 @@ extension Gradient {
     private func sortedStops() -> [Stop] {
         stops.enumerated()
             .sorted {
-                $0.element.location == $1.element.location
-                    ? $0.offset < $1.offset
-                    : $0.element.location < $1.element.location
+                let lhs = $0.element.location.isNaN ? Double.infinity : $0.element.location
+                let rhs = $1.element.location.isNaN ? Double.infinity : $1.element.location
+                return lhs == rhs ? $0.offset < $1.offset : lhs < rhs
             }
             .map(\.element)
     }
@@ -280,8 +280,21 @@ extension Gradient {
         let upper = list[index + 1]
         let span = upper.location - lower.location
         guard span > 0 else { return upper.color }
+        let local: Double
+        if span.isFinite {
+            local = (phase - lower.location) / span
+        } else {
+            let halfSpan = upper.location * 0.5 - lower.location * 0.5
+            if halfSpan.isFinite, halfSpan > 0 {
+                local = (phase * 0.5 - lower.location * 0.5) / halfSpan
+            } else if phase.isInfinite {
+                local = phase == upper.location ? 1 : 0
+            } else {
+                local = lower.location < 0 ? 1 : 0
+            }
+        }
         return Color.interpolate(
-            lower.color, upper.color, phase: (phase - lower.location) / span, in: space)
+            lower.color, upper.color, phase: local, in: space)
     }
 
     /// `count` colours evenly sampled across `0…1`.

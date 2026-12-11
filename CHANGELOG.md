@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`Gradient` handles `NaN` stop locations and extreme finite spans without sorting traps or infinity overflow.**
+
 **`Color.Resolved.byte` and `TUIStyling` channel conversions clamp `NaN` and infinities cleanly (with `Color.Resolved.byte` clamping `+infinity` to `255`).**
 
 **`.mono(threshold:)` takes precedence over `.imageInkThreshold(_:)` in mono mode, and `Example` keeps Colour Mono and Characters Braille threshold sliders independent.**
