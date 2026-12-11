@@ -31,6 +31,7 @@ private final class AlertProbe: @unchecked Sendable {
     var isPresented = false
     var isSuppressed = false
     var pageAlert = false
+    var item: String?
     var log: [String] = []
 
     var binding: Binding<Bool> {
@@ -95,6 +96,24 @@ private struct WindowSeverityApp: App {
     }
 }
 
+private struct PresentingFocusRevertApp: App {
+    init() {}
+    var body: some Scene {
+        WindowGroup {
+            HStack {
+                VStack { Button("First") {}.focusID("first") }.focusSection()
+                VStack { Button("Second") {}.focusID("second") }.focusSection()
+            }
+        }
+        AlertScene(
+            "Confirm", isPresented: AlertProbe.shared.binding,
+            presenting: AlertProbe.shared.item
+        ) { item in
+            Button(item) {}
+        }
+    }
+}
+
 // MARK: - Tests
 
 @MainActor
@@ -117,6 +136,7 @@ struct AlertSceneTests {
         AlertProbe.shared.isPresented = presented
         AlertProbe.shared.isSuppressed = false
         AlertProbe.shared.pageAlert = false
+        AlertProbe.shared.item = nil
         AlertProbe.shared.log = []
         let headless = TestApp(app, width: 60, height: 16)
         frame(headless)
@@ -183,6 +203,21 @@ struct AlertSceneTests {
     mutating func presentingNil() {
         let app = launched(PresentingNilApp())
         #expect(!screen(app).contains("About"), "\(screen(app))")
+    }
+
+    @Test("Clearing presenting data restores focus to the prior focus section rather than falling back to the first")
+    mutating func presentingNilRestoresFocusToPreviousSection() {
+        let app = launched(PresentingFocusRevertApp(), presented: false)
+        app.send(KeyEvent(key: .tab))
+        frame(app)
+        #expect(app.focusedID == "second", "precondition: second section holds focus")
+        AlertProbe.shared.isPresented = true
+        AlertProbe.shared.item = "OK"
+        frame(app)
+        #expect(screen(app).contains("Confirm"), "alert should be presented")
+        AlertProbe.shared.item = nil
+        frame(app)
+        #expect(app.focusedID == "second", "focus reverted to \(app.focusedID ?? "nil") instead of second")
     }
 }
 

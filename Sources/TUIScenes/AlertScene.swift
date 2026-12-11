@@ -61,15 +61,14 @@ extension AlertScene: OverlayScene {
     package var isSettings: Bool { false }
 
     /// An empty view presenting the alert while `isPresented` is `true` and
-    /// the scene has actions to show.
+    /// the scene has actions to show. Keeping `AlertPresentationModifier`
+    /// mounted when `actions` is `nil` ensures focus-section teardown runs on
+    /// dismissal of `presenting:` alerts.
     package func overlay(in presenter: ScenePresenter) -> AnyView {
-        guard let actions else { return AnyView(EmptyView()) }
-        let isPresented = self.isPresented
-        if let message {
-            return AnyView(
-                EmptyView().alert(title, isPresented: isPresented) { actions } message: { message })
-        }
-        return AnyView(EmptyView().alert(title, isPresented: isPresented) { actions })
+        AnyView(
+            EmptyView().alert(
+                title, isPresented: isPresented,
+                actions: { ViewBuilder.buildIf(actions) }, message: { ViewBuilder.buildIf(message) }))
     }
 }
 
@@ -189,7 +188,7 @@ extension AlertScene where Message == EmptyView {
         _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, presenting data: T?,
         @ViewBuilder actions: (T) -> Actions
     ) {
-        self.init(title: titleKey.localized, isPresented: isPresented, actions: data.map(actions), message: nil)
+        self.init(title: titleKey.localized, isPresented: Self.presentedBinding(isPresented, data: data), actions: data.map(actions), message: nil)
     }
 
     /// Creates an alert scene with a title string, using the given data to
@@ -207,7 +206,7 @@ extension AlertScene where Message == EmptyView {
     public init<S: StringProtocol, T>(
         _ title: S, isPresented: Binding<Bool>, presenting data: T?, @ViewBuilder actions: (T) -> Actions
     ) {
-        self.init(title: String(title), isPresented: isPresented, actions: data.map(actions), message: nil)
+        self.init(title: String(title), isPresented: Self.presentedBinding(isPresented, data: data), actions: data.map(actions), message: nil)
     }
 
     /// Creates an alert scene with a text view title, using the given data to
@@ -223,7 +222,7 @@ extension AlertScene where Message == EmptyView {
     public init<T>(
         _ title: Text, isPresented: Binding<Bool>, presenting data: T?, @ViewBuilder actions: (T) -> Actions
     ) {
-        self.init(title: title.content, isPresented: isPresented, actions: data.map(actions), message: nil)
+        self.init(title: title.content, isPresented: Self.presentedBinding(isPresented, data: data), actions: data.map(actions), message: nil)
     }
 }
 
@@ -247,7 +246,7 @@ extension AlertScene {
         @ViewBuilder actions: (T) -> Actions, @ViewBuilder message: (T) -> Message
     ) {
         self.init(
-            title: titleKey.localized, isPresented: isPresented, actions: data.map(actions), message: data.map(message))
+            title: titleKey.localized, isPresented: Self.presentedBinding(isPresented, data: data), actions: data.map(actions), message: data.map(message))
     }
 
     /// Creates an alert scene with a title string, using the given data to
@@ -269,7 +268,7 @@ extension AlertScene {
         @ViewBuilder message: (T) -> Message
     ) {
         self.init(
-            title: String(title), isPresented: isPresented, actions: data.map(actions), message: data.map(message))
+            title: String(title), isPresented: Self.presentedBinding(isPresented, data: data), actions: data.map(actions), message: data.map(message))
     }
 
     /// Creates an alert scene with a text view title, using the given data to
@@ -289,6 +288,11 @@ extension AlertScene {
         @ViewBuilder message: (T) -> Message
     ) {
         self.init(
-            title: title.content, isPresented: isPresented, actions: data.map(actions), message: data.map(message))
+            title: title.content, isPresented: Self.presentedBinding(isPresented, data: data), actions: data.map(actions), message: data.map(message))
+    }
+
+    private static func presentedBinding<T>(_ isPresented: Binding<Bool>, data: T?) -> Binding<Bool> {
+        let hasData = data != nil
+        return Binding(get: { isPresented.wrappedValue && hasData }, set: { isPresented.wrappedValue = $0 })
     }
 }
