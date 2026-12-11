@@ -84,14 +84,21 @@ extension RedactionReasons {
     package func redacting(_ text: String) -> String {
         guard replacesContent, !text.isEmpty else { return text }
         let glyph = self.glyph
+        let preservesSkeleton = contains(.placeholder)
         var redacted = ""
         redacted.reserveCapacity(text.count)
         for character in text {
-            if character.isWhitespace {
+            if preservesSkeleton {
+                if character.isWhitespace {
+                    redacted.append(character)
+                } else {
+                    redacted.append(
+                        String(repeating: glyph, count: max(1, character.terminalWidth)))
+                }
+            } else if character.isNewline {
                 redacted.append(character)
             } else {
-                redacted.append(
-                    String(repeating: glyph, count: max(1, character.terminalWidth)))
+                redacted.append(glyph)
             }
         }
         return redacted

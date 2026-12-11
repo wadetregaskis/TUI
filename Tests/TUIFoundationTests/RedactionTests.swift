@@ -72,6 +72,21 @@ struct RedactionTests {
                 "a placeholder still hides everything")
     }
 
+    /// `.privacy` hides spaces, tabs and wide-character widths alike so nothing
+    /// about the text's words or widths leaks; only explicit line breaks remain.
+    @Test("privacy masks every non-newline character as a single bullet, hiding spaces and wide widths")
+    func privacyMasksSpacesAndWideCharacters() {
+        #expect(first(Text(verbatim: "123 Main St").privacySensitive().redacted(reason: .privacy)) == "●●●●●●●●●●●")
+        #expect(first(Text(verbatim: "a\tb").privacySensitive().redacted(reason: .privacy)) == "●●●")
+        #expect(first(Text(verbatim: "東京 a").privacySensitive().redacted(reason: .privacy)) == "●●●●")
+        let multiline = lines(
+            Text(verbatim: "a b\nc d").privacySensitive().redacted(reason: .privacy)
+        ).prefix(2).map { $0.replacingOccurrences(of: " +$", with: "", options: .regularExpression) }
+        #expect(Array(multiline) == ["●●●", "●●●"], "\(multiline)")
+        // Skeletons still keep spaces and wide-character column widths.
+        #expect(first(Text(verbatim: "123 Main St").privacySensitive().redacted(reason: [.placeholder, .privacy])) == "░░░ ░░░░ ░░")
+    }
+
     @Test("nothing is redacted without a reason")
     func noReason() {
         #expect(first(Text(verbatim: "Hello").redacted(reason: [])) == "Hello")

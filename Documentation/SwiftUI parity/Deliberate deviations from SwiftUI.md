@@ -3266,7 +3266,9 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   cursor is in it), Space selects, Backspace goes up. It browses the
   file system of the machine the app runs on: over `ssh`, the remote one,
   and where TUI has evidence of that (an ssh or mosh session, a tmux
-  client attached from one) a line above the path names the machine
+  client attached from one) a notice at the top of the panel (right-aligned
+  beside the dialog message when one is shown, or centred on its own top line
+  otherwise) names the machine
   (decisions B-FP2-8; `fileDialogRemoteNotice(_:)` hides it).
   `FileImporterPanelTests` pins the keys and the callbacks' order.
 - **Why:** a terminal has no system panel to present; the ruling is a panel

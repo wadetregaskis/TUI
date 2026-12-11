@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`.privacy` redaction masks spaces, tabs and wide-character widths into uniform single bullets while leaving `.placeholder` skeletons unchanged.**
+
 **Off-viewport `LazyVStack` margin rows and focus probes isolate idle timeline wakes and volatile-read demands while preserving lifecycle and `@State` semantics.**
 
 **Cycling `PhaseAnimator`s pause automatically when scrolled outside their enclosing scroll viewport.**
