@@ -102,8 +102,8 @@ struct _ChannelRow: View {
             focusID: "\(idBase)-hex", width: 7,
             format: { Self.channelHexString(binding.wrappedValue) },
             commit: { raw in
-                guard raw.contains(where: \.isHexDigit) else { return }
-                binding.wrappedValue = ColorPickerPanel.channelValue(parsingHex: raw)
+                guard let parsed = ColorPickerPanel.parsedHexChannel(raw) else { return }
+                binding.wrappedValue = parsed
             })
     }
 

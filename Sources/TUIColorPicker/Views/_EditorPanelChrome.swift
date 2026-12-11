@@ -90,7 +90,10 @@ package struct _EditorPanelChrome<Value, Content: View> {
     @MainActor @ViewBuilder package var body: some View {
         Dialog(title: title, titleColor: .palette.accent, footerAlignment: .center) {
             content
-                .onAppear { session.original = edited.wrappedValue }
+                .onAppear {
+                    session.original = edited.wrappedValue
+                    session.applied = false
+                }
                 .onDisappear {
                     // ANY dismissal that isn't Done — Cancel, Esc, the page
                     // going away — restores what the dialog opened with. Live

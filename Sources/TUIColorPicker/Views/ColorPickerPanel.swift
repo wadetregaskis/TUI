@@ -579,15 +579,27 @@ extension _ColorPickerBody: View {}
     /// comma, and the Arabic decimal separator, U+066B.
     static let decimalSeparators: Set<Character> = [".", ",", "\u{066B}"]
 
+    /// Parses a typed/pasted hex value (`0x…`, `#…`, or bare hex digits) into a
+    /// `0…255` channel value, returning `nil` when no hex digits follow any
+    /// prefix so live edits like `"0x"` do not slam a channel to zero. Pure; tested.
+    static func parsedHexChannel(_ text: String) -> Double? {
+        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if trimmed.hasPrefix("0x") {
+            trimmed.removeFirst(2)
+        } else if trimmed.hasPrefix("#") {
+            trimmed.removeFirst()
+        }
+        guard trimmed.contains(where: \.isHexDigit) else { return nil }
+        // Capped as it accumulates, so a long paste cannot overflow.
+        let value = trimmed.compactMap(\.hexDigitValue).reduce(0) { min($0 * 16 + $1, 256) }
+        return Double(max(0, min(255, value)))
+    }
+
     /// Parses a typed/pasted hex value (optionally `0x`/`#`-prefixed) into a
     /// 0…255 channel value: reads the hex digits by value (full-width ones
     /// too, as `Character.hexDigitValue` does), clamps. Pure; tested.
     static func channelValue(parsingHex text: String) -> Double {
-        var lowered = text.lowercased()
-        if lowered.hasPrefix("0x") { lowered.removeFirst(2) }
-        // Capped as it accumulates, so a long paste cannot overflow.
-        let value = lowered.compactMap(\.hexDigitValue).reduce(0) { min($0 * 16 + $1, 256) }
-        return Double(max(0, min(255, value)))
+        parsedHexChannel(text) ?? 0
     }
 
     // MARK: - Channel conversions

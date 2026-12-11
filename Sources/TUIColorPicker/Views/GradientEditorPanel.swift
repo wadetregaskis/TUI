@@ -477,19 +477,22 @@ public struct GradientEditorPanel {
     /// A colour binding onto the selected stop. The embedded panel re-seeds
     /// itself whenever this reads a different colour (its channel editors
     /// watch the selection), so switching stops refreshes it in place.
+    /// Captures the target stop index so undo after switching stops restores the
+    /// edited stop rather than overwriting the newly selected one.
     @MainActor private var selectedStopBinding: Binding<Color> {
-        Binding(
+        let targetIndex = clampedSelection
+        return Binding(
             get: {
                 let list = gradient.wrappedValue.stops
-                guard !list.isEmpty else { return .rgb(0, 0, 0) }
-                return list[max(0, min(selectedStop, list.count - 1))].color
+                guard list.indices.contains(targetIndex) else { return .rgb(0, 0, 0) }
+                return list[targetIndex].color
             },
             set: { newValue in
                 var list = gradient.wrappedValue.stops
-                guard !list.isEmpty else { return }
+                guard list.indices.contains(targetIndex) else { return }
                 // The colour changes; the POSITION does not. That is the whole
                 // of "editing a stop" once a stop has a position.
-                list[max(0, min(selectedStop, list.count - 1))].color = newValue
+                list[targetIndex].color = newValue
                 // The STOPS are replaced, not the gradient — see `withStops`.
                 gradient.wrappedValue = gradient.wrappedValue.withStops(list)
             })
