@@ -40,25 +40,9 @@ struct PaletteContrastAuditTests {
 
     // MARK: - WCAG contrast
 
-    /// WCAG 2.x relative luminance of an sRGB colour (0...1).
-    private static func relativeLuminance(_ color: Color) -> Double? {
-        guard let (red, green, blue) = color.rgbComponents else { return nil }
-        func channel(_ value: UInt8) -> Double {
-            let c = Double(value) / 255.0
-            return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
-    }
-
     /// WCAG contrast ratio between two colours (1...21).
     static func contrast(_ a: Color, _ b: Color) -> Double {
-        guard
-            let la = relativeLuminance(a),
-            let lb = relativeLuminance(b)
-        else { return 0 }
-        let lighter = max(la, lb)
-        let darker = min(la, lb)
-        return (lighter + 0.05) / (darker + 0.05)
+        a.contrastRatio(against: b)
     }
 
     // MARK: - The audited pairs
