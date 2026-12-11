@@ -184,19 +184,19 @@ extension String {
         return trimHeadSegments(segments, after: firstSpace + 1)
     }
 
-    /// Returns `s` with any trailing spaces removed.
+    /// Returns `s` with any unshielded trailing spaces removed.
+    ///
+    /// Only raw trailing `" "` characters at the very end are stripped; a styled
+    /// blank followed by its closing escape (`\e[0m`) is intentionally kept so
+    /// the escape shields the blank (as `_ListCore.ellipsis(following:)` requires).
     private static func droppingTrailingSpaces(_ s: String) -> String {
-        if !s.unicodeScalars.contains(where: { $0.value == 0x1B }) {
-            var end = s.endIndex
-            while end > s.startIndex {
-                let previous = s.index(before: end)
-                guard s[previous] == " " else { break }
-                end = previous
-            }
-            return String(s[s.startIndex..<end])
+        var end = s.endIndex
+        while end > s.startIndex {
+            let previous = s.index(before: end)
+            guard s[previous] == " " else { break }
+            end = previous
         }
-        let segments = s.ansiSegments()
-        return trimTailSegments(segments, before: segments.count) ?? ""
+        return String(s[s.startIndex..<end])
     }
 
     /// Returns `s` with any leading spaces removed.
@@ -222,16 +222,20 @@ extension String {
         return false
     }
 
-    /// Keeps `segments[..<limit]` up to the last non-space visible segment and
-    /// closes any open OSC 8 hyperlink; returns `nil` when no visible non-space
-    /// character remains.
+    /// Keeps `segments[..<limit]` with trailing spaces removed while preserving
+    /// preceding SGR sequences and balancing any open OSC 8 hyperlink; returns
+    /// `nil` when no visible non-space character remains.
     private static func trimTailSegments(_ segments: [ANSISegment], before limit: Int) -> String? {
-        guard let lastKept = segments[..<limit].lastIndex(where: { isVisibleNonSpace($0) }) else {
+        var end = limit
+        while end > 0, isVisibleSpace(segments[end - 1]) {
+            end -= 1
+        }
+        guard segments[..<end].contains(where: { isVisibleNonSpace($0) }) else {
             return nil
         }
         var out = ""
         var link = HyperlinkScan()
-        for segment in segments[...lastKept] {
+        for segment in segments[..<end] {
             switch segment {
             case .visible(let ch):
                 out.append(ch)

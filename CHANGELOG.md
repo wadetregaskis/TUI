@@ -37,7 +37,7 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **`TextWrapping` no longer strips non-breaking spaces, tabs, or ideographic spaces when folding overflowing lines under a `lineLimit`.**
 
-**`String.truncatedToWidth(_:mode:atWordBoundary:forceEllipsis:)` now preserves SGR styling and balanced OSC 8 hyperlinks across word-boundary cuts and leading/trailing space trimming instead of dropping link openings/closings or collapsing styled runs with spaces.**
+**`String.truncatedToWidth(_:mode:atWordBoundary:forceEllipsis:)` now preserves SGR styling and balanced OSC 8 hyperlinks across word-boundary cuts and `.head` leading-space trimming while keeping escape-shielded trailing blanks intact on mid-word `.tail` cuts.**
 
 **`String.escapeSequenceEnd(from:)` now scans Unicode scalars instead of grapheme clusters, preventing trailing combining marks or modifiers from fusing with an ANSI terminator and splitting the escape sequence during cursor compensation.**
 

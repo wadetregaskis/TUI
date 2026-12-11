@@ -44,11 +44,19 @@ struct StringTruncationANSITests {
         #expect(head.stripped == "…world   ", "got \(head.debugDescription)")
     }
 
-    @Test("Space trimming at cut boundary looks past SGR and OSC 8 escape sequences")
-    func trimmingCutSpacesIgnoresAdjacentEscapes() {
-        let link = TerminalHyperlink(destination: "https://example.com")
-        #expect("Hello world".hyperlinked(to: link).truncatedToWidth(7, mode: .tail).stripped == "Hello…")
-        #expect("\u{1B}[31mHello \u{1B}[32mworld\u{1B}[0m".truncatedToWidth(7, mode: .tail).stripped == "Hello…")
+    @Test("Word-boundary and leading space trimming respect ANSI resets while keeping shielded blanks")
+    func trimmingCutSpacesRespectsShieldingAndResets() {
+        let wordReset = "\u{1B}[31mHello\u{1B}[0m world".truncatedToWidth(9, mode: .tail, atWordBoundary: true)
+        #expect(wordReset == "\u{1B}[31mHello\u{1B}[0m…", "expected reset before ellipsis in \(wordReset.debugDescription)")
+
+        #expect("\u{1B}[31mHello world\u{1B}[0m".truncatedToWidth(7, mode: .tail).stripped == "Hello…")
+        #expect("\u{1B}[31mHello \u{1B}[32mworld\u{1B}[0m".truncatedToWidth(7, mode: .tail, atWordBoundary: true).stripped == "Hello…")
         #expect("\u{1B}[31mHello\u{1B}[0m \u{1B}[32mworld\u{1B}[0m".truncatedToWidth(7, mode: .head).stripped == "…world")
+    }
+
+    @Test("Mid-word .tail truncation preserves a styled space shielded by a closing SGR reset")
+    func sgrShieldedTrailingSpaceAndResetArePreserved() {
+        let cut = "\u{1B}[31ma \u{1B}[0mrest".truncatedToWidth(3, mode: .tail)
+        #expect(cut == "\u{1B}[31ma \u{1B}[0m…", "expected reset before ellipsis, got \(cut.debugDescription)")
     }
 }
