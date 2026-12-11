@@ -63,9 +63,16 @@ private struct ImagePosterizationKey: EnvironmentKey {
     static let defaultValue: Int? = nil
 }
 
+/// Localized placeholder text alongside the optional key source so subtrees
+/// overriding `\.locale` re-localise it where the image draws.
+struct ImagePlaceholderEntry: Equatable, Sendable {
+    let text: String
+    let source: LocalizedTextSource?
+}
+
 /// Environment key for the placeholder text shown while loading.
 private struct ImagePlaceholderTextKey: EnvironmentKey {
-    static let defaultValue: String? = nil
+    static let defaultValue: ImagePlaceholderEntry? = nil
 }
 
 /// The spinner a loading `Image` draws in its placeholder: whether it draws one,
@@ -251,10 +258,16 @@ extension EnvironmentValues {
         set { self[ImageDitheringKey.self] = newValue }
     }
 
-    /// Custom placeholder text shown while loading (nil = no text).
-    var imagePlaceholderText: String? {
+    /// Custom placeholder entry shown while loading (nil = no text).
+    var imagePlaceholderEntry: ImagePlaceholderEntry? {
         get { self[ImagePlaceholderTextKey.self] }
         set { self[ImagePlaceholderTextKey.self] = newValue }
+    }
+
+    /// Custom placeholder text shown while loading (nil = no text).
+    var imagePlaceholderText: String? {
+        get { self[ImagePlaceholderTextKey.self]?.text }
+        set { self[ImagePlaceholderTextKey.self] = newValue.map { ImagePlaceholderEntry(text: $0, source: nil) } }
     }
 
     /// Whether the placeholder shows a spinner, and which.

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`Image` `.imagePlaceholder(_:)` keys follow a subtree's `.environment(\.locale, _)`.**
+
 **`.fileDialogSystemIcons()` reads `\.terminalGraphics` at row render time and preserves `Group` children.**
 
 **`FilePanelRemoteNotice` draws `!` instead of `⚠️` under `.ascii` text spelling.**

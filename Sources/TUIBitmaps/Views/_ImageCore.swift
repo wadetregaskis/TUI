@@ -244,7 +244,9 @@ struct _ImageCore: View, Renderable, Layoutable {
         guard width > 0, height > 0 else { return FrameBuffer() }
 
         // Read environment values
-        let placeholderText = context.environment.imagePlaceholderText
+        let placeholderText = context.environment.imagePlaceholderEntry.map {
+            $0.source?.relocalizedWords(in: context) ?? $0.text
+        }
         let spinner = context.environment.imagePlaceholderSpinner
         let maxPixelCount = context.environment.imageMaxPixelCount
         let urlTimeout = context.environment.imageURLTimeout

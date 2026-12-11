@@ -242,7 +242,10 @@ extension View {
     /// - Parameter textKey: The key for the placeholder text.
     /// - Returns: A modified view.
     nonisolated public func imagePlaceholder(_ textKey: LocalizedStringKey) -> some View {
-        environment(\.imagePlaceholderText, textKey.localized)
+        let resolved = textKey.resolvedLocalizedTitle
+        return environment(
+            \.imagePlaceholderEntry,
+            ImagePlaceholderEntry(text: resolved.plain, source: resolved.source))
     }
 
     /// Sets the placeholder text shown while an image is loading, as written.
