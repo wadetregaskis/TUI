@@ -202,7 +202,9 @@ private struct Scanner {
             while length < 6, offset + length < end, Self.isHexDigit(bytes[offset + length]) { length += 1 }
             return length == 6 ? 6 : -length
         default:
-            return -2
+            var length = 2
+            while offset + length < end, bytes[offset + length] & 0xC0 == 0x80 { length += 1 }
+            return -length
         }
     }
 

@@ -88,6 +88,9 @@ struct JSONLineStylerTests {
         ])
         // `\q` is no escape, nor is a `\u` short of four hex digits.
         Self.expect(#""\q\u12""#, [(.string, #"""#), (.invalid, #"\q\u12"#), (.string, #"""#)])
+        // Invalid escape before multi-byte UTF-8 never splits mid-scalar.
+        Self.expect("\"\u{005C}é\"", [(.string, "\""), (.invalid, "\\é"), (.string, "\"")])
+        Self.expect("\"\u{005C}🎉\"", [(.string, "\""), (.invalid, "\\🎉"), (.string, "\"")])
     }
 
     @Test("A malformed line doesn't crash, and styles what it can")
