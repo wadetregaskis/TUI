@@ -8,57 +8,37 @@
 
 extension ASCIIConverter {
 
-    // The cell background was added at the owner's request (2026-10-28, afternoon list #29).
-    /// Converts using 2x4 Braille character cells for maximum resolution.
+    /// 2×4 ordered Bayer dither thresholds (`0...255` luminance scaled by
+    /// `1000`), indexed by `dy * 2 + dx`, spanning dark shadows (`12`) through
+    /// highlights (`222`) across the 8 sub-pixels (`[[0, 4], [6, 2], [1, 5], [7, 3]]`).
     ///
-    /// Each Braille character (U+2800-U+28FF) represents a 2x4 pixel grid.
-    /// The dot pattern encodes which pixels are "on" based on a luminance
-    /// threshold. In colour, the dots are drawn in the average of the lit
-    /// pixels and the cell's background in the average of the unlit ones, so
-    /// a tone below the threshold keeps its colour; in mono there is one ink,
-    /// and the dots alone draw the picture.
+    /// Used in colour Braille whenever no explicit `inkThreshold` is stated:
+    /// dark tones still light 1–3 dots in their own colour instead of vanishing,
+    /// midtones light 4–6 dots, bright whites light all 8 dots (`⣿`), sharp
+    /// sub-cell boundaries light only the dots on the bright side of the edge,
+    /// and `background` stays `nil` so pure Braille never mixes with coarse
+    /// solid cell-background blocks or inverts brightness between 7 and 8 dots.
+    private static let brailleOrderedThresholds: [Int] = [
+        12_000, 132_000,
+        192_000, 72_000,
+        42_000, 162_000,
+        222_000, 102_000,
+    ]
+
+    /// Converts using 2×4 Braille character cells (`U+2800`…`U+28FF`) as pure
+    /// foreground dots (`background: nil`).
     ///
-    /// The background is drawn because with only the dots, every tone below
-    /// the threshold would vanish into the page: Tux's black would show as the
-    /// page, and half the Finder mascot's face, which Otsu's split puts below
-    /// it, would be black.
-    ///
-    /// Hot-path notes:
-    /// - The eight 2x4-grid → braille-bit mappings are precomputed as a
-    ///   flat 8-element table, indexed by `dy * 2 + dx`, instead of the
-    ///   nested array literal the old implementation looked up per pixel.
-    /// - Pixel access goes through an `UnsafeBufferPointer` over the
-    ///   image's pixel array — the per-pixel bounds check otherwise costs
-    ///   a comparison and a branch on every one of the 8 reads per cell.
-    /// - Each cell's eight pixel offsets are precomputed once as flat
-    ///   linear indices (`dy * imageWidth + dx`) and reused for every
-    ///   cell along a row, so the hot loop is one add + one read per
-    ///   pixel rather than two adds, a multiply, and a bounds check.
-    /// - Luminance is computed inline with the same 0.299/0.587/0.114
-    ///   coefficients ``RGBA/luminance`` uses, but as integer arithmetic
-    ///   against a scaled threshold — comparing `r*299 + g*587 + b*114`
-    ///   to the threshold scaled by 1000 matches the Double form to within
-    ///   rounding and avoids the per-pixel `Double` conversions.
-    ///
-    /// - Parameter monoThreshold: The luminance at or above which a dot is lit.
-    ///   Braille takes it in EVERY colour mode, not only monochrome: its dots
-    ///   are always a binary decision — colour is averaged per cell separately
-    ///   — so a threshold sitting outside a dark image's tones leaves a colour
-    ///   render as blank as a mono one. See ``monoInkThreshold(for:)``.
+    /// In colour without an explicit `inkThreshold`, each sub-pixel's coverage
+    /// and luminance are tested against ``brailleOrderedThresholds`` and the
+    /// cell's foreground is the premultiplied mean of the lit dots. When
+    /// `inkThreshold` is stated (or in `.mono`), every dot is tested against
+    /// `monoThreshold` instead.
     func convertBraille(
         _ image: RGBAImage, width: Int, height: Int, mode: ASCIIColorMode, monoThreshold: Double
     ) -> ASCIIArt {
-        // Braille bit index for each (dy, dx) of the 2x4 cell.
-        // Indexed by `dy * 2 + dx`.
-        //   (0,0)=0  (0,1)=3
-        //   (1,0)=1  (1,1)=4
-        //   (2,0)=2  (2,1)=5
-        //   (3,0)=6  (3,1)=7
+        // Braille bit index for each (dy, dx) of the 2x4 cell (`dy * 2 + dx`).
         let dotBitsFlat: [UInt8] = [0, 3, 1, 4, 2, 5, 6, 7]
 
-        // Cell-local linear pixel offsets relative to the cell's top-left.
-        // The eight offsets cover (dy, dx) in the same row-major order as
-        // `dotBitsFlat` so a single linear loop drives both.
         let imageWidth = image.width
         let imageHeight = image.height
         let cellOffsets: [Int] = (0..<8).map { index in
@@ -67,20 +47,13 @@ extension ASCIIConverter {
             return dy * imageWidth + dx
         }
 
-        // 0.299*255 + 0.587*255 + 0.114*255 = 255, so a luminance threshold
-        // scales into this integer form by 1000. (Mid-luminance, the old fixed
-        // value, was 128 * 1000 = 128_000.)
-        let scaledThreshold = Int(monoThreshold * 1000)
-
-        // The mode resolved once for the whole picture — see `CellColours`.
+        // At threshold 1.0 (`monoThreshold == 255`), step one unit past `255_000`
+        // so setting `inkThreshold = 1.0` cleanly produces zero lit dots even
+        // on pure `(255, 255, 255)` white pixels.
+        let scaledThreshold = monoThreshold >= 255 ? 255_001 : Int(monoThreshold * 1000)
+        let usesOrderedTone = !mode.isMono && statedInkThreshold == nil
+        let ordered = Self.brailleOrderedThresholds
         let colours = CellColours(mode: mode, posterizationLevels: posterizationLevels)
-        // Whether the cell's unlit dots paint its background: in colour, where
-        // there is a colour to give them.
-        let paintsField: Bool =
-            switch mode {
-            case .mono: false
-            default: true
-            }
 
         return image.pixels.withUnsafeBufferPointer { buffer -> ASCIIArt in
             var lines = [String]()
@@ -96,10 +69,6 @@ extension ASCIIConverter {
                     let pixelX = charX * 2
                     let baseIndex = pixelY * imageWidth + pixelX
 
-                    // Drop out cleanly if the cell would walk off the
-                    // bottom or right edge of the (already-scaled) source.
-                    // The common case — a perfectly aligned image — never
-                    // hits this branch in the inner loop.
                     let cellHeight = min(4, imageHeight - pixelY)
                     let cellWidth = min(2, imageWidth - pixelX)
                     guard cellHeight > 0, cellWidth > 0 else { continue }
@@ -110,8 +79,6 @@ extension ASCIIConverter {
                     var totalB = 0
                     var totalA = 0
                     var count = 0
-                    // The lit dots' sums apart, for the ink where the unlit ones
-                    // paint the field (`paintsField`).
                     var litR = 0
                     var litG = 0
                     var litB = 0
@@ -123,71 +90,40 @@ extension ASCIIConverter {
                         let dx = index % 2
                         if dy >= cellHeight || dx >= cellWidth { continue }
                         let pixel = unsafe buffer[baseIndex + cellOffsets[index]]
-                        let coverage = Int(pixel.a)
+                        let pixelCoverage = Int(pixel.a)
                         let r = Int(pixel.r)
                         let g = Int(pixel.g)
                         let b = Int(pixel.b)
-                        // PREMULTIPLIED, for the reason `resampled(to:_:)` is
-                        // (§41.1): a transparent dot's colour
-                        // is meaningless and the decoders write it black, so averaging it
-                        // straight pulls the cell's ink toward black. Eight dots is a
-                        // small enough neighbourhood that one transparent corner visibly
-                        // darkened a whole cell.
-                        totalR += r * coverage
-                        totalG += g * coverage
-                        totalB += b * coverage
-                        totalA += coverage
+                        totalR += r * pixelCoverage
+                        totalG += g * pixelCoverage
+                        totalB += b * pixelCoverage
+                        totalA += pixelCoverage
                         count += 1
 
-                        // Integer-scaled BT.601 luminance against the
-                        // matching scaled threshold; matches the Double
-                        // form to within rounding.
-                        //
-                        // A dot must be THERE before it can be lit, and "there" is the
-                        // ½ rule §6a states for every glyph decision: at or above half
-                        // coverage the source's mark is drawn, below it the destination
-                        // keeps its cell. Without this a transparent dot lit itself from
-                        // whatever colour the encoder left in it.
-                        if coverage >= 128, r * 299 + g * 587 + b * 114 >= scaledThreshold {
+                        let dotThreshold = usesOrderedTone ? ordered[index] : scaledThreshold
+                        if pixelCoverage >= 128, r * 299 + g * 587 + b * 114 >= dotThreshold {
                             pattern |= 1 << dotBitsFlat[index]
-                            litR += r * coverage
-                            litG += g * coverage
-                            litB += b * coverage
-                            litA += coverage
+                            litR += r * pixelCoverage
+                            litG += g * pixelCoverage
+                            litB += b * pixelCoverage
+                            litA += pixelCoverage
                             litCount += 1
                         }
                     }
 
-                    // Braille character: U+2800 + pattern.
                     let brailleChar = Character(Unicode.Scalar(0x2800 + UInt32(pattern))!)
-
-                    let avgPixel: RGBA
-                    if totalA > 0 {
-                        avgPixel = RGBA(
-                            r: UInt8(clamping: totalR / totalA),
-                            g: UInt8(clamping: totalG / totalA),
-                            b: UInt8(clamping: totalB / totalA),
-                            a: UInt8(clamping: totalA / max(1, count))
-                        )
+                    let inkPixel: RGBA
+                    if litA > 0 {
+                        inkPixel = Self.mean((litR, litG, litB, litA), of: litCount)
+                    } else if totalA > 0 {
+                        inkPixel = Self.mean((totalR, totalG, totalB, totalA), of: count)
                     } else {
-                        avgPixel = RGBA(r: 0, g: 0, b: 0, a: 0)
+                        inkPixel = RGBA(r: 0, g: 0, b: 0, a: 0)
                     }
 
-                    // Every dot absent: the cell nothing of the picture reaches, which a
-                    // mono line has no byte for (`ASCIIArt.uncovered`).
                     if totalA == 0 { uncovered.note(line: charY, column: charX, ink: 0, field: 0) }
-                    // The unlit dots: what is left of the cell's sums once the lit
-                    // ones are taken out. A field only where some are there.
-                    if paintsField, totalA > litA {
-                        let field = Self.mean(
-                            (totalR - litR, totalG - litG, totalB - litB, totalA - litA), of: count - litCount)
-                        let ink = litA > 0 ? Self.mean((litR, litG, litB, litA), of: litCount) : field
-                        coverage.note(line: charY, column: charX, ink: ink.a, field: field.a)
-                        row.setColors(foreground: colours.color(for: ink), background: colours.color(for: field))
-                    } else {
-                        coverage.note(line: charY, column: charX, ink: avgPixel.a, field: .max)
-                        row.setColors(foreground: colours.color(for: avgPixel), background: nil)
-                    }
+                    coverage.note(line: charY, column: charX, ink: inkPixel.a, field: .max)
+                    row.setColors(foreground: litA > 0 ? colours.color(for: inkPixel) : nil, background: nil)
                     row.append(brailleChar)
                 }
                 lines.append(row.finish())

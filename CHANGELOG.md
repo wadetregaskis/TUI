@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Braille image rendering (`.blocks(.braille)`) draws pure 2×4 ordered-dithered Braille dots without solid cell backgrounds.**
+
 **Vertical `TextField`s (`axis: .vertical`) support Option-drag rectangular block selection.**
 
 **`Table.onMove(_:)` accepts a collection `Binding` and registers undo and redo steps automatically.**
