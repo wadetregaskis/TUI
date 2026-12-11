@@ -117,4 +117,23 @@ struct GridLayoutTests {
             })
         #expect(rendered.map { $0.trimmingCharacters(in: .whitespaces) } == ["a", "b", "c", "d"])
     }
+
+    @Test("Extreme horizontal and vertical spacing values are clamped to stated length limits without overflow")
+    func extremeSpacingIsClampedWithoutOverflow() {
+        var layout = GridLayout(horizontalSpacing: .max, verticalSpacing: .max)
+        #expect(layout.horizontalSpacing == Int.statedLengthLimit)
+        #expect(layout.verticalSpacing == Int.statedLengthLimit)
+        layout.horizontalSpacing = .min
+        layout.verticalSpacing = .max
+
+        let ctx = makeBareRenderContext(width: 40, height: 10)
+        for candidate in [GridLayout(horizontalSpacing: .max, verticalSpacing: .max), layout] {
+            let view = AnyLayout(candidate) {
+                GridRow { Text("a"); Text("b") }
+                GridRow { Text("c"); Text("d") }
+            }
+            let size = measureChild(view, proposal: .unspecified, context: ctx)
+            #expect(size.width > 0 && size.height > 0)
+        }
+    }
 }

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`GridLayout` clamps extreme `horizontalSpacing` and `verticalSpacing` values safely.**
+
 **`ImageAdjustments` handles non-finite and extreme values without trapping.**
 
 **`ColorChannelRow` clamps extreme and non-finite channel bounds cleanly.**

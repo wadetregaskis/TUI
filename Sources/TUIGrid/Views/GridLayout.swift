@@ -53,8 +53,8 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
         alignment: Alignment = .center, horizontalSpacing: Int? = nil, verticalSpacing: Int? = nil
     ) {
         self.alignment = alignment
-        self.horizontalSpacing = horizontalSpacing
-        self.verticalSpacing = verticalSpacing
+        self.horizontalSpacing = horizontalSpacing?.heldToStatedLength
+        self.verticalSpacing = verticalSpacing?.heldToStatedLength
     }
 
     /// A stateful grid layout algorithm: the subviews grouped into rows, and
@@ -69,10 +69,14 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
     }
 
     /// The column gap in force.
-    @MainActor private var columnGap: Int { horizontalSpacing ?? GridLattice.defaultHorizontalSpacing }
+    @MainActor private var columnGap: Int {
+        (horizontalSpacing ?? GridLattice.defaultHorizontalSpacing).heldToStatedLength
+    }
 
     /// The row gap in force.
-    @MainActor private var rowGap: Int { verticalSpacing ?? GridLattice.defaultVerticalSpacing }
+    @MainActor private var rowGap: Int {
+        (verticalSpacing ?? GridLattice.defaultVerticalSpacing).heldToStatedLength
+    }
 
     /// Groups the subviews into rows, by the marks a `GridRow` gives its
     /// cells: a subview in no row spans every column.

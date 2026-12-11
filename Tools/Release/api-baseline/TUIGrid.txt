@@ -33,7 +33,7 @@ GridLayout._definesExplicitAlignment | static var _definesExplicitAlignment: Boo
 GridLayout.alignment | var alignment: Alignment
 GridLayout.explicitAlignment(of:in:proposal:subviews:cache:) | func explicitAlignment(of guide: HorizontalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: GridLayout.Subviews, cache: inout GridLayout.Cache) -> Double?
 GridLayout.explicitAlignment(of:in:proposal:subviews:cache:) | func explicitAlignment(of guide: VerticalAlignment, in bounds: CellRect, proposal: ProposedViewSize, subviews: GridLayout.Subviews, cache: inout GridLayout.Cache) -> Double?
-GridLayout.horizontalSpacing | var horizontalSpacing: Int?
+GridLayout.horizontalSpacing | var horizontalSpacing: Int? { get set }
 GridLayout.init(alignment:horizontalSpacing:verticalSpacing:) | init(alignment: Alignment = .center, horizontalSpacing: Int? = nil, verticalSpacing: Int? = nil)
 GridLayout.layoutProperties | static var layoutProperties: LayoutProperties { get }
 GridLayout.makeCache(subviews:) | func makeCache(subviews: GridLayout.Subviews) -> GridLayout.Cache
@@ -41,7 +41,7 @@ GridLayout.placeSubviews(in:proposal:subviews:cache:) | func placeSubviews(in bo
 GridLayout.sizeThatFits(proposal:subviews:cache:) | func sizeThatFits(proposal: ProposedViewSize, subviews: GridLayout.Subviews, cache: inout GridLayout.Cache) -> ViewSize
 GridLayout.spacing(subviews:cache:) | func spacing(subviews: GridLayout.Subviews, cache: inout GridLayout.Cache) -> ViewSpacing
 GridLayout.updateCache(_:subviews:) | func updateCache(_ cache: inout GridLayout.Cache, subviews: GridLayout.Subviews)
-GridLayout.verticalSpacing | var verticalSpacing: Int?
+GridLayout.verticalSpacing | var verticalSpacing: Int? { get set }
 GridRow | conforms to View
 GridRow | nonisolated struct GridRow<Content> where Content : View
 GridRow._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get }
