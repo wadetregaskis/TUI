@@ -213,6 +213,7 @@
   "menu.copyLink": "复制链接",
   "menu.copyLinkLabel": "复制标签",
   "menu.copyLinkAsMarkdown": "复制为 Markdown",
+  "menu.copyImage": "拷贝图像",
   "menu.cut": "剪切",
   "menu.selectAll": "全选",
   "menu.yank": "粘回",

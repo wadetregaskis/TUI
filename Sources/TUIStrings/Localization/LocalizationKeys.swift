@@ -451,6 +451,8 @@ public enum LocalizationKey {
         case copyLinkLabel = "menu.copyLinkLabel"
         /// A link's context menu: copy it as a Markdown link.
         case copyLinkAsMarkdown = "menu.copyLinkAsMarkdown"
+        /// An image's context menu: copy the loaded picture as PNG.
+        case copyImage = "menu.copyImage"
         /// A text field's or editor's context menu: cut the selection.
         case cut = "menu.cut"
         /// A text field's or editor's context menu: select all the text.

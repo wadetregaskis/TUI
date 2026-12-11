@@ -213,6 +213,7 @@
   "menu.copyLink": "リンクをコピー",
   "menu.copyLinkLabel": "ラベルをコピー",
   "menu.copyLinkAsMarkdown": "Markdownとしてコピー",
+  "menu.copyImage": "画像をコピー",
   "menu.cut": "カット",
   "menu.selectAll": "すべてを選択",
   "menu.yank": "ヤンク",

@@ -213,6 +213,7 @@
   "menu.copyLink": "Copia link",
   "menu.copyLinkLabel": "Copia etichetta",
   "menu.copyLinkAsMarkdown": "Copia come Markdown",
+  "menu.copyImage": "Copia immagine",
   "menu.cut": "Taglia",
   "menu.selectAll": "Seleziona tutto",
   "menu.yank": "Reinserisci",

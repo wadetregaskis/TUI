@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Loaded raster `Image` views now offer a secondary-click "Copy Image" menu that copies the picture as `image/png` over OSC 5522 without adding a focus stop.**
+
 **Every unchecked float-to-integer conversion across `Sources/` now clamps safely, bringing the float-to-integer ratchet limit to zero.**
 
 **`Canvas`, `GraphicsContext`, `MeshColourField` and `TUIFoundation` rendering paths clamp extreme and non-finite inputs cleanly.**

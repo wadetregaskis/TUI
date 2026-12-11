@@ -168,6 +168,7 @@ LocalizationKey.Menu.close | case close
 LocalizationKey.Menu.closeAll | case closeAll
 LocalizationKey.Menu.closeWindow | case closeWindow
 LocalizationKey.Menu.controlStyle | case controlStyle
+LocalizationKey.Menu.copyImage | case copyImage
 LocalizationKey.Menu.copyLink | case copyLink
 LocalizationKey.Menu.copyLinkAsMarkdown | case copyLinkAsMarkdown
 LocalizationKey.Menu.copyLinkLabel | case copyLinkLabel

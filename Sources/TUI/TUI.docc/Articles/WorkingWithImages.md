@@ -253,6 +253,10 @@ These change the picture before anything is drawn, in both real pixels and text:
 - ``View/imagePosterization(levels:)`` limits each colour channel to a few levels.
 - ``View/imageEdgeContrast(_:)`` sharpens local detail. Around `0.6` is a visible lift.
 
+## Copying a picture
+
+Right-clicking (or Control-clicking) a loaded raster picture offers **Copy Image**, sending its pixels as a PNG (`image/png`) over OSC 5522 on terminals that support rich clipboard writes, unless the enclosing list row or an app's own `.contextMenu` claims the click.
+
 ## See Also
 
 - <doc:TerminalSupport>

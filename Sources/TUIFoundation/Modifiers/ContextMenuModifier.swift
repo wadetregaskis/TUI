@@ -137,6 +137,10 @@ private enum StateIndex {
     /// The content, with the menu's trigger, or under the open menu.
     private func drawn(context: RenderContext, contentContext: RenderContext) -> FrameBuffer {
         let sectionID = "contextmenu-\(context.identity.path)"
+        var contentContext = contentContext
+        if keyboardRoute == .ownStop {
+            contentContext.environment.hasAppContextMenu = true
+        }
 
         // In a row of a list or table with a selection menu, that menu answers
         // every secondary click — as on macOS — so this one adds nothing: no
@@ -168,7 +172,6 @@ private enum StateIndex {
             // the focusable thing here is the caller's own view, so only the
             // caller can decide what part of it shows the focus (see
             // `EnvironmentValues.isFocused`).
-            var contentContext = contentContext
             var isFocused: Bool?
             var focusID: String?
             if !context.isMeasuring {
@@ -440,3 +443,19 @@ private enum ContextMenuKeyRegistrar {
 /// Body deliberately empty: ``GridRowProviding`` has the whole implementation
 /// for a ``ContentRewrapping`` wrapper.
 @MainActor extension ContextMenuModifier: GridRowProviding where Content: GridRowProviding {}
+
+// MARK: - App context menu presence
+
+/// Render-neutral flag set when an explicit app `.contextMenu` wraps the subtree,
+/// so built-in secondary-click menus (such as an image's "Copy Image") yield to it.
+private struct HasAppContextMenuKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Whether an enclosing `.contextMenu` handles secondary clicks in this subtree.
+    package var hasAppContextMenu: Bool {
+        get { self[HasAppContextMenuKey.self] }
+        set { self[HasAppContextMenuKey.self] = newValue }
+    }
+}

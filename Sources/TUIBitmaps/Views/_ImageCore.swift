@@ -47,6 +47,10 @@ private enum StateIndex {
     /// A file's picture's size from its header, and the reduction a task is
     /// decoding it at (``FileDecodeState``).
     static let fileDecodeState = 8
+
+    /// Persistent menu state for a loaded raster image's secondary-click
+    /// "Copy Image" menu (`_ImageCore+CopyMenu.swift`).
+    static let copyMenu = 9
 }
 
 extension _ImageCore {
@@ -61,6 +65,8 @@ extension _ImageCore {
     static let animationStateIndex = StateIndex.animation
     /// ``StateIndex/fileDecodeState``, for the reduced decode in its own file.
     static let fileDecodeStateIndex = StateIndex.fileDecodeState
+    /// ``StateIndex/copyMenu``, for `_ImageCore+CopyMenu.swift`.
+    static let copyMenuStateIndex = StateIndex.copyMenu
 }
 
 // MARK: - Image Core
@@ -440,7 +446,10 @@ struct _ImageCore: View, Renderable, Layoutable {
         // cells it drew (`ShapeStyle.shadow(_:)`).
         let paint = isTemplate || monoColours != nil ? context.environment.foregroundStyle : nil
         let shaded = paint.map { picture.castingShadows(of: $0, context: context, owner: Self.self) } ?? picture
-        return watchingVisibility(of: shaded, context: context)
+        let withMenu = attachingCopyMenu(
+            to: shaded, image: playing?.image ?? loadedImage, reloadFullFile: playing == nil && canvas != nil,
+            context: context)
+        return watchingVisibility(of: withMenu, context: context)
     }
 }
 
