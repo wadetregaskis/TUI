@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Notification toasts hold on screen while the pointer hovers over them.** Moving the pointer over a toast pauses its dismissal countdown and rescues a fading toast with a one-second grace period after the pointer leaves.
+
 **Notifications posted beneath an opening sheet finish fading in before pausing.** On-screen `.belowPresentations` toasts now complete their fade-in behind the dimmed backdrop rather than freezing invisible at zero opacity.
 
 **Dialog Move and Resize stops and `.userResizable` handles step five rows on `Page Up` and `Page Down` for terminals that strip `Shift` from `↑` and `↓`.**

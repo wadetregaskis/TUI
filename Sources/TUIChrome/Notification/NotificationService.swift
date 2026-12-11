@@ -441,6 +441,22 @@ extension NotificationService {
         }
     }
 
+    /// Marks whether the pointer is hovering the notification `id` names,
+    /// pausing its auto-dismiss timer while hovered and waking its displays
+    /// when a hover rescues a fading toast or releases one.
+    func setHovered(_ id: NotificationID, _ isHovered: Bool) {
+        let now = nowNanos()
+        let displays = storage.state.withLock { state -> [RenderCache.Link]? in
+            guard let index = state.entries.firstIndex(where: { $0.id == id }) else { return nil }
+            let before = state.entries[index]
+            let after = before.hovered(isHovered, atNanos: now)
+            state.entries[index] = after
+            let changed = before.isHovered != after.isHovered || before.duration != after.duration
+            return changed ? state.displays : nil
+        }
+        for link in displays ?? [] { link.requestFrame() }
+    }
+
     /// Whether the notification `id` names is up and not yet dismissed: one
     /// whose button may still be chosen.
     package func isUndismissed(_ id: NotificationID) -> Bool {

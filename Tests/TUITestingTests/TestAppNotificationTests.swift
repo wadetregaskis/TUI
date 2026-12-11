@@ -80,4 +80,19 @@ struct TestAppNotificationTests {
         #expect(second.screen.contains("From the second app"), "\(second.screen)")
         #expect(!second.screen.contains("From the first app"), "\(second.screen)")
     }
+
+    @Test("Hovering a toast pauses its auto-dismiss timer until the pointer moves away")
+    func hoverHoldsToastUntilPointerLeaves() throws {
+        let app = TestApp(PageApp("Hover holds me"), width: 80, height: 12)
+        _ = app.screen
+        app.advance(by: .milliseconds(500))
+        try app.hover(over: "Hover holds me")
+        // Default duration is 3 s; 10 s later while hovered, it must still be on screen.
+        app.advance(by: .seconds(10))
+        #expect(app.screen.contains("Hover holds me"), "toast vanished under hovered pointer:\n\(app.screen)")
+        // Move pointer off the toast; after its remaining duration + fade-out it goes.
+        app.hover(at: CellPoint(x: 1, y: 10))
+        app.advance(by: .seconds(5))
+        #expect(!app.screen.contains("Hover holds me"), "toast stayed after pointer left:\n\(app.screen)")
+    }
 }

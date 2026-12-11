@@ -286,6 +286,12 @@ enum NotificationOverlay {
                 if let focusManager { NotificationKeyboard.moveOn(after: id, among: withButtons, focusManager: focusManager) }
             }
         }
+
+        /// Holds the toast of `id` on screen while the pointer rests over it.
+        func hover(_ id: NotificationID) -> @MainActor (Bool) -> Void {
+            let service = service
+            return { isHovered in service.setHovered(id, isHovered) }
+        }
     }
 
     // CHROME-6: newest first, a burst's older toasts expired unseen.
@@ -328,7 +334,9 @@ enum NotificationOverlay {
             var toastContext = base.withChildIdentity(
                 erasedType: NotificationToast.self, key: entry.id.rawValue.uuidString)
             toastContext.availableWidth = width
-            let toast = NotificationToast(entry: entry, width: width, opacity: opacity, choose: context.choose(entry.id))
+            let toast = NotificationToast(
+                entry: entry, width: width, opacity: opacity, choose: context.choose(entry.id),
+                onHover: context.hover(entry.id))
             let size = measureChild(toast, proposal: ProposedViewSize(width: width, height: nil), context: toastContext)
             guard drawn.isEmpty || height + size.height <= maxHeight else { break }
             let buffer = TUIView.renderToBuffer(toast, context: toastContext)

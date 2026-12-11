@@ -45,6 +45,9 @@ struct NotificationToast: View {
     /// still drawn, and still take a click, for the fade-out that follows.
     let choose: @MainActor (_ action: @escaping @MainActor @Sendable () -> Void) -> Void
 
+    /// Called when the pointer enters or leaves the toast's box.
+    var onHover: (@MainActor (Bool) -> Void)?
+
     /// The cells the border takes from the width: its line and the blank cell
     /// inside it, either side.
     static let chromeWidth = 4
@@ -83,6 +86,7 @@ struct NotificationToast: View {
         // The framework's chrome keeps the blank cell inside its line that an
         // app's `.border()` no longer draws (the owner, 2026-11-17).
         .bordered(style: nil, colour: AnimatedColor(entry.style.colour), width: 1, insetsContent: true)
+        .onHover { isHovered in onHover?(isHovered) }
         // An emoji is drawn in colours of its own, which no fade reaches, so
         // it would stand at full strength while the rest fades in round it.
         // It waits for the fade-in to finish and goes as the fade-out starts,
