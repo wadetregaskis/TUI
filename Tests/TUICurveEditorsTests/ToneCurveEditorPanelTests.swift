@@ -424,4 +424,24 @@ struct ToneCurveEditorPanelTests {
         #expect(Panel.stop(in: list, near: middle + Panel.grabRadius + 1) == nil)
         #expect(column(Panel.stop(in: list, near: 1)) == 0)
     }
+
+    @MainActor
+    @Test("An empty stop list renders cleanly as an inert curve and allows adding the first stop")
+    func emptyStopsRendersAndAddsStop() {
+        var list: [Stop] = []
+        let harness = harness(Binding(get: { list }, set: { list = $0 }))
+        let lines = harness.frame()
+        #expect(!lines.isEmpty, "empty-stops panel must render without trapping")
+        // An empty curve has no stop markers, so locate the tone strip by its caption and first block cell.
+        guard let row = lines.firstIndex(where: { $0.contains("in") && $0.contains("█") }),
+            let stripStart = lines[row].firstIndex(of: "█")
+        else {
+            Issue.record("the diagram did not render for an empty curve")
+            return
+        }
+        let originX = lines[row].distance(from: lines[row].startIndex, to: stripStart)
+        harness.dispatcher.dispatch(
+            MouseEvent(button: .left, phase: .pressed, x: originX + Panel.stripWidth / 2, y: row))
+        #expect(list.count == 1, "clicking the axis adds the first stop to an empty curve")
+    }
 }

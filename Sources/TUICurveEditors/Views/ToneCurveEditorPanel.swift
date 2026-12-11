@@ -216,6 +216,7 @@ public struct ToneCurveEditorPanel {
                 // changes nothing in the picture — and an editor offering it is an
                 // editor that visibly does nothing.
                 _ColorPickerBody(selection: selectedColorBinding, supportsOpacity: false)
+                    .disabled(ordered.isEmpty)
             }
         }
     }
@@ -385,7 +386,9 @@ public struct ToneCurveEditorPanel {
     @MainActor private var positionRow: some View {
         // Held, as the channel editor's read-out is: a stop's position is the
         // binding's, NaN and 1e308 included.
-        let percent = ChannelCurveEditorPanel.percent(Self.position(of: ordered[clampedSelection]))
+        let list = ordered
+        let tone = list.isEmpty ? 0 : Self.position(of: list[clampedSelection])
+        let percent = ChannelCurveEditorPanel.percent(tone)
         return HStack(spacing: 1) {
             Text(localized: LocalizationKey.Label.position).dim()
             // No `.frame(maxWidth: .infinity)`: this dialog hugs its content,
@@ -393,6 +396,7 @@ public struct ToneCurveEditorPanel {
             Slider(value: positionBinding, in: 0...1, step: 0.01)
                 .sliderShowsValue(false)
                 .frame(width: 20)
+                .disabled(list.isEmpty)
             Text(verbatim: "\(percent)%").dim()
         }
     }
@@ -470,9 +474,14 @@ public struct ToneCurveEditorPanel {
     /// The selected stop's OUTPUT colour, for the embedded colour panel.
     @MainActor private var selectedColorBinding: Binding<Color> {
         Binding(
-            get: { ordered[clampedSelection].to },
+            get: {
+                let list = ordered
+                guard !list.isEmpty else { return .rgb(0, 0, 0) }
+                return list[clampedSelection].to
+            },
             set: { newColor in
                 var list = ordered
+                guard !list.isEmpty else { return }
                 let index = clampedSelection
                 list[index] = ASCIIToneCurve.Stop(from: list[index].from, to: newColor)
                 stops.wrappedValue = list
@@ -484,9 +493,14 @@ public struct ToneCurveEditorPanel {
     /// in the slot the stop left.
     @MainActor private var positionBinding: Binding<Double> {
         Binding(
-            get: { Self.position(of: ordered[clampedSelection]) },
+            get: {
+                let list = ordered
+                guard !list.isEmpty else { return 0 }
+                return Self.position(of: list[clampedSelection])
+            },
             set: { newPosition in
                 var list = ordered
+                guard !list.isEmpty else { return }
                 let index = clampedSelection
                 let moved = ASCIIToneCurve.Stop(at: newPosition, to: list[index].to)
                 list[index] = moved

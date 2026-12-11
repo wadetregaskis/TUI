@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`ToneCurveEditorPanel` handles empty stop lists without trapping.**
+
 **Built-in English menu and accessibility labels use British English (`Customise Toolbar…`, `Differentiate Without Colour`).**
 
 **Determinate Kitty-graphics progress and slider tracks defer pixel buffer allocation until `TerminalImageStore` misses.** Unchanged frames skip pixel synthesis cleanly.
