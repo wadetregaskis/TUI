@@ -119,6 +119,33 @@ struct LocaleStringLanguageTests {
         #expect(english.contains("Cancel"), "\(english)")
     }
 
+    @Test("A role-only button and DefaultButtonLabel follow the override")
+    func roleOnlyButtonTitles() {
+        let german = Locale(identifier: "de")
+        let cancel = drawn(Button(role: .cancel) {}.environment(\.locale, german))
+        #expect(cancel.contains("Abbrechen"), "\(cancel)")
+        let delete = drawn(Button(role: .destructive) {}.environment(\.locale, german))
+        #expect(delete.contains("Löschen"), "\(delete)")
+        let label = drawn(DefaultButtonLabel(role: .close).environment(\.locale, german))
+        #expect(label.contains("Schließen"), "\(label)")
+    }
+
+    @Test("ContentUnavailableView.search's title and description both follow the override")
+    func searchUnavailableFollowsOverride() {
+        let german = Locale(identifier: "de")
+        let context = makeBareRenderContext(width: 60, height: 6)
+        let empty = renderToBuffer(ContentUnavailableView.search.environment(\.locale, german), context: context)
+            .lines.map(\.stripped).joined(separator: "\n")
+        #expect(empty.contains("Keine Ergebnisse"), "\(empty)")
+        #expect(!empty.contains("No Results"), "\(empty)")
+
+        let queried = renderToBuffer(
+            ContentUnavailableView.search(text: "foo").environment(\.locale, german), context: context
+        ).lines.map(\.stripped).joined(separator: "\n")
+        #expect(queried.contains("Keine Ergebnisse für „foo“"), "\(queried)")
+        #expect(!queried.contains("No Results"), "\(queried)")
+    }
+
     /// A computed `String`, which a button displays as written.
     private func verbatimTitle() -> String { "test.localeLanguage.greeting" }
 

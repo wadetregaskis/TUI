@@ -498,10 +498,7 @@ struct _ImplicitDialogActions<A: View>: View, ButtonProvider {
         if isConfirmation {
             guard !actions.contains(where: { $0.role == .cancel }) else { return actions }
             return actions + [
-                AlertAction(
-                    Button(
-                        LocalizationService.shared.string(for: LocalizationKey.Button.cancel), role: .cancel,
-                        action: {}))
+                AlertAction(Button(localized: LocalizationKey.Button.cancel, role: .cancel, action: {}))
             ]
         }
         guard actions.isEmpty else { return actions }

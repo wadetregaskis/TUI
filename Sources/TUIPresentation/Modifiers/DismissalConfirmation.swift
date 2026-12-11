@@ -321,10 +321,7 @@ struct _DismissalActions<A: View>: View, ButtonProvider {
         }
         if !actions.contains(where: { $0.role == .cancel }) {
             actions.append(
-                AlertAction(
-                    Button(
-                        LocalizationService.shared.string(for: LocalizationKey.Button.cancel),
-                        role: .cancel, action: {})))
+                AlertAction(Button(localized: LocalizationKey.Button.cancel, role: .cancel, action: {})))
         }
         return actions
     }

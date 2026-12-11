@@ -59,8 +59,13 @@ struct AlertPanelLocaleTests {
             Text("page").confirmationDialog("label.warning", isPresented: .constant(true), titleVisibility: .visible) {
                 Button("OK") {}
             }
+            .dialogSuppressionToggle(isSuppressed: .constant(false))
             .environment(\.locale, german))
         #expect(dialog.contains("Warnung"), "\(dialog)")
+        #expect(dialog.contains("Abbrechen"), "implicit Cancel must follow locale:\n\(dialog)")
+        #expect(
+            dialog.contains("Diese Meldung nicht mehr anzeigen"),
+            "default suppression label must follow locale:\n\(dialog)")
     }
 
     /// A computed `String`, which an alert displays as written.

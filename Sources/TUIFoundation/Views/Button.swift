@@ -41,17 +41,21 @@ public struct ButtonRole: Equatable, Sendable {
     /// A role that indicates a button that confirms an operation.
     public static let confirm = Self("confirm")
 
+    /// The key for the title a button with this role and no label of its own
+    /// shows — see ``Button/init(role:action:)``.
+    var defaultTitleKey: LocalizationKey.Button {
+        switch rawValue {
+        case "cancel": .cancel
+        case "destructive": .delete
+        case "close": .close
+        default: .done
+        }
+    }
+
     /// The title a button with this role and no label of its own shows — see
     /// ``Button/init(role:action:)`` — in the framework's own words, localized.
     var defaultTitle: String {
-        let key: LocalizationKey.Button =
-            switch rawValue {
-            case "cancel": .cancel
-            case "destructive": .delete
-            case "close": .close
-            default: .done
-            }
-        return LocalizationService.shared.string(for: key)
+        LocalizationService.shared.string(for: defaultTitleKey)
     }
 }
 
@@ -62,7 +66,7 @@ nonisolated public struct DefaultButtonLabel: View {
     let role: ButtonRole
 
     @MainActor public var body: some View {
-        Text(verbatim: role.defaultTitle)
+        Text(localized: role.defaultTitleKey)
     }
 }
 
@@ -285,7 +289,12 @@ nonisolated public struct Button: View {
 
     /// A role's default title and an action kept as it is.
     init(storedAction: @escaping () -> Void, role: ButtonRole) {
-        self.init(storedAction: storedAction, title: role.defaultTitle, role: role)
+        let key = role.defaultTitleKey.rawValue
+        let reading = LocalizationService.shared.frameworkReading(key, in: nil)
+        self.init(storedAction: storedAction, title: reading.text, role: role)
+        localizedTitle = LocalizedTextSource.interned(
+            LocalizedStringKey(key), tableName: nil, bundle: nil, language: reading.language, locale: nil,
+            isFramework: true)
     }
 
     /// Creates a button with a custom `@ViewBuilder` label.

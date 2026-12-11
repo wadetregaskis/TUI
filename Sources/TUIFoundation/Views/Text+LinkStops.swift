@@ -253,7 +253,6 @@ private struct _TextLinks: View {
             showing.wrappedValue = run
         }
         let destination = shown.flatMap { run in text.runs?.indices.contains(run) == true ? text.runs?[run].link : nil }
-        let copyLink = LocalizationService.shared.string(for: LocalizationKey.Menu.copyLink)
         return PopoverPresentationModifier(
             content: ContextMenuModifier(
                 content: _TextLinksCore(text: text, stops: stops, activate: activate),
@@ -266,7 +265,7 @@ private struct _TextLinks: View {
             // it offers Copy Link, as on a `Link`'s.
             popover: ContextMenuModifier(
                 content: Text(verbatim: destination?.absoluteString ?? ""),
-                menuItems: Button(copyLink) { [clipboard] in
+                menuItems: Button(localized: LocalizationKey.Menu.copyLink) { [clipboard] in
                     if let destination { _ = clipboard.write(destination.absoluteString, announcingSuccess: true) }
                 },
                 keyboardRoute: .contentStops),

@@ -223,6 +223,9 @@ public struct SearchUnavailableContent: Sendable {
         /// The query of the searchable this is in (``EnvironmentValues/searchQuery``).
         @Environment(\.searchQuery) private var searchQuery
 
+        /// The language a subtree's `\.locale` names, if any.
+        @Environment(\.stringLanguage) private var stringLanguage
+
         /// The content and behavior of this view.
         @MainActor @ViewBuilder public var body: some View {
             // The query goes in through `%@` rather than Swift interpolation,
@@ -232,11 +235,14 @@ public struct SearchUnavailableContent: Sendable {
             // RESULT bind to `Text`'s key overload would search for the
             // translated prose as a key.
             let query = text ?? searchQuery ?? ""
-            Text(
-                verbatim: query.isEmpty
-                    ? LocalizationService.shared.string(for: LocalizationKey.Label.noResults)
-                    : LocalizedStringKey.substituting(
-                        [query], into: LocalizationService.shared.string(for: LocalizationKey.Label.noResultsFor)))
+            if query.isEmpty {
+                Text(localized: LocalizationKey.Label.noResults)
+            } else {
+                let format = LocalizationService.shared.frameworkReading(
+                    LocalizationKey.Label.noResultsFor.rawValue, in: stringLanguage
+                ).text
+                Text(verbatim: LocalizedStringKey.substituting([query], into: format))
+            }
         }
     }
 
@@ -253,6 +259,13 @@ public struct SearchUnavailableContent: Sendable {
     }
 }
 extension SearchUnavailableContent.Label: View {}
+
+@MainActor extension SearchUnavailableContent.Label: ResolvesOwnEnvironment {
+    package func resolveOwnEnvironment(_ environment: EnvironmentValues) {
+        _searchQuery.resolveEnvironment(environment)
+        _stringLanguage.resolveEnvironment(environment)
+    }
+}
 
 // MARK: - The search query
 

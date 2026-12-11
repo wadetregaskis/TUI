@@ -115,8 +115,7 @@ package final class DialogSuppression: Equatable {
 
     /// The toggle drawn in a dialog.
     var toggle: some View {
-        let defaultLabel = Text(
-            verbatim: LocalizationService.shared.string(for: LocalizationKey.Label.suppressDialog))
+        let defaultLabel = Text(localized: LocalizationKey.Label.suppressDialog)
         return Toggle(isOn: isSuppressed ?? .constant(false)) { label ?? defaultLabel }
             // macOS draws a checkbox, whatever style the page around the
             // presenting view chose for its own toggles.

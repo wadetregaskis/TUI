@@ -102,4 +102,32 @@ struct TextLinkLocaleTests {
         let breath = focused.animatedCells.filter { $0.offsetY == row }
         #expect(breath.contains { Set($0.frames).count > 1 }, "the link's row does not breathe: \(breath.map(\.frames))")
     }
+
+    private struct LocalizedTextLinkApp: App {
+        var body: some Scene {
+            WindowGroup {
+                Text("test.linkLocale.same")
+                    .environment(\.locale, Locale(identifier: "de"))
+            }
+        }
+    }
+
+    @Test("The destination popover's context menu on an inline link follows the override")
+    func destinationPopoverMenuFollowsLocale() throws {
+        let app = TestApp(LocalizedTextLinkApp(), width: 50, height: 10)
+        app.frame(atNanos: 16_666_667)
+        app.frame(atNanos: 33_333_334)
+        app.send(KeyEvent(key: .enter))
+        app.frame(atNanos: 50_000_001)
+        let lines = app.screen.lines
+        let target = Self.first.absoluteString
+        let y = try #require(lines.firstIndex { $0.contains(target) }, "popover missing:\n\(lines.joined(separator: "\n"))")
+        let x = try #require(lines[y].range(of: target)).lowerBound.utf16Offset(in: lines[y])
+        app.send(MouseEvent(button: .right, phase: .pressed, x: x, y: y))
+        app.send(MouseEvent(button: .right, phase: .released, x: x, y: y))
+        app.frame(atNanos: 66_666_668)
+        let drawn = app.screen.lines.joined(separator: "\n")
+        #expect(drawn.contains("Link kopieren"), "\(drawn)")
+        #expect(!drawn.contains("Copy Link"), "\(drawn)")
+    }
 }
