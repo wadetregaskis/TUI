@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`Toggle` activation hints follow a subtree's `.environment(\.locale, _)`.**
+
 **`IndeterminateRenderer` and `TransitionEffects` handle non-finite animation phases without trapping.**
 
 **Narrow and hugging `Table`s align beside-content scrollbar hit regions with the drawn scrollbar column.**

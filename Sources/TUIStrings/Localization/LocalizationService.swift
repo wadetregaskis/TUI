@@ -612,6 +612,12 @@ public final class LocalizationService: Sendable {
         frameworkReading(key, in: nil).text
     }
 
+    /// ``string(for:)`` read in `language` first when a subtree's `\.locale`
+    /// states one, and in the root's language when `language` is `nil`.
+    package func string(for key: some FrameworkLocalizationKey, in language: String?) -> String {
+        frameworkReading(key.rawValue, in: language).text
+    }
+
     /// One of TUI's own keys as ``frameworkString(for:)`` reads it, and the
     /// language it was read in first, from one lock.
     ///

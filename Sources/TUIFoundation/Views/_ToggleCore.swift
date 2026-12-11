@@ -883,7 +883,8 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
             isFocused = context.indicatesFocus(
                 FocusRegistration.isFocused(context: context, focusID: persistedFocusID))
             FocusRegistration.publishActivationLabel(
-                LocalizationService.shared.string(for: LocalizationKey.StatusBar.toggle),
+                LocalizationService.shared.string(
+                    for: LocalizationKey.StatusBar.toggle, in: context.environment.stringLanguage),
                 context: context, isFocused: isFocused)
 
             // Hover state — flipped by the dispatcher on .entered / .exited events
