@@ -205,10 +205,9 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         let handler = resolveHandler(
             options: options, focusID: persistedFocusID, isDisabled: isDisabled, storage: stateStorage,
             context: context)
-        // A disabled picker is no focus stop at all.
-        if !isDisabled {
-            FocusRegistration.register(context: context, handler: handler, focusID: persistedFocusID)
-        }
+        // Register every control (including disabled ones) for focus bookkeeping;
+        // `resolveHandler` marks disabled controls with `canBeFocused = false`.
+        FocusRegistration.register(context: context, handler: handler, focusID: persistedFocusID)
         // Drawing only — see `RenderContext.indicatesFocus(_:)`: the arrows
         // still move the cursor, and what goes is the mark saying where it is.
         let isFocused =

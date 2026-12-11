@@ -314,4 +314,20 @@ struct PickerSegmentsTests {
         #expect(custom.first?.stripped.contains("b") == true)
         #expect(custom == drawn(.symbolVariant(.fill)).map { $0.replacingOccurrences(of: "B", with: "b") })
     }
+
+    @Test("A disabled segmented picker still registers with canBeFocused false")
+    func disabledRegistersInFocusRingWithCanBeFocusedFalse() {
+        let harness = InputChainHarness(width: 40, height: 3)
+        let view = Picker("Size", selection: Choice().binding) {
+            Text("S").tag(1)
+            Text("M").tag(2)
+            Text("L").tag(3)
+        }
+        .focusID("disabled-segments")
+        .pickerStyle(.segmented)
+        .disabled(true)
+        _ = harness.frame(view)
+        #expect(harness.focusManager.registeredFocusIDsInActiveSection().contains("disabled-segments"))
+        #expect(!harness.focusManager.focusableIDsInActiveSection().contains("disabled-segments"))
+    }
 }
