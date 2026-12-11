@@ -102,9 +102,9 @@ struct RadioButtonPage: View {
     private var currentSelections: some View {
         DemoSection("page.radioButton.section.currentSelections") {
             VStack(alignment: .leading, spacing: 1) {
-                ValueDisplayRow("\(L("page.radioButton.color")):", colorChoice)
-                ValueDisplayRow("\(L("page.radioButton.size")):", sizeChoice)
-                ValueDisplayRow("\(L("page.radioButton.layout")):", layoutChoice)
+                ValueDisplayRow("\(L("page.radioButton.color")):", L("page.radioButton.\(colorChoice)"))
+                ValueDisplayRow("\(L("page.radioButton.size")):", L("page.radioButton.\(sizeChoice)"))
+                ValueDisplayRow("\(L("page.radioButton.layout")):", L("page.radioButton.\(layoutChoice)"))
             }
         }
     }

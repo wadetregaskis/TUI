@@ -174,8 +174,8 @@ struct PickerPage: View {
     private var currentSelections: some View {
             DemoSection("page.picker.currentSelections") {
                 VStack(alignment: .leading, spacing: 1) {
-                    ValueDisplayRow("page.picker.fruitLabel", fruit)
-                    ValueDisplayRow("page.picker.sizeLabel", size)
+                    ValueDisplayRow("page.picker.fruitLabel", L("page.picker.\(fruit)"))
+                    ValueDisplayRow("page.picker.sizeLabel", L("page.picker.\(size)"))
                     ValueDisplayRow("page.picker.priorityLabel", "\(priority)")
                     ValueDisplayRow("page.picker.numberLabel", "\(number)")
                 }

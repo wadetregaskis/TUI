@@ -35,13 +35,13 @@ struct ThemePage: View {
     @State private var borderH = "-"
     @State private var borderV = "|"
 
-    /// Tint options offered in the live-styling section (name + colour).
-    private static let tintOptions: [(name: String, color: Color?)] = [
-        ("None", nil),
-        ("Success", .palette.success),
-        ("Warning", .palette.warning),
-        ("Error", .palette.error),
-        ("Info", .palette.info),
+    /// Tint options offered in the live-styling section (tag, localization key, colour).
+    private static let tintOptions: [(tag: String, key: String, color: Color?)] = [
+        ("None", "page.theme.tint.none", nil),
+        ("Success", "page.theme.semantic.success", .palette.success),
+        ("Warning", "page.theme.semantic.warning", .palette.warning),
+        ("Error", "page.theme.semantic.error", .palette.error),
+        ("Info", "page.theme.semantic.info", .palette.info),
     ]
 
     /// Every colour a ``Palette`` defines, paired with its editable key path —
@@ -130,8 +130,8 @@ struct ThemePage: View {
             }
         )
         let tintSelection = Binding(
-            get: { Self.tintOptions.first { $0.color == styling.tint }?.name ?? "None" },
-            set: { name in styling.tint = Self.tintOptions.first { $0.name == name }?.color }
+            get: { Self.tintOptions.first { $0.color == styling.tint }?.tag ?? "None" },
+            set: { tag in styling.tint = Self.tintOptions.first { $0.tag == tag }?.color }
         )
         let checkboxSelection = Binding(
             get: {
@@ -299,7 +299,8 @@ struct ThemePage: View {
 
                         Picker("page.theme.tintLabel", selection: tintSelection) {
                             ForEach(0..<Self.tintOptions.count, id: \.self) { index in
-                                Text(Self.tintOptions[index].name).tag(Self.tintOptions[index].name)
+                                Text(LocalizedStringKey(Self.tintOptions[index].key))
+                                    .tag(Self.tintOptions[index].tag)
                             }
                         }
                         .pickerStyle(.radioGroup)
@@ -319,10 +320,10 @@ struct ThemePage: View {
                             // The app's default, and now a real option: it follows
                             // the terminal, including the tmux client changing
                             // under a running session.
-                            Text("Automatic").tag("Automatic")
-                            Text("Unicode ■").tag("Unicode")
-                            Text("Emoji \u{2B1B}\u{FE0E}").tag("Emoji")
-                            Text("ASCII [x]").tag("ASCII")
+                            Text("page.theme.toggleCharacterSet.automatic").tag("Automatic")
+                            Text("page.theme.toggleCharacterSet.unicode").tag("Unicode")
+                            Text("page.theme.toggleCharacterSet.emoji").tag("Emoji")
+                            Text("page.theme.toggleCharacterSet.ascii").tag("ASCII")
                         }
                         .pickerStyle(.radioGroup)
                     }
@@ -347,11 +348,11 @@ struct ThemePage: View {
                 DemoSection("page.theme.livePreview") {
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 2) {
-                            Text("Accent").foregroundStyle(.palette.accent)
-                            Text("Success").foregroundStyle(.palette.success)
-                            Text("Warning").foregroundStyle(.palette.warning)
-                            Text("Error").foregroundStyle(.palette.error)
-                            Text("Info").foregroundStyle(.palette.info)
+                            Text("page.theme.semantic.accent").foregroundStyle(.palette.accent)
+                            Text("page.theme.semantic.success").foregroundStyle(.palette.success)
+                            Text("page.theme.semantic.warning").foregroundStyle(.palette.warning)
+                            Text("page.theme.semantic.error").foregroundStyle(.palette.error)
+                            Text("page.theme.semantic.info").foregroundStyle(.palette.info)
                         }
                         Panel("page.theme.samplePanel") {
                             Text("page.theme.bodyText")
