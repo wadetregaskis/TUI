@@ -42,8 +42,11 @@ nonisolated package struct HelpModifier<Content: View>: View {
 
 @MainActor extension HelpModifier: Renderable {
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        let owner = "\(context.identity.path)#\(context.environmentApplicationDepth)"
         var childContext = context
+        childContext.environmentApplicationDepth += 1
         childContext.environment.helpText = text
+        childContext.environment.helpOwner = owner
         // Inside a focused `.focusable()` view, this is the view's help for the
         // help key as well (`EnvironmentValues.focusStopHelp`). Before the
         // content draws, so a help nested inside this one writes over it and
@@ -52,6 +55,7 @@ nonisolated package struct HelpModifier<Content: View>: View {
         // not write it again.
         if !context.isMeasuring, let gathering = context.environment.focusStopHelp {
             gathering.text = text
+            gathering.owner = owner
             context.environment.volatileReadTracker?.recordRenderSideEffect()
         }
         var buffer = TUIView.renderToBuffer(content, context: childContext)
@@ -78,7 +82,6 @@ nonisolated package struct HelpModifier<Content: View>: View {
         let captured = text
         // The view across frames, which its candidate is found by however its
         // help changes — and told of that change here, as it draws.
-        let owner = context.identity.path
         tooltips.hoveredViewDrew(owner: owner, text: text)
         let trigger = context.environment.tooltipTrigger
         let capturedStyle = trigger.presentation(context.environment.tooltipStyle)
@@ -216,8 +219,11 @@ private final class HandlerIDBox {
     /// child is measured with `helpText` set, so a control that reads it while
     /// measuring sees the same value it will render with.
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        let owner = "\(context.identity.path)#\(context.environmentApplicationDepth)"
         var childContext = context
+        childContext.environmentApplicationDepth += 1
         childContext.environment.helpText = text
+        childContext.environment.helpOwner = owner
         return measureChild(content, proposal: proposal, context: childContext)
     }
 }
@@ -298,8 +304,11 @@ extension View {
 
     /// Its content's context: the help text it publishes (``SingleContentWrapper/wrappedContentContext(_:)``).
     public func wrappedContentContext(_ context: RenderContext) -> RenderContext? {
+        let owner = "\(context.identity.path)#\(context.environmentApplicationDepth)"
         var childContext = context
+        childContext.environmentApplicationDepth += 1
         childContext.environment.helpText = text
+        childContext.environment.helpOwner = owner
         return childContext
     }
 }

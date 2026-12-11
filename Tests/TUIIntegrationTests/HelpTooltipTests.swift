@@ -606,6 +606,19 @@ struct TooltipPopoverTests {
         #expect(shown.first?.offsetY ?? 0 > row, "beneath the second button: \(shown.map(\.offsetY))")
     }
 
+    @Test("A keyboard-revealed popover is drawn only at the focused control, even when siblings share its help text")
+    func keyboardPopoverIsDrawnOnceOnDuplicateHelp() {
+        let h = harness()
+        let view = VStack {
+            Button("First") {}.help("Remove")
+            Button("Second") {}.help("Remove")
+        }
+        _ = frame(view, h)
+        #expect(h.tooltips.toggleKeyboardReveal(focusID: h.focus.currentFocusedID))
+        let shown = frame(view, h).overlays.filter { $0.level == .popover }
+        #expect(shown.count == 1, "expected 1 popover on the focused button, got \(shown.count)")
+    }
+
     /// A short tooltip is a short box: boxed at the widest wrapped line, not at
     /// the wrap width.
     @Test("The panel is only as wide as its text")

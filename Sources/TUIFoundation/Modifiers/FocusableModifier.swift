@@ -183,13 +183,22 @@ nonisolated struct FocusableModifier<Content: View>: View {
             buffer = focusTinted(buffer, context: context)
         }
 
-        // Published after the help in the stop's own environment, which its
-        // registration published, so the inner one wins, as it does under the
-        // pointer. Not where a control inside the view carries a focus id of
-        // its own: a `Button("…").help("…")` in a focusable container explains
-        // the button, which hasn't the focus.
-        if let focusID, let text = gathered?.text, !buffer.hitTestRegions.contains(where: { $0.focusID != nil }) {
-            FocusRegistration.publishHelpText(text, context: context, focusID: focusID)
+        // Published once the content has drawn, so an inner `.help` inside a
+        // focused `.focusable()` wins over an outer `.help` without the outer
+        // one temporarily clobbering `TooltipState.focused` while the inner
+        // `HelpModifier` checks whether to attach its `.popover` panel. Not
+        // where a control inside the view carries a focus id of its own: a
+        // `Button("…").help("…")` in a focusable container explains the
+        // button, which hasn't the focus.
+        if let focusID {
+            let hasInnerControl = buffer.hitTestRegions.contains(where: { $0.focusID != nil })
+            if let text = gathered?.text, !hasInnerControl {
+                FocusRegistration.publishHelpText(
+                    text, owner: gathered?.owner, context: context, focusID: focusID)
+            } else if let text = context.environment.helpText {
+                FocusRegistration.publishHelpText(
+                    text, owner: context.environment.helpOwner, context: context, focusID: focusID)
+            }
         }
 
         // `.edit` → a left press anywhere on the view focuses it. Not while an
@@ -288,8 +297,13 @@ nonisolated struct FocusableModifier<Content: View>: View {
 
         // `triggerKeys: []` → a focus stop that consumes no keys, so the content
         // keeps whatever key behaviour it already has (Enter/Space fall through).
+        // Help is published after `content` renders so an inner `.help` is not
+        // clobbered mid-walk by an outer `.help` on the stop.
+        var registrationContext = context
+        registrationContext.environment.helpText = nil
+        registrationContext.environment.helpOwner = nil
         FocusRegistration.register(
-            context: context,
+            context: registrationContext,
             handler: ActionHandler(focusID: id, action: {}, triggerKeys: []),
             focusID: id)
         return id

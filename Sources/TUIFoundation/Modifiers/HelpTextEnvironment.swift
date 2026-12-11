@@ -13,6 +13,11 @@ private struct HelpTextKey: EnvironmentKey {
     static let defaultValue: String? = nil
 }
 
+/// EnvironmentKey for the identity of the `HelpModifier` that set `helpText`.
+private struct HelpOwnerKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
 extension EnvironmentValues {
     /// The help text a focusable control inside this subtree should claim as its
     /// own, or `nil`.
@@ -31,6 +36,14 @@ extension EnvironmentValues {
         get { self[HelpTextKey.self] }
         set { self[HelpTextKey.self] = newValue }
     }
+
+    /// The view identity of the `HelpModifier` that wrote ``helpText``, so a
+    /// keyboard-revealed popover attaches only to that modifier even when
+    /// siblings share the same help text.
+    package var helpOwner: String? {
+        get { self[HelpOwnerKey.self] }
+        set { self[HelpOwnerKey.self] = newValue }
+    }
 }
 
 // MARK: - The Help Inside a Focus Stop
@@ -43,6 +56,9 @@ package final class FocusStopHelp {
     /// The innermost `help(_:)` drawn inside the view so far this frame — the
     /// last one drawn — or `nil`.
     package var text: String?
+
+    /// The identity of the `HelpModifier` that wrote ``text``.
+    package var owner: String?
 
     package init() {}
 }

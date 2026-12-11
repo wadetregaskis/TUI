@@ -339,14 +339,16 @@ package enum FocusRegistration {
     @usableFromInline
     package static func publishHelpText(context: RenderContext, focusID: String) {
         guard let text = context.environment.helpText else { return }
-        publishHelpText(text, context: context, focusID: focusID)
+        publishHelpText(text, owner: context.environment.helpOwner, context: context, focusID: focusID)
     }
 
     /// Claims `text` as the help of the control `focusID` names, if it holds
     /// the focus: ``publishHelpText(context:focusID:)`` for a help found
     /// elsewhere than in the control's own environment — inside a
     /// `.focusable()` view's content (``EnvironmentValues/focusStopHelp``).
-    package static func publishHelpText(_ text: String, context: RenderContext, focusID: String) {
+    package static func publishHelpText(
+        _ text: String, owner: String? = nil, context: RenderContext, focusID: String
+    ) {
         let trigger = context.environment.tooltipTrigger
         guard trigger != .never,
             let tooltips = context.environment.tooltipState,
@@ -357,7 +359,8 @@ package enum FocusRegistration {
         // settings, and the run loop that resolves the tooltip has only the
         // root's.
         tooltips.focusing(
-            text, focusID: focusID, handlerID: nil, nowNanos: context.environment.frameNowNanos,
+            text, owner: owner, focusID: focusID, handlerID: nil,
+            nowNanos: context.environment.frameNowNanos,
             style: trigger.presentation(context.environment.tooltipStyle),
             delaySeconds: context.environment.tooltipDelay,
             revealsItself: trigger.revealsOnFocus)

@@ -570,8 +570,8 @@ public final class TooltipState {
     ///   - revealsItself: Whether the subtree asked for
     ///     ``TooltipTrigger/onFocus``, so this shows without the help key.
     func focusing(
-        _ text: String, focusID: String, handlerID: HitTestRegion.HandlerID?, nowNanos: Int64,
-        style: TooltipStyle = .statusBar, delaySeconds: Double = 0,
+        _ text: String, owner: String? = nil, focusID: String, handlerID: HitTestRegion.HandlerID?,
+        nowNanos: Int64, style: TooltipStyle = .statusBar, delaySeconds: Double = 0,
         revealsItself: Bool = false
     ) {
         // Continuing to hold the focus keeps the ORIGINAL deadline; taking it
@@ -582,7 +582,7 @@ public final class TooltipState {
         var deadline = Self.showAt(nowNanos: nowNanos, delaySeconds: delaySeconds)
         if let focused, focused.text == text { deadline = focused.showAtNanos }
         focused = Candidate(
-            text: text, handlerID: handlerID, focusID: focusID, sinceNanos: nowNanos,
+            text: text, handlerID: handlerID, focusID: focusID, owner: owner, sinceNanos: nowNanos,
             showAtNanos: deadline, revealsItself: revealsItself, style: style)
         focusRepublished = true
     }
@@ -663,7 +663,7 @@ public final class TooltipState {
         guard keyboardRevealed || nowNanos >= focused.showAtNanos else { return nil }
         return Resolved(
             text: focused.text, source: .focus, handlerID: focused.handlerID,
-            style: focused.style)
+            owner: focused.owner, style: focused.style)
     }
 
     /// Where the panel for `text`, of the view `owner` names, comes in the
@@ -679,7 +679,7 @@ public final class TooltipState {
     /// a reader brings back a panel that lost its place.
     package func placementRank(of text: String, owner: String? = nil) -> Int {
         if let hovered, hovered.isPublished(by: owner, text: text) { return 0 }
-        if focused?.text == text { return 1 }
+        if let focused, focused.isPublished(by: owner, text: text) { return 1 }
         return 2
     }
 
@@ -742,7 +742,7 @@ public final class TooltipState {
         if let pointer = pointerCandidate {
             return pointer.isPublished(by: owner, text: text) ? deadline : nil
         }
-        return focused?.text == text ? deadline : nil
+        return focused?.isPublished(by: owner, text: text) == true ? deadline : nil
     }
 
     // Hunt 11-20, FOCUS-1: an infinite delay trapped `Int64(_:)`.

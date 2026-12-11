@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Keyboard-revealed `.help(_:)` popovers anchor cleanly to `.focusable()` stops and duplicate-text controls.** Pressing `?` on a view with `.help` inside and outside `.focusable()` attaches the inner help's popover instead of dropping both, and siblings sharing identical help text draw a popover only on the focused control.
+
 **Notification toasts hold on screen while the pointer hovers over them.** Moving the pointer over a toast pauses its dismissal countdown and rescues a fading toast with a one-second grace period after the pointer leaves.
 
 **Notifications posted beneath an opening sheet finish fading in before pausing.** On-screen `.belowPresentations` toasts now complete their fade-in behind the dimmed backdrop rather than freezing invisible at zero opacity.

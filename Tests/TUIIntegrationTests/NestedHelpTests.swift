@@ -127,7 +127,7 @@ struct NestedHelpTests {
         #expect(driver.shows("INNER-HELP"), "precondition")
         driver.row.extra = true
         driver.run(forSeconds: 0.5)
-        #expect(driver.shows("added row"), "precondition: the column grew")
+        #expect(driver.shows("than the rest"), "precondition: the column grew")
         #expect(driver.shows("INNER-HELP"), "the inner view's help: \(driver.app.screen.lines)")
         #expect(!driver.shows("OUTER-HELP"))
     }
