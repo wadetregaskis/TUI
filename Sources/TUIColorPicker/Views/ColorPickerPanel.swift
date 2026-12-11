@@ -259,7 +259,7 @@ package struct _ColorPickerBody {
             get: { Double(selection.wrappedValue.alpha) },
             set: { new in
                 var faded = selection.wrappedValue
-                faded.alpha = UInt8(max(0, min(255, new.isFinite ? new.rounded() : 255)))
+                faded.alpha = new.isFinite ? UInt8.clampedByte(new) : 255
                 selection.wrappedValue = faded
             })
     }
@@ -630,7 +630,7 @@ extension _ColorPickerBody: View {}
         func at(_ i: Int) -> Double { channels.indices.contains(i) ? channels[i] : 0 }
         switch mode {
         case .rgb:
-            let byte = { (v: Double) in UInt8(max(0, min(255, v.isFinite ? v.rounded() : 0))) }
+            let byte = { (v: Double) in v.isFinite ? UInt8.clampedByte(v) : UInt8(0) }
             return .rgb(byte(at(0)), byte(at(1)), byte(at(2)))
         case .hsl:
             return .hsl(at(0), at(1), at(2))

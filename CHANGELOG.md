@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Every unchecked float-to-integer conversion across `Sources/` now clamps safely, bringing the float-to-integer ratchet limit to zero.**
+
 **`Canvas`, `GraphicsContext`, `MeshColourField` and `TUIFoundation` rendering paths clamp extreme and non-finite inputs cleanly.**
 
 **`AnimationCycle` handles extreme `nowNanos - startNanos` deltas without `Int64` subtraction overflow or unreduced step traps.**

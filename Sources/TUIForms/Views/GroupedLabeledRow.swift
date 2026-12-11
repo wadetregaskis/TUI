@@ -66,7 +66,7 @@ private struct _GroupedLabeledRowCore: View, Renderable, Layoutable {
             content, proposal: ProposedViewSize(width: rest, height: nil), context: probe(.content, context))
         let least = labelWidth + contentSize.width
         guard contentSize.isWidthFlexible else { return (labelWidth, false, least) }
-        let share = Int((Double(width) * Self.flexibleStart).rounded())
+        let share = Int(clamping: (Double(width) * Self.flexibleStart).rounded())
         return (min(width, max(labelWidth, share)), true, least)
     }
 

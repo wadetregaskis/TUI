@@ -85,7 +85,7 @@ enum Synth {
     /// A unicode block-element bar of `width` cells filled to `fraction`.
     static func bar(_ fraction: Double, width: Int) -> String {
         let clamped = max(0, min(1, fraction))
-        let filled = Int((Double(width) * clamped).rounded())
+        let filled = Int(clamping: (Double(width) * clamped).rounded())
         return String(repeating: "█", count: filled) + String(repeating: "░", count: max(0, width - filled))
     }
 }

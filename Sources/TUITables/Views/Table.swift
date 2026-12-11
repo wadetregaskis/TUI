@@ -5565,7 +5565,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // than the content area anyway, so bounding to that is both safe and
         // correct.
         let scaled: Double = Double(contentWidth) * ratio
-        return scaled.isFinite ? Int(min(max(0, scaled), Double(contentWidth))) : 0
+        return scaled.isFinite ? min(contentWidth, max(0, Int(clamping: scaled))) : 0
     }
 
     // MARK: - Scrolling sideways

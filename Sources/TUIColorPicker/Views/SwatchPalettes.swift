@@ -14,7 +14,7 @@ enum SwatchPalettes {
     /// A 32-step black→white greyscale ramp, evenly spaced across 0…255.
     static let greyscale: [Color] = (0..<32).map { (step: Int) -> Color in
         let level: Double = Double(step) * 255 / 31
-        let value = UInt8(level.rounded())
+        let value = UInt8.clampedByte(level)
         return .rgb(value, value, value)
     }
 

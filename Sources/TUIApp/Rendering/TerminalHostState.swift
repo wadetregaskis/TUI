@@ -439,7 +439,7 @@ extension TerminalHostState {
         /// done, and rounded.
         static func percent(_ fraction: Double) -> Int {
             guard !fraction.isNaN else { return 0 }
-            return Int((min(max(fraction, 0), 1) * 100).rounded())
+            return Int(clamping: (min(max(fraction, 0), 1) * 100).rounded())
         }
 
         /// `OSC 9 ; 4 ; state [; percent] ST`, ended by `ESC \` as every OSC

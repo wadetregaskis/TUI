@@ -45,7 +45,7 @@ private struct AnimatedBar: View, Animatable {
 
     var body: some View {
         let clamped = min(max(fraction, 0), 1)
-        let filled = Int((Double(width) * clamped).rounded())
+        let filled = Int(clamping: (Double(width) * clamped).rounded())
         HStack(spacing: 1) {
             Text(label)
             Text(String(repeating: "█", count: filled) + String(repeating: "░", count: width - filled))

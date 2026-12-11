@@ -228,7 +228,7 @@ public struct ToneCurveEditorPanel {
     @MainActor private var mappingDiagram: some View {
         let curve = ASCIIToneCurve(ordered)
         let inputs = (0..<Self.stripWidth).map { column -> Color in
-            let level = UInt8(clamping: Int((Self.tone(atColumn: column) * 255).rounded()))
+            let level = UInt8.clampedByte(Self.tone(atColumn: column) * 255)
             return .rgb(level, level, level)
         }
         // Straight through the curve, cell by cell, WITHOUT the monotone

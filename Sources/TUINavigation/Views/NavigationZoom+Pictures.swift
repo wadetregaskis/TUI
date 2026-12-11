@@ -139,10 +139,10 @@ struct ZoomScaling {
     ) -> (cells: FrameBuffer, x: Int, y: Int)? {
         let scaleX = Double(frame.width) / Double(max(1, box.width))
         let scaleY = Double(frame.height) / Double(max(1, box.height))
-        let left = frame.x + Int((Double(picture.x - box.x) * scaleX).rounded())
-        let top = frame.y + Int((Double(picture.y - box.y) * scaleY).rounded())
-        let columns = max(1, Int((Double(picture.columns) * scaleX).rounded()))
-        let rows = max(1, Int((Double(picture.rows) * scaleY).rounded()))
+        let left = frame.x + Int(cells: (Double(picture.x - box.x) * scaleX).rounded())
+        let top = frame.y + Int(cells: (Double(picture.y - box.y) * scaleY).rounded())
+        let columns = max(1, Int(cells: (Double(picture.columns) * scaleX).rounded()))
+        let rows = max(1, Int(cells: (Double(picture.rows) * scaleY).rounded()))
         let shown = (
             left: max(left, visible.x), top: max(top, visible.y),
             right: min(left + columns, visible.maxX), bottom: min(top + rows, visible.maxY))

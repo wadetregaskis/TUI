@@ -78,7 +78,7 @@ enum SessionRunner {
         func quantileMicros(_ fraction: Double) -> Double {
             guard !cpuNanos.isEmpty else { return 0 }
             let sorted = cpuNanos.sorted()
-            let index = min(sorted.count - 1, Int((Double(sorted.count - 1) * fraction).rounded()))
+            let index = min(sorted.count - 1, Int(clamping: (Double(sorted.count - 1) * fraction).rounded()))
             return Double(sorted[index]) / 1_000
         }
     }
