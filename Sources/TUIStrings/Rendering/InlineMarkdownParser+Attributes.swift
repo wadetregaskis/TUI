@@ -90,12 +90,12 @@ struct AttributeList {
 
     private mutating func members() -> [Attribute]? {
         var result: [Attribute] = []
-        skipSpace()
+        guard skipSpace() else { return nil }
         while index < scalars.count {
             guard let key = quoted() ?? word() else { return nil }
-            skipSpace()
+            guard skipSpace() else { return nil }
             guard take(":") else { return nil }
-            skipSpace()
+            guard skipSpace() else { return nil }
             if let opening = peek, opening == "{" || opening == "[" {
                 guard skipCompound() else { return nil }
             } else if let value = quoted() {
@@ -105,10 +105,10 @@ struct AttributeList {
             } else {
                 return nil
             }
-            skipSpace()
+            guard skipSpace() else { return nil }
             guard index < scalars.count else { break }
             guard take(",") else { return nil }
-            skipSpace()
+            guard skipSpace() else { return nil }
         }
         return result
     }
@@ -125,8 +125,9 @@ struct AttributeList {
         return true
     }
 
-    /// Whitespace, and JSON5's comments.
-    private mutating func skipSpace() {
+    /// Whitespace, and JSON5's comments. Returns `false` if a `/*` block comment
+    /// does not end before the input stops.
+    private mutating func skipSpace() -> Bool {
         while let scalar = peek {
             if scalar.properties.isWhitespace || scalar == "\u{FEFF}" {
                 index += 1
@@ -134,14 +135,19 @@ struct AttributeList {
                 while let next = peek, next != "\n", next != "\r" { index += 1 }
             } else if scalar == "/", index + 1 < scalars.count, scalars[index + 1] == "*" {
                 index += 2
-                while index < scalars.count, !(scalars[index] == "*" && index + 1 < scalars.count && scalars[index + 1] == "/") {
+                while index + 1 < scalars.count, !(scalars[index] == "*" && scalars[index + 1] == "/") {
                     index += 1
                 }
-                index = min(index + 2, scalars.count)
+                guard index + 1 < scalars.count else {
+                    index = scalars.count
+                    return false
+                }
+                index += 2
             } else {
-                return
+                return true
             }
         }
+        return true
     }
 
     /// The characters that end an unquoted word: JSON5's punctuation, a

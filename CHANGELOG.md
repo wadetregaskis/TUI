@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`InlineMarkdown` rejects attributes containing unterminated `/*` block comments.**
+
 **Time format styles (`DateOffset`, `DateReference`, `Timer`, `ClockFace`, `TimeSpan`) respect locale clock-face punctuation and guard infinite or overflowing ranges.**
 
 **`countedFrameworkString` matches region-qualified language tags to base plural rules, and `TUIStrings` telemetry counters wrap safely.**
