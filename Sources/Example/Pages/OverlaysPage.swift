@@ -79,21 +79,15 @@ private enum OverlayDemo: Int, CaseIterable {
     var apiUsage: [String] {
         switch self {
         case .alertStandard:
-            [
-                ".alert(\"Title\", isPresented: $show) {",
-                "    actions",
-                "} message: {",
-                "    Text(\"...\")",
-                "}",
-            ]
+            Self.alertCall()
         case .alertWarning:
-            Self.modalCall("AlertPanel.warning(message: \"...\") { actions }")
+            Self.alertCall(".dialogSeverity(.critical)")
         case .alertError:
-            Self.modalCall("AlertPanel.error(message: \"...\") { actions }")
+            Self.alertCall(".dialogBorder(.palette.error, titleColor: .palette.error)")
         case .alertInfo:
-            Self.modalCall("AlertPanel.info(message: \"...\") { actions }")
+            Self.alertCall(".dialogBorder(.palette.info, titleColor: .palette.info)")
         case .alertSuccess:
-            Self.modalCall("AlertPanel.success(message: \"...\") { actions }")
+            Self.alertCall(".dialogBorder(.palette.success, titleColor: .palette.success)")
         case .dialog:
             Self.modalCall("Dialog(title: \"...\") { content }")
         case .dialogWithFooter:
@@ -126,6 +120,26 @@ private enum OverlayDemo: Int, CaseIterable {
         }
     }
 
+    /// Whether this demo variant presents a system alert via `.alert`.
+    var isAlert: Bool {
+        switch self {
+        case .alertStandard, .alertWarning, .alertError, .alertInfo, .alertSuccess: true
+        default: false
+        }
+    }
+
+    /// The `.alert(_:isPresented:actions:message:)` snippet shared by every
+    /// alert demo, with optional border/severity modifier lines appended.
+    private static func alertCall(_ trailingModifiers: String...) -> [String] {
+        [
+            ".alert(\"Title\", isPresented: $show) {",
+            "    actions",
+            "} message: {",
+            "    Text(\"...\")",
+            "}",
+        ] + trailingModifiers
+    }
+
     /// The `.modal(isPresented:)` wrapper every dialog demo shares, around one
     /// line of content.
     private static func modalCall(_ content: String) -> [String] {
@@ -147,6 +161,7 @@ private enum OverlayDemo: Int, CaseIterable {
 /// with dimmed background content.
 struct OverlaysPage: View {
     @FocusState private var focusedDemo: OverlayDemo?
+    @State private var showAlert: Bool = false
     @State private var showOverlay: Bool = false
     @State private var authUsername: String = ""
     @State private var authPassword: String = ""
@@ -199,11 +214,19 @@ struct OverlaysPage: View {
                 message: { Text("page.overlays.confirm.message") })
             // A destructive question: drawn as critical, and one the user may
             // tell the app to stop asking. Written around this dialog's
-            // presenter only, inside `.modal`: an environment modifier reaches
-            // every dialog presented beneath it, and above `.modal` it made
-            // every alert demo critical and gave each a "Do not ask again".
+            // presenter only: resetting `.dialogBorder()` keeps any outer
+            // alert border colour from bleeding into this dialog.
             .dialogSeverity(.critical)
+            .dialogBorder()
             .dialogSuppressionToggle("page.overlays.confirm.dontAsk", isSuppressed: $confirmSuppressed)
+            .alert(
+                alertTitle(for: presentedDemo),
+                isPresented: $showAlert,
+                actions: {},
+                message: { Text(LocalizedStringKey(alertMessageKey(for: presentedDemo))) }
+            )
+            .dialogSeverity(presentedDemo == .alertWarning ? .critical : .standard)
+            .dialogBorder(alertColor(for: presentedDemo), titleColor: alertColor(for: presentedDemo))
             .modal(isPresented: $showOverlay) {
                 overlayContent(for: presentedDemo)
             }
@@ -224,7 +247,7 @@ struct OverlaysPage: View {
     /// it while the focus is on the page. With the focus in the sheet, the
     /// sheet's own "⎋ dismiss" — an item of its section — stands in its place.
     private var isPresenting: Bool {
-        showOverlay || showConfirm || showPopover || showCover || showDetented
+        showAlert || showOverlay || showConfirm || showPopover || showCover || showDetented
     }
 
     /// The page's own footer, withdrawn while anything is presented.
@@ -270,6 +293,9 @@ struct OverlaysPage: View {
                                 NotificationService.current.post(
                                     "page.overlays.alert.successMessage"
                                 )
+                            } else if demo.isAlert {
+                                presentedDemo = demo
+                                showAlert = true
                             } else {
                                 presentedDemo = demo
                                 showOverlay = true
@@ -501,13 +527,13 @@ struct OverlaysPage: View {
 
     // MARK: - Overlay Content
 
-    /// Builds the overlay content for the selected demo variant.
+    /// Builds the overlay content for the selected modal demo variant.
     @ViewBuilder
     private func overlayContent(for demo: OverlayDemo) -> some View {
         switch demo {
         case .alertStandard, .alertWarning, .alertError,
             .alertInfo, .alertSuccess:
-            alertContent(for: demo)
+            EmptyView()
 
         case .dialog:
             settingsDialog
@@ -617,45 +643,41 @@ struct OverlaysPage: View {
         }
     }
 
-    /// Builds an alert for the given demo variant.
-    @ViewBuilder
-    private func alertContent(for demo: OverlayDemo) -> some View {
+    /// Title for the `.alert` demo currently presented.
+    private func alertTitle(for demo: OverlayDemo) -> String {
         switch demo {
-        case .alertStandard:
-            AlertPanel(
-                title: "page.overlays.alert.standardTitle",
-                message: "page.overlays.alert.standardMessage",
-                borderColor: .palette.border,
-                titleColor: .palette.accent
-            ) { EmptyView() }
-        case .alertWarning:
-            // A preset: its colour, and its sign before the title.
-            AlertPanel.warning(
-                title: "page.overlays.alert.warningTitle",
-                message: "page.overlays.alert.warningMessage")
-        case .alertError:
-            // A preset: its colour, and its sign before the title.
-            AlertPanel.error(
-                title: "page.overlays.alert.errorTitle",
-                message: "page.overlays.alert.errorMessage")
-        case .alertInfo:
-            // A preset: its colour, and its sign before the title.
-            AlertPanel.info(
-                title: "page.overlays.alert.infoTitle",
-                message: "page.overlays.alert.infoMessage")
-        case .alertSuccess:
-            // A preset: its colour, and its sign before the title.
-            AlertPanel.success(
-                title: "page.overlays.alert.successTitle",
-                message: "page.overlays.alert.successMessage")
-        default:
-            EmptyView()
+        case .alertStandard: L("page.overlays.alert.standardTitle")
+        case .alertWarning: L("page.overlays.alert.warningTitle")
+        case .alertError: "\u{1F6D1} " + L("page.overlays.alert.errorTitle")
+        case .alertInfo: "\u{2139}\u{FE0F} " + L("page.overlays.alert.infoTitle")
+        case .alertSuccess: "\u{2705} " + L("page.overlays.alert.successTitle")
+        default: ""
         }
     }
 
-    /// Reusable dismiss button for the Dialog variants. (The Alert variants take
-    /// no actions — they are dismissed with Escape, shown in the status bar — so
-    /// they pass `EmptyView()` rather than this.)
+    /// Localisation key for the `.alert` demo's message.
+    private func alertMessageKey(for demo: OverlayDemo) -> String {
+        switch demo {
+        case .alertStandard: "page.overlays.alert.standardMessage"
+        case .alertWarning: "page.overlays.alert.warningMessage"
+        case .alertError: "page.overlays.alert.errorMessage"
+        case .alertInfo: "page.overlays.alert.infoMessage"
+        case .alertSuccess: "page.overlays.alert.successMessage"
+        default: ""
+        }
+    }
+
+    /// Accent colour for `.dialogBorder` on semantic alert demos.
+    private func alertColor(for demo: OverlayDemo) -> Color? {
+        switch demo {
+        case .alertError: .palette.error
+        case .alertInfo: .palette.info
+        case .alertSuccess: .palette.success
+        default: nil
+        }
+    }
+
+    /// Reusable dismiss button for the Dialog variants.
     ///
     /// No `HStack { Spacer(); … }` around it: a Spacer is width-flexible, so it
     /// reports whatever width it is offered, and a container is as wide as its
