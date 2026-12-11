@@ -620,9 +620,11 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         // one — mirroring the widest-tab width.
         let contentHeight = tallestContentHeight(
             insets: insets, available: ctx.availableWidth, context: ctx)
-        let panelWidth = max(widest, rows.map(compactRowWidth).max() ?? 0)
+        let indexHeight = pageIndexHeight(ctx)
+        let indexWidth = indexHeight > 0 ? min(max(0, ctx.availableWidth), pageIndexChipWidth) : 0
+        let panelWidth = max(widest, rows.map(compactRowWidth).max() ?? 0, indexWidth)
         return ViewSize(
-            width: panelWidth, height: stripChrome(rows, bordered: false) + contentHeight + pageIndexHeight(ctx),
+            width: panelWidth, height: stripChrome(rows, bordered: false) + contentHeight + indexHeight,
             isWidthFlexible: false, isHeightFlexible: false)
     }
 
@@ -984,7 +986,10 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
                     available: stripWrapBudget(widest: widest, available: context.availableWidth, context: context)),
                 selectedIndex: selectedIndex)
             : []
-        let panelWidth = max(widest, rows.map(compactRowWidth).max() ?? 0)
+        // Pages give up a row beneath them to their dots, where they are shown.
+        let indexHeight = pageIndexHeight(context)
+        let indexWidth = indexHeight > 0 ? min(max(0, context.availableWidth), pageIndexChipWidth) : 0
+        let panelWidth = max(widest, rows.map(compactRowWidth).max() ?? 0, indexWidth)
 
         // Render the content at the full panel width (so a ViewThatFits editor
         // reliably picks its wide single-row layout rather than tipping onto a
@@ -994,8 +999,6 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         // wide as the panel clamps to the panel and fills it (leftPad 0). Clamp
         // preserves the content's hit regions, so its controls stay clickable
         // once centred.
-        // Pages give up a row beneath them to their dots, where they are shown.
-        let indexHeight = pageIndexHeight(context)
         var contentCtx = contentContext(
             context, stripHeight: stripChrome(rows, bordered: false) + indexHeight, available: context.availableWidth)
         let widths = selectedTabWidths(

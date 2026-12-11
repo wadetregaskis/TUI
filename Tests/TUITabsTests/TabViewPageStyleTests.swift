@@ -180,4 +180,32 @@ struct TabViewPageStyleTests {
         app.press(.right)
         #expect(pages.page == 1)
     }
+
+    @Test("Pages narrower than their dots row still size wide enough in an HStack to show every dot")
+    func narrowPagesInHStackKeepAllDots() {
+        let app = TestApp(width: 40, height: 6) {
+            HStack(spacing: 1) {
+                TabView(selection: .constant(0)) {
+                    Tab("One", value: 0) { Text("A") }
+                    Tab("Two", value: 1) { Text("B") }
+                    Tab("Three", value: 2) { Text("C") }
+                }
+                .tabViewStyle(.page)
+                Text("|")
+            }
+        }
+        #expect(app.screen.contains("● ○ ○"), "\(app.screen.text)")
+        #expect(app.screen.contains("|"), "\(app.screen.text)")
+    }
+
+    @Test("A narrow frame with many pages keeps the selected dot on screen")
+    func manyPagesInNarrowFrameKeepSelectedDotOnScreen() {
+        let pages = Pages()
+        pages.page = 10
+        let app = TestApp(width: 13, height: 6) {
+            Pager(pages: pages, count: 12)
+        }
+        #expect(app.screen.contains("●"), "selected dot clipped off screen:\n\(app.screen.text)")
+    }
+
 }

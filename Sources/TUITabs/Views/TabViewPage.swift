@@ -89,10 +89,11 @@ extension _TabViewCore {
         on buffer: inout FrameBuffer, selectedIndex: Int, width: Int, palette: any Palette, context: RenderContext
     ) {
         guard buffer.height > 0 else { return }
+        let chipWidth = min(max(1, context.availableWidth), pageIndexChipWidth)
         let chip = pageIndexRow(
-            selectedIndex: selectedIndex, isFocused: true, width: pageIndexChipWidth, palette: palette,
+            selectedIndex: selectedIndex, isFocused: true, width: chipWidth, palette: palette,
             context: context)
-        buffer.composite(with: chip, at: (x: max(0, (width - pageIndexChipWidth) / 2), y: buffer.height - 1))
+        buffer.composite(with: chip, at: (x: max(0, (width - chip.width) / 2), y: buffer.height - 1))
     }
 
     /// The cells the row of dots takes between its ends, the caps included:
@@ -122,6 +123,7 @@ extension _TabViewCore {
     func pageIndexRow(
         selectedIndex: Int, isFocused: Bool, width: Int, palette: any Palette, context: RenderContext
     ) -> FrameBuffer {
+        guard width > 0, !tabs.isEmpty else { return FrameBuffer() }
         let filled = context.environment.pageIndexViewStyle.drawsBackground(isFocused: isFocused)
         let surface = context.environment.liftedSurface
         let ground = filled ? surface : palette.background.resolve(with: palette)
@@ -132,7 +134,12 @@ extension _TabViewCore {
         let ends = ControlEnds(in: context.environment, size: .regular)
         let lineInk = ControlEnds.lineInk(palette: palette, surface: ground, hovered: false, disabled: false)
 
-        let chipWidth = pageIndexChipWidth
+        let clampedSelected = min(max(0, selectedIndex), tabs.count - 1)
+        let drawsCaps = width >= 5
+        let maxDots = drawsCaps ? min(tabs.count, (width - 3) / 2) : min(tabs.count, (width + 1) / 2)
+        let start = min(max(0, clampedSelected - maxDots / 2), tabs.count - maxDots)
+        let shownIndices = start..<(start + maxDots)
+        let chipWidth = drawsCaps ? 2 * maxDots + 3 : max(0, 2 * maxDots - 1)
         let leftPad = max(0, (width - chipWidth) / 2)
         var row = ClaimingRow()
         if leftPad > 0 { row.append(String.spaces(leftPad), cells: leftPad, ink: nil) }
@@ -152,30 +159,35 @@ extension _TabViewCore {
             ANSIRenderer.colorize(
                 index == selectedIndex ? "●" : "○", foreground: ink.opaqueSpelling, background: field?.opaqueSpelling)
         }
-        cap(ends.open)
-        var selectedColumn = 0
-        for index in tabs.indices {
-            row.append(" ", cells: 1, ink: nil, field: field)
+        if drawsCaps { cap(ends.open) }
+        var selectedColumn: Int?
+        for (offset, index) in shownIndices.enumerated() {
+            if drawsCaps || offset > 0 { row.append(" ", cells: 1, ink: nil, field: field) }
             if index == selectedIndex { selectedColumn = row.cells }
             let ink = index == selectedIndex ? chip.labelNow : palette.foregroundTertiary
             row.append(index == selectedIndex ? "●" : "○", cells: 1, ink: ink, field: field)
         }
-        row.append(" ", cells: 1, ink: nil, field: field)
-        cap(ends.close)
+        if drawsCaps {
+            row.append(" ", cells: 1, ink: nil, field: field)
+            cap(ends.close)
+        }
         if row.cells < width { row.append(String.spaces(width - row.cells), cells: width - row.cells, ink: nil) }
 
         var buffer = FrameBuffer(lines: [row.text])
         buffer.opacityRegions = row.claims
         let resting = isFocused && chip.drawsAsResting(context: context)
-        if !context.isMeasuring, !resting,
-            let run = chip.run(offsetX: selectedColumn, offsetY: 0, draw: { dot(selectedIndex, ink: $0) })
-        {
-            buffer.animatedCells = [run]
+        if let selectedColumn {
+            if !context.isMeasuring, !resting,
+                let run = chip.run(offsetX: selectedColumn, offsetY: 0, draw: { dot(selectedIndex, ink: $0) })
+            {
+                buffer.animatedCells = [run]
+            }
+            // Where the breath says nothing — no colour, or a depth that draws only
+            // its resting end — the focused dot is reversed instead.
+            return buffer.reversedWithoutColor(
+                if: isFocused, rows: 0..<1, columns: selectedColumn..<(selectedColumn + 1),
+                focusDrawsAsResting: resting, context: context)
         }
-        // Where the breath says nothing — no colour, or a depth that draws only
-        // its resting end — the focused dot is reversed instead.
-        return buffer.reversedWithoutColor(
-            if: isFocused, rows: 0..<1, columns: selectedColumn..<(selectedColumn + 1),
-            focusDrawsAsResting: resting, context: context)
+        return buffer
     }
 }

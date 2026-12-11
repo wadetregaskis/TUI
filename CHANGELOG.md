@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `.page` `TabView` reserves width for its dots row and keeps the active dot visible in a narrow frame.** Narrow pages in an `HStack` no longer clip the index strip, and narrow frames window long dot strips around the active dot.
+
 **Keyed `ColorPicker`, `ColorPickerPanel`, `GradientEditorPanel`, `ToneCurveEditorPanel` and `ChannelCurveEditorPanel` titles follow a subtree's `.environment(\.locale, _)`.**
 
 **Keyed `RadioButtonItem` labels follow a subtree's `.environment(\.locale, _)`.**
