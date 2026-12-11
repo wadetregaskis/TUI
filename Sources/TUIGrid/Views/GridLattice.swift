@@ -195,6 +195,7 @@ struct GridLattice {
             for (cellIndex, cell) in row.cells.enumerated() {
                 defer { index += cell.span }
                 guard cell.span > 1 else { continue }
+                propagateFlexibleSpan(cell, from: index)
                 let covered =
                     columns[index..<(index + cell.span)].reduce(0, +)
                     + (cell.span - 1) * horizontalSpacing
@@ -234,6 +235,17 @@ struct GridLattice {
         // nothing but full-width children, which no single-column cell sized.
         if !wideners.isEmpty {
             self.ownColumns = ownColumns + [Int](repeating: 0, count: columns.count - ownColumns.count)
+        }
+    }
+
+    /// Marks every column covered by a width-flexible multi-column `cell` as
+    /// filling when none in its span already fills.
+    private mutating func propagateFlexibleSpan(_ cell: Cell, from index: Int) {
+        guard cell.size.isWidthFlexible, !cell.unsizedAxes.contains(.horizontal),
+            !fills[index..<(index + cell.span)].contains(true)
+        else { return }
+        for column in index..<(index + cell.span) {
+            fills[column] = true
         }
     }
 

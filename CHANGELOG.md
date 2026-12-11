@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Multi-column spanned flexible-width cells in `Grid` now mark their spanned columns flexible (when none already fills), allowing spanned flexible views like `Divider` or `.frame(maxWidth: .infinity)` to expand the grid to the proposed width.**
+
 **`Image.sizeThatFits` now returns empty dimensions when proposed zero width or height across bare `Image`, `.resizable()`, `.scaledToFit()`, `.imageZoom(_:)`, unloaded placeholders, and `0×0` `.scaledToFill()`, matching `renderToBuffer`'s empty output.**
 
 **`ASCIIToneCurve.Ramp.value(at:)` now ignores control points with `.nan` inputs instead of letting them act as the upper ramp endpoint.**
