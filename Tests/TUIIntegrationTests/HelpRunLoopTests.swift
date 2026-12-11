@@ -142,16 +142,19 @@ private struct TwoHelpedButtonsApp: App {
 /// it is pressed; or, with `dropsHelp`, the press takes the help away.
 private struct ChangingHelpApp: App {
     var dropsHelp = false
+    var style: TooltipStyle = .statusBar
 
     init() {}
 
-    init(dropsHelp: Bool) {
+    init(dropsHelp: Bool = false, style: TooltipStyle = .statusBar) {
         self.dropsHelp = dropsHelp
+        self.style = style
     }
 
     var body: some Scene {
         WindowGroup {
             PlayButton(dropsHelp: dropsHelp)
+                .tooltipStyle(style)
         }
     }
 }
@@ -234,6 +237,7 @@ private struct CentredTextsApp: App {
                 Text("gamma")
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
+            .tooltipStyle(.statusBar)
         }
         .mouseSupport(.full)
     }
@@ -255,6 +259,7 @@ private struct CentredHelpUnderAButtonApp: App {
         WindowGroup {
             CentredHelpUnderAButtonPage(presentsSheet: presentsSheet)
                 .frame(maxHeight: .infinity, alignment: .bottom)
+                .tooltipStyle(.statusBar)
         }
         .mouseSupport(.full)
     }
@@ -309,6 +314,7 @@ private struct FullWindowRowsApp: App {
     var body: some Scene {
         WindowGroup {
             FullWindowRowsPage(helpLines: helpLines, presentsSheet: presentsSheet, docksSheet: docksSheet)
+                .tooltipStyle(.statusBar)
         }
         .windowToolbarStyle(WindowToolbarStyleCase.drawing(chrome).style)
         .mouseSupport(.full)
@@ -500,9 +506,9 @@ struct HelpRunLoopTests {
     /// Help revealed with `?` whose text changes under the focus: the
     /// press's frame is sized from the old text, and the walk publishes the
     /// new; the next frame must show the new.
-    @Test("Help revealed with ? follows its text when the text changes")
-    func revealedHelpFollowsItsText() {
-        let driver = HelpDriver(ChangingHelpApp())
+    @Test("Help revealed with ? follows its text when the text changes", arguments: TooltipStyle.allCases)
+    func revealedHelpFollowsItsText(style: TooltipStyle) {
+        let driver = HelpDriver(ChangingHelpApp(style: style))
         #expect(driver.app.send(KeyEvent(character: "?")))
         driver.step()
         #expect(driver.shows("HELP-PLAY"), "precondition: ? shows the help")
@@ -516,9 +522,9 @@ struct HelpRunLoopTests {
 
     /// The focused control stops carrying help while it is revealed: the bar
     /// must let it go rather than keep the text of help that is gone.
-    @Test("Help revealed with ? goes when the focused control stops carrying it")
-    func revealedHelpGoesWithIt() {
-        let driver = HelpDriver(ChangingHelpApp(dropsHelp: true))
+    @Test("Help revealed with ? goes when the focused control stops carrying it", arguments: TooltipStyle.allCases)
+    func revealedHelpGoesWithIt(style: TooltipStyle) {
+        let driver = HelpDriver(ChangingHelpApp(dropsHelp: true, style: style))
         #expect(driver.app.send(KeyEvent(character: "?")))
         driver.step()
         #expect(driver.shows("HELP-PLAY"), "precondition: ? shows the help")

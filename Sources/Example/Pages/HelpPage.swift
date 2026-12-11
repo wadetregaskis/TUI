@@ -46,7 +46,7 @@ struct HelpPage: View {
         }
     }
 
-    @State private var style: StyleChoice = .statusBar
+    @State private var style: StyleChoice = .popover
     @State private var trigger: TriggerChoice = .automatic
     @State private var verbose = false
     @State private var name = ""

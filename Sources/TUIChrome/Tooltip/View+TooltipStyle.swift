@@ -12,7 +12,7 @@ extension View {
     /// Sets how tooltips in this subtree are presented.
     ///
     /// ```swift
-    /// ContentView().tooltipStyle(.popover)
+    /// ContentView().tooltipStyle(.statusBar)
     /// ```
     nonisolated public func tooltipStyle(_ style: TooltipStyle) -> some View {
         environment(\.tooltipStyle, style)

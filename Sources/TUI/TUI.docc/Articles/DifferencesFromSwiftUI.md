@@ -226,12 +226,12 @@ What isn't here:
 - **Why:** a terminal has no window toolbar, so the page gets a bar at each edge, as on iPhone.
 - **When porting:** nothing to change. A bar too narrow for its items leaves out the last of them, and their keyboard shortcuts still work.
 
-### Help appears in the status bar
+### Help can also show from the keyboard, or in the status bar
 
 - **In SwiftUI:** `.help("…")` shows a tooltip beside the pointer.
-- **In TUI:** the text shows in the status bar when the pointer rests on the view, or when the person presses `?` on a focused control.
-- **Why:** a status bar row never covers the page, and `?` lets the keyboard ask too.
-- **When porting:** nothing to change. For a panel beside the view, write `.tooltipStyle(.popover)`.
+- **In TUI:** the text shows as a panel beside the view when the pointer rests on it, or when the person presses `?` on a focused control, and can show in the status bar instead.
+- **Why:** `?` lets the keyboard ask too, and an app that prefers never covering the page can spend a row of chrome instead.
+- **When porting:** nothing to change. For a row in the status bar instead of a floating panel, write `.tooltipStyle(.statusBar)`.
 
 ### File panels are drawn by TUI
 

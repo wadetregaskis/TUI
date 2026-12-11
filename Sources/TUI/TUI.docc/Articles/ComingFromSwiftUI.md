@@ -159,7 +159,7 @@ A terminal has one surface, so app structure changes a little.
 - **`Settings` is a sheet, and every app has one.** A `Settings` scene's content is the first tabs of a panel that opens as a sheet over the window in front, from F2, `openSettings`, a `SettingsLink`, or the menu bar's Settings… item (Control-comma), rather than in a window of its own. A `TabView` of `Tab`s gives a tab each. TUI's View and Accessibility tabs follow, so an app with no `Settings` scene has the panel too (see <doc:KeyboardShortcuts#The-Settings-Panel>).
 - **Notifications are drawn by the app.** Post one with `NotificationService.current.post(_:)` and it appears as a toast at the edge of the terminal; the terminal, or this machine, can also show it on the desktop (<doc:Presentation>).
 - **`@SceneStorage` survives a relaunch.** It's saved as `@AppStorage` is, and kept for each terminal window, tab or pane, so running the app again in the same window puts back where it was there (<doc:StateManagement>).
-- **Help appears in the status bar.** `.help("…")` shows there when the mouse rests on a view, or when the user presses `?` on a focused control. For a panel beside the view, write `.tooltipStyle(.popover)`.
+- **Help appears as a popover, and from the keyboard too.** `.help("…")` floats a panel beside the view when the mouse rests on it, or when the user presses `?` on a focused control. To show it as a row in the status bar instead, write `.tooltipStyle(.statusBar)`.
 - **File panels are TUI's own.** `fileImporter` and its relatives draw a panel in the terminal, browsing the machine the app is running on. Over `ssh`, that's the remote machine, not the one in front of the user.
 
 ## Colours and appearance are set differently

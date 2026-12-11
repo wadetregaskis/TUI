@@ -32,6 +32,7 @@ struct TooltipKeepsDialogsStillTests {
                         ForEach(0..<rows, id: \.self) { row in Text("line \(row)") }
                         Button("Go") {}.help("HELP FOR GO")
                     }
+                    .tooltipStyle(.statusBar)
                 }
         }
     }
@@ -57,6 +58,7 @@ struct TooltipKeepsDialogsStillTests {
                     ForEach(0..<rows, id: \.self) { row in Text("line \(row)") }
                     Button("Go") {}.help("HELP FOR GO")
                 }
+                .tooltipStyle(.statusBar)
             }
             .inRegularSizeClasses()
         }

@@ -143,7 +143,7 @@ struct StatusBarFrameDiffTests {
         #expect(loop.windowChrome.rows(.bottom) == 1, "pre-condition: the default bordered bar, `q quit` only")
 
         // 80x24, `MockTerminal`'s size: the grown bar is rows 21...24.
-        tooltips.hovering("Rebuild the index", handlerID: nil, nowNanos: 0)
+        tooltips.hovering("Rebuild the index", handlerID: nil, nowNanos: 0, style: .statusBar)
         _ = loop.render()
         #expect(harness.statusBar.tooltipLines.count == 1, "pre-condition: the tooltip must add a row, or nothing moved")
         let shown = screen(harness.terminal)
@@ -178,7 +178,7 @@ struct StatusBarFrameDiffTests {
         #expect(loop.windowChrome.rows(.bottom) == 0, "pre-condition: no items, no bar")
 
         // A bordered bar round one tooltip row: rows 22...24 of 24.
-        harness.tuiContext.tooltipState.hovering("Copy to clipboard", handlerID: nil, nowNanos: 0)
+        harness.tuiContext.tooltipState.hovering("Copy to clipboard", handlerID: nil, nowNanos: 0, style: .statusBar)
         harness.terminal.reset()
         _ = loop.render()
         #expect(harness.statusBar.tooltipLines.count == 1, "pre-condition: the tooltip must take its rows")

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`.help(_:)` tooltips present as a floating `.popover` by default rather than in the status bar.** Pass `.tooltipStyle(.statusBar)` on a scene or view subtree to keep the status-bar presentation.
+
 **Keyboard-revealed `.help(_:)` popovers anchor cleanly to `.focusable()` stops and duplicate-text controls.** Pressing `?` on a view with `.help` inside and outside `.focusable()` attaches the inner help's popover instead of dropping both, and siblings sharing identical help text draw a popover only on the focused control.
 
 **Notification toasts hold on screen while the pointer hovers over them.** Moving the pointer over a toast pauses its dismissal countdown and rescues a fading toast with a one-second grace period after the pointer leaves.

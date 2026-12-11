@@ -73,14 +73,16 @@ struct HelpTooltipTests {
     /// cannot read `\.isFocused` — that is published inside the control's own
     /// render. It writes `\.helpText` down instead and the focused control claims
     /// it from `FocusRegistration.register`.
-    @Test("A focused control claims the help text written outside it")
+    @Test("A focused control claims the help text written outside it, using .popover by default")
     func focusedControlClaimsHelp() {
+        #expect(EnvironmentValues().tooltipStyle == .popover)
         let h = harness()
         let view = Button("Rebuild") {}.help("Rebuild the index")
         _ = frame(view, h)
         #expect(
             h.tooltips.focused?.text == "Rebuild the index",
             "the focused button claimed it, got \(String(describing: h.tooltips.focused?.text))")
+        #expect(h.tooltips.focused?.style == .popover)
     }
 
     /// A literal is a localization key, as `Text`'s is and as SwiftUI's

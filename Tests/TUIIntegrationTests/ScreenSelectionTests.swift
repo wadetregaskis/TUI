@@ -600,6 +600,7 @@ struct ScreenSelectionTooltipTests {
                     Text("explained").help("about it")
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
+                .tooltipStyle(.statusBar)
             }
             .mouseSupport(.full)
         }

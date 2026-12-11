@@ -106,7 +106,7 @@ extension TooltipTrigger {
 // MARK: - Environment
 
 private struct TooltipStyleKey: EnvironmentKey {
-    static let defaultValue: TooltipStyle = .statusBar
+    static let defaultValue: TooltipStyle = .popover
 }
 
 private struct TooltipTriggerKey: EnvironmentKey {
@@ -121,7 +121,7 @@ private struct TooltipDelayKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// How tooltips in this subtree are presented. Default ``TooltipStyle/statusBar``.
+    /// How tooltips in this subtree are presented. Default ``TooltipStyle/popover``.
     public var tooltipStyle: TooltipStyle {
         get { self[TooltipStyleKey.self] }
         set { self[TooltipStyleKey.self] = newValue }

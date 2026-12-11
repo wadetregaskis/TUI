@@ -34,6 +34,7 @@ struct HeldHelpRowsApp: App {
                     }
                 }
             }
+            .tooltipStyle(.statusBar)
         }
         .mouseSupport(.full)
     }
@@ -50,6 +51,7 @@ struct HeldHelpCentredApp: App {
         WindowGroup {
             HeldHelpCentredPage()
                 .frame(maxHeight: .infinity)
+                .tooltipStyle(.statusBar)
         }
         .mouseSupport(.full)
     }
@@ -100,6 +102,7 @@ struct HeldHelpCoverApp: App {
                         }
                     }
                 }
+                .tooltipStyle(.statusBar)
             }
         }
         .mouseSupport(.full)

@@ -38,6 +38,7 @@ struct PointerPageApp: App {
         WindowGroup {
             if centred {
                 page.frame(maxHeight: .infinity, alignment: .bottom)
+                    .tooltipStyle(.statusBar)
             } else {
                 page.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }

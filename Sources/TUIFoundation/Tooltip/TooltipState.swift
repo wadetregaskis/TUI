@@ -300,7 +300,7 @@ public final class TooltipState {
     ///     measured from.
     package func hovering(
         _ text: String, owner: String? = nil, handlerID: HitTestRegion.HandlerID?, nowNanos: Int64,
-        style: TooltipStyle = .statusBar, delaySeconds: Double = 0
+        style: TooltipStyle = .popover, delaySeconds: Double = 0
     ) {
         // Re-entering the SAME region must not restart the delay: the
         // dispatcher synthesises `.entered` whenever the cursor crosses a
@@ -571,7 +571,7 @@ public final class TooltipState {
     ///     ``TooltipTrigger/onFocus``, so this shows without the help key.
     func focusing(
         _ text: String, owner: String? = nil, focusID: String, handlerID: HitTestRegion.HandlerID?,
-        nowNanos: Int64, style: TooltipStyle = .statusBar, delaySeconds: Double = 0,
+        nowNanos: Int64, style: TooltipStyle = .popover, delaySeconds: Double = 0,
         revealsItself: Bool = false
     ) {
         // Continuing to hold the focus keeps the ORIGINAL deadline; taking it
