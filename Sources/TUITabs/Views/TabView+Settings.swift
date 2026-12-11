@@ -19,7 +19,8 @@ extension TabView: SettingsTabsProviding {
     /// (``EnvironmentValues/drawsSFSymbols``), as the strip draws it.
     package func settingsTabs(in environment: EnvironmentValues) -> [SettingsTab] {
         tabs.filter { !$0.isHidden }.map { tab in
-            let tab = tab.drawingSymbol(environment.drawsSFSymbols)
+            let tab = tab.relocalized(language: environment.stringLanguage, locale: environment.locale)
+                .drawingSymbol(environment.drawsSFSymbols)
             return SettingsTab(title: tab.title.isEmpty ? nil : tab.title, content: tab.content)
         }
     }

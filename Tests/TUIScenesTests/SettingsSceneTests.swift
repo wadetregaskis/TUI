@@ -10,6 +10,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
 @testable import TUIApp
@@ -17,6 +18,7 @@ import Testing
 @testable import TUIFoundation
 import TUIPresentation
 @testable import TUIScenes
+import TUITabs
 import TUITesting
 
 // MARK: - Fixtures
@@ -76,6 +78,21 @@ private struct NoSettingsApp: App {
     init() {}
     var body: some Scene {
         WindowGroup { MainPage() }
+    }
+}
+
+private struct SettingsLocaleApp: App {
+    init() {}
+    var body: some Scene {
+        WindowGroup { MainPage() }
+        Settings {
+            TabView {
+                Tab("test.settings.tab", systemImage: "gear") {
+                    Text("settings body")
+                }
+            }
+        }
+        .environment(\.locale, Locale(identifier: "de"))
     }
 }
 
@@ -172,5 +189,19 @@ struct SettingsSceneTests {
         let text = screen(app)
         #expect(text.contains("View │ Accessibility"), "\(text)")
         #expect(!text.contains("┃"), "no app tabs, so no divider: \(text)")
+    }
+
+    @Test("Settings TabView tab titles follow a subtree's locale")
+    mutating func settingsTabTitlesFollowSubtreeLocale() {
+        LocalizationService.shared.register(translations: [
+            "en": ["test.settings.tab": "General"],
+            "de": ["test.settings.tab": "Allgemein"],
+        ])
+        let app = launched(SettingsLocaleApp())
+        press(.tab, in: app)
+        press(.enter, in: app)  // settings
+        let text = screen(app)
+        #expect(text.contains("Allgemein"), "settings tab title did not follow locale:\n\(text)")
+        #expect(!text.contains("General"), "English leaked into Settings TabView:\n\(text)")
     }
 }
