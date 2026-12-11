@@ -687,6 +687,21 @@ struct LocalizedTitleTests {
 
         let styledButton = rendered(Button("test.title.styled") {}.environment(\.locale, german))
         #expect(styledButton.contains("Gespeichert!"), "Button styled key: \(styledButton)")
+
+        let tableOut = rendered(
+            Table([Row(name: "a")]) {
+                TableColumn("test.title.control", value: \.name)
+                TableColumn("test.title.styled", value: \.name)
+                TableColumn(Text("test.title.control"), value: \.name)
+            }
+            .environment(\.horizontalSizeClass, .regular)
+            .environment(\.verticalSizeClass, .regular)
+            .environment(\.locale, german),
+            width: 80, height: 8)
+        #expect(
+            tableOut.components(separatedBy: "Übersetzt!").count - 1 == 2,
+            "TableColumn plain key and Text key: \(tableOut)")
+        #expect(tableOut.contains("Gespeichert!"), "TableColumn styled key: \(tableOut)")
     }
 
     // MARK: - Fixtures

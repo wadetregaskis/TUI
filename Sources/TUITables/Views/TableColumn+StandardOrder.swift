@@ -67,10 +67,11 @@ extension TableColumn where Label == Text {
     ///   - titleKey: The column's localized title key.
     ///   - value: The path to the property associated with the column.
     public init(_ titleKey: LocalizedStringKey, value: KeyPath<RowValue, String>) where Content == Text {
-        let resolved = titleKey.resolvedTitle
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(resolved.plain, value: value)
         liveTitle = titleKey.liveWords
         styledTitle = resolved.styled
+        titleSource = resolved.source
     }
 
     /// Creates a column that displays a string property, with a title
@@ -95,5 +96,6 @@ extension TableColumn where Label == Text {
     public init(_ text: Text, value: KeyPath<RowValue, String>) where Content == Text {
         self.init(text.content, value: value)
         liveTitle = text.liveWords
+        titleSource = text.localization
     }
 }

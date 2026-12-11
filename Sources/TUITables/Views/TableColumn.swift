@@ -89,6 +89,10 @@ public struct TableColumn<RowValue: Identifiable, Sort: SortComparator, Content:
     /// words.
     var styledTitle: Text?
 
+    /// Where ``title`` came from when read from a key or a `Text`, so a
+    /// subtree's `\.locale` reads the header again.
+    var titleSource: LocalizedTextSource?
+
     /// How this column is sized.
     var width: _TableColumnWidth = .flexible
 
@@ -197,7 +201,8 @@ extension TableColumn {
             title: title, alignment: .leading, width: width,
             truncationMode: truncationMode, lineLimit: lineLimit, lineLimitIsStated: lineLimitIsStated,
             cell: cell, namesAProperty: namesAProperty, valueKeyPath: valueKeyPath,
-            sortComparator: sortComparator, liveTitle: liveTitle, styledTitle: styledTitle)
+            sortComparator: sortComparator, liveTitle: liveTitle, styledTitle: styledTitle,
+            titleSource: titleSource)
     }
 }
 
@@ -254,12 +259,13 @@ extension TableColumn where Sort == Never, Label == Text {
     ///   - titleKey: The column's localized title key.
     ///   - content: The view content to display for each row in a table.
     public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: @escaping (RowValue) -> Content) {
-        let resolved = titleKey.resolvedTitle
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(
             title: resolved.plain, cell: .content(content), namesAProperty: false,
             sortComparator: nil)
         liveTitle = titleKey.liveWords
         styledTitle = resolved.styled
+        titleSource = resolved.source
     }
 
     /// Creates an unsortable column with a title, displayed as written.
@@ -286,6 +292,7 @@ extension TableColumn where Sort == Never, Label == Text {
             title: text.content, cell: .content(content), namesAProperty: false,
             sortComparator: nil)
         liveTitle = text.liveWords
+        titleSource = text.localization
     }
 
     /// Creates an unsortable column that displays a string property.
@@ -297,10 +304,11 @@ extension TableColumn where Sort == Never, Label == Text {
     ///   - titleKey: The column's localized title key.
     ///   - value: The path to the property associated with the column.
     public init(_ titleKey: LocalizedStringKey, value: KeyPath<RowValue, String>) where Content == Text {
-        let resolved = titleKey.resolvedTitle
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(resolved.plain, value: value)
         liveTitle = titleKey.liveWords
         styledTitle = resolved.styled
+        titleSource = resolved.source
     }
 
     /// Creates an unsortable column that displays a string property, with a
@@ -325,6 +333,7 @@ extension TableColumn where Sort == Never, Label == Text {
     public init(_ text: Text, value: KeyPath<RowValue, String>) where Content == Text {
         self.init(text.content, value: value)
         liveTitle = text.liveWords
+        titleSource = text.localization
     }
 }
 
@@ -342,10 +351,11 @@ extension TableColumn where RowValue == Sort.Compared, Label == Text {
         _ titleKey: LocalizedStringKey, sortUsing comparator: Sort,
         @ViewBuilder content: @escaping (RowValue) -> Content
     ) {
-        let resolved = titleKey.resolvedTitle
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(resolved.plain, sortUsing: comparator, content: content)
         liveTitle = titleKey.liveWords
         styledTitle = resolved.styled
+        titleSource = resolved.source
     }
 
     /// Creates a sortable column that sorts with `comparator`, with a title
@@ -378,6 +388,7 @@ extension TableColumn where RowValue == Sort.Compared, Label == Text {
     ) {
         self.init(text.content, sortUsing: comparator, content: content)
         liveTitle = text.liveWords
+        titleSource = text.localization
     }
 }
 
@@ -434,10 +445,11 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
         _ titleKey: LocalizedStringKey, value: KeyPath<RowValue, String>,
         comparator: String.StandardComparator = .tableColumnDefault
     ) where Content == Text {
-        let resolved = titleKey.resolvedTitle
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(resolved.plain, value: value, comparator: comparator)
         liveTitle = titleKey.liveWords
         styledTitle = resolved.styled
+        titleSource = resolved.source
     }
 
     /// Creates a sortable column that displays a string property, with a
@@ -470,6 +482,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     ) where Content == Text {
         self.init(text.content, value: value, comparator: comparator)
         liveTitle = text.liveWords
+        titleSource = text.localization
     }
 
     /// Creates a sortable column that sorts by one property with a given
@@ -484,10 +497,11 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
         _ titleKey: LocalizedStringKey, value: KeyPath<RowValue, V>, comparator: C,
         @ViewBuilder content: @escaping (RowValue) -> Content
     ) where V == C.Compared {
-        let resolved = titleKey.resolvedTitle
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(resolved.plain, value: value, comparator: comparator, content: content)
         liveTitle = titleKey.liveWords
         styledTitle = resolved.styled
+        titleSource = resolved.source
     }
 
     /// Creates a sortable column that sorts by one property with a given
@@ -522,6 +536,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     ) where V == C.Compared {
         self.init(text.content, value: value, comparator: comparator, content: content)
         liveTitle = text.liveWords
+        titleSource = text.localization
     }
 
     /// Creates a sortable column that sorts by a `Comparable` property, and
@@ -543,10 +558,11 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
         _ titleKey: LocalizedStringKey, value: KeyPath<RowValue, V>,
         @ViewBuilder content: @escaping (RowValue) -> Content
     ) {
-        let resolved = titleKey.resolvedTitle
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(resolved.plain, value: value, content: content)
         liveTitle = titleKey.liveWords
         styledTitle = resolved.styled
+        titleSource = resolved.source
     }
 
     /// Creates a sortable column that sorts by a `Comparable` property, with a
@@ -579,6 +595,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     ) {
         self.init(text.content, value: value, content: content)
         liveTitle = text.liveWords
+        titleSource = text.localization
     }
 }
 

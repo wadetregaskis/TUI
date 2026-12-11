@@ -154,6 +154,10 @@ struct _TableColumnSpec<Value> {
     /// (``TableColumn/styledTitle``), or `nil`.
     var styledTitle: Text?
 
+    /// Where ``title`` came from when read from a key or a `Text`
+    /// (``TableColumn/titleSource``), or `nil`.
+    var titleSource: LocalizedTextSource?
+
     /// Whether this column's cells arrive already laid out — a view's lines
     /// rather than a string for the table to wrap.
     ///

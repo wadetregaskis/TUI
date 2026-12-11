@@ -862,10 +862,21 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// optional.
     private mutating func readLiveHeaders(_ context: RenderContext, measuring: Bool) {
         for index in columns.indices {
-            guard let live = columns[index].liveTitle else { continue }
-            columns[index].title = live.read(
-                declaringIn: context, token: "table-header-\(context.identity.path)-\(index)",
-                measuring: measuring)
+            if let live = columns[index].liveTitle {
+                var effectiveLive = live
+                if let source = columns[index].titleSource, context.environment.stringLanguage != nil {
+                    var stub = Text(verbatim: columns[index].title)
+                    stub.localization = source
+                    if let relocalized = stub.reading(in: context).liveWords {
+                        effectiveLive = relocalized
+                    }
+                }
+                columns[index].title = effectiveLive.read(
+                    declaringIn: context, token: "table-header-\(context.identity.path)-\(index)",
+                    measuring: measuring)
+            } else if let words = columns[index].titleSource?.relocalizedWords(in: context) {
+                columns[index].title = words
+            }
         }
     }
 
