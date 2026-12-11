@@ -330,36 +330,36 @@ extension PixelResampler {
             let span = unsafe spans[column]
             let first = span.start
             let last = first + span.count - 1
-            var weight = Int(unsafe weights[span.offset])
-            var red = unsafe weight &* Int(reds[first])
-            var green = unsafe weight &* Int(greens[first])
-            var blue = unsafe weight &* Int(blues[first])
-            var coverage = unsafe weight &* Int(alphas[first])
+            var weight = Int64(unsafe weights[span.offset])
+            var red = unsafe weight &* Int64(reds[first])
+            var green = unsafe weight &* Int64(greens[first])
+            var blue = unsafe weight &* Int64(blues[first])
+            var coverage = unsafe weight &* Int64(alphas[first])
             if span.count > 2 {
-                var betweenRed = 0
-                var betweenGreen = 0
-                var betweenBlue = 0
-                var betweenCoverage = 0
+                var betweenRed: Int64 = 0
+                var betweenGreen: Int64 = 0
+                var betweenBlue: Int64 = 0
+                var betweenCoverage: Int64 = 0
                 var at = first + 1
                 while at < last {
-                    unsafe betweenRed &+= Int(reds[at])
-                    unsafe betweenGreen &+= Int(greens[at])
-                    unsafe betweenBlue &+= Int(blues[at])
-                    unsafe betweenCoverage &+= Int(alphas[at])
+                    unsafe betweenRed &+= Int64(reds[at])
+                    unsafe betweenGreen &+= Int64(greens[at])
+                    unsafe betweenBlue &+= Int64(blues[at])
+                    unsafe betweenCoverage &+= Int64(alphas[at])
                     at += 1
                 }
-                weight = Int(unsafe weights[span.offset + 1])
+                weight = Int64(unsafe weights[span.offset + 1])
                 red &+= weight &* betweenRed
                 green &+= weight &* betweenGreen
                 blue &+= weight &* betweenBlue
                 coverage &+= weight &* betweenCoverage
             }
             if span.count > 1 {
-                weight = Int(unsafe weights[span.offset + span.count - 1])
-                red &+= unsafe weight &* Int(reds[last])
-                green &+= unsafe weight &* Int(greens[last])
-                blue &+= unsafe weight &* Int(blues[last])
-                coverage &+= unsafe weight &* Int(alphas[last])
+                weight = Int64(unsafe weights[span.offset + span.count - 1])
+                red &+= unsafe weight &* Int64(reds[last])
+                green &+= unsafe weight &* Int64(greens[last])
+                blue &+= unsafe weight &* Int64(blues[last])
+                coverage &+= unsafe weight &* Int64(alphas[last])
             }
             unsafe sums[index] = Float(red)
             unsafe sums[count + index] = Float(green)

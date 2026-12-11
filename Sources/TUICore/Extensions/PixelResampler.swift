@@ -92,10 +92,11 @@ package enum PixelResampler {
                 // bounds are whole and its weights exact.
                 weights.reserveCapacity(source + target)
                 for index in 0..<target {
-                    let low = Double(index * source) / Double(target)
-                    let high = index == target - 1 ? Double(source) : Double((index + 1) * source) / Double(target)
-                    let first = Int(low)
-                    let end = Swift.min(source, Int(high.rounded(.up)))
+                    let low = (Double(index) * Double(source)) / Double(target)
+                    let high =
+                        index == target - 1 ? Double(source) : (Double(index + 1) * Double(source)) / Double(target)
+                    let first = Int(clamping: low)
+                    let end = Swift.min(source, Int(clamping: high.rounded(.up)))
                     let offset = weights.count
                     // Divided by the span's own width, not by `source / target`: the weights then
                     // add up to one as closely as a Double can, which is what keeps a solid
