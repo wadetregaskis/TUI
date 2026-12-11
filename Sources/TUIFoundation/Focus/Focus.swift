@@ -991,8 +991,9 @@ extension FocusManager {
     }
 
     /// Clears focus entirely, firing the current element's `onFocusLost`.
-    /// Used by `@FocusState`'s setter when a binding is set to its empty value.
-    func relinquishFocus() {
+    /// Used by `@FocusState`'s setter when a binding is set to its empty value,
+    /// and by search dismissal when a restored result list renders next frame.
+    package func relinquishFocus() {
         guard focusedID != nil else { return }
         notifyFocusLost()
         focusedID = nil

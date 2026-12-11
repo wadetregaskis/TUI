@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Pressing Escape in a `.searchable` query field after filtering all focusable results away now yields focus so the restored results take focus on the re-render instead of leaving focus trapped in the search field.**
+
 **Active keyboard carries (`Ctrl+R`) are now preserved when a view switches mouse reporting off (`DragAndDropSession.cancelForLostMouseReporting`), while pointer-driven drags and reorders still cancel cleanly.**
 
 **Pressing `F2` (settings) or `F1` (shortcuts overlay) while a deeper child modal, open dropdown menu, or quit-confirmation dialog holds focus now leaves the underlying overlay open instead of dismissing it underneath the active prompt.**

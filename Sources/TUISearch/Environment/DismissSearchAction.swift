@@ -88,6 +88,14 @@ final class SearchDismissal: Equatable {
     /// rendered, if any drew: recorded by `_SearchAccessoryFrame`.
     var accessoryIdentity: ViewIdentity?
 
+    /// Whether focus currently sits inside the search field itself.
+    var focusIsInField: Bool {
+        guard let field = fieldIdentity, let focused = focusManager?.focusedIdentity else {
+            return false
+        }
+        return field == focused || field.isAncestor(of: focused)
+    }
+
     /// Whether the focus is in the rows under the field.
     var focusIsInAccessories: Bool {
         guard let accessories = accessoryIdentity, let focused = focusManager?.focusedIdentity else {
@@ -116,6 +124,7 @@ final class SearchDismissal: Equatable {
     /// the same step Tab would take out of the field — and on past the rows
     /// under the field, the scopes, which ending the search hides.
     func dismiss() {
+        let hadQuery = !(text?.wrappedValue.isEmpty ?? true)
         text?.wrappedValue = ""
         guard isSearching, let focusManager else { return }
         focusManager.focusNext()
@@ -125,6 +134,13 @@ final class SearchDismissal: Equatable {
         while focusIsInAccessories, let before = focusManager.currentFocusedID {
             focusManager.focusNext()
             if focusManager.currentFocusedID == before { break }
+        }
+        // When clearing a query is what restores filtered-out content, focus
+        // wraps straight back onto the search field before the next pass.
+        // Relinquishing lets `endRenderPass()` focus the first restored result
+        // (or fall back to the search field when no content controls appear).
+        if hadQuery, focusIsInField {
+            focusManager.relinquishFocus()
         }
     }
 
