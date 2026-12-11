@@ -56,16 +56,6 @@ enum NotificationKeyboard {
         return toasts.first { focused.hasPrefix(prefix($0)) }
     }
 
-    /// What the status bar calls F6.
-    private static var focusLabel: String {
-        LocalizationService.shared.string(for: LocalizationKey.StatusBar.focusNotification)
-    }
-
-    /// What the status bar calls Escape over a toast.
-    private static var dismissLabel: String {
-        LocalizationService.shared.string(for: LocalizationKey.StatusBar.dismiss)
-    }
-
     /// Registers, for this walk, the keys that reach `toasts` — the toasts
     /// drawn with buttons, newest first — and what the status bar says of
     /// them. Nothing where there are none, or nothing to register with.
@@ -74,6 +64,11 @@ enum NotificationKeyboard {
         guard !toasts.isEmpty, let focusManager = environment.focusManager,
             let keys = environment.keyEventDispatcher
         else { return }
+        let language = environment.stringLanguage
+        let focusLabel = LocalizationService.shared.string(
+            for: LocalizationKey.StatusBar.focusNotification, in: language)
+        let dismissLabel = LocalizationService.shared.string(
+            for: LocalizationKey.StatusBar.dismiss, in: language)
         if focusManager.activeSectionIdentifier == sectionID {
             let dismissFocused = { [weak focusManager] in
                 guard let focusManager, let current = focused(among: toasts, focusManager: focusManager) else { return }

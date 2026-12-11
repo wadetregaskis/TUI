@@ -48,6 +48,8 @@ struct NotificationToast: View {
     /// Called when the pointer enters or leaves the toast's box.
     var onHover: (@MainActor (Bool) -> Void)?
 
+    @Environment(\.stringLanguage) private var stringLanguage
+
     /// The cells the border takes from the width: its line and the blank cell
     /// inside it, either side.
     static let chromeWidth = 4
@@ -67,7 +69,7 @@ struct NotificationToast: View {
                     Text(verbatim: entry.message)
                 }
             }
-            let buttons = Self.buttons(of: entry)
+            let buttons = Self.buttons(of: entry, in: stringLanguage)
             if !buttons.isEmpty {
                 HStack(spacing: 1) {
                     ForEach(buttons.indices, id: \.self) { index in
@@ -95,12 +97,18 @@ struct NotificationToast: View {
         .hidingEmoji(opacity < 1)
     }
 
+    /// Whether the toast of `entry` carries any buttons (explicit actions or
+    /// the automatic Close button for persistent toasts).
+    static func hasButtons(_ entry: NotificationEntry) -> Bool {
+        !entry.actions.isEmpty || entry.staysUntilDismissed
+    }
+
     /// The buttons the toast of `entry` carries: its actions, or — for one
     /// posted to stay until dismissed, with none — a Close button, so the
     /// keyboard can always take it away.
-    static func buttons(of entry: NotificationEntry) -> [NotificationAction] {
+    static func buttons(of entry: NotificationEntry, in language: String? = nil) -> [NotificationAction] {
         guard entry.actions.isEmpty, entry.staysUntilDismissed else { return entry.actions }
-        let close = LocalizationService.shared.string(for: LocalizationKey.Button.close)
+        let close = LocalizationService.shared.string(for: LocalizationKey.Button.close, in: language)
         return [NotificationAction(verbatim: close, role: .close) {}]
     }
 }

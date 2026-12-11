@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Notification keyboard hints, automatic Close buttons and toolbar customisation previews follow their subtree environment.**
+
 **Find shortcut listings from `.searchable` follow a subtree's `.environment(\.locale, _)`.**
 
 **`DefaultToolbarItem(kind: .search)` preserves `.disabled` and `.environment(\.locale, _)` from the `.searchable` subtree.**

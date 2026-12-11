@@ -137,7 +137,7 @@ enum NotificationOverlay {
         // The keys that reach the buttons drawn, newest first: those of the
         // toasts nothing covers, which a presented surface does not stop.
         let reachable = shown.filter {
-            !$0.isDismissed && !covered.contains($0.id) && !NotificationToast.buttons(of: $0).isEmpty
+            !$0.isDismissed && !covered.contains($0.id) && NotificationToast.hasButtons($0)
         }
         .sorted { $0.postedAtNanos > $1.postedAtNanos }.map(\.id)
         NotificationKeyboard.register(toasts: reachable, service: service, context: context)
@@ -226,7 +226,7 @@ enum NotificationOverlay {
             self.now = now
             self.covered = covered
             let focusManager = context.environment.focusManager
-            let withButtons = entries.filter { !covered.contains($0.id) && !NotificationToast.buttons(of: $0).isEmpty }
+            let withButtons = entries.filter { !covered.contains($0.id) && NotificationToast.hasButtons($0) }
                 .sorted { $0.postedAtNanos > $1.postedAtNanos }.map(\.id)
             self.withButtons = withButtons
             // A toast whose button has the focus waits: its fade starts no

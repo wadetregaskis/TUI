@@ -136,7 +136,8 @@ struct _ToolbarCustomizationPanel: View {
         return HStack(spacing: 1) {
             _ToolbarCustomizationGrip(item: item, toolbar: toolbar)
             Toggle(isOn: Binding(get: { item.isShown }, set: { toolbar.setShown(item.id, $0) })) {
-                item.view.disabled(true)
+                _ToolbarCustomizationItemPreview(
+                    content: item.view, toolbarEnvironment: toolbar.environment, labelStyle: labelStyle)
             }
             .disabled(!item.isRemovable)
             Button("▲") { toolbar.move(item.id, -1) }
@@ -144,6 +145,45 @@ struct _ToolbarCustomizationPanel: View {
             Button("▼") { toolbar.move(item.id, 1) }
                 .disabled(!item.canMoveLater)
         }
+    }
+}
+
+/// Renders a customizable toolbar item's preview inside the toolbar's own
+/// subtree environment while keeping it disabled and out of the focus ring.
+private struct _ToolbarCustomizationItemPreview: View, Renderable, Layoutable {
+    let content: AnyView
+    let toolbarEnvironment: EnvironmentValues
+    let labelStyle: ToolbarLabelStyle?
+
+    var body: Never { fatalError("_ToolbarCustomizationItemPreview renders via Renderable") }
+
+    private func mergedContext(_ context: RenderContext) -> RenderContext {
+        var environment = toolbarEnvironment
+        let panel = context.environment
+        environment.activeFocusSectionID = panel.activeFocusSectionID
+        if !environment.drawsBackdrop {
+            environment.focusManager = panel.focusManager
+            environment.keyEventDispatcher = panel.keyEventDispatcher
+            environment.keyboardShortcutRegistry = panel.keyboardShortcutRegistry
+            environment.drawsBackdrop = panel.drawsBackdrop
+        }
+        environment.mouseEventDispatcher = panel.mouseEventDispatcher
+        environment.volatileReadTracker = panel.volatileReadTracker
+        environment.isEnabled = false
+        environment.isFocusSuppressed = true
+        environment.drawsToolbarItem = true
+        labelStyle?.apply(to: &environment)
+        var merged = context.withEnvironment(environment)
+        merged.environmentApplicationDepth = 0
+        return merged
+    }
+
+    func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        TUIView.renderToBuffer(content, context: mergedContext(context))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        measureChild(content, proposal: proposal, context: mergedContext(context))
     }
 }
 
