@@ -208,4 +208,57 @@ struct TabInteractionsMemoTests {
         frame()
         #expect(tabs.ran == ["rename 3"], "ran \(tabs.ran)")
     }
+
+    @Test("A disabled Tab suppresses its contextMenu, dropDestination and hover lift in bordered and sidebar styles")
+    func disabledTabSuppressesInteractions() throws {
+        var ran: [String] = []
+        @ViewBuilder
+        func tabsView() -> some View {
+            TabView(selection: .constant(1)) {
+                Tab("Locked", value: 0) { Text("Locked Body") }
+                    .contextMenu { Button("Delete") { ran.append("delete") } }
+                    .draggable("payload")
+                    .dropDestination(for: String.self) { items in
+                        ran.append(contentsOf: items)
+                    }
+                    .disabled(true)
+                Tab("Open", value: 1) { Text("Open Body") }
+            }
+        }
+
+        // Bordered strip: no drop targets and right-clicking Locked must not open its context menu.
+        let stripApp = TestApp(width: 44, height: 10) {
+            tabsView().tabViewStyle(.bordered)
+        }
+        stripApp.frame(atNanos: 16_666_667)
+        #expect(stripApp.services.dragAndDropSession.targets.isEmpty, "disabled tab must not register a drop target")
+        let lockedRow = try #require(stripApp.screen.lines.firstIndex { $0.contains("Locked") })
+        let lockedCol = try #require(
+            stripApp.screen.lines[lockedRow].range(of: "Locked").map {
+                stripApp.screen.lines[lockedRow].distance(
+                    from: stripApp.screen.lines[lockedRow].startIndex, to: $0.lowerBound)
+            })
+        stripApp.send(MouseEvent(button: .right, phase: .pressed, x: lockedCol, y: lockedRow))
+        stripApp.send(MouseEvent(button: .right, phase: .released, x: lockedCol, y: lockedRow))
+        stripApp.frame(atNanos: 33_333_334)
+        let stripText = stripApp.screen.lines.joined(separator: "\n")
+        #expect(!stripText.contains("Delete"), "disabled bordered tab opened context menu:\n\(stripText)")
+
+        // Sidebar: right-clicking the disabled Locked row must not open its context menu.
+        let sideApp = TestApp(width: 50, height: 10) {
+            tabsView().tabViewStyle(.sidebarAdaptable)
+        }
+        sideApp.frame(atNanos: 16_666_667)
+        let sideRow = try #require(sideApp.screen.lines.firstIndex { $0.contains("Locked") })
+        let sideCol = try #require(
+            sideApp.screen.lines[sideRow].range(of: "Locked").map {
+                sideApp.screen.lines[sideRow].distance(
+                    from: sideApp.screen.lines[sideRow].startIndex, to: $0.lowerBound)
+            })
+        sideApp.send(MouseEvent(button: .right, phase: .pressed, x: sideCol, y: sideRow))
+        sideApp.send(MouseEvent(button: .right, phase: .released, x: sideCol, y: sideRow))
+        sideApp.frame(atNanos: 33_333_334)
+        let sideText = sideApp.screen.lines.joined(separator: "\n")
+        #expect(!sideText.contains("Delete"), "disabled sidebar tab opened context menu:\n\(sideText)")
+    }
 }

@@ -229,8 +229,9 @@ private struct _TabSidebarList: View {
             content: interactive(label(of: tab), tab), isEnabled: tab.springLoads(inheriting: springLoading),
             activate: { selection.wrappedValue = tab.value }
         )
+        .disabled(tab.isDisabled)
         .selectionDisabled(tab.isDisabled)
-        .tabSwipeActions(tab.swipeActions)
+        .tabSwipeActions(tab.isDisabled ? _TabSwipeActions() : tab.swipeActions)
         .badge(badge)
     }
 

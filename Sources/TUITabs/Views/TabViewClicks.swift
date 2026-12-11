@@ -39,7 +39,7 @@ extension _TabViewCore {
             let capture = selection
             let index = region.index
             let handlerID = dispatcher.register(in: context) { event in
-                if let lifted = Self.hover(event, overTab: index, hoverBox: hoverBox) { return lifted }
+                if !isDisabledTab, let lifted = Self.hover(event, overTab: index, hoverBox: hoverBox) { return lifted }
                 guard event.phase == .released, event.button == .left else {
                     return event.phase == .pressed && event.button == .left
                 }

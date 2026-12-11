@@ -472,17 +472,20 @@ extension _TabViewCore {
                         hoverBox.value = nil
                     }
                 })
-            let hostContext = context.withChildIdentity(erasedType: _RawTab.self, key: tab.identityKey)
+            var hostContext = context.withChildIdentity(erasedType: _RawTab.self, key: tab.identityKey)
+            if tab.isDisabled { hostContext.environment.isEnabled = false }
             let hosted = TUIView.renderToBuffer(host, context: hostContext)
             buffer.appendHitTestRegions(of: hosted, shiftedByX: region.x, y: region.y)
             buffer.overlays += hosted.shiftedOverlays(byX: region.x, y: region.y)
-            let lift = dispatcher.register(in: hostContext) { event in
-                Self.hover(event, overTab: index, hoverBox: hoverBox) ?? false
+            if !tab.isDisabled {
+                let lift = dispatcher.register(in: hostContext) { event in
+                    Self.hover(event, overTab: index, hoverBox: hoverBox) ?? false
+                }
+                buffer.hitTestRegions.append(
+                    HitTestRegion(
+                        offsetX: region.x, offsetY: region.y, width: region.width, height: region.height,
+                        handlerID: lift, focusID: nil))
             }
-            buffer.hitTestRegions.append(
-                HitTestRegion(
-                    offsetX: region.x, offsetY: region.y, width: region.width, height: region.height,
-                    handlerID: lift, focusID: nil))
         }
     }
 
