@@ -147,8 +147,8 @@ extension _ImageCore {
             func held(_ cells: Int) -> Int { Swift.min(cells, Self.maximumNaturalCells) }
             return (held(size.width), held(size.height))
         }
-        guard stretches else { return fitted(maxHeight: maxHeight) }
         guard maxWidth > 0, maxHeight > 0 else { return (0, 0) }
+        guard stretches else { return fitted(maxHeight: maxHeight) }
         switch (isNaturalExtentBudget(maxWidth), isNaturalExtentBudget(maxHeight)) {
         case (false, false): return (maxWidth, maxHeight)
         case (true, false): return (fitted(maxHeight: maxHeight).width, maxHeight)

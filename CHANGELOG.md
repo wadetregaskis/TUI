@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`Image.sizeThatFits` now returns empty dimensions when proposed zero width or height across bare `Image`, `.resizable()`, `.scaledToFit()`, `.imageZoom(_:)`, unloaded placeholders, and `0×0` `.scaledToFill()`, matching `renderToBuffer`'s empty output.**
+
 **`ASCIIToneCurve.Ramp.value(at:)` now ignores control points with `.nan` inputs instead of letting them act as the upper ramp endpoint.**
 
 **`_ChannelRow`'s hex field now ignores bare `0x`/`#` prefixes during live editing instead of resetting the channel to `0`, `GradientEditorPanel` undo restores the originally edited stop after switching stops, and `_EditorPanelChrome` resets its applied state on re-appearance so Cancel remains effective across re-presentations.**
