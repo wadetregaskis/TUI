@@ -232,7 +232,8 @@ final class LiveTextBox: Sendable, Hashable {
         // with nothing live must not pay for that on every frame.
         guard isLive else { return nil }
         let date = context.liveFrameDate
-        guard let (text, next) = readingLive(at: date, in: LiveTextEnvironment(context.environment)) else {
+        let current = reading(in: context)
+        guard let (text, next) = current.readingLive(at: date, in: LiveTextEnvironment(context.environment)) else {
             return nil
         }
         if let next {

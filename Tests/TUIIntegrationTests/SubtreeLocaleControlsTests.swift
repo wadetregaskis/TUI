@@ -287,4 +287,29 @@ struct SubtreeLocaleControlsTests {
             #expect(screen.contains(expected), "\(expected) missing from:\n\(screen)")
         }
     }
+
+    @Test("TextField and SecureField titles and prompts follow a subtree's locale")
+    func textFieldAndSecureFieldPromptsFollowSubtreeLocale() {
+        LocalizationService.shared.register(translations: [
+            "en": ["test.field.title": "Translated!", "test.field.prompt": "**Saved!**"],
+            "de": ["test.field.title": "Übersetzt!", "test.field.prompt": "**Gespeichert!**"],
+        ])
+        let app = TestApp(width: 40, height: 12) {
+            VStack(alignment: .leading) {
+                TextField("test.field.title", text: .constant(""))
+                TextField("Name", text: .constant(""), prompt: Text("test.field.prompt"))
+                TextField("test.field.title", text: .constant(""), axis: .vertical)
+                SecureField("test.field.title", text: .constant(""))
+                SecureField("Password", text: .constant(""), prompt: Text("test.field.prompt"))
+            }
+            .environment(\.locale, Locale(identifier: "de"))
+        }
+        let out = app.screen.lines.joined(separator: "\n")
+        #expect(
+            out.components(separatedBy: "Übersetzt!").count - 1 == 3,
+            "TextField horizontal, vertical and SecureField title placeholders: \(out)")
+        #expect(
+            out.components(separatedBy: "Gespeichert!").count - 1 == 2,
+            "TextField and SecureField explicit prompts: \(out)")
+    }
 }

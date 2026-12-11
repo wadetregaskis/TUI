@@ -99,6 +99,11 @@ struct TextFieldContentRenderer: FieldTextLayout {
     /// Held here for the reason ``cursorSpeed`` is.
     var promptSpelling = TextSpelling.asWritten
 
+    /// The field's environment when a prompt is about to be drawn, so a keyed
+    /// or formatted placeholder resolves in the subtree's `\.locale`,
+    /// `\.calendar`, `\.timeZone` and `\.textCase`.
+    var promptEnvironment: EnvironmentValues?
+
     /// The redaction the field's context is under, which the prompt is drawn
     /// through as any `Text` in that context is: a redacted field's prompt is
     /// a skeleton too, not the one readable thing in it.
@@ -381,14 +386,36 @@ struct TextFieldContentRenderer: FieldTextLayout {
 
     // MARK: - Prompt
 
+    /// A clean context for measuring and drawing a placeholder `Text`, keeping
+    /// the field's locale, calendar, time zone, localization service and text
+    /// case while stripping container layout limits and interactive services.
+    static func promptContext(
+        from environment: EnvironmentValues?, spelling: TextSpelling, availableHeight: Int
+    ) -> RenderContext {
+        guard var env = environment else {
+            var context = RenderContext(availableWidth: 0, availableHeight: availableHeight)
+            context.textSpelling = spelling
+            return context
+        }
+        env.lineLimit = .unlimited
+        env.multilineTextAlignment = .leading
+        env.truncationMode = .tail
+        env.redactionReasons = []
+        env.focusManager = nil
+        env.mouseEventDispatcher = nil
+        env.textRenderer = nil
+        var context = RenderContext(availableWidth: 0, availableHeight: availableHeight, environment: env)
+        context.textSpelling = spelling
+        return context
+    }
+
     /// The prompt's plain text, or `""` when there is no prompt: drawn on one
     /// line as wide as it is — the caller cuts it to the field — rather than
     /// on a fixed 100 cells, which hid the rest of a prompt in a field wider
     /// than that.
     func promptString() -> String {
         guard let prompt else { return "" }
-        var context = RenderContext(availableWidth: 0, availableHeight: 1)
-        context.textSpelling = promptSpelling
+        var context = Self.promptContext(from: promptEnvironment, spelling: promptSpelling, availableHeight: 1)
         context.availableWidth = measureNaturalExtent(
             prompt, along: .horizontal, proposal: ProposedViewSize(width: nil, height: 1), context: context,
             startingBudget: naturalExtentStartingBudget(forVisible: 0)

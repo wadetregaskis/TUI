@@ -875,7 +875,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
         let displayCharacter =
             TextFieldHandler.redactedDisplay(context.environment.effectiveRedactionReasons)
             ?? TextFieldHandler.singleLineDisplayCharacter
-        var renderer = TextFieldContentRenderer(
+        let renderer = TextFieldContentRenderer(
             prompt: prompt,
             isDisabled: isDisabled,
             displayCharacter: displayCharacter,
@@ -884,9 +884,10 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
             cursorSpeed: context.environment.indicatorAnimationSpeeds.speed(for: .textCursor),
             appearsActive: context.environment.appearsActive,
             legibilityWeight: context.environment.legibilityWeight,
-            promptSpelling: context.textSpelling
+            promptSpelling: context.textSpelling,
+            promptEnvironment: text.wrappedValue.isEmpty && prompt != nil ? context.environment : nil,
+            promptRedaction: context.environment.effectiveRedactionReasons
         )
-        renderer.promptRedaction = context.environment.effectiveRedactionReasons
 
         let fieldContent = renderer.buildContent(
             text: text.wrappedValue,

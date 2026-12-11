@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TextField` and `SecureField` placeholders follow a subtree's `.environment(\.locale, _)`.** Placeholder layout, rendering and live `Text` prompts now inherit the field's locale, calendar, time zone and text case.
+
 **`.fileImporter`, `.fileExporter` and `.fileMover` panels follow a subtree's `.environment(\.locale, _)`.** Default panel titles, confirmation buttons, `Untitled` names, column headers, controls and dialogs now draw in the subtree's locale.
 
 **A `.searchable` field's default `Search` prompt follows a subtree's `.environment(\.locale, _)`.**

@@ -456,7 +456,8 @@ private struct _SecureFieldCore: View, Renderable, Layoutable {
             cursorSpeed: context.environment.indicatorAnimationSpeeds.speed(for: .textCursor),
             appearsActive: context.environment.appearsActive,
             legibilityWeight: context.environment.legibilityWeight,
-            promptSpelling: context.textSpelling
+            promptSpelling: context.textSpelling,
+            promptEnvironment: text.wrappedValue.isEmpty && prompt != nil ? context.environment : nil
         )
 
         let fieldContent = renderer.buildContent(

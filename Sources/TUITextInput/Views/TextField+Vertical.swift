@@ -49,7 +49,8 @@ extension _TextFieldCore {
             }
             return (TextCharacters(string.lazy.map(hidden)), false)
         }
-        let promptText = TextFieldContentRenderer.promptParagraphs(prompt, spelling: context.textSpelling)
+        let promptText = TextFieldContentRenderer.promptParagraphs(
+            prompt, spelling: context.textSpelling, environment: context.environment)
         return (TextCharacters(reasons.redacting(promptText)), true)
     }
 
@@ -153,7 +154,8 @@ extension _TextFieldCore {
             contentForeground: stated,
             cursorSpeed: context.environment.indicatorAnimationSpeeds.speed(for: .textCursor),
             appearsActive: context.environment.appearsActive,
-            legibilityWeight: context.environment.legibilityWeight, promptSpelling: context.textSpelling)
+            legibilityWeight: context.environment.legibilityWeight, promptSpelling: context.textSpelling,
+            promptEnvironment: source.isPrompt ? context.environment : nil)
         let rows = renderer.buildRows(
             TextFieldContentRenderer.Rows(
                 layout: layout, characters: source.characters, isPrompt: source.isPrompt,
