@@ -17,6 +17,7 @@ struct ShiftStepMultiplierKey: EnvironmentKey {
     // takes five base steps at once. The base step stays one unit, so existing
     // un-Shifted behaviour is unchanged.
     @usableFromInline static let defaultValue = 5
+    @usableFromInline static let maximum = Int.statedLengthLimit
 }
 
 extension EnvironmentValues {
@@ -30,7 +31,7 @@ extension EnvironmentValues {
     @inlinable
     public var shiftStepMultiplier: Int {
         get { self[ShiftStepMultiplierKey.self] }
-        set { self[ShiftStepMultiplierKey.self] = max(1, newValue) }
+        set { self[ShiftStepMultiplierKey.self] = min(ShiftStepMultiplierKey.maximum, max(1, newValue)) }
     }
 }
 

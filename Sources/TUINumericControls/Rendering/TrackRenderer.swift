@@ -737,9 +737,9 @@ extension TrackRenderer {
             // Not enough room for both endpoints; render whichever fits
             // from the leading edge (per-segment colouring uses the leading
             // colour for the truncated composite).
-            let truncated = (leading + trailing).ansiAwarePrefix(visibleCount: filledCount)
+            let (truncated, fitWidth) = (leading + trailing).ansiAwarePrefixWithWidth(visibleCount: filledCount)
             renderLitRegion(
-                leading: truncated, middleRun: "", trailing: "",
+                leading: truncated + String.spaces(max(0, filledCount - fitWidth)), middleRun: "", trailing: "",
                 coloring: coloring, fillColor: fillColor, gradientSpan: gradientSpan,
                 depth: depth, into: &row)
         } else {
@@ -753,7 +753,8 @@ extension TrackRenderer {
                 middleRun += String(repeating: middle, count: reps)
             }
             if remainder > 0 {
-                middleRun += middle.ansiAwarePrefix(visibleCount: remainder)
+                let (part, fitWidth) = middle.ansiAwarePrefixWithWidth(visibleCount: remainder)
+                middleRun += part + String.spaces(max(0, remainder - fitWidth))
             }
             renderLitRegion(
                 leading: leading, middleRun: middleRun, trailing: trailing,

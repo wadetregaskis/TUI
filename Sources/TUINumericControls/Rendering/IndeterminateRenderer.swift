@@ -851,17 +851,28 @@ extension IndeterminateRenderer {
 
         let count = Double(stops.count)
         let origin = stops[0].location
-        let span = stops[stops.count - 1].location - origin
+        let lastLocation = stops[stops.count - 1].location
+        let span = lastLocation - origin
+        let halfOrigin = origin / 2
+        let halfSpan = lastLocation / 2 - halfOrigin
         // The stops occupy this much of the cycle; the wrap gets the rest.
         let extent = (count - 1) / count
         var cycled = stops.enumerated().map { index, stop in
             // Every stop in one place describes no ramp at all, so they fall
             // back to even spacing — which is what a bare list of colours
             // means, and what this motion did before it read the locations.
-            Gradient.Stop(
-                color: stop.color,
-                location: span > 0 ? (stop.location - origin) / span * extent : Double(index) / count
-            )
+            let normalized: Double =
+                if span.isFinite, span > 0 {
+                    (stop.location - origin) / span
+                } else if halfSpan.isFinite, halfSpan > 0 {
+                    (stop.location / 2 - halfOrigin) / halfSpan
+                } else {
+                    Double(index) / count
+                }
+            let location = (span.isFinite && span > 0) || (halfSpan.isFinite && halfSpan > 0)
+                ? min(extent, max(0, normalized * extent))
+                : Double(index) / count
+            return Gradient.Stop(color: stop.color, location: location)
         }
         cycled.append(Gradient.Stop(color: stops[0].color, location: 1))
         // `withStops`, not `Gradient(stops:)`: the layout changes, everything
@@ -872,7 +883,7 @@ extension IndeterminateRenderer {
     /// `gradient`'s stops that name a real colour, in location order.
     static func resolvable(in gradient: Gradient) -> [Gradient.Stop] {
         gradient.stops.enumerated()
-            .filter { $0.element.color.rgbComponents != nil }
+            .filter { $0.element.color.rgbComponents != nil && $0.element.location.isFinite }
             // Ordered by location, ties broken by the order they were given
             // in — the same rule `Gradient` itself sorts by, so a hard edge
             // built from two stops in one place stays the way round it was

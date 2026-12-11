@@ -168,7 +168,8 @@ import TUIFoundation
         var steps: [SliderTick<V>] = []
         var index = 0
         while true {
-            let position = min(bounds.upperBound, bounds.lowerBound + V(index) * V(step))
+            let raw = Double(bounds.lowerBound) + Double(index) * Double(step)
+            let position = min(bounds.upperBound, V(raw))
             if let mark = tick(position) { steps.append(mark) }
             guard index < count else { return steps }
             // The last step is asked about even where `every` would pass it.

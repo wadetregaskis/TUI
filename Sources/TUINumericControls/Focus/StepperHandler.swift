@@ -217,13 +217,19 @@ extension StepperHandler {
                 // (unrepresentable) sum clamp to the same answer. The final
                 // `min`/`max` still pins the bound and neutralises a NaN value
                 // the way it always did.
-                let candidate = value.wrappedValue.advancedSaturating(by: step)
-                value.wrappedValue = max(bounds.lowerBound, min(bounds.upperBound, candidate))
+                let previous = value.wrappedValue
+                let candidate = previous.advancedSaturating(by: step)
+                let next = max(bounds.lowerBound, min(bounds.upperBound, candidate))
+                value.wrappedValue = next
+                if next == previous { break }
             } else {
                 // Unbounded, so there is no clamp to fall back on: saturating
                 // is the whole answer, and pins a value already at the type's
                 // extreme instead of trapping on the press.
-                value.wrappedValue = value.wrappedValue.advancedSaturating(by: step)
+                let previous = value.wrappedValue
+                let next = previous.advancedSaturating(by: step)
+                value.wrappedValue = next
+                if next == previous { break }
             }
         }
     }
@@ -240,10 +246,16 @@ extension StepperHandler {
                 // below `lowerBound`, so the clamp lands on the floor. The
                 // final `min`/`max` also pulls an out-of-range-high value back
                 // into bounds and neutralises NaN, exactly as before.
-                let candidate = value.wrappedValue.advancedSaturating(by: negativeStep)
-                value.wrappedValue = min(bounds.upperBound, max(bounds.lowerBound, candidate))
+                let previous = value.wrappedValue
+                let candidate = previous.advancedSaturating(by: negativeStep)
+                let next = min(bounds.upperBound, max(bounds.lowerBound, candidate))
+                value.wrappedValue = next
+                if next == previous { break }
             } else {
-                value.wrappedValue = value.wrappedValue.advancedSaturating(by: negativeStep)
+                let previous = value.wrappedValue
+                let next = previous.advancedSaturating(by: negativeStep)
+                value.wrappedValue = next
+                if next == previous { break }
             }
         }
     }
@@ -264,7 +276,7 @@ extension StepperHandler {
     func clampValue() {
         guard let bounds else { return }
         let value = plainValue ?? self.value
-        if value.wrappedValue < bounds.lowerBound {
+        if !(value.wrappedValue >= bounds.lowerBound) {
             value.wrappedValue = bounds.lowerBound
         } else if value.wrappedValue > bounds.upperBound {
             value.wrappedValue = bounds.upperBound
@@ -298,7 +310,7 @@ extension Strideable where Stride: SignedNumeric {
     /// - Returns: The advanced value, or the nearer of the type's extremes
     ///   when that value is not representable.
     fileprivate func advancedSaturating(by n: Stride) -> Self {
-        guard let integer = self as? any FixedWidthInteger, let step = n as? Int,
+        guard let integer = self as? any FixedWidthInteger, let step = n as? any SignedInteger,
             let saturated = integer.addingSaturating(step) as? Self
         else { return advanced(by: n) }
         return saturated
@@ -326,10 +338,10 @@ extension FixedWidthInteger {
 
     /// `self + n` with this type's extremes as a floor and ceiling.
     ///
-    /// A step too large for the type to even hold (an `Int8` stepped by 1000)
-    /// saturates for the same reason an overflowing sum does: the true result
-    /// is past the extreme the step points at.
-    fileprivate func addingSaturating(_ n: Int) -> Self {
+    /// A step too large for the type to even hold (an `Int8` stepped by 1000,
+    /// or `Int128` stepped by `Int128`) saturates for the same reason an
+    /// overflowing sum does: the true result is past the extreme the step points at.
+    fileprivate func addingSaturating<S: SignedInteger>(_ n: S) -> Self {
         guard let delta = Self(exactly: n) else { return n > 0 ? .max : .min }
         let (sum, overflow) = addingReportingOverflow(delta)
         guard overflow else { return sum }
