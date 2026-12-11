@@ -80,6 +80,7 @@ public struct GradientEditorPanel {
     /// The title the app gave, or `nil` for TUI's own word for gradient, read
     /// where the panel is drawn (``init(gradient:isPresented:)``).
     private let title: String?
+    private let titleSource: LocalizedTextSource?
     private let gradient: Binding<Gradient>
     private let isPresented: Binding<Bool>
 
@@ -132,7 +133,10 @@ public struct GradientEditorPanel {
         gradient: Binding<Gradient>,
         isPresented: Binding<Bool>
     ) {
-        self.init(titleKey.localized, gradient: gradient, isPresented: isPresented)
+        let resolved = titleKey.resolvedLocalizedTitle
+        self.init(
+            resolvedTitle: resolved.plain, titleSource: resolved.source, gradient: gradient,
+            isPresented: isPresented)
     }
 
     /// Creates a gradient-editor panel titled as written.
@@ -159,8 +163,12 @@ public struct GradientEditorPanel {
     }
 
     /// The one initialiser the others forward to; a `nil` title is TUI's.
-    private init(resolvedTitle: String?, gradient: Binding<Gradient>, isPresented: Binding<Bool>) {
+    private init(
+        resolvedTitle: String?, titleSource: LocalizedTextSource? = nil, gradient: Binding<Gradient>,
+        isPresented: Binding<Bool>
+    ) {
         self.title = resolvedTitle
+        self.titleSource = titleSource
         self.gradient = gradient
         self.isPresented = isPresented
     }
@@ -189,7 +197,8 @@ public struct GradientEditorPanel {
     /// The content and behavior of this view.
     @MainActor @ViewBuilder public var body: some View {
         let recents = Self.decodeRecents(recentsRaw)
-        _EditorPanelChrome(title: title ?? gradientWord, edited: gradient, isPresented: isPresented) {
+        let panelTitle = titleSource?.relocalizedWords(language: language) ?? title
+        _EditorPanelChrome(title: panelTitle ?? gradientWord, edited: gradient, isPresented: isPresented) {
             VStack(alignment: .center, spacing: 1) {
                 modeSwitch
                 previewStrip

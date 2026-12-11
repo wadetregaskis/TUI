@@ -84,6 +84,7 @@ public struct ToneCurveEditorPanel {
     /// The title the app gave, or `nil` for TUI's own words for tone curve,
     /// read where the panel is drawn (``init(stops:isPresented:)``).
     private let title: String?
+    private let titleSource: LocalizedTextSource?
     private let stops: Binding<[ASCIIToneCurve.Stop]>
     private let isPresented: Binding<Bool>
 
@@ -127,7 +128,10 @@ public struct ToneCurveEditorPanel {
         stops: Binding<[ASCIIToneCurve.Stop]>,
         isPresented: Binding<Bool>
     ) {
-        self.init(titleKey.localized, stops: stops, isPresented: isPresented)
+        let resolved = titleKey.resolvedLocalizedTitle
+        self.init(
+            resolvedTitle: resolved.plain, titleSource: resolved.source, stops: stops,
+            isPresented: isPresented)
     }
 
     /// Creates a tone-curve editor titled as written.
@@ -154,8 +158,12 @@ public struct ToneCurveEditorPanel {
     }
 
     /// The one initialiser the others forward to; a `nil` title is TUI's.
-    private init(resolvedTitle: String?, stops: Binding<[ASCIIToneCurve.Stop]>, isPresented: Binding<Bool>) {
+    private init(
+        resolvedTitle: String?, titleSource: LocalizedTextSource? = nil,
+        stops: Binding<[ASCIIToneCurve.Stop]>, isPresented: Binding<Bool>
+    ) {
         self.title = resolvedTitle
+        self.titleSource = titleSource
         self.stops = stops
         self.isPresented = isPresented
     }
@@ -189,7 +197,8 @@ public struct ToneCurveEditorPanel {
 
     /// The content and behavior of this view.
     @MainActor @ViewBuilder public var body: some View {
-        _EditorPanelChrome(title: title ?? defaultTitle, edited: stops, isPresented: isPresented) {
+        let panelTitle = titleSource?.relocalizedWords(language: language) ?? title
+        _EditorPanelChrome(title: panelTitle ?? defaultTitle, edited: stops, isPresented: isPresented) {
             VStack(alignment: .center, spacing: 0) {
                 mappingDiagram
                 Text(verbatim: "")

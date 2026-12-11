@@ -4,6 +4,7 @@
 //  Created by LAYERED.work
 //  License: MIT
 
+import Foundation
 import TUIFoundation
 import TUINumericControls
 import TUIPresentation
@@ -58,6 +59,7 @@ public struct ColorPicker {
     /// The `@ViewBuilder` label, when the picker was built with one; `title` is
     /// then empty, and the full editor goes untitled.
     private let labelView: AnyView?
+    private let titleSource: LocalizedTextSource?
     private let selection: Binding<Color>
     private let supportsOpacity: Bool
 
@@ -80,7 +82,13 @@ public struct ColorPicker {
     /// Whether the inline channel sliders are drawn — see
     /// ``TUI/View/colorPickerChannels(_:)``.
     @Environment(\.colorPickerChannels) private var channelsVisibility
+    @Environment(\.stringLanguage) private var stringLanguage
+    @Environment(\.locale) private var locale
     @MainActor private var channelsHidden: Bool { channelsVisibility == .hidden }
+
+    @MainActor private func resolvedTitle(language: String?, locale: Locale?) -> String {
+        titleSource?.relocalizedWords(language: language, locale: locale) ?? title
+    }
 
     /// Creates a colour picker over an RGB binding, with a localized label.
     ///
@@ -100,9 +108,10 @@ public struct ColorPicker {
     ) {
         // A key whose Markdown styles it is drawn as its `Text`, as SwiftUI's
         // is; the plain words stay the title (the editor panel's among them).
-        let title = titleKey.resolvedTitle
+        let title = titleKey.resolvedLocalizedTitle
         self.title = title.plain
         self.labelView = title.styled.map { AnyView($0) }
+        self.titleSource = title.source
         self.selection = selection
         self.supportsOpacity = supportsOpacity
         self.step = step
@@ -129,6 +138,7 @@ public struct ColorPicker {
     ) {
         self.title = String(title)
         self.labelView = nil
+        self.titleSource = nil
         self.selection = selection
         self.supportsOpacity = supportsOpacity
         self.step = step
@@ -146,6 +156,7 @@ public struct ColorPicker {
     ) {
         self.title = ""
         self.labelView = AnyView(label())
+        self.titleSource = nil
         self.selection = selection
         self.supportsOpacity = supportsOpacity
         self.step = 5
@@ -168,7 +179,7 @@ public struct ColorPicker {
                         if let labelView {
                             labelView
                         } else {
-                            Text(title)
+                            Text(resolvedTitle(language: stringLanguage, locale: locale))
                         }
                     }
                     .frame(width: labelWidth, alignment: .leading)
@@ -211,7 +222,8 @@ public struct ColorPicker {
                 // not a literal, so it cannot reach the key one, and a second
                 // lookup would search for the resolved text as a key.
                 ColorPickerPanel(
-                    title, selection: selection, supportsOpacity: supportsOpacity,
+                    resolvedTitle(language: stringLanguage, locale: locale),
+                    selection: selection, supportsOpacity: supportsOpacity,
                     isPresented: $isEditing)
             }
     }
@@ -428,7 +440,9 @@ extension View {
     package func formFieldParts(in environment: EnvironmentValues) -> (label: AnyView, control: AnyView)? {
         var control = self
         control.drawsLabel = false
-        let label = _DetachedControlLabel(label: labelView ?? AnyView(Text(title)), controlDisabled: false)
+        let label = _DetachedControlLabel(
+            label: labelView ?? AnyView(Text(resolvedTitle(language: environment.stringLanguage, locale: environment.locale))),
+            controlDisabled: false)
         return (AnyView(label), AnyView(control))
     }
 }
@@ -440,5 +454,7 @@ extension View {
         _labelWidth.resolveEnvironment(environment)
         _labelsVisibility.resolveEnvironment(environment)
         _channelsVisibility.resolveEnvironment(environment)
+        _stringLanguage.resolveEnvironment(environment)
+        _locale.resolveEnvironment(environment)
     }
 }

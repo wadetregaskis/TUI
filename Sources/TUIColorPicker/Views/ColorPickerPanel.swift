@@ -48,6 +48,7 @@ public struct ColorPickerPanel {
     /// The title the app gave, or `nil` for TUI's own word for colour,
     /// read where the panel is drawn (``init(selection:supportsOpacity:isPresented:)``).
     private let title: String?
+    private let titleSource: LocalizedTextSource?
     private let selection: Binding<Color>
     private let supportsOpacity: Bool
     private let isPresented: Binding<Bool>
@@ -110,9 +111,10 @@ public struct ColorPickerPanel {
         supportsOpacity: Bool = true,
         isPresented: Binding<Bool>
     ) {
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(
-            titleKey.localized, selection: selection, supportsOpacity: supportsOpacity,
-            isPresented: isPresented)
+            resolvedTitle: resolved.plain, titleSource: resolved.source, selection: selection,
+            supportsOpacity: supportsOpacity, isPresented: isPresented)
     }
 
     /// Creates a colour-picker panel titled as written.
@@ -145,9 +147,11 @@ public struct ColorPickerPanel {
 
     /// The one initialiser the others forward to; a `nil` title is TUI's.
     private init(
-        resolvedTitle: String?, selection: Binding<Color>, supportsOpacity: Bool, isPresented: Binding<Bool>
+        resolvedTitle: String?, titleSource: LocalizedTextSource? = nil, selection: Binding<Color>,
+        supportsOpacity: Bool, isPresented: Binding<Bool>
     ) {
         self.title = resolvedTitle
+        self.titleSource = titleSource
         self.selection = selection
         self.supportsOpacity = supportsOpacity
         self.isPresented = isPresented
@@ -179,8 +183,9 @@ public struct ColorPickerPanel {
 
     /// The content and behavior of this view.
     @MainActor @ViewBuilder public var body: some View {
+        let panelTitle = titleSource?.relocalizedWords(language: language) ?? title
         _EditorPanelChrome(
-            title: title ?? colorPickerWord(.title, in: language), edited: selection, isPresented: isPresented
+            title: panelTitle ?? colorPickerWord(.title, in: language), edited: selection, isPresented: isPresented
         ) {
             _ColorPickerBody(selection: selection, supportsOpacity: supportsOpacity)
         }

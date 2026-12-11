@@ -715,6 +715,17 @@ struct LocalizedTitleTests {
         #expect(tabOut.contains("Gespeichert!"), "Tab styled key: \(tabOut)")
         #expect(tabOut.contains("Suche"), "Tab(role: .search): \(tabOut)")
 
+        let colorBox = Box(Color.red)
+        let colorOut = rendered(
+            VStack {
+                ColorPicker("test.title.control", selection: colorBox.binding)
+                ColorPicker("test.title.styled", selection: colorBox.binding)
+            }
+            .environment(\.locale, german),
+            width: 70, height: 8)
+        #expect(colorOut.contains("Übersetzt!"), "ColorPicker plain key: \(colorOut)")
+        #expect(colorOut.contains("Gespeichert!"), "ColorPicker styled key: \(colorOut)")
+
         let radioBox = Box(1)
         let radioOut = rendered(
             RadioButtonGroup(selection: radioBox.binding) {
@@ -722,6 +733,34 @@ struct LocalizedTitleTests {
             }
             .environment(\.locale, german))
         #expect(radioOut.contains("Übersetzt!"), "RadioButtonItem key: \(radioOut)")
+
+        let stops = Box(Gradient(colors: [Color.red, Color.blue]))
+        let presented = Box(true)
+        let colorPanelOut = rendered(
+            ColorPickerPanel("test.title.control", selection: colorBox.binding, isPresented: presented.binding)
+                .environment(\.locale, german),
+            width: 60, height: 24)
+        #expect(colorPanelOut.contains("Übersetzt!"), "ColorPickerPanel key: \(colorPanelOut)")
+
+        let gradientPanelOut = rendered(
+            GradientEditorPanel("test.title.control", gradient: stops.binding, isPresented: presented.binding)
+                .environment(\.locale, german),
+            width: 60, height: 24)
+        #expect(gradientPanelOut.contains("Übersetzt!"), "GradientEditorPanel key: \(gradientPanelOut)")
+
+        let curveStops = Box([ASCIIToneCurve.Stop(at: 0, to: .black), ASCIIToneCurve.Stop(at: 1, to: .white)])
+        let tonePanelOut = rendered(
+            ToneCurveEditorPanel("test.title.control", stops: curveStops.binding, isPresented: presented.binding)
+                .environment(\.locale, german),
+            width: 80, height: 30)
+        #expect(tonePanelOut.contains("Übersetzt!"), "ToneCurveEditorPanel key: \(tonePanelOut)")
+
+        let channels = Box(ASCIIToneCurve.Channels.identity)
+        let channelPanelOut = rendered(
+            ChannelCurveEditorPanel("test.title.control", channels: channels.binding, isPresented: presented.binding)
+                .environment(\.locale, german),
+            width: 80, height: 30)
+        #expect(channelPanelOut.contains("Übersetzt!"), "ChannelCurveEditorPanel key: \(channelPanelOut)")
     }
 
     // MARK: - Fixtures

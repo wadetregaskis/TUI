@@ -77,6 +77,7 @@ public struct ChannelCurveEditorPanel {
     /// The title the app gave, or `nil` for TUI's own words for channel
     /// curves, read where the panel is drawn (``init(channels:isPresented:)``).
     private let title: String?
+    private let titleSource: LocalizedTextSource?
     private let channels: Binding<ASCIIToneCurve.Channels>
     private let isPresented: Binding<Bool>
 
@@ -157,7 +158,10 @@ public struct ChannelCurveEditorPanel {
         channels: Binding<ASCIIToneCurve.Channels>,
         isPresented: Binding<Bool>
     ) {
-        self.init(titleKey.localized, channels: channels, isPresented: isPresented)
+        let resolved = titleKey.resolvedLocalizedTitle
+        self.init(
+            resolvedTitle: resolved.plain, titleSource: resolved.source, channels: channels,
+            isPresented: isPresented)
     }
 
     /// Creates a channel-curve editor titled as written.
@@ -185,9 +189,11 @@ public struct ChannelCurveEditorPanel {
 
     /// The one initialiser the others forward to; a `nil` title is TUI's.
     private init(
-        resolvedTitle: String?, channels: Binding<ASCIIToneCurve.Channels>, isPresented: Binding<Bool>
+        resolvedTitle: String?, titleSource: LocalizedTextSource? = nil,
+        channels: Binding<ASCIIToneCurve.Channels>, isPresented: Binding<Bool>
     ) {
         self.title = resolvedTitle
+        self.titleSource = titleSource
         self.channels = channels
         self.isPresented = isPresented
     }
@@ -221,7 +227,8 @@ public struct ChannelCurveEditorPanel {
 
     /// The content and behavior of this view.
     @MainActor @ViewBuilder public var body: some View {
-        _EditorPanelChrome(title: title ?? defaultTitle, edited: channels, isPresented: isPresented) {
+        let panelTitle = titleSource?.relocalizedWords(language: language) ?? title
+        _EditorPanelChrome(title: panelTitle ?? defaultTitle, edited: channels, isPresented: isPresented) {
             VStack(alignment: .center, spacing: 0) {
                 channelPicker
                 Text(verbatim: "")

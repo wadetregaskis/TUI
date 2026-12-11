@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Keyed `ColorPicker`, `ColorPickerPanel`, `GradientEditorPanel`, `ToneCurveEditorPanel` and `ChannelCurveEditorPanel` titles follow a subtree's `.environment(\.locale, _)`.**
+
 **Keyed `RadioButtonItem` labels follow a subtree's `.environment(\.locale, _)`.**
 
 **Keyed `Tab` titles and `Tab(role: .search)`'s default title follow a subtree's `.environment(\.locale, _)`.**
