@@ -930,7 +930,7 @@ extension ASCIIConverter {
         image.pixels.withUnsafeBufferPointer { pixels in
             let darkness: [Double]? =
                 if buildsEdge, width > 0, height > 0, pixels.count >= height * image.width {
-                    Array(unsafeUninitializedCapacity: width * height) { grid, count in
+                    unsafe Array(unsafeUninitializedCapacity: width * height) { grid, count in
                         for rowY in 0..<height {
                             let srcBase = rowY * image.width
                             let dstBase = rowY * width

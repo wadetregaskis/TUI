@@ -23,8 +23,8 @@ extension RGBAImage {
         guard width > 0, height > 0, pixels.count == width * height else { return Data() }
 
         let rowBytes = 1 + width * 4
-        let scanlines = [UInt8](unsafeUninitializedCapacity: height * rowBytes) { buffer, count in
-            unsafe pixels.withUnsafeBufferPointer { source in
+        let scanlines = unsafe [UInt8](unsafeUninitializedCapacity: height * rowBytes) { buffer, count in
+            pixels.withUnsafeBufferPointer { source in
                 for y in 0..<height {
                     let dstRow = y * rowBytes
                     unsafe buffer[dstRow] = 0  // Filter type 0 (None)
