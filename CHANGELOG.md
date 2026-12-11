@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`ControlGroup` inside a pop-up `Menu` renders vertically as a labelled section, and empty `ControlGroup`s collapse to zero size.**
+
 **Split and pop-up `Menu`s invalidate equatable wrapper memos on open/close transitions and gate closed-menu teardown.**
 
 **Bitmap slicing, pixel-byte estimates and terminal-graphics scaling guard non-finite and overflowing bounds cleanly.**

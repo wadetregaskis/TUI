@@ -208,22 +208,61 @@ extension ControlGroupStyle {
 /// caps, on one row at any size, showing the focus in its label as a capless
 /// face does.
 private struct _ControlStrip: View {
+    let label: ControlGroupStyleConfiguration.Label
     let content: _StyledContent
 
-    var body: some View {
-        HStack(spacing: 0) {
-            ControlFaceCap(opening: true)
-            Group(subviews: content) { subviews in
-                ForEach(subviews) { subview in
-                    if subview.id != subviews.first?.id {
-                        ControlFaceRule()
+    @Environment(\.isInPopUpMenu) private var isInPopUpMenu
+    @Environment(\.menuPlacesSectionSeparators) private var separatorsPlaced
+
+    @ViewBuilder var body: some View {
+        if isInPopUpMenu {
+            VStack(alignment: .leading, spacing: 0) {
+                if !separatorsPlaced { Divider() }
+                _MenuSectionHeader(header: label)
+                Group(subviews: content) { subviews in
+                    ForEach(subviews) { subview in
+                        subview
                     }
-                    subview
+                }
+                if !separatorsPlaced { Divider() }
+            }
+        } else {
+            Group(subviews: content) { subviews in
+                if !subviews.isEmpty {
+                    HStack(spacing: 0) {
+                        ControlFaceCap(opening: true)
+                        ForEach(subviews) { subview in
+                            if subview.id != subviews.first?.id {
+                                ControlFaceRule()
+                            }
+                            subview
+                        }
+                        .environment(\.isControlSegment, true)
+                        ControlFaceCap(opening: false)
+                    }
                 }
             }
-            .environment(\.isControlSegment, true)
-            ControlFaceCap(opening: false)
         }
+    }
+}
+
+extension _ControlStrip: ResolvesOwnEnvironment {
+    package func resolveOwnEnvironment(_ environment: EnvironmentValues) {
+        _isInPopUpMenu.resolveEnvironment(environment)
+        _separatorsPlaced.resolveEnvironment(environment)
+    }
+}
+
+@MainActor extension ControlGroup: MenuSectionDrawing {
+    package func drawsAsMenuSection(in context: RenderContext) -> Bool {
+        context.environment.isInPopUpMenu && Self.isMenuSection(context.environment.controlGroupStyleChain)
+    }
+
+    private static func isMenuSection(_ chain: StyleChain<any ControlGroupStyle>) -> Bool {
+        if chain.isRoot { return true }
+        return chain.style is AutomaticControlGroupStyle
+            || chain.style is NavigationControlGroupStyle
+            || chain.style is PaletteControlGroupStyle
     }
 }
 
@@ -231,7 +270,7 @@ private struct _ControlStrip: View {
 /// segmented control.
 nonisolated public struct AutomaticControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
     @MainActor public func makeBody(configuration: Configuration) -> some View {
-        _ControlStrip(content: configuration.content)
+        _ControlStrip(label: configuration.label, content: configuration.content)
     }
 }
 
@@ -268,7 +307,7 @@ nonisolated public struct NavigationControlGroupStyle: ControlGroupStyle, Equata
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
-        _ControlStrip(content: configuration.content)
+        _ControlStrip(label: configuration.label, content: configuration.content)
     }
 }
 
@@ -279,7 +318,7 @@ nonisolated public struct PaletteControlGroupStyle: ControlGroupStyle, Equatable
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
-        _ControlStrip(content: configuration.content)
+        _ControlStrip(label: configuration.label, content: configuration.content)
     }
 }
 
