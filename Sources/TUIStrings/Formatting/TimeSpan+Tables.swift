@@ -29,7 +29,7 @@ extension TimeSpan {
             guard let unit = field.unit.durationUnit, let seconds = field.unit.seconds else {
                 return tableName(of: field, width: width, locale: locale)
             }
-            return Duration.seconds(Int64(field.value) * seconds).formatted(
+            return Duration.seconds(saturatingSeconds(value: field.value, perUnit: seconds)).formatted(
                 unitsStyle([unit], count: 1, width: width, locale: locale))
         }
         guard names.count > 1 else { return names.first ?? "" }

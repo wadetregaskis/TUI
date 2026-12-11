@@ -85,7 +85,7 @@ RATCHETS = [
             r".*?(?:\.rounded\(|\bDouble\((?!Int)|\bCGFloat\(|\bFloat\(|\.squareRoot\(\)|\bpow\()"
         ),
         "paths": ["Sources"],
-        "limit": 111,
+        "limit": 110,
         "instead": "convert with Int(clamping:), Int64(clamping:), Int(cells:) or AnimationClock.deadline",
     },
     # Lifetime statistics counted with a TRAPPING add: `stats.hits += 1`,

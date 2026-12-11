@@ -88,12 +88,17 @@ extension SystemFormatStyle {
         }
 
         /// The interval's length, in seconds.
-        private var length: Double { max(0, interval.upperBound.timeIntervalSince(interval.lowerBound)) }
+        private var length: Double {
+            let span = interval.upperBound.timeIntervalSince(interval.lowerBound)
+            return span.isNaN ? 0 : max(0, span)
+        }
 
         /// The seconds the timer reads at `input`, before rounding.
         package func value(at input: Date) -> Double {
-            let gone = min(length, max(0, input.timeIntervalSince(interval.lowerBound)))
-            return countsDown ? length - gone : gone
+            let elapsed = input.timeIntervalSince(interval.lowerBound)
+            guard !elapsed.isNaN else { return countsDown ? length : 0 }
+            let gone = min(length, max(0, elapsed))
+            return countsDown ? (gone >= length ? 0 : length - gone) : gone
         }
 
         /// The instant the timer reads `value`.

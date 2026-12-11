@@ -153,7 +153,7 @@ extension SystemFormatStyle {
         package func absolute(_ input: Date, rung: Int = 0) -> String {
             let fields: [TimeSpanUnit] = [.year, .month, .day, .hour, .minute]
             let first = fields.firstIndex(of: firstDifference(rounded(input)) ?? .minute) ?? fields.count - 1
-            let shown = fields[first..<min(fields.count, first + max(1, maxFieldCount))]
+            let shown = fields[first..<min(fields.count, first + min(8, max(1, maxFieldCount)))]
             var style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
             let numeric = rung >= 2
             if shown.contains(.year) { style = style.year(numeric ? .twoDigits : .defaultDigits) }

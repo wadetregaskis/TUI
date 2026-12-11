@@ -50,7 +50,7 @@ package struct ClockFace: Sendable {
 
     init(showsHours: Bool, maxFieldCount: Int, precision: Duration, padsLeading: Bool) {
         self.showsHours = showsHours
-        self.maxFieldCount = max(1, maxFieldCount)
+        self.maxFieldCount = min(8, max(1, maxFieldCount))
         let components = precision.components
         let seconds = Double(components.seconds) + Double(components.attoseconds) / 1e18
         self.precision = seconds > 0 ? seconds : 0.01
@@ -69,7 +69,8 @@ package struct ClockFace: Sendable {
         }
         let digits = precision >= 0.1 - Self.slack ? 1 : 2
         let scale = digits == 1 ? 10 : 100
-        return .face(stepUnits: max(1, Int((precision * Double(scale)).rounded())), scale: scale, digits: digits)
+        return .face(
+            stepUnits: max(1, Int(clamping: (precision * Double(scale)).rounded())), scale: scale, digits: digits)
     }
 
     /// `value` seconds, quantised to `stepUnits` units of `1/scale` second.

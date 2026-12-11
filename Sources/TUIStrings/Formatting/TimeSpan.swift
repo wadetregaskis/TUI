@@ -121,7 +121,7 @@ package struct TimeSpanSpelling: Equatable, Sendable {
     /// array already.
     package init(units: [TimeSpanUnit], maxFieldCount: Int) {
         self.units = units.sorted()
-        self.maxFieldCount = max(1, maxFieldCount)
+        self.maxFieldCount = min(8, max(1, maxFieldCount))
     }
 
     /// The fields the span between `earlier` and `later` is counted in, before
@@ -130,8 +130,11 @@ package struct TimeSpanSpelling: Equatable, Sendable {
     /// with, which is why a zero that will not be shown still counts here.
     package func counted(from earlier: Date, to later: Date, calendar: Calendar) -> [TimeSpanField] {
         guard let finest = units.last else { return [] }
+        guard earlier.timeIntervalSinceReferenceDate.isFinite,
+            later.timeIntervalSinceReferenceDate.isFinite
+        else { return [TimeSpanField(unit: finest, value: 0)] }
         let components = calendar.dateComponents(Set(units.map(\.component)), from: earlier, to: later)
-        let values = units.map { abs(components.value(for: $0.component) ?? 0) }
+        let values = units.map { TimeSpan.safeComponent(components.value(for: $0.component)) }
         guard let first = values.firstIndex(where: { $0 != 0 }) else {
             return [TimeSpanField(unit: finest, value: 0)]
         }
@@ -151,6 +154,23 @@ package struct TimeSpanSpelling: Equatable, Sendable {
 // MARK: - Spelling fields
 
 package enum TimeSpan {
+    /// Normalises a `Calendar.dateComponents` count, folding `NSDateComponentUndefined`
+    /// (`Int.max`) to `0` and taking a magnitude without trapping on `Int.min`.
+    package static func safeComponent(_ raw: Int?) -> Int {
+        guard let raw, raw != Int.max else { return 0 }
+        return raw == Int.min ? Int.max : abs(raw)
+    }
+
+    /// Maximum seconds `Duration.UnitsFormatStyle` can format without overflowing internally.
+    private static let maxFormattableSeconds: Int64 = Int64.max / 1_000
+
+    /// Multiplies `value` by `seconds` as `Int64`, saturating at `maxFormattableSeconds`.
+    package static func saturatingSeconds(value: Int, perUnit seconds: Int64) -> Int64 {
+        guard seconds > 0, value > 0 else { return 0 }
+        let (product, overflow) = Int64(value).multipliedReportingOverflow(by: seconds)
+        return overflow ? maxFormattableSeconds : min(maxFormattableSeconds, product)
+    }
+
     /// `fields` spelt as a list of units in `locale`: "1 hour, 2 minutes",
     /// "1 Std., 2 Min.".
     ///
@@ -166,7 +186,12 @@ package enum TimeSpan {
         guard !fields.isEmpty else { return "" }
         let durationUnits = fields.compactMap(\.unit.durationUnit)
         if durationUnits.count == fields.count {
-            let seconds = fields.reduce(Int64(0)) { $0 + Int64($1.value) * ($1.unit.seconds ?? 0) }
+            let seconds = fields.reduce(Int64(0)) { total, field in
+                guard let unitSeconds = field.unit.seconds else { return total }
+                let term = saturatingSeconds(value: field.value, perUnit: unitSeconds)
+                let (sum, overflow) = total.addingReportingOverflow(term)
+                return overflow ? maxFormattableSeconds : min(maxFormattableSeconds, sum)
+            }
             let style = Duration.UnitsFormatStyle(
                 allowedUnits: Set(durationUnits),
                 width: width.durationWidth,
@@ -296,7 +321,8 @@ package enum TimeSpan {
         var candidate: Date?
         if now >= date {
             var grown = counted
-            grown[grown.count - 1] = TimeSpanField(unit: finest.unit, value: finest.value + 1)
+            grown[grown.count - 1] = TimeSpanField(
+                unit: finest.unit, value: finest.value == .max ? .max : finest.value + 1)
             candidate = calendar.date(byAdding: components(grown, sign: 1), to: date)
         } else if counted.allSatisfy({ $0.value == 0 }) {
             candidate =
@@ -332,7 +358,8 @@ package enum TimeSpan {
             }
         } else {
             var grown = counted
-            grown[grown.count - 1] = TimeSpanField(unit: finest.unit, value: finest.value + 1)
+            grown[grown.count - 1] = TimeSpanField(
+                unit: finest.unit, value: finest.value == .max ? .max : finest.value + 1)
             candidate = calendar.date(byAdding: components(grown, sign: -1), to: date)
         }
         guard let candidate, candidate < now else { return now.justBefore }

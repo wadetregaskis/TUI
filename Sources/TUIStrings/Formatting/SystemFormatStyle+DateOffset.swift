@@ -82,10 +82,15 @@ extension SystemFormatStyle {
             let earlier = min(input, anchor)
             let later = max(input, anchor)
             guard isClockFace else { return spelling.counted(from: earlier, to: later, calendar: calendar) }
+            guard earlier.timeIntervalSinceReferenceDate.isFinite,
+                later.timeIntervalSinceReferenceDate.isFinite
+            else {
+                return [TimeSpanField(unit: .minute, value: 0), TimeSpanField(unit: .second, value: 0)]
+            }
             let components = calendar.dateComponents([.minute, .second], from: earlier, to: later)
             return [
-                TimeSpanField(unit: .minute, value: abs(components.minute ?? 0)),
-                TimeSpanField(unit: .second, value: abs(components.second ?? 0)),
+                TimeSpanField(unit: .minute, value: TimeSpan.safeComponent(components.minute)),
+                TimeSpanField(unit: .second, value: TimeSpan.safeComponent(components.second)),
             ]
         }
 
@@ -103,7 +108,7 @@ extension SystemFormatStyle {
             let fields = counted(referenceDate)
             let body: String
             if isClockFace, let minutes = fields.first?.value, let seconds = fields.last?.value {
-                body = "\(minutes):\(seconds < 10 ? "0" : "")\(seconds)"
+                body = ClockSpelling.face(.minuteSecond, values: [minutes, seconds], padsLeading: false, locale: locale)
             } else {
                 body = TimeSpan.unitList(spelling.shown(fields), width: .wide, locale: locale, calendar: calendar)
             }
