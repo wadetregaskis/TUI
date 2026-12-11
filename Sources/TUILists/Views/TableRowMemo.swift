@@ -109,6 +109,10 @@ package struct TableRowFrameKey: Equatable {
     /// here as it was — two flexible columns are as wide either way round —
     /// and every kept row went on drawing its old cells under the new headers.
     package let cellKeyPaths: [AnyKeyPath?]
+    /// The `FormatStyle` each formatted key-path column draws with (`nil` for a
+    /// plain `String` key-path column), so changing a column's format style
+    /// invalidates kept rows.
+    package let cellFormats: [AnyHashable?]
     package let alignments: [HorizontalAlignment]
     package let truncations: [TruncationMode]
     package let lineLimits: [Int]
@@ -140,7 +144,8 @@ package struct TableRowFrameKey: Equatable {
     package init(
         columnWidths: [Int], columnSpacing: Int, gutter: Int, rowWidth: Int, ink: Color,
         selectedMark: RowSelectionIndicator, unselectedMark: RowSelectionIndicator, stripe: Color?,
-        firstColumn: Int, cellKeyPaths: [AnyKeyPath?], alignments: [HorizontalAlignment], truncations: [TruncationMode],
+        firstColumn: Int, cellKeyPaths: [AnyKeyPath?], cellFormats: [AnyHashable?] = [],
+        alignments: [HorizontalAlignment], truncations: [TruncationMode],
         lineLimits: [Int], colorDepth: ColorDepth,
         colorGeneration: Int, widthGeneration: Int, cellText: StyleAttributes, boldCells: Bool,
         insideListRow: Bool
@@ -155,6 +160,7 @@ package struct TableRowFrameKey: Equatable {
         self.stripe = stripe
         self.firstColumn = firstColumn
         self.cellKeyPaths = cellKeyPaths
+        self.cellFormats = cellFormats
         self.alignments = alignments
         self.truncations = truncations
         self.lineLimits = lineLimits

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TableColumn(_:value:format:)` formats key-path properties with a `FormatStyle` while keeping unchanged rows memoised across frames.**
+
 **`.fileImporter`, `.fileExporter` and `.fileMover` panels open wider and taller by default on wide terminals (up to 128 columns).**
 
 **`Link` and inline Markdown hyperlink context menus offer `Open Link` whenever the host can launch a browser.**

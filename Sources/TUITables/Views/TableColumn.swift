@@ -31,11 +31,14 @@ import TUIFoundation
 /// }
 /// ```
 ///
-/// For the common case of `String` properties, the convenience initializer
-/// that takes no content closure displays the string verbatim, exactly as a
-/// ``Text`` would. It is also the fastest column there is: its cells are a pure
-/// function of the row, so a table whose every column is one can keep its rows
-/// across frames (see ``Table``).
+/// For the common case of `String` properties — or any property formatted with
+/// a `FormatStyle` (`TableColumn(_:value:format:)`) — the convenience
+/// initialisers that take no content closure display the string directly, as a
+/// ``Text`` would. They are also the fastest columns there are: their cells are
+/// a pure function of the row and the format style, so a table whose every
+/// column is one can keep its rows across frames (see ``Table``). For a
+/// composite or styled cell view, wrap an `Equatable` cell view in
+/// `.equatable()` so unchanged cells skip rebuilding.
 ///
 /// ## Sorting
 ///
@@ -155,6 +158,11 @@ public struct TableColumn<RowValue: Identifiable, Sort: SortComparator, Content:
     /// does not say which of its properties a column draws.
     let valueKeyPath: AnyKeyPath?
 
+    /// The `FormatStyle` ``cell`` formats ``valueKeyPath`` with, when built by
+    /// `init(_:value:format:)`, so the row memo invalidates kept rows whenever
+    /// the style changes.
+    let cellFormat: AnyHashable?
+
     /// How this column sorts, when it can — the comparator a click on its
     /// header puts at the head of the table's `sortOrder`. Always `nil` when
     /// `Sort` is `Never`.
@@ -163,12 +171,13 @@ public struct TableColumn<RowValue: Identifiable, Sort: SortComparator, Content:
     /// The one initializer that stores anything.
     init(
         title: String, cell: _TableCellSource<RowValue>, namesAProperty: Bool,
-        valueKeyPath: AnyKeyPath? = nil, sortComparator: Sort?
+        valueKeyPath: AnyKeyPath? = nil, cellFormat: AnyHashable? = nil, sortComparator: Sort?
     ) {
         self.title = title
         self.cell = cell
         self.namesAProperty = namesAProperty
         self.valueKeyPath = valueKeyPath
+        self.cellFormat = cellFormat
         self.sortComparator = sortComparator
     }
 
@@ -201,7 +210,7 @@ extension TableColumn {
             title: title, alignment: .leading, width: width,
             truncationMode: truncationMode, lineLimit: lineLimit, lineLimitIsStated: lineLimitIsStated,
             cell: cell, namesAProperty: namesAProperty, valueKeyPath: valueKeyPath,
-            sortComparator: sortComparator, liveTitle: liveTitle, styledTitle: styledTitle,
+            cellFormat: cellFormat, sortComparator: sortComparator, liveTitle: liveTitle, styledTitle: styledTitle,
             titleSource: titleSource)
     }
 }

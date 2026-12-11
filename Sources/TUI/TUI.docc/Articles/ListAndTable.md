@@ -304,16 +304,16 @@ struct ContentView: View {
 
 ### Cells
 
-A column built from a `String` key path shows that string. Any other column
-takes a content closure that builds the cell's view from the row, exactly as in
-SwiftUI:
+A column built from a `String` key path shows that string, and TUI's
+`TableColumn(_:value:format:)` formats any property with a `FormatStyle` while
+keeping unchanged rows memoised across frames (and sorting by the underlying
+property in a sortable table). Any other column takes a content closure that
+builds the cell's view from the row, exactly as in SwiftUI:
 
 ```swift
 Table(files, selection: $selectedFile) {
     TableColumn("Name", value: \.name)
-    TableColumn("Size") { file in
-        Text(file.byteCount, format: .byteCount(style: .file))
-    }
+    TableColumn("Size", value: \.byteCount, format: .byteCount(style: .file))
     TableColumn("Kind") { file in
         Label(file.kind, systemImage: file.symbol)
     }
@@ -322,7 +322,8 @@ Table(files, selection: $selectedFile) {
 
 A plain `Text` cell is drawn exactly as the key-path column's string is. Any
 other view is rendered at the column's width, one line high unless the
-column's `lineLimit(_:)` gives it more.
+column's `lineLimit(_:)` gives it more; wrapping a composite `Equatable` cell
+view in `.equatable()` skips rebuilding it when its inputs haven't changed.
 
 Columns compose the way SwiftUI's do: an `if`/`else` in the column list, a
 `Group`, columns factored into a `@TableColumnBuilder` property, and

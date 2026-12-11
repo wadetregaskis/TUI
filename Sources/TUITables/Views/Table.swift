@@ -7061,6 +7061,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             stripe: stripe,
             firstColumn: horizontalWindow?.first ?? 0,
             cellKeyPaths: columns.map(\.valueKeyPath),
+            cellFormats: columns.map(\.cellFormat),
             alignments: columns.map(\.alignment),
             truncations: columns.map(\.truncationMode),
             lineLimits: columns.map(\.lineLimit),

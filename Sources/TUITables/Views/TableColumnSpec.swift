@@ -139,6 +139,10 @@ struct _TableColumnSpec<Value> {
     /// ``TableColumn/valueKeyPath``.
     var valueKeyPath: AnyKeyPath?
 
+    /// The `FormatStyle` ``cell`` formats ``valueKeyPath`` with, when built by
+    /// `TableColumn.init(_:value:format:)`.
+    var cellFormat: AnyHashable?
+
     /// The column's comparator, with its type erased, or `nil` when the column
     /// cannot sort. Only a ``_TableSortModel`` — which knows the table's
     /// comparator type — can read it.
