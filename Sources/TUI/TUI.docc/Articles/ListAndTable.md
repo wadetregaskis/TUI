@@ -795,7 +795,12 @@ A row can carry actions besides its selection:
   its row in a `.sidebarAdaptable` sidebar reveals them the same way.
 - **Delete.** `onDelete(perform:)` on the `ForEach` makes Delete and Backspace
   remove the focused row; ``View/deleteDisabled(_:)`` exempts a row, as
-  ``View/moveDisabled(_:)`` does from reordering.
+  ``View/moveDisabled(_:)`` does from reordering. When a `List` or `ForEach` is
+  bound directly to a collection with `editActions:` — or a `Table` uses
+  `onMove(_:)` with a collection binding — TUI registers undo and redo steps on
+  the environment's `UndoManager` automatically (coalescing a `.live` drag into
+  one step), whereas closure-based `onMove` and `onDelete` leave undo completely
+  in your app's hands.
 - **Context menu.** `contextMenu(forSelectionType:menu:primaryAction:)` on the
   list or table shows a menu for the selected rows, opened by a secondary click
   or ⇧F10; its `primaryAction` runs on a double-click or Return. From the

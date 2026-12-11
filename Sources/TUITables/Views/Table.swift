@@ -291,12 +291,28 @@ extension Table {
         return copy
     }
 
+    /// Lets the rows be dragged or moved from the keyboard into a new order,
+    /// mutating `data` directly and registering an undo step on the
+    /// environment's `UndoManager` (with intermediate steps of a `.live` drag
+    /// coalesced into one undo step).
+    ///
+    /// Use ``onMove(_:)-((IndexSet,Int)->Void)`` instead when your app needs custom
+    /// reorder logic or manages its own undo registration.
+    ///
+    /// - Parameter data: A binding to the collection backing the table's rows.
+    public func onMove<C>(_ data: Binding<C>) -> Table
+    where C: MutableCollection, C: RangeReplaceableCollection, C.Index == Int, C.Element == Value {
+        onMove { source, destination in
+            RowEditUndo.move(data, fromOffsets: source, toOffset: destination)
+        }
+    }
+
     /// Makes the ROWS a drop destination that reports WHERE the drop landed —
     /// the `Table` counterpart of `ForEach.dropDestination(for:action:)`.
     ///
     /// A `Table` built from a collection has no `ForEach` to carry SwiftUI's
     /// row-level modifier; it lives on the table itself, exactly as
-    /// ``onMove(_:)`` does and for the same reason. (SwiftUI's own `Table` has
+    /// ``onMove(_:)-((IndexSet,Int)->Void)`` does and for the same reason. (SwiftUI's own `Table` has
     /// neither.)
     ///
     /// While a compatible drag hovers, the table opens a gap at the prospective
@@ -3129,7 +3145,14 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         handler.openContextMenu = keyboardMenuOpener(handler, context: context)
         handler.outlineActivation = outline
         handler.selectionDisabledRows = selectionDisabledRows
-        handler.onMove = moveAction
+        let undoManager = context.environment.undoManager
+        handler.onMove = moveAction.map { action in
+            { [weak handler] rows, destination in
+                RowEditUndo.withScope(manager: undoManager, liveDragMark: handler?.activeLiveReorderUndoMark) {
+                    action(rows, destination)
+                }
+            }
+        }
         handler.onSort = sortKeyAction(revealingIn: handler)
         handler.columnEditing = columnEditing(handler, context: context)
         syncHorizontalScroll(handler, context: context)
