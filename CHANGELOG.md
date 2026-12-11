@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`AlertActions` and `DialogDrag` honour `.disabled(...)` and environment `isEnabled` overrides.**
+
 **Keyed `Dialog` titles, alert dismiss hints and dialog Move/Resize status-bar hints follow a subtree's `.environment(\.locale, _)`.**
 
 **Unloaded images stay bounded under natural-extent zoom probes.**

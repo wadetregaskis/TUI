@@ -109,19 +109,27 @@ private enum AlertActionsID {}
 /// ``AlertPresentationModifier``, which needs the one that answers Escape.
 @MainActor
 func alertActions(from view: some View, in context: RenderContext) -> [AlertAction] {
-    if let provider = view as? ButtonProvider { return provider.extractActions(in: context) }
+    if let provider = view as? ButtonProvider {
+        let extracted = provider.extractActions(in: context)
+        return context.environment.isEnabled
+            ? extracted
+            : extracted.map { $0.modified(disabled: true, shortcut: nil, fallback: nil) }
+    }
     let scope = context.withChildIdentity(type: AlertActionsID.self)
     var actions: [AlertAction] = []
     for group in subviewGroups(of: view, in: scope) {
         for member in group.members {
+            var walk = scope
+            walk.renderCache = nil
+            walk.environment.renderCache = nil
             var current = member.memberView
             // What the modifiers passed on the way in said, outermost first.
-            var disabled = false
+            var disabled = !walk.environment.isEnabled
             var shortcut: KeyboardShortcut?
             var fallback: KeyboardShortcut?
             while true {
                 if let provider = current as? ButtonProvider {
-                    actions += provider.extractActions(in: context).map {
+                    actions += provider.extractActions(in: walk).map {
                         $0.modified(disabled: disabled, shortcut: shortcut, fallback: fallback)
                     }
                     break
@@ -136,6 +144,8 @@ func alertActions(from view: some View, in context: RenderContext) -> [AlertActi
                     if let bound = binding.boundFallback { fallback = bound }
                 }
                 if let wrapper = current as? any SingleContentWrapper {
+                    walk = wrapper.wrappedContentContext(walk) ?? walk
+                    if !walk.environment.isEnabled { disabled = true }
                     current = wrapper.wrappedContent
                 } else if let row = current as? any _ValueMemoWrapping {
                     // A `ForEach` row of an equatable element, memoized.

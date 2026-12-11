@@ -55,7 +55,9 @@ enum DialogDrag {
         // it moves, and does not resize.
         let resizes = resizable && buffer.height > 1
 
-        if let mouseDispatcher = context.environment.mouseEventDispatcher {
+        if !context.environment.isEnabled {
+            handler.isHovered = false
+        } else if let mouseDispatcher = context.environment.mouseEventDispatcher {
             // Clicks claim the press; drag reporting moves the dialog.
             mouseDispatcher.requestFeature(.clicks, in: context)
             mouseDispatcher.requestFeature(.drag, in: context)
