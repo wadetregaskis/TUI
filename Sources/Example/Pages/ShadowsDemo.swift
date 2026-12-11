@@ -19,8 +19,10 @@ import TUI
 /// parameters. SwiftUI's has no angle or distance: the offset is the pair of
 /// cells, and the angle and distance are the one in polar form.
 struct ShadowsDemo: View {
-    /// The panel the cards cast onto.
-    private static let panel = Color.rgb(176, 176, 188)
+    /// The panel the cards cast onto: neutral grey so 256-colour terminals use
+    /// the 24-step greyscale ramp rather than snapping neighbouring shadow
+    /// radii to the same 6×6×6 colour-cube entry.
+    private static let panel = Color.rgb(180, 180, 180)
 
     /// The colours the controls offer, as `shadow(color:)` takes them.
     enum Ink: CaseIterable, Hashable {
@@ -79,7 +81,7 @@ struct ShadowsDemo: View {
                             .foregroundStyle(Color.rgb(30, 30, 30))
                     }
                 }
-                .padding(EdgeInsets(top: 2, leading: 2, bottom: 2, trailing: 6))
+                .padding(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 6))
                 .background(Self.panel)
                 HStack(spacing: 3) {
                     card("●", fill: .palette.accent)
