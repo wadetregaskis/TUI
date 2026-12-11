@@ -46,16 +46,17 @@ struct NotificationEntry: Identifiable, Sendable {
     /// Whether it is drawn above or below what is presented over the window.
     let layer: NotificationLayer
 
-    /// When it was covered, while it is: its clock stopped there, so its fades
-    /// and its visible stretch wait (``covered(atNanos:)``).
-    private(set) var coveredSinceNanos: UInt64?
+    /// Whether it is covered now — under a presentation, waiting for its
+    /// window, or waiting off screen for room.
+    private(set) var isCovered = false
 
-    /// How long it was covered before, all told: its clock is that far behind
-    /// the service's.
-    private(set) var coveredNanos: UInt64 = 0
+    /// The reading at which its clock stops while covered: `now` for an
+    /// off-screen toast or one already faded in, and ``fadeInEndNanos`` for an
+    /// on-screen toast paused mid-fade-in so it finishes appearing first.
+    private(set) var pausedSinceNanos: UInt64?
 
-    /// Whether it is covered now, its clock stopped.
-    var isCovered: Bool { coveredSinceNanos != nil }
+    /// How long its clock was stopped before ``pausedSinceNanos``, all told.
+    private(set) var pausedNanos: UInt64 = 0
 
     /// The buttons on it, in order.
     let actions: [NotificationAction]
@@ -111,34 +112,61 @@ struct NotificationEntry: Identifiable, Sendable {
         self.postedAtNanos = postedAtNanos
     }
 
-    /// Seconds from the post to `now`, on the same clock, less the time it has
-    /// been covered — stopped where it is covered now; zero for a `now` before it.
+    /// The reading at which this notification's fade-in finishes.
+    private var fadeInEndNanos: UInt64 {
+        postedAtNanos &+ pausedNanos
+            &+ UInt64(clamping: AnimationClock.nanoseconds(NotificationTiming.fadeInDuration))
+    }
+
+    /// Whether its clock is currently standing still at `now`: false before
+    /// ``pausedSinceNanos``, while an on-screen covered toast is still
+    /// finishing its fade-in.
+    func isClockStopped(atNanos now: UInt64) -> Bool {
+        guard let since = pausedSinceNanos else { return false }
+        return now >= since
+    }
+
+    /// Seconds from the post to `now`, on the same clock, less the time its
+    /// clock has been stopped — capped at ``pausedSinceNanos`` while paused;
+    /// zero for a `now` before it.
     ///
     /// Saturating because the two readings can come from different moments of one
     /// frame: a toast posted while a frame renders is younger than that frame's stamp.
     func age(atNanos now: UInt64) -> TimeInterval {
-        let stopped = min(now, coveredSinceNanos ?? now)
-        let start = postedAtNanos &+ coveredNanos
+        let stopped = min(now, pausedSinceNanos ?? now)
+        let start = postedAtNanos &+ pausedNanos
         return stopped > start ? Double(stopped - start) / 1_000_000_000 : 0
     }
 
+    /// Folds any paused time already elapsed before `now` into ``pausedNanos``.
+    private func flushingPause(atNanos now: UInt64) -> Self {
+        guard let since = pausedSinceNanos, now > since else { return self }
+        var flushed = self
+        flushed.pausedNanos &+= now - since
+        flushed.pausedSinceNanos = now
+        return flushed
+    }
+
     /// This notification, covered at `now`: its clock stops, until
-    /// ``uncovered(atNanos:)``. One covered already, or dismissed — going,
-    /// whatever covers it — is unchanged.
-    func covered(atNanos now: UInt64) -> Self {
-        guard coveredSinceNanos == nil, !isDismissed else { return self }
-        var covered = self
-        covered.coveredSinceNanos = now
+    /// ``uncovered(atNanos:)`` — immediately when off screen (`allowsFadeIn`
+    /// false), or as soon as its fade-in finishes when drawn beneath a
+    /// presentation (`allowsFadeIn` true). One dismissed — going, whatever
+    /// covers it — is unchanged.
+    func covered(atNanos now: UInt64, allowsFadeIn: Bool = false) -> Self {
+        guard !isDismissed else { return self }
+        var covered = flushingPause(atNanos: now)
+        covered.isCovered = true
+        covered.pausedSinceNanos = allowsFadeIn ? max(now, covered.fadeInEndNanos) : now
         return covered
     }
 
     /// This notification, no longer covered at `now`: its clock runs again
     /// from where it stopped. One not covered is unchanged.
     func uncovered(atNanos now: UInt64) -> Self {
-        guard let since = coveredSinceNanos else { return self }
-        var uncovered = self
-        uncovered.coveredNanos &+= now > since ? now - since : 0
-        uncovered.coveredSinceNanos = nil
+        guard isCovered else { return self }
+        var uncovered = flushingPause(atNanos: now)
+        uncovered.isCovered = false
+        uncovered.pausedSinceNanos = nil
         return uncovered
     }
 
@@ -158,8 +186,10 @@ struct NotificationEntry: Identifiable, Sendable {
     /// unchanged.
     func dismissed(atNanos now: UInt64) -> Self {
         // Its clock runs again: it is going, whatever covers it.
-        var dismissed = uncovered(atNanos: now)
-        dismissed.duration = min(duration, max(0, age(atNanos: now) - NotificationTiming.fadeInDuration))
+        var dismissed = flushingPause(atNanos: now)
+        dismissed.isCovered = false
+        dismissed.pausedSinceNanos = nil
+        dismissed.duration = min(duration, max(0, dismissed.age(atNanos: now) - NotificationTiming.fadeInDuration))
         dismissed.isDismissed = true
         return dismissed
     }
@@ -182,10 +212,11 @@ struct NotificationEntry: Identifiable, Sendable {
     }
 
     /// The service clock's reading at which this notification has finished
-    /// fading out: never while it is covered, and later by as long as it was.
+    /// fading out: never while its clock is paused, and later by as long as it
+    /// was.
     var expiresAtNanos: UInt64 {
-        guard coveredSinceNanos == nil else { return .max }
+        guard pausedSinceNanos == nil else { return .max }
         let lifetime = NotificationTiming.fadeInDuration + duration + NotificationTiming.fadeOutDuration
-        return postedAtNanos &+ coveredNanos &+ UInt64(clamping: AnimationClock.nanoseconds(lifetime))
+        return postedAtNanos &+ pausedNanos &+ UInt64(clamping: AnimationClock.nanoseconds(lifetime))
     }
 }

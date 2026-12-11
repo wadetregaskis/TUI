@@ -330,14 +330,20 @@ extension NotificationService {
     /// Notes which notifications are covered at `now` — drawn under something
     /// presented over what posted them, posted for a window not in front, or
     /// waiting for room in their stack —
-    /// so their clocks stop there, and which are not, so theirs run again: the
-    /// window in front's toasts, each frame they are drawn. A dismissed one is
-    /// never covered.
-    func setCovered(_ covered: Set<NotificationID>, atNanos now: UInt64) {
+    /// so their clocks stop (once faded in for those in `allowingFadeIn`,
+    /// immediately for off-screen ones), and which are not, so theirs run
+    /// again: the window in front's toasts, each frame they are drawn. A
+    /// dismissed one is never covered.
+    func setCovered(
+        _ covered: Set<NotificationID>, allowingFadeIn: Set<NotificationID> = [], atNanos now: UInt64
+    ) {
         storage.state.withLock { state in
             for index in state.entries.indices {
                 let entry = state.entries[index]
-                state.entries[index] = covered.contains(entry.id) ? entry.covered(atNanos: now) : entry.uncovered(atNanos: now)
+                state.entries[index] =
+                    covered.contains(entry.id)
+                    ? entry.covered(atNanos: now, allowsFadeIn: allowingFadeIn.contains(entry.id))
+                    : entry.uncovered(atNanos: now)
             }
         }
     }

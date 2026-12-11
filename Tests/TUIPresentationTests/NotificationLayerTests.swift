@@ -245,4 +245,26 @@ struct NotificationLayerTests {
         #expect(!dismissed.isCovered)
         #expect(dismissed.covered(atNanos: 9_500_000_000).isCovered == false, "a dismissed toast is never covered")
     }
+
+    @Test("A toast posted in the same instant a sheet opens still finishes fading in beneath the sheet and then waits")
+    func postedWithSheetFadesInThenWaits() throws {
+        let service = service()
+        defer { service.clear() }
+        let window = service.owned(byWindow: 1)
+        let flag = SheetFlag()
+        let id = window.post("UnderSheetToast", duration: 3)
+        let harness = harness(window)
+        // Rendered immediately at t = 0 with the sheet already presented.
+        _ = frame(harness, flag)
+        clock.advance(seconds: 0.3)
+        let visibleUnderSheet = frame(harness, flag)
+        #expect(
+            visibleUnderSheet.lines.contains { $0.stripped.contains("UnderSheetToast") },
+            "toast posted as sheet opens must fade in rather than freeze at 0% opacity")
+        // Still waiting beneath the sheet 15 seconds later without expiring.
+        clock.advance(seconds: 15)
+        let stillWaiting = frame(harness, flag)
+        #expect(stillWaiting.lines.contains { $0.stripped.contains("UnderSheetToast") })
+        #expect(entry(id, in: service) != nil)
+    }
 }

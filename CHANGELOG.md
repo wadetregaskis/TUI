@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Notifications posted beneath an opening sheet finish fading in before pausing.** On-screen `.belowPresentations` toasts now complete their fade-in behind the dimmed backdrop rather than freezing invisible at zero opacity.
+
 **Dialog Move and Resize stops and `.userResizable` handles step five rows on `Page Up` and `Page Down` for terminals that strip `Shift` from `↑` and `↓`.**
 
 **Width-capped modals keep their border grips when resized past their maximum width.** `.sheet` and `.modal` presentations no longer pad blank cells outside a boxed dialog's width ceiling, eliminating dead steps when shrinking back while preserving persisted sizes across smaller terminal windows.

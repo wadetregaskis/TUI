@@ -77,8 +77,10 @@ enum NotificationOverlay {
         let coverage = NotificationCoverage(
             focusManager: context.environment.focusManager, window: service.owner?.window)
         handOnToastsOfClosedPresentations(service: service, coverage: coverage, context: context)
-        let covered = Set(service.activeEntries().filter(coverage.covers).map(\.id))
-        service.setCovered(covered, atNanos: now)
+        let snapshot = service.activeEntries()
+        let drawnHere = Set(snapshot.filter(coverage.isDrawnHere).map(\.id))
+        let covered = Set(snapshot.filter(coverage.covers).map(\.id))
+        service.setCovered(covered, allowingFadeIn: drawnHere, atNanos: now)
         let activeEntries = service.activeEntries().filter(coverage.isDrawnHere)
         guard !activeEntries.isEmpty else { return [] }
 
@@ -128,7 +130,10 @@ enum NotificationOverlay {
         // The toasts that did not fit wait for room with their clocks stopped,
         // as a covered one does: their time starts when they are first drawn.
         waiting.subtract(shown.map(\.id))
-        if !waiting.isEmpty { service.setCovered(covered.union(waiting), atNanos: now) }
+        if !waiting.isEmpty {
+            service.setCovered(
+                covered.union(waiting), allowingFadeIn: drawnHere.subtracting(waiting), atNanos: now)
+        }
         // The keys that reach the buttons drawn, newest first: those of the
         // toasts nothing covers, which a presented surface does not stop.
         let reachable = shown.filter {
@@ -443,7 +448,7 @@ enum NotificationAnimation {
                 // moves until a frame uncovers it; with every toast covered,
                 // the wake is only the bound on the sleep.
                 let due = entries.map {
-                    $0.isCovered
+                    $0.isClockStopped(atNanos: now)
                         ? .infinity
                         : NotificationTiming.timeUntilOpacityChanges(
                             elapsed: $0.age(atNanos: now), visibleDuration: $0.duration)
