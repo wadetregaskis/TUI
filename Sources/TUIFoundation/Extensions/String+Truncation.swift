@@ -148,15 +148,20 @@ extension String {
     /// trailing spaces removed — or `nil` when there is no space to cut at
     /// (a single over-long word), so the caller falls back to a mid-word cut.
     private static func keepingLeadingWords(of prefix: String) -> String? {
-        guard let lastSpace = prefix.lastIndex(of: " ") else { return nil }
-        var end = lastSpace
-        while end > prefix.startIndex {
-            let previous = prefix.index(before: end)
-            guard prefix[previous] == " " else { break }
-            end = previous
+        if !prefix.unicodeScalars.contains(where: { $0.value == 0x1B }) {
+            guard let lastSpace = prefix.lastIndex(of: " ") else { return nil }
+            var end = lastSpace
+            while end > prefix.startIndex {
+                let previous = prefix.index(before: end)
+                guard prefix[previous] == " " else { break }
+                end = previous
+            }
+            let result = String(prefix[prefix.startIndex..<end])
+            return result.isEmpty ? nil : result
         }
-        let result = String(prefix[prefix.startIndex..<end])
-        return result.isEmpty ? nil : result
+        let segments = prefix.ansiSegments()
+        guard let lastSpace = segments.lastIndex(where: { isVisibleSpace($0) }) else { return nil }
+        return trimTailSegments(segments, before: lastSpace)
     }
 
     /// Drops a leading partial word from a head-truncation suffix.
@@ -165,32 +170,110 @@ extension String {
     /// there is no space to cut at, so the caller falls back to a mid-word
     /// cut.
     private static func keepingTrailingWords(of suffix: String) -> String? {
-        guard let firstSpace = suffix.firstIndex(of: " ") else { return nil }
-        var start = suffix.index(after: firstSpace)
-        while start < suffix.endIndex, suffix[start] == " " {
-            start = suffix.index(after: start)
+        if !suffix.unicodeScalars.contains(where: { $0.value == 0x1B }) {
+            guard let firstSpace = suffix.firstIndex(of: " ") else { return nil }
+            var start = suffix.index(after: firstSpace)
+            while start < suffix.endIndex, suffix[start] == " " {
+                start = suffix.index(after: start)
+            }
+            let result = String(suffix[start..<suffix.endIndex])
+            return result.isEmpty ? nil : result
         }
-        let result = String(suffix[start..<suffix.endIndex])
-        return result.isEmpty ? nil : result
+        let segments = suffix.ansiSegments()
+        guard let firstSpace = segments.firstIndex(where: { isVisibleSpace($0) }) else { return nil }
+        return trimHeadSegments(segments, after: firstSpace + 1)
     }
 
     /// Returns `s` with any trailing spaces removed.
     private static func droppingTrailingSpaces(_ s: String) -> String {
-        var end = s.endIndex
-        while end > s.startIndex {
-            let previous = s.index(before: end)
-            guard s[previous] == " " else { break }
-            end = previous
+        if !s.unicodeScalars.contains(where: { $0.value == 0x1B }) {
+            var end = s.endIndex
+            while end > s.startIndex {
+                let previous = s.index(before: end)
+                guard s[previous] == " " else { break }
+                end = previous
+            }
+            return String(s[s.startIndex..<end])
         }
-        return String(s[s.startIndex..<end])
+        let segments = s.ansiSegments()
+        return trimTailSegments(segments, before: segments.count) ?? ""
     }
 
     /// Returns `s` with any leading spaces removed.
     private static func droppingLeadingSpaces(_ s: String) -> String {
-        var start = s.startIndex
-        while start < s.endIndex, s[start] == " " {
-            start = s.index(after: start)
+        if !s.unicodeScalars.contains(where: { $0.value == 0x1B }) {
+            var start = s.startIndex
+            while start < s.endIndex, s[start] == " " {
+                start = s.index(after: start)
+            }
+            return String(s[start..<s.endIndex])
         }
-        return String(s[start..<s.endIndex])
+        let segments = s.ansiSegments()
+        return trimHeadSegments(segments, after: 0) ?? ""
+    }
+
+    private static func isVisibleSpace(_ segment: ANSISegment) -> Bool {
+        if case .visible(" ") = segment { return true }
+        return false
+    }
+
+    private static func isVisibleNonSpace(_ segment: ANSISegment) -> Bool {
+        if case .visible(let ch) = segment, ch != " " { return true }
+        return false
+    }
+
+    /// Keeps `segments[..<limit]` up to the last non-space visible segment and
+    /// closes any open OSC 8 hyperlink; returns `nil` when no visible non-space
+    /// character remains.
+    private static func trimTailSegments(_ segments: [ANSISegment], before limit: Int) -> String? {
+        guard let lastKept = segments[..<limit].lastIndex(where: { isVisibleNonSpace($0) }) else {
+            return nil
+        }
+        var out = ""
+        var link = HyperlinkScan()
+        for segment in segments[...lastKept] {
+            switch segment {
+            case .visible(let ch):
+                out.append(ch)
+            // Not a colour: an escape sequence of the line (`ANSISegment.ansi`).
+            case .ansi(let seq, let isSGR):  // swiftlint:disable:this framework_colour_literal
+                if !isSGR { link.note(seq) }
+                out += seq
+            }
+        }
+        out += link.closingIfOpen
+        return out
+    }
+
+    /// Keeps `segments[start...]` from the first non-space visible segment
+    /// (including any escape sequences immediately preceding it) and reopens
+    /// any OSC 8 hyperlink open across the trimmed prefix; returns `nil` when
+    /// no visible non-space character remains.
+    private static func trimHeadSegments(_ segments: [ANSISegment], after start: Int) -> String? {
+        guard start < segments.count,
+            let firstKept = segments[start...].firstIndex(where: { isVisibleNonSpace($0) })
+        else { return nil }
+        var keptStart = firstKept
+        while keptStart > start {
+            if case .ansi = segments[keptStart - 1] {
+                keptStart -= 1
+            } else {
+                break
+            }
+        }
+        var link = HyperlinkScan()
+        for segment in segments[..<keptStart] {
+            // Not a colour: `ANSISegment.ansi`.
+            if case .ansi(let seq, let isSGR) = segment, !isSGR { link.note(seq) }  // swiftlint:disable:this framework_colour_literal
+        }
+        var out = link.reopening
+        for segment in segments[keptStart...] {
+            switch segment {
+            case .visible(let ch): out.append(ch)
+            // Not a colour: `ANSISegment.ansi`.
+            case .ansi(let seq, _): out += seq  // swiftlint:disable:this framework_colour_literal
+            }
+        }
+        return out
     }
 }

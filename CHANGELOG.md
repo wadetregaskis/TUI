@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`String.truncatedToWidth(_:mode:atWordBoundary:forceEllipsis:)` now preserves SGR styling and balanced OSC 8 hyperlinks across word-boundary cuts and leading/trailing space trimming instead of dropping link openings/closings or collapsing styled runs with spaces.**
+
 **`String.escapeSequenceEnd(from:)` now scans Unicode scalars instead of grapheme clusters, preventing trailing combining marks or modifiers from fusing with an ANSI terminator and splitting the escape sequence during cursor compensation.**
 
 **`DatePicker` now clears in-flight numeric entry and its saved typing base when the active component, calendar, or bound date changes underneath it, preventing half-typed digits from leaking across component switches or overwriting external date updates.**

@@ -400,10 +400,12 @@ extension String {
 /// The two are not symmetric in consequence, and the asymmetry is worth
 /// remembering when deciding what to test: forgetting to close is a visible
 /// defect that spreads, forgetting to re-open is an invisible one that does not.
-struct HyperlinkScan {
+package struct HyperlinkScan {
 
     /// The sequence that opened the link in force, or `nil` when none is.
-    private(set) var opening: String?
+    package private(set) var opening: String?
+
+    package init() {}
 
     /// Note an escape sequence the walk has just passed. Anything that is not
     /// an OSC 8 introducer leaves the state alone.
@@ -411,14 +413,14 @@ struct HyperlinkScan {
     /// Callers that know a sequence is SGR should not call this at all — a
     /// hyperlink is never SGR, and skipping on a `Bool` the walk already has
     /// keeps the check off the escape that dominates every styled line.
-    mutating func note(_ sequence: String) {
+    package mutating func note(_ sequence: String) {
         guard TerminalHyperlink.isHyperlink(sequence) else { return }
         opening = TerminalHyperlink.opensLink(sequence) ? sequence : nil
     }
 
     /// What a cut here owes the near side.
-    var closingIfOpen: String { opening == nil ? "" : TerminalHyperlink.closing }
+    package var closingIfOpen: String { opening == nil ? "" : TerminalHyperlink.closing }
 
     /// What a resumption here owes the far side.
-    var reopening: String { opening ?? "" }
+    package var reopening: String { opening ?? "" }
 }
