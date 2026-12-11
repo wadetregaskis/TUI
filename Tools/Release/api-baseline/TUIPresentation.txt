@@ -160,6 +160,7 @@ View.modal(content:) | nonisolated func modal<Modal>(@ViewBuilder content: () ->
 View.modal(isPresented:onDismiss:content:) | nonisolated func modal<Modal>(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> Modal) -> some View where Modal : View
 View.popover(isPresented:attachmentAnchor:arrowEdge:content:) | nonisolated func popover<Content>(isPresented: Binding<Bool>, attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds), arrowEdge: Edge? = nil, @ViewBuilder content: @escaping () -> Content) -> some View where Content : View
 View.popover(item:attachmentAnchor:arrowEdge:content:) | nonisolated func popover<Item, Content>(item: Binding<Item?>, attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds), arrowEdge: Edge? = nil, @ViewBuilder content: @escaping (Item) -> Content) -> some View where Item : Identifiable, Content : View
+View.presentationBackdropDimming(_:) | nonisolated func presentationBackdropDimming(_ visibility: Visibility) -> some View
 View.presentationBackground(_:) | nonisolated func presentationBackground<S>(_ style: S) -> some View where S : ShapeStyle
 View.presentationBackground(alignment:content:) | nonisolated func presentationBackground<V>(alignment: Alignment = .center, @ViewBuilder content: () -> V) -> some View where V : View
 View.presentationBackgroundInteraction(_:) | nonisolated func presentationBackgroundInteraction(_ interaction: PresentationBackgroundInteraction) -> some View

@@ -349,13 +349,17 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         }
         guard !modalBuffer.isEmpty else { return baseBuffer }
 
+        let dimsBackdrop =
+            presentationTrait(PresentationBackdropDimmingProviding.self, of: modal)?
+            .backdropDimmingVisibility != .hidden
+
         // A detented sheet rests on the bottom edge, as a sheet with detents
         // does on a phone: its height is the reader's to change, and the edge
         // it grows from stays put. Not draggable, as a cover is not: its
         // place is the edge. Its grabber is what moves it.
         if let detents, detents.height != nil {
             baseBuffer.overlays.append(
-                .dockedAtBottom(content: modalBuffer, level: .modal, dimsBackground: true)
+                .dockedAtBottom(content: modalBuffer, level: .modal, dimsBackground: dimsBackdrop)
                     .presenting(modalContext.identity))
             return baseBuffer
         }
@@ -383,7 +387,7 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         baseBuffer.overlays.append(
             OverlayLayer(
                 offsetX: dragOffset.x, offsetY: dragOffset.y, content: modalBuffer,
-                level: .modal, centered: true, dimsBackground: style == .sheet
+                level: .modal, centered: true, dimsBackground: style == .sheet && dimsBackdrop
             ).presenting(modalContext.identity))
         return baseBuffer
     }

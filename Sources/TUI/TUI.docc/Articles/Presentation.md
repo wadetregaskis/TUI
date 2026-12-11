@@ -195,7 +195,11 @@ panels are the exception: they remember their size (<doc:FilePanels>).
 On the presented content, ``View/presentationBackground(_:)`` (or
 ``View/presentationBackground(alignment:content:)`` for a view) fills the
 sheet's background, and ``View/presentationCornerRadius(_:)`` picks its corners:
-`0` square, any other radius rounded, `nil` the appearance's. A dialog hugs its
+`0` square, any other radius rounded, `nil` the appearance's. Calling
+``View/presentationBackdropDimming(_:)`` with `.hidden` on a sheet's content
+keeps the page behind the sheet undimmed — useful for image, tone or colour
+inspectors where live preview fidelity matters — while keeping the backdrop
+inert to keyboard and pointer input. A dialog hugs its
 content up to a preferred body width, 100 cells by default;
 ``View/dialogPreferredWidth(_:)`` raises or lowers it, for a dialog built around
 a wide table, say.

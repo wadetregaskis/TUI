@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Added `View.presentationBackdropDimming(_:)` so modal sheets can leave the page behind them undimmed (`.hidden`) while keeping backdrop input inert.**
+
 **Quadruple-clicking inside a bordered container (`.border()`, `Box`, `Card`, `Panel`, `GroupBox`, dialogs, alerts) now selects the container's entire interior, leaving quadruple-click outside a box to select the row.**
 
 **Copying or cutting styled `TextEditor` selections (attributed runs, links, or syntax-highlighted text) now exports `text/html` alongside `text/plain` over OSC 5522.**
