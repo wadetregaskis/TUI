@@ -279,10 +279,14 @@ package struct _ColorPickerBody {
     }
 
     @MainActor @ViewBuilder package var body: some View {
+        // Wrap in a scope reader so multiple colour pickers in the same render
+        // pass get distinct focus IDs derived from this body's identity path,
+        // without changing IDs when `_ChannelRow`'s `ViewThatFits` switches layouts.
+        _ColorPickerFocusScope { scope in
             // Centre the preview and the tab view relative to each other (the tab
             // view is the widest, so the preview centres within it).
             VStack(alignment: .center, spacing: 1) {
-                previewRow
+                previewRow(scope: scope)
                 // A TabView gives each model's editor its own identity, so a
                 // slider's state can't leak across tabs (e.g. RGB's 0…255 bounds
                 // vs HSL's 0…100). The compact style keeps the strip to one row
@@ -293,10 +297,10 @@ package struct _ColorPickerBody {
                 // a too-short terminal keeps the tall tabs (256-grid, Named, …)
                 // reachable by scrolling rather than clipping them.
                 TabView(selection: $mode) {
-                    Tab("RGB", value: Mode.rgb) { tabBody { _ChannelEditor(mode: .rgb, selection: colorOnly) } }
-                    Tab("HSL", value: Mode.hsl) { tabBody { _ChannelEditor(mode: .hsl, selection: colorOnly) } }
-                    Tab("HSB", value: Mode.hsb) { tabBody { _ChannelEditor(mode: .hsb, selection: colorOnly) } }
-                    Tab("CMYK", value: Mode.cmyk) { tabBody { _ChannelEditor(mode: .cmyk, selection: colorOnly) } }
+                    Tab("RGB", value: Mode.rgb) { tabBody { _ChannelEditor(mode: .rgb, selection: colorOnly, focusScope: scope) } }
+                    Tab("HSL", value: Mode.hsl) { tabBody { _ChannelEditor(mode: .hsl, selection: colorOnly, focusScope: scope) } }
+                    Tab("HSB", value: Mode.hsb) { tabBody { _ChannelEditor(mode: .hsb, selection: colorOnly, focusScope: scope) } }
+                    Tab("CMYK", value: Mode.cmyk) { tabBody { _ChannelEditor(mode: .cmyk, selection: colorOnly, focusScope: scope) } }
                     Tab(word(.semantic), value: Mode.semantic) { tabBody { semanticEditor } }
                     Tab(word(.xterm256), value: Mode.palette256) { tabBody { _Palette256Editor(selection: colorOnly) } }
                     Tab(word(.greyscale), value: Mode.greyscale) {
@@ -337,8 +341,9 @@ package struct _ColorPickerBody {
                 // size the panel to the ACTIVE tab — the tallest-tab default
                 // would pad the slim slider tabs out to the 256-grid's height.
                 .tabViewContentSizing(.activeTab)
-                if supportsOpacity { opacityRow }
+                if supportsOpacity { opacityRow(scope: scope) }
             }
+        }
     }
 
     // `Documentation/Colour and styling/Opacity as composition.md` §27.
@@ -356,10 +361,10 @@ package struct _ColorPickerBody {
     /// and claims an ``OpacityRegion`` over its own cells, so dragging this fades
     /// the block toward the panel actually behind it. No checkerboard, no assumed
     /// backdrop.
-    @MainActor private var opacityRow: some View {
+    @MainActor private func opacityRow(scope: String) -> some View {
         HStack(spacing: 1) {
             Text(localized: LocalizationKey.ColorPicker.opacity).foregroundStyle(.palette.foregroundTertiary)
-            _ChannelRow(label: "A", idBase: "alpha", binding: alphaBinding, range: 0...255)
+            _ChannelRow(label: "A", idBase: "\(scope)/alpha", binding: alphaBinding, range: 0...255)
         }
     }
 
@@ -385,7 +390,7 @@ package struct _ColorPickerBody {
     /// A large live swatch plus an editable hex field and the `rgb(…)` read-out.
     /// A semantic selection is resolved against the palette so the read-outs show
     /// its concrete value rather than blanks.
-    @MainActor private var previewRow: some View {
+    @MainActor private func previewRow(scope: String) -> some View {
         let resolved = selection.wrappedValue.resolve(with: palette)
         let components = resolved.estimatedRGB
         return HStack(alignment: .center, spacing: 2) {
@@ -409,7 +414,7 @@ package struct _ColorPickerBody {
                 // Editable: type/paste a #RRGGBB (or RGB / #RGB) hex to set the
                 // colour. Free-form while focused; only valid hex moves the colour.
                 _EditableValueField(
-                    focusID: "combined-hex", width: 10,
+                    focusID: "\(scope)/combined-hex", width: 10,
                     format: {
                         ColorPickerPanel.hexString(
                             selection.wrappedValue.resolve(with: palette).estimatedRGB)
@@ -672,6 +677,7 @@ extension _ColorPickerBody: View {}
 private struct _ChannelEditor: View {
     let mode: ColorPickerPanel.Mode
     let selection: Binding<Color>
+    var focusScope = ""
 
     // Two @State, in declaration order: [0] the live channel values, [1] the
     // colour we last pushed — so our own write-back isn't mistaken for an
@@ -679,9 +685,10 @@ private struct _ChannelEditor: View {
     @State private var channels: [Double]
     @State private var lastProduced: Color
 
-    init(mode: ColorPickerPanel.Mode, selection: Binding<Color>) {
+    init(mode: ColorPickerPanel.Mode, selection: Binding<Color>, focusScope: String = "") {
         self.mode = mode
         self.selection = selection
+        self.focusScope = focusScope
         let color = selection.wrappedValue
         _channels = State(wrappedValue: mode.channels.indices.map {
             ColorPickerPanel.channelValue(of: color, mode: mode, index: $0)
@@ -692,10 +699,10 @@ private struct _ChannelEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(mode.channels.enumerated()), id: \.offset) { index, spec in
-                // Structural focus IDs (model + channel index + representation):
-                // stable, unique within the panel, never derived from user data.
+                // Structural focus IDs (panel identity + model + channel index +
+                // representation): unique per picker instance, never derived from data.
                 _ChannelRow(
-                    label: spec.label, idBase: "\(mode.rawValue)-\(index)",
+                    label: spec.label, idBase: "\(focusScope)/\(mode.rawValue)-\(index)",
                     binding: channelBinding(index), range: 0...spec.upperBound)
             }
         }
@@ -796,6 +803,22 @@ struct _EditableValueField: View {
     package func resolveOwnEnvironment(_ environment: EnvironmentValues) {
         _palette.resolveEnvironment(environment)
         _language.resolveEnvironment(environment)
+    }
+}
+
+/// Supplies this subtree's `context.identity.path` as a stable scope prefix
+/// for child focus IDs without inserting an extra structural view identity.
+private struct _ColorPickerFocusScope<Content: View>: View, Renderable, Layoutable {
+    let build: @MainActor (String) -> Content
+
+    var body: Never { fatalError("_ColorPickerFocusScope renders via Renderable") }
+
+    func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        measureChild(build(context.identity.path), proposal: proposal, context: context)
+    }
+
+    func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        TUIView.renderToBuffer(build(context.identity.path), context: context)
     }
 }
 
