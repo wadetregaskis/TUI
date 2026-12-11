@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`DefaultToolbarItem(kind: .search)` preserves `.disabled` and `.environment(\.locale, _)` from the `.searchable` subtree.**
+
 **`presentationCornerRadius` preserves single-content wrapper traversal and context forwarding.**
 
 **Sheet detent grabbers align cleanly with wide CJK and emoji sheet titles.**

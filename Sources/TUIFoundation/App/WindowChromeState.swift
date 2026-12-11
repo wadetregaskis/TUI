@@ -466,17 +466,36 @@ package final class WindowChromeState {
         _searchFieldRemovedFrame = frame
     }
 
+    /// A search field offered to the window by `.searchable`, together with the
+    /// subtree environment in which it was declared.
+    package struct SearchFieldOffer {
+        package let field: AnyView
+        package let environment: EnvironmentValues
+
+        package init(field: AnyView, environment: EnvironmentValues) {
+            self.field = field
+            self.environment = environment
+        }
+    }
+
+    /// The field, with its scopes and declaring environment, that a claimed
+    /// `searchable` handed over this walk for the search item to draw: the first
+    /// one drawn.
+    package var searchFieldOffer: SearchFieldOffer? { _searchFieldOffer }
+
     /// The field, with its scopes, that a claimed `searchable` handed over this
     /// walk for the search item to draw: the first one drawn.
-    package var searchField: AnyView? { _searchField }
+    package var searchField: AnyView? { _searchFieldOffer?.field }
 
-    /// ``searchField``'s storage.
-    private var _searchField: AnyView?
+    /// ``searchFieldOffer``'s storage.
+    private var _searchFieldOffer: SearchFieldOffer?
 
-    /// Hands over a claimed searchable's field, unless another drawn earlier
-    /// this walk already did.
-    package func offerSearchField(_ field: AnyView) {
-        if _searchField == nil { _searchField = field }
+    /// Hands over a claimed searchable's field and environment, unless another
+    /// drawn earlier this walk already did.
+    package func offerSearchField(_ field: AnyView, environment: EnvironmentValues) {
+        if _searchFieldOffer == nil {
+            _searchFieldOffer = SearchFieldOffer(field: field, environment: environment)
+        }
     }
 
     // MARK: The panels' toggles
@@ -673,7 +692,7 @@ package final class WindowChromeState {
         subtitleOffers.removeAll(keepingCapacity: true)
         chosenTitles = nil
         _titleRemoved = false
-        _searchField = nil
+        _searchFieldOffer = nil
         panelToggleOffers.removeAll(keepingCapacity: true)
     }
 

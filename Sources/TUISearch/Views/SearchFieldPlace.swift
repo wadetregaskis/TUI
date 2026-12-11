@@ -64,6 +64,6 @@ struct _SearchFieldPlace<Field: View>: View, Renderable, Layoutable {
     /// buffer would leave the bar with no field: declared as a side effect.
     private func handOver(_ context: RenderContext) {
         context.environment.volatileReadTracker?.recordRenderSideEffect()
-        context.environment.windowChrome?.offerSearchField(AnyView(field))
+        context.environment.windowChrome?.offerSearchField(AnyView(field), environment: context.environment)
     }
 }

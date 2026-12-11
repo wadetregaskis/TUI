@@ -147,29 +147,53 @@ private struct _DefaultToolbarItemCore: View, Renderable, Layoutable {
     /// the walk draws the page, so it is an unkeyed read
     /// (``VolatileReadTracker/recordUnkeyedRead()``), as `SearchFieldPlace`'s
     /// is: the bar can measure this item before and after in one pass.
-    private func item(_ context: RenderContext) -> AnyView? {
+    private func resolved(_ context: RenderContext) -> (view: AnyView, context: RenderContext)? {
         guard let chrome = context.environment.windowChrome, !context.environment.presentationHostsToolbar
         else { return nil }
         context.environment.volatileReadTracker?.recordUnkeyedRead()
         switch kind {
         case .search:
-            return chrome.searchField
+            guard let offer = chrome.searchFieldOffer else { return nil }
+            return (offer.field, offeringContext(from: offer.environment, barContext: context))
         case .title:
-            return chrome.title.isEmpty ? nil : AnyView(_ToolbarTitle(title: chrome.title, subtitle: chrome.subtitle))
+            guard !chrome.title.isEmpty else { return nil }
+            return (AnyView(_ToolbarTitle(title: chrome.title, subtitle: chrome.subtitle)), context)
         case .sidebarToggle:
-            return AnyView(_PanelToggleButton(panel: .sidebar, label: label))
+            return (AnyView(_PanelToggleButton(panel: .sidebar, label: label)), context)
         case .inspectorToggle:
-            return AnyView(_PanelToggleButton(panel: .inspector, label: label))
+            return (AnyView(_PanelToggleButton(panel: .inspector, label: label)), context)
         case .contentColumnToggle:
-            return AnyView(_PanelToggleButton(panel: .content, label: label))
+            return (AnyView(_PanelToggleButton(panel: .content, label: label)), context)
         }
     }
 
+    /// Merges the offering subtree's `environment` with the bar's live channels
+    /// from `barContext`, mirroring `ToolbarBar.entryContext(_:)`.
+    private func offeringContext(from offering: EnvironmentValues, barContext: RenderContext) -> RenderContext {
+        var environment = offering
+        let bar = barContext.environment
+        environment.activeFocusSectionID = bar.activeFocusSectionID
+        if !environment.drawsBackdrop {
+            environment.focusManager = bar.focusManager
+            environment.keyEventDispatcher = bar.keyEventDispatcher
+            environment.keyboardShortcutRegistry = bar.keyboardShortcutRegistry
+            environment.animationScheduler = bar.animationScheduler
+            environment.drawsBackdrop = bar.drawsBackdrop
+        }
+        environment.mouseEventDispatcher = bar.mouseEventDispatcher
+        environment.volatileReadTracker = bar.volatileReadTracker
+        environment.drawsToolbarItem = true
+        var merged = barContext.withEnvironment(environment)
+        merged.environmentApplicationDepth = 0
+        return merged
+    }
+
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        item(context).map { TUIView.renderToBuffer($0, context: context) } ?? FrameBuffer()
+        resolved(context).map { TUIView.renderToBuffer($0.view, context: $0.context) } ?? FrameBuffer()
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        item(context).map { measureChild($0, proposal: proposal, context: context) } ?? ViewSize.fixed(0, 0)
+        resolved(context).map { measureChild($0.view, proposal: proposal, context: $0.context) }
+            ?? ViewSize.fixed(0, 0)
     }
 }
