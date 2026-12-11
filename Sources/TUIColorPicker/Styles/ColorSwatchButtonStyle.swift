@@ -77,6 +77,7 @@ struct _ColorSwatchCells: View {
     /// frame as having consulted the clock and re-render the whole page on
     /// every tick, to repaint one cell.
     @Environment(\.selectionEmphasis) private var emphasis
+    @Environment(\.textSpelling) private var textSpelling
 
     var body: some View {
         // Semantic colours have no components of their own, and both the fill
@@ -154,7 +155,9 @@ struct _ColorSwatchCells: View {
         // Stating `fill` here raw put a translucent swatch's colour into the emitter
         // whatever the palette; stating its opaque spelling would have painted
         // black behind a `.clear` one.
-        return [cycle.run("●", dim: dim, bright: bright, offsetX: 0, offsetY: 0)].compactMap { $0 }
+        return [
+            cycle.run(textSpelling.isASCII ? "o" : "●", dim: dim, bright: bright, offsetX: 0, offsetY: 0),
+        ].compactMap { $0 }
     }
 }
 
@@ -172,5 +175,6 @@ extension _ColorSwatchCells: ResolvesOwnEnvironment {
     package func resolveOwnEnvironment(_ environment: EnvironmentValues) {
         _palette.resolveEnvironment(environment)
         _emphasis.resolveEnvironment(environment)
+        _textSpelling.resolveEnvironment(environment)
     }
 }

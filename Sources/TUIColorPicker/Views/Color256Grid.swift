@@ -353,11 +353,13 @@ struct _Color256GridCore: View, Renderable {
         // there is not. Scrolling is the last resort, not the first.
         let arrangement = Palette256Layout.arrangement(
             cellWidth: cellWidth, availableWidth: context.availableWidth)
+        let markGlyph = context.textSpelling.isASCII ? _SwatchGridCore.asciiSelectionMark : _SwatchGridCore.selectionMark
         let (lines, cells) = Self.renderGrid(
             cursor: handler.cursor, indicator: indicator,
             cellWidth: cellWidth, showNumbers: showNumbers,
             numbersBold: context.environment.legibilityWeight.drawsPlainBold,
-            palette: context.environment.palette, arrangement: arrangement)
+            palette: context.environment.palette, arrangement: arrangement,
+            markGlyph: markGlyph)
         handler.placements = cells
 
         var buffer = FrameBuffer(lines: lines)
@@ -384,7 +386,7 @@ struct _Color256GridCore: View, Renderable {
                         Self.cellText(
                             index: placement.index, cellWidth: cellWidth,
                             mark: (color: $0, isBold: cycle.isFocused), showNumbers: showNumbers,
-                            palette: context.environment.palette)
+                            palette: context.environment.palette, markGlyph: markGlyph)
                     },
                     frameTicks: cycle.frameTicks, clock: cycle.clock)
             ]
@@ -476,7 +478,8 @@ struct _Color256GridCore: View, Renderable {
     static func renderGrid(
         cursor: Int, indicator: SelectionEmphasis, cellWidth: Int, showNumbers: Bool,
         numbersBold: Bool = false, palette: any Palette,
-        arrangement: Palette256Layout.Arrangement = Palette256Layout.preferred
+        arrangement: Palette256Layout.Arrangement = Palette256Layout.preferred,
+        markGlyph: String = _SwatchGridCore.selectionMark
     ) -> (lines: [String], cells: [Palette256Layout.Cell]) {
         let rows = Palette256Layout.rows(arrangement)
         let gridWidth = (rows.map(\.count).max() ?? 0) * cellWidth
@@ -501,7 +504,7 @@ struct _Color256GridCore: View, Renderable {
                     line += cellText(
                         index: index, cellWidth: cellWidth,
                         mark: index == cursor ? cursorMark : nil, showNumbers: showNumbers,
-                        numbersBold: numbersBold, palette: palette)
+                        numbersBold: numbersBold, palette: palette, markGlyph: markGlyph)
                     cells.append(Palette256Layout.Cell(index: index, x: x, y: y, width: cellWidth))
                 } else {
                     line += String.spaces(cellWidth)  // gap
@@ -541,7 +544,8 @@ struct _Color256GridCore: View, Renderable {
     /// cannot disagree.
     static func cellText(
         index: Int, cellWidth: Int, mark: (color: Color, isBold: Bool)?, showNumbers: Bool,
-        numbersBold: Bool = false, palette: any Palette
+        numbersBold: Bool = false, palette: any Palette,
+        markGlyph: String = _SwatchGridCore.selectionMark
     ) -> String {
         let color = Color.palette256(UInt8(index))
         let foreground = ContrastingLabel.on(color, palette: palette)
@@ -551,7 +555,7 @@ struct _Color256GridCore: View, Renderable {
             // `.selectionIndicatorStyle`) between the swatch colour and that ink,
             // and is bold.
             return ANSIRenderer.colorize(
-                centred(_SwatchGridCore.selectionMark, in: cellWidth),
+                centred(markGlyph, in: cellWidth),
                 foreground: mark.color, background: color, bold: mark.isBold)
         }
         if showNumbers {

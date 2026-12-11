@@ -175,6 +175,7 @@ struct _SwatchGridCore: View, Renderable {
         let cursorMarkNow = cursorMark.map {
             (color: indicator.color(dim: $0.dim, bright: $0.bright), isBold: indicator.isFocused)
         }
+        let markGlyph = context.textSpelling.isASCII ? Self.asciiSelectionMark : Self.selectionMark
         for row in 0..<rows {
             var sublines = [String](repeating: "", count: max(1, cellHeight))
             for col in 0..<columns {
@@ -184,7 +185,7 @@ struct _SwatchGridCore: View, Renderable {
                 for h in sublines.indices {
                     sublines[h] += cellText(
                         entries[index], cellWidth: cellWidth, palette: palette,
-                        mark: isCursor && h == markRow ? cursorMarkNow : nil)
+                        mark: isCursor && h == markRow ? cursorMarkNow : nil, markGlyph: markGlyph)
                 }
             }
             lines.append(contentsOf: sublines)
@@ -218,7 +219,7 @@ struct _SwatchGridCore: View, Renderable {
                     frames: cycle.colors(dim: ends.dim, bright: ends.bright).map {
                         cellText(
                             entries[handler.cursor], cellWidth: cellWidth, palette: palette,
-                            mark: (color: $0, isBold: cycle.isFocused))
+                            mark: (color: $0, isBold: cycle.isFocused), markGlyph: markGlyph)
                     },
                     frameTicks: cycle.frameTicks, clock: cycle.clock)
             ]
@@ -298,6 +299,7 @@ struct _SwatchGridCore: View, Renderable {
     /// palette's readable ink for the swatch (`ContrastingLabel.on`), so it reads on
     /// any colour and follows the theme.
     static let selectionMark = "✔"
+    static let asciiSelectionMark = "x"
 
     // Opacity as composition §79.1: a breath whose end has no RGB snaps.
     /// The two ends the cursor swatch's mark breathes between: the swatch's own
@@ -328,13 +330,13 @@ struct _SwatchGridCore: View, Renderable {
     /// cannot disagree.
     private func cellText(
         _ color: Color, cellWidth: Int, palette: any Palette,
-        mark: (color: Color, isBold: Bool)?
+        mark: (color: Color, isBold: Bool)?, markGlyph: String = Self.selectionMark
     ) -> String {
         guard let mark else {
             return ANSIRenderer.colorize(String.spaces(cellWidth), background: color)
         }
         return ANSIRenderer.colorize(
-            Self.centred(Self.selectionMark, in: cellWidth),
+            Self.centred(markGlyph, in: cellWidth),
             foreground: mark.color, background: color, bold: mark.isBold)
     }
 
