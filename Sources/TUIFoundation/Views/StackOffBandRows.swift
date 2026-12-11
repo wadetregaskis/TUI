@@ -64,18 +64,22 @@ import TUIView
     /// Those of the uniform path's off-band `rows` that lie above `band` (or
     /// below it), each drawn off the band (``drawOffBandRow(_:width:viewportHeight:context:)``)
     /// with its ordinal, in the context `rowContext` gives its ordinal and width
-    /// — under a throwaway lifecycle for those drawn only for the focus ring,
-    /// `unseen` (``RenderContext/withThrowawayLifecycle()``).
+    /// — discarding timeline/pulse wakes for all off-band rows, and also using
+    /// a throwaway lifecycle for `unseen` focus-ring continuation rows.
     func drawOffBandRows(
         _ rows: [UniformBandRow], above: Bool, band: [UniformBandRow], width: Int, viewportHeight: Int,
         unseen: Set<Int>, rowContext: (Int, Int) -> RenderContext
     ) -> [(ordinal: Int, drawn: FrameBuffer)] {
         let bandStart = band.first?.ordinal ?? Int.max
         return rows.filter { ($0.ordinal < bandStart) == above }.map { row in
-            let context = rowContext(row.ordinal, row.width)
-            return (row.ordinal, drawOffBandRow(
-                row.child, width: width, viewportHeight: viewportHeight,
-                context: unseen.contains(row.ordinal) ? context.withThrowawayLifecycle() : context))
+            rowContext(row.ordinal, row.width).withViewportDemand(
+                inViewport: false, unseen: unseen.contains(row.ordinal)
+            ) { offContext in
+                (
+                    row.ordinal,
+                    drawOffBandRow(row.child, width: width, viewportHeight: viewportHeight, context: offContext)
+                )
+            }
         }
     }
 

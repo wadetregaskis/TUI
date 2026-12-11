@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Off-viewport `LazyVStack` margin rows and focus probes isolate idle timeline wakes and volatile-read demands while preserving lifecycle and `@State` semantics.**
+
 **Cycling `PhaseAnimator`s pause automatically when scrolled outside their enclosing scroll viewport.**
 
 **Spaced `LazyVStack` rows stay at their exact vertical position on the first frame of an animated removal.**

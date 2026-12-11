@@ -88,28 +88,30 @@ import TUIView
         var probeContext = isolated
         probeContext.environment.focusManager = scratch
         var steps = 0
-        while rows.contains(probe), steps < cap ?? Int.max {
-            let registered = scratch.registrationCount
-            // A row looked at only to see whether Tab can stop at it keeps
-            // none of the state its drawing made, unless it is the stop: a walk
-            // over a long run of a lazy stack's rows left the state of every
-            // row it passed, which nothing prunes from a lazy stack.
-            isolated.stateStorage?.beginThrowawayDraw()
-            isolated.environment.focusManager?.noteFocusWalkRow()
-            _ = child(probe).render(
-                width: width, height: viewportHeight, context: probeContext)
-            // Asked directly now, rather than inferred from the side effect of
-            // an auto-focus. A disabled control still REGISTERS (with
-            // `canBeFocused` false — the ring filters it at move time), so
-            // "registered anything" would be the wrong question; a row that
-            // registered nothing needs no asking.
-            let stops = scratch.registrationCount != registered && scratch.hasFocusableElement
-            isolated.stateStorage?.endThrowawayDraw(keeping: stops)
-            if stops { return probe }
-            probe += direction
-            steps += 1
+        return probeContext.withVolatileReadTracker(VolatileReadTracker()) { probeContext in
+            while rows.contains(probe), steps < cap ?? Int.max {
+                let registered = scratch.registrationCount
+                // A row looked at only to see whether Tab can stop at it keeps
+                // none of the state its drawing made, unless it is the stop: a walk
+                // over a long run of a lazy stack's rows left the state of every
+                // row it passed, which nothing prunes from a lazy stack.
+                isolated.stateStorage?.beginThrowawayDraw()
+                isolated.environment.focusManager?.noteFocusWalkRow()
+                _ = child(probe).render(
+                    width: width, height: viewportHeight, context: probeContext)
+                // Asked directly now, rather than inferred from the side effect of
+                // an auto-focus. A disabled control still REGISTERS (with
+                // `canBeFocused` false — the ring filters it at move time), so
+                // "registered anything" would be the wrong question; a row that
+                // registered nothing needs no asking.
+                let stops = scratch.registrationCount != registered && scratch.hasFocusableElement
+                isolated.stateStorage?.endThrowawayDraw(keeping: stops)
+                if stops { return probe }
+                probe += direction
+                steps += 1
+            }
+            return nil
         }
-        return nil
     }
 
     /// The focused row's continuation stops in both directions — the rows
@@ -244,6 +246,7 @@ import TUIView
         // A row's `.toolbar` too: its items are drawn by the window's bars,
         // which would draw them live for a row the frame never shows.
         isolated.environment.windowChrome = nil
+        isolated.environment.animationScheduler = AnimationScheduler()
         return isolated
     }
 

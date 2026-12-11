@@ -156,7 +156,9 @@ struct BoundFocusSeek {
         /// drawing made.
         func draw(_ ordinal: Int) {
             context.stateStorage?.beginThrowawayDraw()
-            _ = child(ordinal).render(width: width, height: viewportHeight, context: probing)
+            _ = probing.withVolatileReadTracker(VolatileReadTracker()) {
+                child(ordinal).render(width: width, height: viewportHeight, context: $0)
+            }
             let waiting = seeking.count
             seeking.removeAll { scratch.bindsFocus(store: $0.store, value: $0.value) }
             let binds = seeking.count < waiting

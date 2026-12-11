@@ -1038,14 +1038,15 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             // viewport, so any row TALLER than the viewport had its tail
             // permanently blanked (scrolling to the row's later lines showed
             // empty rows the content height and scrollbar accounted for).
-            var rendered = child.render(
-                width: width, height: slot.height,
-                context: (ringOnly.contains(index) ? childContext.withThrowawayLifecycle() : childContext).placingChild(
-                    gradient: gradientFrame,
-                    x: guideRun.map { $0.offsets[index] }
-                        ?? Self.gradientX(
-                            childWidth: slot.width, extent: width, alignment: alignment),
-                    y: slot.y))
+            let inViewport = slot.y + slot.height > top && slot.y < bottom
+            let placedX =
+                guideRun.map { $0.offsets[index] }
+                ?? Self.gradientX(childWidth: slot.width, extent: width, alignment: alignment)
+            let rowContext = childContext.placingChild(
+                gradient: gradientFrame, x: placedX, y: slot.y)
+            var rendered = rowContext.withViewportDemand(inViewport: inViewport, unseen: ringOnly.contains(index)) {
+                child.render(width: width, height: slot.height, context: $0)
+            }
             rendered = fade.drawn(
                 rendered, WindowedRow(child, under: context.identity),
                 x: guideRun?.offsets[index] ?? Self.gradientX(childWidth: rendered.width, extent: width, alignment: alignment),

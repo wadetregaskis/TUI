@@ -750,8 +750,6 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         // the gap would materialise as O(distance) blank lines — so it is
         // grafted out-of-band instead; classic mode keeps it inline in the
         // full-height canvas.
-        // Each with whether it is drawn only for the ring, which nobody sees
-        // (``RenderContext/withThrowawayLifecycle()``).
         var grafts: [(ordinal: Int, y: Int, unseen: Bool)] = []
         if let focusManager = context.environment.focusManager {
             let anchorY = window.offset - frame.anchor.within
@@ -785,6 +783,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         let focusedOrdinal = targetOrdinal(
             for: context.environment.focusManager?.currentFocusedID,
             children: children, state: state, context: context)
+        var ringOnly = Set<Int>()
         let edges = RingEdges(window, state: state, rows: children.dataSignature)
         if focusedOrdinal != nil || !edges.isEmpty || hasBoundFocusToSeek(context: childContext) {
             let anchorY = window.offset - frame.anchor.within
@@ -799,6 +798,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
                     frame.estimatedLines(ofRows: stop - frame.anchor.ordinal))
                 if window.reply == nil {
                     placed.append((stop, max(0, estimatedY)))
+                    ringOnly.insert(stop)
                 } else {
                     grafts.append((stop, max(0, estimatedY), true))
                 }
@@ -810,8 +810,8 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         guard !frame.sawSpacer else { return nil }
 
         let buffer = assembleAnchoredBuffer(
-            placed: placed, grafts: grafts, lastPlaced: lastPlaced, bottomY: bottomY,
-            frame: frame, window: window, width: width, context: childContext)
+            band: (placed: placed, lastPlaced: lastPlaced, bottomY: bottomY, ringOnly: ringOnly),
+            grafts: grafts, frame: frame, window: window, width: width, context: childContext)
         // Answer the seek only on success: a nil (spacer bail) falls to the
         // exact path, which re-resolves against its own geometry. A hold that
         // moved the offset after the seek has the last word. The top edge's
@@ -837,13 +837,13 @@ extension AnchoredWindowFrame: ScrollFillColumn {
     /// — their exact place is unknowable without the prefix sum nobody
     /// computes.
     private func assembleAnchoredBuffer(
-        placed: [(ordinal: Int, y: Int)], grafts: [(ordinal: Int, y: Int, unseen: Bool)],
-        lastPlaced: Int, bottomY: Int,
+        band: (placed: [(ordinal: Int, y: Int)], lastPlaced: Int, bottomY: Int, ringOnly: Set<Int>),
+        grafts: [(ordinal: Int, y: Int, unseen: Bool)],
         frame: AnchoredWindowFrame, window: ScrollContentWindow, width: Int,
         context: RenderContext
     ) -> FrameBuffer? {
         let state = frame.state
-        var sorted = placed
+        var sorted = band.placed
         sorted.sort { $0.y < $1.y }
 
         // With a reply channel (Stage 6) the buffer is the rendered band
@@ -859,9 +859,11 @@ extension AnchoredWindowFrame: ScrollFillColumn {
             height: max(1, frame.estimatedLines(ofRows: frame.children.count)
                 .saturatingSubtracting(frame.children.count > 1 ? spacing : 0)))
         let drawGraft = { (ordinal: Int, y: Int, unseen: Bool) in
-            self.drawAnchoredGraft(
-                frame.child(at: ordinal), measuredWidth: frame.measuredWidth(of: ordinal), y: y,
-                gradient: gradientFrame, width: width, viewportHeight: window.viewportHeight, context: unseen ? context.withThrowawayLifecycle() : context)
+            context.withViewportDemand(inViewport: false, unseen: unseen) {
+                self.drawAnchoredGraft(
+                    frame.child(at: ordinal), measuredWidth: frame.measuredWidth(of: ordinal), y: y,
+                    gradient: gradientFrame, width: width, viewportHeight: window.viewportHeight, context: $0)
+            }
         }
         // Drawn ahead of the band, as each stands above it (`drawOffBandRow`).
         let firstPlaced = sorted.first?.ordinal ?? .min
@@ -880,8 +882,8 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         // offset) reports the first row, as the exact paths do.
         let sampleY = window.sampleY(
             at: window.reportsIDAt ?? .top,
-            contentBelow: lastPlaced < frame.children.count - 1
-                || window.hasContentBelow(stackBottom: bottomY))
+            contentBelow: band.lastPlaced < frame.children.count - 1
+                || window.hasContentBelow(stackBottom: band.bottomY))
         var sampledOrdinal: Int?
         // The band's rows as placed, for a scroll view settling on them (this
         // path knows no row's place outside the band) — collected only when one
@@ -908,14 +910,14 @@ extension AnchoredWindowFrame: ScrollFillColumn {
             // and padded out with blank lines — the rest of it never drawn,
             // however far the scroll view moved over it.
             let child = frame.child(at: ordinal)
-            var rendered = child.render(
-                width: width, height: rowHeight,
-                context: context.placingChild(
-                    gradient: gradientFrame,
-                    x: Self.gradientX(
-                        childWidth: frame.measuredWidth(of: ordinal) ?? width,
-                        extent: width, alignment: alignment),
-                    y: slotY))
+            let inViewport = slotY + rowHeight > window.offset && slotY < window.offset + window.viewportHeight
+            let placedX = Self.gradientX(childWidth: frame.measuredWidth(of: ordinal) ?? width, extent: width, alignment: alignment)
+            let childContext = context.placingChild(gradient: gradientFrame, x: placedX, y: slotY)
+            var rendered = childContext.withViewportDemand(
+                inViewport: inViewport, unseen: band.ringOnly.contains(ordinal)
+            ) {
+                child.render(width: width, height: rowHeight, context: $0)
+            }
             rendered = fade.drawn(
                 rendered, WindowedRow(child, under: context.identity, ordinal: ordinal),
                 x: Self.gradientX(childWidth: rendered.width, extent: width, alignment: alignment), y: slotY
@@ -974,11 +976,11 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         result = fade.finish(
             drawingOver: result, shiftedUpBy: sliceOrigin, isRow: WindowedRow.isAmong(frame.children, under: context.identity))
 
-        let remaining = frame.children.count - 1 - lastPlaced
+        let remaining = frame.children.count - 1 - band.lastPlaced
         // The estimate prices each remaining row at height + below-gap; the
         // actual last row has no below-gap, so an estimated suffix carries
         // one spacing too many.
-        let total = max(cursor, bottomY)
+        let total = max(cursor, band.bottomY)
             .saturatingAdding(frame.estimatedLines(ofRows: max(0, remaining)))
             .saturatingSubtracting(remaining > 0 ? spacing : 0)
         frame.anchor.reportedTotal = total

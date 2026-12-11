@@ -250,4 +250,32 @@ extension RenderContext {
         copy.environment.windowChrome = nil
         return copy.withVolatileReadTracker(VolatileReadTracker(), body)
     }
+
+    /// Renders a materialised row of a windowed stack that currently lies
+    /// outside the visible viewport (the one-row enumeration margin or an
+    /// off-band focused row): preserves its real `LifecycleManager`, focus
+    /// registration, `@State`, and row-memo environment stamps while discarding
+    /// timeline wakes and pulse demands.
+    package func withOffViewportFrameDemand<Result>(_ body: (RenderContext) -> Result) -> Result {
+        var copy = self
+        copy.environment.animationScheduler = AnimationScheduler()
+        return copy.withVolatileReadTracker(VolatileReadTracker(), body)
+    }
+
+    /// Renders a far-off row drawn solely for the focus ring (`ringOnly` /
+    /// `unseen`), discarding lifecycle hooks as well as timeline wakes and
+    /// pulse demands.
+    package func withUnseenFocusRingDemand<Result>(_ body: (RenderContext) -> Result) -> Result {
+        withThrowawayLifecycle().withOffViewportFrameDemand(body)
+    }
+
+    /// Selects full demand for visible rows, frame-isolated demand for
+    /// materialised off-viewport rows, or unseen focus-ring demand for
+    /// ring-only continuation stops.
+    package func withViewportDemand<Result>(
+        inViewport: Bool, unseen: Bool = false, _ body: (RenderContext) -> Result
+    ) -> Result {
+        if unseen { return withUnseenFocusRingDemand(body) }
+        return inViewport ? body(self) : withOffViewportFrameDemand(body)
+    }
 }

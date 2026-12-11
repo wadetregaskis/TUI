@@ -593,19 +593,8 @@ final class StackWindowState {
         let width = context.availableWidth
 
         // Seed the hypothesis from row 0 (render path: mutation is legal).
-        let extent: Int
-        if let known = state.hypothesisExtent {
-            extent = known
-        } else {
-            let seed = children[0].measure(
-                proposal: ProposedViewSize(width: width, height: nil), context: childContext)
-            guard seed.height > 0 else {
-                state.broken = true
-                return nil
-            }
-            state.hypothesisExtent = seed.height
-            extent = seed.height
-        }
+        guard let extent = uniformSeedExtent(state: state, children: children, width: width, context: childContext)
+        else { return nil }
         let pitch = extent + spacing
         guard pitch > 0 else {
             refuteHypothesis(state, window: window)
@@ -660,8 +649,6 @@ final class StackWindowState {
             lazy: lazyFocusSeek(children: children, state: state, around: candidates.band.first ?? 0),
             width: width, viewportHeight: window.viewportHeight, context: childContext)
         let offBand = Set(candidates.offBand).union(continuations.filter { !candidates.band.contains($0) }).sorted()
-        // The stops drawn off the band only for the ring, which nobody sees
-        // (``RenderContext/withThrowawayLifecycle()``).
         let ringOnly = Set(continuations).subtracting(candidates.band).subtracting(candidates.offBand)
         // Classic mode (no reply channel) keeps every row inline in the
         // full-height canvas, exactly at its y. Band mode must NOT stretch
@@ -701,13 +688,16 @@ final class StackWindowState {
         let rowContext = uniformRowPlacement(childContext, width: width, pitch: pitch, totalHeight: totalHeight)
         // Drawn ahead of the band, as each stands above it (`drawOffBandRow`).
         let drawnAbove = drawOffBandRows(
-            graftRows, above: true, band: rows, width: width, viewportHeight: window.viewportHeight, unseen: ringOnly, rowContext: rowContext)
+            graftRows, above: true, band: rows, width: width, viewportHeight: window.viewportHeight,
+            unseen: ringOnly, rowContext: rowContext)
 
         var result = FrameBuffer()
         let sliceOrigin = window.reply != nil ? (rows.first.map { $0.ordinal * pitch } ?? 0) : 0
         var (cursor, memo) = appendUniformRows(
             rows, into: &result, from: sliceOrigin, children: children,
-            geometry: (extent, pitch, width, window.viewportHeight, heldShift), rowContext: rowContext, context: context)
+            geometry: (extent, pitch, width, window.viewportHeight, heldShift,
+                       window.offset..<(window.offset + window.viewportHeight)),
+            ringOnly: ringOnly, rowContext: rowContext, context: context)
         if let reply = window.reply {
             reply.sliceOriginY = sliceOrigin
             reply.sliceTotalHeight = totalHeight
@@ -720,7 +710,8 @@ final class StackWindowState {
         }
         // And those below it after, where they stand.
         let drawn = drawnAbove + drawOffBandRows(
-            graftRows, above: false, band: rows, width: width, viewportHeight: window.viewportHeight, unseen: ringOnly, rowContext: rowContext)
+            graftRows, above: false, band: rows, width: width, viewportHeight: window.viewportHeight,
+            unseen: ringOnly, rowContext: rowContext)
         for (ordinal, drawn) in drawn {
             graftOffBandRow(drawn, into: &result, bandLocalY: ordinal * pitch - sliceOrigin)
             if let key = children.key(at: ordinal) { memo[key] = ordinal }
@@ -730,6 +721,20 @@ final class StackWindowState {
         state.rememberTopRow(
             atLine: window.offset, of: totalHeight, hold: window.topRowHold, ordinal: { $0 / pitch }, in: topRows, verified: verified)
         return result
+    }
+
+    /// Returns the uniform row height hypothesis from cache or measures row 0 to seed it.
+    private func uniformSeedExtent(
+        state: StackWindowState, children: ChildViewCollection, width: Int, context: RenderContext
+    ) -> Int? {
+        if let known = state.hypothesisExtent { return known }
+        let seed = children[0].measure(proposal: ProposedViewSize(width: width, height: nil), context: context)
+        guard seed.height > 0 else {
+            state.broken = true
+            return nil
+        }
+        state.hypothesisExtent = seed.height
+        return seed.height
     }
 
     /// Places a uniform row inside a ramp spanning the whole CONTENT, so a row
@@ -836,8 +841,11 @@ final class StackWindowState {
     private func appendUniformRows(
         _ rows: [UniformBandRow], into result: inout FrameBuffer,
         from sliceOrigin: Int, children: ChildViewCollection,
-        geometry: (extent: Int, pitch: Int, width: Int, viewportHeight: Int, windowShift: Int),
-        rowContext: (Int, Int) -> RenderContext, context: RenderContext
+        geometry: (
+            extent: Int, pitch: Int, width: Int, viewportHeight: Int, windowShift: Int,
+            viewport: Range<Int>
+        ),
+        ringOnly: Set<Int>, rowContext: (Int, Int) -> RenderContext, context: RenderContext
     ) -> (cursor: Int, memo: [String: Int]) {
         var cursor = sliceOrigin
         var memo: [String: Int] = [:]
@@ -859,10 +867,15 @@ final class StackWindowState {
             if rowY > cursor {
                 result.appendVertically(FrameBuffer(emptyWithHeight: rowY - cursor), spacing: 0)
             }
-            var slot = uniformRowSlot(
-                child, extent: geometry.extent, width: geometry.width,
-                viewportHeight: geometry.viewportHeight,
-                context: rowContext(ordinal, rowWidth))
+            let inViewport = rowY + geometry.extent > geometry.viewport.lowerBound && rowY < geometry.viewport.upperBound
+            let placedContext = rowContext(ordinal, rowWidth)
+            var slot = placedContext.withViewportDemand(
+                inViewport: inViewport, unseen: ringOnly.contains(ordinal)
+            ) {
+                uniformRowSlot(
+                    child, extent: geometry.extent, width: geometry.width,
+                    viewportHeight: geometry.viewportHeight, context: $0)
+            }
             slot = fade.drawn(
                 slot, WindowedRow(child, under: context.identity, ordinal: ordinal),
                 x: Self.gradientX(childWidth: rowWidth, extent: geometry.width, alignment: alignment), y: rowY,
