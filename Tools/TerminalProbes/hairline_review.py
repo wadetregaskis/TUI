@@ -41,8 +41,10 @@ and only `.sidebar` and `.insetGrouped` should draw none.
 """
 
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 
 # Xcode's toolchain, as the repository's builds use: a bare `swift` may be another toolchain (swiftly's), and
 # two compilers in one .build give a stale, mixed build.
@@ -84,8 +86,15 @@ def main(argv):
         SWIFT + ["build", "--show-bin-path"], env=environment, capture_output=True, text=True
     ).stdout.strip()
     path = os.path.join(binary, product)
-    os.execve(path, [path], environment)
-    return 0  # not reached
+    temp_config = None
+    if "TUI_CONFIG_DIR" not in environment:
+        temp_config = tempfile.mkdtemp(prefix="tui-hairline-review-")
+        environment["TUI_CONFIG_DIR"] = temp_config
+    try:
+        return subprocess.run([path], env=environment).returncode
+    finally:
+        if temp_config is not None:
+            shutil.rmtree(temp_config, ignore_errors=True)
 
 
 if __name__ == "__main__":
