@@ -105,11 +105,17 @@ public struct PhaseAnimator<Phase: Equatable, Content: View> {
         if !phases.isEmpty {
             content(phases[min(index, phases.count - 1)])
                 .modifier(PhaseStepPacing(run: run))
-                .onAppear {
-                    run.isShown = true
-                    if trigger == nil { advance() }
+                .onScrollVisibilityChange(threshold: .leastNonzeroMagnitude) { [run] isVisible in
+                    guard trigger == nil, phases.count > 1 else { return }
+                    guard run.isShownInScroll != isVisible else { return }
+                    run.isShownInScroll = isVisible
+                    if isVisible, run.isInTree, !run.isStepping { advance() }
                 }
-                .onDisappear { run.isShown = false }
+                .onAppear {
+                    run.isInTree = true
+                    if trigger == nil, run.isShownInScroll, !run.isStepping { advance() }
+                }
+                .onDisappear { run.isInTree = false }
                 .onChange(of: trigger) { beginRun() }
         }
     }
@@ -189,8 +195,12 @@ private final class PhaseRun {
     /// Whether this cycle round has animated a step: a trigger-less animator
     /// that went round without one stops at the first phase.
     var animatedThisCycle = false
-    /// Whether the animator is drawn: one that is not steps no further.
-    var isShown = false
+    /// Whether the animator is mounted in the view tree.
+    var isInTree = false
+    /// Whether an enclosing scroll view shows any part of the animator.
+    var isShownInScroll = true
+    /// Whether the animator is drawn: one that is not mounted or scrolled off steps no further.
+    var isShown: Bool { isInTree && isShownInScroll }
     /// The animation of the step just taken, until the frame that draws it
     /// times the step by it (``PhaseStepPacing``).
     var unplacedPace: Animation?
