@@ -1,6 +1,6 @@
 # Theming Guide
 
-Customize the visual appearance of your TUI application with palettes.
+Customise the visual appearance of your TUI application with palettes.
 
 ## Overview
 
@@ -131,11 +131,11 @@ view that reads `\.colorScheme` follows the palette in force. Pin it for a subtr
 with `.environment(\.colorScheme, .dark)`.
 
 The person running the app can ask for more from the colours too, with the View
-menu's Increase Contrast and Differentiate Without Color items (or
+menu's Increase Contrast and Differentiate Without Colour items (or
 `TUI_INCREASE_CONTRAST` and `TUI_DIFFERENTIATE_WITHOUT_COLOR`, see
 <doc:EnvironmentVariables>). Increase Contrast sets
 ``EnvironmentValues/colorSchemeContrast`` to `.increased` for your views to read;
-Differentiate Without Color makes TUI's own controls mark focus, selection and
+Differentiate Without Colour makes TUI's own controls mark focus, selection and
 disabled state as they do on a terminal with no colour, over their colours. See
 <doc:AppearanceAndColors> for the colour system itself.
 

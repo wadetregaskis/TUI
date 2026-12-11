@@ -301,7 +301,7 @@ struct StandardCommandSetsTests {
     mutating func customizeToolbar() {
         let app = launched(CustomizableToolbarApp())
         let menu = menuRows(of: app)
-        #expect(menu.contains { $0.contains("Customize Toolbar") }, "\(menu)")
+        #expect(menu.contains { $0.contains("Customise Toolbar") }, "\(menu)")
         app.send(KeyEvent(key: .f10))
         frame(app)
         app.send(KeyEvent(key: .down))
@@ -337,7 +337,7 @@ struct StandardCommandSetsTests {
     mutating func ownCustomizeToolbar() {
         let app = launched(OwnCustomizeApp())
         let menu = viewMenuRows(of: app)
-        #expect(menu.contains { $0.contains("Customize Toolbar") }, "\(menu)")
+        #expect(menu.contains { $0.contains("Customise Toolbar") }, "\(menu)")
         #expect(!rows(app).contains { $0.contains("□") && $0.contains("EXTRA") }, "sanity: no panel yet")
         app.send(KeyEvent(key: .f10))
         frame(app)
@@ -369,14 +369,14 @@ struct StandardCommandSetsTests {
             frame(app)
         }
         #expect(rows(app).contains { $0.contains("Reduce Motion") }, "sanity: View is open: \(rows(app))")
-        #expect(!rows(app).contains { $0.contains("Customize Toolbar") }, "\(rows(app))")
+        #expect(!rows(app).contains { $0.contains("Customise Toolbar") }, "\(rows(app))")
     }
 
     @Test("With ToolbarCommands too, the View menu has one Customize Toolbar…, after Hide Toolbar")
     mutating func oneCustomizeToolbarWithToolbarCommands() {
         let app = launched(OwnAndToolbarCommandsApp())
         let menu = viewMenuRows(of: app)
-        let items = menu.indices.filter { menu[$0].contains("Customize Toolbar") }
+        let items = menu.indices.filter { menu[$0].contains("Customise Toolbar") }
         #expect(items.count == 1, "\(menu)")
         let hide = menu.firstIndex { $0.contains("Hide Toolbar") } ?? menu.count
         #expect(items.allSatisfy { $0 > hide }, "\(menu)")

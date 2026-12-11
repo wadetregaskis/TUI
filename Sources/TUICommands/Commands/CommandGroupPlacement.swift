@@ -155,10 +155,10 @@ public struct CommandGroupPlacement: Hashable, Sendable {
     /// Placement for commands that manipulate the toolbar.
     ///
     /// By default, while the page shows a customizable toolbar
-    /// (`toolbar(id:content:)`), this group includes "Customize Toolbar…",
-    /// which opens its customization panel — the keyboard's way to it, which
+    /// (`toolbar(id:content:)`), this group includes "Customise Toolbar…",
+    /// which opens its customisation panel — the keyboard's way to it, which
     /// macOS leaves to ``ToolbarCommands``. ``ToolbarCommands`` adds Hide
-    /// Toolbar and its own Customize Toolbar…, which takes the place of this
+    /// Toolbar and its own Customise Toolbar…, which takes the place of this
     /// one.
     public static let toolbar = Self(.toolbar)
 
@@ -177,7 +177,7 @@ public struct CommandGroupPlacement: Hashable, Sendable {
     /// Accessibility tabs offer, in their order: the Palette, Border Style and
     /// Control Style submenus (unless ``DisplayCommands`` offers them), then a
     /// check for each of Breathing Focus, Spell Out Keys, Focus Follows
-    /// Pointer, Arrows Follow Layout, Differentiate Without Color, Reduce
+    /// Pointer, Arrows Follow Layout, Differentiate Without Colour, Reduce
     /// Motion, Reduce Transparency and Increase Contrast, showing whether it
     /// is on. Choosing one turns it on or off for the rest of the run, over
     /// the system's setting, the user's `TUI_*` variable and the scene's own

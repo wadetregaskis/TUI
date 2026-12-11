@@ -21,7 +21,7 @@ public enum BuiltInSettingsTab: Hashable, Sendable, CaseIterable {
     /// Follow Layout, as the menu bar's View menu offers them.
     case view
 
-    /// Accessibility: Differentiate Without Color, Reduce Motion, Reduce
+    /// Accessibility: Differentiate Without Colour, Reduce Motion, Reduce
     /// Transparency and Increase Contrast, the View menu's checks.
     case accessibility
 }

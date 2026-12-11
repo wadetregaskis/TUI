@@ -708,7 +708,7 @@ then TUI's, after a divider:
 |-----|---------------|
 | Your app's | A `TabView` of `Tab`s in your `Settings` scene becomes one tab each, whether written there or as the body of a view of your own (`Settings { SettingsView() }`), and modifiers on it apply to each tab; any other content becomes one tab, named after the app |
 | View | The palette, the border style and the control style, then Breathing Focus, Spell Out Keys, Focus Follows Pointer and Arrows Follow Layout |
-| Accessibility | Differentiate Without Color, Reduce Motion, Reduce Transparency and Increase Contrast |
+| Accessibility | Differentiate Without Colour, Reduce Motion, Reduce Transparency and Increase Contrast |
 
 ```swift
 @main

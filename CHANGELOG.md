@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Built-in English menu and accessibility labels use British English (`Customise Toolbar…`, `Differentiate Without Colour`).**
+
 **Determinate Kitty-graphics progress and slider tracks defer pixel buffer allocation until `TerminalImageStore` misses.** Unchanged frames skip pixel synthesis cleanly.
 
 **In-flight `Animatable` interpolations and `PhaseAnimator` pacing keep unchanged ancestor bodies and skip measure-pass lookups on settled subtrees.** Unanimated siblings and ancestors stay memoised while an animation runs.

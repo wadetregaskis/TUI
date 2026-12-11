@@ -83,11 +83,11 @@ public struct InspectorCommands: Commands {
 /// Hide Toolbar (Show Toolbar while it is hidden), on ⌥⌘T as on macOS: the
 /// window's top bar goes, whatever the page declares, until Show Toolbar
 /// brings it back. Disabled while the page places nothing in the top bar. And
-/// View ▸ Customize Toolbar…, which opens the customization panel of the
+/// View ▸ Customise Toolbar…, which opens the customisation panel of the
 /// page's customizable toolbar (`toolbar(id:content:)`); disabled while it has
 /// none.
 ///
-/// A scene with a menu bar has View ▸ Customize Toolbar… without these
+/// A scene with a menu bar has View ▸ Customise Toolbar… without these
 /// commands too, while the page shows a customizable toolbar: the scene's own
 /// item, in the toolbar group (``CommandGroupPlacement/toolbar``). These
 /// commands' item stands in for it, so the menu never has two.
@@ -111,9 +111,9 @@ public struct ToolbarCommands: Commands {
     }
 }
 
-// MARK: - Customize Toolbar…
+// MARK: - Customise Toolbar…
 
-/// ``ToolbarCommands``' View ▸ Customize Toolbar…: its item, after the toolbar
+/// ``ToolbarCommands``' View ▸ Customise Toolbar…: its item, after the toolbar
 /// group's others, which tells the collector that the commands offer it, so
 /// the scene's own (`SceneOwnCommands`) is left out.
 struct CustomizeToolbarCommand: Commands, _CommandsPrimitive {
@@ -128,7 +128,7 @@ struct CustomizeToolbarCommand: Commands, _CommandsPrimitive {
         collector.step(0, CommandGroup(after: .toolbar) { Self.item(chrome) })
     }
 
-    /// Customize Toolbar…, which opens the customization panel of the page's
+    /// Customise Toolbar…, which opens the customisation panel of the page's
     /// first customizable toolbar (`toolbar(id:content:)`); disabled while it
     /// has none. ``ToolbarCommands``' item, and the scene's own.
     static func item(_ chrome: WindowChromeState?) -> some View {

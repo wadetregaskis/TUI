@@ -106,7 +106,7 @@ extension ExampleStrings {
             "component.imageControls.target": "Target",
             "component.imageControls.targetAuto": "Automatic",
             "component.imageControls.monoThemeColours": "Theme colours",
-            "component.imageControls.posterize": "Posterize",
+            "component.imageControls.posterize": "Posterise",
             "component.imageControls.dithering": "Dithering",
             "component.imageControls.ditheringStrength": "Strength",
             "component.imageControls.tone": "Tone",

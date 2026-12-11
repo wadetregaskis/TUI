@@ -180,7 +180,7 @@ struct NavigationStackToolbarItemsTests {
         }
         send(.pressed, low, button: .right)
         send(.released, low, button: .right)
-        guard let customize = position(of: "Customize Toolbar") else {
+        guard let customize = position(of: "Customise Toolbar") else {
             Issue.record("no context menu: \(rows)")
             return
         }

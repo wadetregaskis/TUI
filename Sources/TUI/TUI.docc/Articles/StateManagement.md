@@ -341,7 +341,7 @@ connection. TUI decides each kind of state by whose it is.
 - The language chosen in the app, in the same directory.
 - TUI's own settings as chosen in the app, and the person's settings for every TUI program (see
   <doc:StateManagement#Settings-for-This-Program-and-All-Programs>).
-- A toolbar's customization, and a file panel's view mode, last folder and size.
+- A toolbar's customisation, and a file panel's view mode, last folder and size.
 - Documents, and whatever a file panel opens, saves or creates.
 - Pictures downloaded for an `Image` or an `AsyncImage`, which go through `URLSession.shared` and so through Foundation's
   shared `URLCache`, which Foundation may keep on disk.
@@ -368,7 +368,7 @@ its name in `TERM_PROGRAM`: several people, or one person's several terminals, c
 
 The settings panel (F2) and the View menu offer the same eleven settings in every app: the palette, the border style
 and the control style, then Breathing Focus, Spell Out Keys, Focus Follows Pointer, Arrows Follow Layout, Differentiate
-Without Color, Reduce Motion, Reduce Transparency and Increase Contrast. A person can keep each one for the program
+Without Colour, Reduce Motion, Reduce Transparency and Increase Contrast. A person can keep each one for the program
 they change it in, and for every TUI program they run.
 
 ### Which setting wins

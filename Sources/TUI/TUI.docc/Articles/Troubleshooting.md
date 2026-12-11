@@ -242,7 +242,7 @@ Your terminal's font has no glyphs for those symbols. Set `TUI_KEY_SYMBOLS=0` to
 
 A notification goes to the desktop only when the app asks for it, by posting with `desktop:` set to `.whenInactive` or `.always` (see <doc:Presentation>). Then the terminal posts it, if it can. If it can't, this machine posts it itself, with `osascript` on macOS or `notify-send` on Linux, but only where TUI can tell you're sitting at the machine the app runs on, so never over ssh. `TUI_SYSTEM_NOTIFICATIONS=1` turns that on where TUI can't tell, such as inside zellij or GNU screen. On Windows neither terminal posts one and the machine has nothing to post it with, so it stays a toast. If each one is only a beep, `TUI_NOTIFICATIONS=0` is set.
 
-Ghostty and iTerm2 show a notification only while their window isn't in front: with it in front, Ghostty drops it and iTerm2 puts it in Notification Center without a banner. The toast is on the screen then anyway. Switch to another app to see one arrive.
+Ghostty and iTerm2 show a notification only while their window isn't in front: with it in front, Ghostty drops it and iTerm2 puts it in Notification Centre without a banner. The toast is on the screen then anyway. Switch to another app to see one arrive.
 
 On macOS, the notifications `osascript` posts are Script Editor's, so they show only if Script Editor is allowed to show them: in System Settings ▸ Notifications ▸ Script Editor, turn on Allow notifications. When TUI finds that setting off, it says so once among its diagnostics, which go to the file named by `TUI_DIAGNOSTICS_FILE`, or to stderr when the app quits.
 
@@ -262,7 +262,7 @@ Set `TUI_REDUCE_MOTION=1`, or turn on Reduce Motion in your system's settings, a
 
 **You can't tell which control has the keyboard, or which is disabled, because the only difference is a colour.**
 
-Set `TUI_DIFFERENTIATE_WITHOUT_COLOR=1`, turn on Differentiate Without Color in your system's settings or, in an app with a menu bar, in its View menu. TUI's own controls then show the keyboard in reverse video and a disabled control faint, and mark a table's selected rows with a dot. `TUI_INCREASE_CONTRAST=1` asks for more contrast as well. <doc:EnvironmentVariables> lists the other settings.
+Set `TUI_DIFFERENTIATE_WITHOUT_COLOR=1`, turn on Differentiate Without Colour in your system's settings or, in an app with a menu bar, in its View menu. TUI's own controls then show the keyboard in reverse video and a disabled control faint, and mark a table's selected rows with a dot. `TUI_INCREASE_CONTRAST=1` asks for more contrast as well. <doc:EnvironmentVariables> lists the other settings.
 
 ## Stray text over the app
 

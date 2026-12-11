@@ -233,7 +233,7 @@ struct SettingsPanelTests {
         press(.f2, in: app)
         press(.right, in: app)  // the strip's cursor to Accessibility
         press(.space, in: app)  // chosen
-        #expect(screen(app).contains("Differentiate Without Color"), "\(screen(app))")
+        #expect(screen(app).contains("Differentiate Without Colour"), "\(screen(app))")
         // Each setting's box, then its check: Differentiate Without Color's
         // two, then Reduce Motion's.
         for _ in 0..<4 { press(.tab, in: app) }

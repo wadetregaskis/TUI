@@ -277,7 +277,7 @@ The visual indicator depends on the view type. Buttons and similar controls use 
 
 Without colour (<doc:TerminalSupport>) there is nothing to pulse, so a control shows the focus in reverse video instead, and nothing animates but a text cursor's blink and a cursor row's weight.
 
-The same reverse video is drawn over the colours where the person asks for cues that don't rest on colour alone: Differentiate Without Color in the View menu or in their system's settings, or `TUI_DIFFERENTIATE_WITHOUT_COLOR=1` (<doc:EnvironmentVariables>). Then a disabled control is drawn faint as well, and a table marks its selected rows with a dot.
+The same reverse video is drawn over the colours where the person asks for cues that don't rest on colour alone: Differentiate Without Colour in the View menu or in their system's settings, or `TUI_DIFFERENTIATE_WITHOUT_COLOR=1` (<doc:EnvironmentVariables>). Then a disabled control is drawn faint as well, and a table marks its selected rows with a dot.
 
 The pulse runs on a shared clock so everything on screen breathes together, and
 it walks a discrete ramp of shades rather than lerping — the 256-colour cube has
@@ -299,7 +299,7 @@ paints its own, such as a filled `Canvas`, a `.background(_:)` or a bordered
 button's face, keeps it, so a view that fills every cell shows no tint at all:
 give such a view a look of its own (below). Without colour the tint is reverse
 video, breathing by weight where the terminal draws bold, as a cursor row's is;
-under Differentiate Without Color it is reverse video over the colours, still.
+under Differentiate Without Colour it is reverse video over the colours, still.
 In a window that has lost the terminal's focus it holds still in the plain
 wash, as a cursor row does.
 

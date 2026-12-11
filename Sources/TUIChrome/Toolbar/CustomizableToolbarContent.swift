@@ -18,7 +18,7 @@ import TUIFoundation
 /// ``ToolbarSpacer``s, a ``ToolbarTitleMenu``, composed with `if`,
 /// `if`/`else` and `Group`. The person customizes the items with an identifier — puts
 /// them in the bar or takes them out, and moves them — from the bar's context
-/// menu or the menu bar's View ▸ Customize Toolbar…; see
+/// menu or the menu bar's View ▸ Customise Toolbar…; see
 /// `toolbar(id:content:)`.
 @MainActor
 @preconcurrency

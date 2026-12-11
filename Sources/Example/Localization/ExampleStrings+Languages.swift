@@ -14,7 +14,7 @@ extension ExampleStrings {
         "app.subtitle": "A SwiftUI-like framework for Terminal User Interfaces 😎",
         "menu.title": "Select a Demo",
         "menu.item.textStyles": "Text Styles",
-        "menu.item.colors": "Colors",
+        "menu.item.colors": "Colours",
         "menu.item.containers": "Container Views",
         "menu.item.overlays": "Overlays & Modals",
         "menu.item.layout": "Layout System",

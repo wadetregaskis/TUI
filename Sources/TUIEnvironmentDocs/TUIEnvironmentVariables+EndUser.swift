@@ -67,7 +67,7 @@ extension TUIEnvironmentVariables {
         TUIEnvironmentVariable(
             "TUI_DIFFERENTIATE_WITHOUT_COLOR", .endUser, .appearance,
             values: "`1` or `0`",
-            effect: "`1` asks for signs that don't rest on colour alone: the control your keys act on is shown in reverse video, one you can't use is faint, and a table's selected rows have a dot. `0` turns these off, even with Differentiate Without Color on in your computer's settings. \(systemSetting) \(viewMenu)",
+            effect: "`1` asks for signs that don't rest on colour alone: the control your keys act on is shown in reverse video, one you can't use is faint, and a table's selected rows have a dot. `0` turns these off, even with Differentiate Without Colour on in your computer's settings. \(systemSetting) \(viewMenu)",
             code: .cannotOverride("`accessibilityDifferentiateWithoutColor` is read-only, as in SwiftUI. `_accessibilityDifferentiateWithoutColor` writes it for a preview or a test.")),
         TUIEnvironmentVariable(
             "TUI_REDUCE_TRANSPARENCY", .endUser, .appearance,

@@ -40,7 +40,7 @@ Paths and images land on pixels, and what a pixel is depends on the terminal:
 |---|---|---|
 | ``CanvasGrain/automatic`` | the terminal's, 2 × 2, or 1 × 2 | a picture, or quadrants (half blocks where the font has none, or where the terminal draws them short of the line, as Apple's Terminal does) |
 | ``CanvasGrain/cells`` | 1 × 1 | a colour |
-| ``CanvasGrain/halfBlocks`` | 1 × 2 | `▀ ▄`, as a ``Shape`` is rasterized |
+| ``CanvasGrain/halfBlocks`` | 1 × 2 | `▀ ▄`, as a ``Shape`` is rasterised |
 | ``CanvasGrain/quadrants`` | 2 × 2 | `▘ ▝ ▖ ▗ ▚ ▞` and so on |
 | ``CanvasGrain/sextants`` | 2 × 3 | Symbols for Legacy Computing, Unicode 13 |
 | ``CanvasGrain/octants`` | 2 × 4 | its Supplement, Unicode 16: the finest solid grain, and the least widely drawn |

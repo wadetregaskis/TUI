@@ -64,7 +64,7 @@ struct ExampleMenuBarTests {
         let app = launched()
         try open("View", in: app)
         let titles = ["Palette", "Border Style", "Control Style", text("commands.textStyling")]
-        for title in titles + ["Customize Toolbar"] {
+        for title in titles + ["Customise Toolbar"] {
             #expect(app.screen.contains(title), "\(title): \(app.screen)")
         }
         app.press(.escape)
@@ -160,7 +160,7 @@ struct ExampleMenuBarTests {
     func customizeToolbar() throws {
         let app = launched()
         try open("View", in: app)
-        try app.click("Customize Toolbar")
+        try app.click("Customise Toolbar")
         #expect(app.screen.contains(text("commands.nextPalette")), "the panel offers the hidden items: \(app.screen)")
     }
 }

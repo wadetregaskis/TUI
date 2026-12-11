@@ -172,7 +172,7 @@ struct MenuBarViewPreferencesTests {
         let titles = [
             "Palette", "Border Style", "Control Style",
             "Breathing Focus", "Spell Out Keys", "Focus Follows Pointer", "Arrows Follow Layout",
-            "Differentiate Without Color", "Reduce Motion", "Reduce Transparency", "Increase Contrast",
+            "Differentiate Without Colour", "Reduce Motion", "Reduce Transparency", "Increase Contrast",
         ]
         // All of them, in the settings panel's order: its View tab's, then
         // its Accessibility tab's.

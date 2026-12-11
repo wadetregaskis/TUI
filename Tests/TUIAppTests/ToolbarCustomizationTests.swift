@@ -216,7 +216,7 @@ struct ToolbarCustomizationTests {
         /// Opens the panel from the top bar's context menu.
         func openPanel() {
             click("PRINT", button: .right)
-            click("Customize Toolbar")
+            click("Customise Toolbar")
         }
     }
 
@@ -338,7 +338,7 @@ struct ToolbarCustomizationTests {
         defer { reset() }
         let driver = Driver(MixedPlacementsApp())
         driver.click("LEAD", button: .right)
-        driver.click("Customize Toolbar")
+        driver.click("Customise Toolbar")
         // The leading items, then the trailing one: the bar's order, not the
         // declaration's.
         let panel = driver.rows
@@ -401,7 +401,7 @@ struct ToolbarCustomizationTests {
         press(KeyEvent(key: .tab))
         #expect(app.focusedID?.contains("button") == true, "\(String(describing: app.focusedID))")
         press(KeyEvent(key: .f10, shift: true))
-        #expect(app.screen.contains("Customize Toolbar"), "\(app.screen.lines)")
+        #expect(app.screen.contains("Customise Toolbar"), "\(app.screen.lines)")
         press(KeyEvent(key: .enter))
         let panel = app.screen.lines
         #expect(panel.contains { $0.contains("□") && $0.contains("OPEN") }, "\(panel)")
@@ -434,7 +434,7 @@ struct ToolbarCustomizationTests {
         defer { reset() }
         let driver = Driver(DraggableApp())
         driver.click("BETA", button: .right)
-        driver.click("Customize Toolbar")
+        driver.click("Customise Toolbar")
         // Past GAMMA ("GAMMA" and the gap after it), and no further.
         driver.dragBarItem("BETA", across: 6)
         let bar = driver.rows.first ?? ""
@@ -460,7 +460,7 @@ struct ToolbarCustomizationTests {
         defer { reset() }
         let driver = Driver(DraggableApp())
         driver.click("BETA", button: .right)
-        driver.click("Customize Toolbar")
+        driver.click("Customise Toolbar")
         driver.dragBarItem("GAMMA", across: 0, down: 3)
         #expect(driver.rows.first?.contains("GAMMA") == false, "\(driver.rows)")
         #expect(driver.rows.contains { $0.contains("Done") }, "the panel stays open: \(driver.rows)")
@@ -479,7 +479,7 @@ struct ToolbarCustomizationTests {
         defer { reset() }
         let driver = Driver(DraggableApp())
         driver.click("BETA", button: .right)
-        driver.click("Customize Toolbar")
+        driver.click("Customise Toolbar")
         guard let bar = driver.rows.first, let found = bar.range(of: "GAMMA") else {
             Issue.record("\(driver.rows)")
             return
@@ -508,7 +508,7 @@ struct ToolbarCustomizationTests {
         driver.click("ALPHA")
         #expect(CustomizationProbe.shared.taps == 1)
         driver.click("BETA", button: .right)
-        driver.click("Customize Toolbar")
+        driver.click("Customise Toolbar")
         driver.click("ALPHA")
         #expect(CustomizationProbe.shared.taps == 1, "\(driver.rows)")
         #expect(driver.rows.contains { $0.contains("Done") }, "nor does it close the panel: \(driver.rows)")
@@ -523,7 +523,7 @@ struct ToolbarCustomizationTests {
         defer { reset() }
         let driver = Driver(DraggableApp())
         driver.click("BETA", button: .right)
-        driver.click("Customize Toolbar")
+        driver.click("Customise Toolbar")
         guard let bar = driver.rows.first, let found = bar.range(of: "GAMMA") else {
             Issue.record("\(driver.rows)")
             return
