@@ -160,18 +160,18 @@ struct _FindBar: View {
             HStack(spacing: 1) {
                 TextField(string(LocalizationKey.Label.find), text: $query)
                     .erasedFocused($isQueryFocused)
-                    .onSubmit { step(by: 1, in: matches) }
+                    .onSubmit { step(by: 1) }
                 Text(verbatim: Self.counter(current: currentIndex(in: matches), of: matches.count))
-                Button("‹") { step(by: -1, in: matches) }
-                Button("›") { step(by: 1, in: matches) }
+                Button("‹") { step(by: -1) }
+                Button("›") { step(by: 1) }
                 Button(localized: LocalizationKey.Button.done) { close() }
             }
             optionsRow
             if supportsReplace {
                 HStack(spacing: 1) {
                     TextField(string(LocalizationKey.Label.replaceWith), text: $replacement)
-                        .onSubmit { replaceCurrent(in: matches) }
-                    Button(localized: LocalizationKey.Button.replace) { replaceCurrent(in: matches) }
+                        .onSubmit { replaceCurrent() }
+                    Button(localized: LocalizationKey.Button.replace) { replaceCurrent() }
                     Button(localized: LocalizationKey.Button.replaceAll) { replaceAll() }
                 }
             }
@@ -233,7 +233,12 @@ struct _FindBar: View {
     }
 
     /// Moves to the next (`delta` 1) or previous (-1) match, wrapping.
-    private func step(by delta: Int, in matches: FindMatchSet) {
+    ///
+    /// Queries matches fresh when invoked rather than capturing `body`'s
+    /// snapshot, so back-to-back activations before the next render see
+    /// up-to-date offsets.
+    private func step(by delta: Int) {
+        let matches = found(query, options: options)
         guard !matches.isEmpty else { return }
         current = FindMatches.index(from: currentIndex(in: matches), by: delta, among: matches.count)
         select(matches, current)
@@ -242,22 +247,34 @@ struct _FindBar: View {
     /// Replaces `replaced`, matches in the text in order, as one step to
     /// undo: as the editor's own edit where it has drawn
     /// (``TextEditorHandler/replace(_:with:)``), else in the bound text.
-    private func replace(_ replaced: [Range<Int>]) {
+    ///
+    /// - Returns: Whether the binding accepted the edit.
+    private func replace(_ replaced: [Range<Int>]) -> Bool {
         if let handler {
+            var accepted = false
             _ = handler.recordingUndoStep {
-                handler.replace(replaced, with: replacement)
-                return true
+                accepted = handler.replace(replaced, with: replacement)
+                return accepted
             }
+            return accepted
         } else {
-            text.wrappedValue = FindMatches.replacing(replaced, in: text.wrappedValue, with: replacement)
+            let edited = FindMatches.replacing(replaced, in: text.wrappedValue, with: replacement)
+            text.wrappedValue = edited
+            return text.wrappedValue == edited
         }
     }
 
     /// Replaces the current match, then shows the one that takes its place.
-    private func replaceCurrent(in matches: FindMatchSet) {
+    ///
+    /// Queries matches fresh on every call so rapid Return presses before a
+    /// frame re-evaluates never splice against stale UTF-8 offsets. If the
+    /// binding refuses the edit, keeps the current selection untouched instead
+    /// of stepping past it.
+    private func replaceCurrent() {
+        let matches = found(query, options: options)
         guard !matches.isEmpty else { return }
         let match = matches.utf8[min(currentIndex(in: matches), matches.count - 1)]
-        replace([match])
+        guard replace([match]) else { return }
         let remaining = found(query, options: options)
         guard !remaining.isEmpty else { return }
         // The next match after the replacement, which now sits at this index
@@ -272,7 +289,6 @@ struct _FindBar: View {
     private func replaceAll() {
         let matches = found(query, options: options)
         guard !matches.isEmpty else { return }
-        replace(matches.utf8)
-        current = 0
+        if replace(matches.utf8) { current = 0 }
     }
 }

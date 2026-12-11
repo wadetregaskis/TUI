@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TextEditor`'s find bar now queries current matches on every step or replace instead of acting on stale snapshot offsets, and `TextEditor` find replacements and context-menu commands now restore selection, caret, and undo history when writes are refused.**
+
 **`TextWrapping` no longer strips non-breaking spaces, tabs, or ideographic spaces when folding overflowing lines under a `lineLimit`.**
 
 **`String.truncatedToWidth(_:mode:atWordBoundary:forceEllipsis:)` now preserves SGR styling and balanced OSC 8 hyperlinks across word-boundary cuts and leading/trailing space trimming instead of dropping link openings/closings or collapsing styled runs with spaces.**

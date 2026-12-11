@@ -333,19 +333,24 @@ extension TextEditorHandler: TextEditingMenuHandler {
     func performMenuCommand(_ command: TextEditingMenuCommand) {
         defer { publishSelection() }
         defer { forgetMovedRowEdgeHead() }
+        // LIFO `defer` order restores cursor/selection before publishing.
+        let saved = watchForRefusedWrite()
+        defer { restoreCaretIfRefused(saved) }
         normalizeStaleState()
         followAppWriteInHistory()
         _ = recordingUndoStep {
             switch command {
-            case .cut: return perform(StandInEditingCommand.cut)
+            case .cut: return perform(StandInEditingCommand.cut) && !refusedWrite
             case .copy: return perform(StandInEditingCommand.copy)
-            case .paste: return perform(StandInEditingCommand.paste)
+            case .paste: return perform(StandInEditingCommand.paste) && !refusedWrite
             case .yank:
                 clearSelection()
                 yank()
-            case .selectAll: selectAll()
+                return !refusedWrite
+            case .selectAll:
+                selectAll()
+                return true
             }
-            return true
         }
     }
 }

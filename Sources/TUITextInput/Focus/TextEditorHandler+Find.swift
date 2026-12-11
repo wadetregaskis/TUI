@@ -37,11 +37,19 @@ extension TextEditorHandler {
     /// so an attributed editor gives each the attributes of the match it
     /// replaces rather than everything from the first match to the last one
     /// set, and the edit costs the lines it touches, not the
-    /// document laid out again. A selection is dropped, and the caret kept
-    /// where it can be.
+    /// document laid out again. A selection is dropped and the caret kept
+    /// where it can be when the binding accepts the write; on a refused write
+    /// the original selection and caret are restored before publishing.
+    ///
+    /// - Returns: Whether the binding accepted the replacement.
     @MainActor
-    func replace(_ matches: [Range<Int>], with replacement: String) {
-        guard !matches.isEmpty else { return }
+    @discardableResult
+    func replace(_ matches: [Range<Int>], with replacement: String) -> Bool {
+        guard !matches.isEmpty else { return false }
+        defer { publishSelection() }
+        // LIFO `defer` order restores cursor/selection before publishing.
+        let saved = watchForRefusedWrite()
+        defer { restoreCaretIfRefused(saved) }
         let positions = layout().positions(ofUTF8: matches.flatMap { [$0.lowerBound, $0.upperBound] })
         let inserted = replacement.split(omittingEmptySubsequences: false) {
             $0 == "\n" || $0 == "\r\n" || $0 == "\r"
@@ -55,6 +63,7 @@ extension TextEditorHandler {
             cursorLine = min(cursorLine, lines.count - 1)
             cursorColumn = min(cursorColumn, lines[cursorLine].count)
         }
-        syncDesiredColumn(lines)
+        if !refusedWrite { syncDesiredColumn(lines) }
+        return !refusedWrite
     }
 }
