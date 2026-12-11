@@ -640,8 +640,10 @@ enum TextFieldSuggestions {
             // ESC handler while open — surface that in the status bar, as the
             // picker's drop-down does.
             context.environment.statusBar?.escapeLabelOverride =
-                LocalizationService.shared.string(
-                    for: LocalizationKey.StatusBar.closeSuggestions)
+                context.environment.localizationService.frameworkReading(
+                    LocalizationKey.StatusBar.closeSuggestions.rawValue,
+                    in: context.environment.stringLanguage
+                ).text
         }
         return Menu(entries: menuEntries, isOpen: isOpen)
     }

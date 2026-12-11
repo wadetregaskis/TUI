@@ -82,6 +82,52 @@ struct ActivationLabelTests {
     func textField() {
         #expect(verb(for: TextField("Name", text: .constant(""))) == nil)
         #expect(verb(for: TextField("Name", text: .constant("")).onSubmit {}) == "submit")
+        #expect(verb(for: VStack { TextField("Name", text: .constant("")) }.onSubmit {}) == "submit")
+        #expect(
+            verb(for: VStack { TextField("Name", text: .constant(""), axis: .vertical) }.onSubmit {}) == "submit")
+        #expect(verb(for: VStack { SecureField("Password", text: .constant("")) }.onSubmit {}) == "submit")
+        #expect(verb(for: VStack { TextField("Name", text: .constant("")) }.onSubmit(of: .search) {}) == nil)
+        #expect(
+            verb(for: Text("results").searchable(text: .constant("q")).onSubmit(of: .search) {}) == "submit")
+        #expect(
+            verb(
+                for: VStack { TextField("Name", text: .constant("")) }
+                    .onSubmit {}
+                    .environment(\.locale, Locale(identifier: "de"))
+            ) == "absenden")
+    }
+
+    @Test("An open text suggestions menu publishes its Escape label in the subtree's locale")
+    func openSuggestionsEscapeLabelFollowsSubtreeLocale() {
+        let tui = TUIContext()
+        let state = StatusBarState()
+        let focus = FocusManager()
+        var environment = EnvironmentValues()
+        environment.focusManager = focus
+        environment.applyRuntimeServices(from: tui)
+        environment.statusBar = state
+        environment.terminalWidth = 40
+        let context = RenderContext(
+            availableWidth: 40, availableHeight: 12, environment: environment, tuiContext: tui)
+        let view = TextField("Value", text: .constant(""))
+            .textInputSuggestions { Text("Apple") }
+            .environment(\.locale, Locale(identifier: "de"))
+        for pass in 0..<3 {
+            if pass == 2 {
+                _ = focus.dispatchKeyEvent(KeyEvent(key: .down))
+            }
+            tui.mouseEventDispatcher.beginRenderPass()
+            tui.stateStorage.beginRenderPass()
+            tui.renderCache.beginRenderPass()
+            focus.beginRenderPass()
+            if pass == 2 {
+                state.escapeLabelOverride = nil
+            }
+            _ = renderToBuffer(view, context: context)
+            tui.stateStorage.endRenderPass()
+            focus.endRenderPass()
+        }
+        #expect(state.escapeLabelOverride == "Vorschläge schließen")
     }
 
     @Test("A list selects, and a list with a row action opens")

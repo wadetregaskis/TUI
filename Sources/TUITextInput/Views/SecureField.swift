@@ -368,6 +368,42 @@ private struct _SecureFieldCore: View, Renderable, Layoutable {
         )
     }
 
+    func submitVerb(for handler: TextFieldHandler, isFocused: Bool, in context: RenderContext) -> String? {
+        guard isFocused, !context.isMeasuring, handler.onSubmit != nil else { return nil }
+        return context.environment.localizationService.frameworkReading(
+            LocalizationKey.StatusBar.submit.rawValue, in: context.environment.stringLanguage
+        ).text
+    }
+
+    func resolveHandler(
+        persistedFocusID: String, stateStorage: StateStorage, isDisabled: Bool, context: RenderContext
+    ) -> TextFieldHandler {
+        let handlerKey = StateStorage.StateKey(
+            identity: context.identity, propertyIndex: StateIndex.handler)
+        let handlerBox: StateBox<TextFieldHandler> = stateStorage.storage(
+            for: handlerKey,
+            default: TextFieldHandler(
+                focusID: persistedFocusID,
+                text: text,
+                canBeFocused: !isDisabled,
+                clipboard: context.environment.clipboardAccess,
+                bell: context.environment.terminalBell
+            )
+        )
+        let handler = handlerBox.value
+        handler.text = text
+        handler.canBeFocused = !isDisabled
+        handler.isSecure = true
+        menuTarget.handler = handler
+        handler.onSubmit = combinedSubmitAction(
+            perField: onSubmitAction,
+            cascading: context.environment.submitActions,
+            role: context.environment.submitTriggerRole)
+        handler.textContentType = context.environment.textContentType
+        handler.clampCursorPosition()
+        return handler
+    }
+
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // A live placeholder read at the frame's date, as `_TextFieldCore` reads one.
         if let read = prompt?.readingLive(declaringIn: context, measuring: false) {
@@ -392,46 +428,15 @@ private struct _SecureFieldCore: View, Renderable, Layoutable {
             propertyIndex: StateIndex.focusID
         )
 
-        // Get or create persistent handler from state storage.
-        // Reuses TextFieldHandler since key handling is identical.
-        let handlerKey = StateStorage.StateKey(
-            identity: context.identity, propertyIndex: StateIndex.handler)
-        let handlerBox: StateBox<TextFieldHandler> = stateStorage.storage(
-            for: handlerKey,
-            default: TextFieldHandler(
-                focusID: persistedFocusID,
-                text: text,
-                canBeFocused: !isDisabled,
-                clipboard: context.environment.clipboardAccess,
-                bell: context.environment.terminalBell
-            )
-        )
-        let handler = handlerBox.value
-
-        // Keep handler in sync with current values
-        handler.text = text
-        handler.canBeFocused = !isDisabled
-        // The one place secure fields diverge from plain ones: no extraction.
-        handler.isSecure = true
-        menuTarget.handler = handler
-        // Compose the per-field closure with any cascading `.onSubmit(of:)` that
-        // matches this field's role (see TextField for the rationale; stays nil
-        // when empty so Return can fall through).
-        handler.onSubmit = combinedSubmitAction(
-            perField: onSubmitAction,
-            cascading: context.environment.submitActions,
-            role: context.environment.submitTriggerRole)
-        handler.textContentType = context.environment.textContentType
-        handler.clampCursorPosition()
-
+        let handler = resolveHandler(
+            persistedFocusID: persistedFocusID, stateStorage: stateStorage, isDisabled: isDisabled, context: context)
         FocusRegistration.register(
             context: context, handler: handler, focusID: persistedFocusID)
         let isFocused = FocusRegistration.isFocused(context: context, focusID: persistedFocusID)
-        // Return submits, when the caller gave it something to submit to.
+        // Return submits, when the field or an enclosing `.onSubmit` gave it
+        // something to submit to.
         FocusRegistration.publishActivationLabel(
-            onSubmitAction != nil
-                ? LocalizationService.shared.string(for: LocalizationKey.StatusBar.submit) : nil,
-            context: context, isFocused: isFocused)
+            submitVerb(for: handler, isFocused: isFocused, in: context), context: context, isFocused: isFocused)
 
         // Hover state persists across renders; the dispatcher
         // flips it on .entered / .exited events synthesised

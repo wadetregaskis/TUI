@@ -779,15 +779,18 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
 
     typealias StateIndex = TextFieldStateIndex
 
-    /// What Return does to this field, for the status bar — `nil` when the
-    /// caller gave it nothing to submit to, which is what suppresses the entry.
+    /// What Return does to this field, for the status bar — `nil` when neither
+    /// the field nor an enclosing `.onSubmit` gave it anything to submit to,
+    /// which is what suppresses the entry.
     ///
-    /// A property rather than a `let` in `renderToBuffer`: resolving it inline
-    /// took that function to 101 lines against SwiftLint's 100-line ceiling,
-    /// and the lookup is a self-contained question about this field anyway.
-    var submitVerb: String? {
-        guard onSubmitAction != nil else { return nil }
-        return LocalizationService.shared.string(for: LocalizationKey.StatusBar.submit)
+    /// A helper rather than inline in `renderToBuffer`: resolving it inline
+    /// took that function past SwiftLint's 100-line ceiling, and gating on
+    /// `isFocused` avoids looking up the localized verb on unfocused fields.
+    func submitVerb(for handler: TextFieldHandler, isFocused: Bool, in context: RenderContext) -> String? {
+        guard isFocused, !context.isMeasuring, handler.onSubmit != nil else { return nil }
+        return context.environment.localizationService.frameworkReading(
+            LocalizationKey.StatusBar.submit.rawValue, in: context.environment.stringLanguage
+        ).text
     }
 
     // Measured in lane TEXTFMT.
@@ -827,7 +830,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
         FocusRegistration.register(
             context: context, handler: handler, focusID: persistedFocusID)
         let isFocused = FocusRegistration.isFocused(context: context, focusID: persistedFocusID)
-        FocusRegistration.publishActivationLabel(submitVerb, context: context, isFocused: isFocused)
+        FocusRegistration.publishActivationLabel(submitVerb(for: handler, isFocused: isFocused, in: context), context: context, isFocused: isFocused)
 
         // Hover state persists across renders; the dispatcher
         // flips it on .entered / .exited events synthesised from

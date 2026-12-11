@@ -123,7 +123,8 @@ extension _TextFieldCore {
             isDisabled: isDisabled, context: context)
         FocusRegistration.register(context: context, handler: handler, focusID: persistedFocusID)
         let isFocused = FocusRegistration.isFocused(context: context, focusID: persistedFocusID)
-        FocusRegistration.publishActivationLabel(submitVerb, context: context, isFocused: isFocused)
+        FocusRegistration.publishActivationLabel(
+            submitVerb(for: handler, isFocused: isFocused, in: context), context: context, isFocused: isFocused)
 
         let hoverBox: StateBox<Bool> = stateStorage.storage(
             for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.isHovered),
