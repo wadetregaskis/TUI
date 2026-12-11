@@ -336,6 +336,20 @@ package struct SGRState: Sendable, Equatable {
         underlineColour = colour
     }
 
+    /// Sets or clears on/off SGR attribute `code` (`1...9`) directly without
+    /// formatting or parsing an escape sequence. Setting or clearing underline
+    /// (`4`) resets `underlineShape` to a plain single line, matching SGR `4`
+    /// and `24`.
+    package mutating func setAttribute(_ code: Int, enabled: Bool) {
+        let bit = Self.bit(code)
+        if enabled {
+            attributes |= bit
+        } else {
+            attributes &= ~bit
+        }
+        if code == 4 { underlineShape = 0 }
+    }
+
     /// Folds one complete escape sequence into the state.
     ///
     /// Non-SGR sequences (anything not ending in `m`) are ignored: they move the
