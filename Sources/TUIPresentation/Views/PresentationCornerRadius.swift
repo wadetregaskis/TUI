@@ -86,11 +86,20 @@ extension View {
 @MainActor extension _PresentationCornerRadiusView: ContentRewrapping {
     var wrappedContent: Content { content }
 
+    /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
+    func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {
         _PresentationCornerRadiusView<V>(content: view, cornerRadius: cornerRadius)
     }
 }
+
+// MARK: - Removal Transitions
+
+/// Draws its content unchanged, at its own identity, so a removal transition
+/// written inside it plays — see `DrawsContentUnchanged`.
+@MainActor extension _PresentationCornerRadiusView: DrawsContentUnchanged {}
 
 /// Hands the members of a group it is written on to the container round it,
 /// each inside a copy of it (``ContentRewrapping``).
