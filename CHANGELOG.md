@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`DocumentEditor` throws `CocoaError(.fileReadCorruptFile)` on invalid UTF-8 inputs.**
+
 **`JSONLineStyler` consumes multi-byte UTF-8 continuation bytes cleanly after invalid escapes.**
 
 **`Stepper`, `Slider`, `.threeSegment` tracks and `IndeterminateRenderer` guard `NaN`/overflow bounds and wide-glyph padding.**

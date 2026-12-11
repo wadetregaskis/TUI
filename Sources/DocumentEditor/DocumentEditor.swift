@@ -27,10 +27,12 @@ struct TextFile: FileDocument {
     }
 
     init(configuration: ReadConfiguration) throws {
-        guard let data = configuration.file.regularFileContents else {
+        guard let data = configuration.file.regularFileContents,
+            let decoded = String(bytes: data, encoding: .utf8)
+        else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        text = String(bytes: data, encoding: .utf8) ?? ""
+        text = decoded
     }
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
