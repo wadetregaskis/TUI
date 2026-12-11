@@ -780,36 +780,53 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
                 }
                 collected.append((buffer, spacingToApply, child))
                 currentHeight += spacingToApply + buffer.height
-            } else {
-                // Fit-check on a (side-effect-free) measure BEFORE rendering:
-                // rendering-to-check would run the first overflowing child's
-                // render every frame without ever displaying it — firing its
-                // onAppear and keeping its .task alive for an invisible row.
-                let measured = child.measure(proposal: .unspecified, context: rowsContext)
-                let spacingToApply = linearSpacing(before: measured.height, placedExtent: currentHeight, spacing: spacing)
-                if currentHeight + spacingToApply + measured.height > availableHeight {
-                    appendSaturatedTail(
-                        child, measuredHeight: measured.height,
-                        spacingToApply: spacingToApply, currentHeight: currentHeight,
-                        availableHeight: availableHeight, into: &collected,
-                        context: rowContext(index))
-                    break
-                }
-                let buffer = child.render(
-                    width: context.availableWidth, height: availableHeight,
-                    context: rowContext(index))
-                let renderedGap = linearSpacing(before: buffer.height, placedExtent: currentHeight, spacing: spacing)
-                if currentHeight + renderedGap + buffer.height > availableHeight {
-                    break  // a child whose render exceeds its measure still can't overflow the window
-                }
-                collected.append((buffer, renderedGap, child))
-                currentHeight += renderedGap + buffer.height
+            } else if !appendWindowRow(
+                child, rowsContext: rowsContext, rowContext: rowContext(index),
+                availableWidth: context.availableWidth, availableHeight: availableHeight,
+                collected: &collected, currentHeight: &currentHeight)
+            {
+                break
             }
         }
 
         return assembleWindow(
             collected, isRow: prefix?.isRow ?? WindowedRow.isAmong(children, under: context.identity),
             context: context)
+    }
+
+    /// Measures and renders one non-spacer row in ``renderWindow(context:)``.
+    /// Flexible children receive the remaining viewport height after reserving
+    /// the inter-row gap so zero-height flexible fills are not dropped.
+    @MainActor
+    private func appendWindowRow(
+        _ child: ChildView, rowsContext: RenderContext, rowContext: RenderContext,
+        availableWidth: Int, availableHeight: Int,
+        collected: inout [(buffer: FrameBuffer, spacingBefore: Int, child: ChildView?)], currentHeight: inout Int
+    ) -> Bool {
+        let measured = child.measure(proposal: .unspecified, context: rowsContext)
+        let gap = linearSpacing(
+            before: measured.isHeightFlexible ? max(1, measured.height) : measured.height,
+            placedExtent: currentHeight, spacing: spacing)
+        let remaining = availableHeight - currentHeight - gap
+        if currentHeight + gap + measured.height > availableHeight || (measured.isHeightFlexible && remaining <= 0) {
+            appendSaturatedTail(
+                child, measuredHeight: measured.height,
+                spacingToApply: gap, currentHeight: currentHeight,
+                availableHeight: availableHeight, into: &collected,
+                context: rowContext)
+            return false
+        }
+        let buffer = child.render(
+            width: availableWidth,
+            height: measured.isHeightFlexible ? remaining : availableHeight,
+            context: rowContext)
+        let renderedGap = linearSpacing(before: buffer.height, placedExtent: currentHeight, spacing: spacing)
+        if currentHeight + renderedGap + buffer.height > availableHeight {
+            return false  // a child whose render exceeds its measure still can't overflow the window
+        }
+        collected.append((buffer: buffer, spacingBefore: renderedGap, child: child))
+        currentHeight += renderedGap + buffer.height
+        return true
     }
 
     /// A pending scrollTo against EAGER (`.clip`) content: the stack renders

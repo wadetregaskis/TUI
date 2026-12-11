@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`LazyVStack` and `LazyHStack` now offer remaining axis extent to flexible children (such as `Color` fills and `.frame(maxHeight/maxWidth: .infinity)`), preventing them from overflowing the stack window and getting dropped.**
+
 **Collapsing an expanded folder in a file panel's list view now deselects hidden items inside that branch so they are not accidentally confirmed later.**
 
 **`NavigationBar.padded(_:toWidth:height:)` now clips overflowing bar lines and hit-test regions to the target bar width instead of letting wide toolbar items overflow.**

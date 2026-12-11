@@ -911,47 +911,12 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
                 collected.append((buffer, spacingToApply, child))
                 currentWidth += spacingToApply + buffer.width
                 walk.place(index, extent: buffer.width)
-            } else {
-                // Fit-check on a (side-effect-free) measure BEFORE rendering —
-                // see renderWindow in VStack.swift: rendering-to-check fired
-                // the first overflowing child's lifecycle every frame.
-                let measured = child.measure(proposal: .unspecified, context: context)
-                let spacingToApply = walk.gap(before: index, extent: measured.width)
-                if currentWidth + spacingToApply + measured.width > availableWidth {
-                    // Saturated: the column does not fit whole. Render what
-                    // shows, clipped at the cell, so the row fills the limit
-                    // the measure reports — see the identical break in
-                    // VStack's renderWindow.
-                    let remaining = availableWidth - currentWidth - spacingToApply
-                    if remaining > 0 {
-                        let buffer = child.render(
-                            width: measured.width, height: context.availableHeight,
-                            context: columnContext(index))
-                        let clipped = buffer.clamped(toWidth: remaining, height: buffer.height)
-                        maxHeight = max(maxHeight, clipped.height)
-                        collected.append((clipped, spacingToApply, child))
-                        currentWidth += spacingToApply + clipped.width
-                    } else if spacingToApply > 0 {
-                        // Only (part of) the spacing shows — account it,
-                        // render nothing. See the identical break in VStack.
-                        // As an explicit blank block: the assembler drops the
-                        // spacing of an EMPTY buffer.
-                        let spacingShown = min(spacingToApply, availableWidth - currentWidth)
-                        collected.append(
-                            (FrameBuffer(emptyWithWidth: spacingShown, height: 1), 0, nil))
-                        currentWidth += spacingShown
-                    }
-                    break
-                }
-                let buffer = child.render(
-                    width: availableWidth, height: context.availableHeight,
-                    context: columnContext(index))
-                let renderedGap = walk.gap(before: index, extent: buffer.width)
-                if currentWidth + renderedGap + buffer.width > availableWidth { break }
-                maxHeight = max(maxHeight, buffer.height)
-                collected.append((buffer, renderedGap, child))
-                currentWidth += renderedGap + buffer.width
-                walk.place(index, extent: buffer.width)
+            } else if !appendWindowColumn(
+                child, index: index,
+                walk: &walk, collected: &collected, currentWidth: &currentWidth,
+                maxHeight: &maxHeight, context: context, columnContext: columnContext(index))
+            {
+                break
             }
         }
 
@@ -1000,6 +965,57 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         return fade.finish(
             drawingOver: zOrder.finish(result, context: context),
             isRow: WindowedRow.isAmong(children, under: context.identity))
+    }
+
+    /// Measures and renders one non-spacer column in ``renderWindow(context:)``.
+    /// Flexible children receive the remaining width after reserving their gap
+    /// so zero-width fills or trailing frames neither drop nor clip away.
+    @MainActor
+    private func appendWindowColumn(
+        _ child: ChildView, index: Int,
+        walk: inout StackGapWalk, collected: inout [(FrameBuffer, Int, ChildView?)],
+        currentWidth: inout Int, maxHeight: inout Int,
+        context: RenderContext, columnContext: RenderContext
+    ) -> Bool {
+        let availableWidth = context.availableWidth
+        let measured = child.measure(proposal: .unspecified, context: context)
+        let gap = walk.gap(
+            before: index, extent: measured.isWidthFlexible ? max(1, measured.width) : measured.width)
+        let remaining = availableWidth - currentWidth - gap
+        if remaining <= 0 || (!measured.isWidthFlexible && currentWidth + gap + measured.width > availableWidth) {
+            if remaining > 0 {
+                let buffer = child.render(
+                    width: measured.isWidthFlexible ? remaining : measured.width,
+                    height: columnContext.availableHeight, context: columnContext)
+                let clipped = buffer.clamped(toWidth: remaining, height: buffer.height)
+                maxHeight = max(maxHeight, clipped.height)
+                collected.append((clipped, gap, child))
+                currentWidth += gap + clipped.width
+            } else if gap > 0, availableWidth - currentWidth > 0 {
+                let spacingShown = min(gap, availableWidth - currentWidth)
+                collected.append((FrameBuffer(emptyWithWidth: spacingShown, height: 1), 0, nil))
+                currentWidth += spacingShown
+            }
+            return false
+        }
+        let offerWidth = measured.isWidthFlexible ? remaining : availableWidth
+        let buffer = child.render(width: offerWidth, height: columnContext.availableHeight, context: columnContext)
+        let renderedGap = walk.gap(before: index, extent: buffer.width)
+        if currentWidth + renderedGap + buffer.width > availableWidth {
+            let clipWidth = max(0, availableWidth - currentWidth - renderedGap)
+            if measured.isWidthFlexible, clipWidth > 0 {
+                let clipped = buffer.clamped(toWidth: clipWidth, height: buffer.height)
+                maxHeight = max(maxHeight, clipped.height)
+                collected.append((clipped, renderedGap, child))
+                currentWidth += renderedGap + clipped.width
+            }
+            return false
+        }
+        maxHeight = max(maxHeight, buffer.height)
+        collected.append((buffer, renderedGap, child))
+        currentWidth += renderedGap + buffer.width
+        walk.place(index, extent: buffer.width)
+        return true
     }
 }
 
