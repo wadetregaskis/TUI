@@ -583,6 +583,8 @@ struct _DatePickerCore: View, Renderable, Layoutable {
             isDisabled: isDisabled)
         if showsStepper, !isDisabled {
             registerStepper(at: fieldWidth, in: &buffer, handler: handler, context: context)
+        } else {
+            stopStepperIfPresent(context: context)
         }
         return buffer
     }

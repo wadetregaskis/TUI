@@ -318,6 +318,44 @@ struct StepperFieldAndCompactDatePickerTests {
         #expect(selection.date == date(2026, 10, 3))
     }
 
+    /// Presses `▲` on an enabled `.stepperField`, verifies the repeat timer starts,
+    /// renders `updatedPicker` mid-hold, and asserts the timer stopped cleanly.
+    private func assertStepperRepeatStopsMidHold<V: View>(_ updatedPicker: (Selection) -> V) async {
+        let initial = date(2026, 10, 3)
+        let selection = Selection(initial)
+        let harness = InputChainHarness(width: 40, height: 3)
+        let buffer = harness.frame(picker(selection, style: .stepperField, stepper: true, disabled: false))
+        guard let up = column(of: "▲", in: buffer) else {
+            Issue.record("missing ▲ in \(buffer.lines.map(\.stripped))")
+            return
+        }
+        harness.mouse(MouseEvent(button: .left, phase: .pressed, x: up, y: 0))
+        await TUITestSupport.settle(until: { selection.date != initial && clock.sleepers == 1 })
+        let afterPress = selection.date
+        #expect(afterPress == date(2027, 10, 3))
+
+        harness.frame(updatedPicker(selection))
+        #expect(clock.sleepers == 0, "mid-hold state change should stop the stepper timer")
+
+        clock.advance(by: .milliseconds(AutoRepeatTimer.defaultInitialDelayMs * 2))
+        await yieldToSpawnedWork()
+        #expect(selection.date == afterPress)
+    }
+
+    @Test("A held stepper repeat stops when the picker disables mid-hold")
+    func stepperRepeatStopsWhenDisabledMidHold() async {
+        await assertStepperRepeatStopsMidHold {
+            picker($0, style: .stepperField, stepper: true, disabled: true)
+        }
+    }
+
+    @Test("A held stepper repeat stops when the stepper is hidden mid-hold")
+    func stepperRepeatStopsWhenStepperHiddenMidHold() async {
+        await assertStepperRepeatStopsMidHold {
+            picker($0, style: .stepperField, stepper: false, disabled: false)
+        }
+    }
+
     @Test("Return opens a compact picker's calendar, whose keys move the day; Return closes it")
     func compactReturnOpensTheCalendar() {
         let selection = Selection(date(2026, 10, 3))

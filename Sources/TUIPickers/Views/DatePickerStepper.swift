@@ -144,4 +144,16 @@ extension _DatePickerCore {
             column += width
         }
     }
+
+    /// Stops any held stepper repeat timer and clears stale arrow hover state
+    /// when the stepper is disabled or hidden mid-hold, without allocating slots
+    /// on pickers that have never drawn a stepper.
+    @MainActor
+    func stopStepperIfPresent(context: RenderContext) {
+        guard !context.isMeasuring, let stateStorage = context.stateStorage else { return }
+        let timerKey = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.stepperTimer)
+        (stateStorage.existingStorage(for: timerKey) as StateBox<AutoRepeatTimer>?)?.value.stop()
+        let hoverKey = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.hoveredArrow)
+        (stateStorage.existingStorage(for: hoverKey) as StateBox<Int>?)?.value = -1
+    }
 }
