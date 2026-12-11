@@ -99,6 +99,7 @@ public struct ToneCurveEditorPanel {
     /// The language a subtree's `\.locale` names, which the default title is
     /// read in.
     @Environment(\.stringLanguage) private var language
+    @Environment(\.locale) private var locale
 
     /// What a drag across the diagram holds — see `Grab`.
     @GestureState private var grab = Grab.idle
@@ -197,7 +198,7 @@ public struct ToneCurveEditorPanel {
 
     /// The content and behavior of this view.
     @MainActor @ViewBuilder public var body: some View {
-        let panelTitle = titleSource?.relocalizedWords(language: language) ?? title
+        let panelTitle = titleSource?.relocalizedWords(language: language, locale: locale) ?? title
         _EditorPanelChrome(title: panelTitle ?? defaultTitle, edited: stops, isPresented: isPresented) {
             VStack(alignment: .center, spacing: 0) {
                 mappingDiagram

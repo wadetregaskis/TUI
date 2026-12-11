@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Interpolated titles on `ColorPickerPanel`, `GradientEditorPanel`, `ToneCurveEditorPanel` and `ChannelCurveEditorPanel` follow `.environment(\.locale, _)`.**
+
 **Colour swatches emit ASCII `o` and `x` indicators under `.ascii` text spelling.**
 
 **`_SwatchGridCore` publishes cursor-swatch scroll reveal targets so scrolling follows the focused swatch.**

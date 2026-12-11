@@ -62,6 +62,7 @@ public struct ColorPickerPanel {
     /// The language a subtree's `\.locale` names, which the default title is
     /// read in.
     @Environment(\.stringLanguage) private var language
+    @Environment(\.locale) private var locale
 
     /// The editor tabs. The tabs' titles are TUI's words for them, in the
     /// app's language; `rawValue` is the English.
@@ -183,7 +184,7 @@ public struct ColorPickerPanel {
 
     /// The content and behavior of this view.
     @MainActor @ViewBuilder public var body: some View {
-        let panelTitle = titleSource?.relocalizedWords(language: language) ?? title
+        let panelTitle = titleSource?.relocalizedWords(language: language, locale: locale) ?? title
         _EditorPanelChrome(
             title: panelTitle ?? colorPickerWord(.title, in: language), edited: selection, isPresented: isPresented
         ) {
@@ -803,6 +804,7 @@ struct _EditableValueField: View {
     package func resolveOwnEnvironment(_ environment: EnvironmentValues) {
         _palette.resolveEnvironment(environment)
         _language.resolveEnvironment(environment)
+        _locale.resolveEnvironment(environment)
     }
 }
 

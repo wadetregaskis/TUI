@@ -87,6 +87,7 @@ public struct ChannelCurveEditorPanel {
     /// The language a subtree's `\.locale` names, which the default title is
     /// read in.
     @Environment(\.stringLanguage) private var language
+    @Environment(\.locale) private var locale
 
     /// The index of the point being edited, in input order. Clamped on every
     /// read, so switching to a channel with fewer points can't strand it.
@@ -227,7 +228,7 @@ public struct ChannelCurveEditorPanel {
 
     /// The content and behavior of this view.
     @MainActor @ViewBuilder public var body: some View {
-        let panelTitle = titleSource?.relocalizedWords(language: language) ?? title
+        let panelTitle = titleSource?.relocalizedWords(language: language, locale: locale) ?? title
         _EditorPanelChrome(title: panelTitle ?? defaultTitle, edited: channels, isPresented: isPresented) {
             VStack(alignment: .center, spacing: 0) {
                 channelPicker

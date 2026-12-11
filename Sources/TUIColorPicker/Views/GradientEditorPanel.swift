@@ -98,6 +98,7 @@ public struct GradientEditorPanel {
     /// The language a subtree's `\.locale` names, which the default title and
     /// the gradient switch are read in.
     @Environment(\.stringLanguage) private var language
+    @Environment(\.locale) private var locale
 
     /// Which of ◀ and ▶ holds the keyboard, bound only so each can name the other
     /// as where its focus goes when it disables itself: see ``actionRow``.
@@ -197,7 +198,7 @@ public struct GradientEditorPanel {
     /// The content and behavior of this view.
     @MainActor @ViewBuilder public var body: some View {
         let recents = Self.decodeRecents(recentsRaw)
-        let panelTitle = titleSource?.relocalizedWords(language: language) ?? title
+        let panelTitle = titleSource?.relocalizedWords(language: language, locale: locale) ?? title
         _EditorPanelChrome(title: panelTitle ?? gradientWord, edited: gradient, isPresented: isPresented) {
             VStack(alignment: .center, spacing: 1) {
                 modeSwitch
