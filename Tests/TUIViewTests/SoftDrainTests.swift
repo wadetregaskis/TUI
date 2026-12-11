@@ -40,14 +40,6 @@ struct SoftDrainTests {
         var all: [ViewIdentity] { [root, parent, row, cell, sibling] }
     }
 
-    private static func sizeKey(_ node: ViewIdentity) -> RenderCache.SizeKey {
-        RenderCache.SizeKey(
-            identityHash: node.structuralHash, proposalWidth: nil, proposalHeight: nil, availableWidth: 10,
-            availableHeight: 1, hasExplicitWidth: false, hasExplicitHeight: false, measureGeneration: 0)
-    }
-
-    /// A cache with a buffer and a size at each of `nodes`, each recording
-    /// what it was drawn from and under when `stamped`.
     private static func filled(_ nodes: [ViewIdentity], stamped: Bool) -> RenderCache {
         let cache = RenderCache()
         let context = RenderContext(availableWidth: 10, availableHeight: 1, environment: EnvironmentValues())
@@ -57,7 +49,8 @@ struct SoftDrainTests {
                 identity: node, view: index, buffer: FrameBuffer(text: "\(index)"), contextWidth: 10, contextHeight: 1,
                 gradientFrame: nil, surfaceBackground: nil, recorded: ([], .none, nil), revalidation: record)
             cache.storeSize(
-                key: sizeKey(node), identity: node, view: index, size: .fixed(index, 1), lease: nil, revalidation: record)
+                key: DrainOneWalkTests.drainTestSizeKey(node), identity: node, view: index, size: .fixed(index, 1),
+                lease: nil, revalidation: record)
         }
         return cache
     }
@@ -68,7 +61,7 @@ struct SoftDrainTests {
     private static func state(_ cache: RenderCache, _ nodes: [ViewIdentity]) -> [String] {
         nodes.map { node in
             let entry = cache.entries[node.structuralHash]
-            let size = cache.sizeEntries[sizeKey(node)]
+            let size = cache.sizeEntries[DrainOneWalkTests.drainTestSizeKey(node)]
             return (entry == nil ? "-" : entry!.isSuspect ? "b" : "B") + (size == nil ? "-" : size!.isSuspect ? "s" : "S")
         }
     }
@@ -116,7 +109,7 @@ struct SoftDrainTests {
         cache.beginRenderPass()
         let rowIndex = 2
         #expect(cache.lookup(identity: tree.row, view: rowIndex, contextWidth: 10, contextHeight: 1) == nil)
-        #expect(cache.lookupSize(key: Self.sizeKey(tree.row), view: rowIndex) == nil)
+        #expect(cache.lookupSize(key: DrainOneWalkTests.drainTestSizeKey(tree.row), view: rowIndex) == nil)
         #expect(Self.state(cache, tree.all) == ["--", "--", "--", "bs", "BS"])
         #expect(cache.revalidation.counts.suspectsDropped == 2)
     }

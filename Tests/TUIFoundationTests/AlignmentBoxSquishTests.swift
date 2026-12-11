@@ -57,29 +57,13 @@ private func renderRow(width: Int) -> (lines: [String], height: Int) {
 @Suite("Content-alignment row keeps both Texts visible when squeezed")
 struct AlignmentBoxSquishTests {
 
-    /// Strips ANSI escape sequences so the assertions can compare against the
-    /// visible content rather than the styled string.
-    private func stripANSI(_ s: String) -> String {
-        var result = ""
-        var inEsc = false
-        for ch in s {
-            if ch == "\u{1B}" { inEsc = true; continue }
-            if inEsc {
-                if ch.isLetter { inEsc = false }
-                continue
-            }
-            result.append(ch)
-        }
-        return result
-    }
-
     @Test("At moderate squeeze 'short' stays fully visible in each box")
     func shortVisibleAtModerateSqueeze() {
         // 40 cells across three flexible boxes gives ~13 cells each — narrow
         // enough that the longer label wraps, but wide enough that "short"
         // still fits unbroken on its own line.
         let (lines, height) = renderRow(width: 40)
-        let joined = lines.map(stripANSI).joined(separator: "\n")
+        let joined = lines.map(\.stripped).joined(separator: "\n")
         let occurrences = joined.components(separatedBy: "short").count - 1
         #expect(occurrences == 3, """
             Expected 'short' to appear in all three boxes at width 40:
@@ -408,7 +392,7 @@ struct AlignmentBoxSquishTests {
         // when no single one can host the labels in full. The boxes wrap
         // their content rather than the row dropping a child entirely.
         let (lines, _) = renderRow(width: 22)
-        let joined = lines.map(stripANSI).joined(separator: "\n")
+        let joined = lines.map(\.stripped).joined(separator: "\n")
         // Counted over every row: the labels break across rows, so the boxes
         // differ in height and the row centres each, as an HStack does.
         let openCount = joined.components(separatedBy: "╭").count - 1

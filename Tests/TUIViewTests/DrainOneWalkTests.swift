@@ -49,7 +49,7 @@ struct DrainOneWalkTests {
         return nodes
     }
 
-    private static func sizeKey(_ node: ViewIdentity) -> RenderCache.SizeKey {
+    static func drainTestSizeKey(_ node: ViewIdentity) -> RenderCache.SizeKey {
         RenderCache.SizeKey(
             identityHash: node.structuralHash, proposalWidth: nil, proposalHeight: nil, availableWidth: 10,
             availableHeight: 1, hasExplicitWidth: false, hasExplicitHeight: false, measureGeneration: 0)
@@ -60,7 +60,7 @@ struct DrainOneWalkTests {
         let cache = RenderCache()
         for (index, node) in nodes.enumerated() {
             cache.store(identity: node, view: index, buffer: FrameBuffer(text: "\(index)"), contextWidth: 10, contextHeight: 1)
-            cache.storeSize(key: sizeKey(node), identity: node, view: index, size: .fixed(index, 1))
+            cache.storeSize(key: drainTestSizeKey(node), identity: node, view: index, size: .fixed(index, 1))
         }
         return cache
     }
@@ -69,7 +69,7 @@ struct DrainOneWalkTests {
     private static func survivors(_ cache: RenderCache, _ nodes: [ViewIdentity]) -> [String] {
         nodes.enumerated().map { index, node in
             let buffer = cache.lookup(identity: node, view: index, contextWidth: 10, contextHeight: 1) != nil
-            let size = cache.lookupSize(key: sizeKey(node), view: index) != nil
+            let size = cache.lookupSize(key: drainTestSizeKey(node), view: index) != nil
             return "\(buffer ? "B" : "-")\(size ? "S" : "-")"
         }
     }
