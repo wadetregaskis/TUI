@@ -546,13 +546,6 @@ final class TextEditorHandler: PersistedFocusable {
     // MARK: - Key handling
 
     func handleKeyEvent(_ event: KeyEvent) -> Bool {
-        let saved = watchForRefusedWrite()
-        defer { restoreCaretIfRefused(saved) }
-        return handleKeyEventWithoutRestore(event)
-    }
-
-    @MainActor
-    private func handleKeyEventWithoutRestore(_ event: KeyEvent) -> Bool {
         defer { publishSelection() }
         defer { forgetMovedRowEdgeHead() }
         let before = (text: text.wrappedValue, caret: cursor)
@@ -560,6 +553,9 @@ final class TextEditorHandler: PersistedFocusable {
             caretLean = CaretLean.after(
                 event, edited: text.wrappedValue != before.text, moved: cursor != before.caret, current: caretLean)
         }
+        // Restores cursor/selection before `caretLean` and `publishSelection()` run.
+        let saved = watchForRefusedWrite()
+        defer { restoreCaretIfRefused(saved) }
         // A key brings a wheel-scrolled view back to the caret, as an
         // NSTextView's does — a modifier on its own included, which no
         // terminal reports.

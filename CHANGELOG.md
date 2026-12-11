@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TextEditor` now restores its caret and selection after a refused write before computing `caretLean` and publishing `$selection`, preventing rejected edits from leaving the selection binding out of sync.**
+
 **`.labelsHidden()` on a `Section`, `ForEach`, or `Group` inside `Form` now hides labels of extracted `LabeledContent` and field controls and excludes them from label-column sizing.**
 
 **`LazyVStack` and `LazyHStack` now offer remaining axis extent to flexible children (such as `Color` fills and `.frame(maxHeight/maxWidth: .infinity)`), preventing them from overflowing the stack window and getting dropped.**
