@@ -50,6 +50,11 @@ extension LocalizationService {
     /// Counts a choice against the app whose work made it, if any.
     func noteChoice() {
         guard let app = AmbientApp.renderState else { return }
-        choicesByApp.withLock { $0[ObjectIdentifier(app), default: 0] += 1 }
+        choicesByApp.withLock { $0[ObjectIdentifier(app), default: 0] &+= 1 }
+    }
+
+    /// Drops the recorded choice count when an app instance tears down.
+    package func forgetChoices(madeIn app: any AppRenderState) {
+        choicesByApp.withLock { _ = $0.removeValue(forKey: ObjectIdentifier(app)) }
     }
 }
