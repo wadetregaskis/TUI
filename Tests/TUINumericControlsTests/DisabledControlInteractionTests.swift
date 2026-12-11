@@ -153,3 +153,39 @@ struct DisabledTrackTests {
         #expect(sawAnAccentTrack, "no track style paints the accent; this test asserts nothing")
     }
 }
+
+private struct EnabledLabelProbe: View {
+    let name: String
+    @Environment(\.isEnabled) private var isEnabled
+    var body: some View { Text(verbatim: "\(name)=\(isEnabled ? "on" : "off")") }
+}
+
+@MainActor
+@Suite("A disabled Slider's sublabels read isEnabled as false")
+struct DisabledSliderSublabelsTests {
+    @Test("A disabled Slider propagates isEnabled false to min, current, max and tick labels")
+    func disabledSliderSublabels() {
+        let slider = Slider(
+            value: .constant(0.5),
+            in: 0...1
+        ) {
+            EnabledLabelProbe(name: "ttl")
+        } currentValueLabel: {
+            EnabledLabelProbe(name: "cur")
+        } minimumValueLabel: {
+            EnabledLabelProbe(name: "min")
+        } maximumValueLabel: {
+            EnabledLabelProbe(name: "max")
+        } ticks: {
+            SliderTick(0.0) { EnabledLabelProbe(name: "t0") }
+            SliderTick(1.0) { EnabledLabelProbe(name: "t1") }
+        }
+        .disabled(true)
+
+        let drawn = renderToBuffer(slider, context: makeRenderContext(width: 80, height: 6))
+            .lines.map(\.stripped).joined(separator: "\n")
+        for label in ["ttl=off", "min=off", "cur=off", "max=off", "t0=off", "t1=off"] {
+            #expect(drawn.contains(label), "missing \(label):\n\(drawn)")
+        }
+    }
+}

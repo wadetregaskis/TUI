@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Disabled `Slider`s propagate `isEnabled == false` to their min, current, max and tick labels.**
+
 **Disabled `TextField`, `SecureField` and `TextEditor` controls suppress and close text-editing context menus.**
 
 **`GraphicsContext.filtered(_:for:)` iterates filter layers without per-glyph array concatenation.**

@@ -83,7 +83,10 @@ extension _SliderCore {
         var drawn = 0
         for (index, tick) in ticks.enumerated().sorted(by: { $0.element.value < $1.element.value }) {
             guard let label = tick.label else { continue }
-            let labelContext = context.withChildIdentity(type: _SliderTickMark.self, index: index)
+            var labelContext = context.withChildIdentity(type: _SliderTickMark.self, index: index)
+            if isDisabled {
+                labelContext = labelContext.settingNotedEnvironment(\.isEnabled, to: false)
+            }
             let line = TUIView.renderToBuffer(label, context: labelContext).lines.first ?? ""
             let labelWidth = line.strippedLength
             let column = tickColumn(tick.value, drawnTrackWidth: drawnTrackWidth, trackLeft: trackLeft)

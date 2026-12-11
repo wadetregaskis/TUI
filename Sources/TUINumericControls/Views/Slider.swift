@@ -166,7 +166,7 @@ nonisolated public struct Slider<Label: View, ValueLabel: View>: View {
                 // An `EmptyView` value label — what SwiftUI's newer initialisers
                 // default to — takes no cell, padding included.
                 if let minimumValueLabel, !(minimumValueLabel is EmptyView) {
-                    minimumValueLabel.padding(.trailing, 1)
+                    minimumValueLabel.disabled(isDisabled).padding(.trailing, 1)
                 }
                 let core = _SliderCore(
                     value: value,
@@ -184,12 +184,12 @@ nonisolated public struct Slider<Label: View, ValueLabel: View>: View {
                 // would, and the read-out steps aside for it.
                 if let currentValueLabel {
                     core.environment(\.sliderShowsValue, false)
-                    currentValueLabel.padding(.leading, 1)
+                    currentValueLabel.disabled(isDisabled).padding(.leading, 1)
                 } else {
                     core
                 }
                 if let maximumValueLabel, !(maximumValueLabel is EmptyView) {
-                    maximumValueLabel.padding(.leading, 1)
+                    maximumValueLabel.disabled(isDisabled).padding(.leading, 1)
                 }
             }
         }
