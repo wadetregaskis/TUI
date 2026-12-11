@@ -77,4 +77,21 @@ struct TableScrollbarSpacingTests {
             renderToBuffer(table.scrollbarSpacing(3), context: makeRenderContext(width: 40, height: 8)).lines.map(\.stripped)
                 == renderToBuffer(table, context: makeRenderContext(width: 40, height: 8)).lines.map(\.stripped))
     }
+
+    @Test("A fixed-column multi-line table aligns the scrollbar hit-test region with the drawn scrollbar column")
+    func multiLineScrollbarHitTestMatchesDrawnColumn() throws {
+        let table = Table(Self.rows) {
+            TableColumn("Note", value: \Row.note).width(8).lineLimit(2)
+        }
+        .tableStyle(.bordered)
+        .scrollIndicators(.visible)
+        .scrollIndicatorPlacement(.besideContent)
+        let buffer = renderToBuffer(table, context: makeRenderContext(width: 40, height: 8))
+        let arrowY = try #require(buffer.lines.firstIndex { $0.stripped.contains("▲") })
+        let drawnX = Array(buffer.lines[arrowY].stripped).firstIndex(of: "▲")!
+        let hits = buffer.hitTestRegions.filter {
+            $0.offsetY <= arrowY && arrowY < $0.offsetY + $0.height
+        }
+        #expect(hits.contains { $0.offsetX == drawnX }, "drawn bar at x=\(drawnX), hit regions: \(hits)")
+    }
 }

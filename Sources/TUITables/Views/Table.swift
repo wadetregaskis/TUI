@@ -1534,6 +1534,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         /// table not holding the focus), where
         /// its mouse handler goes; `nil` for a bar beside them, or none.
         var overlaidScrollbarColumn: Int?
+        /// The column of the rows' lines a bar drawn BESIDE them starts at,
+        /// where its mouse handler goes; `nil` for a bar drawn over them, or none.
+        var besideScrollbarColumn: Int?
 
         /// This frame's column widths and row width — enough to re-render any
         /// row on demand, which is how a ``RowReorderFeedback/cursor`` drag gets
@@ -2003,6 +2006,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         var state = PopulatedRenderState(
             handler: handler, focusID: persistedFocusID, visibleRange: visibleRange,
             scrollOffsetAbove: 0, drawnBands: bands, hasScrollbar: true,
+            besideScrollbarColumn: max(widest, contentInnerWidth),
             columnWidths: columnWidths, rowContentWidth: contentInnerWidth)
         // Every row padded to the content's width, and every blank line that
         // wide, with the bar's cell after each: one width, unless a row drew
@@ -2287,9 +2291,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             state: PopulatedRenderState(
                 handler: handler, focusID: persistedFocusID, visibleRange: window.range,
                 scrollOffsetAbove: indicatorLines, drawnBands: bands,
-                hasScrollbar: showsScrollbar || composed.overlaidBar != nil,
-                overlaidScrollbarColumn: composed.overlaidBar, columnWidths: columnWidths,
-                rowContentWidth: tableContentWidth(columnWidths, within: innerWidth, gutter: gutter),
+                hasScrollbar: showsScrollbar || composed.bars.overlaid != nil,
+                overlaidScrollbarColumn: composed.bars.overlaid, besideScrollbarColumn: composed.bars.beside,
+                columnWidths: columnWidths, rowContentWidth: tableContentWidth(columnWidths, within: innerWidth, gutter: gutter),
                 uniformLineWidth: multiLineUniformWidth(
                     columnWidths, innerWidth: innerWidth, window: window,
                     barWidth: bar.isEmpty || handler.overlaysScrollbar ? nil : bar.width, context: context)
@@ -2797,7 +2801,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         context: RenderContext
     ) -> (
         lines: [String], runs: [AnimatedCellRun], claims: [OpacityRegion],
-        payload: _TableRowPayload, rowsEnd: Int, overlaidBar: Int?
+        payload: _TableRowPayload, rowsEnd: Int, bars: (overlaid: Int?, beside: Int?)
     ) {
         let palette = context.environment.palette
         let gutter = selectionGutter(context.environment)
@@ -2950,7 +2954,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             let overlaidBar = handler.overlayIndicators(
                 on: &drawn, width: contentWidth, hidden: window.hiddenRows(of: data.count),
                 isFocused: tableHasFocus, context: context) { bar }
-            return (drawn.lines, drawn.runs, drawn.claims, drawn.payload, rowsEnd, overlaidBar)
+            return (drawn.lines, drawn.runs, drawn.claims, drawn.payload, rowsEnd, (overlaidBar, nil))
         }
         // The bar is the rightmost interior column, merged in by absolute line
         // index so an overscroll slide moves the rows and leaves it where it
@@ -2965,7 +2969,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return (
             zip(lines, bar.lines).map { $0 + $1 },
             runs + chromeRuns, claims + chromeClaims + bar.claims(atColumn: contentWidth), payload,
-            rowsEnd, nil)
+            rowsEnd, (nil, contentWidth))
     }
 
     /// How wide the multi-line composer draws each row: to the cells' span
@@ -4369,7 +4373,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // A bar drawn over the rows stands where they put it, past the border
         // and the padding before them; one beside them is the last interior column.
         let barX =
-            state.overlaidScrollbarColumn.map { borderWidth(context.environment) + Self.containerPadding.leading + $0 }
+            (state.overlaidScrollbarColumn ?? state.besideScrollbarColumn)
+            .map { borderWidth(context.environment) + Self.containerPadding.leading + $0 }
             ?? context.availableWidth - borderWidth(context.environment)
             - trailingPadding(context.environment, showsBar: true) - context.environment.scrollbarWidth
         buffer.hitTestRegions.insert(
