@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`Stepper` and `Slider` now stop any in-flight arrow auto-repeat timer and end their editing span when disabled mid-hold, preventing held arrows from continuing to step after disabling.**
+
 **`TextEditor` now restores its caret and selection after a refused write before computing `caretLean` and publishing `$selection`, preventing rejected edits from leaving the selection binding out of sync.**
 
 **`.labelsHidden()` on a `Section`, `ForEach`, or `Group` inside `Form` now hides labels of extracted `LabeledContent` and field controls and excludes them from label-column sizing.**

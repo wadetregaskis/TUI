@@ -359,6 +359,11 @@ struct _SliderCore: View, Renderable, Layoutable {
         // handler it had: it dragged, it wheeled, and clicking it took the
         // focus that the keyboard could not reach.
         let isDisabled = self.isDisabled || !context.environment.isEnabled
+        if isDisabled, !context.isMeasuring {
+            stateStorage.stopAutoRepeatTimers(context: context, StateIndex.leftArrowRepeat, StateIndex.rightArrowRepeat)
+            handler.endEditingIfNeeded()
+            return
+        }
         guard !isDisabled, !context.isMeasuring,
             let mouseDispatcher = context.environment.mouseEventDispatcher
         else { return }
@@ -366,16 +371,10 @@ struct _SliderCore: View, Renderable, Layoutable {
 
         let focusManager = context.environment.focusManager
 
-        let leftArrowTimer = autoRepeatTimer(
-            stateStorage: stateStorage,
-            context: context,
-            propertyIndex: StateIndex.leftArrowRepeat
-        )
-        let rightArrowTimer = autoRepeatTimer(
-            stateStorage: stateStorage,
-            context: context,
-            propertyIndex: StateIndex.rightArrowRepeat
-        )
+        let leftArrowTimer = stateStorage.autoRepeatTimer(
+            context: context, propertyIndex: StateIndex.leftArrowRepeat)
+        let rightArrowTimer = stateStorage.autoRepeatTimer(
+            context: context, propertyIndex: StateIndex.rightArrowRepeat)
 
         let handlerID = mouseDispatcher.register(
             in: context,
@@ -657,21 +656,30 @@ struct _SliderCore: View, Renderable, Layoutable {
             value.wrappedValue = min(selectable.upperBound, max(selectable.lowerBound, snapped))
         }
     }
+}
 
-    /// Fetches (or creates) the auto-repeat timer at the given
-    /// `propertyIndex` on the current view identity.
-    private func autoRepeatTimer(
-        stateStorage: StateStorage,
-        context: RenderContext,
-        propertyIndex: Int
-    ) -> AutoRepeatTimer {
-        let key = StateStorage.StateKey(
-            identity: context.identity, propertyIndex: propertyIndex)
-        let box: StateBox<AutoRepeatTimer> = stateStorage.storage(
+extension StateStorage {
+    /// Fetches or creates the auto-repeat timer at `propertyIndex` on `context.identity`.
+    @MainActor
+    func autoRepeatTimer(context: RenderContext, propertyIndex: Int) -> AutoRepeatTimer {
+        let key = StateKey(identity: context.identity, propertyIndex: propertyIndex)
+        let box: StateBox<AutoRepeatTimer> = storage(
             for: key, default: AutoRepeatTimer(clock: context.environment.autoRepeatClock))
         return box.value
     }
 
+    /// Stops existing auto-repeat timers at `propertyIndices` without allocating
+    /// storage slots when no timer has been created yet.
+    @MainActor
+    func stopAutoRepeatTimers(context: RenderContext, _ propertyIndices: Int...) {
+        for propertyIndex in propertyIndices {
+            let key = StateKey(identity: context.identity, propertyIndex: propertyIndex)
+            (existingStorage(for: key) as StateBox<AutoRepeatTimer>?)?.value.stop()
+        }
+    }
+}
+
+extension _SliderCore {
     /// Where the track starts: `"◀ "`, two cells at `.regular` — the arrow and
     /// the gap after it.
     ///

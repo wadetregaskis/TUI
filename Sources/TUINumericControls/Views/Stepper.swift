@@ -632,6 +632,11 @@ private struct _StepperCore: View, Renderable, Layoutable {
         // this helper, so a stepper disabled by a container rather than by its
         // own modifier kept every mouse handler it had.
         let isDisabled = self.isDisabled || !context.environment.isEnabled
+        if isDisabled, !context.isMeasuring {
+            stateStorage.stopAutoRepeatTimers(context: context, StateIndex.incrementRepeat, StateIndex.decrementRepeat)
+            handler.endEditingIfNeeded()
+            return
+        }
         guard !isDisabled, !context.isMeasuring,
             let mouseDispatcher = context.environment.mouseEventDispatcher
         else { return }
@@ -665,16 +670,10 @@ private struct _StepperCore: View, Renderable, Layoutable {
         )
 
         // Per-arrow auto-repeat timers, persisted across renders.
-        let incrementTimer = autoRepeatTimer(
-            stateStorage: stateStorage,
-            context: context,
-            propertyIndex: StateIndex.incrementRepeat
-        )
-        let decrementTimer = autoRepeatTimer(
-            stateStorage: stateStorage,
-            context: context,
-            propertyIndex: StateIndex.decrementRepeat
-        )
+        let incrementTimer = stateStorage.autoRepeatTimer(
+            context: context, propertyIndex: StateIndex.incrementRepeat)
+        let decrementTimer = stateStorage.autoRepeatTimer(
+            context: context, propertyIndex: StateIndex.decrementRepeat)
 
         // Right-arrow region — single cell at x = totalWidth - 1.
         // Closure literals (rather than bare `handler.increment`
@@ -816,20 +815,6 @@ private struct _StepperCore: View, Renderable, Layoutable {
                 return false
             }
         }
-    }
-
-    /// Fetches (or creates) the auto-repeat timer at the given
-    /// `propertyIndex` on the current view identity.
-    private func autoRepeatTimer(
-        stateStorage: StateStorage,
-        context: RenderContext,
-        propertyIndex: Int
-    ) -> AutoRepeatTimer {
-        let key = StateStorage.StateKey(
-            identity: context.identity, propertyIndex: propertyIndex)
-        let box: StateBox<AutoRepeatTimer> = stateStorage.storage(
-            for: key, default: AutoRepeatTimer(clock: context.environment.autoRepeatClock))
-        return box.value
     }
 
     /// The runs that breathe the two arrows, so the loop can advance them
