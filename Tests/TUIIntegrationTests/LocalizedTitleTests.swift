@@ -714,6 +714,14 @@ struct LocalizedTitleTests {
         #expect(tabOut.contains("Übersetzt!"), "Tab plain key: \(tabOut)")
         #expect(tabOut.contains("Gespeichert!"), "Tab styled key: \(tabOut)")
         #expect(tabOut.contains("Suche"), "Tab(role: .search): \(tabOut)")
+
+        let radioBox = Box(1)
+        let radioOut = rendered(
+            RadioButtonGroup(selection: radioBox.binding) {
+                RadioButtonItem(1, "test.title.control")
+            }
+            .environment(\.locale, german))
+        #expect(radioOut.contains("Übersetzt!"), "RadioButtonItem key: \(radioOut)")
     }
 
     // MARK: - Fixtures

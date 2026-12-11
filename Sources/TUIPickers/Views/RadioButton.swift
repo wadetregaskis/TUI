@@ -132,7 +132,7 @@ public struct RadioButtonItem<Value: Hashable> {
         _ value: Value,
         _ labelKey: LocalizedStringKey
     ) {
-        self.init(value, labelKey.localized)
+        self.init(value) { Text(labelKey) }
     }
 
     /// Creates a radio button item with a localized label and controls of its
@@ -148,7 +148,7 @@ public struct RadioButtonItem<Value: Hashable> {
         _ labelKey: LocalizedStringKey,
         @ViewBuilder content: @escaping () -> Content
     ) {
-        self.init(value, labelKey.localized, content: content)
+        self.init(value, content: content) { Text(labelKey) }
     }
 
     /// Creates a radio button item with a string label, displayed as written.
