@@ -254,6 +254,18 @@ extension ASCIIPalette {
                 chosen.append(lattice.colors[entry])
                 if chosen.count == count { break }
             }
+            // When targeting the 2-colour `.noColor` lattice (`[.black, .white]`),
+            // a dark or bright multi-tone image can have every bucket's nearest
+            // lattice entry land on the same half of OKLab lightness, collapsing
+            // the palette to 1 colour (`[.black]` or `[.white]`) and clamping
+            // even dithered highlights to black. Keep both ends when the image
+            // has multiple tones and at least two colours were asked for.
+            if lattice.colors.count == 2, chosen.count < min(count, 2), buckets.count >= 2 {
+                for (index, color) in lattice.colors.enumerated() where taken.insert(index).inserted {
+                    chosen.append(color)
+                    if chosen.count == min(count, 2) { break }
+                }
+            }
             return chosen
         }
 

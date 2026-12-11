@@ -187,17 +187,33 @@ struct MonoThresholdTests {
         #expect(!ASCIIConverter.isMonoInk(RGBA(r: 20, g: 20, b: 20), threshold: shared))
     }
 
-    @Test("The shared split is measured on the tones the frames are drawn in")
-    func sharedSplitFollowsAdjustments() {
-        let frames = [scene(ball: 1), scene(ball: 30)]
-        let brighter = ImageAdjustments(exposure: 1)
-        let adjusted = frames.map { frame in
-            var frame = frame
-            brighter.apply(to: &frame)
-            return frame
+    @Test("Positive exposure increases lit ink in mono rather than being cancelled out by a shifted Otsu split")
+    func exposureShiftsMonoInkCoverage() {
+        let source = darkSubjectImage(width: 120, height: 60)
+        let base = ASCIIConverter(characterSet: .blocks(.fine), colorMode: .mono)
+            .convert(source, width: 40, height: 15).lines
+        let brighter = ASCIIConverter(
+            characterSet: .blocks(.fine), colorMode: .mono,
+            adjustments: ImageAdjustments(exposure: 2.0)
+        ).convert(source, width: 40, height: 15).lines
+        let darker = ASCIIConverter(
+            characterSet: .blocks(.fine), colorMode: .mono,
+            adjustments: ImageAdjustments(exposure: -2.0)
+        ).convert(source, width: 40, height: 15).lines
+        #expect(inkFraction(brighter) > inkFraction(base) + 0.15)
+        #expect(inkFraction(darker) < inkFraction(base))
+    }
+
+    @Test("An adaptive popularity palette targeting .noColor keeps both black and white on dark images")
+    func popularityNoColorDoesNotCollapseToSolidBlack() {
+        let source = darkSubjectImage(width: 120, height: 60)
+        let derived = ASCIIColorMode.palette(
+            .adaptive(8, by: .popularity, target: .depth(.noColor))
+        ).derived(from: source, depth: .truecolor)
+        if case .palette(let palette) = derived {
+            #expect(palette.colors.count == 2)
+        } else {
+            Issue.record("expected .palette")
         }
-        let measured = ASCIIConverter(adjustments: brighter).sharedInkThreshold(of: frames)
-        #expect(measured == ASCIIConverter().sharedInkThreshold(of: adjusted))
-        #expect(measured != ASCIIConverter().sharedInkThreshold(of: frames), "the adjustment moves the split here")
     }
 }

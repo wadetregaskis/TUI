@@ -637,6 +637,10 @@ extension ASCIIConverter {
         // threshold taken from the original would be taken from tones that no
         // longer exist — and a palette would map colours the render is not
         // going to draw. See ``ASCIIToneCurve``.
+        // Keep a copy-on-write snapshot before `adjustments` so an automatic
+        // monochrome Otsu split stays anchored when the user shifts exposure or
+        // black point (otherwise Otsu scales with exposure and cancels it out).
+        let unadjusted = scaled
         adjustments.apply(to: &scaled)
         if let toneCurve, !toneCurve.isIdentity {
             scaled.mapPixels(toneCurve.apply(to:))
@@ -683,7 +687,11 @@ extension ASCIIConverter {
         // rather than assumed to be mid-grey — see ``monoInkThreshold(for:)``.
         // Measured before dithering, because dithering quantises against it and
         // measuring after would be measuring its own output.
-        let monoThreshold = statedInkThreshold ?? Self.monoInkThreshold(for: scaled)
+        let needsMonoThreshold = effectiveMode == .mono || statedInkThreshold != nil
+        let monoThreshold =
+            needsMonoThreshold
+            ? (statedInkThreshold ?? automaticMonoThreshold(from: unadjusted, adjusted: scaled))
+            : Self.midLuminance
 
         // Apply dithering if requested (only meaningful for non-trueColor modes;
         // at true colour, a dither has a posterization's error to spread, above)

@@ -159,6 +159,22 @@ extension ASCIIConverter {
     /// ``sharedThresholdPixelBudget`` pixels in all: a histogram needs no more.
     ///
     /// - Parameter frames: Every frame of the animation, composited.
+    /// Measures the automatic Otsu ink/paper split for `adjusted`, keeping the
+    /// split anchored to `unadjusted` (after `toneCurve` and `posterize`, but
+    /// before `adjustments`) whenever `adjustments` is non-identity so shifting
+    /// exposure or black point moves tones across the split rather than scaling
+    /// the split in lockstep and cancelling the adjustment out.
+    func automaticMonoThreshold(from unadjusted: RGBAImage, adjusted: RGBAImage) -> Double {
+        guard !adjustments.isIdentity else {
+            return Self.monoInkThreshold(for: adjusted)
+        }
+        var baseline = unadjusted
+        if let toneCurve, !toneCurve.isIdentity {
+            baseline.mapPixels(toneCurve.apply(to:))
+        }
+        return Self.monoInkThreshold(for: posterized(baseline))
+    }
+
     package func sharedInkThreshold(of frames: [RGBAImage]) -> Double {
         let pixelCount = frames.reduce(0) { $0 + $1.width * $1.height }
         let scale = min(1, (Double(Self.sharedThresholdPixelBudget) / Double(max(1, pixelCount))).squareRoot())
@@ -170,7 +186,6 @@ extension ASCIIConverter {
                 ? frame.resampled(
                     to: max(1, Int(Double(frame.width) * scale)), max(1, Int(Double(frame.height) * scale)))
                 : frame
-            adjustments.apply(to: &tones)
             if let toneCurve, !toneCurve.isIdentity {
                 tones.mapPixels(toneCurve.apply(to:))
             }
