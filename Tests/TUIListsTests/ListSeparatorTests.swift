@@ -297,4 +297,29 @@ struct ListSeparatorTests {
         let tinted = ListRowSeparatorLine(tint: .rgb(200, 10, 10)).drawn(width: 4, palette: palette)
         #expect(tinted.contains("200;10;10"), "\(tinted.debugDescription)")
     }
+
+    @Test("A list's untinted row separator and unfocused selection dot blend over the enclosing surface")
+    func separatorAndUnfocusedSelectionDotFollowEnclosingSurface() {
+        let surface = Color.rgb(180, 190, 210)
+        var context = makeRenderContext(width: 24, height: 6)
+        context.environment.surfaceBackground = surface
+        let palette = context.environment.palette
+
+        let indicator = RowSelectionIndicator.forRow(
+            isFocused: false, isSelected: true, context: context, palette: palette)
+        let expectedDot = palette.accent.opacity(ViewConstants.selectionIndicator, over: surface)
+        #expect(indicator.color == expectedDot, "unfocused selection dot blended over root page: \(indicator.color)")
+
+        let drawn = renderToBuffer(
+            List {
+                Text("Alpha").listRowSeparator(.visible)
+                Text("Beta")
+            }
+            .scrollContentBackground(.hidden),
+            context: context)
+        let expectedRule = palette.border.opacity(ListRowSeparatorLine.defaultInkStrength, over: surface)
+            .resolve(with: palette).opaqueSpelling.foregroundCodes().joined(separator: ";")
+        let allLines = drawn.lines.joined(separator: "\n")
+        #expect(allLines.contains(expectedRule), "untinted separator blended over root page:\n\(allLines.debugDescription)")
+    }
 }

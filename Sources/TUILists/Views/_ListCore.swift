@@ -5208,12 +5208,14 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// separator of the row above (`HairlineMarker`): across the content the
     /// rule would have run across, for the writer to place the line on.
     private static func marking(
-        _ lines: [String], for hairline: ListRowSeparatorLine?, rowWidth: Int, palette: any Palette
+        _ lines: [String], for hairline: ListRowSeparatorLine?, rowWidth: Int, palette: any Palette,
+        surface: Color
     ) -> [String] {
         guard let hairline, !lines.isEmpty else { return lines }
         var marked = lines
         marked[0] = hairline.markingHairline(
-            on: lines[0], offset: listRowGutter / 2, width: max(0, rowWidth - listRowGutter), palette: palette)
+            on: lines[0], offset: listRowGutter / 2, width: max(0, rowWidth - listRowGutter), palette: palette,
+            surface: surface)
         return marked
     }
 
@@ -5239,12 +5241,14 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// or focused row's highlight ran on over the rule under it, and read as a
     /// row a line taller than its content.
     private func groundLine(
-        _ offset: Int, of row: SelectableListRow<SelectionValue>, rowWidth: Int, palette: any Palette
+        _ offset: Int, of row: SelectableListRow<SelectionValue>, rowWidth: Int, context: RenderContext
     ) -> (line: String, width: Int) {
         guard offset == 0, let separator = row.content.separatorLine, separator.takesRow else {
             return (renderPlainLine(line: "", lineLength: 0, rowWidth: rowWidth, backgroundColor: nil, gutter: " "), 0)
         }
-        let rule = separator.drawn(width: max(0, rowWidth - listRowGutter), palette: palette)
+        let rule = separator.drawn(
+            width: max(0, rowWidth - listRowGutter), palette: context.environment.palette,
+            surface: context.environment.enclosingSurface)
         let line = renderPlainLine(
             line: rule, lineLength: rule.strippedLength, rowWidth: rowWidth, backgroundColor: nil, gutter: " ")
         return (line, rule.strippedLength)
@@ -5322,7 +5326,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         func lines(over backgroundColor: Color?) -> [String] {
             let drawn = content.lines(over: backgroundColor).enumerated().map { lineIndex, line in
                 if lineIndex >= groundStart {
-                    let ground = groundLine(lineIndex - groundStart, of: row, rowWidth: rowWidth, palette: palette)
+                    let ground = groundLine(lineIndex - groundStart, of: row, rowWidth: rowWidth, context: context)
                     widestContent = max(widestContent, ground.width)
                     return ground.line
                 }
@@ -5344,7 +5348,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             // the one description of the row, so every point of a pulse
             // carries the mark the frame on screen does; a drag's copy is
             // drawn from the row's own buffer and carries none.
-            return Self.marking(drawn, for: hairlineAbove, rowWidth: rowWidth, palette: palette)
+            return Self.marking(drawn, for: hairlineAbove, rowWidth: rowWidth, palette: palette, surface: context.environment.enclosingSurface)
         }
 
         // Opacity as composition §69.4: where a dropped run degrades.

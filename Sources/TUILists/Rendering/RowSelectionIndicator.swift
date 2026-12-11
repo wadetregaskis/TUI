@@ -200,7 +200,7 @@ package struct RowSelectionIndicator: Equatable {
         guard context.environment.unfocusedSelectionVisibility != .hidden else { return blank }
         return Self(
             glyph: "●",
-            color: palette.accent.opacity(ViewConstants.selectionIndicator, over: palette.background)
+            color: palette.accent.opacity(ViewConstants.selectionIndicator, over: context.environment.enclosingSurface)
         )
     }
 }

@@ -68,19 +68,19 @@ package struct ListRowSeparatorLine: Equatable, Sendable {
     /// rule between every two rows read as heavier than the rows — as a macOS
     /// list's separator is fainter than its dividers.
     /// `listRowSeparatorTint(_:edges:)` states another.
-    package static func defaultInk(palette: any Palette) -> Color {
-        palette.border.opacity(defaultInkStrength, over: palette.background)
+    package static func defaultInk(palette: any Palette, surface: Color? = nil) -> Color {
+        palette.border.opacity(defaultInkStrength, over: surface ?? palette.background)
     }
 
-    /// This separator's ink: its tint, else ``defaultInk(palette:)``.
-    private func ink(palette: any Palette) -> Color {
-        (tint ?? Self.defaultInk(palette: palette)).resolve(with: palette).opaqueSpelling
+    /// This separator's ink: its tint, else ``defaultInk(palette:surface:)``.
+    private func ink(palette: any Palette, surface: Color? = nil) -> Color {
+        (tint ?? Self.defaultInk(palette: palette, surface: surface)).resolve(with: palette).opaqueSpelling
     }
 
     /// The rule drawn `width` cells wide (the row's content width).
-    package func drawn(width: Int, palette: any Palette) -> String {
+    package func drawn(width: Int, palette: any Palette, surface: Color? = nil) -> String {
         let columns = columns(width: width)
-        let ink = ink(palette: palette)
+        let ink = ink(palette: palette, surface: surface)
         return String.spaces(columns.lowerBound)
             + ANSIRenderer.colorize(String(repeating: "─", count: columns.count), foreground: ink)
             + String.spaces(width - columns.upperBound)
@@ -92,10 +92,12 @@ package struct ListRowSeparatorLine: Equatable, Sendable {
     ///
     /// Unmarked where the ink has no RGB to draw a strip in: a palette slot
     /// the terminal never reported, which a blend cannot use either.
-    package func markingHairline(on line: String, offset: Int, width: Int, palette: any Palette) -> String {
+    package func markingHairline(
+        on line: String, offset: Int, width: Int, palette: any Palette, surface: Color? = nil
+    ) -> String {
         let columns = columns(width: width)
         guard !columns.isEmpty,
-            let rgb = ink(palette: palette).rgbComponents
+            let rgb = ink(palette: palette, surface: surface).rgbComponents
         else { return line }
         return HairlineMarker.marking(
             line, columns: (offset + columns.lowerBound)..<(offset + columns.upperBound),
