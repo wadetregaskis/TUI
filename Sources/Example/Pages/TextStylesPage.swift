@@ -40,43 +40,46 @@ struct TextStylesPage: View {
     }
 
     @ViewBuilder private var content: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            DemoSection("page.textStyles.section.basic") {
-                Text("page.textStyles.normal")
-                Text("page.textStyles.bold").bold()
-                Text("page.textStyles.italic").italic()
-                Text("page.textStyles.underline").underline()
-                Text("page.textStyles.strikethrough").strikethrough()
-                    .capabilityNote(.strikethrough)
-                Text("page.textStyles.dimmed").dim()
-            }
+        LazyVStack(alignment: .leading, spacing: 1) {
+            FlowLayout(alignment: .topLeading, spacing: 4, lineSpacing: 1) {
+                DemoSection("page.textStyles.section.basic") {
+                    Text("page.textStyles.normal")
+                    Text("page.textStyles.bold").bold()
+                    Text("page.textStyles.italic").italic()
+                    Text("page.textStyles.underline").underline()
+                    Text("page.textStyles.strikethrough").strikethrough()
+                        .capabilityNote(.strikethrough)
+                    Text("page.textStyles.dimmed").dim()
+                }
 
-            DemoSection("page.textStyles.section.lines") {
-                Text("page.textStyles.line.caption")
-                    .foregroundStyle(.palette.foregroundSecondary)
-                Text("page.textStyles.line.double").underline(pattern: .double)
-                    .capabilityNote(.doubleUnderline)
-                Text("page.textStyles.line.curly").underline(pattern: .curly, color: .red)
-                    .capabilityNote([.curlyUnderline, .underlineColor])
-                Text("page.textStyles.line.dotted").underline(pattern: .dot)
-                    .capabilityNote(.dottedUnderline)
-                Text("page.textStyles.line.dashed").underline(pattern: .dash, color: .palette.accent)
-                    .capabilityNote([.dashedUnderline, .underlineColor])
-                Text("page.textStyles.line.struck").strikethrough(color: .red)
-                    .capabilityNote([.strikethrough, .strikethroughColor])
-            }
+                DemoSection("page.textStyles.section.lines") {
+                    Text("page.textStyles.line.caption")
+                        .foregroundStyle(.palette.foregroundSecondary)
+                        .frame(maxWidth: 48, alignment: .leading)
+                    Text("page.textStyles.line.double").underline(pattern: .double)
+                        .capabilityNote(.doubleUnderline)
+                    Text("page.textStyles.line.curly").underline(pattern: .curly, color: .red)
+                        .capabilityNote([.curlyUnderline, .underlineColor])
+                    Text("page.textStyles.line.dotted").underline(pattern: .dot)
+                        .capabilityNote(.dottedUnderline)
+                    Text("page.textStyles.line.dashed").underline(pattern: .dash, color: .palette.accent)
+                        .capabilityNote([.dashedUnderline, .underlineColor])
+                    Text("page.textStyles.line.struck").strikethrough(color: .red)
+                        .capabilityNote([.strikethrough, .strikethroughColor])
+                }
 
-            DemoSection("page.textStyles.section.combined") {
-                Text("page.textStyles.boldItalic").bold().italic()
-                Text("page.textStyles.boldUnderline").bold().underline()
-                Text("page.textStyles.boldColor").bold().foregroundStyle(.palette.accent)
-                Text("page.textStyles.italicDim").italic().dim()
-                Text("page.textStyles.allCombined").bold().italic().underline().foregroundStyle(.palette.accent)
-            }
+                DemoSection("page.textStyles.section.combined") {
+                    Text("page.textStyles.boldItalic").bold().italic()
+                    Text("page.textStyles.boldUnderline").bold().underline()
+                    Text("page.textStyles.boldColor").bold().foregroundStyle(.palette.accent)
+                    Text("page.textStyles.italicDim").italic().dim()
+                    Text("page.textStyles.allCombined").bold().italic().underline().foregroundStyle(.palette.accent)
+                }
 
-            DemoSection("page.textStyles.section.special") {
-                Text("page.textStyles.blinking").blink()
-                Text("page.textStyles.inverted").inverted()
+                DemoSection("page.textStyles.section.special") {
+                    Text("page.textStyles.blinking").blink()
+                    Text("page.textStyles.inverted").inverted()
+                }
             }
 
             DemoSection("page.textStyles.section.format") {

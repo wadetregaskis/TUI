@@ -22,9 +22,17 @@ import TUITesting
 @MainActor
 @Suite("The Example's notes on what this terminal can do")
 struct TerminalCapabilitiesPagesTests {
-    /// The line of the Text Styles page that shows `sample`.
+    /// The segment of the Text Styles page line that shows `sample` (stopping
+    /// before any adjacent `FlowLayout` column on the same screen row).
     private func line(_ sample: String, in app: TestApp) -> String {
-        app.screen.line(containing: sample) ?? ""
+        guard let full = app.screen.line(containing: sample),
+            let start = full.range(of: sample)?.lowerBound
+        else { return "" }
+        let tail = String(full[start...])
+        if let nextColumn = tail.range(of: "    page.textStyles.")?.lowerBound {
+            return String(tail[..<nextColumn])
+        }
+        return tail
     }
 
     /// What the terminal can do, as a run's launch would have settled it, and

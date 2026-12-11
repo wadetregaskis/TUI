@@ -16,7 +16,7 @@ import TUI
 struct TextEffectsDemo: View {
     var body: some View {
         DemoSection("page.textStyles.section.effects") {
-            TimelineView(.animation) { context in
+            TimelineView(.animation(minimumInterval: 1.0 / 15.0)) { context in
                 // Seconds into the day, not since 2001: the effects multiply it
                 // and convert to `Int`, which on WebAssembly is 32 bits, and that
                 // many seconds at 15 steps each is more than it holds.
