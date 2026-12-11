@@ -9,14 +9,37 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
+
 extension LocalizedTextSource {
     /// The words of the key this came from, read in `language` first: as a
     /// `Text` made from it reads them there (``Text/relocalized(in:)``), or,
     /// for one of TUI's keys, in TUI's order.
     @MainActor
-    func words(in language: String) -> String {
+    func words(in language: String, locale: Locale? = nil) -> String {
         guard !isFramework else { return LocalizationService.shared.frameworkReading(key.key, in: language).text }
-        return Text(key, tableName: tableName, bundle: bundle, language: language, locale: locale).content
+        return Text(key, tableName: tableName, bundle: bundle, language: language, locale: locale ?? self.locale).content
+    }
+
+    /// The words as they read under `language` and `wantedLocale`: read again
+    /// where a subtree's `\.locale` names another language — or another number
+    /// formatting locale for a key with interpolated numbers — and `nil` where
+    /// it does not.
+    @MainActor
+    package func relocalizedWords(language: String?, locale wantedLocale: Locale? = nil) -> String? {
+        guard let language else { return nil }
+        if isFramework {
+            guard language != self.language else { return nil }
+            return LocalizationService.shared.frameworkReading(key.key, in: language).text
+        }
+        var effectiveLocale = self.locale
+        if !key.numberArguments.isEmpty, let wantedLocale,
+            wantedLocale != (self.locale ?? LocalizationService.shared.currentLocale)
+        {
+            effectiveLocale = wantedLocale
+        }
+        guard language != self.language || effectiveLocale != self.locale else { return nil }
+        return words(in: language, locale: effectiveLocale)
     }
 
     /// The words as they read where `context` draws them: read again where a
@@ -24,8 +47,7 @@ extension LocalizedTextSource {
     /// read in, and `nil` where it does not — one environment read.
     @MainActor
     package func relocalizedWords(in context: RenderContext) -> String? {
-        guard let language = context.environment.stringLanguage, language != self.language else { return nil }
-        return words(in: language)
+        relocalizedWords(language: context.environment.stringLanguage, locale: context.environment.locale)
     }
 }
 

@@ -40,6 +40,10 @@ struct LocalizedTitleTests {
     /// makes the whole rule safe to adopt (see `SwiftUI compatibility guide.md` §4a).
     static let key = "test.title.control"
     static let translation = "Localized!"
+    static let germanTranslation = "Übersetzt!"
+    static let styledKey = "test.title.styled"
+    static let styledTranslation = "**Saved!**"
+    static let germanStyledTranslation = "**Gespeichert!**"
 
     /// A `String` *equal* to the key but computed rather than written, so it
     /// must NOT be looked up. Built by concatenation so no amount of constant
@@ -64,7 +68,14 @@ struct LocalizedTitleTests {
     /// case that is.
     private static let registered: Void = {
         LocalizationService.shared.register(translations: [
-            "en": [Self.key: Self.translation]
+            "en": [
+                Self.key: Self.translation,
+                Self.styledKey: Self.styledTranslation,
+            ],
+            "de": [
+                Self.key: Self.germanTranslation,
+                Self.styledKey: Self.germanStyledTranslation,
+            ],
         ])
     }()
 
@@ -668,6 +679,14 @@ struct LocalizedTitleTests {
         try #require(entries.count == 2)
         #expect(entries[0].message == Self.translation)
         #expect(entries[1].message == Self.key)
+    }
+
+    @Test("Titles from keys follow a subtree's locale, styled or plain")
+    func subtreeLocaleRelocalization() {
+        let german = Locale(identifier: "de")
+
+        let styledButton = rendered(Button("test.title.styled") {}.environment(\.locale, german))
+        #expect(styledButton.contains("Gespeichert!"), "Button styled key: \(styledButton)")
     }
 
     // MARK: - Fixtures

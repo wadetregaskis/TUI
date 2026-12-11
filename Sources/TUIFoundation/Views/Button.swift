@@ -230,18 +230,14 @@ nonisolated public struct Button: View {
     init(storedAction: @escaping () -> Void, titleKey: LocalizedStringKey, role: ButtonRole?) {
         // A key whose Markdown styles it is drawn as its `Text`, as SwiftUI's
         // is; the plain words stay the title.
-        let title = titleKey.resolvedTitle
+        let title = titleKey.resolvedLocalizedTitle
         self.label = title.plain
         self.labelView = title.styled.map { AnyView($0) }
         self.storedAction = storedAction
         self.role = role
         self.focusID = nil
         self.isDisabled = false
-        if title.styled == nil {
-            self.localizedTitle = LocalizedTextSource.source(
-                titleKey, tableName: nil, bundle: nil, language: LocalizationService.shared.stringLanguage, locale: nil,
-                words: title.plain)
-        }
+        self.localizedTitle = title.source
     }
 
     /// Creates a button with a role and a title displayed as written.
@@ -770,10 +766,7 @@ private struct _ButtonCore: View, Renderable, Layoutable {
     /// Spelled as ``RenderContext/textSpelling`` says, as a ``Text`` would be:
     /// a title is drawn by the style, not by a `Text`.
     private func title(in context: RenderContext) -> String {
-        guard let localizedTitle, let language = context.environment.stringLanguage,
-            language != localizedTitle.language
-        else { return context.spelled(label) }
-        return context.spelled(localizedTitle.words(in: language))
+        context.spelled(localizedTitle?.relocalizedWords(in: context) ?? label)
     }
 
     /// A custom ``PrimitiveButtonStyle`` is the whole button: its body is

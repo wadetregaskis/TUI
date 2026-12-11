@@ -77,8 +77,9 @@ extension LocalizedStringKey {
             let text = Text(self)
             return (text.content, text)
         }
-        let template = LocalizationService.shared.string(
-            for: key, swiftUIKey: swiftUIKey, tableName: nil, bundle: nil)
+        let reading = LocalizationService.shared.reading(
+            key, swiftUIKey: swiftUIKey, tableName: nil, bundle: nil, in: nil)
+        let template = reading.text
         // As `Text(_:)` reads a key: past the byte scan, the parse's words.
         guard InlineMarkdown.mightContainMarkup(template) || !styledArguments.isEmpty else {
             return (arguments.isEmpty ? template : Self.substituting(arguments, into: template), nil)
@@ -87,7 +88,21 @@ extension LocalizedStringKey {
         guard let runs = parsed.runs else { return (parsed.content, nil) }
         var text = Text(verbatim: parsed.content)
         text.runs = runs
+        text.localization = LocalizedTextSource.source(
+            self, tableName: nil, bundle: nil, language: reading.language, locale: nil, words: parsed.content)
         return (parsed.content, text)
+    }
+
+    /// ``resolvedTitle`` together with the ``LocalizedTextSource`` a control
+    /// keeps so its plain words can be read again under a subtree's `\.locale`.
+    nonisolated package var resolvedLocalizedTitle: (plain: String, styled: Text?, source: LocalizedTextSource) {
+        let resolved = resolvedTitle
+        let source =
+            resolved.styled?.localization
+            ?? LocalizedTextSource.source(
+                self, tableName: nil, bundle: nil, language: LocalizationService.shared.stringLanguage, locale: nil,
+                words: resolved.plain)
+        return (resolved.plain, resolved.styled, source)
     }
 }
 

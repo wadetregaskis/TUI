@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Markdown-styled `Button` title keys follow a subtree's `.environment(\.locale, _)`.** Buttons whose localized title parses Markdown styling now re-read their key in the subtree's locale instead of freezing at construction time.
+
 **Choosing an option in a `.navigationLink` picker or a `Picker` inside a `Menu` registers an undo step, matching the other picker styles.** Undo and Redo now step back and forward across selections made in navigation-link and menu-hosted pickers.
 
 **Box-edged split-view dividers draw on `enclosingSurface` and keep short or half-boxed dividers single-mode.** Focused two-row boxed dividers retain their breathing highlight, and half-height boxed dividers no longer mix glyph modes on one line.
