@@ -478,7 +478,7 @@ package struct _ColorPickerBody {
         // and so always shows the role's live colour.
         let concrete = color.resolve(with: palette)
         let isSelected = selection.wrappedValue.resolve(with: palette) == concrete
-        let name = LocalizationService.shared.frameworkString(for: name)
+        let name = LocalizationService.shared.frameworkReading(name, in: language).text
         HStack(spacing: 1) {
             Text("██").foregroundStyle(color)
             if isSelected {

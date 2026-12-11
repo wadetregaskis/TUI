@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`ColorPickerPanel` semantic colour-role names follow a subtree's `.environment(\.locale, _)`.**
+
 **Pop-up `Menu`s dismiss stale popovers and ignore clicks when disabled.**
 
 **Disabled colour grids and gradient stop chips ignore pointer input.**

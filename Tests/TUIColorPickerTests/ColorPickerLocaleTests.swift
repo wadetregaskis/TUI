@@ -67,4 +67,20 @@ struct ColorPickerLocaleTests {
         let text = drawn(editor.environment(\.locale, german), width: 60, height: 20)
         #expect(text.contains("Nummern anzeigen"), "\(text)")
     }
+
+    @Test("The Semantic tab's role names follow the subtree's language")
+    func semanticTabRolesFollowLocale() {
+        let ctx = makeRenderContext(width: 80, height: 45)
+        let fm = ctx.environment.focusManager!
+        let panel = ColorPickerPanel(selection: .constant(.rgb(10, 20, 30)), isPresented: .constant(true))
+            .environment(\.locale, german)
+        _ = renderToBuffer(panel, context: ctx)
+        _ = fm.dispatchKeyEvent(KeyEvent(key: .tab))  // hex field -> tab strip
+        for _ in 0..<4 { _ = fm.dispatchKeyEvent(KeyEvent(key: .right)) }  // RGB -> HSL -> HSB -> CMYK -> Semantic
+        let text = renderToBuffer(panel, context: ctx).lines.map(\.stripped).joined(separator: "\n")
+        for expected in ["Vordergrund", "Akzent", "Erfolg", "Warnung", "Fehler", "Rahmen", "Hintergrund"] {
+            #expect(text.contains(expected), "\(expected) missing from:\n\(text)")
+        }
+        #expect(!text.contains("Foreground"), "English role leaked:\n\(text)")
+    }
 }
