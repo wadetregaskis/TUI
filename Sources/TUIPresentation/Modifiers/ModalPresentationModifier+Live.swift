@@ -324,16 +324,18 @@ private let dismissedSheetDockKind = EffectJournal.Kind("dismissedSheetDock")
         if presentationPreventsTermination(of: modal) {
             context.environment.statusBar?.preventQuit()
         }
-        guard !presented.dismissIsDisabled else { return nil }
         let escape = presented.escape
         let registration = context.environment.statusBar?.registerSectionItems(
             sectionID: sectionID,
             items: [escapeItem(gate: presented.gate, language: context.environment.stringLanguage, escape: escape)],
             composition: .merge)
         let gate = presented.gate
+        let dismissIsDisabled = presented.dismissIsDisabled
         context.environment.keyEventDispatcher?.addHandler(sectionID: sectionID) { event in
-            guard event.key == .escape, focusManager?.activePaneID == sectionID, !gate.interactiveDismissIsDisabled
-            else { return false }
+            guard event.key == .escape, focusManager?.activePaneID == sectionID else { return false }
+            if dismissIsDisabled || gate.interactiveDismissIsDisabled, !gate.escapePressesCancelButton {
+                return true
+            }
             escape(event.phase == .repeat)
             return true
         }

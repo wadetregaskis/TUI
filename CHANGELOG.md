@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Live docked sheets honour `.interactiveDismissDisabled`, and waiting alerts behind a live sheet no longer strand focus.**
+
 **`AlertActions` and `DialogDrag` honour `.disabled(...)` and environment `isEnabled` overrides.**
 
 **Keyed `Dialog` titles, alert dismiss hints and dialog Move/Resize status-bar hints follow a subtree's `.environment(\.locale, _)`.**

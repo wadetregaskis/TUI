@@ -407,6 +407,7 @@ private enum AlertWait {
                 hold.isShown = true
                 return .present(backdrop: backdrop, hold: hold, sectionIsTaken: true)
             }
+            context.environment.focusManager?.deactivateSection(id: sectionID)
             hold.isHeld = true
         }
         hold.sheetIsUp = false
