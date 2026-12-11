@@ -155,7 +155,8 @@ DitheringMode | conforms to Swift.Equatable
 DitheringMode | conforms to Swift.Hashable
 DitheringMode | conforms to Swift.Sendable
 DitheringMode | enum DitheringMode
-DitheringMode.floydSteinberg | case floydSteinberg
+DitheringMode.floydSteinberg | static var floydSteinberg: DitheringMode { get }
+DitheringMode.floydSteinberg(strength:) | case floydSteinberg(strength: Double)
 DitheringMode.none | case none
 ImageAdjustments | conforms to Swift.Equatable
 ImageAdjustments | conforms to Swift.Hashable

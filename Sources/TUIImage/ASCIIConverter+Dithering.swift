@@ -53,11 +53,12 @@ extension ASCIIConverter {
     /// what will actually be emitted. See ``ASCIIColorMode/effective(for:)``.
     func applyFloydSteinbergDithering(
         _ image: RGBAImage, mode: ASCIIColorMode, monoThreshold: Double,
-        table: ASCIIPalette.QuantisationTable? = nil
+        table: ASCIIPalette.QuantisationTable? = nil,
+        strength: Double = 1
     ) -> RGBAImage {
         var pixels = image.pixels
         PixelQuantiser(mode: mode, monoThreshold: monoThreshold, table: table)
-            .dither(&pixels, width: image.width, height: image.height)
+            .dither(&pixels, width: image.width, height: image.height, strength: strength)
         return RGBAImage(width: image.width, height: image.height, pixels: pixels)
     }
 
@@ -278,10 +279,15 @@ struct PixelQuantiser {
     /// pixel there and from a whole-level luminance here, one ramp step apart
     /// for about 4% of colours. On the pixel path they are identical, because
     /// `recoloured` quantises either way.
-    func dither(_ pixels: inout [RGBA], width: Int, height: Int) {
+    func dither(_ pixels: inout [RGBA], width: Int, height: Int, strength: Double = 1) {
         guard width > 0, height > 0, pixels.count >= width * height else { return }
+        let clampedStrength = strength.isNaN ? 0 : min(max(strength, 0), 1)
+        if clampedStrength == 0 {
+            apply(to: &pixels)
+            return
+        }
         if carriesInOKLab, kind == .palette {
-            ditherInOKLab(&pixels, width: width, height: height)
+            ditherInOKLab(&pixels, width: width, height: height, strength: clampedStrength)
             return
         }
         if kind == .grayscale {
@@ -334,8 +340,13 @@ struct PixelQuantiser {
                                 alpha: oldPixel.a)
                         }
                         unsafe buffer[index] = newPixel
-                        let (rErr, gErr, bErr) = Self.carriedError(
+                        var (rErr, gErr, bErr) = Self.carriedError(
                             from: oldPixel, to: newPixel, neutral: neutral)
+                        if clampedStrength < 1 {
+                            rErr = Int16(clamping: Int(clamping: (Double(rErr) * clampedStrength).rounded()))
+                            gErr = Int16(clamping: Int(clamping: (Double(gErr) * clampedStrength).rounded()))
+                            bErr = Int16(clamping: Int(clamping: (Double(bErr) * clampedStrength).rounded()))
+                        }
                         if x + 1 < width {
                             spread(index + 1, rErr * 7 / 16, gErr * 7 / 16, bErr * 7 / 16)
                         }
@@ -353,7 +364,7 @@ struct PixelQuantiser {
 
     /// The OKLab carry — see `dither`. Two rows of (L, a, b) error, the
     /// current row's and the next's, swapped as each row completes.
-    private func ditherInOKLab(_ pixels: inout [RGBA], width: Int, height: Int) {
+    private func ditherInOKLab(_ pixels: inout [RGBA], width: Int, height: Int, strength: Double = 1) {
         guard let palette else { return }
         let floor = labFloor
         let ceiling = labCeiling
@@ -391,10 +402,10 @@ struct PixelQuantiser {
                                     // diffusing it smears the visible neighbours of
                                     // every hard alpha edge. Exactly 1 at full
                                     // coverage, so nothing opaque moves. §41.2.
-                                    let coverage = Double(Int(pixel.a)) / 255
-                                    let errL = unsafe (wantedL - lightness[entry]) * coverage
-                                    let errA = unsafe (wantedA - greenRed[entry]) * coverage
-                                    let errB = unsafe (wantedB - blueYellow[entry]) * coverage
+                                    let weight = (Double(Int(pixel.a)) / 255) * strength
+                                    let errL = unsafe (wantedL - lightness[entry]) * weight
+                                    let errA = unsafe (wantedA - greenRed[entry]) * weight
+                                    let errB = unsafe (wantedB - blueYellow[entry]) * weight
                                     carry[slot + 3] += errL * 7 / 16
                                     carry[slot + 4] += errA * 7 / 16
                                     carry[slot + 5] += errB * 7 / 16

@@ -94,6 +94,7 @@ extension ASCIIConverter {
         // inversion moves where the ink/background split falls, so a threshold
         // taken from the original would be taken from tones that no longer
         // exist.
+        let unadjusted = scaled
         adjustments.apply(to: &scaled)
         if let toneCurve, !toneCurve.isIdentity {
             scaled.mapPixels(toneCurve.apply(to:))
@@ -156,9 +157,9 @@ extension ASCIIConverter {
         // byte, in which case the exact search runs as before.
         let table = colorMode.searchedPalette?.quantisationTable()
 
-        if dithering == .floydSteinberg {
+        if let strength = dithering.floydSteinbergStrength {
             scaled = applyFloydSteinbergDithering(
-                scaled, mode: colorMode, monoThreshold: monoThreshold, table: table)
+                scaled, mode: colorMode, monoThreshold: monoThreshold, table: table, strength: strength)
         } else if colorMode != .grayscale {
             // Without dithering the quantisation still has to happen: the glyph
             // path quantises when it emits each cell's SGR, and there is no SGR
@@ -201,7 +202,7 @@ extension ASCIIConverter {
         // diffuses its error in the black-and-white space it was designed in:
         // what a mono dither produces is a PATTERN, and the pattern is the same
         // whichever two colours it is finally drawn in.
-        if colorMode == .mono, monoInk != RGBA(r: 255, g: 255, b: 255)
+        if colorMode.isMono, monoInk != RGBA(r: 255, g: 255, b: 255)
             || monoPaper != RGBA(r: 0, g: 0, b: 0)
         {
             scaled.mapPixels { pixel in

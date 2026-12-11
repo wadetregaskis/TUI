@@ -339,7 +339,7 @@ public enum ASCIIColorMode: Sendable, Equatable {
     /// The explicit `0...1` luminance pivot carried by `.mono(threshold:)`,
     /// clamped, or `nil` when none was stated on the mode.
     package var statedMonoThreshold: Double? {
-        guard case .mono(let threshold) = self, let threshold else { return nil }
+        guard case .mono(let threshold) = self, let threshold, !threshold.isNaN else { return nil }
         return min(1, max(0, threshold))
     }
 }
@@ -347,18 +347,37 @@ public enum ASCIIColorMode: Sendable, Equatable {
 // MARK: - Dithering Mode
 
 /// The dithering algorithm applied during color quantization.
-public enum DitheringMode: Sendable, Equatable {
-    /// Floyd-Steinberg error diffusion. Good for smooth gradients.
+public enum DitheringMode: Sendable, Equatable, Hashable {
+    /// Floyd–Steinberg error diffusion at full strength (`1.0`).
+    public static var floydSteinberg: Self { .floydSteinberg(strength: 1) }
+
+    /// Floyd–Steinberg error diffusion. Good for smooth gradients.
     ///
     /// Each mode diffuses only the error it can express. ``ASCIIColorMode/mono``
     /// and ``ASCIIColorMode/grayscale`` decide on luminance, so they carry the
     /// neutral part of theirs and no chroma; for `.grayscale` that part is under
     /// one level of 255, so there this draws the plain quantisation, which the
     /// glyph renderer's 24-step ramp then rounds to within one step of `none`.
-    case floydSteinberg
+    ///
+    /// - Parameter strength: Fraction of quantisation error diffused to
+    ///   neighbouring pixels, clamped to `0...1` (`0` diffuses nothing, `1` is
+    ///   standard Floyd–Steinberg).
+    case floydSteinberg(strength: Double)
 
     /// No dithering. Fastest.
     case none
+
+    /// The clamped error-diffusion multiplier in `0...1`, or `nil` when no
+    /// error is diffused (`.none`, non-finite, or `strength <= 0`).
+    package var floydSteinbergStrength: Double? {
+        switch self {
+        case .none:
+            return nil
+        case .floydSteinberg(let strength):
+            guard strength.isFinite, strength > 0 else { return nil }
+            return min(strength, 1)
+        }
+    }
 }
 
 // MARK: - ASCII Converter
@@ -721,9 +740,9 @@ extension ASCIIConverter {
 
         // Apply dithering if requested (only meaningful for non-trueColor modes;
         // at true colour, a dither has a posterization's error to spread, above)
-        if dithering == .floydSteinberg, effectiveMode != .trueColor {
+        if let strength = dithering.floydSteinbergStrength, effectiveMode != .trueColor {
             scaled = applyFloydSteinbergDithering(
-                scaled, mode: effectiveMode, monoThreshold: monoThreshold)
+                scaled, mode: effectiveMode, monoThreshold: monoThreshold, strength: strength)
         }
 
         // Convert to lines and the coverage each cell was drawn at.

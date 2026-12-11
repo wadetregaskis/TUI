@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`DitheringMode.floydSteinberg(strength:)` scales error diffusion across `0...1`, and Example's image inspector surfaces both monochrome threshold and dithering strength controls.**
+
 **`ASCIIColorMode.mono(threshold:)` lets monochrome images specify an explicit `0...1` luminance pivot while `.mono` keeps automatic Otsu thresholding.**
 
 **Automatic monochrome Otsu thresholds measure before `ImageAdjustments`, and `.noColor` adaptive popularity palettes keep both black and white poles.** Exposure adjustments now shift monochrome light/dark balance as expected.

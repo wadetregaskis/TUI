@@ -219,14 +219,14 @@ Image(.file("logo.png"))
 | `.trueColor` | Full colour. The default |
 | `.ansi256`, `.ansi16` | Limited to the terminal's standard colours, for a retro look |
 | `.grayscale` | Shades of grey |
-| `.mono` | Two colours: the view's foreground and background styles |
+| `.mono`, `.mono(threshold:)` | Two colours: the view's foreground and background styles, split automatically or at a `0...1` luminance pivot |
 | `.palette(ASCIIPalette([.red, .white, .blue]))` | Only the colours you list |
 
 `ASCIIPalette.shades(8)` gives you eight shades of grey, and `ASCIIPalette.spread(32)` gives you colours spread evenly. ``ASCIIPalette`` can also choose colours to suit each picture.
 
 ### Dithering
 
-Reducing a picture to a few colours leaves flat bands. ``View/imageDithering(_:)`` mixes neighbouring colours to hide them. It has no effect at full colour, where there's nothing to hide:
+Reducing a picture to a few colours leaves flat bands. ``View/imageDithering(_:)`` mixes neighbouring colours to hide them — pass `.floydSteinberg` for full diffusion or `.floydSteinberg(strength:)` (`0...1`) to dial the texture back. It has no effect at full colour unless posterisation reduces the levels first:
 
 ```swift
 Image(.file("photo.png"))

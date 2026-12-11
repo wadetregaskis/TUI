@@ -142,6 +142,7 @@ struct ImageDemoSettings: Equatable {
     var posterizationLevels = 4
 
     var dithering = false
+    var ditheringStrength = 1.0
 
     /// Whether ``ColourMode/mono`` draws in the theme's colours (the default)
     /// or in literal white ink on black paper.
@@ -305,7 +306,9 @@ struct ImageDemoSettings: Equatable {
         }
     }
 
-    var ditheringMode: DitheringMode { dithering ? .floydSteinberg : .none }
+    var ditheringMode: DitheringMode {
+        dithering ? .floydSteinberg(strength: ditheringStrength) : .none
+    }
 
     // MARK: - Keeping the knobs coherent
 

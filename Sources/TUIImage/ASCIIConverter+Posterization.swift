@@ -22,8 +22,8 @@ extension ASCIIConverter {
         guard let posterizationLevels else { return image }
         let levels = ChannelLevels(count: posterizationLevels)
         var pixels = image.pixels
-        if dithering == .floydSteinberg {
-            levels.dither(&pixels, width: image.width, height: image.height)
+        if let strength = dithering.floydSteinbergStrength {
+            levels.dither(&pixels, width: image.width, height: image.height, strength: strength)
         } else {
             levels.apply(to: &pixels)
         }
@@ -87,8 +87,13 @@ struct ChannelLevels {
     /// buffer — the weights and the coverage weighting of
     /// ``PixelQuantiser/dither(_:width:height:)``, which says why a
     /// transparent pixel carries no error and why a neighbour keeps its alpha.
-    func dither(_ pixels: inout [RGBA], width: Int, height: Int) {
+    func dither(_ pixels: inout [RGBA], width: Int, height: Int, strength: Double = 1) {
         guard width > 0, height > 0, pixels.count >= width * height else { return }
+        let clampedStrength = strength.isNaN ? 0 : min(max(strength, 0), 1)
+        if clampedStrength == 0 {
+            apply(to: &pixels)
+            return
+        }
         table.withUnsafeBufferPointer { table in
             pixels.withUnsafeMutableBufferPointer { buffer in
                 @inline(__always)
@@ -109,10 +114,15 @@ struct ChannelLevels {
                             r: table[Int(old.r)], g: table[Int(old.g)], b: table[Int(old.b)],
                             a: old.a)
                         unsafe buffer[index] = new
-                        let (rErr, gErr, bErr) = PixelQuantiser.weighted(
+                        var (rErr, gErr, bErr) = PixelQuantiser.weighted(
                             (Int16(old.r) - Int16(new.r), Int16(old.g) - Int16(new.g),
                              Int16(old.b) - Int16(new.b)),
                             byCoverage: old.a)
+                        if clampedStrength < 1 {
+                            rErr = Int16(clamping: Int(clamping: (Double(rErr) * clampedStrength).rounded()))
+                            gErr = Int16(clamping: Int(clamping: (Double(gErr) * clampedStrength).rounded()))
+                            bErr = Int16(clamping: Int(clamping: (Double(bErr) * clampedStrength).rounded()))
+                        }
                         if x + 1 < width {
                             spread(index + 1, rErr * 7 / 16, gErr * 7 / 16, bErr * 7 / 16)
                         }

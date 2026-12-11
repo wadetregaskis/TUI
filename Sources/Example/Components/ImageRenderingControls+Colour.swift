@@ -50,13 +50,21 @@ extension ImageRenderingControls {
                 RadioButtonItem(
                     ImageDemoSettings.ColourMode.grayscale, "component.imageControls.greyscale")
                 RadioButtonItem(ImageDemoSettings.ColourMode.mono, "component.imageControls.mono") {
-                    // Mono's own knob: which two colours it draws in. The
-                    // theme's by default; off, literal white on black, stated
-                    // through `.foregroundStyle` / `.backgroundStyle`, with the
-                    // same glyphs.
-                    Toggle(
-                        "component.imageControls.monoThemeColours",
-                        isOn: $settings.monoThemeColours)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Toggle(
+                            "component.imageControls.monoThemeColours",
+                            isOn: $settings.monoThemeColours)
+                        Toggle("component.imageControls.inkThreshold", isOn: $settings.statesInkThreshold)
+                            .toggleContent {
+                                HStack(spacing: 1) {
+                                    Text("component.imageControls.inkThresholdLevel").dim()
+                                    Slider(value: $settings.inkThreshold, in: 0...1, step: 0.05)
+                                        .sliderShowsValue(false)
+                                        .frame(maxWidth: .infinity)
+                                    Text(settings.inkThreshold.formatted(.number.precision(.fractionLength(2)))).dim()
+                                }
+                            }
+                    }
                 }
                 RadioButtonItem(
                     ImageDemoSettings.ColourMode.themed, "component.imageControls.themed")
@@ -120,6 +128,15 @@ extension ImageRenderingControls {
                     counted("component.imageControls.levels", value: $settings.posterizationLevels, in: 2...16)
                 }
             Toggle("component.imageControls.dithering", isOn: $settings.dithering)
+                .toggleContent {
+                    HStack(spacing: 1) {
+                        Text("component.imageControls.ditheringStrength").dim()
+                        Slider(value: $settings.ditheringStrength, in: 0.05...1.0, step: 0.05)
+                            .sliderShowsValue(false)
+                            .frame(maxWidth: .infinity)
+                        Text(settings.ditheringStrength.formatted(.number.precision(.fractionLength(2)))).dim()
+                    }
+                }
         }
     }
 
