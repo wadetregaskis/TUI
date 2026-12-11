@@ -50,14 +50,14 @@ struct ClientPickerView: View {
     private var radioItems: [RadioButtonItem<TerminalClient.Program?>] {
         var items: [RadioButtonItem<TerminalClient.Program?>] = [
             RadioButtonItem(nil) {
-                Text("Detected — \(describe(detected))")
+                Text("Detected — \(detected.displayName())")
             }
         ]
         for program in TerminalClient.Program.allCases where program != .unidentified {
             items.append(
                 RadioButtonItem(program) {
                     HStack(spacing: 1) {
-                        Text(describe(program))
+                        Text(program.displayName())
                         Text(summary(of: program)).foregroundStyle(.palette.foregroundTertiary)
                     }
                 }
@@ -114,20 +114,5 @@ struct ClientPickerView: View {
         }
         .padding(1)
         .border(.palette.border)
-    }
-
-    private func describe(_ program: TerminalClient.Program) -> String {
-        switch program {
-        case .appleTerminal: "Apple Terminal"
-        case .iTerm2: "iTerm2"
-        case .ghostty: "Ghostty"
-        case .warp: "Warp"
-        case .gnomeTerminal: "GNOME Terminal"
-        case .xtermJS: "xterm.js"
-        case .windowsTerminal: "Windows Terminal"
-        case .windowsConsole: "Windows Console (conhost)"
-        case .tmux: "tmux"
-        case .unidentified: "unidentified"
-        }
     }
 }

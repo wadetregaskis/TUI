@@ -31,7 +31,9 @@ struct QuirkTableView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Cursor advance on \(describe(client.program))").bold()
+            let host = client.program.displayName(
+                unidentified: "an unidentified terminal", windowsConsole: "the Windows Console (conhost)")
+            Text("Cursor advance on \(host)").bold()
             Text(
                 client.program == .unidentified
                     ? "No model: an unidentified terminal is assumed to advance the way it paints."
@@ -45,11 +47,11 @@ struct QuirkTableView: View {
 
     private var columnHeadings: some View {
         HStack(spacing: 1) {
-            Text(pad("", 3)).foregroundStyle(.palette.foregroundTertiary)
-            Text(pad("Class", 24)).foregroundStyle(.palette.foregroundTertiary)
-            Text(pad("Glyph", glyphWidth)).foregroundStyle(.palette.foregroundTertiary)
-            Text(pad("Wide", 5)).foregroundStyle(.palette.foregroundTertiary)
-            Text(pad("Moves", 6)).foregroundStyle(.palette.foregroundTertiary)
+            Text("".padded(toWidth: 3)).foregroundStyle(.palette.foregroundTertiary)
+            Text("Class".padded(toWidth: 24)).foregroundStyle(.palette.foregroundTertiary)
+            Text("Glyph".padded(toWidth: glyphWidth)).foregroundStyle(.palette.foregroundTertiary)
+            Text("Wide".padded(toWidth: 5)).foregroundStyle(.palette.foregroundTertiary)
+            Text("Moves".padded(toWidth: 6)).foregroundStyle(.palette.foregroundTertiary)
             Text("Workaround").foregroundStyle(.palette.foregroundTertiary)
         }
     }
@@ -59,15 +61,15 @@ struct QuirkTableView: View {
         let advance = TerminalClient.cursorAdvance(of: cluster.character, on: client.program)
         let diverges = width != advance
         return HStack(spacing: 1) {
-            Text(pad(diverges ? "!" : "ok", 3))
+            Text((diverges ? "!" : "ok").padded(toWidth: 3))
                 .foregroundStyle(diverges ? .palette.warning : .palette.success)
-            Text(pad(cluster.name, 24))
+            Text(cluster.name.padded(toWidth: 24))
             // The glyph column is padded to its CLAIMED width and no further,
             // so a terminal that advances differently visibly ragged-edges this
             // column — the table is itself a test.
-            Text(pad(cluster.text, glyphWidth))
-            Text(pad("\(width)", 5)).foregroundStyle(.palette.foregroundSecondary)
-            Text(pad("\(advance)", 6))
+            Text(cluster.text.padded(toWidth: glyphWidth))
+            Text("\(width)".padded(toWidth: 5)).foregroundStyle(.palette.foregroundSecondary)
+            Text("\(advance)".padded(toWidth: 6))
                 .foregroundStyle(diverges ? .palette.warning : .palette.foregroundSecondary)
             Text(workaround(for: cluster, diverges: diverges))
                 .foregroundStyle(.palette.foregroundTertiary)
@@ -111,25 +113,6 @@ struct QuirkTableView: View {
                 .foregroundStyle(.palette.foregroundTertiary)
             Text("Where they differ, the row after the glyph would shift — hence the workaround.")
                 .foregroundStyle(.palette.foregroundTertiary)
-        }
-    }
-
-    private func pad(_ text: String, _ width: Int) -> String {
-        text + String.spaces(max(0, width - text.strippedLength))
-    }
-
-    private func describe(_ program: TerminalClient.Program) -> String {
-        switch program {
-        case .appleTerminal: "Apple Terminal"
-        case .iTerm2: "iTerm2"
-        case .ghostty: "Ghostty"
-        case .warp: "Warp"
-        case .gnomeTerminal: "GNOME Terminal"
-        case .xtermJS: "xterm.js"
-        case .windowsTerminal: "Windows Terminal"
-        case .windowsConsole: "the Windows Console (conhost)"
-        case .tmux: "tmux"
-        case .unidentified: "an unidentified terminal"
         }
     }
 }

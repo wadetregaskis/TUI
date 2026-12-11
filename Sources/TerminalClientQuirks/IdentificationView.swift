@@ -36,7 +36,7 @@ struct IdentificationView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 1) {
                 Text("Terminal:").foregroundStyle(.palette.foregroundSecondary)
-                Text(describe(client.program)).bold()
+                Text(client.program.displayName()).bold()
                     .foregroundStyle(
                         client.program == .unidentified
                             ? .palette.warning : .palette.success)
@@ -90,7 +90,7 @@ struct IdentificationView: View {
     private var observations: some View {
         ForEach(client.profile.observations, id: \.query) { observation in
             HStack(spacing: 1) {
-                Text(pad(observation.query, 38)).foregroundStyle(.palette.foregroundTertiary)
+                Text(observation.query.padded(toWidth: 38)).foregroundStyle(.palette.foregroundTertiary)
                 Text(observation.answer).foregroundStyle(.palette.foregroundSecondary)
             }
         }
@@ -134,17 +134,17 @@ struct IdentificationView: View {
                 // called it an explicit override.
                 let seeded = signal.variable == "TUI_TERM_PROGRAM" && client.namedBy == .deviceAttributes
                 HStack(spacing: 1) {
-                    Text(pad(signal.variable, 22))
+                    Text(signal.variable.padded(toWidth: 22))
                         .foregroundStyle(.palette.foregroundSecondary)
-                    Text(pad(value.map { $0.isEmpty ? "(empty)" : $0 } ?? "unset", 22))
+                    Text((value.map { $0.isEmpty ? "(empty)" : $0 } ?? "unset").padded(toWidth: 22))
                         .foregroundStyle(value == nil ? .palette.foregroundTertiary : .palette.foreground)
                     Text(seeded ? "seeded from Device Attributes (below); not set by you" : signal.reach)
                         .foregroundStyle(.palette.foregroundTertiary)
                 }
             }
             HStack(spacing: 1) {
-                Text(pad("Device Attributes", 22)).foregroundStyle(.palette.foregroundSecondary)
-                Text(pad(client.wasAsked ? (client.answered ? "asked" : "asked — no reply") : "not asked", 22))
+                Text("Device Attributes".padded(toWidth: 22)).foregroundStyle(.palette.foregroundSecondary)
+                Text((client.wasAsked ? (client.answered ? "asked" : "asked — no reply") : "not asked").padded(toWidth: 22))
                     .foregroundStyle(client.answered ? .palette.foreground : .palette.foregroundTertiary)
                 Text("survives any number of ssh hops").foregroundStyle(.palette.foregroundTertiary)
             }
@@ -274,7 +274,7 @@ struct IdentificationView: View {
 
     private func reply(_ label: String, _ value: String?) -> some View {
         HStack(spacing: 1) {
-            Text(pad(label, 22)).foregroundStyle(.palette.foregroundSecondary)
+            Text(label.padded(toWidth: 22)).foregroundStyle(.palette.foregroundSecondary)
             Text(value.map(Self.printable) ?? "silent")
                 .foregroundStyle(value == nil ? .palette.foregroundTertiary : .palette.foreground)
         }
@@ -309,27 +309,6 @@ struct IdentificationView: View {
             default: String(Character(scalar))
             }
         }.joined()
-    }
-
-    /// Pads to a column width in CELLS, which for ASCII labels is characters —
-    /// but `terminalWidth` is the honest unit and costs nothing to use.
-    private func pad(_ text: String, _ width: Int) -> String {
-        text + String.spaces(max(0, width - text.strippedLength))
-    }
-
-    private func describe(_ program: TerminalClient.Program) -> String {
-        switch program {
-        case .appleTerminal: "Apple Terminal"
-        case .iTerm2: "iTerm2"
-        case .ghostty: "Ghostty"
-        case .warp: "Warp"
-        case .gnomeTerminal: "GNOME Terminal"
-        case .xtermJS: "xterm.js"
-        case .windowsTerminal: "Windows Terminal"
-        case .windowsConsole: "Windows Console (conhost)"
-        case .tmux: "tmux"
-        case .unidentified: "unidentified"
-        }
     }
 
     private func describe(_ signal: TerminalClient.Signal) -> String {

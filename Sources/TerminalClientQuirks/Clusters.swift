@@ -110,3 +110,31 @@ enum Clusters {
             note: TerminalWidthCorpus.categoryNotes[entry.category] ?? "")
     }
 }
+
+extension String {
+    /// Pads `self` with spaces on the right up to `width` terminal display columns.
+    func padded(toWidth width: Int) -> String {
+        self + Self.spaces(max(0, width - strippedLength))
+    }
+}
+
+extension TerminalClient.Program {
+    /// Human-readable display name for this terminal client program.
+    func displayName(
+        unidentified: String = "unidentified",
+        windowsConsole: String = "Windows Console (conhost)"
+    ) -> String {
+        switch self {
+        case .appleTerminal: "Apple Terminal"
+        case .iTerm2: "iTerm2"
+        case .ghostty: "Ghostty"
+        case .warp: "Warp"
+        case .gnomeTerminal: "GNOME Terminal"
+        case .xtermJS: "xterm.js"
+        case .windowsTerminal: "Windows Terminal"
+        case .windowsConsole: windowsConsole
+        case .tmux: "tmux"
+        case .unidentified: unidentified
+        }
+    }
+}
