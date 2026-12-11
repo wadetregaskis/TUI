@@ -57,6 +57,28 @@ struct SubtreeLocaleControlsTests {
         #expect(matches.count == 2, "both List and Table should show Keine Einträge:\n\(lines.joined(separator: "\n"))")
     }
 
+    private struct EscapedTablePlaceholderApp: App {
+        var body: some Scene {
+            WindowGroup {
+                Table([Item]()) {
+                    TableColumn("Name", value: \.name)
+                }
+                .tableEmptyPlaceholder("Safe\u{1B}]52;c;aGVsbG8=\u{07}Text")
+            }
+            .inRegularSizeClasses()
+        }
+    }
+
+    @Test("A Table's custom empty placeholder strips terminal control sequences")
+    func tableEmptyPlaceholderStripsEscapes() {
+        var now: Int64 = 0
+        let app = TestApp(EscapedTablePlaceholderApp(), width: 40, height: 8)
+        frame(app, &now)
+        let screen = app.screen.lines.joined(separator: "\n")
+        #expect(screen.contains("SafeText"), "\(screen)")
+        #expect(!screen.contains("52;c;"), "\(screen)")
+    }
+
     private struct TableMenusPage: View {
         @State private var customization = TableColumnCustomization<Item>()
 

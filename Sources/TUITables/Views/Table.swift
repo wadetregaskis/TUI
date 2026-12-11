@@ -2476,8 +2476,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     private func placeholderLines(
         innerWidth: Int, rowArea: Int, gutter: Int, context: RenderContext
     ) -> [String] {
-        let placeholder =
-            emptyPlaceholder ?? ViewConstants.localizedEmptyListPlaceholder(in: context.environment.stringLanguage)
+        let placeholder = context.spelled(
+            emptyPlaceholder ?? ViewConstants.localizedEmptyListPlaceholder(in: context.environment.stringLanguage))
         let lineWidth = innerWidth - gutter
         guard placeholder.strippedLength > lineWidth, lineWidth > 0 else { return [placeholder] }
         return TextWrapping.fit(placeholder, width: lineWidth, maxLines: max(1, rowArea))
