@@ -41,23 +41,30 @@ struct FilePanelRemoteNoticeTests {
     /// A panel over `fixture`'s root, judged on `session`.
     private func panel(
         _ fixture: FilePanelFixture, caller: FilePanelCaller, session: SessionLocality.Judgement,
-        emoji: Bool = false, visibility: Visibility = .automatic, hostName: String = "build-box"
+        emoji: Bool = false, visibility: Visibility = .automatic, hostName: String = "build-box",
+        message: String? = nil, save: Bool = false
     ) -> some View {
         FilePanelPresenter(
             content: Text("Page"), isPresented: caller.binding,
             request: {
                 FilePanelRequest(
-                    purpose: .open(allowsMultipleSelection: false), rule: FileChoiceRule(), title: "Open",
-                    confirmationLabel: "Open", startDirectory: fixture.root, homeDirectory: fixture.root)
+                    purpose: save ? .save(contentTypes: []) : .open(allowsMultipleSelection: false),
+                    rule: FileChoiceRule(),
+                    title: save ? "Save" : "Open",
+                    confirmationLabel: save ? "Save" : "Open",
+                    defaultFilename: save ? "note.txt" : nil,
+                    startDirectory: fixture.root,
+                    homeDirectory: fixture.root)
             },
             onChoose: { caller.chose($0) }, onCancel: { caller.cancelled() }
         )
+        .fileDialogMessage(message.map { Text(verbatim: $0) })
         .fileDialogRemoteNotice(visibility)
         .environment(\.supportsEmojiChrome, emoji)
         .environment(\.filePanelSession, FilePanelSession(judgement: session, hostName: hostName))
     }
 
-    @Test("Browsing another machine, the panel says so on the line above the path, after a bold !")
+    @Test("Browsing another machine with no message centres the notice at the top of the panel with no blank row above")
     func remote() async throws {
         let fixture = try FilePanelFixture()
         defer { fixture.remove() }
@@ -66,16 +73,60 @@ struct FilePanelRemoteNoticeTests {
         let shown = await driver.waitFor(Self.sentence)
         #expect(shown.contains("! " + Self.sentence), "\(shown)")
         #expect(!shown.contains("\u{26A0}"))
-        // On the path, with no row between, though the default control size
-        // sets the panel's parts a row apart.
-        let notice = try #require(driver.position(of: Self.sentence))
-        let path = try #require(driver.position(of: "↰"))
-        #expect(path.y == notice.y + 1, "\(shown)")
+        // Immediately inside the top border (no blank padding line above it), centred horizontally.
+        let topBorder = try #require(driver.position(of: "╭"))
+        let notice = try #require(driver.position(of: "! " + Self.sentence))
+        #expect(notice.y == topBorder.y + 1, "\(shown)")
+        let rows = shown.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let noticeLine = rows[notice.y]
+        let leftInner = try #require(noticeLine.range(of: "│")).upperBound
+        let rightInner = try #require(noticeLine.range(of: "│", options: .backwards)).lowerBound
+        let inner = String(noticeLine[leftInner..<rightInner])
+        let leadingSpaces = inner.prefix { $0 == " " }.count
+        let trailingSpaces = inner.reversed().prefix { $0 == " " }.count
+        #expect(abs(leadingSpaces - trailingSpaces) <= 1, "expected centred notice, got inner line: \(inner.debugDescription)")
         // The keys are the panel's still: the notice takes no focus.
         await driver.waitFor("notes.md")
         driver.press(.character("g"))
         driver.press(.enter)
         #expect(caller.chosenPaths == [fixture.url("gamma.pdf").path])
+    }
+
+    @Test("Browsing another machine in a save panel without a message centres the notice on the first interior row above Save As")
+    func remoteInSavePanelWithoutMessage() async throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        let caller = FilePanelCaller()
+        let driver = FilePanelDriver { panel(fixture, caller: caller, session: .remote, save: true) }
+        let shown = await driver.waitFor(Self.sentence)
+        let topBorder = try #require(driver.position(of: "╭"))
+        let notice = try #require(driver.position(of: "! " + Self.sentence))
+        let saveAs = try #require(driver.position(of: "Save As:"))
+        #expect(notice.y == topBorder.y + 1, "\(shown)")
+        #expect(saveAs.y > notice.y, "\(shown)")
+    }
+
+    @Test("When a dialog message is visible, the remote-machine notice shares the message row, right-aligned")
+    func remoteAlongsideMessage() async throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        let caller = FilePanelCaller()
+        let driver = FilePanelDriver(width: 120, height: 30) {
+            panel(fixture, caller: caller, session: .remote, message: "Choose any file to open")
+        }
+        let shown = await driver.waitFor(Self.sentence)
+        let topBorder = try #require(driver.position(of: "╭"))
+        let messagePos = try #require(driver.position(of: "Choose any file to open"))
+        let noticePos = try #require(driver.position(of: "! " + Self.sentence))
+        #expect(messagePos.y == topBorder.y + 1, "\(shown)")
+        #expect(noticePos.y == messagePos.y, "notice must share the message line:\n\(shown)")
+        #expect(noticePos.x > messagePos.x, "\(shown)")
+        let rows = shown.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let line = rows[noticePos.y]
+        let rightInner = try #require(line.range(of: "│", options: .backwards)).lowerBound
+        let noticeEnd = try #require(line.range(of: Self.sentence)).upperBound
+        let trailingSpaces = line[noticeEnd..<rightInner].count
+        #expect(trailingSpaces <= 1, "expected right-aligned notice, got line: \(line.debugDescription)")
     }
 
     /// A cloud machine's name is often this long. It filled the line, and "not

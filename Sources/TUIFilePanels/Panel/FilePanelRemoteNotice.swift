@@ -83,13 +83,14 @@ extension EnvironmentValues {
 /// the sentence rather than cutting off the words that say what it means.
 struct FilePanelRemoteNotice: View {
     let hostName: String
+    var alignment: TextAlignment = .leading
 
     @Environment(\.supportsEmojiChrome) private var supportsEmojiChrome
     @Environment(\.textSpelling) private var textSpelling
     @Environment(\.stringLanguage) private var stringLanguage
 
     var body: some View {
-        HStack(spacing: 1) {
+        HStack(alignment: .top, spacing: 1) {
             if supportsEmojiChrome, !textSpelling.isASCII {
                 Text(verbatim: AlertPanelMark.warning)
             } else {
@@ -99,6 +100,7 @@ struct FilePanelRemoteNotice: View {
                 verbatim: LocalizedStringKey.substituting(
                     [hostName], into: filePanelWord(LocalizationKey.FilePanel.remoteNotice, in: stringLanguage))
             )
+            .multilineTextAlignment(alignment)
             .lineLimit(3)
         }
         .foregroundStyle(.palette.warning)

@@ -199,16 +199,28 @@ struct FilePanel: View {
         .filePanelCommands { perform($0, showsPreview: showsPreview) }
     }
 
-    /// What the box holds, `width` cells wide: the message, a save panel's
-    /// name field, the path (with the remote-machine notice on it, where the
-    /// panel browses another machine than the user's) and the folder's items
-    /// — with the preview, where it `showsPreview` — with the room between
-    /// them the control size gives (``spacing(controlSize:verticalSizeClass:)``).
+    /// What the box holds, `width` cells wide: the message (sharing its top line
+    /// with the remote-machine notice when both are shown, or the centred
+    /// notice alone at the top when there is no message), a save panel's name
+    /// field, the path and the folder's items — with the preview, where it
+    /// `showsPreview` — with the room between them the control size gives
+    /// (``spacing(controlSize:verticalSizeClass:)``).
     private func panelContent(showsPreview: Bool, width: Int) -> some View {
         let spacing = Self.spacing(controlSize: controlSize, verticalSizeClass: verticalSizeClass)
         return VStack(alignment: .leading, spacing: spacing) {
             if let message = request.message {
-                Text(message).foregroundStyle(.palette.foregroundSecondary)
+                if let remoteHost {
+                    HStack(alignment: .top, spacing: 2) {
+                        Text(message).foregroundStyle(.palette.foregroundSecondary)
+                        Spacer(minLength: 0)
+                        FilePanelRemoteNotice(hostName: remoteHost, alignment: .trailing)
+                    }
+                } else {
+                    Text(message).foregroundStyle(.palette.foregroundSecondary)
+                }
+            } else if let remoteHost {
+                FilePanelRemoteNotice(hostName: remoteHost, alignment: .center)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
             if request.saveContentTypes != nil {
                 FilePanelNameField(
@@ -219,12 +231,7 @@ struct FilePanel: View {
                 .focused($focus, equals: .name)
                 .onSubmit { confirm() }
             }
-            // The remote-machine notice sits on the path, with no room
-            // between: it is about the file system the path is in.
-            VStack(alignment: .leading, spacing: 0) {
-                if let remoteHost { FilePanelRemoteNotice(hostName: remoteHost) }
-                pathRow(showsPreview: showsPreview)
-            }
+            pathRow(showsPreview: showsPreview)
             rows(showsPreview: showsPreview, width: width)
             if let choices = request.typeChoices {
                 FilePanelTypePopUp(

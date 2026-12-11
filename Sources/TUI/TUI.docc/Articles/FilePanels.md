@@ -138,9 +138,10 @@ The callbacks come in SwiftUI's order: `isPresented` becomes `false`, then
 `onCompletion` hears the choice; a cancellation clears the binding and calls
 `onCancellation`, never `onCompletion`. The panel opens on the folder the app
 was started from, and later on the folder of the last choice, while it is there. It browses the
-machine the app runs on — over `ssh`, the remote one, and then a line above
-the path says so: "You are browsing the file system on *host*, not your local
-machine." It shows where TUI has evidence that the user is elsewhere (an
+machine the app runs on — over `ssh`, the remote one, and then a notice
+at the top of the panel (right-aligned beside the dialog message if one is
+shown, or centred on its own first line otherwise) says so: "You are browsing
+the file system on *host*, not your local machine." It shows where TUI has evidence that the user is elsewhere (an
 ssh or mosh session, or a tmux client attached from one), not where it cannot
 tell (inside GNU screen or zellij); `fileDialogRemoteNotice(.hidden)` turns it
 off, and `.visible` shows it where TUI cannot tell as well.

@@ -276,10 +276,11 @@ extension View {
     /// browses the machine the app runs on, which over ssh is not the
     /// user's.
     ///
-    /// The line, above the folder's path, reads "You are browsing the file
-    /// system on *host*, not your local machine", after a warning sign, in
-    /// the palette's warning colour, *host* being the name of the machine
-    /// the app runs on.
+    /// The line, right-aligned beside the dialog message when one is shown or
+    /// centred on the panel's top line otherwise, reads "You are browsing the
+    /// file system on *host*, not your local machine", after a warning sign, in
+    /// the palette's warning colour, *host* being the name of the machine the
+    /// app runs on.
     ///
     /// ```swift
     /// .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { … }
