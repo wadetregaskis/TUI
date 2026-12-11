@@ -51,7 +51,11 @@ struct FilePanelViewModePicker: View {
         // what the control is.
         Picker("", selection: mode) {
             ForEach(FilePanelViewMode.allCases, id: \.self) { mode in
-                Text(verbatim: mode.title).tag(mode)
+                Text(
+                    localized: mode == .list
+                        ? LocalizationKey.FilePanel.viewList : LocalizationKey.FilePanel.viewColumns
+                )
+                .tag(mode)
             }
         }
         .pickerStyle(.segmented)

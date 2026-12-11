@@ -61,10 +61,13 @@ extension FilePanelRequest {
         let save = LocalizationService.shared.string(for: LocalizationKey.Button.save)
         var request = Self(
             purpose: .save(contentTypes: contentTypes),
-            rule: FileChoiceRule(allowedContentTypes: contentTypes), title: save, confirmationLabel: save,
+            rule: FileChoiceRule(allowedContentTypes: contentTypes), title: save,
+            defaultTitleKey: LocalizationKey.Button.save.rawValue, confirmationLabel: save,
+            defaultConfirmationKey: LocalizationKey.Button.save.rawValue,
             startDirectory: defaultStartDirectory)
         request.defaultFilename =
             defaultFilename ?? LocalizationService.shared.string(for: LocalizationKey.FilePanel.untitled)
+        request.usesUntitledDefaultFilename = (defaultFilename == nil)
         return request
     }
 
@@ -75,7 +78,9 @@ extension FilePanelRequest {
         return Self(
             purpose: .open(allowsMultipleSelection: false),
             rule: FileChoiceRule(allowedContentTypes: [.folder], choosesFiles: false), title: save,
-            confirmationLabel: save, startDirectory: defaultStartDirectory,
+            defaultTitleKey: LocalizationKey.Button.save.rawValue, confirmationLabel: save,
+            defaultConfirmationKey: LocalizationKey.Button.save.rawValue,
+            startDirectory: defaultStartDirectory,
             // It saves, though it picks a folder to do it.
             opensWithNewFolder: true)
     }

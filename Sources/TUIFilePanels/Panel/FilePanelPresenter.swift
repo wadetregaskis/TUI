@@ -56,6 +56,7 @@ struct FilePanelPresenter<Content: View> {
 
     /// The locale the panel writes its sizes and dates in.
     @Environment(\.locale) private var locale
+    @Environment(\.stringLanguage) private var stringLanguage
 
     /// What the `fileDialog` modifiers above have set.
     @Environment(\.fileDialogCustomization) private var customization
@@ -113,6 +114,16 @@ struct FilePanelPresenter<Content: View> {
         if let current = session.current { return current }
         var made = request()
         made.rule.locale = locale
+        made.rule.stringLanguage = stringLanguage
+        if let titleKey = made.defaultTitleKey {
+            made.title = LocalizationService.shared.frameworkReading(titleKey, in: stringLanguage).text
+        }
+        if let confirmKey = made.defaultConfirmationKey {
+            made.confirmationLabel = LocalizationService.shared.frameworkReading(confirmKey, in: stringLanguage).text
+        }
+        if made.usesUntitledDefaultFilename {
+            made.defaultFilename = filePanelWord(LocalizationKey.FilePanel.untitled, in: stringLanguage)
+        }
         Self.apply(customization, to: &made)
         // Passed over once it has gone, as a folder kept under an identifier
         // is (``keptState()``): the panel opened on "can't be opened".

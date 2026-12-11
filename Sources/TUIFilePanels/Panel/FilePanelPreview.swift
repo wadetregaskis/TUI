@@ -30,6 +30,7 @@ struct FilePanelPreview: View {
 
     /// The locale the panel writes its sizes in.
     @Environment(\.locale) private var locale
+    @Environment(\.stringLanguage) private var stringLanguage
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -39,7 +40,7 @@ struct FilePanelPreview: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let excerpt {
                 ScrollView {
-                    Text(verbatim: excerpt.shown(locale: locale))
+                    Text(verbatim: excerpt.shown(locale: locale, language: stringLanguage))
                         .foregroundStyle(.palette.foregroundSecondary)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
@@ -91,12 +92,12 @@ struct FilePanelPreview: View {
         /// The text, and after it where the file goes on, an ellipsis, and
         /// "(plus 12 KB more)" in the language and `locale` it is drawn in:
         /// built as it is drawn, so a change of either shows at once.
-        func shown(locale: Locale) -> String {
+        func shown(locale: Locale, language: String? = nil) -> String {
             guard isTruncated else { return text }
             var shown = text + "\n…"
             if let omittedBytes, omittedBytes > 0 {
                 let size = ByteCountFormatStyle(style: .file, locale: locale).format(omittedBytes)
-                let format = LocalizationService.shared.string(for: LocalizationKey.FilePanel.previewMore)
+                let format = filePanelWord(LocalizationKey.FilePanel.previewMore, in: language)
                 shown += "\n" + LocalizedStringKey.substituting([size], into: format)
             }
             return shown

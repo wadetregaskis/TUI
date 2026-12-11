@@ -30,6 +30,8 @@ struct FilePanelListView: View {
     /// The item selected, where one may be chosen.
     let singleSelection: Binding<URL?>
 
+    @Environment(\.stringLanguage) private var stringLanguage
+
     var body: some View {
         // A reader is greedy: the table has the rest of the sheet's height,
         // however few the rows, and the panel is the same size from one
@@ -89,30 +91,32 @@ struct FilePanelListView: View {
         return Binding(get: { browser.sortOrder }, set: { browser.sortOrder = $0 })
     }
 
-    /// What the table says when it has no rows (``FileBrowser/emptyText``).
-    private var emptyText: String { browser.emptyText }
+    /// What the table says when it has no rows (``FileBrowser/emptyText(in:)``).
+    private var emptyText: String { browser.emptyText(in: stringLanguage) }
 }
 
 extension FileBrowser {
     /// What a view of the folder says when it has no rows: why.
-    var emptyText: String {
+    func emptyText(in language: String? = nil) -> String {
         switch state {
         case .loading:
             showsLoadingPlaceholder
-                ? LocalizationService.shared.string(for: LocalizationKey.FilePanel.loading)
+                ? filePanelWord(LocalizationKey.FilePanel.loading, in: language)
                 : ""
         case .loaded:
-            LocalizationService.shared.string(for: LocalizationKey.FilePanel.emptyFolder)
+            filePanelWord(LocalizationKey.FilePanel.emptyFolder, in: language)
         case .failed(let failure):
-            Self.unreadableText(failure)
+            Self.unreadableText(failure, in: language)
         }
     }
 
+    var emptyText: String { emptyText(in: nil) }
+
     /// What a view of a folder that could not be read says: which, and why.
-    static func unreadableText(_ failure: DirectoryListingFailure) -> String {
+    static func unreadableText(_ failure: DirectoryListingFailure, in language: String? = nil) -> String {
         LocalizedStringKey.substituting(
             [failure.folderName],
-            into: LocalizationService.shared.string(for: LocalizationKey.FilePanel.unreadableFolder))
+            into: filePanelWord(LocalizationKey.FilePanel.unreadableFolder, in: language))
             + " " + failure.reason
     }
 }

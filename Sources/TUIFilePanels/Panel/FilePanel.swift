@@ -134,6 +134,7 @@ struct FilePanel: View {
 
     /// A session pinned in place of this process's (tests, the Example).
     @Environment(\.filePanelSession) private var pinnedSession
+    @Environment(\.stringLanguage) private var stringLanguage
 
     init(request: FilePanelRequest, finish: @escaping (FilePanelOutcome) -> Void) {
         self.request = request
@@ -206,7 +207,7 @@ struct FilePanel: View {
             if request.saveContentTypes != nil {
                 FilePanelNameField(
                     label: request.filenameLabel
-                        ?? LocalizationService.shared.string(for: LocalizationKey.FilePanel.saveAs),
+                        ?? filePanelWord(LocalizationKey.FilePanel.saveAs, in: stringLanguage),
                     name: $name
                 )
                 .focused($focus, equals: .name)
@@ -291,7 +292,7 @@ struct FilePanel: View {
             Text(
                 LocalizedStringKey.substituting(
                     [DirectoryListing.displayName(of: browser.directory)],
-                    into: LocalizationService.shared.string(for: LocalizationKey.FilePanel.replaceMessage)))
+                    into: filePanelWord(LocalizationKey.FilePanel.replaceMessage, in: stringLanguage)))
         }
     }
 
@@ -299,7 +300,7 @@ struct FilePanel: View {
     private var replaceTitle: String {
         LocalizedStringKey.substituting(
             [replacing?.lastPathComponent ?? ""],
-            into: LocalizationService.shared.string(for: LocalizationKey.FilePanel.replaceTitle))
+            into: filePanelWord(LocalizationKey.FilePanel.replaceTitle, in: stringLanguage))
     }
 
     // MARK: - The folder's items
@@ -363,7 +364,7 @@ struct FilePanel: View {
             .statusBarItems(
                 Self.statusItems(
                     viewMode: viewMode, createsFolders: createsFolders, commandKey: commandKey,
-                    reporting: keyboardReporting))
+                    reporting: keyboardReporting, language: stringLanguage))
     }
 
     /// The keys to the enclosing folder in the view shown.
@@ -425,18 +426,20 @@ struct FilePanel: View {
     @ViewBuilder private var footer: some View {
         HStack(spacing: 2) {
             if createsFolders {
-                Button(LocalizationService.shared.string(for: LocalizationKey.FilePanel.newFolder)) {
+                Button(localized: LocalizationKey.FilePanel.newFolder) {
                     askingNewFolder = true
                 }
             }
             Toggle(
-                LocalizationService.shared.string(for: LocalizationKey.FilePanel.showHiddenFiles),
                 isOn: Binding(
                     get: { browser.showsHiddenFiles },
                     set: {
                         showsHiddenFiles = $0
                         browser.showsHiddenFiles = $0
-                    }))
+                    })
+            ) {
+                Text(localized: LocalizationKey.FilePanel.showHiddenFiles)
+            }
             Spacer()
             Button(localized: LocalizationKey.Button.cancel) {
                 finish(.cancelled(ending))

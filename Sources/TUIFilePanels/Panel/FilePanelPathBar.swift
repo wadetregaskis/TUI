@@ -51,6 +51,7 @@ struct FilePanelPathBar: View {
     /// How words are spelled here: the segments are measured to choose which
     /// fit, so they are spelled first, as their `Text`s will spell them.
     @Environment(\.textSpelling) private var textSpelling
+    @Environment(\.stringLanguage) private var stringLanguage
 
     /// The enclosing-folder button's glyph: ↰ (U+21B0), an arrow up and to
     /// the leading side, as a macOS panel's toolbar would show "enclosing
@@ -146,7 +147,7 @@ struct FilePanelPathBar: View {
         .buttonStyle(.link)
         .focusable(false)
         .disabled(browser.isAtRoot)
-        .help(LocalizationService.shared.string(for: LocalizationKey.FilePanel.enclosingFolder))
+        .help(filePanelWord(LocalizationKey.FilePanel.enclosingFolder, in: stringLanguage))
     }
 
     /// `folder`'s path as a shell prompt writes it: the home folder as `~`.

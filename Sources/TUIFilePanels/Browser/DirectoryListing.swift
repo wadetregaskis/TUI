@@ -40,6 +40,9 @@ struct FileChoiceRule: Sendable {
     /// The locale the sizes and dates are written in.
     var locale = Locale.current
 
+    /// The language a subtree's `\.locale` names for TUI's own words.
+    var stringLanguage: String?
+
     /// Whether a folder can be chosen, rather than only opened: when a type the
     /// panel takes is one a folder conforms to (`.folder`, `.directory`,
     /// `.item`).
@@ -221,7 +224,8 @@ enum DirectoryListing {
             isSymbolicLink: isSymbolicLink, shortcutTarget: shortcutTarget,
             contentType: type, size: size, modified: facts.modified,
             sizeText: size.map(formats.size) ?? "--", modifiedText: facts.modified.map(formats.date) ?? "",
-            kind: kind(of: type, facts: facts, isFolder: isFolder), isChoosable: isChoosable,
+            kind: kind(of: type, facts: facts, isFolder: isFolder, language: rule.stringLanguage),
+            isChoosable: isChoosable,
             fileKind: fileKind(
                 of: type, isFolder: isFolder, isSymbolicLink: isSymbolicLink || shortcutTarget != nil, kinds: &kinds))
     }
@@ -251,12 +255,14 @@ enum DirectoryListing {
     /// An item's kind, in words: the system's description where it has one
     /// (localized, on Apple platforms and Windows), the type's own (English) where it
     /// does not, else the extension in capitals ("TOML") or "Document".
-    private static func kind(of type: UTType, facts: ItemFacts, isFolder: Bool) -> String {
+    private static func kind(
+        of type: UTType, facts: ItemFacts, isFolder: Bool, language: String?
+    ) -> String {
         if let description = facts.typeDescription { return description }
-        if isFolder { return LocalizationService.shared.string(for: .kindFolder) }
+        if isFolder { return filePanelWord(LocalizationKey.FilePanel.kindFolder, in: language) }
         if !type.isDynamic, let description = type.localizedDescription { return description }
         if let name = type.preferredFilenameExtension { return name.uppercased() }
-        return LocalizationService.shared.string(for: .kindDocument)
+        return filePanelWord(LocalizationKey.FilePanel.kindDocument, in: language)
     }
 
     /// The formats a listing writes its sizes and dates in, made once a listing.

@@ -147,7 +147,9 @@ extension View {
                 return FilePanelRequest(
                     purpose: .open(allowsMultipleSelection: allowsMultipleSelection),
                     rule: FileChoiceRule(allowedContentTypes: allowedContentTypes), title: open,
-                    confirmationLabel: open, startDirectory: FilePanelRequest.defaultStartDirectory)
+                    defaultTitleKey: LocalizationKey.FilePanel.open.rawValue, confirmationLabel: open,
+                    defaultConfirmationKey: LocalizationKey.FilePanel.open.rawValue,
+                    startDirectory: FilePanelRequest.defaultStartDirectory)
             },
             onChoose: onChoose, onCancel: onCancellation)
     }

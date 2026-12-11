@@ -77,6 +77,7 @@ struct FilePanelColumnView: View {
     /// view's life, as the environment must hold the same value every frame
     /// for the memos below to stay on; its action is refreshed each frame.
     @State private var forward = ListRowForwardAction.Box()
+    @Environment(\.stringLanguage) private var stringLanguage
 
     /// The narrowest a column is drawn, in cells: a name of about twenty
     /// cells, as the list view keeps one (``FilePanelColumns/nameRoom``).
@@ -260,13 +261,15 @@ struct FilePanelColumnView: View {
     /// What a column says with no items: why, for the folder shown or one
     /// that could not be read; else that it is being read, or is empty.
     private func emptyText(of path: String) -> String {
-        if path == browser.directory.path { return browser.emptyText }
-        if let failure = browser.folderFailures[path] { return FileBrowser.unreadableText(failure) }
+        if path == browser.directory.path { return browser.emptyText(in: stringLanguage) }
+        if let failure = browser.folderFailures[path] {
+            return FileBrowser.unreadableText(failure, in: stringLanguage)
+        }
         guard browser.folderRows[path] == nil else {
-            return LocalizationService.shared.string(for: LocalizationKey.FilePanel.emptyFolder)
+            return filePanelWord(LocalizationKey.FilePanel.emptyFolder, in: stringLanguage)
         }
         return browser.foldersShowingLoading.contains(path)
-            ? LocalizationService.shared.string(for: LocalizationKey.FilePanel.loading)
+            ? filePanelWord(LocalizationKey.FilePanel.loading, in: stringLanguage)
             : ""
     }
 

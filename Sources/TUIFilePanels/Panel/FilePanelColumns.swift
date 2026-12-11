@@ -67,14 +67,14 @@ enum FilePanelColumns {
     ) -> some TableColumnContent<FileEntry, KeyPathComparator<FileEntry>> {
         let shown = shown(inWidth: width)
         TableColumn(
-            LocalizationService.shared.string(for: LocalizationKey.Label.name), sortUsing: FileBrowser.nameOrder
+            Text(localized: LocalizationKey.Label.name), sortUsing: FileBrowser.nameOrder
         ) { entry in
             nameCell(entry, browser: browser)
         }
         .width(ideal: nameRoom)
         if shown >= 1 {
             TableColumn(
-                LocalizationService.shared.string(for: LocalizationKey.FilePanel.columnSize),
+                Text(localized: LocalizationKey.FilePanel.columnSize),
                 sortUsing: KeyPathComparator(\FileEntry.sortSize)
             ) { entry in
                 cell(entry.sizeText, entry)
@@ -85,7 +85,7 @@ enum FilePanelColumns {
         }
         if shown >= 2 {
             TableColumn(
-                LocalizationService.shared.string(for: LocalizationKey.FilePanel.columnDateModified),
+                Text(localized: LocalizationKey.FilePanel.columnDateModified),
                 sortUsing: KeyPathComparator(\FileEntry.sortDate)
             ) { entry in
                 cell(entry.modifiedText, entry)
@@ -95,7 +95,7 @@ enum FilePanelColumns {
         }
         if shown >= 3 {
             TableColumn(
-                LocalizationService.shared.string(for: LocalizationKey.FilePanel.columnKind),
+                Text(localized: LocalizationKey.FilePanel.columnKind),
                 sortUsing: KeyPathComparator(\FileEntry.kind)
             ) { entry in
                 cell(entry.kind, entry)

@@ -138,7 +138,8 @@ extension View {
                 return FilePanelRequest(
                     purpose: .open(allowsMultipleSelection: false),
                     rule: FileChoiceRule(allowedContentTypes: [.folder], choosesFiles: false), title: move,
-                    confirmationLabel: move,
+                    defaultTitleKey: LocalizationKey.FilePanel.move.rawValue, confirmationLabel: move,
+                    defaultConfirmationKey: LocalizationKey.FilePanel.move.rawValue,
                     // Until a choice is made through this view, which the
                     // presenter opens on instead.
                     startDirectory: files.first?.deletingLastPathComponent() ?? FilePanelRequest.defaultStartDirectory,

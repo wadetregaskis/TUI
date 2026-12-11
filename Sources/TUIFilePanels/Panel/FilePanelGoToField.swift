@@ -15,11 +15,13 @@ import TUITextInput
 struct FilePanelGoToField: View {
     let path: Binding<String>
 
+    @Environment(\.stringLanguage) private var stringLanguage
+
     var body: some View {
         HStack(spacing: 1) {
             Text(localized: LocalizationKey.FilePanel.goTo)
                 .foregroundStyle(.palette.foregroundSecondary)
-            TextField(LocalizationService.shared.string(for: LocalizationKey.FilePanel.goTo), text: path)
+            TextField(filePanelWord(LocalizationKey.FilePanel.goTo, in: stringLanguage), text: path)
         }
     }
 }

@@ -85,6 +85,7 @@ struct FilePanelRemoteNotice: View {
     let hostName: String
 
     @Environment(\.supportsEmojiChrome) private var supportsEmojiChrome
+    @Environment(\.stringLanguage) private var stringLanguage
 
     var body: some View {
         HStack(spacing: 1) {
@@ -95,7 +96,7 @@ struct FilePanelRemoteNotice: View {
             }
             Text(
                 verbatim: LocalizedStringKey.substituting(
-                    [hostName], into: LocalizationService.shared.string(for: LocalizationKey.FilePanel.remoteNotice))
+                    [hostName], into: filePanelWord(LocalizationKey.FilePanel.remoteNotice, in: stringLanguage))
             )
             .lineLimit(3)
         }

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`.fileImporter`, `.fileExporter` and `.fileMover` panels follow a subtree's `.environment(\.locale, _)`.** Default panel titles, confirmation buttons, `Untitled` names, column headers, controls and dialogs now draw in the subtree's locale.
+
 **A `.searchable` field's default `Search` prompt follows a subtree's `.environment(\.locale, _)`.**
 
 **Untinted `List` row separators and unfocused selection indicators blend over `enclosingSurface`.**

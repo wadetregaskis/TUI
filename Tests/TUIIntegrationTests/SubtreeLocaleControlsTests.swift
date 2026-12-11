@@ -251,4 +251,40 @@ struct SubtreeLocaleControlsTests {
         #expect(screen.contains("Suche"), "\(screen)")
         #expect(!screen.contains("Search"), "\(screen)")
     }
+
+    private struct FileExporterLocalePage: View {
+        let folder: URL
+        @State private var exporting = true
+
+        var body: some View {
+            Text("Doc")
+                .fileExporter(
+                    isPresented: $exporting, contents: "hello", contentType: .plainText,
+                    defaultFilename: nil
+                ) { _ in }
+                .fileDialogDefaultDirectory(folder)
+                .environment(\.locale, Locale(identifier: "de"))
+        }
+    }
+
+    @Test("A presented fileExporter panel draws its chrome, columns and defaults in the subtree's locale")
+    func fileExporterPanelFollowsLocale() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tuikit-fp-locale-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        var now: Int64 = 0
+        let app = TestApp(width: 100, height: 24) {
+            FileExporterLocalePage(folder: folder)
+        }
+        for _ in 0..<4 { frame(app, &now) }
+        let screen = app.screen.lines.joined(separator: "\n")
+        for expected in [
+            "Speichern", "Sichern unter:", "Ohne Titel", "Neuer Ordner",
+            "Versteckte Dateien anzeigen", "Liste", "Spalten",
+        ] {
+            #expect(screen.contains(expected), "\(expected) missing from:\n\(screen)")
+        }
+    }
 }

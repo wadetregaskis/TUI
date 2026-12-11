@@ -102,8 +102,10 @@ struct FilePanelPreviewToggle: View {
 
     var body: some View {
         let key = isOn.wrappedValue ? LocalizationKey.FilePanel.hidePreview : LocalizationKey.FilePanel.showPreview
-        Toggle(LocalizationService.shared.string(for: key), isOn: isOn)
-            .toggleStyle(.button)
+        Toggle(isOn: isOn) {
+            Text(localized: key)
+        }
+        .toggleStyle(.button)
     }
 }
 

@@ -34,14 +34,26 @@ struct FilePanelRequest {
     /// The panel's title.
     var title: String
 
+    /// The framework key ``title`` defaults from, so ``FilePanelPresenter``
+    /// resolves it in a subtree's `\.locale`.
+    var defaultTitleKey: String?
+
     /// The confirmation button's label.
     var confirmationLabel: String
+
+    /// The framework key ``confirmationLabel`` defaults from, so
+    /// ``FilePanelPresenter`` resolves it in a subtree's `\.locale` unless the
+    /// app customized it.
+    var defaultConfirmationKey: String?
 
     /// A line the panel shows above its folder (`fileDialogMessage(_:)`).
     var message: String?
 
     /// The name a save panel offers.
     var defaultFilename: String?
+
+    /// Whether ``defaultFilename`` defaults to TUI's word for Untitled.
+    var usesUntitledDefaultFilename = false
 
     /// The label of a save panel's name field (`fileExporterFilenameLabel(_:)`).
     var filenameLabel: String?

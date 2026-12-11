@@ -40,6 +40,7 @@ struct FilePanelNewFolderPrompt<Content: View>: View {
     /// to it when a name fails, as a click on Create took it, so that the next thing
     /// typed is the new name.
     @FocusState private var nameHasFocus: Bool
+    @Environment(\.stringLanguage) private var stringLanguage
 
     var body: some View {
         content
@@ -48,7 +49,7 @@ struct FilePanelNewFolderPrompt<Content: View>: View {
                 guard shown else { return }
                 failure = nil
                 name = Self.availableName(
-                    LocalizationService.shared.string(for: LocalizationKey.FilePanel.untitledFolder),
+                    filePanelWord(LocalizationKey.FilePanel.untitledFolder, in: stringLanguage),
                     in: browser.directory)
                 selectName()
             }
@@ -57,9 +58,9 @@ struct FilePanelNewFolderPrompt<Content: View>: View {
     /// The sheet: the name field under its label, why it failed if it did, Cancel
     /// and Create.
     private var prompt: some View {
-        let label = LocalizationService.shared.string(for: LocalizationKey.FilePanel.newFolderName)
+        let label = filePanelWord(LocalizationKey.FilePanel.newFolderName, in: stringLanguage)
         return Dialog(
-            title: LocalizationService.shared.string(for: LocalizationKey.FilePanel.newFolder),
+            title: filePanelWord(LocalizationKey.FilePanel.newFolder, in: stringLanguage),
             footerAlignment: .trailing
         ) {
             VStack(alignment: .leading, spacing: 0) {
@@ -102,7 +103,7 @@ struct FilePanelNewFolderPrompt<Content: View>: View {
             browser.reload()
             browser.open(folder)
         } catch {
-            failure = Self.failureMessage(error, named: trimmed)
+            failure = Self.failureMessage(error, named: trimmed, in: stringLanguage)
             nameHasFocus = true
             selectName()
         }
@@ -116,17 +117,19 @@ struct FilePanelNewFolderPrompt<Content: View>: View {
     /// Why a folder `name` could not be made, in the app's language: the two
     /// reasons a person can act on, and a name the Finder would refuse, in TUI's own
     /// words, and anything else in the system's, whose language is the process's.
-    static func failureMessage(_ error: any Error, named name: String) -> String {
-        let service = LocalizationService.shared
+    static func failureMessage(_ error: any Error, named name: String, in language: String? = nil) -> String {
         switch (error as? CocoaError)?.code {
         case .fileWriteFileExists:
-            return LocalizedStringKey.substituting([name], into: service.string(for: LocalizationKey.FilePanel.newFolderNameTaken))
+            return LocalizedStringKey.substituting(
+                [name], into: filePanelWord(LocalizationKey.FilePanel.newFolderNameTaken, in: language))
         case .fileWriteNoPermission, .fileWriteVolumeReadOnly:
-            return service.string(for: LocalizationKey.FilePanel.newFolderNoPermission)
+            return filePanelWord(LocalizationKey.FilePanel.newFolderNoPermission, in: language)
         case .fileWriteInvalidFileName:
-            return LocalizedStringKey.substituting([name], into: service.string(for: LocalizationKey.FilePanel.newFolderBadName))
+            return LocalizedStringKey.substituting(
+                [name], into: filePanelWord(LocalizationKey.FilePanel.newFolderBadName, in: language))
         default:
-            return LocalizedStringKey.substituting([name], into: service.string(for: LocalizationKey.FilePanel.newFolderFailed))
+            return LocalizedStringKey.substituting(
+                [name], into: filePanelWord(LocalizationKey.FilePanel.newFolderFailed, in: language))
                 + " " + error.localizedDescription
         }
     }

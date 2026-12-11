@@ -84,16 +84,19 @@ struct FilePanelTypePopUp: View {
     /// Whether the panel saves, which makes it the Format pop-up.
     let saves: Bool
 
+    @Environment(\.stringLanguage) private var stringLanguage
+
     var body: some View {
-        let label = LocalizationService.shared.string(
-            for: saves ? LocalizationKey.FilePanel.typeFormat : LocalizationKey.FilePanel.typeShow)
+        let label = filePanelWord(
+            saves ? LocalizationKey.FilePanel.typeFormat : LocalizationKey.FilePanel.typeShow,
+            in: stringLanguage)
         Picker(label, selection: selection) {
             ForEach(choices.filter { $0 != .allFiles }, id: \.self) { choice in
-                Text(verbatim: Self.title(of: choice)).tag(choice)
+                Text(verbatim: Self.title(of: choice, in: stringLanguage)).tag(choice)
             }
             if choices.contains(.allFiles) {
                 Divider()
-                Text(verbatim: Self.title(of: .allFiles)).tag(FileTypeChoice.allFiles)
+                Text(verbatim: Self.title(of: .allFiles, in: stringLanguage)).tag(FileTypeChoice.allFiles)
             }
         }
         .pickerStyle(.menu)
@@ -102,12 +105,12 @@ struct FilePanelTypePopUp: View {
     /// A choice's words: All Supported Files, All Files, or the type's own
     /// description, its first letter raised for a menu ("Text", "PDF
     /// document"), else its identifier.
-    static func title(of choice: FileTypeChoice) -> String {
+    static func title(of choice: FileTypeChoice, in language: String? = nil) -> String {
         switch choice {
         case .supported:
-            return LocalizationService.shared.string(for: LocalizationKey.FilePanel.typeSupported)
+            return filePanelWord(LocalizationKey.FilePanel.typeSupported, in: language)
         case .allFiles:
-            return LocalizationService.shared.string(for: LocalizationKey.FilePanel.typeAllFiles)
+            return filePanelWord(LocalizationKey.FilePanel.typeAllFiles, in: language)
         case .type(let type):
             guard let description = type.localizedDescription, let first = description.first else {
                 return type.identifier

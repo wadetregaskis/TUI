@@ -11,6 +11,12 @@
 import Foundation
 import TUIFoundation
 
+/// Reads one of TUI's own file-panel or control words in `language` when a
+/// subtree's `\.locale` names one, and in the app's language otherwise.
+nonisolated func filePanelWord(_ key: some FrameworkLocalizationKey, in language: String?) -> String {
+    LocalizationService.shared.frameworkReading(key.rawValue, in: language).text
+}
+
 extension FilePanel {
     /// The folder in `folder` on the way to `deeper`, spelled as the folder's
     /// rows spell their URLs (`DirectoryListing`); `nil` where `deeper` is not
@@ -69,33 +75,33 @@ extension FilePanel {
     @StatusBarItemBuilder
     static func statusItems(
         viewMode: FilePanelViewMode, createsFolders: Bool, commandKey: CommandKeyBinding,
-        reporting: KeyboardReporting
+        reporting: KeyboardReporting, language: String? = nil
     ) -> [any StatusBarItemProtocol] {
         StatusBarItem(
             shortcut: viewMode == .list ? Shortcut.backspace : Shortcut.arrowLeft,
-            label: LocalizationService.shared.string(for: LocalizationKey.FilePanel.statusEnclosingFolder))
+            label: filePanelWord(LocalizationKey.FilePanel.statusEnclosingFolder, in: language))
         StatusBarItem(
             shortcut: "~",
-            label: LocalizationService.shared.string(for: LocalizationKey.FilePanel.statusHome))
+            label: filePanelWord(LocalizationKey.FilePanel.statusHome, in: language))
         StatusBarItem(
             shortcut: "/",
-            label: LocalizationService.shared.string(for: LocalizationKey.FilePanel.statusGoTo))
+            label: filePanelWord(LocalizationKey.FilePanel.statusGoTo, in: language))
         if createsFolders {
             StatusBarItem(
                 shortcut: "+",
-                label: LocalizationService.shared.string(for: LocalizationKey.FilePanel.statusNewFolder))
+                label: filePanelWord(LocalizationKey.FilePanel.statusNewFolder, in: language))
         }
         // ⌃⇧P where it arrives, and the typed = everywhere else.
         StatusBarItem(
             shortcut: FilePanelCommand.togglePreview.shownShortcut(commandKey: commandKey, reporting: reporting) ?? "=",
-            label: LocalizationService.shared.string(for: LocalizationKey.FilePanel.statusPreview))
+            label: filePanelWord(LocalizationKey.FilePanel.statusPreview, in: language))
         if let list = FilePanelCommand.listView.shownShortcut(commandKey: commandKey, reporting: reporting),
             let columns = FilePanelCommand.columnsView.shownShortcut(commandKey: commandKey, reporting: reporting)
         {
             // Either key, as the bar writes `c|C`.
             StatusBarItem(
                 shortcut: list + "|" + columns,
-                label: LocalizationService.shared.string(for: LocalizationKey.FilePanel.statusView))
+                label: filePanelWord(LocalizationKey.FilePanel.statusView, in: language))
         }
     }
 }
