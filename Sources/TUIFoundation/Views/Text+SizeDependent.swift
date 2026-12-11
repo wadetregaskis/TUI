@@ -71,8 +71,8 @@ nonisolated struct _SizeDependentText: View {
         // clocked read — are the widest spelling's: it changes at least as
         // often as any narrower one.
         guard let widest = text.readingLive(declaringIn: context, measuring: measuring) else { return text }
-        let date = context.renderCache?.frameDate ?? Date()
-        let rungs = text.liveSizeVariants(at: date, in: LiveTextEnvironment(context.environment))
+        let rungs = text.reading(in: context).liveSizeVariants(
+            at: context.liveFrameDate, in: LiveTextEnvironment(context.environment))
         guard rungs.count > 1 else { return widest }
         return rungs.first { $0.fitsWhole(width: width, height: height, context: context) } ?? rungs[rungs.count - 1]
     }

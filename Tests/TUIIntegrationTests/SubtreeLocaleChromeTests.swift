@@ -182,4 +182,41 @@ struct SubtreeLocaleChromeTests {
         #expect(dividerActivated, "split divider should announce '\(expectedHideColumn)' in German")
     }
 
+    @Test("Multi-rung size-dependent localized live Text keeps the subtree's locale")
+    func sizeDependentLocalizedLiveTextRespectsSubtreeLocale() {
+        LocalizationService.shared.register(translations: [
+            "en": [
+                "test.locale.live.timer %@": "Elapsed time: %@"
+            ],
+            "de": [
+                "test.locale.live.timer %@": "Verstrichene Zeit: %@"
+            ],
+        ])
+
+        let base = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let past = base.addingTimeInterval(-3_725)
+        let text = Text("test.locale.live.timer \(past, style: .relative)").textVariant(.sizeDependent)
+
+        let tui = TUIContext(
+            lifecycle: LifecycleManager(firesEffects: false), keyEventDispatcher: KeyEventDispatcher(),
+            preferences: PreferenceStorage(), stateStorage: StateStorage())
+        var env = EnvironmentValues()
+        env.locale = Locale(identifier: "de_DE")
+        env.calendar = {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = TimeZone(identifier: "UTC")!
+            return cal
+        }()
+        env.timeZone = TimeZone(identifier: "UTC")!
+        env.applyRuntimeServices(from: tui)
+        tui.renderCache.beginRenderPass()
+        tui.renderCache.frameDate = base
+
+        // Narrow width forces stepping down from the widest rung (`1 Std., 2 Min.` -> `1h 2m`).
+        let narrowContext = RenderContext(availableWidth: 26, availableHeight: 1, environment: env, tuiContext: tui)
+        let drawn = renderToBuffer(text.lineLimit(1), context: narrowContext).lines.map(\.stripped).joined(separator: "\n")
+        #expect(drawn.contains("Verstrichene Zeit:"), "expected German localized prefix in:\n\(drawn)")
+        #expect(!drawn.contains("Elapsed time:"), "leaked English template in:\n\(drawn)")
+        #expect(!drawn.contains("test.locale.live.timer"), "leaked raw key in:\n\(drawn)")
+    }
 }

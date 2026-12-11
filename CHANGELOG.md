@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Multi-rung size-dependent live `Text` keeps its subtree `.environment(\.locale, _)` across rung fallbacks.**
+
 **Split-view sidebar/inspector toggles and divider hints follow a subtree's `.environment(\.locale, _)`.**
 
 **Modal, sheet and popover Escape status-bar hints follow a subtree's `.environment(\.locale, _)`.**
