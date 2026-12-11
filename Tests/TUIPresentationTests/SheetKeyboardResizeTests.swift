@@ -384,4 +384,16 @@ struct SheetKeyboardResizeTests {
         #expect(shrunk.content.width < widened.content.width, "no dead zone when shrinking back from maxWidth")
     }
 
+    @Test("PageUp and PageDown step five rows on Move and Resize stops for terminals that strip Shift on Up/Down")
+    func pageUpAndPageDownAccelerateVertically() throws {
+        let harness = harness()
+        tab(to: "move", harness)
+        let start = try #require(sheet(harness))
+        harness.press(KeyEvent(key: .pageDown))
+        let movedDown = try #require(sheet(harness))
+        #expect(movedDown.offsetY == start.offsetY + 5)
+        harness.press(KeyEvent(key: .pageUp))
+        let movedBack = try #require(sheet(harness))
+        #expect(movedBack.offsetY == start.offsetY)
+    }
 }

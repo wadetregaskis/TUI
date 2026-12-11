@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Dialog Move and Resize stops and `.userResizable` handles step five rows on `Page Up` and `Page Down` for terminals that strip `Shift` from `↑` and `↓`.**
+
 **Width-capped modals keep their border grips when resized past their maximum width.** `.sheet` and `.modal` presentations no longer pad blank cells outside a boxed dialog's width ceiling, eliminating dead steps when shrinking back while preserving persisted sizes across smaller terminal windows.
 
 **A `.userResizable(height:)` `ScrollView` inside an outer `ScrollView` keeps its scrollbar, focus stop and mouse-wheel scrolling, and accepts an `initial:` size.** Example's ScrollView demo now opens with a scrollable viewport while still expanding on resize.

@@ -60,6 +60,8 @@ final class _DialogKeyStop: PersistedFocusable, FocusDrawnOnlyAtItself {
         case .right: delta = (step, 0)
         case .up: delta = (0, -step)
         case .down: delta = (0, step)
+        case .pageUp: delta = (0, -5)
+        case .pageDown: delta = (0, 5)
         case .home:
             switch role {
             case .resize: drag.resetSize()
