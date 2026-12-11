@@ -82,7 +82,8 @@ package enum BorderGrip {
         let colour: Color
         /// The focused breath, whose run replays over the handle.
         let animated: AnimatedColor?
-        /// The page's background, the field under every cell of the handle.
+        /// The enclosing surface's background, the field under every cell of
+        /// the handle.
         let background: Color
     }
 
@@ -96,7 +97,7 @@ package enum BorderGrip {
     package static func ink(isFocused: Bool, isHovered: Bool, environment: EnvironmentValues) -> Ink {
         let palette = environment.palette
         let resting = palette.border
-        let background = palette.background
+        let background = environment.enclosingSurface
         let animated = AnimatedColor.activeSection(isFocused, in: environment)
         // The ink drawn now. Focused, it is the breath's current frame: the colour
         // the run replays over it on the next tick, opaque at both ends. It used to
@@ -180,8 +181,8 @@ package enum BorderGrip {
     }
 
     /// Paints `text`, `cells` wide, over the border at `cell` — in `ink`, on
-    /// the page's own background — and leaves the focused breath's run over
-    /// it.
+    /// the enclosing surface's background — and leaves the focused breath's
+    /// run over it.
     ///
     /// Through `ClaimingRow`, so the bytes state the opaque spelling and the
     /// overlay carries the claim. `composited` punches the border's own claim

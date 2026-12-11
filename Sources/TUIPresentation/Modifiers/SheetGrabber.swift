@@ -173,11 +173,15 @@ enum SheetGrabber {
         FocusRegistration.register(context: registering, handler: handler, focusID: focusID)
         let isFocused = context.indicatesFocus(FocusRegistration.isFocused(context: registering, focusID: focusID))
 
+        // A sheet sits over the page, never on an enclosing surface its
+        // presenter happened to sit on (`RenderContext.leavePresenter()`).
+        var surfaceEnvironment = context.environment
+        surfaceEnvironment.surfaceBackground = nil
         if inTopBorder, let run = topBorderRun(of: sheet) {
             var sheet = sheet
             drawHandle(
                 into: &sheet, run: run, isFocused: isFocused, isHovered: handler.isHovered,
-                environment: context.environment)
+                environment: surfaceEnvironment)
             if handler.canBeFocused {
                 registerWheel(handler: handler, interaction: contentInteraction, on: &sheet, context: context)
                 registerDrag(handler: handler, focusID: focusID, on: &sheet, context: context)
@@ -185,10 +189,10 @@ enum SheetGrabber {
             return sheet
         }
         let width = max(1, sheet.width)
-        var rule = DividerRule.buffer(across: .vertical, length: width, colour: context.environment.palette.border)
+        var rule = DividerRule.buffer(across: .vertical, length: width, colour: surfaceEnvironment.palette.border)
         drawHandle(
             into: &rule, run: (start: 0, glyph: "─", length: rule.width), isFocused: isFocused,
-            isHovered: handler.isHovered, environment: context.environment)
+            isHovered: handler.isHovered, environment: surfaceEnvironment)
         if handler.canBeFocused { registerDrag(handler: handler, focusID: focusID, on: &rule, context: context) }
         rule.appendVertically(sheet)
         if handler.canBeFocused {

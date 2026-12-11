@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Resize and sheet grabber grips draw against `enclosingSurface`.** `.userResizable`, dialog and sheet border grips now match an enclosing container surface rather than cutting holes to the root page background.
+
 **Presented sheets, covers, alerts, popovers and menus clear their presenter's `surfaceBackground`.** Overlays launched from inside a lifted container now compute contrast and tinting against the page behind them.
 
 **`⌃K` opens `Table`'s header menu on fixed-width columns too, anchored under the picked column.** Non-resizable `.width(_:)` columns with `.tableCopyCommands(.visible)` now participate in header menu navigation, and unidentified columns anchor the menu beneath their own header rather than at the table's centre.

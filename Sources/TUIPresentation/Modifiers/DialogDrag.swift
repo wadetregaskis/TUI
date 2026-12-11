@@ -82,18 +82,20 @@ enum DialogDrag {
         let focused = keyStops.flatMap {
             registerKeyStops($0, handler: handler, resizes: resizes, context: context)
         }
+        var surfaceContext = context
+        surfaceContext.environment.surfaceBackground = nil
         let boxed = isBoxed(buffer)
         if let focused, !boxed {
             // Plain content, with neither a border nor grips to show it in.
-            breatheEdges(of: &buffer, for: focused, resizes: resizes, context: context)
+            breatheEdges(of: &buffer, for: focused, resizes: resizes, context: surfaceContext)
         } else if focused == .move {
             // Moving, the border breathes; the grips, drawn over it, keep
             // their own ink.
-            breatheBorder(of: &buffer, environment: context.environment)
+            breatheBorder(of: &buffer, environment: surfaceContext.environment)
         }
         if resizes, boxed, buffer.width > 0 {
             drawGrips(
-                into: &buffer, isFocused: focused == .resize, isHovered: handler.isHovered, context: context)
+                into: &buffer, isFocused: focused == .resize, isHovered: handler.isHovered, context: surfaceContext)
         }
 
         return shown
