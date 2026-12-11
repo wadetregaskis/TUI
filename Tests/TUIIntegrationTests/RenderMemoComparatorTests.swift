@@ -170,6 +170,7 @@ struct RenderMemoComparatorTests {
             identical: Panel(title, content: { Text("a") }, footer: { Text("f") }),
             variants: [
                 ("title", Panel("Other", content: { Text("a") }, footer: { Text("f") })),
+                ("titleSource", Panel("Title", content: { Text("a") }, footer: { Text("f") })),
                 ("content", Panel(title, content: { Text("b") }, footer: { Text("f") })),
                 ("footer", Panel(title, content: { Text("a") }, footer: { Text("g") })),
                 (
@@ -185,6 +186,7 @@ struct RenderMemoComparatorTests {
             identical: Card(title: title, content: { Text("a") }, footer: { Text("f") }),
             variants: [
                 ("title", Card(title: "Other", content: { Text("a") }, footer: { Text("f") })),
+                ("titleSource", Card(title: "Title", content: { Text("a") }, footer: { Text("f") })),
                 ("content", Card(title: title, content: { Text("b") }, footer: { Text("f") })),
                 ("footer", Card(title: title, content: { Text("a") }, footer: { Text("g") })),
                 (

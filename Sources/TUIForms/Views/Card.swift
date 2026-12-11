@@ -74,6 +74,9 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
     /// The card title (optional).
     let title: String?
 
+    /// Preserves the localized key so subtree `\.locale` changes re-read it at render time.
+    let titleSource: LocalizedTextSource?
+
     /// The content of the card.
     let content: Content
 
@@ -114,8 +117,10 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
     ) {
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(
-            title: titleKey.localized,
+            title: resolved.plain,
+            titleSource: resolved.source,
             borderStyle: borderStyle,
             borderColor: borderColor,
             titleColor: titleColor,
@@ -214,7 +219,34 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
     ) {
+        self.init(
+            title: title,
+            titleSource: nil,
+            borderStyle: borderStyle,
+            borderColor: borderColor,
+            titleColor: titleColor,
+            backgroundColor: backgroundColor,
+            padding: padding,
+            showFooterSeparator: showFooterSeparator,
+            content: content,
+            footer: footer
+        )
+    }
+
+    private init(
+        title: String?,
+        titleSource: LocalizedTextSource?,
+        borderStyle: BorderStyle?,
+        borderColor: Color?,
+        titleColor: Color?,
+        backgroundColor: Color?,
+        padding: EdgeInsets,
+        showFooterSeparator: Bool,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder footer: () -> Footer
+    ) {
         self.title = title
+        self.titleSource = titleSource
         self.content = content()
         self.footer = footer()
         self.config = ContainerConfig(
@@ -230,6 +262,7 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
     @MainActor public var body: some View {
         _CardCore(
             title: title,
+            titleSource: titleSource,
             content: content,
             footer: footer,
             config: config,
@@ -242,7 +275,8 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
 
 extension Card: Equatable where Content: Equatable, Footer: Equatable {
     public static func == (lhs: Card<Content, Footer>, rhs: Card<Content, Footer>) -> Bool {
-        guard lhs.title == rhs.title, lhs.content == rhs.content, lhs.footer == rhs.footer, lhs.config == rhs.config
+        guard lhs.title == rhs.title, lhs.titleSource == rhs.titleSource,
+            lhs.content == rhs.content, lhs.footer == rhs.footer, lhs.config == rhs.config
         else { return false }
         return lhs.backgroundColor == rhs.backgroundColor
     }
@@ -253,6 +287,7 @@ extension Card: Equatable where Content: Equatable, Footer: Equatable {
 /// Internal view that handles the actual rendering of Card.
 private struct _CardCore<Content: View, Footer: View>: View, Renderable, Layoutable {
     let title: String?
+    let titleSource: LocalizedTextSource?
     let content: Content
     let footer: Footer?
     let config: ContainerConfig
@@ -272,11 +307,15 @@ private struct _CardCore<Content: View, Footer: View>: View, Renderable, Layouta
         return AnyView(content)
     }
 
+    @MainActor private func resolvedTitle(in context: RenderContext) -> String? {
+        titleSource?.relocalizedWords(in: context) ?? title
+    }
+
     /// Measures via the shared container path (analytical) instead of the
     /// render-to-measure fallback.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureContainer(
-            title: title,
+            title: resolvedTitle(in: context),
             config: config,
             content: bodyContent,
             footer: footer,
@@ -287,7 +326,7 @@ private struct _CardCore<Content: View, Footer: View>: View, Renderable, Layouta
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         renderContainer(
-            title: title,
+            title: resolvedTitle(in: context),
             config: config,
             content: bodyContent,
             footer: footer,
@@ -322,8 +361,10 @@ extension Card where Footer == EmptyView {
         padding: EdgeInsets = EdgeInsets(all: 1),
         @ViewBuilder content: () -> Content
     ) {
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(
-            title: titleKey.localized,
+            title: resolved.plain,
+            titleSource: resolved.source,
             borderStyle: borderStyle,
             borderColor: borderColor,
             titleColor: titleColor,
@@ -401,7 +442,30 @@ extension Card where Footer == EmptyView {
         padding: EdgeInsets = EdgeInsets(all: 1),
         @ViewBuilder content: () -> Content
     ) {
+        self.init(
+            title: title,
+            titleSource: nil,
+            borderStyle: borderStyle,
+            borderColor: borderColor,
+            titleColor: titleColor,
+            backgroundColor: backgroundColor,
+            padding: padding,
+            content: content
+        )
+    }
+
+    private init(
+        title: String?,
+        titleSource: LocalizedTextSource?,
+        borderStyle: BorderStyle?,
+        borderColor: Color?,
+        titleColor: Color?,
+        backgroundColor: Color?,
+        padding: EdgeInsets,
+        @ViewBuilder content: () -> Content
+    ) {
         self.title = title
+        self.titleSource = titleSource
         self.content = content()
         self.footer = nil
         self.config = ContainerConfig(
@@ -436,6 +500,7 @@ extension Card where Footer == EmptyView {
         @ViewBuilder content: () -> Content
     ) {
         self.title = nil
+        self.titleSource = nil
         self.content = content()
         self.footer = nil
         self.config = ContainerConfig(

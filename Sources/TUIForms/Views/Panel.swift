@@ -75,6 +75,9 @@ nonisolated public struct Panel<Content: View, Footer: View>: View {
     /// The title displayed in the header/border.
     let title: String
 
+    /// Preserves the localized key so subtree `\.locale` changes re-read it at render time.
+    let titleSource: LocalizedTextSource?
+
     /// The content of the panel.
     let content: Content
 
@@ -105,8 +108,10 @@ nonisolated public struct Panel<Content: View, Footer: View>: View {
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
     ) {
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(
-            titleKey.localized, borderStyle: borderStyle, borderColor: borderColor,
+            title: resolved.plain, titleSource: resolved.source,
+            borderStyle: borderStyle, borderColor: borderColor,
             titleColor: titleColor, padding: padding,
             showFooterSeparator: showFooterSeparator, content: content, footer: footer)
     }
@@ -137,7 +142,26 @@ nonisolated public struct Panel<Content: View, Footer: View>: View {
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
     ) {
-        self.title = String(title)
+        self.init(
+            title: String(title), titleSource: nil,
+            borderStyle: borderStyle, borderColor: borderColor,
+            titleColor: titleColor, padding: padding,
+            showFooterSeparator: showFooterSeparator, content: content, footer: footer)
+    }
+
+    private init(
+        title: String,
+        titleSource: LocalizedTextSource?,
+        borderStyle: BorderStyle?,
+        borderColor: Color?,
+        titleColor: Color?,
+        padding: EdgeInsets,
+        showFooterSeparator: Bool,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder footer: () -> Footer
+    ) {
+        self.title = title
+        self.titleSource = titleSource
         self.content = content()
         self.footer = footer()
         self.config = ContainerConfig(
@@ -152,6 +176,7 @@ nonisolated public struct Panel<Content: View, Footer: View>: View {
     @MainActor public var body: some View {
         _PanelCore(
             title: title,
+            titleSource: titleSource,
             content: content,
             footer: footer,
             config: config
@@ -163,7 +188,8 @@ nonisolated public struct Panel<Content: View, Footer: View>: View {
 
 extension Panel: Equatable where Content: Equatable, Footer: Equatable {
     public static func == (lhs: Panel<Content, Footer>, rhs: Panel<Content, Footer>) -> Bool {
-        lhs.title == rhs.title && lhs.content == rhs.content && lhs.footer == rhs.footer && lhs.config == rhs.config
+        lhs.title == rhs.title && lhs.titleSource == rhs.titleSource
+            && lhs.content == rhs.content && lhs.footer == rhs.footer && lhs.config == rhs.config
     }
 }
 
@@ -187,8 +213,10 @@ extension Panel where Footer == EmptyView {
         padding: EdgeInsets = EdgeInsets(horizontal: 1, vertical: 0),
         @ViewBuilder content: () -> Content
     ) {
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(
-            titleKey.localized, borderStyle: borderStyle, borderColor: borderColor,
+            title: resolved.plain, titleSource: resolved.source,
+            borderStyle: borderStyle, borderColor: borderColor,
             titleColor: titleColor, padding: padding, content: content)
     }
 
@@ -213,7 +241,23 @@ extension Panel where Footer == EmptyView {
         padding: EdgeInsets = EdgeInsets(horizontal: 1, vertical: 0),
         @ViewBuilder content: () -> Content
     ) {
-        self.title = String(title)
+        self.init(
+            title: String(title), titleSource: nil,
+            borderStyle: borderStyle, borderColor: borderColor,
+            titleColor: titleColor, padding: padding, content: content)
+    }
+
+    private init(
+        title: String,
+        titleSource: LocalizedTextSource?,
+        borderStyle: BorderStyle?,
+        borderColor: Color?,
+        titleColor: Color?,
+        padding: EdgeInsets,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.titleSource = titleSource
         self.content = content()
         self.footer = nil
         self.config = ContainerConfig(
@@ -234,6 +278,7 @@ extension Panel where Footer == EmptyView {
 /// environment modifiers like `.foregroundStyle()` to propagate correctly.
 struct _PanelCore<Content: View, Footer: View>: View, Renderable, Layoutable {
     let title: String
+    let titleSource: LocalizedTextSource?
     let content: Content
     let footer: Footer?
     let config: ContainerConfig
@@ -242,12 +287,16 @@ struct _PanelCore<Content: View, Footer: View>: View, Renderable, Layoutable {
         fatalError("_PanelCore renders via Renderable")
     }
 
+    @MainActor private func resolvedTitle(in context: RenderContext) -> String {
+        titleSource?.relocalizedWords(in: context) ?? title
+    }
+
     /// Measures via the shared container path so a Panel sizes analytically
     /// (through the `Layoutable` `_ContainerViewCore`) instead of falling into
     /// `measureChild`'s render-to-measure fallback.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureContainer(
-            title: title,
+            title: resolvedTitle(in: context),
             config: config,
             content: content,
             footer: footer,
@@ -258,7 +307,7 @@ struct _PanelCore<Content: View, Footer: View>: View, Renderable, Layoutable {
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         renderContainer(
-            title: title,
+            title: resolvedTitle(in: context),
             config: config,
             content: content,
             footer: footer,

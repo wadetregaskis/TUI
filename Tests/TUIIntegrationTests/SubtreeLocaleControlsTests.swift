@@ -312,4 +312,23 @@ struct SubtreeLocaleControlsTests {
             out.components(separatedBy: "Gespeichert!").count - 1 == 2,
             "TextField and SecureField explicit prompts: \(out)")
     }
+
+    @Test("Card and Panel LocalizedStringKey titles follow a subtree's locale")
+    func cardAndPanelTitlesFollowSubtreeLocale() {
+        LocalizationService.shared.register(translations: [
+            "en": ["test.box.card": "Summary", "test.box.panel": "Inspector"],
+            "de": ["test.box.card": "Übersicht", "test.box.panel": "Inspektor"],
+        ])
+        let app = TestApp(width: 40, height: 12) {
+            VStack(alignment: .leading) {
+                Card(title: "test.box.card") { Text("A") }
+                Panel("test.box.panel") { Text("B") }
+            }
+            .environment(\.locale, Locale(identifier: "de"))
+        }
+        let out = app.screen.lines.joined(separator: "\n")
+        #expect(out.contains("Übersicht"), "Card title:\n\(out)")
+        #expect(out.contains("Inspektor"), "Panel title:\n\(out)")
+        #expect(!out.contains("Summary") && !out.contains("Inspector"), "English leaked:\n\(out)")
+    }
 }
