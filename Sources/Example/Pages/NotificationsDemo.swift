@@ -23,8 +23,25 @@ struct NotificationsDemo: View {
     /// the window.
     @Environment(\.notificationService) private var windowService
 
-    /// Whether the demo's sheet is up.
-    @State private var showsSheet = false
+    /// What the host terminal is known to support.
+    @Environment(\.terminalCapabilities) private var terminal
+
+    /// Which presentation demo sheet is up, if any.
+    @State private var activeSheet: DemoSheetKind?
+
+    private enum DemoSheetKind: Identifiable {
+        case under
+        case over
+
+        var id: Self { self }
+
+        var explanationKey: LocalizedStringKey {
+            switch self {
+            case .under: "page.overlays.notifications.sheetExplain"
+            case .over: "page.overlays.notifications.overSheetExplain"
+            }
+        }
+    }
 
     var body: some View {
         DemoSection("page.overlays.notifications.section") {
@@ -60,9 +77,15 @@ struct NotificationsDemo: View {
                 }
                 Button("page.overlays.notifications.dismissAll") { service.dismissAll() }
             }
+            if !terminal.supports(.notifications) {
+                Text("page.overlays.notifications.desktopNote")
+                    .foregroundStyle(.palette.foregroundTertiary)
+            }
             presentations
         }
-        .sheet(isPresented: $showsSheet) { DemoSheet(isPresented: $showsSheet) }
+        .sheet(item: $activeSheet) { kind in
+            DemoSheet(explanationKey: kind.explanationKey) { activeSheet = nil }
+        }
     }
 
     /// A toast and a sheet at once: the window's toast waits under the sheet,
@@ -74,14 +97,14 @@ struct NotificationsDemo: View {
         return HStack(spacing: 1) {
             Button("page.overlays.notifications.underSheet") {
                 window?.post("page.overlays.notifications.underMessage", style: .info, duration: 4)
-                showsSheet = true
+                activeSheet = .under
             }
             Button("page.overlays.notifications.overSheet") {
                 service.post(
                     "page.overlays.notifications.overMessage", style: .warning, duration: 8,
                     layer: .abovePresentations,
                     actions: [NotificationAction("page.overlays.notifications.overAction") {}])
-                showsSheet = true
+                activeSheet = .over
             }
         }
     }
@@ -101,18 +124,19 @@ struct NotificationsDemo: View {
     /// The sheet the two buttons present: what to look for, a toast posted
     /// from inside it — on top of it, as it is the sheet's — and Close.
     private struct DemoSheet: View {
-        @Binding var isPresented: Bool
+        let explanationKey: LocalizedStringKey
+        let close: () -> Void
         @Environment(\.notificationService) private var sheetService
 
         var body: some View {
             let sheetService = sheetService
             VStack(alignment: .leading, spacing: 1) {
-                Text("page.overlays.notifications.sheetExplain")
+                Text(explanationKey)
                 HStack(spacing: 1) {
                     Button("page.overlays.notifications.sheetPost") {
                         sheetService?.post("page.overlays.notifications.sheetMessage", style: .success)
                     }
-                    Button("page.overlays.notifications.sheetClose") { isPresented = false }
+                    Button("page.overlays.notifications.sheetClose") { close() }
                 }
             }
             .padding()

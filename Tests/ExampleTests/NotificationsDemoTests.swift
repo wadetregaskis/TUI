@@ -42,13 +42,21 @@ struct NotificationsDemoTests {
         let app = TestApp(width: 100, height: 30) { NotificationsDemo() }
         let service = Self.sharedQueue(of: app)
         defer { Self.release(service) }
+        #expect(
+            app.screen.contains("page.overlays.notifications.desktopNote"),
+            "clients without known desktop notification support show a warning note")
         try app.click("page.overlays.notifications.underSheet")
         #expect(service.activeEntries().map(\.layer) == [.belowPresentations])
         #expect(app.screen.contains("page.overlays.notifications.sheetExplain"))
+        app.advance(by: .milliseconds(300))
+        #expect(
+            app.screen.contains("page.overlays.notifications.under"),
+            "under-sheet toast fades in visibly beneath the sheet:\n\(app.screen)")
         _ = app.press(.escape)
         #expect(!app.screen.contains("page.overlays.notifications.sheetExplain"))
         try app.click("page.overlays.notifications.overSheet")
         #expect(service.activeEntries().last?.layer == .abovePresentations)
+        #expect(app.screen.contains("page.overlays.notifications.overSheetExplain"))
     }
 
     @Test("The Undo toast's button is reached with F6 and chosen with Return, with no host in the app")
