@@ -345,8 +345,10 @@ extension _ImageCore {
             !KittyGraphics.drawsPicturesBySixel, context.environment.terminalGraphics, !isTemplate,
             !playback.keepsFramesHere, animation.frames.count > 1, let first = animation.frames.first
         else { return false }
-        let frameBytes: Int = first.image.width * first.image.height * 4
-        return frameBytes * animation.frames.count <= ImageAnimationPlayback.terminalByteBudget
+        let (pixelCount, pixelOverflow) = first.image.width.multipliedReportingOverflow(by: first.image.height)
+        let (frameBytes, byteOverflow) = pixelCount.multipliedReportingOverflow(by: 4)
+        guard !pixelOverflow, !byteOverflow else { return false }
+        return frameBytes <= ImageAnimationPlayback.terminalByteBudget / animation.frames.count
     }
 
     /// `picture` as this view's drawing, watched for whether a scroll view shows

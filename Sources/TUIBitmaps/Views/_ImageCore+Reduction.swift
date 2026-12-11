@@ -148,11 +148,16 @@ extension _ImageCore {
             .samplesPerCell
         if !isTemplate, KittyGraphics.isSupported, environment.terminalGraphics, environment.terminalImageStore != nil {
             let cell = environment.imageCellPixels
-            perCell = (max(perCell.x, cell.width), max(perCell.y, cell.height))
+            perCell = (max(perCell.x, max(1, min(cell.width, 16_384))), max(perCell.y, max(1, min(cell.height, 16_384))))
         }
-        let neededWidth: Int = cells.width * perCell.x
-        let neededHeight: Int = cells.height * perCell.y
-        return PlatformImageLoader.reduction(of: size, covering: (neededWidth, neededHeight))
+        let neededWidth = cells.width.multipliedReportingOverflow(by: perCell.x)
+        let neededHeight = cells.height.multipliedReportingOverflow(by: perCell.y)
+        return PlatformImageLoader.reduction(
+            of: size,
+            covering: (
+                neededWidth.overflow ? .max : neededWidth.partialValue,
+                neededHeight.overflow ? .max : neededHeight.partialValue
+            ))
     }
 
     /// The cells a picture of `size` pixels is drawn across whole in `space`

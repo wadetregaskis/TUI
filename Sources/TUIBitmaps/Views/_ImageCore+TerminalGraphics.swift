@@ -70,8 +70,8 @@ extension _ImageCore {
         let heightShrink = Double(source.height) / Double(max(1, wanted.height))
         let shrink = min(1.0, min(widthShrink, heightShrink))
         return (
-            max(1, Int((Double(wanted.width) * shrink).rounded())),
-            max(1, Int((Double(wanted.height) * shrink).rounded()))
+            max(1, Int(clamping: (Double(wanted.width) * shrink).rounded())),
+            max(1, Int(clamping: (Double(wanted.height) * shrink).rounded()))
         )
     }
 
@@ -130,8 +130,8 @@ extension _ImageCore {
                 let acrossScale = Double(max(1, wanted.width)) / imageWidth
                 let downScale = Double(max(1, wanted.height)) / imageHeight
                 let scale: Double = min(1.0, min(acrossScale, downScale))
-                let width: Int = max(1, Int((imageWidth * scale).rounded()))
-                let height: Int = max(1, Int((imageHeight * scale).rounded()))
+                let width: Int = max(1, Int(clamping: (imageWidth * scale).rounded()))
+                let height: Int = max(1, Int(clamping: (imageHeight * scale).rounded()))
                 return (width, height)
             }
         }
@@ -177,8 +177,10 @@ extension _ImageCore {
         // The box's pixels, which ``pixelSize(of:fitting:)`` clamps to the
         // picture's own.
         let cell = context.environment.imageCellPixels
-        let wantedWidth = target.width * cell.width
-        let wantedHeight = target.height * cell.height
+        let cellWidth = max(1, min(cell.width, 16_384))
+        let cellHeight = max(1, min(cell.height, 16_384))
+        let wantedWidth = target.width * cellWidth
+        let wantedHeight = target.height * cellHeight
 
         // The colour settings apply to a real picture as much as to a field of
         // glyphs — more so, since there is no character in the way — and they
@@ -233,7 +235,7 @@ extension _ImageCore {
             playing.map {
                 $0.playback.storeToken(
                     viewToken, frame: $0.index, of: $0.inTerminal == nil ? $0.frameCount : 1,
-                    pixelBytes: boxPixels.width * boxPixels.height * 4,
+                    pixelBytes: Self.safePixelByteCount(width: boxPixels.width, height: boxPixels.height),
                     cells: target.width * target.height, store: store)
             } ?? viewToken
         var signature = TerminalImageSignature(
@@ -245,45 +247,9 @@ extension _ImageCore {
             monoInk: mono.ink, monoPaper: mono.paper,
             terminalColors: TerminalColors.current, cropsToFill: fit == .crop, inkThreshold: inkThreshold,
             adjustments: adjustments, posterizationLevels: posterizationLevels)
-        // A picture whose box changes — a frame animating it, a zoom growing
-        // it, a window dragged — was sent again at every new size, half a
-        // megabyte a frame for a photo growing into a screen: the frames came
-        // a third of a second apart and the photo jumped in already large.
-        // What this view has already sent of this picture is kept wherever it
-        // has enough pixels for the box (the store answers with a placement,
-        // the terminal fitting it), and where it has too few — the picture
-        // grew — it is sent once at twice what the box wants, so a growth
-        // costs a send or two, not one a frame.
-        //
-        // Kept only where the kept pixels draw the box as a fresh send would
-        // (``drawsAlike(_:_:in:)``): the terminal fits pixels to a box with
-        // their aspect kept, so pixels of the picture's own aspect (`.fit`, the
-        // owner's PICTURE-ASPECT, 2026-10-28) draw every box alike, and pixels
-        // cropped or stretched to one box's aspect draw another's with bars.
-        //
-        // And kept only while the box moves: a picture at rest is drawn from
-        // pixels sent for its exact box, since a terminal's own scaling is
-        // visibly softer (Ghostty, 2026-10-28: edge sharpness down 12-22%
-        // scaling down from 2×, 1.25× and 1.1×, the smallest the softest).
-        // Once the box has held still for ``PictureSettle/delayNanos``, kept
-        // pixels of another size are sent again at the box's own — a picture
-        // keeps its aspect, so all that changes is that it sharpens.
-        // Asked only of a picture holding pixels of another size: one at its
-        // exact size has nothing to settle, and pays nothing.
-        if let held = store.signature(heldBy: token) as? TerminalImageSignature, held.isResample(of: signature),
-            Self.drawsAlike(
-                (held.pixelWidth, held.pixelHeight), (signature.pixelWidth, signature.pixelHeight),
-                in: (wantedWidth, wantedHeight)),
-            (held.pixelWidth, held.pixelHeight) == (signature.pixelWidth, signature.pixelHeight)
-                || !PictureSettle.isSettled(box: (wantedWidth, wantedHeight), context: context, token: viewToken)
-        {
-            if held.pixelWidth >= signature.pixelWidth - 1, held.pixelHeight >= signature.pixelHeight - 1 {
-                (signature.pixelWidth, signature.pixelHeight) = (held.pixelWidth, held.pixelHeight)
-            } else {
-                let grown = fit.pixels(of: rawImage, fitting: (wantedWidth * 2, wantedHeight * 2))
-                (signature.pixelWidth, signature.pixelHeight) = (grown.width, grown.height)
-            }
-        }
+        signature = Self.settledSignature(
+            signature, rawImage: rawImage, fit: fit, token: token, viewToken: viewToken,
+            wanted: (wantedWidth, wantedHeight), store: store, context: context)
         let pixelWidth = signature.pixelWidth
         let pixelHeight = signature.pixelHeight
 
@@ -332,6 +298,36 @@ extension _ImageCore {
         return FrameBuffer(
             lines: lines, width: target.width, uniformWidth: true,
             lineWidths: [Int](repeating: target.width, count: lines.count))
+    }
+
+    nonisolated private static func safePixelByteCount(width: Int, height: Int) -> Int {
+        let (pixelCount, pixelOverflow) = width.multipliedReportingOverflow(by: height)
+        let (pixelBytes, byteOverflow) = pixelCount.multipliedReportingOverflow(by: 4)
+        return (pixelOverflow || byteOverflow) ? Int.max : pixelBytes
+    }
+
+    private static func settledSignature(
+        _ base: TerminalImageSignature, rawImage: RGBAImage, fit: PixelFit, token: String, viewToken: String,
+        wanted: (width: Int, height: Int), store: TerminalImageStore, context: RenderContext
+    ) -> TerminalImageSignature {
+        var signature = base
+        guard let held = store.signature(heldBy: token) as? TerminalImageSignature, held.isResample(of: signature),
+            Self.drawsAlike(
+                (held.pixelWidth, held.pixelHeight), (signature.pixelWidth, signature.pixelHeight),
+                in: wanted),
+            (held.pixelWidth, held.pixelHeight) == (signature.pixelWidth, signature.pixelHeight)
+                || !PictureSettle.isSettled(box: wanted, context: context, token: viewToken)
+        else { return signature }
+        if held.pixelWidth >= signature.pixelWidth - 1, held.pixelHeight >= signature.pixelHeight - 1 {
+            (signature.pixelWidth, signature.pixelHeight) = (held.pixelWidth, held.pixelHeight)
+        } else {
+            let (grownW, overflowW) = wanted.width.multipliedReportingOverflow(by: 2)
+            let (grownH, overflowH) = wanted.height.multipliedReportingOverflow(by: 2)
+            let grown = fit.pixels(
+                of: rawImage, fitting: (overflowW ? .max : grownW, overflowH ? .max : grownH))
+            (signature.pixelWidth, signature.pixelHeight) = (grown.width, grown.height)
+        }
+        return signature
     }
 
     /// An ``RGBAImage`` as the flat byte run the protocol wants, in the

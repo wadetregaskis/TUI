@@ -14,8 +14,8 @@ extension RGBAImage {
     /// height, rounded up to whole pixels, at least one each way.
     func croppedToLeading(fraction: (width: Double, height: Double)) -> RGBAImage {
         guard width > 0, height > 0 else { return self }
-        let columns = Swift.min(width, Swift.max(1, Int((Double(width) * fraction.width).rounded(.up))))
-        let rows = Swift.min(height, Swift.max(1, Int((Double(height) * fraction.height).rounded(.up))))
+        let columns = Swift.min(width, Swift.max(1, Int(clamping: (Double(width) * fraction.width).rounded(.up))))
+        let rows = Swift.min(height, Swift.max(1, Int(clamping: (Double(height) * fraction.height).rounded(.up))))
         return croppedToLeading(columns: columns, rows: rows)
     }
 
@@ -57,8 +57,12 @@ extension RGBAImage {
         guard width > 0, height > 0, self.width > 0, self.height > 0 else { return (self.width, self.height) }
         let wanted = Double(width) / Double(height)
         let own = Double(self.width) / Double(self.height)
-        if own > wanted { return (max(1, Int((Double(self.height) * wanted).rounded())), self.height) }
-        if own < wanted { return (self.width, max(1, Int((Double(self.width) / wanted).rounded()))) }
+        if own > wanted {
+            return (Swift.min(self.width, max(1, Int(clamping: (Double(self.height) * wanted).rounded()))), self.height)
+        }
+        if own < wanted {
+            return (self.width, Swift.min(self.height, max(1, Int(clamping: (Double(self.width) / wanted).rounded()))))
+        }
         return (self.width, self.height)
     }
 
@@ -111,16 +115,16 @@ extension RGBAImage {
     ) -> [Int] {
         guard source > 0, cells > 0 else { return [] }
         let scale = Double(source) / Double(max(1, fittedCells))
-        let perCell = Swift.min(4, Swift.max(2, Int(scale.rounded(.up))))
+        let perCell = Swift.min(4, Swift.max(2, Int(clamping: scale.rounded(.up))))
         // The caps, clamped into the image, then into the cells: caps wider
         // than the frame share it in proportion.
         let lead = Swift.min(Swift.max(0, leading), source)
         let trail = Swift.min(Swift.max(0, trailing), source - lead)
-        var leadCells = Int((Double(lead) / scale).rounded())
-        var trailCells = Int((Double(trail) / scale).rounded())
+        var leadCells = Int(clamping: (Double(lead) / scale).rounded())
+        var trailCells = Int(clamping: (Double(trail) / scale).rounded())
         if leadCells + trailCells > cells {
-            let total = leadCells + trailCells
-            leadCells = leadCells * cells / total
+            let total = Double(leadCells) + Double(trailCells)
+            leadCells = Swift.min(cells, Swift.max(0, Int(clamping: (Double(leadCells) * Double(cells) / total).rounded(.down))))
             trailCells = cells - leadCells
         }
         let leadSamples = leadCells * perCell
@@ -134,7 +138,7 @@ extension RGBAImage {
         if middle > 0 {
             // One tile is the middle at the fitted scale.
             let period = tiles
-                ? Swift.max(1, Int((Double(middle) / scale * Double(perCell)).rounded())) : middleSamples
+                ? Swift.max(1, Int(clamping: (Double(middle) / scale * Double(perCell)).rounded())) : middleSamples
             for index in 0..<middleSamples {
                 map.append(lead + (index % Swift.max(1, period)) * middle / Swift.max(1, period))
             }

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Bitmap slicing, pixel-byte estimates and terminal-graphics scaling guard non-finite and overflowing bounds cleanly.**
+
 **`Image` `.imagePlaceholder(_:)` keys follow a subtree's `.environment(\.locale, _)`.**
 
 **`.fileDialogSystemIcons()` reads `\.terminalGraphics` at row render time and preserves `Group` children.**
