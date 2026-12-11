@@ -15,6 +15,7 @@ import TUI
 struct FrostResolutionDemo: View {
     /// The terminal's cell, in its own pixels: what the labels count from.
     @Environment(\.imageCellPixels) private var cell
+    @Environment(\.terminalCapabilities) private var terminal
 
     private static let factors = [8, 4, 2, 1]
 
@@ -29,6 +30,7 @@ struct FrostResolutionDemo: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text("page.colors.frostResolution.caption")
                     .foregroundStyle(.palette.foregroundSecondary)
+                CapabilityNote(features: .pictures)
                 // Two by two, so the four sit close enough to compare on a
                 // terminal of ordinary width.
                 ForEach([Array(Self.factors.prefix(2)), Array(Self.factors.suffix(2))], id: \.self) { pair in
@@ -61,7 +63,9 @@ struct FrostResolutionDemo: View {
                     .padding(.horizontal, Self.panel.inset)
             }
             .materialFrostResolution(resolution)
-            Text(verbatim: grid).foregroundStyle(.palette.foregroundSecondary)
+            if terminal.unsupported.isDisjoint(with: .pictures) {
+                Text(verbatim: grid).foregroundStyle(.palette.foregroundSecondary)
+            }
         }
     }
 
