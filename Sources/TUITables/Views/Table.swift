@@ -7087,7 +7087,18 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         columnWidths: [Int], gutter: Int, rowWidth: Int, stripe: Color?, context: RenderContext,
         palette: any Palette
     ) -> TableRowFrameKey {
-        TableRowFrameKey(
+        var columnKeys: [TableRowFrameKey.Column] = []
+        columnKeys.reserveCapacity(columns.count)
+        for column in columns {
+            columnKeys.append(
+                TableRowFrameKey.Column(
+                    valueKeyPath: column.valueKeyPath,
+                    cellFormat: column.cellFormat,
+                    alignment: column.alignment,
+                    truncationMode: column.truncationMode,
+                    lineLimit: column.lineLimit))
+        }
+        return TableRowFrameKey(
             columnWidths: columnWidths,
             columnSpacing: columnSpacing,
             gutter: gutter,
@@ -7099,11 +7110,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 isFocused: false, isSelected: false, context: context, palette: palette),
             stripe: stripe,
             firstColumn: horizontalWindow?.first ?? 0,
-            cellKeyPaths: columns.map(\.valueKeyPath),
-            cellFormats: columns.map(\.cellFormat),
-            alignments: columns.map(\.alignment),
-            truncations: columns.map(\.truncationMode),
-            lineLimits: columns.map(\.lineLimit),
+            columns: columnKeys,
             colorDepth: ColorDepth.current,
             colorGeneration: TerminalColors.generation,
             widthGeneration: TerminalWidthTraits.generation,

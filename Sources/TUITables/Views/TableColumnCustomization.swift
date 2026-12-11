@@ -138,6 +138,11 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
     /// nothing was stated and its default visibility is not `.hidden` — and
     /// a column with no identifier has nothing to be stated about it.
     func shownColumns(_ columns: [_TableColumnSpec<RowValue>]) -> [_TableColumnSpec<RowValue>] {
+        if visibilities.isEmpty, widths.isEmpty, order == nil,
+            !columns.contains(where: { $0.defaultVisibility == .hidden })
+        {
+            return columns
+        }
         var shown = columns.filter { column in
             let stated = column.customizationID.map { self[visibility: $0] } ?? .automatic
             return Self.isShown(stated: stated, default: column.defaultVisibility)

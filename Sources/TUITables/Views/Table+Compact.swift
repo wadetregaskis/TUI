@@ -21,7 +21,14 @@ extension Table {
     /// column left at the width it had beside the others would leave the rest
     /// of every row empty.
     func shownColumns(compact: Bool) -> [_TableColumnSpec<Value>] {
-        let shown = (columnCustomization?.wrappedValue ?? TableColumnCustomization()).shownColumns(columns)
+        let shown: [_TableColumnSpec<Value>]
+        if let customization = columnCustomization?.wrappedValue {
+            shown = customization.shownColumns(columns)
+        } else if columns.contains(where: { $0.defaultVisibility == .hidden }) {
+            shown = columns.filter { $0.defaultVisibility != .hidden }
+        } else {
+            shown = columns
+        }
         guard compact, var first = shown.first else { return shown }
         first.width = .flexible
         first.resizedWidth = nil

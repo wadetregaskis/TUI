@@ -100,22 +100,29 @@ package struct TableRowFrameKey: Equatable {
     /// sideways, whose window of columns can be as
     /// wide, column for column, as another.
     package let firstColumn: Int
-    /// Which property each column draws, in the order drawn (`nil` for a
-    /// column that computes its value, which the memo never serves a row
-    /// from). A row is kept on its own equality, but its cells are the row
-    /// AND the columns' key paths: moved in a column customization, chosen by
-    /// a condition (`value: metric ? \.metres : \.feet`) or swapped by an
-    /// `if`/`else` of two like columns, the columns keep every other field
-    /// here as it was — two flexible columns are as wide either way round —
-    /// and every kept row went on drawing its old cells under the new headers.
-    package let cellKeyPaths: [AnyKeyPath?]
-    /// The `FormatStyle` each formatted key-path column draws with (`nil` for a
-    /// plain `String` key-path column), so changing a column's format style
-    /// invalidates kept rows.
-    package let cellFormats: [AnyHashable?]
-    package let alignments: [HorizontalAlignment]
-    package let truncations: [TruncationMode]
-    package let lineLimits: [Int]
+    package struct Column: Equatable {
+        package let valueKeyPath: AnyKeyPath?
+        package let cellFormat: AnyHashable?
+        package let alignment: HorizontalAlignment
+        package let truncationMode: TruncationMode
+        package let lineLimit: Int
+
+        package init(
+            valueKeyPath: AnyKeyPath?, cellFormat: AnyHashable?,
+            alignment: HorizontalAlignment, truncationMode: TruncationMode, lineLimit: Int
+        ) {
+            self.valueKeyPath = valueKeyPath
+            self.cellFormat = cellFormat
+            self.alignment = alignment
+            self.truncationMode = truncationMode
+            self.lineLimit = lineLimit
+        }
+    }
+
+    /// Per-column layout and value identity captured once across all columns
+    /// instead of five parallel per-frame arrays: moved in customization, swapped,
+    /// or reformatted, any change here invalidates kept rows.
+    package let columns: [Column]
     /// How many colour channels a cell's SGR will be spelled in. Not covered by
     /// `ink`: the same `Color` renders to different bytes at a different depth,
     /// and unlike the two generations below there is no counter for it.
@@ -144,9 +151,7 @@ package struct TableRowFrameKey: Equatable {
     package init(
         columnWidths: [Int], columnSpacing: Int, gutter: Int, rowWidth: Int, ink: Color,
         selectedMark: RowSelectionIndicator, unselectedMark: RowSelectionIndicator, stripe: Color?,
-        firstColumn: Int, cellKeyPaths: [AnyKeyPath?], cellFormats: [AnyHashable?] = [],
-        alignments: [HorizontalAlignment], truncations: [TruncationMode],
-        lineLimits: [Int], colorDepth: ColorDepth,
+        firstColumn: Int, columns: [Column], colorDepth: ColorDepth,
         colorGeneration: Int, widthGeneration: Int, cellText: StyleAttributes, boldCells: Bool,
         insideListRow: Bool
     ) {
@@ -159,11 +164,7 @@ package struct TableRowFrameKey: Equatable {
         self.unselectedMark = unselectedMark
         self.stripe = stripe
         self.firstColumn = firstColumn
-        self.cellKeyPaths = cellKeyPaths
-        self.cellFormats = cellFormats
-        self.alignments = alignments
-        self.truncations = truncations
-        self.lineLimits = lineLimits
+        self.columns = columns
         self.colorDepth = colorDepth
         self.colorGeneration = colorGeneration
         self.widthGeneration = widthGeneration
