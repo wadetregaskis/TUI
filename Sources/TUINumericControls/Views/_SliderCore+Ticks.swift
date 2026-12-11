@@ -36,8 +36,8 @@ extension _SliderCore {
     /// cut at whole cells.
     static func splice(_ inside: ClaimingRow, outside: ClaimingRow, enabled: ClosedRange<Double>) -> ClaimingRow {
         let total = inside.cells
-        let low = Int((enabled.lowerBound * Double(total)).rounded())
-        let high = max(low, Int((enabled.upperBound * Double(total)).rounded()))
+        let low = Int(clamping: (enabled.lowerBound * Double(total)).rounded())
+        let high = max(low, Int(clamping: (enabled.upperBound * Double(total)).rounded()))
         var row = ClaimingRow()
         row.append(contentsOf: outside.slice(0..<low))
         row.append(contentsOf: inside.slice(low..<high))
@@ -56,7 +56,7 @@ extension _SliderCore {
     /// head's own quantisation, so a tick and the head on its value line up.
     private func tickColumn(_ value: Double, drawnTrackWidth: Int, trackLeft: Int) -> Int {
         let span = Double(max(0, drawnTrackWidth - 1))
-        return trackLeft + Int((fraction(of: value) * span).rounded())
+        return trackLeft + Int(clamping: (fraction(of: value) * span).rounded())
     }
 
     /// The rows under the track: a `╵` under each tick, and each label centred

@@ -250,8 +250,8 @@ package enum TrackRenderer {
             row.append(contentsOf: endRow.slice((cell + 1)..<total))
             return row
         }
-        let startCell = Int((start * Double(total)).rounded())
-        let endCell = Int((end * Double(total)).rounded())
+        let startCell = Int(clamping: (start * Double(total)).rounded())
+        let endCell = Int(clamping: (end * Double(total)).rounded())
         row.append(contentsOf: empty.slice(0..<startCell))
         if fraction >= neutral {
             row.append(contentsOf: toValue.slice(startCell..<total))
@@ -282,8 +282,8 @@ package enum TrackRenderer {
         /// that cell.
         func step(at start: Double, end: Double, cells: Int) -> (cell: Int, uncovered: Int)? {
             let perCell = ramp.count + 1
-            let startStep = Int((start * Double(cells * perCell)).rounded())
-            let endStep = Int((end * Double(cells * perCell)).rounded())
+            let startStep = Int(clamping: (start * Double(cells) * Double(perCell)).rounded())
+            let endStep = Int(clamping: (end * Double(cells) * Double(perCell)).rounded())
             let (cell, uncovered) = startStep.quotientAndRemainder(dividingBy: perCell)
             guard uncovered > 0, cell < cells, endStep >= (cell + 1) * perCell else { return nil }
             return (cell, uncovered)
@@ -435,7 +435,7 @@ extension TrackRenderer {
         // quantization (stepsPerCell == 1, so this reduces to a plain fill).
         let ramp = config.leadingEdge
         let stepsPerCell = (ramp?.count ?? 0) + 1
-        let totalSteps = Int((fraction * Double(width) * Double(stepsPerCell)).rounded())
+        let totalSteps = Int(clamping: (fraction * Double(width) * Double(stepsPerCell)).rounded())
         let fullCells = totalSteps / stepsPerCell
         let partialStep = ramp == nil ? 0 : totalSteps % stepsPerCell
         let fullCount = min(fullCells, width)
@@ -600,7 +600,7 @@ extension TrackRenderer {
         // behaviour exactly).
         let ramp = config.leadingEdge
         let stepsPerBlock = (ramp?.count ?? 0) + 1
-        let totalSteps = Int((fraction * Double(steps) * Double(stepsPerBlock)).rounded())
+        let totalSteps = Int(clamping: (fraction * Double(steps) * Double(stepsPerBlock)).rounded())
         let litSteps = min(totalSteps / stepsPerBlock, steps)
         let partialStep = ramp == nil ? 0 : totalSteps % stepsPerBlock
         let hasPartial = ramp != nil && partialStep > 0 && totalSteps / stepsPerBlock < steps
@@ -720,7 +720,7 @@ extension TrackRenderer {
         let leadingWidth = leading.strippedLength
         let trailingWidth = trailing.strippedLength
         let middleWidth = max(1, middle.strippedLength)
-        let filledCount = Int((fraction * Double(width)).rounded())
+        let filledCount = Int(clamping: (fraction * Double(width)).rounded())
         // What a gradient is measured across, exactly as every other style
         // reads it: the whole bar, so a colour always marks the same value, or
         // the lit part, so the ramp follows the fill. This style used to ignore
@@ -872,7 +872,7 @@ extension TrackRenderer {
             row.append(String(markerChar), cells: 1, ink: markerColor)
             return row
         }
-        let position = Int((fraction * Double(width - 1)).rounded())
+        let position = Int(clamping: (fraction * Double(width - 1)).rounded())
         if position > 0 {
             row.append(
                 String(repeating: lineChar, count: position), cells: position, ink: lineColor)
@@ -912,10 +912,10 @@ extension TrackRenderer {
             return row
         }
         let span = Double(width - 1)
-        let position = Int((fraction * span).rounded())
+        let position = Int(clamping: (fraction * span).rounded())
         // The fill runs from the neutral cell (the first, without one) to the
         // head, on whichever side of it the head is.
-        let neutralPosition = neutral.map { Int(($0 * span).rounded()) } ?? 0
+        let neutralPosition = neutral.map { Int(clamping: ($0 * span).rounded()) } ?? 0
         let fill = position >= neutralPosition
             ? neutralPosition..<position : (position + 1)..<(neutralPosition + 1)
 

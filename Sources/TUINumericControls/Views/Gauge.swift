@@ -549,10 +549,10 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
         // a single marker for position.
         var isOn = [Bool](repeating: false, count: perimeter.count)
         if capacity {
-            let filled = Int((fraction * Double(perimeter.count)).rounded())
+            let filled = Int(clamping: (fraction * Double(perimeter.count)).rounded())
             for index in 0..<min(filled, perimeter.count) { isOn[index] = true }
         } else {
-            let marker = Int((fraction * Double(perimeter.count - 1)).rounded())
+            let marker = Int(clamping: (fraction * Double(perimeter.count - 1)).rounded())
             isOn[min(max(0, marker), perimeter.count - 1)] = true
         }
         // A gradient tint runs along the sweep, its first stop at the start, as
@@ -692,7 +692,7 @@ private enum GaugePieDial {
     static let asciiGlyphs: [Character] = [".", ":", "+", "*", "#"]
 
     static func glyph(for fraction: Double, ascii: Bool = false) -> Character {
-        let index = min(glyphs.count - 1, max(0, Int((fraction * 4).rounded())))
+        let index = min(glyphs.count - 1, max(0, Int(clamping: (fraction * 4).rounded())))
         return (ascii ? asciiGlyphs : glyphs)[index]
     }
 }

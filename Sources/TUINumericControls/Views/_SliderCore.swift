@@ -133,7 +133,7 @@ struct _SliderCore: View, Renderable, Layoutable {
         let fraction = range > 0
             ? min(1.0, max(0.0, (value.wrappedValue - bounds.lowerBound) / range))
             : 0
-        return "\(Int((fraction * 100).rounded()))%"
+        return "\(Int(clamping: (fraction * 100).rounded()))%"
     }
 
     /// Columns consumed by everything other than the track:
