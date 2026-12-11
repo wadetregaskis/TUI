@@ -113,20 +113,27 @@
         /// The icons, kept for as long as this view lives.
         @State private var icons = FileDialogSystemIcons()
 
-        /// The app's word on pictures, where the panels are presented: the
-        /// panel draws in a sheet that inherits it.
-        @Environment(\.terminalGraphics) private var terminalGraphics
-
         @MainActor var body: some View {
             let icons = icons
-            let terminalGraphics = terminalGraphics
-            return content.fileDialogIcon { url, type in
-                // Asked as each row draws, not when the body ran: the
-                // graphics handshake may answer after the first frame.
-                FileDialogSystemIcons.drawsPictures(terminalGraphics: terminalGraphics)
+            return content.fileDialogIcon { url, type, environment in
+                // Asked at the row render site so inner `.terminalGraphics(false)`
+                // overrides an outer `.fileDialogSystemIcons()`.
+                FileDialogSystemIcons.drawsPictures(terminalGraphics: environment.terminalGraphics)
                     ? icons.icon(for: url, type: type) : nil
             }
         }
     }
     extension FileDialogSystemIconsModifier: View {}
+
+    @MainActor extension FileDialogSystemIconsModifier: ContentRewrapping {
+        var wrappedContent: Content { content }
+
+        func rewrapping<V: View>(_ view: V) -> any View {
+            FileDialogSystemIconsModifier<V>(content: view)
+        }
+    }
+
+    @MainActor extension FileDialogSystemIconsModifier: ChildViewProvider where Content: ChildViewProvider {}
+
+    @MainActor extension FileDialogSystemIconsModifier: GridRowProviding where Content: GridRowProviding {}
 #endif

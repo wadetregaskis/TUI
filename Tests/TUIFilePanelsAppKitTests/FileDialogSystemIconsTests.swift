@@ -73,7 +73,33 @@ import TUICore
             _ = renderToBuffer(
                 ProviderReader { provider = $0 }.fileDialogSystemIcons().terminalGraphics(false), context: context)
             let installed = try #require(provider)
-            #expect(installed.box.make(URL(fileURLWithPath: "/tmp/a.txt"), .plainText) == nil)
+            #expect(installed.box.make(URL(fileURLWithPath: "/tmp/a.txt"), .plainText, EnvironmentValues()) == nil)
+        }
+
+        @Test("An inner .terminalGraphics(false) suppresses outer .fileDialogSystemIcons() at row render time")
+        func innerTerminalGraphicsFalseSuppressesIcons() throws {
+            var provider: FileDialogItemViews?
+            let context = makeRenderContext()
+            _ = renderToBuffer(
+                ProviderReader { provider = $0 }.terminalGraphics(false).fileDialogSystemIcons(),
+                context: context)
+            let installed = try #require(provider)
+            var offEnv = EnvironmentValues()
+            offEnv.terminalGraphics = false
+            #expect(installed.box.make(URL(fileURLWithPath: "/tmp/a.txt"), .plainText, offEnv) == nil)
+        }
+
+        @Test("fileDialogSystemIcons rewraps Group children for stacks")
+        func rewrapsGroupChildren() {
+            let view = HStack(spacing: 1) {
+                Group {
+                    Text("Alpha")
+                    Text("Beta")
+                }
+                .fileDialogSystemIcons()
+            }
+            let lines = renderToBuffer(view, context: makeRenderContext(width: 20, height: 4)).lines.map(\.stripped)
+            #expect(lines.contains { $0.contains("Alpha Beta") }, "collapsed group in HStack: \(lines)")
         }
     }
 

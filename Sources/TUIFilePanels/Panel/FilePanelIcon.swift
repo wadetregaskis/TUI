@@ -83,9 +83,10 @@ struct FilePanelNameCell: View {
 
     /// The app's icons, where it supplies them.
     @Environment(\.fileDialogIcon) private var appIcons
+    @Environment(\.self) private var environment
 
     var body: some View {
-        if let icon = appIcons?.view(for: entry) {
+        if let icon = appIcons?.view(for: entry, in: environment) {
             // In the cells an emoji icon takes, so the names line up whatever
             // the app draws.
             HStack(spacing: 1) {

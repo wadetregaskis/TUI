@@ -55,8 +55,19 @@ extension View {
     /// - Parameter icon: The view to draw for the item at a URL, of a content
     ///   type, or `nil` for TUI's own icon.
     nonisolated public func fileDialogIcon<Icon: View>(_ icon: @escaping @MainActor (URL, UTType) -> Icon?) -> some View {
-        FileDialogItemViewsModifier(content: self, keyPath: \.fileDialogIcon) { url, type in
+        FileDialogItemViewsModifier(content: self, keyPath: \.fileDialogIcon) { url, type, _ in
             icon(url, type).map { AnyView($0) }
+        }
+    }
+
+    /// Environment-aware companion for `TUIFilePanelsAppKit`, so system icons
+    /// consult `\.terminalGraphics` where the panel row draws rather than where
+    /// the modifier is attached.
+    nonisolated package func fileDialogIcon<Icon: View>(
+        withEnvironment icon: @escaping @MainActor (URL, UTType, EnvironmentValues) -> Icon?
+    ) -> some View {
+        FileDialogItemViewsModifier(content: self, keyPath: \.fileDialogIcon) { url, type, environment in
+            icon(url, type, environment).map { AnyView($0) }
         }
     }
 }

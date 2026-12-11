@@ -31,10 +31,11 @@ struct FilePanelPreview: View {
     /// The locale the panel writes its sizes in.
     @Environment(\.locale) private var locale
     @Environment(\.stringLanguage) private var stringLanguage
+    @Environment(\.self) private var environment
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            if let preview = appPreviews?.view(for: entry) {
+            if let preview = appPreviews?.view(for: entry, in: environment) {
                 preview
                     .id(entry.url)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

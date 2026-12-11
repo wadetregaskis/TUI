@@ -33,17 +33,17 @@ struct FileDialogItemViews: Equatable {
 
     /// The app's view for `entry`, or `nil` for TUI's own.
     @MainActor
-    func view(for entry: FileEntry) -> AnyView? {
+    func view(for entry: FileEntry, in environment: EnvironmentValues = EnvironmentValues()) -> AnyView? {
         // A shortcut's view is of what it leads to, as its type is.
-        box.make(entry.shortcutTarget ?? entry.url, entry.contentType)
+        box.make(entry.shortcutTarget ?? entry.url, entry.contentType, environment)
     }
 
     /// The closure a modifier's latest body gave it. Main-actor state: written
     /// by a body, read by a row's.
     final class Box {
-        var make: @MainActor (URL, UTType) -> AnyView?
+        var make: @MainActor (URL, UTType, EnvironmentValues) -> AnyView?
 
-        init(_ make: @escaping @MainActor (URL, UTType) -> AnyView?) {
+        init(_ make: @escaping @MainActor (URL, UTType, EnvironmentValues) -> AnyView?) {
             self.make = make
         }
     }
@@ -55,14 +55,14 @@ struct FileDialogItemViews: Equatable {
 struct FileDialogItemViewsModifier<Content: View> {
     let content: Content
     let keyPath: WritableKeyPath<EnvironmentValues, FileDialogItemViews?>
-    let make: @MainActor (URL, UTType) -> AnyView?
+    let make: @MainActor (URL, UTType, EnvironmentValues) -> AnyView?
 
     /// The box: the first one made, kept for as long as this view lives.
     @State private var box: FileDialogItemViews.Box
 
     init(
         content: Content, keyPath: WritableKeyPath<EnvironmentValues, FileDialogItemViews?>,
-        make: @escaping @MainActor (URL, UTType) -> AnyView?
+        make: @escaping @MainActor (URL, UTType, EnvironmentValues) -> AnyView?
     ) {
         self.content = content
         self.keyPath = keyPath

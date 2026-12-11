@@ -55,7 +55,7 @@ extension View {
     nonisolated public func fileDialogPreview<Preview: View>(
         _ preview: @escaping @MainActor (URL, UTType) -> Preview?
     ) -> some View {
-        FileDialogItemViewsModifier(content: self, keyPath: \.fileDialogPreview) { url, type in
+        FileDialogItemViewsModifier(content: self, keyPath: \.fileDialogPreview) { url, type, _ in
             preview(url, type).map { AnyView($0) }
         }
     }
