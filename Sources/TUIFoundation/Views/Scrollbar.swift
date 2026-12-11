@@ -951,12 +951,12 @@ package enum ScrollbarRenderer {
     ) -> (start: Int, end: Int) {
         let totalSub = count * 8
         guard count > 0, extent > viewport, viewport > 0 else { return (0, totalSub) }
-        let proportionalSub = Int((Double(viewport) / Double(extent) * Double(totalSub)).rounded())
+        let proportionalSub = Int(clamping: (Double(viewport) / Double(extent) * Double(totalSub)).rounded())
         let thumbSub = min(totalSub, max(8, proportional ? proportionalSub : 8))
         let travel = totalSub - thumbSub
         let maxOffset = extent - viewport
         let rawStart = maxOffset > 0
-            ? Int((Double(offset) / Double(maxOffset) * Double(travel)).rounded())
+            ? Int(clamping: (Double(offset) / Double(maxOffset) * Double(travel)).rounded())
             : 0
         let start = max(0, min(travel, rawStart))
         return (start, start + thumbSub)

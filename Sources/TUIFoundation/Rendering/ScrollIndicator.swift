@@ -5,6 +5,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 // MARK: - Scroll Direction
 
@@ -82,14 +83,14 @@ func approximateCountLabel(_ count: Int, locale: Locale = .current) -> String {
     let value = Double(count) / units[index].divisor
     let text: String
     if value < 9.95 {
-        let tenths = Int((value * 10).rounded())
+        let tenths = Int(clamping: (value * 10).rounded())
         text =
             tenths.isMultiple(of: 10)
             ? "\(tenths / 10)"
             : (Double(tenths) / 10).formatted(
                 .number.precision(.fractionLength(1)).grouping(.never).locale(locale))
     } else {
-        text = "\(Int(value.rounded()))"
+        text = "\(Int(clamping: value.rounded()))"
     }
     return "~\(text)\(units[index].suffix)"
 }

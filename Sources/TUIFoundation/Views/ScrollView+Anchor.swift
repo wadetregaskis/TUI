@@ -22,6 +22,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import TUICore
+
 // MARK: - What a framework scroller leaves to the page
 
 extension _ScrollViewCore {
@@ -312,7 +314,7 @@ extension _ScrollViewCore {
             !context.environment.transaction.disablesScrollContentOffsetAdjustment
         else { return }
         let scaled = Double(handler.scrollOffset) * Double(handler.contentHeight) / Double(heightBefore)
-        handler.scrollOffset = Int(scaled.rounded())
+        handler.scrollOffset = Int(clamping: scaled.rounded())
     }
 
     /// What a later drawing of the content in the same frame — drawn again

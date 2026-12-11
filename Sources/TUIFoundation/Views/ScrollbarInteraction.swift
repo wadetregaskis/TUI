@@ -236,7 +236,7 @@ extension ScrollbarRenderer {
         let travel = max(1, trackLen - thumbCells)
         let maxOffset = max(0, extent - viewport)
         let clamped = max(0, min(travel, topCell))
-        return Int((Double(clamped) / Double(travel) * Double(maxOffset)).rounded())
+        return Int(clamping: (Double(clamped) / Double(travel) * Double(maxOffset)).rounded())
     }
 }
 

@@ -9,6 +9,8 @@
 
 // MARK: - Paging
 
+import TUICore
+
 // SwiftUI's page not copied: decisions B-SCROLL-1. A page never cuts a row: owner, 2026-10-26,
 // "never a row cut off".
 /// The scroll behaviour that aligns scroll targets to container-based
@@ -72,11 +74,16 @@ public struct PagingScrollTargetBehavior: ScrollTargetBehavior, Equatable, Senda
     /// tail back to the multiple of the page before it.
     static func paged(_ proposed: Int, from original: Int, page: Int, end: Int) -> Int {
         guard page > 0 else { return proposed }
+        func pageMultiple(_ steps: Double) -> Int {
+            let factor = Int(clamping: steps)
+            let (product, overflow) = factor.multipliedReportingOverflow(by: page)
+            return overflow ? (factor < 0 ? .min : .max) : product
+        }
         func boundary(atOrBelow offset: Int) -> Int {
-            Int((Double(offset) / Double(page)).rounded(.down)) * page
+            pageMultiple((Double(offset) / Double(page)).rounded(.down))
         }
         func boundary(atOrAbove offset: Int) -> Int {
-            Int((Double(offset) / Double(page)).rounded(.up)) * page
+            pageMultiple((Double(offset) / Double(page)).rounded(.up))
         }
         if proposed > original {
             return max(boundary(atOrBelow: original) + page, boundary(atOrAbove: proposed))
@@ -84,7 +91,7 @@ public struct PagingScrollTargetBehavior: ScrollTargetBehavior, Equatable, Senda
         if proposed < original {
             return min(boundary(atOrAbove: original) - page, boundary(atOrBelow: proposed))
         }
-        let nearest = Int((Double(original) / Double(page)).rounded(.toNearestOrAwayFromZero)) * page
+        let nearest = pageMultiple((Double(original) / Double(page)).rounded(.toNearestOrAwayFromZero))
         return end > 0 && abs(end - original) < abs(nearest - original) ? end : nearest
     }
 }

@@ -6,6 +6,8 @@
 
 // MARK: - ScrollFollowMargin
 
+import TUICore
+
 /// How eagerly a scrolling view follows its selection or focus.
 ///
 /// When the selection (a ``List``/``Table`` cursor, a ``Menu`` or drop-down
@@ -123,7 +125,7 @@ public struct ScrollFollowMargin: Sendable, Hashable {
         case .steps(let count):
             raw = count
         case .fraction(let fraction):
-            raw = Int((Double(viewportLines) * fraction).rounded())
+            raw = Int(clamping: (Double(viewportLines) * fraction).rounded())
         case .centered:
             // Half the viewport, so line-space consumers (menus, drop-downs,
             // ScrollView reveal, a single-line `Table`) still centre the
@@ -131,7 +133,7 @@ public struct ScrollFollowMargin: Sendable, Hashable {
             // anchor (see ``centeredAnchor``) for sub-row-precise centring —
             // which is every `List`, single-line rows included, since
             // `_ListCore` always wires `rowHeight`.
-            raw = Int((Double(viewportLines) * 0.5).rounded())
+            raw = Int(clamping: (Double(viewportLines) * 0.5).rounded())
         }
         return min(max(0, raw), max(0, (viewportLines - 1) / 2))
     }

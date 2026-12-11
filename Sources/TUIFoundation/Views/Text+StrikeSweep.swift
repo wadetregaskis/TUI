@@ -57,7 +57,7 @@ extension FrameBuffer {
     /// `progress` of its width: the line drawn that far along.
     func strikingThrough(_ progress: Double) -> FrameBuffer {
         guard progress < 1 else { return self }
-        let reached = Int((progress * Double(width)).rounded())
+        let reached = Int(clamping: (progress * Double(width)).rounded())
         var swept = self
         swept.lines = lines.map { $0.clearingStrikethrough(fromCell: reached) }
         return swept
