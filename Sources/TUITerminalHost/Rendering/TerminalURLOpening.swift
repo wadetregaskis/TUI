@@ -20,10 +20,18 @@ package enum TerminalURLOpening {
     ///
     /// Its storage is atomic for the reason `TerminalHyperlink.isSupported`'s is:
     /// written once at startup, before anything renders, and read from paths
-    /// that have no actor.
+    /// that have no actor. A test pins it for its own task with ``withSupport(_:_:)``.
     package static var isEnabled: Bool {
-        get { _isEnabled.load(ordering: .relaxed) }
+        get { pinnedEnabled ?? _isEnabled.load(ordering: .relaxed) }
         set { _isEnabled.store(newValue, ordering: .relaxed) }
+    }
+
+    @TaskLocal private static var pinnedEnabled: Bool?
+
+    /// Runs `body` with ``isEnabled`` pinned to `enabled` on this task alone, so
+    /// parallel tests do not see it.
+    package static func withSupport<R>(_ enabled: Bool, _ body: () throws -> R) rethrows -> R {
+        try $pinnedEnabled.withValue(enabled, operation: body)
     }
 
     /// ``isEnabled``'s storage: private, under the `package` accessor

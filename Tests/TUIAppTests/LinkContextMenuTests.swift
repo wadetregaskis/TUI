@@ -231,4 +231,15 @@ struct LinkContextMenuTests {
         _ = RecordsLinkLabelText(record: record).modify(buffer: drawn, context: RenderContext(availableWidth: 20, availableHeight: 1))
         #expect(record.text == "apple/swift")
     }
+
+    @Test("When client-side URL opening is enabled, link context menus offer Open Link and invoke openURL")
+    func openLinkOfferedWhenURLOpeningEnabled() throws {
+        try TerminalURLOpening.withSupport(true) {
+            let harness = Harness()
+            try harness.rightClick("Swift docs")
+            #expect(harness.shows("Open Link"), "Open Link must be offered when TerminalURLOpening.isEnabled")
+            try harness.choose("Open Link")
+            #expect(harness.opened.urls == [Self.docs])
+        }
+    }
 }

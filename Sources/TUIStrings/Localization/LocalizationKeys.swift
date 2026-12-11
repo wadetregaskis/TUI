@@ -438,6 +438,9 @@ public enum LocalizationKey {
         case undo = "menu.undo"
         /// The Redo command, before the action's name.
         case redo = "menu.redo"
+        /// A link's context menu: open its destination in the client's browser
+        /// when URL opening is enabled.
+        case openLink = "menu.openLink"
         /// A link's context menu: show its destination, in the popover
         /// activating it raises.
         case showLink = "menu.showLink"

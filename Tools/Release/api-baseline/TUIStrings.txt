@@ -192,6 +192,7 @@ LocalizationKey.Menu.keptForThisProgramHint | case keptForThisProgramHint
 LocalizationKey.Menu.keyboardShortcuts | case keyboardShortcuts
 LocalizationKey.Menu.new | case new
 LocalizationKey.Menu.open | case open
+LocalizationKey.Menu.openLink | case openLink
 LocalizationKey.Menu.output | case output
 LocalizationKey.Menu.outputEmpty | case outputEmpty
 LocalizationKey.Menu.outputErrorLines | case outputErrorLines

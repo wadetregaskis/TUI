@@ -64,10 +64,10 @@ struct RecordsLinkLabelText: BufferModifier {
 
 /// A link's context menu.
 ///
-/// Show Link raises the popover that shows the destination, where the link
-/// is a control; a link that writes its URL on the row has none. "Open" is
-/// kept for opening the destination in the browser of the machine the
-/// terminal is on, which nothing yet can. Copy Link copies the
+/// Open Link hands the destination to `\.openURL` when client-side URL opening
+/// is available (`TerminalURLOpening.isEnabled`). Show Link raises the popover
+/// that shows the destination, where the link is a control; a link that writes
+/// its URL on the row has none. Copy Link copies the
 /// destination; Copy Label the words the link shows, offered only where they
 /// are not the destination written out (``LinkContextMenu/labelIsDestination(_:_:)``);
 /// Copy as Markdown both, as `[label](destination)`, or as an autolink,
@@ -88,11 +88,21 @@ struct LinkContextMenu: View {
     /// Raises the destination's popover, or `nil` where there is none.
     let show: (() -> Void)?
 
+    @Environment(\.openURL) private var openURL
+
     var body: some View {
+        let open = openURL
+        let destination = self.destination
         let url = destination.absoluteString
         let words = label?.text ?? ""
+        let canOpen = TerminalURLOpening.isEnabled
+        if canOpen {
+            Button(localized: LocalizationKey.Menu.openLink) { open(destination) }
+        }
         if let show {
             Button(localized: LocalizationKey.Menu.showLink, action: show)
+        }
+        if canOpen || show != nil {
             Divider()
         }
         Button(localized: LocalizationKey.Menu.copyLink) {
@@ -142,5 +152,11 @@ struct LinkContextMenu: View {
         }
         let target = url.replacingOccurrences(of: "(", with: "%28").replacingOccurrences(of: ")", with: "%29")
         return "[\(escaped)](\(target))"
+    }
+}
+
+extension LinkContextMenu: ResolvesOwnEnvironment {
+    func resolveOwnEnvironment(_ environment: EnvironmentValues) {
+        _openURL.resolveEnvironment(environment)
     }
 }
