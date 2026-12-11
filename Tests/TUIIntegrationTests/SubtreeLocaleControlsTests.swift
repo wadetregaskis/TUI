@@ -331,4 +331,78 @@ struct SubtreeLocaleControlsTests {
         #expect(out.contains("Inspektor"), "Panel title:\n\(out)")
         #expect(!out.contains("Summary") && !out.contains("Inspector"), "English leaked:\n\(out)")
     }
+
+    private struct AlertSceneKeyLocaleApp: App {
+        init() {}
+        var body: some Scene {
+            WindowGroup {
+                Text("Base")
+            }
+            AlertScene("test.dlg.scene", isPresented: .constant(true)) {
+                Button("OK") {}
+            }
+            .environment(\.locale, Locale(identifier: "de"))
+        }
+    }
+
+    private struct AlertSceneTextLocaleApp: App {
+        init() {}
+        var body: some Scene {
+            WindowGroup {
+                Text("Base")
+            }
+            AlertScene(Text("test.dlg.scene"), isPresented: .constant(true)) {
+                Button("OK") {}
+            }
+            .environment(\.locale, Locale(identifier: "de"))
+        }
+    }
+
+    @Test("AlertScene and Text-titled alert/confirmationDialog follow a subtree's locale")
+    func alertSceneAndTextTitledDialogsFollowSubtreeLocale() {
+        LocalizationService.shared.register(translations: [
+            "en": [
+                "test.dlg.scene": "Scene Title",
+                "test.dlg.text": "Text Alert",
+                "test.dlg.confirm": "Text Confirm",
+            ],
+            "de": [
+                "test.dlg.scene": "Szenentitel",
+                "test.dlg.text": "Textmeldung",
+                "test.dlg.confirm": "Textbestätigung",
+            ],
+        ])
+        for app in [
+            TestApp(AlertSceneKeyLocaleApp(), width: 44, height: 12),
+            TestApp(AlertSceneTextLocaleApp(), width: 44, height: 12),
+        ] {
+            var now: Int64 = 0
+            frame(app, &now)
+            let screen = app.screen.lines.joined(separator: "\n")
+            #expect(screen.contains("Szenentitel"), "AlertScene:\n\(screen)")
+            #expect(!screen.contains("Scene Title"), "AlertScene leaked English:\n\(screen)")
+        }
+
+        let alertApp = TestApp(width: 44, height: 12) {
+            Text("Base")
+                .alert(Text("test.dlg.text"), isPresented: .constant(true)) {
+                    Button("OK") {}
+                }
+                .environment(\.locale, Locale(identifier: "de"))
+        }
+        let alertOut = alertApp.screen.lines.joined(separator: "\n")
+        #expect(alertOut.contains("Textmeldung"), "Text alert title:\n\(alertOut)")
+        #expect(!alertOut.contains("Text Alert"), "Text alert leaked English:\n\(alertOut)")
+
+        let confirmApp = TestApp(width: 44, height: 12) {
+            Text("Base")
+                .confirmationDialog(Text("test.dlg.confirm"), isPresented: .constant(true)) {
+                    Button("OK") {}
+                }
+                .environment(\.locale, Locale(identifier: "de"))
+        }
+        let confirmOut = confirmApp.screen.lines.joined(separator: "\n")
+        #expect(confirmOut.contains("Textbestätigung"), "Text confirmationDialog title:\n\(confirmOut)")
+        #expect(!confirmOut.contains("Text Confirm"), "Text confirmationDialog leaked English:\n\(confirmOut)")
+    }
 }

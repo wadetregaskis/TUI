@@ -32,7 +32,9 @@ extension View {
         _ title: Text, isPresented: Binding<Bool>, @ViewBuilder actions: @escaping () -> Actions,
         @ViewBuilder message: @escaping () -> Message
     ) -> some View {
-        alert(title.content, isPresented: isPresented, actions: actions, message: message)
+        sourcedDialog(
+            title: title.content, titleSource: title.localization,
+            isPresented: isPresented, actions: actions(), message: message())
     }
 
     /// Presents an alert when a given condition is true, using a text view
@@ -46,7 +48,9 @@ extension View {
     nonisolated public func alert<Actions: View>(
         _ title: Text, isPresented: Binding<Bool>, @ViewBuilder actions: @escaping () -> Actions
     ) -> some View {
-        alert(title.content, isPresented: isPresented, actions: actions)
+        sourcedDialog(
+            title: title.content, titleSource: title.localization,
+            isPresented: isPresented, actions: actions(), message: EmptyView?.none)
     }
 
     /// Presents an alert with a message using the given data, using a text
@@ -64,7 +68,10 @@ extension View {
         _ title: Text, isPresented: Binding<Bool>, presenting data: T?,
         @ViewBuilder actions: @escaping (T) -> Actions, @ViewBuilder message: @escaping (T) -> Message
     ) -> some View {
-        alert(title.content, isPresented: isPresented, presenting: data, actions: actions, message: message)
+        sourcedDialog(
+            title: title.content, titleSource: title.localization,
+            isPresented: isPresented.andPresent(data),
+            actions: ViewBuilder.buildIf(data.map(actions)), message: data.map(message))
     }
 
     /// Presents an alert using the given data, using a text view for the
@@ -79,7 +86,10 @@ extension View {
     nonisolated public func alert<Actions: View, T>(
         _ title: Text, isPresented: Binding<Bool>, presenting data: T?, @ViewBuilder actions: @escaping (T) -> Actions
     ) -> some View {
-        alert(title.content, isPresented: isPresented, presenting: data, actions: actions)
+        sourcedDialog(
+            title: title.content, titleSource: title.localization,
+            isPresented: isPresented.andPresent(data),
+            actions: ViewBuilder.buildIf(data.map(actions)), message: EmptyView?.none)
     }
 }
 
@@ -101,9 +111,10 @@ extension View {
         _ title: Text, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic,
         @ViewBuilder actions: @escaping () -> Actions, @ViewBuilder message: @escaping () -> Message
     ) -> some View {
-        confirmationDialog(
-            title.content, isPresented: isPresented, titleVisibility: titleVisibility, actions: actions,
-            message: message)
+        sourcedDialog(
+            title: titleVisibility == .hidden ? "" : title.content,
+            titleSource: titleVisibility == .hidden ? nil : title.localization,
+            isPresented: isPresented, actions: actions(), message: message(), verticalButtons: true)
     }
 
     /// Presents a confirmation dialog when a given condition is true, using a
@@ -120,7 +131,10 @@ extension View {
         _ title: Text, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic,
         @ViewBuilder actions: @escaping () -> Actions
     ) -> some View {
-        confirmationDialog(title.content, isPresented: isPresented, titleVisibility: titleVisibility, actions: actions)
+        sourcedDialog(
+            title: titleVisibility == .hidden ? "" : title.content,
+            titleSource: titleVisibility == .hidden ? nil : title.localization,
+            isPresented: isPresented, actions: actions(), message: EmptyView?.none, verticalButtons: true)
     }
 
     /// Presents a confirmation dialog with a message using the given data,
@@ -139,9 +153,11 @@ extension View {
         _ title: Text, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, presenting data: T?,
         @ViewBuilder actions: @escaping (T) -> Actions, @ViewBuilder message: @escaping (T) -> Message
     ) -> some View {
-        confirmationDialog(
-            title.content, isPresented: isPresented, titleVisibility: titleVisibility, presenting: data,
-            actions: actions, message: message)
+        sourcedDialog(
+            title: titleVisibility == .hidden ? "" : title.content,
+            titleSource: titleVisibility == .hidden ? nil : title.localization,
+            isPresented: isPresented.andPresent(data),
+            actions: ViewBuilder.buildIf(data.map(actions)), message: data.map(message), verticalButtons: true)
     }
 
     /// Presents a confirmation dialog using the given data, using a text view
@@ -159,8 +175,10 @@ extension View {
         _ title: Text, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, presenting data: T?,
         @ViewBuilder actions: @escaping (T) -> Actions
     ) -> some View {
-        confirmationDialog(
-            title.content, isPresented: isPresented, titleVisibility: titleVisibility, presenting: data,
-            actions: actions)
+        sourcedDialog(
+            title: titleVisibility == .hidden ? "" : title.content,
+            titleSource: titleVisibility == .hidden ? nil : title.localization,
+            isPresented: isPresented.andPresent(data),
+            actions: ViewBuilder.buildIf(data.map(actions)), message: EmptyView?.none, verticalButtons: true)
     }
 }

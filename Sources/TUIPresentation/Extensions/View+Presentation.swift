@@ -570,10 +570,22 @@ extension View {
         _ titleKey: LocalizedStringKey?, isPresented: Binding<Bool>, actions: Actions, message: Message?,
         verticalButtons: Bool = false
     ) -> AlertPresentationModifier<Self, Actions, Message> {
+        sourcedDialog(
+            title: titleKey?.localized ?? "", titleSource: titleKey?.textSource,
+            isPresented: isPresented, actions: actions, message: message, verticalButtons: verticalButtons)
+    }
+
+    /// Presents an alert or confirmation dialog whose `title` may carry a
+    /// ``LocalizedTextSource`` so subtree `\.locale` changes re-read it at
+    /// render time.
+    nonisolated package func sourcedDialog<Actions: View, Message: View>(
+        title: String, titleSource: LocalizedTextSource?, isPresented: Binding<Bool>,
+        actions: Actions, message: Message?, verticalButtons: Bool = false
+    ) -> AlertPresentationModifier<Self, Actions, Message> {
         var modifier = AlertPresentationModifier(
-            content: self, isPresented: isPresented, title: titleKey?.localized ?? "", message: message,
+            content: self, isPresented: isPresented, title: title, message: message,
             actions: actions, verticalButtons: verticalButtons)
-        modifier.titleSource = titleKey?.textSource
+        modifier.titleSource = titleSource
         return modifier
     }
 }

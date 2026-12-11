@@ -64,8 +64,8 @@ extension View {
         @ViewBuilder actions: () -> A, @ViewBuilder message: () -> M
     ) -> some View {
         _DismissalConfirmationModifier(
-            content: self, title: titleKey.localized, titleKey: titleKey, shouldPresent: shouldPresent,
-            actions: actions(), message: message())
+            content: self, title: titleKey.localized, titleSource: titleKey.textSource,
+            shouldPresent: shouldPresent, actions: actions(), message: message())
     }
 
     /// Presents a confirmation dialog, titled as written, when a dismiss
@@ -101,8 +101,8 @@ extension View {
         @ViewBuilder actions: () -> A, @ViewBuilder message: () -> M
     ) -> some View {
         _DismissalConfirmationModifier(
-            content: self, title: title.content, shouldPresent: shouldPresent,
-            actions: actions(), message: message())
+            content: self, title: title.content, titleSource: title.localization,
+            shouldPresent: shouldPresent, actions: actions(), message: message())
     }
 
     /// Presents a confirmation dialog with no message when a dismiss action
@@ -117,8 +117,8 @@ extension View {
         _ titleKey: LocalizedStringKey, shouldPresent: Bool, @ViewBuilder actions: () -> A
     ) -> some View {
         _DismissalConfirmationModifier<Self, A, EmptyView>(
-            content: self, title: titleKey.localized, titleKey: titleKey, shouldPresent: shouldPresent,
-            actions: actions(), message: nil)
+            content: self, title: titleKey.localized, titleSource: titleKey.textSource,
+            shouldPresent: shouldPresent, actions: actions(), message: nil)
     }
 
     /// Presents a confirmation dialog, titled as written and with no message,
@@ -148,8 +148,8 @@ extension View {
         _ title: Text, shouldPresent: Bool, @ViewBuilder actions: () -> A
     ) -> some View {
         _DismissalConfirmationModifier<Self, A, EmptyView>(
-            content: self, title: title.content, shouldPresent: shouldPresent,
-            actions: actions(), message: nil)
+            content: self, title: title.content, titleSource: title.localization,
+            shouldPresent: shouldPresent, actions: actions(), message: nil)
     }
 }
 
@@ -183,9 +183,9 @@ final class PendingDismissal {
 struct _DismissalConfirmationModifier<Content: View, A: View, M: View> {
     let content: Content
     let title: String
-    /// The key ``title`` was read from, if it was: the dialog is titled with
-    /// it, so its words follow a subtree's `\.locale` as an alert's do.
-    var titleKey: LocalizedStringKey?
+    /// Preserves the source when ``title`` was read from a key or key-backed
+    /// `Text` so a subtree's `\.locale` re-reads it at render time.
+    var titleSource: LocalizedTextSource?
     let shouldPresent: Bool
     let actions: A
     let message: M?
@@ -235,21 +235,12 @@ struct _DismissalConfirmationModifier<Content: View, A: View, M: View> {
 
     /// `content` with the dialog on it — with a message only when the app
     /// gave one, since an empty one would still keep a blank line.
-    @ViewBuilder
     @MainActor private func dialog(
         _ content: some View, isConfirming: Binding<Bool>, actions: _DismissalActions<A>
     ) -> some View {
-        if let titleKey {
-            content.titledAlert(
-                titleKey, isPresented: isConfirming, actions: actions, message: message, verticalButtons: true)
-        } else if let message {
-            content.confirmationDialog(
-                title, isPresented: isConfirming, titleVisibility: .visible,
-                actions: { actions }, message: { message })
-        } else {
-            content.confirmationDialog(
-                title, isPresented: isConfirming, titleVisibility: .visible, actions: { actions })
-        }
+        content.sourcedDialog(
+            title: title, titleSource: titleSource, isPresented: isConfirming,
+            actions: actions, message: message, verticalButtons: true)
     }
 }
 extension _DismissalConfirmationModifier: View {}

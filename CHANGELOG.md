@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`AlertScene` and `Text`-titled confirmation and dismissal dialogs follow a subtree's `.environment(\.locale, _)`.**
+
 **`AlertScene(..., presenting:)` restores the previous focus section when its presented data clears.**
 
 **Editable tokens inside `.searchable` keep their `Backspace` and `Escape` keys.**

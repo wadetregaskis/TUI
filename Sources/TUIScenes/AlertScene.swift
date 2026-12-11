@@ -40,6 +40,10 @@ public struct AlertScene<Actions: View, Message: View>: Scene {
     /// The title, as shown.
     let title: String
 
+    /// Preserves the localized key or key-backed `Text` source so subtree `\.locale`
+    /// changes re-read the alert's title at render time.
+    let titleSource: LocalizedTextSource?
+
     /// Whether the alert is up.
     let isPresented: Binding<Bool>
 
@@ -66,9 +70,9 @@ extension AlertScene: OverlayScene {
     /// dismissal of `presenting:` alerts.
     package func overlay(in presenter: ScenePresenter) -> AnyView {
         AnyView(
-            EmptyView().alert(
-                title, isPresented: isPresented,
-                actions: { ViewBuilder.buildIf(actions) }, message: { ViewBuilder.buildIf(message) }))
+            EmptyView().sourcedDialog(
+                title: title, titleSource: titleSource, isPresented: isPresented,
+                actions: ViewBuilder.buildIf(actions), message: message))
     }
 }
 
@@ -86,7 +90,10 @@ extension AlertScene where Message == EmptyView {
     ///     actions, it is set to `false` and the alert is dismissed.
     ///   - actions: A view builder returning the actions for the dialog.
     public init(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions) {
-        self.init(title: titleKey.localized, isPresented: isPresented, actions: actions(), message: nil)
+        let resolved = titleKey.resolvedLocalizedTitle
+        self.init(
+            title: resolved.plain, titleSource: resolved.source, isPresented: isPresented,
+            actions: actions(), message: nil)
     }
 
     /// Creates an alert scene with a title string and a set of actions —
@@ -100,7 +107,9 @@ extension AlertScene where Message == EmptyView {
     ///   - actions: A view builder returning the actions for the dialog.
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions) {
-        self.init(title: String(title), isPresented: isPresented, actions: actions(), message: nil)
+        self.init(
+            title: String(title), titleSource: nil, isPresented: isPresented,
+            actions: actions(), message: nil)
     }
 
     /// Creates an alert scene with a text view title and a set of actions —
@@ -112,7 +121,9 @@ extension AlertScene where Message == EmptyView {
     ///     present the alert.
     ///   - actions: A view builder returning the actions for the dialog.
     public init(_ title: Text, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions) {
-        self.init(title: title.content, isPresented: isPresented, actions: actions(), message: nil)
+        self.init(
+            title: title.content, titleSource: title.localization, isPresented: isPresented,
+            actions: actions(), message: nil)
     }
 }
 
@@ -133,7 +144,10 @@ extension AlertScene {
         _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions,
         @ViewBuilder message: () -> Message
     ) {
-        self.init(title: titleKey.localized, isPresented: isPresented, actions: actions(), message: message())
+        let resolved = titleKey.resolvedLocalizedTitle
+        self.init(
+            title: resolved.plain, titleSource: resolved.source, isPresented: isPresented,
+            actions: actions(), message: message())
     }
 
     /// Creates an alert scene with a title string, a set of actions, and a
@@ -151,7 +165,9 @@ extension AlertScene {
         _ title: S, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions,
         @ViewBuilder message: () -> Message
     ) {
-        self.init(title: String(title), isPresented: isPresented, actions: actions(), message: message())
+        self.init(
+            title: String(title), titleSource: nil, isPresented: isPresented,
+            actions: actions(), message: message())
     }
 
     /// Creates an alert scene with a text view title, a set of actions, and a
@@ -167,7 +183,9 @@ extension AlertScene {
         _ title: Text, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions,
         @ViewBuilder message: () -> Message
     ) {
-        self.init(title: title.content, isPresented: isPresented, actions: actions(), message: message())
+        self.init(
+            title: title.content, titleSource: title.localization, isPresented: isPresented,
+            actions: actions(), message: message())
     }
 }
 
@@ -188,7 +206,11 @@ extension AlertScene where Message == EmptyView {
         _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, presenting data: T?,
         @ViewBuilder actions: (T) -> Actions
     ) {
-        self.init(title: titleKey.localized, isPresented: Self.presentedBinding(isPresented, data: data), actions: data.map(actions), message: nil)
+        let resolved = titleKey.resolvedLocalizedTitle
+        self.init(
+            title: resolved.plain, titleSource: resolved.source,
+            isPresented: Self.presentedBinding(isPresented, data: data),
+            actions: data.map(actions), message: nil)
     }
 
     /// Creates an alert scene with a title string, using the given data to
@@ -206,7 +228,10 @@ extension AlertScene where Message == EmptyView {
     public init<S: StringProtocol, T>(
         _ title: S, isPresented: Binding<Bool>, presenting data: T?, @ViewBuilder actions: (T) -> Actions
     ) {
-        self.init(title: String(title), isPresented: Self.presentedBinding(isPresented, data: data), actions: data.map(actions), message: nil)
+        self.init(
+            title: String(title), titleSource: nil,
+            isPresented: Self.presentedBinding(isPresented, data: data),
+            actions: data.map(actions), message: nil)
     }
 
     /// Creates an alert scene with a text view title, using the given data to
@@ -222,7 +247,10 @@ extension AlertScene where Message == EmptyView {
     public init<T>(
         _ title: Text, isPresented: Binding<Bool>, presenting data: T?, @ViewBuilder actions: (T) -> Actions
     ) {
-        self.init(title: title.content, isPresented: Self.presentedBinding(isPresented, data: data), actions: data.map(actions), message: nil)
+        self.init(
+            title: title.content, titleSource: title.localization,
+            isPresented: Self.presentedBinding(isPresented, data: data),
+            actions: data.map(actions), message: nil)
     }
 }
 
@@ -245,8 +273,11 @@ extension AlertScene {
         _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, presenting data: T?,
         @ViewBuilder actions: (T) -> Actions, @ViewBuilder message: (T) -> Message
     ) {
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(
-            title: titleKey.localized, isPresented: Self.presentedBinding(isPresented, data: data), actions: data.map(actions), message: data.map(message))
+            title: resolved.plain, titleSource: resolved.source,
+            isPresented: Self.presentedBinding(isPresented, data: data),
+            actions: data.map(actions), message: data.map(message))
     }
 
     /// Creates an alert scene with a title string, using the given data to
@@ -268,7 +299,9 @@ extension AlertScene {
         @ViewBuilder message: (T) -> Message
     ) {
         self.init(
-            title: String(title), isPresented: Self.presentedBinding(isPresented, data: data), actions: data.map(actions), message: data.map(message))
+            title: String(title), titleSource: nil,
+            isPresented: Self.presentedBinding(isPresented, data: data),
+            actions: data.map(actions), message: data.map(message))
     }
 
     /// Creates an alert scene with a text view title, using the given data to
@@ -288,7 +321,9 @@ extension AlertScene {
         @ViewBuilder message: (T) -> Message
     ) {
         self.init(
-            title: title.content, isPresented: Self.presentedBinding(isPresented, data: data), actions: data.map(actions), message: data.map(message))
+            title: title.content, titleSource: title.localization,
+            isPresented: Self.presentedBinding(isPresented, data: data),
+            actions: data.map(actions), message: data.map(message))
     }
 
     private static func presentedBinding<T>(_ isPresented: Binding<Bool>, data: T?) -> Binding<Bool> {
