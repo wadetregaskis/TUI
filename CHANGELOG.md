@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`String.escapeSequenceEnd(from:)` now scans Unicode scalars instead of grapheme clusters, preventing trailing combining marks or modifiers from fusing with an ANSI terminator and splitting the escape sequence during cursor compensation.**
+
 **`DatePicker` now clears in-flight numeric entry and its saved typing base when the active component, calendar, or bound date changes underneath it, preventing half-typed digits from leaking across component switches or overwriting external date updates.**
 
 **`Button` now stops any held `.buttonRepeatBehavior(.enabled)` repeat timer as soon as `buttonRepeatBehavior` turns off (even while remaining enabled) and skips allocating timer storage on disabled buttons.**

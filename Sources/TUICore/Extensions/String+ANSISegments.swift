@@ -211,38 +211,7 @@ extension String {
     /// ordinary content, which is the safe reading for a byte we cannot
     /// account for.
     func escapeSequenceEnd(from index: Index) -> Index {
-        var cursor = self.index(after: index)
-        guard cursor < endIndex else { return cursor }
-        func classify(_ test: (UInt32) -> Bool) -> Bool {
-            guard cursor < endIndex else { return false }
-            let scalars = self[cursor].unicodeScalars
-            guard scalars.count == 1, let value = scalars.first?.value else { return false }
-            return test(value)
-        }
-        if classify(Self.isStringFamilyIntroducer) {
-            cursor = self.index(after: cursor)
-            while cursor < endIndex {
-                let character = self[cursor]
-                cursor = self.index(after: cursor)
-                if character == "\u{07}" || character == "\u{9C}" { return cursor }  // BEL, or 8-bit ST
-                if character == "\u{1B}", cursor < endIndex, self[cursor] == "\\" {
-                    return self.index(after: cursor)  // ESC \ — ST
-                }
-            }
-            return cursor  // unterminated: the payload runs to the end
-        }
-        // The nF family (`ESC ( B`): intermediates, then one final. See the
-        // scalar walker above; the rule is the measurers'.
-        if classify({ (0x20...0x2F).contains($0) }) {
-            while classify({ (0x20...0x2F).contains($0) }) { cursor = self.index(after: cursor) }
-            if cursor < endIndex { cursor = self.index(after: cursor) }
-            return cursor
-        }
-        guard self[cursor] == "[" else { return cursor }
-        cursor = self.index(after: cursor)
-        while classify(Self.isCSIBodyByte) { cursor = self.index(after: cursor) }
-        if classify(Self.isCSIFinalByte) { cursor = self.index(after: cursor) }
-        return cursor
+        Self.escapeSequenceEnd(startingAt: index, in: unicodeScalars).end
     }
 
     /// Splits the string into ordered segments — each either a complete
