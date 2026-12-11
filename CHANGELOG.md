@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`GraphicsContext.filtered(_:for:)` iterates filter layers without per-glyph array concatenation.**
+
 **`TextCellAttributes.applied(to:)` updates SGR bitmasks directly instead of formatting and reparsing escape strings.**
 
 **`fileDialogMessage`, `fileDialogConfirmationLabel` and `fileExporterFilenameLabel` follow a subtree's `.environment(\.locale, _)`.**

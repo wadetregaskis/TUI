@@ -215,7 +215,8 @@ public struct GraphicsContext {
         }
         func through(_ color: Color) -> Color {
             var color = color
-            for filter in filters + enclosing.filters { color = filter.applied(to: color) }
+            for filter in filters { color = filter.applied(to: color) }
+            for filter in enclosing.filters { color = filter.applied(to: color) }
             return color
         }
         if let foreground = colour(style.foregroundColour, background: false) {
@@ -267,26 +268,14 @@ public struct TextCellAttributes: Equatable, Sendable {
 
     /// `style` with these attributes stated over its own.
     func applied(to style: SGRState) -> SGRState {
-        guard self != Self() else { return style }
         var style = style
-        // Bold and faint share their off code (22), so both are restated
-        // after it: each as stated here, else as the run had it.
-        if bold != nil || dim != nil {
-            let isBold = bold ?? style.isBold
-            let isDim = dim ?? style.isFaint
-            style.apply("\u{1B}[22m")
-            if isBold { style.apply("\u{1B}[1m") }
-            if isDim { style.apply("\u{1B}[2m") }
-        }
-        func set(_ value: Bool?, on: Int, off: Int) {
-            guard let value else { return }
-            style.apply("\u{1B}[\(value ? on : off)m")
-        }
-        set(italic, on: 3, off: 23)
-        set(underline, on: 4, off: 24)
-        set(blink, on: 5, off: 25)
-        set(inverse, on: 7, off: 27)
-        set(strikethrough, on: 9, off: 29)
+        if let bold { style.setAttribute(1, enabled: bold) }
+        if let dim { style.setAttribute(2, enabled: dim) }
+        if let italic { style.setAttribute(3, enabled: italic) }
+        if let underline { style.setAttribute(4, enabled: underline) }
+        if let blink { style.setAttribute(5, enabled: blink) }
+        if let inverse { style.setAttribute(7, enabled: inverse) }
+        if let strikethrough { style.setAttribute(9, enabled: strikethrough) }
         return style
     }
 }
