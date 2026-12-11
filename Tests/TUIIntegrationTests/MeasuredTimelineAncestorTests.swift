@@ -22,6 +22,7 @@ import Testing
 
 @testable import TUIApp
 @testable import TUIAppTestSupport
+import TUIEffects
 @testable import TUIFoundation
 import TUITesting
 @testable import TUITestSupport
@@ -176,6 +177,42 @@ struct MeasuredTimelineAncestorTests {
         app.advance(by: .seconds(1))
         #expect(loopRuns - runs >= 55, "the timeline's content runs at each of its 60 entries")
         #expect(aboveBodies == bodies, "the body read nothing that moved: \(aboveBodies - bodies) ran")
+        #expect(app.renderCache.plainMemo.frameBodies.counts.taken > 0)
+    }
+
+    @Test("An in-flight PhaseAnimator or Animatable view runs no body above it")
+    func inFlightPhaseAnimatorRunsNoBodyAboveIt() {
+        struct CyclingLeaf: View {
+            var body: some View {
+                PhaseAnimator([0, 8, 16, 8]) { position in
+                    // swiftlint:disable:next redundant_discardable_let
+                    let _ = MainActor.assumeIsolated { loopRuns += 1 }
+                    Text("●").offset(x: position)
+                } animation: { _ in
+                    .easeInOut(duration: 0.4)
+                }
+                .frame(width: 18, alignment: .leading)
+            }
+        }
+        struct AncestorAboveAnimator: View {
+            let number: Int
+            var body: some View {
+                // swiftlint:disable:next redundant_discardable_let
+                let _ = MainActor.assumeIsolated { aboveBodies += 1 }
+                VStack(alignment: .leading) {
+                    Text(verbatim: "number \(number)")
+                    CyclingLeaf()
+                }
+            }
+        }
+        resetCounts()
+        let app = TestApp(width: 30, height: 4) { AncestorAboveAnimator(number: 0) }
+        app.renderCache.bodyKeep.keepsEveryBody = true
+        #expect(app.screen.contains("number 0"))
+        app.advance(by: .milliseconds(100))
+        let bodiesAfterWarmUp = aboveBodies
+        app.advance(by: .milliseconds(250))
+        #expect(aboveBodies == bodiesAfterWarmUp, "ancestor body re-ran during PhaseAnimator interpolation: \(aboveBodies - bodiesAfterWarmUp) ran")
         #expect(app.renderCache.plainMemo.frameBodies.counts.taken > 0)
     }
 }

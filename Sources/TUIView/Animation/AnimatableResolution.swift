@@ -127,7 +127,9 @@ package func animatedValue<A: Animatable>(
     // asking: its first sight is the record a later change animates from,
     // and its re-declaration keeps the record alive. And not under an
     // animation, where a change this frame measures at its old value.
-    if isMeasuring, storage.animations.presentsEveryTarget, !changesAnimate(in: context) { return nil }
+    if isMeasuring, storage.animations.presentsEveryTarget(at: context.identity.structuralHash), !changesAnimate(in: context) {
+        return nil
+    }
     let key = AnimationStore.Key(identity: context.identity, owner: ObjectIdentifier(owner))
     let target = value.animatableData
     // The common case first, and before the environment is read: a value
@@ -167,6 +169,14 @@ package func animatedValue<A: Animatable>(
     // The subtree's appearance is now a function of time, which a value memo
     // cannot reproduce from a cached buffer — it would freeze the animation
     // on its first frame. Same declaration `requestAnimation` makes.
+    // Recording a live timeline wake alongside it lets `FrameBodyKeep`,
+    // `LayerCompositeKeep` and `_PlainMemoizedBesideTimelines` preserve
+    // unchanged ancestor bodies and sibling controls across the frames of
+    // this interpolation, just as they do above a live `TimelineView`.
+    if !isMeasuring {
+        context.environment.volatileReadTracker?.recordTimelineWake()
+        context.renderCache?.plainMemo.frameBodies.noteLiveTimeline()
+    }
     context.environment.volatileReadTracker?.recordRenderSideEffect()
     var copy = value
     copy.animatableData = drawn
@@ -182,7 +192,9 @@ package func animatedValue<A: Animatable>(
 /// styled subtree.
 @MainActor
 package func measureAnswersEveryTarget(_ animations: AnimationStore, context: RenderContext) -> Bool {
-    context.isMeasuring && animations.presentsEveryTarget && !changesAnimate(in: context)
+    context.isMeasuring
+        && animations.presentsEveryTarget(at: context.identity.structuralHash)
+        && !changesAnimate(in: context)
 }
 
 /// Whether a change made in `context` now would animate: the transaction in

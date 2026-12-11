@@ -232,6 +232,8 @@ private struct PhaseStepPacing: BufferModifier {
         if let deadline = run.paceDeadline {
             if now < deadline {
                 // Asked again by every frame before it, as a wake must be.
+                context.environment.volatileReadTracker?.recordTimelineWake()
+                context.renderCache?.plainMemo.frameBodies.noteLiveTimeline()
                 context.requestWake(token: "phase-step-\(context.identity.path)", atNanos: deadline)
             } else {
                 run.paceDeadline = nil

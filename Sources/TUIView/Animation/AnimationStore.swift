@@ -354,6 +354,11 @@ package final class AnimationStore {
     /// and removal, so ``presentsEveryTarget`` is a load and a compare.
     private var unsettledCount = 0
 
+    /// How many unsettled records sit at each ``ViewIdentity/structuralHash``,
+    /// so ``presentsEveryTarget(at:)`` skips measure-pass store lookups at
+    /// every unaffected node even while another view is animating.
+    private var unsettledByStructuralHash: [Int: Int] = [:]
+
     /// The pass each `View.animation(_:value:)` trigger was last seen on.
     private var triggerPasses: [Key: UInt64] = [:]
 
@@ -459,6 +464,17 @@ package final class AnimationStore {
     /// lookup answers the target — and a lookup is not cheap on a deep tree,
     /// where the key's identity is compared node by node to the root.
     package var presentsEveryTarget: Bool { unsettledCount == 0 && scrub == nil }
+
+    /// Whether every value recorded at `structuralHash` presents its target on
+    /// a measure walk (unless a change made now animates): `true` whenever the
+    /// whole store is settled, or when no unsettled record shares this
+    /// structural hash and no transition scrub is active.
+    @inline(__always)
+    package func presentsEveryTarget(at structuralHash: Int) -> Bool {
+        guard scrub == nil else { return false }
+        if unsettledCount == 0 { return true }
+        return unsettledByStructuralHash[structuralHash] == nil
+    }
 }
 
 // MARK: - Asking what to draw
@@ -1024,7 +1040,11 @@ extension AnimationStore {
         // (seven custom-transition and reduce-motion tests failed).
         var replaced: Record? = stamped
         swap(&records[key], &replaced)
-        unsettledCount += unsettles - (replaced?.isUnsettled == true ? 1 : 0)
+        let delta = unsettles - (replaced?.isUnsettled == true ? 1 : 0)
+        if delta != 0 {
+            unsettledCount += delta
+            adjustUnsettledHash(key.identity.structuralHash, by: delta)
+        }
         // A new record, asked about as it is stored (``keptThrough``).
         mustBeAsked &+= 1
         if stamped.keptUntil < pass { askedOfThem &+= 1 }
@@ -1032,7 +1052,19 @@ extension AnimationStore {
 
     /// Removes the record at `key`, keeping ``unsettledCount``.
     private func removeRecord(at key: Key) {
-        if records.removeValue(forKey: key)?.isUnsettled == true { unsettledCount -= 1 }
+        if records.removeValue(forKey: key)?.isUnsettled == true {
+            unsettledCount -= 1
+            adjustUnsettledHash(key.identity.structuralHash, by: -1)
+        }
+    }
+
+    private func adjustUnsettledHash(_ hash: Int, by delta: Int) {
+        let updated = (unsettledByStructuralHash[hash] ?? 0) + delta
+        if updated > 0 {
+            unsettledByStructuralHash[hash] = updated
+        } else {
+            unsettledByStructuralHash.removeValue(forKey: hash)
+        }
     }
 }
 
@@ -1121,6 +1153,7 @@ extension AnimationStore {
         mustBeAsked = 0
         askedOfThem = 0
         unsettledCount = 0
+        unsettledByStructuralHash.removeAll()
         triggers.removeAll()
         triggerPasses.removeAll()
     }
