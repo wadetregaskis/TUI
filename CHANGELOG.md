@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Clipped overlays retain scroll-reveal metadata and hit-region clips when bounded to small terminals.**
+
 **Closing a modal in a covered window restores focus cleanly to its presenting section when the window returns to front.**
 
 **Scene-level `.environment(\.locale, _)` governs ASCII transliteration for both scene content and chrome bars.**

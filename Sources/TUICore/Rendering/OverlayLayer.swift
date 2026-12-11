@@ -459,35 +459,7 @@ package struct OverlayLayer: Sendable, Equatable {
     package func placed(
         maxWidth: Int, maxHeight: Int, centringHeight: Int
     ) -> (content: FrameBuffer, x: Int, y: Int) {
-        var clamped = content.clamped(toWidth: maxWidth, height: maxHeight)
-        // `clamped(toWidth:height:)` deliberately keeps ALL hit-test regions —
-        // in-flow clamping must never discard them, because the root compositor
-        // re-places them. Here the clip is FINAL: rows/columns beyond it are
-        // never drawn, so their regions must not stay clickable (a click below
-        // a short terminal's too-tall dialog — e.g. on the status bar, whose
-        // events arrive with y >= contentHeight — would activate an invisible
-        // row). Trim every region to the clip, dropping the fully clipped.
-        if content.height > maxHeight || content.width > maxWidth {
-            clamped.hitTestRegions = clamped.hitTestRegions.compactMap { region -> HitTestRegion? in
-                // A geometry marker has no area to trim; it is where its view
-                // begins, and stays so (`HitTestRegion.geometryMarker(_:)`).
-                if region.isGeometryMarker { return region }
-                let right = min(region.offsetX + region.width, maxWidth)
-                let bottom = min(region.offsetY + region.height, maxHeight)
-                guard right > region.offsetX, bottom > region.offsetY else { return nil }
-                if right == region.offsetX + region.width,
-                    bottom == region.offsetY + region.height {
-                    return region
-                }
-                return HitTestRegion(
-                    offsetX: region.offsetX,
-                    offsetY: region.offsetY,
-                    width: right - region.offsetX,
-                    height: bottom - region.offsetY,
-                    handlerID: region.handlerID,
-                    focusID: region.focusID)
-            }
-        }
+        let clamped = content.clamped(toWidth: maxWidth, height: maxHeight)
         let height = clamped.height
         let width = clamped.width
 

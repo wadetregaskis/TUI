@@ -177,4 +177,29 @@ struct ClampedOverlayHitRegionTests {
             MouseEvent(button: .left, phase: .released, x: clickX, y: contentH + 1))
         #expect(box.sel == nil, "no invisible row was selected, got \(box.sel ?? "nil")")
     }
+
+    @Test("Clipping an overlay preserves reveal outsets, accumulated clips and clamps negative origins")
+    func clippedOverlayPreservesClipMetadata() throws {
+        var content = FrameBuffer(lines: (0..<12).map { _ in String(repeating: "x", count: 20) })
+        var region = HitTestRegion(
+            offsetX: -1, offsetY: -2, width: 12, height: 10, handlerID: HitTestRegion.HandlerID(7), focusID: "stop")
+        region.leftClip = 2
+        region.topClip = 1
+        region.revealOutsetTop = 3
+        region.revealOutsetBottom = 4
+        content.hitTestRegions = [region]
+
+        let placed = OverlayLayer(offsetX: 0, offsetY: 0, content: content, clampsToScreen: false)
+            .placed(maxWidth: 8, maxHeight: 5)
+        let surviving = try #require(placed.content.hitTestRegions.first)
+        #expect(surviving.offsetX == 0)
+        #expect(surviving.offsetY == 0)
+        #expect(surviving.width == 8)
+        #expect(surviving.height == 5)
+        #expect(surviving.leftClip == 3)
+        #expect(surviving.topClip == 3)
+        #expect(surviving.revealOutsetTop == 3)
+        #expect(surviving.revealOutsetBottom == 4)
+        #expect(surviving.focusID == "stop")
+    }
 }
