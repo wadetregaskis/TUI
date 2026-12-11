@@ -108,9 +108,12 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     }
 
     /// Where the option labels and section titles render, off any scroll canvas.
-    static func optionLabelContext(in context: RenderContext) -> RenderContext {
-        var labelContext = labelContext(PickerMenuConstants.optionLabelsStep, in: context)
+    func optionLabelContext(in context: RenderContext) -> RenderContext {
+        var labelContext = Self.labelContext(PickerMenuConstants.optionLabelsStep, in: context)
         labelContext.leaveScrollCanvas()
+        if isDisabled || !context.environment.isEnabled {
+            labelContext = labelContext.settingNotedEnvironment(\.isEnabled, to: false)
+        }
         return labelContext
     }
 
@@ -124,6 +127,9 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         guard let currentValueLabel else { return nil }
         var labelContext = Self.labelContext(PickerMenuConstants.currentValueLabelStep, in: context)
         labelContext.leaveScrollCanvas()
+        if isDisabled || !context.environment.isEnabled {
+            labelContext = labelContext.settingNotedEnvironment(\.isEnabled, to: false)
+        }
         return currentValueLabel.renderToBuffer(context: labelContext).lines.first ?? ""
     }
 

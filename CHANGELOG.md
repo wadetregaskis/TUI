@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Disabled menu `Picker`s and `RadioButtonGroup`s propagate `isEnabled == false` to their item and value labels.**
+
 **Disabled `Slider`s propagate `isEnabled == false` to their min, current, max and tick labels.**
 
 **Disabled `TextField`, `SecureField` and `TextEditor` controls suppress and close text-editing context menus.**

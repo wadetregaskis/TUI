@@ -906,7 +906,7 @@ private struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layouta
             erasedType: RadioButtonItem<Value>.self, key: identityKey(item.value))
         // A disabled option's label and content are drawn as a disabled
         // control's are.
-        if item.isDisabled { itemContext = itemContext.settingNotedEnvironment(\.isEnabled, to: false) }
+        if isDisabled { itemContext = itemContext.settingNotedEnvironment(\.isEnabled, to: false) }
 
         // Render label, tagged so its Text resolves `.control(.radioButton)`
         // style entries — but only when not already inside another control (e.g.

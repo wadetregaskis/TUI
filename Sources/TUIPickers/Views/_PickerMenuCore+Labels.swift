@@ -23,7 +23,7 @@ extension _PickerMenuCore {
     /// overlay that may grow wider than its control, so a narrow picker must not
     /// wrap or truncate its option labels.
     func measuredOptionLabels(context: RenderContext) -> [String?] {
-        var labelContext = Self.optionLabelContext(in: context)
+        var labelContext = optionLabelContext(in: context)
         labelContext.isMeasuring = true
         labelContext.hasExplicitWidth = false
         let render = { _PickerRenderedLabels(renderedLabels(in: labelContext)) }
@@ -49,13 +49,13 @@ extension _PickerMenuCore {
     /// with only the option the control shows drawn — the one label on
     /// screen, and the only one whose draw anything sees.
     func shownOptionLabels(context: RenderContext, isOpen: Bool) -> [String?] {
-        if isOpen { return renderedLabels(in: Self.optionLabelContext(in: context)) }
+        if isOpen { return renderedLabels(in: optionLabelContext(in: context)) }
         var labels = measuredOptionLabels(context: context)
         if currentValueLabel == nil, !isMixed,
             let index = entries.firstIndex(where: { $0.tag == selection.wrappedValue }),
             let label = entries[index].label
         {
-            labels[index] = label.renderToBuffer(context: Self.optionLabelContext(in: context)).lines.first ?? ""
+            labels[index] = label.renderToBuffer(context: optionLabelContext(in: context)).lines.first ?? ""
         }
         return labels
     }

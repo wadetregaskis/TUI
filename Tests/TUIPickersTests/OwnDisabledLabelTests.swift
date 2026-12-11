@@ -66,4 +66,38 @@ struct OwnDisabledLabelTests {
         }
         #expect(app.screen.contains("pk=off"), "\(app.screen)")
     }
+
+    @Test("A disabled menu Picker's currentValueLabel and option labels read isEnabled as false")
+    func menuPickerLabels() {
+        let app = TestApp(width: 60, height: 6) {
+            Picker("Choice", selection: .constant(1)) {
+                EnabledWord(name: "opt").tag(1)
+            } currentValueLabel: {
+                EnabledWord(name: "cur")
+            }
+            .pickerStyle(.menu)
+            .disabled(true)
+        }
+        #expect(app.screen.contains("cur=off"), "\(app.screen)")
+
+        let fallbackApp = TestApp(width: 60, height: 6) {
+            Picker("Choice", selection: .constant(1)) {
+                EnabledWord(name: "opt").tag(1)
+            }
+            .pickerStyle(.menu)
+            .disabled(true)
+        }
+        #expect(fallbackApp.screen.contains("opt=off"), "\(fallbackApp.screen)")
+    }
+
+    @Test("A disabled RadioButtonGroup's item labels read isEnabled as false")
+    func radioButtonGroupLabels() {
+        let app = TestApp(width: 60, height: 6) {
+            RadioButtonGroup(selection: .constant(1)) {
+                RadioButtonItem(1) { EnabledWord(name: "item") }
+            }
+            .disabled(true)
+        }
+        #expect(app.screen.contains("item=off"), "\(app.screen)")
+    }
 }
