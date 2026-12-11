@@ -32,9 +32,12 @@ extension Color {
     /// 12–15 and its dim end on 5–11 — symmetric about the dim frame. The epsilon keeps
     /// frame 12, whose phase computes as 0.4999…, on the same side as frame 4.
     package static func breathStep(atPhase phase: Double, of count: Int) -> Int {
+        guard count > 1 else { return 0 }
         let time = acos(min(1, max(-1, 1 - 2 * phase))) / .pi
-        let step = Int((time * Double(count) + 1e-9).rounded(.down))
-        return min(max(0, step), count - 1)
+        let floored = (time * Double(count) + 1e-9).rounded(.down)
+        guard floored > 0 else { return 0 }
+        let last = count - 1
+        return floored >= Double(last) ? last : Int(floored)
     }
 
     /// The colours a `dim`…`bright` fade can actually PRODUCE on this terminal,
@@ -100,6 +103,7 @@ extension Color {
         terminalColorsGeneration: Int
     ) -> [Color] {
         guard depth < .truecolor else { return [dim, bright] }
+        let samples = min(4_096, max(1, samples))
 
         // Memoised by its four inputs. A ramp is a pure function of them, and a
         // pulse asks for the SAME one every frame it runs — sixteen times a
