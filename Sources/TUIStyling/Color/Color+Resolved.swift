@@ -102,8 +102,8 @@ extension Color {
 
         /// One gamma-encoded component as the byte a ``Color`` stores.
         static func byte(_ component: Float) -> UInt8 {
-            guard component.isFinite else { return 0 }
-            return UInt8((min(1, max(0, component)) * 255).rounded())
+            guard !component.isNaN else { return 0 }
+            return UInt8.clampedByte(Double((min(1, max(0, component)) * 255).rounded()))
         }
     }
 

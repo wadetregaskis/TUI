@@ -169,7 +169,8 @@ extension Color {
         if sector < 0 { sector += 360 }
         sector /= 60  // 0..<6
 
-        let index = Int(sector.rounded(.down))
+        let floored = sector.rounded(.down)
+        let index = Int(floored)
         let fraction = sector - Double(index)
         let p = v * (1 - s)
         let q = v * (1 - s * fraction)
@@ -374,6 +375,17 @@ extension Color {
 /// as 0 — `UInt8(.nan)` and `UInt8(.infinity)` both trap, so they must never
 /// reach the conversion.
 private func clampedByte(_ value: Double) -> UInt8 {
-    guard value.isFinite else { return 0 }
-    return UInt8(max(0, min(255, value.rounded())))
+    UInt8.clampedByte(value)
+}
+
+extension UInt8 {
+    /// Rounds `value` to the nearest byte, folding `NaN` to `0` and clamping infinite or out-of-range values.
+    @inlinable
+    package static func clampedByte(_ value: Double) -> UInt8 {
+        guard !value.isNaN else { return 0 }
+        let rounded = value.rounded()
+        if rounded <= 0 { return 0 }
+        if rounded >= 255 { return 255 }
+        return UInt8(rounded)
+    }
 }

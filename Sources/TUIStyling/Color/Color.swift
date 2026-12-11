@@ -777,7 +777,7 @@ extension Color {
         // range and `UInt8(_: Double)` traps on one. `min`/`max` in this order
         // also fold a NaN to 0, which is the only answer available.
         let factor = min(1, max(0, opacity))
-        copy.alpha = UInt8(min(255, max(0, (Double(alpha) * factor).rounded())))
+        copy.alpha = UInt8.clampedByte(Double(alpha) * factor)
         return copy
     }
 
@@ -1125,7 +1125,7 @@ extension Color {
     /// acceptable answer to a rounding question.
     static func mixedByte(_ start: UInt8, _ end: UInt8, phase clamped: Double) -> UInt8 {
         let value = Double(start) + (Double(end) - Double(start)) * clamped
-        return UInt8(min(255, max(0, value.rounded())))
+        return UInt8.clampedByte(value)
     }
 }
 

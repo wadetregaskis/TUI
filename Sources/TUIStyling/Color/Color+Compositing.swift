@@ -44,9 +44,9 @@ extension Color {
     /// representable byte rather than truncation.
     @inlinable
     package static func encodedChannel(_ value: Double) -> UInt8 {
-        let clamped = min(1, max(0, value))
+        let clamped = value.isNaN ? 0 : min(1, max(0, value))
         let encoded = clamped <= 0.0031308 ? clamped * 12.92 : 1.055 * pow(clamped, 1 / 2.4) - 0.055
-        return UInt8((encoded * 255).rounded())
+        return UInt8.clampedByte(encoded * 255)
     }
 
     // The numbers and the reversal: `Documentation/Colour and styling/Opacity as
