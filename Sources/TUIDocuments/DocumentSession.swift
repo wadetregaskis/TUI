@@ -70,6 +70,15 @@ final class DocumentSession {
     /// Counts the edits, so a save knows whether any came during it.
     @ObservationIgnored var editCount = 0
 
+    /// Counts the opens that have reached `read`, so a newer open or `New`
+    /// supersedes an earlier slow read instead of letting it overwrite the
+    /// newer document.
+    @ObservationIgnored private var openGeneration = 0
+
+    /// Counts the saves started, so an older slow save cannot revert
+    /// `fileURL`, `contentType`, or `isEdited` after a newer save completes.
+    @ObservationIgnored private var saveGeneration = 0
+
     /// Counts the watches begun, so a change told of late, by a watch since
     /// replaced, is known for one a snapshot since has already seen.
     @ObservationIgnored var watchNumber = 0
@@ -137,10 +146,10 @@ final class DocumentSession {
     }
 
     /// Watches the document for changes that do not come through a binding.
-    private func watch() {
+    private func watch(contentType type: UTType? = nil) {
         watchNumber &+= 1
         let number = watchNumber
-        store.watchForEdits(contentType: contentType) { [weak self] in
+        store.watchForEdits(contentType: type ?? contentType) { [weak self] in
             guard let self, self.watchNumber == number else { return }
             self.noteEdit()
         }
@@ -207,8 +216,14 @@ final class DocumentSession {
         let url = try FileDocumentRead.fileToRead(at: url, among: store.readableContentTypes)
         let type = FileDocumentRead.contentType(of: url, among: store.readableContentTypes)
         let edits = try await pastChanges()
+        openGeneration &+= 1
+        let thisOpen = openGeneration
         let replace = try await store.read(from: url, as: type)
-        if editCount != edits { _ = try await pastChanges() }
+        guard openGeneration == thisOpen else { throw CancellationError() }
+        if editCount != edits {
+            _ = try await pastChanges()
+            guard openGeneration == thisOpen else { throw CancellationError() }
+        }
         replace()
         show(fileURL: url, contentType: type)
     }
@@ -283,15 +298,18 @@ final class DocumentSession {
             existing != nil && writable.contains(contentType)
             ? contentType : FileDocumentRead.contentType(of: url, among: writable)
         // Before the snapshot the save takes: a change after it is not in the
-        // file, so the watch must tell of it.
-        watch()
+        // file, so the watch must tell of it — using `type`, the type being
+        // written, rather than a stale pre-Save-As `contentType`.
+        watch(contentType: type)
         let editsSaved = editCount
         let saved = documentNumber
+        saveGeneration &+= 1
+        let thisSave = saveGeneration
         Task {
             switch await store.save(to: url, as: type, existing: existing) {
             case .success:
                 lastFolder = url.deletingLastPathComponent()
-                guard documentNumber == saved else {
+                guard documentNumber == saved, saveGeneration == thisSave else {
                     next?.abandoned()
                     return
                 }
@@ -301,9 +319,11 @@ final class DocumentSession {
                 isEdited = editCount != editsSaved
                 next?.run()
             case .failure(let error):
-                failure = DocumentFailure(
-                    title: Self.failureTitle(LocalizationKey.Document.saveFailed, url.lastPathComponent),
-                    message: error.localizedDescription)
+                if documentNumber == saved && saveGeneration == thisSave {
+                    failure = DocumentFailure(
+                        title: Self.failureTitle(LocalizationKey.Document.saveFailed, url.lastPathComponent),
+                        message: error.localizedDescription)
+                }
                 next?.abandoned()
             }
         }
@@ -311,6 +331,10 @@ final class DocumentSession {
 
     /// Shows the document the store now holds, as `fileURL`'s, unedited.
     private func show(fileURL url: URL?, contentType type: UTType) {
+        openGeneration &+= 1
+        waitingOnAnswer?.abandoned()
+        waitingOnAnswer = nil
+        isAskingToSave = false
         fileURL = url
         if let url { lastFolder = url.deletingLastPathComponent() }
         contentType = type

@@ -1,0 +1,246 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  DocumentSessionSupersedingAndPromptTests.swift
+//
+//  Covers concurrent `open` superseding, overlapping `save` completion order,
+//  Save-As edit watching against the new contentType, and clean prompt reset
+//  when `show(fileURL:contentType:)` installs a replacement document.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+import Foundation
+import Testing
+
+@testable import TUIDocuments
+import TUIFilePanels
+@testable import TUITestSupport
+
+#if canImport(UniformTypeIdentifiers)
+    import UniformTypeIdentifiers
+#endif
+
+@MainActor
+@Suite("Document session superseding, save ordering, and prompt cleanup")
+struct DocumentSessionSupersedingAndPromptTests {
+
+    private final class Store: DocumentStore {
+        var readableContentTypes: [UTType] { [.plainText, .json] }
+        var writableContentTypes: [UTType] { [.plainText, .json] }
+        var hasDocument = true
+        var canMakeNew = true
+        var newCalls = 0
+
+        func makeNew() { newCalls += 1 }
+        func configuration(in session: DocumentSession) -> Any? { nil }
+
+        var watchedTypes: [UTType] = []
+        func watchForEdits(contentType: UTType, _ edited: @escaping @MainActor @Sendable () -> Void) {
+            watchedTypes.append(contentType)
+        }
+
+        struct PendingRead {
+            let url: URL
+            let continuation: CheckedContinuation<Void, Never>
+        }
+
+        var suspendedURLs: Set<URL> = []
+        var pendingReads: [PendingRead] = []
+        var completedReads = 0
+        var appliedReads: [URL] = []
+
+        func read(from url: URL, as type: UTType) async throws -> @MainActor () -> Void {
+            if suspendedURLs.contains(url) {
+                await withCheckedContinuation { continuation in
+                    pendingReads.append(PendingRead(url: url, continuation: continuation))
+                }
+            }
+            completedReads += 1
+            return { self.appliedReads.append(url) }
+        }
+
+        func resumeRead(for url: URL) async {
+            guard let index = pendingReads.firstIndex(where: { $0.url == url }) else { return }
+            let count = completedReads
+            let entry = pendingReads.remove(at: index)
+            entry.continuation.resume()
+            await settle(until: { self.completedReads > count })
+        }
+
+        struct PendingSave {
+            let url: URL
+            let continuation: CheckedContinuation<Void, Never>
+        }
+
+        var pendingSaves: [PendingSave] = []
+        var completedSaves: [URL] = []
+        var saveResults: [URL: Result<URL, any Error>] = [:]
+
+        func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> {
+            await withCheckedContinuation { continuation in
+                pendingSaves.append(PendingSave(url: url, continuation: continuation))
+            }
+            completedSaves.append(url)
+            return saveResults[url] ?? .success(url)
+        }
+
+        func finishSave(for url: URL) async {
+            guard let index = pendingSaves.firstIndex(where: { $0.url == url }) else { return }
+            let count = completedSaves.count
+            let entry = pendingSaves.remove(at: index)
+            entry.continuation.resume()
+            await settle(until: { self.completedSaves.count > count })
+        }
+    }
+
+    @Test("New supersedes an unedited in-flight open without overwriting the new document")
+    func newSupersedesInFlightOpen() async throws {
+        let folder = try DocumentFolder()
+        let fileA = try folder.write("alpha", "alpha.txt")
+        let store = Store()
+        store.suspendedURLs = [fileA]
+        let session = DocumentSession(store: store, isViewer: false)
+
+        let openingA = Task { try await session.open(fileA) }
+        await settle(until: { !store.pendingReads.isEmpty })
+
+        session.new()
+        await settle(until: { session.documentNumber == 1 })
+        let newDocNumber = session.documentNumber
+
+        await store.resumeRead(for: fileA)
+        await #expect(throws: CancellationError.self) { try await openingA.value }
+        #expect(store.appliedReads.isEmpty)
+        #expect(session.fileURL == nil)
+        #expect(session.documentNumber == newDocNumber)
+    }
+
+    @Test("An invalid path open fails without cancelling a live slow open")
+    func invalidPathDoesNotCancelInFlightOpen() async throws {
+        let folder = try DocumentFolder()
+        let fileA = try folder.write("alpha", "alpha.txt")
+        let store = Store()
+        store.suspendedURLs = [fileA]
+        let session = DocumentSession(store: store, isViewer: false)
+
+        let openingA = Task { try await session.open(fileA) }
+        await settle(until: { !store.pendingReads.isEmpty })
+
+        // An early throw in file-type/folder validation must not invalidate `openingA`.
+        await #expect(throws: (any Error).self) { try await session.open(folder.root) }
+
+        await store.resumeRead(for: fileA)
+        try await openingA.value
+        #expect(session.fileURL == fileA)
+        #expect(store.appliedReads == [fileA])
+    }
+
+    @Test("A later open supersedes an earlier slow open")
+    func laterOpenSupersedesSlowOpen() async throws {
+        let folder = try DocumentFolder()
+        let fileA = try folder.write("alpha", "alpha.txt")
+        let fileB = try folder.write("beta", "beta.txt")
+        let store = Store()
+        store.suspendedURLs = [fileA]
+        let session = DocumentSession(store: store, isViewer: false)
+
+        let openingA = Task { try await session.open(fileA) }
+        await settle(until: { !store.pendingReads.isEmpty })
+
+        try await session.open(fileB)
+        #expect(session.fileURL == fileB)
+        #expect(store.appliedReads == [fileB])
+
+        await store.resumeRead(for: fileA)
+        await #expect(throws: CancellationError.self) { try await openingA.value }
+        #expect(session.fileURL == fileB)
+        #expect(store.appliedReads == [fileB])
+    }
+
+    @Test("A slower overlapping save finishes without reverting fileURL, contentType, or isEdited")
+    func slowSaveCannotOverwriteNewerSave() async throws {
+        let folder = try DocumentFolder()
+        let fileA = try folder.write("a", "a.txt")
+        let fileB = try folder.write("b", "b.json")
+        let store = Store()
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(fileA)
+
+        // Start slow Save 1 to fileA.
+        session.save()
+        await settle(until: { store.pendingSaves.count == 1 })
+
+        // While Save 1 is in flight, Save-As to fileB finishes first.
+        session.saveAs()
+        session.savePanelChose(fileB)
+        await settle(until: { store.pendingSaves.count == 2 })
+        await store.finishSave(for: fileB)
+        #expect(session.fileURL == fileB)
+        #expect(session.contentType == .json)
+        #expect(!session.isEdited)
+
+        // Slow Save 1 to fileA resolves late; it must not revert to fileA/.plainText.
+        await store.finishSave(for: fileA)
+        #expect(session.fileURL == fileB)
+        #expect(session.contentType == .json)
+        #expect(!session.isEdited)
+    }
+
+    @Test("A late failure from a superseded save does not raise a failure alert over a newer save")
+    func staleSaveFailureIsIgnored() async throws {
+        let folder = try DocumentFolder()
+        let fileA = try folder.write("a", "a.txt")
+        let fileB = try folder.write("b", "b.json")
+        let store = Store()
+        struct Boom: Error {}
+        store.saveResults[fileA] = .failure(Boom())
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(fileA)
+
+        session.save()
+        await settle(until: { store.pendingSaves.count == 1 })
+
+        session.saveAs()
+        session.savePanelChose(fileB)
+        await settle(until: { store.pendingSaves.count == 2 })
+        await store.finishSave(for: fileB)
+        #expect(session.failure == nil)
+
+        await store.finishSave(for: fileA)
+        #expect(session.failure == nil)
+        #expect(session.fileURL == fileB)
+    }
+
+    @Test("Save-As watches subsequent edits using the newly saved contentType")
+    func saveAsWatchesNewContentType() async throws {
+        let folder = try DocumentFolder()
+        let textFile = try folder.write("hi", "doc.txt")
+        let jsonFile = try folder.write("{}", "doc.json")
+        let store = Store()
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(textFile)
+
+        session.saveAs()
+        session.savePanelChose(jsonFile)
+        await settle(until: { !store.pendingSaves.isEmpty })
+        #expect(store.watchedTypes.last == .json)
+        await store.finishSave(for: jsonFile)
+    }
+
+    @Test("Showing a new document resets isAskingToSave even when the dialog caller left it true")
+    func showResetsSavePromptState() async throws {
+        let folder = try DocumentFolder()
+        let fileA = try folder.write("a", "a.txt")
+        let store = Store()
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(fileA)
+        session.noteEdit()
+
+        session.new()
+        await settle(until: { session.isAskingToSave })
+        session.answerDontSave()
+
+        #expect(session.fileURL == nil)
+        #expect(!session.isEdited)
+        #expect(!session.isAskingToSave)
+    }
+}
