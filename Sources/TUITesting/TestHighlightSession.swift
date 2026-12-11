@@ -166,4 +166,8 @@ public final class TestHighlightSession<Token: Hashable & Sendable> {
         harness.close()
         task?.cancel()
     }
+
+    isolated deinit {
+        close()
+    }
 }

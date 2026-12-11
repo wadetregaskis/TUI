@@ -47,7 +47,8 @@ extension TestScreen {
         guard styledLines.indices.contains(point.y), point.x >= 0 else { return nil }
         var column = 0
         for (character, state) in Self.cells(of: styledLines[point.y]) {
-            let width = max(1, String(character).strippedLength)
+            let width = String(character).strippedLength
+            guard width > 0 else { continue }
             if point.x < column + width { return CellStyle(state) }
             column += width
         }

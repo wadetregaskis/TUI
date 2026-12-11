@@ -289,6 +289,7 @@ public final class TestApp {
     /// frames that causes.
     public func resize(width: Int, height: Int) {
         start()
+        drawAskedFrames()
         headless.resize(width: width, height: height)
         drawFrames()
     }
@@ -343,7 +344,8 @@ public final class TestApp {
         // arriving row at the first instant of its transition, blank, and a
         // moved value where it started.
         if headless.takeFrameRequest() { drawFrames() }
-        let target = headless.lastFrameNanos &+ max(0, Self.nanoseconds(in: duration))
+        let added = headless.lastFrameNanos.addingReportingOverflow(max(0, Self.nanoseconds(in: duration)))
+        let target = added.overflow ? Int64.max : added.partialValue
         while let wake = headless.nextWake(after: headless.lastFrameNanos), wake <= target {
             drawFrames(atNanos: wake)
         }
@@ -352,7 +354,12 @@ public final class TestApp {
 
     private static func nanoseconds(in duration: Duration) -> Int64 {
         let (seconds, attoseconds) = duration.components
-        return seconds &* 1_000_000_000 &+ attoseconds / 1_000_000_000
+        if seconds <= 0 && attoseconds <= 0 { return 0 }
+        let (secNanos, mulOverflow) = seconds.multipliedReportingOverflow(by: 1_000_000_000)
+        if mulOverflow { return seconds >= 0 ? Int64.max : 0 }
+        let (total, addOverflow) = secNanos.addingReportingOverflow(attoseconds / 1_000_000_000)
+        if addOverflow { return seconds >= 0 ? Int64.max : 0 }
+        return total
     }
 
     // MARK: - Waiting
@@ -482,6 +489,7 @@ public final class TestApp {
     /// one, rather than running on into the next test.
     isolated deinit {
         headless.lifecycle.reset()
+        LocalizationService.shared.forgetChoices(madeIn: headless.renderState)
         LocalizationService.shared.stopKeepingChoicesInMemory()
     }
 }

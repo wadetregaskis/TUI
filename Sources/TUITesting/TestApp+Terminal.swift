@@ -66,6 +66,7 @@ extension TestApp {
     /// - Parameter isFocused: Whether the terminal's window has the focus now.
     public func reportFocus(_ isFocused: Bool) {
         start()
+        drawAskedFrames()
         headless.reportFocus(isFocused)
         if headless.takeFrameRequest() { drawFrames() }
     }

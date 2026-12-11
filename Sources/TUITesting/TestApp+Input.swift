@@ -76,6 +76,7 @@ extension TestApp {
     @discardableResult
     public func press(_ event: KeyEvent, times: Int = 1) -> Bool {
         start()
+        drawAskedFrames()
         var taken = false
         for _ in 0..<max(0, times) {
             let asked = headless.framesAsked
@@ -124,6 +125,7 @@ extension TestApp {
     ///     and Option on a click; `.command` is ignored.
     public func click(at point: CellPoint, button: MouseButton = .left, modifiers: EventModifiers = []) {
         start()
+        drawAskedFrames()
         send(.pressed, button: button, at: point, modifiers: modifiers)
         send(.released, button: button, at: point, modifiers: modifiers)
     }
@@ -144,6 +146,7 @@ extension TestApp {
     /// you say otherwise, with the frames that causes.
     public func scroll(_ direction: ScrollDirection, by ticks: Int = 1, at point: CellPoint? = nil) {
         start()
+        drawAskedFrames()
         let point = point ?? CellPoint(x: headless.size.width / 2, y: headless.size.height / 2)
         let button: MouseButton
         switch direction {
@@ -171,6 +174,7 @@ extension TestApp {
     /// and the release.
     public func drag(from start: CellPoint, to end: CellPoint, modifiers: EventModifiers = []) {
         self.start()
+        drawAskedFrames()
         send(.pressed, button: .left, at: start, modifiers: modifiers)
         let distance = max(abs(end.x - start.x), abs(end.y - start.y))
         let steps = max(1, min(distance, Self.mostDragSteps))
@@ -198,6 +202,7 @@ extension TestApp {
     /// moves: `.onHover`, `.help` and `.onContinuousHover` ask for them.
     public func hover(at point: CellPoint) {
         start()
+        drawAskedFrames()
         send(.moved, button: .none, at: point, modifiers: [])
     }
 
@@ -216,6 +221,7 @@ extension TestApp {
     @discardableResult
     public func mouse(_ event: MouseEvent) -> Bool {
         start()
+        drawAskedFrames()
         let taken = headless.send(event)
         drawFrames()
         return taken

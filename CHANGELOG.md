@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TUITesting` flushes pending frames before event dispatch, saturates `advance(by:)`, aligns styles past zero-width scalars and honours cancelled `TestClock` sleeps.**
+
 **`DocumentEditor` throws `CocoaError(.fileReadCorruptFile)` on invalid UTF-8 inputs.**
 
 **`JSONLineStyler` consumes multi-byte UTF-8 continuation bytes cleanly after invalid escapes.**

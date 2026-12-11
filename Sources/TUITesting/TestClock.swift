@@ -81,18 +81,26 @@ public final class TestClock: Clock {
     /// has, or until the task is cancelled, which throws `CancellationError`.
     public func sleep(until deadline: Instant, tolerance: Duration? = nil) async throws {
         let id = state.withLock { state in
-            state.nextSleeperID += 1
+            state.nextSleeperID &+= 1
             return state.nextSleeperID
         }
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
-                let isDue = state.withLock { state in
+                let cancelledBeforeEnqueue = Task.isCancelled
+                let isDue: Bool? = state.withLock { state in
+                    if cancelledBeforeEnqueue { return nil }
                     guard state.reading < deadline else { return true }
                     state.asleep.append(Sleeper(id: id, deadline: deadline, continuation: continuation))
                     return false
                 }
-                if isDue { continuation.resume() }
-                if Task.isCancelled { wake(id, with: .failure(CancellationError())) }
+                switch isDue {
+                case nil:
+                    continuation.resume(throwing: CancellationError())
+                case true:
+                    continuation.resume()
+                case false:
+                    if Task.isCancelled { wake(id, with: .failure(CancellationError())) }
+                }
             }
         } onCancel: {
             wake(id, with: .failure(CancellationError()))
