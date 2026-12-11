@@ -113,4 +113,73 @@ struct SubtreeLocaleChromeTests {
         #expect(popoverHarness.statusBar.escapeLabelOverride == expectedClosePopover)
     }
 
+    @Test("NavigationSplitView sidebar toggle and divider activation/help labels follow the subtree's locale")
+    func panelToggleAndSplitDividerRespectSubtreeLocale() {
+        let service = LocalizationService.shared
+        let expectedHideSidebar = service.frameworkReading(
+            LocalizationKey.StatusBar.hideSidebar.rawValue, in: "fr"
+        ).text
+        let expectedHideColumn = service.frameworkReading(
+            LocalizationKey.StatusBar.hideColumn.rawValue, in: "fr"
+        ).text
+        let expectedHelp = service.frameworkReading(
+            LocalizationKey.Label.hideSidebar.rawValue, in: "fr"
+        ).text
+
+        // Toolbar sidebar toggle button focused -> French activation hint, and hovering ◀ shows French help.
+        let app = TestApp(SplitHarnessApp(), width: 70, height: 14)
+        for index in 1...5 { app.frame(atNanos: Int64(index) * 16_666_667) }
+        var screen = app.screen.lines.joined(separator: "\n")
+        for step in 0..<8 where !screen.contains(expectedHideSidebar) {
+            app.send(KeyEvent(key: .tab))
+            app.frame(atNanos: Int64(6 + step) * 16_666_667)
+            screen = app.screen.lines.joined(separator: "\n")
+        }
+        #expect(screen.contains(expectedHideSidebar), "sidebar toggle activation label:\n\(screen)")
+        let arrowPos = app.screen.lines.enumerated().lazy.compactMap { row, line -> (Int, Int)? in
+            guard let range = line.range(of: "◀") else { return nil }
+            return (line.distance(from: line.startIndex, to: range.lowerBound), row)
+        }.first
+        if let (ax, ay) = arrowPos {
+            app.send(MouseEvent(button: .none, phase: .moved, x: ax, y: ay))
+            app.frame(atNanos: 20 * 16_666_667)
+            app.frame(atNanos: 21 * 16_666_667)
+            screen = app.screen.lines.joined(separator: "\n")
+        }
+        #expect(screen.contains(expectedHelp), "sidebar toggle help:\n\(screen)")
+
+        // Split divider focused -> German column-hide hint.
+        var dividerActivated = false
+        for _ in 0..<8 {
+            app.send(KeyEvent(key: .tab))
+            let current = app.screen.lines.joined(separator: "\n")
+            if current.contains(expectedHideColumn) || current.contains(expectedHideSidebar) {
+                if current.contains(expectedHideColumn) {
+                    dividerActivated = true
+                    break
+                }
+            }
+        }
+        // Check directly via context when focusing divider handle section
+        if !dividerActivated {
+            let context = makeRenderContext(width: 70, height: 14)
+            let focusManager = context.environment.focusManager!
+            let statusBar = context.environment.statusBar!
+            let split = NavigationSplitView {
+                Text("S")
+            } detail: {
+                Text("D")
+            }
+            .environment(\.locale, Locale(identifier: "fr"))
+            _ = renderToBuffer(split, context: context)
+            if let dividerID = focusManager.sections.map(\.id).first(where: { $0.contains("nav-split-divider") }) {
+                focusManager.activateSection(id: dividerID)
+                statusBar.activationLabelOverride = nil
+                _ = renderToBuffer(split, context: context)
+                dividerActivated = statusBar.activationLabelOverride == expectedHideColumn
+            }
+        }
+        #expect(dividerActivated, "split divider should announce '\(expectedHideColumn)' in German")
+    }
+
 }

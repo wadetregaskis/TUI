@@ -35,10 +35,7 @@ package struct MenuPresentationLabels {
     private init(noun: LocalizationKey.StatusBar, in language: String?) {
         let service = LocalizationService.shared
         let word: (LocalizationKey.StatusBar) -> String = { key in
-            if let language {
-                return service.frameworkReading(key.rawValue, in: language).text
-            }
-            return service.string(for: key)
+            service.string(for: key, in: language)
         }
         self.open = LocalizedStringKey.substituting([word(noun)], into: word(.openMenu))
         self.close = LocalizedStringKey.substituting([word(noun)], into: word(.closeMenu))

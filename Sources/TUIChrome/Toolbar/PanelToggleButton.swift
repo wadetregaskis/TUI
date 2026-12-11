@@ -86,7 +86,7 @@ struct _PanelToggleButton: View, Renderable, Layoutable {
             }
         }
         .focusID(focusID(context))
-        .help(toggle.helpText(named: name))
+        .help(toggle.helpText(named: name, in: context.environment.stringLanguage))
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
@@ -109,7 +109,7 @@ struct _PanelToggleButton: View, Renderable, Layoutable {
         }
         // What Return does here, in place of the button's own "activate".
         FocusRegistration.publishActivationLabel(
-            toggle.activationLabel(named: name), context: context,
+            toggle.activationLabel(named: name, in: context.environment.stringLanguage), context: context,
             isFocused: FocusRegistration.isFocused(context: context, focusID: focusID(context)))
         return buffer
     }

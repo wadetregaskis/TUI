@@ -97,10 +97,11 @@ extension _NavigationSplitViewCore {
     /// labelled button names it (`DefaultToolbarItem(kind:placement:label:)`),
     /// that name, so the handles and the button speak of one thing.
     func handleHint(hides: Bool, sidebar: Bool, context: RenderContext, toggleState: SplitViewToggleState) -> String {
+        let language = context.environment.stringLanguage
         if sidebar, let name = PanelToggle.name(of: context.identity, action: toggleState.barAction, in: context) {
-            return PanelToggle.activationLabel(for: .sidebar, hides: hides, named: name)
+            return PanelToggle.activationLabel(for: .sidebar, hides: hides, named: name, in: language)
         }
         return LocalizationService.shared.string(
-            for: hides ? LocalizationKey.StatusBar.hideColumn : LocalizationKey.StatusBar.showColumn)
+            for: hides ? LocalizationKey.StatusBar.hideColumn : LocalizationKey.StatusBar.showColumn, in: language)
     }
 }

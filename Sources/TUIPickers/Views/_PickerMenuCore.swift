@@ -215,9 +215,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         publishOpenEscapeLabel(context: context, isOpen: isOpen)
         // Return opens the closed drop-down, and picks from the open one.
         let language = context.environment.stringLanguage
-        let chooseLabel =
-            language.map { LocalizationService.shared.frameworkReading(LocalizationKey.StatusBar.choose.rawValue, in: $0).text }
-            ?? LocalizationService.shared.string(for: LocalizationKey.StatusBar.choose)
+        let chooseLabel = LocalizationService.shared.string(for: LocalizationKey.StatusBar.choose, in: language)
         FocusRegistration.publishActivationLabel(
             isOpen ? chooseLabel : MenuPresentationLabels.dropDown(in: language).open,
             context: context, isFocused: isFocused)

@@ -59,7 +59,8 @@ extension _SplitViewCore {
         let isFocused = FocusRegistration.isFocused(context: context, focusID: focusID)
         if let hides {
             FocusRegistration.publishActivationLabel(
-                hides.activationLabel(named: hides.name(in: context)), context: context, isFocused: isFocused)
+                hides.activationLabel(named: hides.name(in: context), in: context.environment.stringLanguage),
+                context: context, isFocused: isFocused)
         }
         let showsFocus = context.indicatesFocus(isFocused)
         let palette = context.environment.palette

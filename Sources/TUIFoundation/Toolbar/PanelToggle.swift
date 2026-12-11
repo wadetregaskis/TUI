@@ -118,14 +118,14 @@ package struct PanelToggle: Equatable {
     /// What the button's help says it does — SwiftUI's own labels for its
     /// sidebar button, and the same words for an inspector — naming the panel
     /// `name` where a toolbar item gave it one.
-    package func helpText(named name: String?) -> String {
-        Self.helpText(for: panel, hides: isShown, named: name)
+    package func helpText(named name: String?, in language: String? = nil) -> String {
+        Self.helpText(for: panel, hides: isShown, named: name, in: language)
     }
 
     /// What Return does on the button, for the status bar's key hints, naming
     /// the panel `name` where a toolbar item gave it one.
-    package func activationLabel(named name: String?) -> String {
-        Self.activationLabel(for: panel, hides: isShown, named: name)
+    package func activationLabel(named name: String?, in language: String? = nil) -> String {
+        Self.activationLabel(for: panel, hides: isShown, named: name, in: language)
     }
 
     /// The name the panel's labelled bar button gave it, while a bar draws a
@@ -142,10 +142,12 @@ package struct PanelToggle: Equatable {
     }
 
     /// The help of a button that hides `panel` (`hides`) or shows it.
-    package static func helpText(for panel: Panel, hides: Bool, named name: String?) -> String {
+    package static func helpText(
+        for panel: Panel, hides: Bool, named name: String?, in language: String? = nil
+    ) -> String {
         if let name {
             return LocalizationService.shared.string(
-                for: hides ? LocalizationKey.Label.hideNamedPanel : .showNamedPanel
+                for: hides ? LocalizationKey.Label.hideNamedPanel : .showNamedPanel, in: language
             ).replacingOccurrences(of: "%@", with: name)
         }
         let key: LocalizationKey.Label =
@@ -154,14 +156,16 @@ package struct PanelToggle: Equatable {
             case .inspector: hides ? .hideInspector : .showInspector
             case .content: hides ? .hideContentColumn : .showContentColumn
             }
-        return LocalizationService.shared.string(for: key)
+        return LocalizationService.shared.string(for: key, in: language)
     }
 
     /// The key hint of a control that hides `panel` (`hides`) or shows it.
-    package static func activationLabel(for panel: Panel, hides: Bool, named name: String?) -> String {
+    package static func activationLabel(
+        for panel: Panel, hides: Bool, named name: String?, in language: String? = nil
+    ) -> String {
         if let name {
             return LocalizationService.shared.string(
-                for: hides ? LocalizationKey.StatusBar.hideNamedPanel : .showNamedPanel
+                for: hides ? LocalizationKey.StatusBar.hideNamedPanel : .showNamedPanel, in: language
             ).replacingOccurrences(of: "%@", with: name)
         }
         let key: LocalizationKey.StatusBar =
@@ -170,7 +174,7 @@ package struct PanelToggle: Equatable {
             case .inspector: hides ? .hideInspector : .showInspector
             case .content: hides ? .hideContentColumn : .showContentColumn
             }
-        return LocalizationService.shared.string(for: key)
+        return LocalizationService.shared.string(for: key, in: language)
     }
 }
 
