@@ -456,7 +456,7 @@ public final class LocalizationService: Sendable {
         let locale = currentLocale
         let written = number.formatted(in: locale)
         state.withLock { state in
-            state.numbersWritten += 1
+            state.numbersWritten &+= 1
             // Not kept if the locale moved meanwhile: the memo is the new one's.
             if state.currentLocale == locale { state.formattedNumbers.remember(written, for: number) }
         }

@@ -158,7 +158,7 @@ public enum StorageDiagnostics {
         // cache.
         let handler = state.withLock { state -> (@Sendable (StorageFailure) -> Void)? in
             state.last = failure
-            state.count += 1
+            state.count &+= 1
             return state.onFailure
         }
         handler?(failure)

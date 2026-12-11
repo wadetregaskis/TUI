@@ -129,7 +129,7 @@ final class BundleStringTables {
         if let answer = table.answers[language]?.answer(for: key) { return answer }
         var answer: String?
         if let source = localization(of: table, for: language) {
-            foundationReads += 1
+            foundationReads &+= 1
             let value = source.localizedString(forKey: key, value: Self.missing, table: table.name)
             if value != Self.missing { answer = value }
         }
@@ -144,7 +144,7 @@ final class BundleStringTables {
         let table = self.table(named: tableName, in: bundle)
         guard table.exists else { return nil }
         if let answer = table.fallbackAnswers.answer(for: key) { return answer }
-        foundationReads += 1
+        foundationReads &+= 1
         let value = table.bundle.localizedString(forKey: key, value: Self.missing, table: table.name)
         let answer = value == Self.missing ? nil : value
         table.fallbackAnswers.remember(answer, for: key)

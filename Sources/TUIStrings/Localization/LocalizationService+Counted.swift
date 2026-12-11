@@ -27,7 +27,8 @@ extension LocalizationService {
     /// ```
     package func countedFrameworkString(_ stem: String, count: Int, spelled: String, in language: String?) -> String {
         let code = language ?? stringLanguage
-        let category = TimeSpan.pluralCategory(of: count, in: Language(rawValue: code) ?? .english)
+        let resolvedLanguage = LanguageTag(code).flatMap(Language.init(reading:)) ?? .english
+        let category = TimeSpan.pluralCategory(of: count, in: resolvedLanguage)
         let pattern = frameworkReading(stem + "." + category, in: language).text
         return pattern.replacingOccurrences(of: "%@", with: spelled)
     }
