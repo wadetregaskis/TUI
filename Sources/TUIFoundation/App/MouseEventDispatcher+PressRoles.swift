@@ -183,6 +183,7 @@ extension MouseEventDispatcher {
             scopeIndex = matching.firstIndex { selectionScope(of: $0.handlerID)?.confinesSelection == true }
         }
         let scope = scopeIndex.map { matching[$0] }
+        let inBoxInterior = scope.map { selectionScope(of: $0.handlerID) == .interior } == true
         if tier == false {
             for region in matching where offer(event, to: region) != .declined { return true }
             return false
@@ -247,7 +248,8 @@ extension MouseEventDispatcher {
                     // The selection keeps to the pane the press is in.
                     let pane = Self.rect(of: region)
                     hold(event, for: (handler, region.localOriginX, region.localOriginY),
-                        pane: within(pane), widenings: widenings(within: pane))
+                        pane: within(pane), widenings: widenings(within: pane),
+                        inBoxInterior: inBoxInterior)
                     return true
                 case .rows(let rowArea):
                     // A press on a row's text, under an enabled scope: the
@@ -275,7 +277,9 @@ extension MouseEventDispatcher {
             if offer(event, to: region) != .declined { return true }
         }
         guard let selection = screenSelection, selection.contentArea.contains(point) else { return false }
-        hold(event, for: nil, pane: within(selection.contentArea), widenings: widenings(within: selection.contentArea))
+        hold(
+            event, for: nil, pane: within(selection.contentArea),
+            widenings: widenings(within: selection.contentArea), inBoxInterior: inBoxInterior)
         return true
     }
 
@@ -332,11 +336,11 @@ extension MouseEventDispatcher {
     /// far enough widens through `widenings` (``HeldPress``).
     private func hold(
         _ press: MouseEvent, for claimer: HeldPress.Claimer?, pane: ScreenSelection.Rect,
-        widenings: [ScreenSelection.Rect] = [], selects: Bool = true
+        widenings: [ScreenSelection.Rect] = [], selects: Bool = true, inBoxInterior: Bool = false
     ) {
         let held = HeldPress(
             press: press, claimer: claimer, pane: pane, widenings: widenings,
-            selection: selects ? screenSelection : nil)
+            selection: selects ? screenSelection : nil, inBoxInterior: inBoxInterior)
         pressedHandlers[.left] = PressCapture(
             handler: { [held] event in held.receive(event) }, regionOffsetX: 0, regionOffsetY: 0)
     }
@@ -361,10 +365,11 @@ extension MouseEventDispatcher {
 ///   more than ``wideningRows`` rows or ``wideningColumns`` columns widens to
 ///   the scope the container sits in, and stays widened until the release.
 /// - A **double-click** selects the word under it at once, a **triple-click**
-///   the row, and a drag after either extends by words or rows. The claimer
-///   still hears the click, which for a pane's background is harmless — it
-///   takes the focus — and keeps a double-click's meaning for anything that
-///   gives it one.
+///   the line in its context, and a **quadruple-click** the whole interior of a
+///   bordered container (or the row outside one), and a drag after any of them
+///   extends by that unit. The claimer still hears the click, which for a
+///   pane's background is harmless — it takes the focus — and keeps a
+///   double-click's meaning for anything that gives it one.
 /// - With **no selection to make** — a Control-press, which selects nothing —
 ///   a drag makes nothing, and the release is the claimer's click where it
 ///   lands inside the pane, as a button's is where it lands on the button: a
@@ -402,7 +407,7 @@ final class HeldPress {
 
     init(
         press: MouseEvent, claimer: Claimer?, pane: ScreenSelection.Rect,
-        widenings: [ScreenSelection.Rect] = [], selection: ScreenSelection?
+        widenings: [ScreenSelection.Rect] = [], selection: ScreenSelection?, inBoxInterior: Bool = false
     ) {
         self.press = press
         self.claimer = claimer
@@ -411,7 +416,13 @@ final class HeldPress {
         self.widenings = widenings[...]
         self.selection = selection
         if press.clickCount >= 2 {
-            beginSelection(unit: press.clickCount == 2 ? .word : press.clickCount == 3 ? .line : .row)
+            let unit: ScreenSelection.Unit =
+                switch press.clickCount {
+                case 2: .word
+                case 3: .line
+                default: inBoxInterior ? .box : .row
+                }
+            beginSelection(unit: unit)
         }
     }
 

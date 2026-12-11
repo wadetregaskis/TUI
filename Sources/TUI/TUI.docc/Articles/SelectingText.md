@@ -28,8 +28,10 @@ TUI does this itself because an app that reports the mouse takes it from the ter
   container, lets a drag run on to the pane instead; with `.container`,
   inside, it puts the rule back.
 - **A double-click selects a word, a triple-click the line in its context,
-  a quadruple-click the row**, and a drag after any of them extends by
-  words, lines or rows. A double-click on a web address — from its scheme's
+  a quadruple-click the row — or, inside a bordered container (`.border()`,
+  `Box`, `Card`, `Panel`, `GroupBox`, a dialog or an alert), the container's
+  entire interior**, and a drag after any of them extends by words, lines, rows
+  or enclosing boxes. A double-click on a web address — from its scheme's
   `://` or a `www.` to the next blank, less a sentence's full stop or
   closing bracket — selects the whole address. A line in its context is the run of text between the
   walls either side — a box's border, a divider — or gaps of three blanks or

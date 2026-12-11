@@ -100,12 +100,14 @@ package final class ScreenSelection {
     }
 
     /// What the ends snap to: a drag's cells, a double-click's words, a
-    /// triple-click's lines in context, a quadruple-click's rows.
+    /// triple-click's lines in context, a quadruple-click's rows or bordered
+    /// box interior.
     package enum Unit: Equatable {
         case character
         case word
         case line
         case row
+        case box
     }
 
     /// One selection.
@@ -463,6 +465,11 @@ extension ScreenSelection {
         case .line:
             start.x = lineBounds(at: start.x, in: cells(start.y), clip: selection.clip).lowerBound
             end.x = lineBounds(at: end.x, in: cells(end.y), clip: selection.clip).upperBound - 1
+        case .box:
+            start = Point(x: selection.clip.x, y: selection.clip.y)
+            end = Point(
+                x: max(selection.clip.x, selection.clip.x + selection.clip.width - 1),
+                y: max(selection.clip.y, selection.clip.y + selection.clip.height - 1))
         }
         return (start, end)
     }
