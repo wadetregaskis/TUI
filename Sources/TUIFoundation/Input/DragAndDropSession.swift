@@ -1155,6 +1155,8 @@ package final class DragAndDropSession {
     /// pending-release latches — they would swallow the first legitimate
     /// release after reporting returns.
     func cancelForLostMouseReporting() {
+        // A keyboard carry (Ctrl-R) does not depend on mouse button releases.
+        guard carry == nil else { return }
         if reorderFocusID != nil {
             reorderHandler?.cancelReorder()
             reorderFocusID = nil

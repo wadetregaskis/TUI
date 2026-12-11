@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Active keyboard carries (`Ctrl+R`) are now preserved when a view switches mouse reporting off (`DragAndDropSession.cancelForLostMouseReporting`), while pointer-driven drags and reorders still cancel cleanly.**
+
 **Pressing `F2` (settings) or `F1` (shortcuts overlay) while a deeper child modal, open dropdown menu, or quit-confirmation dialog holds focus now leaves the underlying overlay open instead of dismissing it underneath the active prompt.**
 
 **Multi-column spanned flexible-width cells in `Grid` now mark their spanned columns flexible (when none already fills), allowing spanned flexible views like `Divider` or `.frame(maxWidth: .infinity)` to expand the grid to the proposed width.**
