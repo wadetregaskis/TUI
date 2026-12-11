@@ -201,4 +201,39 @@ struct FileDialogCustomizationTests {
         #expect(saveCustom.height == "TUIFilePanels.editor.save.height")
         #expect(openCustom != saveCustom)
     }
+
+    @Test("fileDialogMessage, fileDialogConfirmationLabel and fileExporterFilenameLabel follow a subtree locale")
+    func customizationTextModifiersFollowSubtreeLocale() async throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        LocalizationService.shared.register(translations: [
+            "en": [
+                "test.fp.msg": "Choose destination",
+                "test.fp.confirm": "Write File",
+                "test.fp.name": "Save As Key:",
+            ],
+            "de": [
+                "test.fp.msg": "Ziel wählen",
+                "test.fp.confirm": "Datei sichern",
+                "test.fp.name": "Sichern unter Schlüssel:",
+            ],
+        ])
+        let driver = FilePanelDriver(width: 100, height: 24) {
+            Text("Doc")
+                .fileExporter(
+                    isPresented: .constant(true), contents: "hello", contentType: .plainText,
+                    defaultFilename: "note.txt"
+                ) { _ in }
+                .fileDialogDefaultDirectory(fixture.root)
+                .fileDialogMessage("test.fp.msg")
+                .fileDialogConfirmationLabel("test.fp.confirm")
+                .fileExporterFilenameLabel("test.fp.name")
+                .environment(\.locale, Locale(identifier: "de"))
+        }
+        let screen = await driver.waitFor("note.txt")
+        #expect(screen.contains("Ziel wählen"), "message:\n\(screen)")
+        #expect(screen.contains("Datei sichern"), "confirmationLabel:\n\(screen)")
+        #expect(screen.contains("Sichern unter Schlüssel:"), "filenameLabel:\n\(screen)")
+        #expect(!screen.contains("Choose destination") && !screen.contains("Write File"))
+    }
 }

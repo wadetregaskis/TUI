@@ -27,7 +27,12 @@ extension View {
     /// - Parameter label: The optional text to use as the label for the file
     ///   name field; `nil` for the panel's own.
     nonisolated public func fileExporterFilenameLabel(_ label: Text?) -> some View {
-        transformEnvironment(\.fileDialogCustomization) { $0.filenameLabel = label?.content }
+        let source = label?.localization
+        let resolved = label?.content
+        return transformEnvironment(\.fileDialogCustomization) {
+            $0.filenameLabel = resolved
+            $0.filenameLabelSource = source
+        }
     }
 
     /// On macOS, configures the `fileExporter` with a label for the file name
@@ -35,8 +40,11 @@ extension View {
     ///
     /// - Parameter labelKey: The key to a localized string to display.
     nonisolated public func fileExporterFilenameLabel(_ labelKey: LocalizedStringKey) -> some View {
-        let label = labelKey.localized
-        return transformEnvironment(\.fileDialogCustomization) { $0.filenameLabel = label }
+        let resolved = labelKey.resolvedLocalizedTitle
+        return transformEnvironment(\.fileDialogCustomization) {
+            $0.filenameLabel = resolved.plain
+            $0.filenameLabelSource = resolved.source
+        }
     }
 
     /// On macOS, configures the `fileExporter` with a label for the file name
@@ -47,7 +55,10 @@ extension View {
     @_disfavoredOverload
     nonisolated public func fileExporterFilenameLabel<S: StringProtocol>(_ label: S) -> some View {
         let label = String(label)
-        return transformEnvironment(\.fileDialogCustomization) { $0.filenameLabel = label }
+        return transformEnvironment(\.fileDialogCustomization) {
+            $0.filenameLabel = label
+            $0.filenameLabelSource = nil
+        }
     }
 }
 

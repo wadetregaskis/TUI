@@ -151,9 +151,20 @@ struct FilePanelPresenter<Content: View> {
     /// the browsing options, the URL test, how links are handed back, and
     /// whether the type pop-up and the remote-machine notice show.
     @MainActor static func apply(_ customization: FileDialogCustomization, to request: inout FilePanelRequest) {
-        if let message = customization.message { request.message = message }
-        if let label = customization.confirmationLabel { request.confirmationLabel = label }
-        if let label = customization.filenameLabel { request.filenameLabel = label }
+        let language = request.rule.stringLanguage
+        let locale = request.rule.locale
+        if let message = customization.message {
+            request.message = customization.messageSource?.relocalizedWords(language: language, locale: locale)
+                ?? message
+        }
+        if let label = customization.confirmationLabel {
+            request.confirmationLabel = customization.confirmationLabelSource?.relocalizedWords(
+                language: language, locale: locale) ?? label
+        }
+        if let label = customization.filenameLabel {
+            request.filenameLabel = customization.filenameLabelSource?.relocalizedWords(
+                language: language, locale: locale) ?? label
+        }
         if let folder = customization.defaultDirectory { request.startDirectory = folder }
         request.showsHiddenFiles = customization.browserOptions.contains(.includeHiddenFiles)
         request.rule.enumeratesPackages = customization.browserOptions.contains(.enumeratePackages)

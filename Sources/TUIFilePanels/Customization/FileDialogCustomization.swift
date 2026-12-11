@@ -27,12 +27,15 @@ import TUIFoundation
 struct FileDialogCustomization: Equatable {
     /// The text a panel shows above its folder, like a title.
     var message: String?
+    var messageSource: LocalizedTextSource?
 
     /// The confirmation button's label.
     var confirmationLabel: String?
+    var confirmationLabelSource: LocalizedTextSource?
 
     /// The label of a save panel's name field (`fileExporterFilenameLabel(_:)`).
     var filenameLabel: String?
+    var filenameLabelSource: LocalizedTextSource?
 
     /// The folder a panel opens on.
     var defaultDirectory: URL?
@@ -108,7 +111,12 @@ extension View {
     /// - Parameter message: The optional text to use as the file dialog
     ///   message; `nil` shows none.
     nonisolated public func fileDialogMessage(_ message: Text?) -> some View {
-        transformEnvironment(\.fileDialogCustomization) { $0.message = message?.content }
+        let source = message?.localization
+        let resolved = message?.content
+        return transformEnvironment(\.fileDialogCustomization) {
+            $0.message = resolved
+            $0.messageSource = source
+        }
     }
 
     /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
@@ -117,8 +125,11 @@ extension View {
     ///
     /// - Parameter messageKey: The key to a localized string to display.
     nonisolated public func fileDialogMessage(_ messageKey: LocalizedStringKey) -> some View {
-        let message = messageKey.localized
-        return transformEnvironment(\.fileDialogCustomization) { $0.message = message }
+        let resolved = messageKey.resolvedLocalizedTitle
+        return transformEnvironment(\.fileDialogCustomization) {
+            $0.message = resolved.plain
+            $0.messageSource = resolved.source
+        }
     }
 
     /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
@@ -129,7 +140,10 @@ extension View {
     @_disfavoredOverload
     nonisolated public func fileDialogMessage<S: StringProtocol>(_ message: S) -> some View {
         let message = String(message)
-        return transformEnvironment(\.fileDialogCustomization) { $0.message = message }
+        return transformEnvironment(\.fileDialogCustomization) {
+            $0.message = message
+            $0.messageSource = nil
+        }
     }
 
     /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
@@ -138,7 +152,12 @@ extension View {
     /// - Parameter label: The optional text to use as the label for the
     ///   confirmation button; `nil` keeps the panel's own (Open, Save, Move).
     nonisolated public func fileDialogConfirmationLabel(_ label: Text?) -> some View {
-        transformEnvironment(\.fileDialogCustomization) { $0.confirmationLabel = label?.content }
+        let source = label?.localization
+        let resolved = label?.content
+        return transformEnvironment(\.fileDialogCustomization) {
+            $0.confirmationLabel = resolved
+            $0.confirmationLabelSource = source
+        }
     }
 
     /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
@@ -146,8 +165,11 @@ extension View {
     ///
     /// - Parameter labelKey: The key to a localized string to display.
     nonisolated public func fileDialogConfirmationLabel(_ labelKey: LocalizedStringKey) -> some View {
-        let label = labelKey.localized
-        return transformEnvironment(\.fileDialogCustomization) { $0.confirmationLabel = label }
+        let resolved = labelKey.resolvedLocalizedTitle
+        return transformEnvironment(\.fileDialogCustomization) {
+            $0.confirmationLabel = resolved.plain
+            $0.confirmationLabelSource = resolved.source
+        }
     }
 
     /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
@@ -158,7 +180,10 @@ extension View {
     @_disfavoredOverload
     nonisolated public func fileDialogConfirmationLabel<S: StringProtocol>(_ label: S) -> some View {
         let label = String(label)
-        return transformEnvironment(\.fileDialogCustomization) { $0.confirmationLabel = label }
+        return transformEnvironment(\.fileDialogCustomization) {
+            $0.confirmationLabel = label
+            $0.confirmationLabelSource = nil
+        }
     }
 
     /// Configures the `fileExporter`, `fileImporter`, or `fileMover` to open
