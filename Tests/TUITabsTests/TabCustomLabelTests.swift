@@ -137,4 +137,19 @@ struct TabCustomLabelTests {
         // The strip's ink moves.
         #expect(Set(top.frames).count > 1, "the label holds still")
     }
+
+    @Test("Under Differentiate Without Colour, a multi-line bordered active tab reverses every label row")
+    func borderedMultiLineNoColorReversesAllRows() throws {
+        var context = makeRenderContext(width: 40, height: 10)
+        context.environment.accessibilityDifferentiateWithoutColor = true
+        _ = renderToBuffer(twoLineTabs(.bordered), context: context)
+        let drawn = renderToBuffer(twoLineTabs(.bordered), context: context)
+        let topRow = try #require(drawn.lines.first { $0.stripped.contains("Hot Top") })
+        let bottomRow = try #require(drawn.lines.first { $0.stripped.contains("Bottom") })
+        func hasReverse(_ line: String) -> Bool {
+            line.contains("\u{1B}[7m") || line.contains(";7m") || line.contains("[7;")
+        }
+        #expect(hasReverse(topRow), "first row reversed: \(topRow.debugDescription)")
+        #expect(hasReverse(bottomRow), "second row must also be reversed: \(bottomRow.debugDescription)")
+    }
 }

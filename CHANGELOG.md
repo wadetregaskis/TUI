@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Selected multi-line `.bordered` tabs reverse every line in no-colour terminals.**
+
 **Disabled tabs suppress context menus, drag/drop, swipe actions and hover lift.**
 
 **`AlertScene` and `Text`-titled confirmation and dismissal dialogs follow a subtree's `.environment(\.locale, _)`.**

@@ -41,7 +41,8 @@ extension FrameBuffer {
         }
         return isFolder
             ? buffer.reversedWithoutColor(
-                if: isFocused, rows: (region.y + 1)..<(region.y + 2), columns: region.x..<(region.x + region.width),
+                if: isFocused, rows: (region.y + 1)..<max(region.y + 2, region.y + region.height - 1),
+                columns: region.x..<(region.x + region.width),
                 focusDrawsAsResting: unseen, context: context)
             : buffer.reversedWithoutColor(
                 if: isFocused, rows: region.y..<(region.y + region.height),
