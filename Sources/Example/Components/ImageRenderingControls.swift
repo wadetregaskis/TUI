@@ -76,6 +76,7 @@ struct ImageRenderingControls: View {
                 "component.imageControls.toneChannels",
                 channels: $settings.channelCurves,
                 isPresented: $editingChannels)
+                .presentationBackdropDimming(.hidden)
         }
         .modal(isPresented: $editingLUT) {
             // The curve editor, not the gradient one. A gradient is colours at
@@ -85,6 +86,7 @@ struct ImageRenderingControls: View {
                 "component.imageControls.lutTitle",
                 stops: $settings.lutStops,
                 isPresented: $editingLUT)
+                .presentationBackdropDimming(.hidden)
         }
     }
 
