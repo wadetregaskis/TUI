@@ -113,8 +113,14 @@ import TUIFoundation
     static func sheetBox(
         _ buffer: FrameBuffer, userWidth: Int? = nil, detentHeight: Int?, palette: any Palette
     ) -> FrameBuffer {
-        let width = max(buffer.width, userWidth ?? 0)
-        let height = max(buffer.height, detentHeight ?? 0)
+        // A view that already draws a box round itself (`Dialog`, `Panel`,
+        // `AlertPanel`, `.border()`) takes `sheetProposedWidth` and
+        // `sheetDetentHeight` up to whatever ceiling it accepts. Padding past
+        // its border would strand blank cells outside the box, hiding its
+        // corner grip and triggering the borderless focus wash in empty space.
+        let boxed = DialogDrag.isBoxed(buffer)
+        let width = boxed ? buffer.width : max(buffer.width, userWidth ?? 0)
+        let height = boxed ? buffer.height : max(buffer.height, detentHeight ?? 0)
         guard width > 0, !(buffer.linesAreUniformWidth && height == buffer.height && width == buffer.width) else {
             return buffer
         }
@@ -231,12 +237,20 @@ import TUIFoundation
                     renderPresentedDialog(background.presentationBackground(behind: modal), context: inner, capHeight: cap)
                 }
             }
-            return Self.sheetBox(
+            let box = Self.sheetBox(
                 hostingToolbar(context: sheetContext, capHeight: capHeight) { inner, cap in
                     renderPresentedDialog(modal, context: inner, capHeight: cap)
                 },
                 userWidth: userWidth,
                 detentHeight: detentHeight ?? userHeight, palette: context.environment.palette)
+            if !context.isMeasuring {
+                drag?.clampOvershoot(
+                    drawnWidth: box.width,
+                    offeredWidth: userWidth,
+                    drawnHeight: detentHeight == nil ? box.height : nil,
+                    offeredHeight: detentHeight == nil ? userHeight : nil)
+            }
+            return box
         case .fullScreen:
             // The cover IS the screen: full width and the whole content area,
             // so there is nothing of the page left to show through and nothing

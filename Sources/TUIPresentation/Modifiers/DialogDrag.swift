@@ -465,6 +465,40 @@ package final class _DialogDragHandler {
         offsetY = 0
     }
 
+    /// Trims any user-requested size that overshot what the dialog itself
+    /// accepted when offered `offeredWidth` / `offeredHeight` (such as
+    /// `AlertPanel`'s 60-column ceiling), keeping an off-centre dialog's
+    /// opposite edge anchored and eliminating dead steps when shrinking back.
+    /// Does NOT clobber a saved size larger than the terminal (`drawnWidth ==
+    /// offeredWidth`), so a persisted sheet recovers its saved dimensions when
+    /// the terminal grows. Skipped mid-drag, which recomputes from its press
+    /// anchor.
+    package func clampOvershoot(
+        drawnWidth: Int, offeredWidth: Int?, drawnHeight: Int?, offeredHeight: Int?
+    ) {
+        guard !isDragging else { return }
+        if drawnWidth > 0, let offeredWidth, drawnWidth < offeredWidth, let uw = userWidth, uw > drawnWidth {
+            if offsetX != 0, screenWidth < Int.max {
+                let uwCentre = max(0, screenWidth - uw) / 2
+                let drawnCentre = max(0, screenWidth - drawnWidth) / 2
+                offsetX += uwCentre - drawnCentre
+            }
+            userWidth = drawnWidth
+            currentWidth = drawnWidth
+        }
+        if let drawnHeight, drawnHeight > 0, let offeredHeight, drawnHeight < offeredHeight,
+            let uh = userHeight, uh > drawnHeight
+        {
+            if offsetY != 0, screenHeight < Int.max {
+                let uhCentre = max(0, screenHeight - uh) / 2
+                let drawnCentre = max(0, screenHeight - drawnHeight) / 2
+                offsetY += uhCentre - drawnCentre
+            }
+            userHeight = drawnHeight
+            currentHeight = drawnHeight
+        }
+    }
+
     /// Trims the offset to the range that keeps the whole dialog on screen —
     /// the same range ``OverlayLayer/placed(maxWidth:maxHeight:)`` uses for
     /// display — so a hard overshoot past an edge doesn't leave a dead zone on

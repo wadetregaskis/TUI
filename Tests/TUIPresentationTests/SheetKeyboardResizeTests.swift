@@ -342,4 +342,46 @@ struct SheetKeyboardResizeTests {
         #expect(labels()[Shortcut.arrowsAll] == strings.string(for: LocalizationKey.StatusBar.move))
         #expect(labels()[Shortcut.home] == strings.string(for: LocalizationKey.StatusBar.centre))
     }
+
+    @Test("Widening a width-capped boxed modal past its maximum keeps its grips and leaves no overhanging cells")
+    func widthCappedBoxedModalKeepsGripsAndBounds() throws {
+        let harness = InputChainHarness(width: 100, height: 24) { environment in
+            environment.terminalWidth = 100
+            environment.overlayContentHeight = 24
+        }
+        struct CappedAlertModal: View {
+            var body: some View {
+                Text("PAGE").modal(isPresented: .constant(true)) {
+                    AlertPanel(title: "Standard Alert", message: "This is a standard alert.") {
+                        Button("OK") {}
+                    }
+                }
+            }
+        }
+        func layer() -> OverlayLayer? {
+            harness.frame(CappedAlertModal()).overlays.first { $0.level == .modal }
+        }
+        _ = try #require(layer())
+        _ = try #require(layer())
+        // Tab from "OK" to "resize".
+        harness.press(KeyEvent(key: .tab))
+        _ = try #require(layer())
+        #expect(focused(harness) == "resize")
+        for _ in 0..<20 {
+            harness.press(KeyEvent(key: .right, shift: true))
+        }
+        let widened = try #require(layer())
+        #expect(
+            widened.content.width <= 60,
+            "width should clamp to AlertPanel's 60-col box, got \(widened.content.width)")
+        #expect(
+            DialogDrag.isBoxed(widened.content),
+            "bottom-right cell must remain a box/grip cell:\n\(widened.content.lines.map(\.stripped).joined(separator: "\n"))")
+        #expect(widened.content.lines.last?.stripped.last == "╝", "corner resize grip stays visible")
+        // Pressing Left once immediately shrinks from 60 with no dead zone.
+        harness.press(KeyEvent(key: .left))
+        let shrunk = try #require(layer())
+        #expect(shrunk.content.width < widened.content.width, "no dead zone when shrinking back from maxWidth")
+    }
+
 }
