@@ -307,11 +307,6 @@ package final class _DialogDragHandler {
         dragMode = mode
     }
 
-    /// Legacy convenience for move-only drags.
-    package func beginDrag(atX x: Int, y: Int) {
-        beginDrag(mode: .move, atX: x, y: y)
-    }
-
     /// Calculates the updated dimension and offset for a single axis during a resize drag.
     /// When the dialog was centred (`pressOffset == 0`), the resize applies symmetrically
     /// to both sides (changing the dimension by `2 * pressDelta`) while remaining centred (`offset = 0`).
