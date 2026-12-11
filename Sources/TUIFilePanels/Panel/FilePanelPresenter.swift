@@ -111,30 +111,31 @@ struct FilePanelPresenter<Content: View> {
     /// The request this presentation was made with: made the first time the
     /// sheet's content is built, and kept until it is dismissed.
     @MainActor private func currentRequest() -> FilePanelRequest {
-        if let current = session.current { return current }
+        if var current = session.current {
+            if session.lastLocale != locale || session.lastLanguage != stringLanguage {
+                Self.applyLocalization(locale: locale, stringLanguage: stringLanguage, to: &current)
+                Self.applyLocalizedCustomizations(customization, to: &current)
+                session.lastLocale = locale
+                session.lastLanguage = stringLanguage
+                session.current = current
+            }
+            return current
+        }
         var made = request()
-        made.rule.locale = locale
-        made.rule.stringLanguage = stringLanguage
-        if let titleKey = made.defaultTitleKey {
-            made.title = LocalizationService.shared.frameworkReading(titleKey, in: stringLanguage).text
-        }
-        if let confirmKey = made.defaultConfirmationKey {
-            made.confirmationLabel = LocalizationService.shared.frameworkReading(confirmKey, in: stringLanguage).text
-        }
+        Self.applyLocalization(locale: locale, stringLanguage: stringLanguage, to: &made)
         if made.usesUntitledDefaultFilename {
             made.defaultFilename = filePanelWord(LocalizationKey.FilePanel.untitled, in: stringLanguage)
         }
         Self.apply(customization, to: &made)
         // Passed over once it has gone, as a folder kept under an identifier
-        // is (``keptState()``): the panel opened on "can't be opened".
+        // is (``keptDirectory()``): the panel opened on "can't be opened".
         if let lastDirectory = session.lastDirectory, customization.defaultDirectory == nil,
             Self.isFolder(lastDirectory.path)
         {
             made.startDirectory = lastDirectory
         }
-        if let kept = keptState() {
-            made.startDirectory = kept.directory
-            made.showsHiddenFiles = kept.showsHiddenFiles
+        if let keptDirectory = keptDirectory() {
+            made.startDirectory = keptDirectory
         }
         let hiddenKey = FilePanelRequest.showsHiddenFilesStorageKey(for: customization.customizationID)
         if let storedHidden = store.entry(forKey: hiddenKey, as: Bool.self).value {
@@ -207,15 +208,14 @@ struct FilePanelPresenter<Content: View> {
         ("TUIFilePanels.\(id).directory", FilePanelRequest.showsHiddenFilesStorageKey(for: id))
     }
 
-    /// The state kept under this panel's identifier, when it has one and a
+    /// The folder kept under this panel's identifier, when it has one and a
     /// folder is kept that still exists.
-    @MainActor private func keptState() -> FilePanelEnding? {
+    @MainActor private func keptDirectory() -> URL? {
         guard let id = customization.customizationID else { return nil }
         let keys = Self.storageKeys(id)
         guard let path: String = store.entry(forKey: keys.directory, as: String.self).value, Self.isFolder(path)
         else { return nil }
-        let hidden = store.entry(forKey: keys.showsHiddenFiles, as: Bool.self).value ?? false
-        return FilePanelEnding(directory: URL(fileURLWithPath: path, isDirectory: true), showsHiddenFiles: hidden)
+        return URL(fileURLWithPath: path, isDirectory: true)
     }
 
     /// Whether `path` is a folder, or a link to one, that is there now.

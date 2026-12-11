@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`FilePanelPresenter` preserves `.includeHiddenFiles` when restoring a customization directory without a stored hidden-files toggle state.**
+
 **`FileBrowser` cancels in-flight folder reads cleanly on navigation, reload and teardown.**
 
 **`ChannelCurveEditorPanel` and `ASCIIToneCurve.Ramp` handle `NaN` and extreme point coordinates without trapping.**
