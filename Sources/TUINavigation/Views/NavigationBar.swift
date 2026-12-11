@@ -46,7 +46,10 @@ struct NavigationBar {
         let coordinator = coordinator
         // The Back button is a real `Button`: a Tab stop, clickable, and
         // styled by whatever `.buttonStyle` is in effect above the stack.
-        let back = "‹ " + LocalizationService.shared.string(for: LocalizationKey.Button.back)
+        let backWord = LocalizationService.shared.frameworkReading(
+            LocalizationKey.Button.back.rawValue, in: context.environment.stringLanguage
+        ).text
+        let back = "‹ " + backWord
         let barContext = context.withAvailableSize(width: width, height: Self.height)
 
         // Escape goes back, after the focused control has had its chance at the

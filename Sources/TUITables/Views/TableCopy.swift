@@ -28,16 +28,19 @@ enum _TableCopyFormat: CaseIterable {
     /// A Markdown table, as GitHub draws one.
     case markdown
 
+    /// The key of the menu item's title.
+    var titleKey: LocalizationKey.Label {
+        switch self {
+        case .plainText: .copyAsPlainText
+        case .tabSeparated: .copyAsTabSeparated
+        case .csv: .copyAsCSV
+        case .markdown: .copyAsMarkdown
+        }
+    }
+
     /// The menu item's title.
     var title: String {
-        let key: LocalizationKey.Label =
-            switch self {
-            case .plainText: .copyAsPlainText
-            case .tabSeparated: .copyAsTabSeparated
-            case .csv: .copyAsCSV
-            case .markdown: .copyAsMarkdown
-            }
-        return LocalizationService.shared.string(for: key)
+        LocalizationService.shared.string(for: titleKey)
     }
 }
 
@@ -166,15 +169,14 @@ struct _TableCopyMenuItems: View {
     let copyAs: (_TableCopyFormat) -> Void
 
     var body: some View {
-        let service = LocalizationService.shared
-        Button(service.string(for: LocalizationKey.Button.copy)) { copy?() }
+        Button(localized: LocalizationKey.Button.copy) { copy?() }
             .disabled(copy == nil)
         // The submenu row a `Menu` in a menu draws as: `Menu` itself is
         // TUIMenus', which this module does not build on.
         _MenuSubmenuRow(
-            label: Text(verbatim: service.string(for: LocalizationKey.Label.copyAs)),
+            label: Text(localized: LocalizationKey.Label.copyAs),
             items: ForEach(_TableCopyFormat.allCases, id: \.self) { format in
-                Button(format.title) { copyAs(format) }
+                Button(localized: format.titleKey) { copyAs(format) }
             })
     }
 }

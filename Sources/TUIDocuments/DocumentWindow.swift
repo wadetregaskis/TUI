@@ -88,7 +88,7 @@ struct DocumentWindow<Content: View>: View {
                     get: { session.failure != nil },
                     set: { if !$0 { session.failure = nil } })
             ) {
-                Button(LocalizationService.shared.string(for: LocalizationKey.Button.ok)) {}
+                Button(localized: LocalizationKey.Button.ok) {}
             } message: {
                 Text(session.failure?.message ?? "")
             }
@@ -142,8 +142,8 @@ struct DocumentWindow<Content: View>: View {
     /// back to it that does not need the menu bar.
     private func noDocument(_ session: DocumentSession) -> some View {
         VStack(spacing: 1) {
-            Text(LocalizationService.shared.string(for: LocalizationKey.Document.none))
-            Button(LocalizationService.shared.string(for: LocalizationKey.Document.open)) { session.open() }
+            Text(localized: LocalizationKey.Document.none)
+            Button(localized: LocalizationKey.Document.open) { session.open() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -181,11 +181,11 @@ struct DocumentWindow<Content: View>: View {
     /// The question's answers, Save first and so on Return, as on macOS.
     @ViewBuilder
     private func unsavedActions(_ session: DocumentSession) -> some View {
-        Button(LocalizationService.shared.string(for: LocalizationKey.Button.save)) { session.answerSave() }
-        Button(LocalizationService.shared.string(for: LocalizationKey.Document.dontSave), role: .destructive) {
+        Button(localized: LocalizationKey.Button.save) { session.answerSave() }
+        Button(localized: LocalizationKey.Document.dontSave, role: .destructive) {
             session.answerDontSave()
         }
-        Button(LocalizationService.shared.string(for: LocalizationKey.Button.cancel), role: .cancel) {
+        Button(localized: LocalizationKey.Button.cancel, role: .cancel) {
             session.answerCancel()
         }
     }

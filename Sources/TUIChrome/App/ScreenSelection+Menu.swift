@@ -34,9 +34,8 @@ extension ScreenSelection {
         menuNeedsTeardown = true
         let controller = menuController ?? MenuPopupController()
         menuController = controller
-        let title = LocalizationService.shared.string(for: LocalizationKey.Button.copy)
         presentMenuPopover(
-            items: Button(title) { [weak self] in
+            items: Button(localized: LocalizationKey.Button.copy) { [weak self] in
                 guard let self else { return }
                 _ = copySelection()
                 closeMenu()

@@ -25,6 +25,150 @@ struct SubtreeLocaleControlsTests {
         app.frame(atNanos: now)
     }
 
+    private struct Item: Identifiable {
+        let id: Int
+        let name: String
+        let note: String
+    }
+
+    private struct EmptyContainersApp: App {
+        var body: some Scene {
+            WindowGroup {
+                VStack {
+                    List([Item]()) { Text($0.name) }
+                        .frame(height: 4)
+                    Table([Item]()) {
+                        TableColumn("Name", value: \.name)
+                    }
+                    .frame(height: 5)
+                }
+                .environment(\.locale, Locale(identifier: "de"))
+            }
+        }
+    }
+
+    @Test("Empty List and empty Table placeholders follow the subtree's locale")
+    func emptyListAndTablePlaceholders() {
+        var now: Int64 = 0
+        let app = TestApp(EmptyContainersApp(), width: 40, height: 12)
+        frame(app, &now)
+        let lines = app.screen.lines
+        let matches = lines.filter { $0.contains("Keine Einträge") }
+        #expect(matches.count == 2, "both List and Table should show Keine Einträge:\n\(lines.joined(separator: "\n"))")
+    }
+
+    private struct TableMenusPage: View {
+        @State private var customization = TableColumnCustomization<Item>()
+
+        var body: some View {
+            Table(
+                [Item(id: 1, name: "alpha", note: "one")],
+                columnCustomization: $customization
+            ) {
+                TableColumn("Name", value: \.name).customizationID("name")
+                TableColumn("Note", value: \.note).customizationID("note")
+            }
+            .tableCopyCommands(.visible)
+            .environment(\.locale, Locale(identifier: "de"))
+        }
+    }
+
+    private struct TableMenusApp: App {
+        var body: some Scene {
+            WindowGroup { TableMenusPage() }
+                .inRegularSizeClasses()
+        }
+    }
+
+    @Test("A table's Hide Column, Copy and Copy As menus follow the subtree's locale")
+    func tableMenusFollowLocale() throws {
+        var now: Int64 = 0
+        let app = TestApp(TableMenusApp(), width: 60, height: 16)
+        frame(app, &now)
+        frame(app, &now)
+        let headerY = try #require(app.screen.lines.firstIndex { $0.contains("Name") })
+        let headerX = try #require(app.screen.lines[headerY].range(of: "Name"))
+            .lowerBound.utf16Offset(in: app.screen.lines[headerY])
+        app.send(MouseEvent(button: .right, phase: .pressed, x: headerX, y: headerY))
+        app.send(MouseEvent(button: .right, phase: .released, x: headerX, y: headerY))
+        frame(app, &now)
+        let menuScreen = app.screen.lines.joined(separator: "\n")
+        #expect(menuScreen.contains("„Name“ ausblenden"), "\(menuScreen)")
+        #expect(menuScreen.contains("Kopieren als"), "\(menuScreen)")
+
+        // Step down to "Kopieren als" and open its submenu.
+        for _ in 0..<4 {
+            app.send(KeyEvent(key: .down))
+            frame(app, &now)
+        }
+        app.send(KeyEvent(key: .enter))
+        frame(app, &now)
+        let submenuScreen = app.screen.lines.joined(separator: "\n")
+        #expect(submenuScreen.contains("Reiner Text"), "\(submenuScreen)")
+        #expect(submenuScreen.contains("Tabulatorgetrennt"), "\(submenuScreen)")
+    }
+
+    private struct FindBarPage: View {
+        @State private var text = "alpha beta"
+        @State private var finding = true
+
+        var body: some View {
+            TextEditor(text: $text)
+                .findNavigator(isPresented: $finding)
+                .environment(\.locale, Locale(identifier: "de"))
+        }
+    }
+
+    private struct FindBarApp: App {
+        var body: some Scene {
+            WindowGroup { FindBarPage() }
+        }
+    }
+
+    @Test("A TextEditor's find and replace bar follows the subtree's locale")
+    func findBarFollowsLocale() {
+        var now: Int64 = 0
+        let app = TestApp(FindBarApp(), width: 80, height: 14)
+        frame(app, &now)
+        frame(app, &now)
+        let screen = app.screen.lines.joined(separator: "\n")
+        for expected in ["Fertig", "Groß-/Kleinschreibung ignorieren", "Enthält", "Ersetzen", "Alle ersetzen"] {
+            #expect(screen.contains(expected), "\(expected) missing from:\n\(screen)")
+        }
+    }
+
+    private struct PushedNavPage: View {
+        @State private var path = [1]
+
+        var body: some View {
+            NavigationStack(path: $path) {
+                Text("Root")
+                    .navigationDestination(for: Int.self) { value in
+                        Text("Detail \(value)")
+                            .toolbar(removing: .title)
+                    }
+            }
+            .environment(\.locale, Locale(identifier: "de"))
+        }
+    }
+
+    private struct PushedNavApp: App {
+        var body: some Scene {
+            WindowGroup { PushedNavPage() }
+        }
+    }
+
+    @Test("A NavigationStack's Back button follows the subtree's locale")
+    func navigationBackFollowsLocale() {
+        var now: Int64 = 0
+        let app = TestApp(PushedNavApp(), width: 40, height: 10)
+        frame(app, &now)
+        frame(app, &now)
+        let screen = app.screen.lines.joined(separator: "\n")
+        #expect(screen.contains("‹ Zurück"), "\(screen)")
+        #expect(!screen.contains("‹ Back"), "\(screen)")
+    }
+
     private struct DismissalDialogPage: View {
         @State private var showingSheet = true
 

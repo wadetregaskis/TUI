@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Built-in navigation, editor, selection, document and table chrome follow `.environment(\.locale, _)`.** `NavigationStack`'s Back button, `TextEditor`'s find and replace bar, screen selection's `Copy` menu, document window buttons, `Table`'s `Hide Column`, `Copy` and `Copy As` menus and an empty `List`'s or `Table`'s default placeholder now resolve in the subtree's locale.
+
 **Built-in button, search, link-menu and dialog labels follow `.environment(\.locale, _)`.** Role-only `Button(role:action:)` buttons, `ContentUnavailableView.search`'s title, an inline link's destination-popover `Copy Link` menu, a confirmation or dismissal dialog's implicit `Cancel` button and `.dialogSuppressionToggle`'s default label now draw in the language the subtree's `\.locale` names.
 
 **Text control context menus (`Cut`, `Copy`, `Paste`, `Yank`, `Select All`) read TUI's own translations and follow a subtree's `.environment(\.locale, _)`.** They were previously resolved against the app's `Localizable` table at construction time rather than inside the subtree's locale.

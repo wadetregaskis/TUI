@@ -143,9 +143,10 @@ struct _FindBar: View {
     }
 
     @FocusState private var isQueryFocused: Bool
+    @Environment(\.stringLanguage) private var stringLanguage
 
-    private func string(_ key: String) -> String {
-        LocalizationService.shared.frameworkString(for: key)
+    private func string(_ key: some FrameworkLocalizationKey) -> String {
+        LocalizationService.shared.frameworkReading(key.rawValue, in: stringLanguage).text
     }
 
     /// `focused(_:)` and `onAppear(perform:)` are applied, and erased, by
@@ -157,21 +158,21 @@ struct _FindBar: View {
         let matches = found(query, options: options)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 1) {
-                TextField(string(LocalizationKey.Label.find.rawValue), text: $query)
+                TextField(string(LocalizationKey.Label.find), text: $query)
                     .erasedFocused($isQueryFocused)
                     .onSubmit { step(by: 1, in: matches) }
                 Text(verbatim: Self.counter(current: currentIndex(in: matches), of: matches.count))
                 Button("‹") { step(by: -1, in: matches) }
                 Button("›") { step(by: 1, in: matches) }
-                Button(string(LocalizationKey.Button.done.rawValue)) { close() }
+                Button(localized: LocalizationKey.Button.done) { close() }
             }
             optionsRow
             if supportsReplace {
                 HStack(spacing: 1) {
-                    TextField(string(LocalizationKey.Label.replaceWith.rawValue), text: $replacement)
+                    TextField(string(LocalizationKey.Label.replaceWith), text: $replacement)
                         .onSubmit { replaceCurrent(in: matches) }
-                    Button(string(LocalizationKey.Button.replace.rawValue)) { replaceCurrent(in: matches) }
-                    Button(string(LocalizationKey.Button.replaceAll.rawValue)) { replaceAll() }
+                    Button(localized: LocalizationKey.Button.replace) { replaceCurrent(in: matches) }
+                    Button(localized: LocalizationKey.Button.replaceAll) { replaceAll() }
                 }
             }
         }
@@ -208,8 +209,8 @@ struct _FindBar: View {
     /// does not depend on.
     private var optionsRow: some View {
         HStack(spacing: 1) {
-            Toggle(string(LocalizationKey.Label.ignoreCase.rawValue), isOn: $options.ignoresCase)
-            Button(string(Self.placementKey(options.placement).rawValue)) {
+            Toggle(string(LocalizationKey.Label.ignoreCase), isOn: $options.ignoresCase)
+            Button(localized: Self.placementKey(options.placement)) {
                 let all = FindOptions.Placement.allCases
                 options.placement = all[((all.firstIndex(of: options.placement) ?? 0) + 1) % all.count]
             }

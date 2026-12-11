@@ -239,7 +239,7 @@ public struct Table<Value: Identifiable>: View {
             selectionMode: selectionMode,
             focusID: focusID,
             isDisabled: isDisabled,
-            emptyPlaceholder: emptyPlaceholder ?? ViewConstants.localizedEmptyListPlaceholder,
+            emptyPlaceholder: emptyPlaceholder,
             columnSpacing: columnSpacing,
             moveAction: moveAction,
             dropInsertion: dropInsertion,
@@ -625,7 +625,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     let selectionMode: SelectionMode
     let focusID: String?
     let isDisabled: Bool
-    let emptyPlaceholder: String
+    let emptyPlaceholder: String?
     let columnSpacing: Int
     var moveAction: ((IndexSet, Int) -> Void)?
     var dropInsertion: _TableDropInsertion?
@@ -1270,7 +1270,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let contentSize: (width: Int, height: Int)
         if data.isEmpty {
             // As `emptyContent` draws it: wrapped where it is too long.
-            let lines = placeholderLines(innerWidth: innerWidth, rowArea: rowArea, gutter: gutter)
+            let lines = placeholderLines(innerWidth: innerWidth, rowArea: rowArea, gutter: gutter, context: context)
             contentSize = (gutter + lines.map(\.strippedLength).max()!, lines.count)
         } else if wantsScrollbar {
             // The scrollbar path fills the whole content area: every line is
@@ -2473,10 +2473,14 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// ellipsis if even those are too few. A placeholder can say why a table is
     /// empty (a file panel's "The folder … can't be opened." and the file
     /// system's reason), and cut to one row it lost the why.
-    private func placeholderLines(innerWidth: Int, rowArea: Int, gutter: Int) -> [String] {
+    private func placeholderLines(
+        innerWidth: Int, rowArea: Int, gutter: Int, context: RenderContext
+    ) -> [String] {
+        let placeholder =
+            emptyPlaceholder ?? ViewConstants.localizedEmptyListPlaceholder(in: context.environment.stringLanguage)
         let lineWidth = innerWidth - gutter
-        guard emptyPlaceholder.strippedLength > lineWidth, lineWidth > 0 else { return [emptyPlaceholder] }
-        return TextWrapping.fit(emptyPlaceholder, width: lineWidth, maxLines: max(1, rowArea))
+        guard placeholder.strippedLength > lineWidth, lineWidth > 0 else { return [placeholder] }
+        return TextWrapping.fit(placeholder, width: lineWidth, maxLines: max(1, rowArea))
     }
 
     /// What a table with no rows draws where the rows would be: its
@@ -2499,7 +2503,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             let gutter = selectionGutter(context.environment)
             var texts: [String] = []
             var claims: [OpacityRegion] = []
-            for (index, line) in placeholderLines(innerWidth: innerWidth, rowArea: rowArea, gutter: gutter).enumerated() {
+            for (index, line) in placeholderLines(
+                innerWidth: innerWidth, rowArea: rowArea, gutter: gutter, context: context
+            ).enumerated() {
                 var row = ClaimingRow()
                 row.skip(cells: gutter)
                 row.append(line, cells: line.strippedLength, ink: context.environment.palette.foregroundSecondary)
@@ -4887,7 +4893,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             items: AnyView(
                 columnMenu(
                     on: target, binding: columnCustomization,
-                    copy: copies ? copyMenuItems(rows: selectedRows(state.handler), context: context) : nil)),
+                    copy: copies ? copyMenuItems(rows: selectedRows(state.handler), context: context) : nil,
+                    language: context.environment.stringLanguage)),
             over: &buffer, stateBox: box,
             sectionID: "tablecolumns-\(context.identity.path)", keyboardAnchor: anchor, context: context)
     }
@@ -4900,7 +4907,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// to bring one back. Copy and Copy As follow, where `copy` gives them; a
     /// table with no customization binding lists them alone.
     private func columnMenu(
-        on target: String?, binding: Binding<TableColumnCustomization<Value>>?, copy: _TableCopyMenuItems?
+        on target: String?, binding: Binding<TableColumnCustomization<Value>>?, copy: _TableCopyMenuItems?,
+        language: String?
     ) -> _TableColumnMenu {
         guard let binding else { return _TableColumnMenu(hide: nil, entries: [], copy: copy) }
         // Every column the table shows, on screen or not: in a table scrolled
@@ -4924,10 +4932,12 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     ? { id.map { binding.wrappedValue[visibility: $0] = isShown ? .hidden : .visible } }
                     : nil)
         }
+        let hideFormat = LocalizationService.shared.frameworkReading(
+            LocalizationKey.Label.hideColumn.rawValue, in: language
+        ).text
         let hide = target.flatMap { id in declaredColumns.first { $0.customizationID == id } }.map { column in
             (
-                title: LocalizationService.shared.string(for: LocalizationKey.Label.hideColumn)
-                    .replacingOccurrences(of: "%@", with: column.title),
+                title: hideFormat.replacingOccurrences(of: "%@", with: column.title),
                 action: column.allows(.visibility) && canHideOne && shown.contains(column.declarationIndex)
                     ? { binding.wrappedValue[visibility: column.customizationID ?? ""] = .hidden } : nil
             )

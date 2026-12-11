@@ -16,6 +16,12 @@ extension ViewConstants {
     /// was, until now, what every empty list and table showed whatever the
     /// language.
     public static var localizedEmptyListPlaceholder: String {
-        LocalizationService.shared.string(for: LocalizationKey.Label.noItems)
+        localizedEmptyListPlaceholder(in: nil)
+    }
+
+    /// What an empty `List` or `Table` shows by default, in `language` first
+    /// where a subtree's `\.locale` names one.
+    package static func localizedEmptyListPlaceholder(in language: String?) -> String {
+        LocalizationService.shared.frameworkReading(LocalizationKey.Label.noItems.rawValue, in: language).text
     }
 }

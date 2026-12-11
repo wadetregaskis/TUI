@@ -1603,7 +1603,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // Set for a subtree by `View.listEmptyPlaceholder(_:)`; read here, as
         // `List` is nonisolated and can hold no `@Environment` of its own.
         let emptyPlaceholder = context.spelled(
-            context.environment.listEmptyPlaceholder ?? ViewConstants.localizedEmptyListPlaceholder)
+            context.environment.listEmptyPlaceholder
+                ?? ViewConstants.localizedEmptyListPlaceholder(in: context.environment.stringLanguage))
         let placeholderWidth = emptyPlaceholder.strippedLength
         // +2 for the "─ … ─" border decorations around the title.
         let titleWidth = title.map { context.spelled($0).strippedLength + 2 } ?? 0
