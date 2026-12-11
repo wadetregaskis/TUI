@@ -58,12 +58,12 @@ extension TextEditorHandler {
             // taken, as a secure field takes it, and nothing happens.
             if isSecure { return block != nil || selectionRange != nil }
             if let block {
-                clipboard.write(blockText(block))
+                clipboard.write(blockText(block), representations: blockRepresentations(block))
                 if command == .cut { deleteBlock(block) }
                 return true
             }
             guard let span = selectionRange else { return false }
-            clipboard.write(selectedText(span))
+            clipboard.write(selectedText(span), representations: selectedRepresentations(span))
             if command == .cut {
                 deleteSelection(span)
             }

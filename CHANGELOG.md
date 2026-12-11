@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Copying or cutting styled `TextEditor` selections (attributed runs, links, or syntax-highlighted text) now exports `text/html` alongside `text/plain` over OSC 5522.**
+
 **Loaded raster `Image` views now offer a secondary-click "Copy Image" menu that copies the picture as `image/png` over OSC 5522 without adding a focus stop.**
 
 **Every unchecked float-to-integer conversion across `Sources/` now clamps safely, bringing the float-to-integer ratchet limit to zero.**
