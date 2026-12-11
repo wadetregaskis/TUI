@@ -172,7 +172,7 @@ extension _ImageCore {
     ) -> Double? {
         let environment = context.environment
         if let stated = environment.imageInkThreshold { return stated }
-        guard let playing, colorMode == .mono || characterSet == .blocks(.braille) else { return nil }
+        guard let playing, colorMode.isMono || (characterSet == .blocks(.braille) && environment.imageInkThreshold != nil) else { return nil }
         return playing.sharedInkThreshold(
             SharedInkThresholdSettings(
                 toneCurve: environment.imageToneCurve?.resolved(with: environment.palette),

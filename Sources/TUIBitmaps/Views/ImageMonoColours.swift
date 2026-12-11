@@ -54,7 +54,7 @@ struct ImageMonoColours {
     /// before it paints the pair. A different test here (the depth-capped mode, a
     /// resolved palette) would let the signature carry a pair the pixels ignore.
     init?(for colorMode: ASCIIColorMode, in environment: EnvironmentValues) {
-        guard colorMode == .mono else { return nil }
+        guard colorMode.isMono else { return nil }
         let palette = environment.palette
         ink = (environment.foregroundStyle?.representative ?? palette.foreground)
             .resolve(with: palette)

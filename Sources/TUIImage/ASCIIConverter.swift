@@ -242,6 +242,10 @@ public enum ASCIIColorMode: Sendable, Equatable {
     /// white in either rendering. See `ASCIIConverter.greyRampStep(for:)`.
     case grayscale
 
+    /// Black and white only, splitting ink from paper automatically using
+    /// Otsu's method (unless ``View/imageInkThreshold(_:)`` overrides it).
+    public static var mono: Self { .mono(threshold: nil) }
+
     /// Black and white only. Universal compatibility.
     ///
     /// The conversion states no colour: its glyphs are the picture, each pixel
@@ -249,7 +253,11 @@ public enum ASCIIColorMode: Sendable, Equatable {
     /// background style, or in the theme's foreground and background where
     /// neither is stated, so "black and white" is what mono means only where
     /// nothing supplies the two colours.
-    case mono
+    ///
+    /// - Parameter threshold: Optional luminance pivot in `0...1` (`0` black to
+    ///   `1` white) at or above which a pixel is drawn as ink, or `nil` to
+    ///   measure the split from the picture with Otsu's method.
+    case mono(threshold: Double?)
 
     /// A specific set of colours, chosen by intent rather than by what the
     /// terminal can display. See ``ASCIIPalette``.
@@ -320,6 +328,19 @@ public enum ASCIIColorMode: Sendable, Equatable {
         case .ansi16: return false
         case .palette(let palette): return palette.foregroundSurvivesBold
         }
+    }
+
+    /// Whether this mode is two-colour monochrome, whatever its threshold.
+    package var isMono: Bool {
+        if case .mono = self { return true }
+        return false
+    }
+
+    /// The explicit `0...1` luminance pivot carried by `.mono(threshold:)`,
+    /// clamped, or `nil` when none was stated on the mode.
+    package var statedMonoThreshold: Double? {
+        guard case .mono(let threshold) = self, let threshold else { return nil }
+        return min(1, max(0, threshold))
     }
 }
 
@@ -513,9 +534,11 @@ public struct ASCIIConverter: Sendable {
         self.posterizationLevels = posterizationLevels.flatMap { $0 >= 256 ? nil : max(2, $0) }
     }
 
-    /// ``inkThreshold`` in the luminance the converters compare against,
-    /// `0...255`, as ``midLuminance`` is.
-    var statedInkThreshold: Double? { inkThreshold.map { $0 * 255 } }
+    /// ``inkThreshold`` (or `.mono(threshold:)`'s pivot) in the luminance the
+    /// converters compare against, `0...255`, as ``midLuminance`` is.
+    var statedInkThreshold: Double? {
+        (inkThreshold ?? colorMode.statedMonoThreshold).map { $0 * 255 }
+    }
 }
 
 // MARK: - Color Mode Capability
@@ -532,6 +555,8 @@ extension ASCIIColorMode {
     /// for non-image colors.
     public func effective(for depth: ColorDepth) -> ASCIIColorMode {
         switch (self, depth) {
+        case (.mono, _):
+            return self
         case (_, .noColor):
             return .mono
         case (.trueColor, .truecolor):
@@ -687,7 +712,8 @@ extension ASCIIConverter {
         // rather than assumed to be mid-grey — see ``monoInkThreshold(for:)``.
         // Measured before dithering, because dithering quantises against it and
         // measuring after would be measuring its own output.
-        let needsMonoThreshold = effectiveMode == .mono || statedInkThreshold != nil
+        let needsMonoThreshold =
+            effectiveMode.isMono || statedInkThreshold != nil
         let monoThreshold =
             needsMonoThreshold
             ? (statedInkThreshold ?? automaticMonoThreshold(from: unadjusted, adjusted: scaled))
@@ -972,7 +998,7 @@ extension ASCIIConverter {
                     // A cell nothing of the picture reaches, in either arm: the colour
                     // arm's bytes say so as well, mono's cannot (`ASCIIArt.uncovered`).
                     if pixel.a == 0 { uncovered.note(line: y, column: x, ink: 0, field: 0) }
-                    if mode == .mono {
+                    if mode.isMono {
                         row.append(Self.isMonoInk(pixel, threshold: monoThreshold) ? "█" : " ")
                         continue
                     }

@@ -42,7 +42,8 @@ ASCIIColorMode.ansi256 | case ansi256
 ASCIIColorMode.derived(from:depth:) | func derived(from image: RGBAImage, depth: ColorDepth) -> ASCIIColorMode
 ASCIIColorMode.effective(for:) | func effective(for depth: ColorDepth) -> ASCIIColorMode
 ASCIIColorMode.grayscale | case grayscale
-ASCIIColorMode.mono | case mono
+ASCIIColorMode.mono | static var mono: ASCIIColorMode { get }
+ASCIIColorMode.mono(threshold:) | case mono(threshold: Double?)
 ASCIIColorMode.palette(_:) | case palette(ASCIIPalette)
 ASCIIColorMode.resolved(with:) | func resolved(with palette: any Palette) -> ASCIIColorMode
 ASCIIColorMode.trueColor | case trueColor

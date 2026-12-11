@@ -167,9 +167,12 @@ extension View {
     /// part that holds still stays ink or stays paper. Where the two
     /// most different tones are two parts of the subject — the two halves of
     /// a two-tone face — the split loses one of them, and a stated threshold
-    /// is the black level that keeps it. In colour, braille draws what falls
-    /// below it as each cell's background, so nothing vanishes; the threshold
-    /// still decides which pixels are dots.
+    /// is the black level that keeps it (you can also pass the threshold
+    /// directly via `ASCIIColorMode.mono(threshold:)`). In colour, braille
+    /// maps tones across its 2×4 dots with an ordered sub-cell dither by
+    /// default so dark tones keep lit dots in their own colour without painting
+    /// solid cell backgrounds; setting a threshold switches braille to that
+    /// explicit cutoff instead.
     ///
     /// - Parameter threshold: `0...1`, from black to white, or `nil` to
     ///   measure it.

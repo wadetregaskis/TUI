@@ -33,7 +33,7 @@ extension ASCIIConverter {
         mode: ASCIIColorMode,
         monoThreshold: Double
     ) -> ASCIIArt {
-        if mode == .mono {
+        if mode.isMono {
             return convertHalfBlocksMono(
                 image, width: width, height: height, monoThreshold: monoThreshold)
         }

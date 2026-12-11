@@ -216,4 +216,16 @@ struct MonoThresholdTests {
             Issue.record("expected .palette")
         }
     }
+
+    @Test("ASCIIColorMode.mono(threshold:) sets the pivot directly and survives depth downsampling")
+    func monoModeDirectThreshold() {
+        let ramp = image(levels: Array(0...255))
+        let low = ASCIIConverter(characterSet: .blocks(.solid), colorMode: .mono(threshold: 0.2))
+            .convert(ramp, width: 64, height: 1).lines
+        let high = ASCIIConverter(characterSet: .blocks(.solid), colorMode: .mono(threshold: 0.8))
+            .convert(ramp, width: 64, height: 1).lines
+        #expect(inkFraction(low) > 0.7)
+        #expect(inkFraction(high) < 0.3)
+        #expect(ASCIIColorMode.mono(threshold: 0.25).effective(for: .noColor) == .mono(threshold: 0.25))
+    }
 }

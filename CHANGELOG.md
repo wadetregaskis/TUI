@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`ASCIIColorMode.mono(threshold:)` lets monochrome images specify an explicit `0...1` luminance pivot while `.mono` keeps automatic Otsu thresholding.**
+
 **Automatic monochrome Otsu thresholds measure before `ImageAdjustments`, and `.noColor` adaptive popularity palettes keep both black and white poles.** Exposure adjustments now shift monochrome light/dark balance as expected.
 
 **Braille image rendering (`.blocks(.braille)`) draws pure 2×4 ordered-dithered Braille dots without solid cell backgrounds.**

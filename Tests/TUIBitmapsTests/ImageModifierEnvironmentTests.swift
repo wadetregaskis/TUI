@@ -127,7 +127,7 @@ struct ImageModifierEnvironmentTests {
         check("imageToneCurve", ["imageToneCurve": String(describing: Optional(curve))]) {
             AnyView($0.imageToneCurve(curve))
         }
-        check("imageDithering", ["imageDithering": String(describing: DitheringMode.floydSteinberg)]) {
+        check("imageDithering", ["imageDithering": String(describing: DitheringMode.floydSteinberg as DitheringMode)]) {
             AnyView($0.imageDithering(.floydSteinberg))
         }
         // An `Int?`, as `imageSupersampling` and `imageMaxPixelCount` are, so a

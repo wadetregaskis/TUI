@@ -194,7 +194,7 @@ extension _ImageCore {
         // Only a mono picture's pixels depend on it (`recoloured`); a playing
         // one's frames share one (`inkThreshold(for:colorMode:characterSet:context:)`).
         let inkThreshold =
-            colorMode == .mono
+            colorMode.isMono
             ? self.inkThreshold(for: playing, colorMode: colorMode, characterSet: nil, context: context) : nil
         let adjustments = context.environment.imageAdjustments
         let posterizationLevels = context.environment.imagePosterization
