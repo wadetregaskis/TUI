@@ -4,6 +4,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
 @testable import TUIApp
@@ -463,5 +464,39 @@ struct NavigationStackTests {
         #expect(captured != nil)
         captured?()
         #expect(path.isEmpty)
+    }
+
+    @Test("A disabled or hidden NavigationStack neither claims Escape nor pops, and go-back label follows locale")
+    func disabledOrHiddenStackIgnoresEscapeAndLocalizesGoBack() {
+        var path = NavigationPath()
+        path.append(Item(name: "one"))
+        let binding = Binding(get: { path }, set: { path = $0 })
+
+        for hide in [false, true] {
+            let context = makeRenderContext(width: 40, height: 10)
+            let stack = NavigationStack(path: binding) {
+                Text("root").navigationDestination(for: Item.self) { Text("detail: \($0.name)") }
+            }
+            if hide {
+                _ = renderToBuffer(stack.hidden(), context: context)
+            } else {
+                _ = renderToBuffer(stack.disabled(true), context: context)
+            }
+            #expect(context.environment.statusBar?.escapeLabelOverride == nil)
+            #expect(context.environment.keyEventDispatcher?.dispatch(KeyEvent(key: .escape)) == false)
+            #expect(path.count == 1, "disabled/hidden stack must not pop on Escape")
+        }
+
+        var germanContext = makeRenderContext(width: 40, height: 10)
+        germanContext.environment.locale = Locale(identifier: "de")
+        _ = renderToBuffer(
+            NavigationStack(path: binding) {
+                Text("root").navigationDestination(for: Item.self) { Text("detail: \($0.name)") }
+            },
+            context: germanContext)
+        let expected = LocalizationService.shared.frameworkReading(
+            LocalizationKey.StatusBar.goBack.rawValue, in: "de"
+        ).text
+        #expect(germanContext.environment.statusBar?.escapeLabelOverride == expected)
     }
 }

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Disabled or hidden `NavigationStack` views ignore `NavigationBar` Back clicks and Escape back navigation.**
+
 **`NavigationSplitView` empty-space clicks cover padded column bounds and ignore disabled or hidden columns.**
 
 **`Settings` tab headers follow a subtree's `.environment(\.locale, _)`.**

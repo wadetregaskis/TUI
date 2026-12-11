@@ -77,7 +77,8 @@ struct NavigationBar {
         // what ESC fires. A presenter rendered AFTER the stack marks its section
         // too late for this to see; it withdraws this claim instead, as it
         // takes the keyboard (`StatusBarState.withdrawEscapeClaim`).
-        if !context.isMeasuring, barContext.environment.statusBar?.hasEscapeClaimHere != true,
+        if !context.isMeasuring, barContext.environment.isEnabled, !barContext.environment.isFocusSuppressed,
+            barContext.environment.statusBar?.hasEscapeClaimHere != true,
             barContext.environment.focusManager?.holdsKeyboard(outside: barContext.environment.activeFocusSectionID)
                 != true
         {
@@ -87,7 +88,9 @@ struct NavigationBar {
             // Declared, as every other writer to those registries is.
             barContext.environment.volatileReadTracker?.recordRenderSideEffect()
             barContext.environment.statusBar?.escapeLabelOverride =
-                LocalizationService.shared.string(for: LocalizationKey.StatusBar.goBack)
+                LocalizationService.shared.frameworkReading(
+                    LocalizationKey.StatusBar.goBack.rawValue, in: barContext.environment.stringLanguage
+                ).text
             barContext.environment.statusBar?.escapeClaimGrabsInput = false
             // Filed at the slot taken before the screen rendered, not appended.
             // The dispatcher asks the most recent registration first, so an
