@@ -784,4 +784,27 @@ struct MenuTests {
     @MainActor private final class EventLog {
         var events: [String] = []
     }
+
+    @Test("Disabling an open pop-up Menu closes its popover and releases its modal keyboard section")
+    func disablingOpenMenuClosesPopover() {
+        let (tui, context) = harness()
+        var isLocked = false
+        func makeMenu() -> some View {
+            Menu("Actions") {
+                Button("Rename") {}
+            }
+            .disabled(isLocked)
+        }
+
+        _ = renderArmed(makeMenu(), tui: tui, context: context)
+        _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: 2, y: 0))
+        _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 2, y: 0))
+        let opened = renderArmed(makeMenu(), tui: tui, context: context)
+        #expect(!opened.overlays.isEmpty, "precondition: menu opened")
+
+        isLocked = true
+        let disabledBuffer = renderArmed(makeMenu(), tui: tui, context: context)
+        #expect(disabledBuffer.overlays.isEmpty, "disabled menu must close its floating popover")
+        #expect(!disabledBuffer.lines[0].stripped.contains(DropdownMenu.openCaret))
+    }
 }

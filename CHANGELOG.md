@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Pop-up `Menu`s dismiss stale popovers and ignore clicks when disabled.**
+
 **Disabled colour grids and gradient stop chips ignore pointer input.**
 
 **`LazyVGrid` and `LazyHGrid` prevent negative track spacing from collapsing layout sizes.**
