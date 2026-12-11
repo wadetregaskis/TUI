@@ -267,7 +267,7 @@ public struct ToneCurveEditorPanel {
                             x < Self.gutter
                                 ? nil : Self.stop(in: ordered, near: column) ?? addingStop(atColumn: column))
                     }
-                    guard x >= Self.gutter, case .holding(let held?) = grab else { return }
+                    guard case .holding(let held?) = grab else { return }
                     grab = .holding(moving(held, toTone: Self.tone(atColumn: column)))
                 })
     }
@@ -473,44 +473,49 @@ public struct ToneCurveEditorPanel {
     }
 
     /// The selected stop's OUTPUT colour, for the embedded colour panel.
+    /// Captures the target stop index so undo after switching stops restores
+    /// the edited stop.
     @MainActor private var selectedColorBinding: Binding<Color> {
-        Binding(
+        let targetIndex = clampedSelection
+        return Binding(
             get: {
                 let list = ordered
-                guard !list.isEmpty else { return .rgb(0, 0, 0) }
-                return list[clampedSelection].to
+                guard list.indices.contains(targetIndex) else { return .rgb(0, 0, 0) }
+                return list[targetIndex].to
             },
             set: { newColor in
                 var list = ordered
-                guard !list.isEmpty else { return }
-                let index = clampedSelection
-                list[index] = ASCIIToneCurve.Stop(from: list[index].from, to: newColor)
+                guard list.indices.contains(targetIndex) else { return }
+                list[targetIndex] = ASCIIToneCurve.Stop(from: list[targetIndex].from, to: newColor)
                 stops.wrappedValue = list
             })
     }
 
     /// The selected stop's position, which re-sorts the list as it moves — so
     /// the selection follows the STOP past its neighbours rather than staying
-    /// in the slot the stop left.
+    /// in the slot the stop left. Captures the target stop index so undo after
+    /// selecting another stop restores the edited stop.
     @MainActor private var positionBinding: Binding<Double> {
-        Binding(
+        let targetIndex = clampedSelection
+        return Binding(
             get: {
                 let list = ordered
-                guard !list.isEmpty else { return 0 }
-                return Self.position(of: list[clampedSelection])
+                guard list.indices.contains(targetIndex) else { return 0 }
+                return Self.position(of: list[targetIndex])
             },
             set: { newPosition in
                 var list = ordered
-                guard !list.isEmpty else { return }
-                let index = clampedSelection
-                let moved = ASCIIToneCurve.Stop(at: newPosition, to: list[index].to)
-                list[index] = moved
+                guard list.indices.contains(targetIndex) else { return }
+                let moved = ASCIIToneCurve.Stop(at: newPosition, to: list[targetIndex].to)
+                list[targetIndex] = moved
                 let sorted = Self.sorted(list)
                 stops.wrappedValue = sorted
                 // Identity by position AND colour: two stops of the same colour
                 // at the same tone are indistinguishable, and either answer is
                 // then correct.
-                selectedStop = sorted.firstIndex(of: moved) ?? index
+                if selectedStop == targetIndex {
+                    selectedStop = sorted.firstIndex(of: moved) ?? targetIndex
+                }
             })
     }
 

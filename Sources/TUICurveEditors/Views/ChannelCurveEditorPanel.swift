@@ -84,6 +84,10 @@ public struct ChannelCurveEditorPanel {
     /// Which channel is being edited.
     @State private var channel = Channel.red
 
+    /// Where the points a person adds, removes and drags are undone: each
+    /// button a step, each press-and-drag one.
+    @Environment(\.undoManager) private var undoManager
+
     /// The language a subtree's `\.locale` names, which the default title is
     /// read in.
     @Environment(\.stringLanguage) private var language
@@ -274,6 +278,9 @@ public struct ChannelCurveEditorPanel {
                     let column = min(Self.plotWidth - 1, max(0, cell.x))
                     let row = min(Self.plotHeight - 1, max(0, cell.y))
                     if case .idle = grab {
+                        // The press and the drag after it are one step, back
+                        // to the curves as they were before the press.
+                        undoManager?.registerRestoring(channels, to: channels.wrappedValue)
                         // Grab what is under the pointer, or put a point there.
                         // Adding on a press into empty chart is what a curve
                         // editor does, and it is what makes "click the tone you
@@ -345,7 +352,11 @@ public struct ChannelCurveEditorPanel {
                     // axis, because this row has only one — which is the gesture
                     // for "same level, different tone" that the plot cannot give
                     // you.
-                    if case .idle = grab { grab = .holding(Self.point(in: ramp.points, near: column)) }
+                    if case .idle = grab {
+                        let hit = Self.point(in: ramp.points, near: column)
+                        if hit != nil { undoManager?.registerRestoring(channels, to: channels.wrappedValue) }
+                        grab = .holding(hit)
+                    }
                     guard case .holding(let held?) = grab else { return }
                     grab = .holding(moving(held, toInput: Self.input(atColumn: column), output: nil))
                 })
@@ -369,14 +380,18 @@ public struct ChannelCurveEditorPanel {
         let selection = clampedSelection
         return HStack(spacing: 1) {
             Button("+") {
+                let before = channels.wrappedValue
                 let (updated, index) = Self.adding(to: points, after: selection)
                 write(ASCIIToneCurve.Ramp(updated))
+                undoManager?.registerRestoring(channels, to: before)
                 selectedPoint = index
             }
             Button("−") {
+                let before = channels.wrappedValue
                 var updated = points
                 updated.remove(at: selection)
                 write(ASCIIToneCurve.Ramp(updated))
+                undoManager?.registerRestoring(channels, to: before)
                 selectedPoint = max(0, selection - 1)
             }
             .disabled(points.count <= 2)
@@ -465,8 +480,11 @@ public struct ChannelCurveEditorPanel {
     // MARK: Bindings
 
     /// The ramp currently being edited.
-    @MainActor private var ramp: ASCIIToneCurve.Ramp {
-        switch channel {
+    @MainActor private var ramp: ASCIIToneCurve.Ramp { ramp(for: channel) }
+
+    /// The ramp of `targetChannel`.
+    @MainActor private func ramp(for targetChannel: Channel) -> ASCIIToneCurve.Ramp {
+        switch targetChannel {
         case .red: return channels.wrappedValue.red
         case .green: return channels.wrappedValue.green
         case .blue: return channels.wrappedValue.blue
@@ -474,10 +492,11 @@ public struct ChannelCurveEditorPanel {
     }
 
     /// Writes `ramp` back to the channel being edited, leaving the other two.
-    @MainActor private func write(_ ramp: ASCIIToneCurve.Ramp) {
+    @MainActor private func write(_ ramp: ASCIIToneCurve.Ramp, to targetChannel: Channel? = nil) {
         let current = channels.wrappedValue
+        let target = targetChannel ?? channel
         channels.wrappedValue =
-            switch channel {
+            switch target {
             case .red: .init(red: ramp, green: current.green, blue: current.blue)
             case .green: .init(red: current.red, green: ramp, blue: current.blue)
             case .blue: .init(red: current.red, green: current.green, blue: ramp)
@@ -490,107 +509,47 @@ public struct ChannelCurveEditorPanel {
 
     /// The selected point's input, which re-sorts the ramp as it moves — so the
     /// selection follows the POINT past its neighbours rather than staying in
-    /// the slot the point left.
+    /// the slot the point left. Captures the target channel and point index so
+    /// undo after switching tabs or points restores the edited point.
     @MainActor private var inputBinding: Binding<Double> {
-        Binding(
-            get: { ramp.points.isEmpty ? 0 : ramp.points[clampedSelection].input },
+        let targetChannel = channel
+        let targetIndex = clampedSelection
+        return Binding(
+            get: {
+                let points = ramp(for: targetChannel).points
+                guard points.indices.contains(targetIndex) else { return 0 }
+                return points[targetIndex].input
+            },
             set: { newInput in
-                var points = ramp.points
-                guard !points.isEmpty else { return }
-                let index = clampedSelection
+                var points = ramp(for: targetChannel).points
+                guard points.indices.contains(targetIndex) else { return }
                 let moved = ASCIIToneCurve.Ramp.Point(
-                    input: newInput, output: points[index].output)
-                points[index] = moved
+                    input: newInput, output: points[targetIndex].output)
+                points[targetIndex] = moved
                 let updated = ASCIIToneCurve.Ramp(points)
-                write(updated)
-                selectedPoint = Self.index(of: moved, in: updated.points) ?? index
+                write(updated, to: targetChannel)
+                if channel == targetChannel {
+                    selectedPoint = Self.index(of: moved, in: updated.points) ?? targetIndex
+                }
             })
     }
 
     @MainActor private var outputBinding: Binding<Double> {
-        Binding(
-            get: { ramp.points.isEmpty ? 0 : ramp.points[clampedSelection].output },
+        let targetChannel = channel
+        let targetIndex = clampedSelection
+        return Binding(
+            get: {
+                let points = ramp(for: targetChannel).points
+                guard points.indices.contains(targetIndex) else { return 0 }
+                return points[targetIndex].output
+            },
             set: { newOutput in
-                var points = ramp.points
-                guard !points.isEmpty else { return }
-                let index = clampedSelection
-                points[index] = ASCIIToneCurve.Ramp.Point(
-                    input: points[index].input, output: newOutput)
-                write(ASCIIToneCurve.Ramp(points))
+                var points = ramp(for: targetChannel).points
+                guard points.indices.contains(targetIndex) else { return }
+                points[targetIndex] = ASCIIToneCurve.Ramp.Point(
+                    input: points[targetIndex].input, output: newOutput)
+                write(ASCIIToneCurve.Ramp(points), to: targetChannel)
             })
-    }
-
-    // MARK: Internals
-
-    /// The input a plot column stands for: `0` at the left edge, `1` at the
-    /// right, so the plot and the markers agree.
-    @MainActor static func input(atColumn column: Int) -> Double {
-        plotWidth > 1 ? Double(column) / Double(plotWidth - 1) : 0
-    }
-
-    // Bug hunt 11-20, CTRLS-3.
-    /// The inverse of ``input(atColumn:)``, clamped into the plot.
-    ///
-    /// `Int(clamping:)` before the clamp: a ramp's points are whatever the
-    /// binding holds, and a point at NaN or 1e308 trapped `Int(_:)`, which ran
-    /// first, as the editor opened. It sits at an end.
-    @MainActor static func column(forInput input: Double) -> Int {
-        min(plotWidth - 1, max(0, Int(clamping: (input * Double(plotWidth - 1)).rounded())))
-    }
-
-    // CTRLS-3: `1e308 * 100` trapped `Int(_:)`.
-    /// `value`, a point's input or output, as the whole percent its slider
-    /// shows: held to `0...100` as the slider and the plot hold it, with NaN
-    /// as none.
-    static func percent(_ value: Double) -> Int {
-        min(100, max(0, Int(clamping: (value * 100).rounded())))
-    }
-
-    /// `points` with one added beside the point at `index`, at the value the
-    /// ramp already has where it lands — so adding one changes nothing until
-    /// you move it, and a curve can be refined rather than restarted.
-    ///
-    /// Halfway to the next point where there is room, and halfway back to the
-    /// previous one where there is not, for the reason
-    /// ``ToneCurveEditorPanel/adding(to:after:)`` gives: the last point is
-    /// almost always at the far end, and "+" there must not stack a second one
-    /// on top of it.
-    private static func sameValue(_ lhs: Double, _ rhs: Double) -> Bool {
-        lhs == rhs || (lhs.isNaN && rhs.isNaN)
-    }
-
-    private static func index(
-        of point: ASCIIToneCurve.Ramp.Point, in points: [ASCIIToneCurve.Ramp.Point]
-    ) -> Int? {
-        points.firstIndex { sameValue($0.input, point.input) && sameValue($0.output, point.output) }
-    }
-
-    @MainActor static func adding(to points: [ASCIIToneCurve.Ramp.Point], after index: Int) -> (
-        points: [ASCIIToneCurve.Ramp.Point], index: Int
-    ) {
-        guard !points.isEmpty else {
-            return ([ASCIIToneCurve.Ramp.Point(input: 0, output: 0)], 0)
-        }
-        func clampedUnit(_ value: Double) -> Double {
-            value.isNaN ? 0 : min(1, max(0, value))
-        }
-        let at = min(max(0, index), points.count - 1)
-        let here = clampedUnit(points[at].input)
-        let next = at + 1 < points.count ? clampedUnit(points[at + 1].input) : 1
-        let previous = at > 0 ? clampedUnit(points[at - 1].input) : 0
-        let landing =
-            if here < next {
-                here + (next - here) / 2
-            } else if previous < here {
-                previous + (here - previous) / 2
-            } else {
-                here / 2
-            }
-        let sampledOutput = ASCIIToneCurve.Ramp(points).value(at: landing)
-        let added = ASCIIToneCurve.Ramp.Point(
-            input: landing, output: sampledOutput.isNaN ? 0 : sampledOutput)
-        let updated = ASCIIToneCurve.Ramp(points + [added]).points
-        return (updated, Self.index(of: added, in: updated) ?? at)
     }
 }
 extension ChannelCurveEditorPanel: View {}

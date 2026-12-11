@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`ToneCurveEditorPanel` now clamps grabbed stops all the way to tone `0` when dragged into the left caption gutter, `ChannelCurveEditorPanel` registers point additions, deletions, and curve drags with `UndoManager`, and slider/colour undo in both curve panels targets the originally edited stop or channel instead of following later selection changes.**
+
 **`DocumentSession` now supersedes stale asynchronous `open` and `save` completions, watches post-Save-As edits against the newly chosen `contentType`, and clears pending unsaved-changes prompt state whenever a replacement document is shown.**
 
 **`TextEditor`'s find bar now queries current matches on every step or replace instead of acting on stale snapshot offsets, and `TextEditor` find replacements and context-menu commands now restore selection, caret, and undo history when writes are refused.**
