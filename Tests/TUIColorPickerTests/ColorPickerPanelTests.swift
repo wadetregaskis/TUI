@@ -785,4 +785,16 @@ struct ColorPickerEditableFieldTests {
         // …and completing it to #59C0FF updates the colour.
         #expect(box.color.rgbComponents! == (89, 192, 255), "completed hex set the colour, got \(box.color.rgbComponents!)")
     }
+
+    @Test("Extreme finite channel values and tiny upper bounds format without trapping")
+    func extremeFiniteChannelFormattingNeverTraps() {
+        let pctOverflow = _ChannelRow.percentString(1.0, upperBound: 1e-310)
+        #expect(pctOverflow.hasSuffix("%"))
+        let hugeInt = _ChannelRow.integerString(1e30, degrees: true)
+        #expect(hugeInt.hasSuffix("°"))
+        let hugeHex = _ChannelRow.channelHexString(1e30)
+        #expect(hugeHex == "0xFF")
+        let negHex = _ChannelRow.channelHexString(-1e30)
+        #expect(negHex == "0x00")
+    }
 }

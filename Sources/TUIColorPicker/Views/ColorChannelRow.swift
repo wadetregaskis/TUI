@@ -110,17 +110,17 @@ struct _ChannelRow: View {
     /// `"NN%"` of the channel's range.
     static func percentString(_ value: Double, upperBound: Double) -> String {
         let pct = upperBound > 0 ? (value.isFinite ? value : 0) / upperBound * 100 : 0
-        return "\(Int(pct.rounded()))%"
+        return "\(Int(clamping: pct.rounded()))%"
     }
 
     /// The raw integer value, with a `°` suffix for a degrees (hue) channel.
     static func integerString(_ value: Double, degrees: Bool) -> String {
-        "\(Int((value.isFinite ? value : 0).rounded()))" + (degrees ? "°" : "")
+        "\(Int(clamping: (value.isFinite ? value : 0).rounded()))" + (degrees ? "°" : "")
     }
 
     /// The value as `"0xNN"` (two upper-case hex digits).
     static func channelHexString(_ value: Double) -> String {
-        let v = Int((value.isFinite ? value : 0).rounded())
+        let v = Int(clamping: (value.isFinite ? value : 0).rounded())
         let digits = String(max(0, min(255, v)), radix: 16, uppercase: true)
         return "0x" + (digits.count < 2 ? "0" + digits : digits)
     }

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`ColorChannelRow` clamps extreme and non-finite channel bounds cleanly.**
+
 **`ToneCurveEditorPanel` handles empty stop lists without trapping.**
 
 **Built-in English menu and accessibility labels use British English (`Customise Toolbar…`, `Differentiate Without Colour`).**
