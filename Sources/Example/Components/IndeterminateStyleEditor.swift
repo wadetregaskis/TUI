@@ -110,7 +110,7 @@ struct IndeterminateStyleEditor: View {
             Slider(value: $extent, in: 0.05...1, step: 0.05) {
                 Text(
                     "\(L("component.indeterminateEditor.extent")) "
-                        + "\(Int((extent * 100).rounded()))%")
+                        + "\(Int(clamping: (extent * 100).rounded()))%")
             }
             .disabled(!usesExtent)
 

@@ -60,7 +60,7 @@ struct CanvasDemo: View {
                     path.addLine(to: CGPoint(x: radius * 0.8, y: 0))
                 },
                 with: .color(.rgb(255, 170, 60)), style: StrokeStyle(lineWidth: 0.75, lineCap: .round))
-            context.draw(Text(verbatim: "\(Int(turn * 60))s"), at: CGPoint(x: centre.x, y: centre.y + radius / 2))
+            context.draw(Text(verbatim: "\(Int(clamping: turn * 60))s"), at: CGPoint(x: centre.x, y: centre.y + radius / 2))
         }
     }
 

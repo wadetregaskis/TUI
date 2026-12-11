@@ -97,7 +97,7 @@ struct TerminalPage: View {
                     }
                 }
                 Slider(value: $fraction, in: 0...1, step: 0.05) {
-                    Text("\(L("page.terminal.fraction")) \(Int((fraction * 100).rounded()))%")
+                    Text("\(L("page.terminal.fraction")) \(Int(clamping: (fraction * 100).rounded()))%")
                 }
                 .disabled(kind == .none || kind == .indeterminate)
             }

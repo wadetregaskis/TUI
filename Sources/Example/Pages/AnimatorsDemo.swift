@@ -49,7 +49,7 @@ struct AnimatorsDemo: View {
                     Button("page.animation.animators.bounce") { bounces += 1 }
                         .frame(width: 18, alignment: .leading)
                     KeyframeAnimator(initialValue: 0.0, trigger: bounces) { value in
-                        Text("◆").foregroundStyle(.palette.accent).offset(x: Int(value.rounded()))
+                        Text("◆").foregroundStyle(.palette.accent).offset(x: Int(cells: value.rounded()))
                     } keyframes: { _ in
                         KeyframeTrack {
                             SpringKeyframe(20, duration: 0.6)
@@ -94,6 +94,6 @@ private struct CountingText: ViewModifier, Animatable {
     }
 
     func body(content: Content) -> some View {
-        Text(verbatim: "\(Int(value.rounded()))").bold()
+        Text(verbatim: "\(Int(clamping: value.rounded()))").bold()
     }
 }

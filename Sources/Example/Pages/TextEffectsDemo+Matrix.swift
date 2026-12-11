@@ -64,8 +64,8 @@ struct MatrixRain: TextRenderer {
             // Each column at its own speed and phase.
             let speed = 5 + Double((index * 7) % 5)
             let fallen = time * speed + Double((index * 13) % 17)
-            let head = Int(fallen.truncatingRemainder(dividingBy: Double(path))) - Self.above
-            let step = Int(fallen)
+            let head = Int(clamping: fallen.truncatingRemainder(dividingBy: Double(path))) - Self.above
+            let step = Int(clamping: fallen)
             var base = ctx
             if head - Self.trail < 0, head >= 0 { base.textAttributes.bold = true }
             base.draw(glyph)

@@ -127,7 +127,7 @@ enum ImageDemoHelpers {
     /// (e.g. `zoom:1/512x`); at/above 1× show one decimal (`zoom:2.0x`).
     static func zoomLabel(_ zoom: Double) -> String {
         if zoom < 1.0 {
-            let denominator = Int((1.0 / zoom).rounded())
+            let denominator = Int(clamping: (1.0 / zoom).rounded())
             return "zoom:1/\(denominator)x"
         }
         return "zoom:\(zoom.formatted(.number.precision(.fractionLength(1))))x"

@@ -40,7 +40,7 @@ extension LayeringPage {
             let clearLeft = -(leading + over + 1)
             let clearRight = under - leading + 1
             let midpoint = travel < 0 ? Double(-clearLeft) : Double(clearRight)
-            return Int((travel * midpoint).rounded())
+            return Int(clamping: (travel * midpoint).rounded())
         }
 
         /// How wide the band must be drawn for the displaced layer to stay

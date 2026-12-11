@@ -132,7 +132,7 @@ private struct Dissolve: TextRenderer {
         // Ten steps a second; a cycle dissolves every glyph and holds.
         let stepsPerGlyph = Self.steps.count + 1
         let cycle = Double(all.count * 2 + 10)
-        let elapsed = Int((time * 10).truncatingRemainder(dividingBy: cycle))
+        let elapsed = Int(clamping: (time * 10).truncatingRemainder(dividingBy: cycle))
         for (index, glyph) in all {
             // How far this glyph is into its dissolve, counted from the end.
             let stage = elapsed - (all.count - 1 - index) * 2
@@ -162,7 +162,7 @@ private struct Shrink: TextRenderer {
     func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
         let all = glyphs(of: layout)
         let cycle = Double(all.count * 2 + 12)
-        let elapsed = Int((time * 10).truncatingRemainder(dividingBy: cycle))
+        let elapsed = Int(clamping: (time * 10).truncatingRemainder(dividingBy: cycle))
         for (index, glyph) in all {
             let stage = elapsed - (all.count - 1 - index) * 2
             guard stage > 0 else {
@@ -190,8 +190,8 @@ private struct Typewriter: TextRenderer {
     func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
         let all = glyphs(of: layout)
         let cycle = Double(all.count + 15)
-        let typed = Int((time * 12).truncatingRemainder(dividingBy: cycle))
-        let cursorOn = Int(time * 2).isMultiple(of: 2)
+        let typed = Int(clamping: (time * 12).truncatingRemainder(dividingBy: cycle))
+        let cursorOn = Int(clamping: time * 2).isMultiple(of: 2)
         for (index, glyph) in all {
             if index < typed {
                 ctx.draw(glyph)

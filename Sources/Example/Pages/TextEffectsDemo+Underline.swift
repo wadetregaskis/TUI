@@ -24,7 +24,7 @@ struct LetterSweep: TextRenderer {
         let all = glyphs(of: layout)
         // Out and back, fifteen letters a second, with a pause at each end.
         let count = all.count + 4
-        let step = Int(time * 15) % (count * 2)
+        let step = Int(clamping: time * 15) % (count * 2)
         let reached = min(all.count, step < count ? step : count * 2 - step - 1)
         for (index, glyph) in all {
             var swept = ctx
@@ -131,7 +131,7 @@ struct UnderlineLeg {
 
     init(words: [Range<Int>], time: Double, stride: Double) {
         let legs = (words.count - 1) * 2
-        let leg = Int(time / stride) % legs
+        let leg = Int(clamping: time / stride) % legs
         from = leg < words.count - 1 ? leg : legs - leg
         to = leg < words.count - 1 ? leg + 1 : legs - leg - 1
         progress = (time / stride).truncatingRemainder(dividingBy: 1)
@@ -163,6 +163,6 @@ struct UnderlineLeg {
 
     /// The cell `fraction` of the way from `from` to `to`, rounded.
     static func lerp(_ from: Int, _ to: Int, _ fraction: Double) -> Int {
-        Int((Double(from) + Double(to - from) * fraction).rounded())
+        Int(clamping: (Double(from) + Double(to - from) * fraction).rounded())
     }
 }

@@ -561,9 +561,9 @@ struct MousePage: View {
         // item still gets a puff rather than a single glyph.
         let natural = glyphs.reduce(0) { $0 + $1.strippedLength } + glyphs.count - 1
         let spanWidth = max(
-            Int((Double(natural) * progress).rounded()),
-            Int((Double(width) * 1.5 * progress).rounded()), 1)
-        let spanHeight = max(1, Int((Double(height) * 1.5 * progress).rounded()))
+            Int(clamping: (Double(natural) * progress).rounded()),
+            Int(clamping: (Double(width) * 1.5 * progress).rounded()), 1)
+        let spanHeight = max(1, Int(clamping: (Double(height) * 1.5 * progress).rounded()))
         return (0..<spanHeight).map { row in
             // Alternate rows take the glyphs in the other order, so a puff more
             // than one row tall does not draw the same column twice.

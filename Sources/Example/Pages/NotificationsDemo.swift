@@ -151,7 +151,7 @@ struct NotificationsDemo: View {
         let label = L("page.overlays.notifications.liveLabel")
         service.post(style: .info, duration: 6, placement: .bottomTrailing) {
             TimelineView(.periodic(from: start, by: 0.25)) { context in
-                let percent = min(100, Int(context.date.timeIntervalSince(start) / 5 * 100))
+                let percent = min(100, Int(clamping: context.date.timeIntervalSince(start) / 5 * 100))
                 Text(verbatim: "\(label) \(percent)%")
             }
         }

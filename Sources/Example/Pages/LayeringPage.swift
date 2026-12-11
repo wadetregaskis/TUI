@@ -152,7 +152,7 @@ struct LayeringPage: View {
 
     /// A `0...1` alpha as whole percent — the unit both sliders step in.
     private static func percent(_ value: Double) -> String {
-        "\(Int((value * 100).rounded()))%"
+        "\(Int(clamping: (value * 100).rounded()))%"
     }
 
     /// One section, not two: every knob here drives every demo in the other

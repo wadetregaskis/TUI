@@ -187,7 +187,7 @@ extension ImageRenderingControls {
             Slider(
                 value: Binding(
                     get: { Double(value.wrappedValue) },
-                    set: { value.wrappedValue = Int($0.rounded()) }),
+                    set: { value.wrappedValue = Int(clamping: $0.rounded()) }),
                 in: Double(range.lowerBound)...Double(range.upperBound), step: 1
             )
             // The slider's own `%`-of-range read-out would mislead beside the

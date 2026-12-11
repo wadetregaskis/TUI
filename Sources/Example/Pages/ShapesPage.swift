@@ -114,10 +114,10 @@ struct ShapesPage: View {
         DemoSection("page.shapes.section.transforms") {
             VStack(alignment: .leading, spacing: 1) {
                 Slider(value: $angle, in: 0...360, step: 5) {
-                    Text("\(L("page.shapes.transforms.angle")) \(Int(angle))°")
+                    Text("\(L("page.shapes.transforms.angle")) \(Int(clamping: angle))°")
                 }
                 Slider(value: $trim, in: 0...1, step: 0.05) {
-                    Text("\(L("page.shapes.transforms.trim")) \(Int((trim * 100).rounded()))%")
+                    Text("\(L("page.shapes.transforms.trim")) \(Int(clamping: (trim * 100).rounded()))%")
                 }
                 Button("page.shapes.transforms.animate") {
                     withAnimation(.easeInOut(duration: 1)) { trim = trim < 0.5 ? 1 : 0 }

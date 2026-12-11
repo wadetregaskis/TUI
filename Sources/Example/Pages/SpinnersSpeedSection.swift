@@ -248,7 +248,7 @@ struct SpinnerSpeedSettings {
 
     /// A rate to one decimal place: 46.049 is "46.0".
     static func oneDecimal(_ value: Double) -> String {
-        let tenths = Int((value * 10).rounded())
+        let tenths = Int(clamping: (value * 10).rounded())
         return "\(tenths / 10).\(tenths % 10)"
     }
 
