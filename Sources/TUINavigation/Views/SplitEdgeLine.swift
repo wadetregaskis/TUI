@@ -51,14 +51,6 @@ struct SplitEdgeLine {
     /// The cells of the line, first to last along it.
     let cells: [Cell]
 
-    /// The box glyph the line's middle cell holds, if any: what the grip
-    /// stands out from.
-    var middleGlyph: Character? {
-        guard !cells.isEmpty else { return nil }
-        let middle = cells[cells.count / 2]
-        return middle.isRule ? nil : middle.glyph
-    }
-
     /// The line for a divider laid along `axis`'s cross — a column between
     /// side-by-side panes, a row between stacked ones — over `before`, the
     /// trailing edge of the box before it, and `after`, the leading edge of

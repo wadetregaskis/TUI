@@ -147,23 +147,62 @@ extension _SplitViewCore {
         }
         let length = line.cells.count
         let size = axis == .horizontal ? BorderGrip.Size.vertical : BorderGrip.Size.horizontal
-        if mark.grip || mark.showsFocus, let span = BorderGrip.centredSpan(in: length, size: size) {
-            let glyphs = BorderGrip.Glyphs.standingOut(from: line.middleGlyph)
-            let ink = BorderGrip.ink(isFocused: mark.showsFocus, isHovered: false, environment: environment)
-            // On the edge's straight run only: a corner or a joint keeps its
-            // glyph, which says where the boxes meet.
-            let straight: Set<Character> = axis == .horizontal ? ["│", "║", "┃"] : ["─", "═", "━"]
-            for cell in span {
-                if line.cells[cell].isRule {
-                    if mark.grip { stamp("◦", in: mark.colour, at: cell) }
-                } else if straight.contains(line.cells[cell].glyph) {
-                    let glyph = axis == .horizontal ? glyphs.vertical : glyphs.horizontal
+        let straight: Set<Character> = axis == .horizontal ? ["│", "║", "┃"] : ["─", "═", "━"]
+        if mark.grip || mark.showsFocus, length > 0 {
+            if let rawRun = Self.longestRun(in: line.cells, matching: { !$0.isRule && straight.contains($0.glyph) }) {
+                // Keep end cells untouched when the straight run reaches the
+                // split's ends (a side-only border with no corners) and there
+                // is room for the grip to stand out between them.
+                let lower = rawRun.lowerBound == 0 ? 1 : rawRun.lowerBound
+                let upper = rawRun.upperBound == length ? length - 1 : rawRun.upperBound
+                let run = lower < upper ? lower..<upper : rawRun
+                let count = min(size, run.count)
+                let start = run.lowerBound + (run.count - count) / 2
+                let glyphs = BorderGrip.Glyphs.standingOut(from: line.cells[run.lowerBound].glyph)
+                let ink = BorderGrip.ink(isFocused: mark.showsFocus, isHovered: false, environment: environment)
+                let glyph = axis == .horizontal ? glyphs.vertical : glyphs.horizontal
+                for cell in start..<(start + count) {
                     BorderGrip.mark(glyph, cells: 1, into: &result, at: position(cell), ink: ink)
+                }
+            } else if let ruleRun = Self.longestRun(in: line.cells, matching: \.isRule) {
+                if mark.grip, let span = BorderGrip.centredSpan(in: ruleRun.count, size: 3) {
+                    for cell in span {
+                        stamp("◦", in: mark.colour, at: ruleRun.lowerBound + cell)
+                    }
+                }
+            } else if mark.showsFocus {
+                // Every cell is a box corner or tee (such as a two-row boxed
+                // split): keep the corner glyphs that join the boxes, and light
+                // them in the focused breath so the stop never goes dark.
+                let ink = BorderGrip.ink(isFocused: true, isHovered: false, environment: environment)
+                for cell in 0..<length {
+                    BorderGrip.mark(
+                        String(line.cells[cell].glyph), cells: 1, into: &result, at: position(cell), ink: ink)
                 }
             }
         }
         if let marker = mark.marker, marker.cell < length { stamp(marker.glyph, in: mark.colour, at: marker.cell) }
         if let region = hitRegion(mark, at: position(0), length: length) { result.hitTestRegions.append(region) }
+    }
+
+    /// The longest contiguous range of indices in `cells` matching `predicate`,
+    /// or `nil` when none does.
+    private static func longestRun(
+        in cells: [SplitEdgeLine.Cell], matching predicate: (SplitEdgeLine.Cell) -> Bool
+    ) -> Range<Int>? {
+        var best: Range<Int>?
+        var index = 0
+        while index < cells.count {
+            guard predicate(cells[index]) else {
+                index += 1
+                continue
+            }
+            var end = index + 1
+            while end < cells.count, predicate(cells[end]) { end += 1 }
+            if end - index > best?.count ?? 0 { best = index..<end }
+            index = end
+        }
+        return best
     }
 
     /// The divider's pointer region, a cell across and `length` along, from

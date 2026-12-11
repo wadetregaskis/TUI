@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Box-edged split-view dividers draw on `enclosingSurface` and keep short or half-boxed dividers single-mode.** Focused two-row boxed dividers retain their breathing highlight, and half-height boxed dividers no longer mix glyph modes on one line.
+
 **Resize and sheet grabber grips draw against `enclosingSurface`.** `.userResizable`, dialog and sheet border grips now match an enclosing container surface rather than cutting holes to the root page background.
 
 **Presented sheets, covers, alerts, popovers and menus clear their presenter's `surfaceBackground`.** Overlays launched from inside a lifted container now compute contrast and tinting against the page behind them.

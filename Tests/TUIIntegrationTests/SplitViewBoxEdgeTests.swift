@@ -16,6 +16,7 @@ import TUI
 @testable import TUICore
 @testable import TUIFoundation
 @testable import TUINavigation
+import TUITesting
 @testable import TUITestSupport
 
 /// A pane that fills its place with a box round its name. A function, not a
@@ -142,5 +143,106 @@ struct SplitViewBoxEdgeTests {
         #expect(drawn[1][column + 1] == "t", "\(drawn.map { String($0) })")
         #expect(drawn[3][column] == "▶")
         #expect(!drawn[1][..<column].contains("│"), "no rule beside the box")
+    }
+
+    @Test("Grips on a split's box edge and on .userResizable sit on the enclosing surface")
+    func gripsFollowEnclosingSurface() throws {
+        let app = TestApp(width: 40, height: 12) {
+            TabView(selection: .constant(0)) {
+                Tab("One", value: 0) {
+                    VStack(spacing: 1) {
+                        HSplitView {
+                            boxed("a")
+                            boxed("b")
+                        }
+                        .frame(height: 5)
+                        Text("r")
+                            .frame(width: 12, height: 3)
+                            .border(style: .rounded)
+                            .userResizable(.vertical)
+                    }
+                }
+            }
+        }
+        let tabSurface = try #require(app.screen.style(of: "a")?.background)
+        #expect(app.screen.style(of: "║")?.background == tabSurface, "split grip punched through TabView surface")
+        #expect(app.screen.style(of: "═")?.background == tabSurface, "resize grip punched through TabView surface")
+    }
+
+    private struct SurfaceProbe: View {
+        @Environment(\.surfaceBackground) private var surfaceBackground
+        var body: some View {
+            Text(verbatim: surfaceBackground == nil ? "surface=page" : "surface=leaked")
+        }
+    }
+
+    @Test("A presented sheet or popover leaves its presenter's enclosing surface behind")
+    func presentedSurfacesLeaveEnclosingSurface() throws {
+        let sheetApp = TestApp(width: 80, height: 24) {
+            TabView(selection: .constant(0)) {
+                Tab("One", value: 0) {
+                    Text("tab-cell")
+                        .sheet(isPresented: .constant(true)) {
+                            SurfaceProbe()
+                                .frame(width: 24, height: 4)
+                                .border(style: .rounded)
+                                .presentationDetents([.height(6), .large])
+                        }
+                }
+            }
+        }
+        #expect(sheetApp.screen.text.contains("surface=page"), "\(sheetApp.screen.text)")
+        let tabSurface = sheetApp.screen.style(of: "One")?.background
+        let grabberBg = try #require(sheetApp.screen.style(of: "═")?.background)
+        #expect(grabberBg != tabSurface, "sheet grabber inherited presenter's tab surface")
+
+        let popoverApp = TestApp(width: 50, height: 12) {
+            TabView(selection: .constant(0)) {
+                Tab("One", value: 0) {
+                    Text("anchor")
+                        .popover(isPresented: .constant(true)) {
+                            SurfaceProbe()
+                        }
+                }
+            }
+        }
+        #expect(popoverApp.screen.text.contains("surface=page"), "\(popoverApp.screen.text)")
+    }
+
+    @Test("Short boxed split dividers still breathe when focused, and a half-boxed divider never mixes ║ and ◦")
+    func shortAndHalfBoxedEdgeDividers() {
+        let tiny = InputChainHarness(width: 20, height: 2)
+        let twoRow = { HSplitView { boxed("a"); boxed("b") } }
+        tiny.frame(twoRow())
+        let focused = tiny.frame(twoRow())
+        #expect(!focused.animatedCells.isEmpty, "2-row focused box-edge divider had no focus animation")
+        let tinyRows = rows(focused)
+        #expect(tinyRows[0][9] == "┬" && tinyRows[1][9] == "║", "\(tinyRows.map { String($0) })")
+
+        let narrow = InputChainHarness(width: 2, height: 5)
+        let twoColumn = { VSplitView { boxed("a"); boxed("b") } }
+        narrow.frame(twoColumn())
+        let narrowFocused = narrow.frame(twoColumn())
+        #expect(!narrowFocused.animatedCells.isEmpty, "2-column focused VSplitView divider had no focus animation")
+        let narrowRows = rows(narrowFocused)
+        #expect(narrowRows[2] == ["├", "═"], "\(narrowRows.map { String($0) })")
+
+        let singleCol = InputChainHarness(width: 1, height: 5)
+        singleCol.frame(twoColumn())
+        let singleColFocused = singleCol.frame(twoColumn())
+        #expect(!singleColFocused.animatedCells.isEmpty, "1-column tee-only divider had no focus animation")
+        #expect(rows(singleColFocused)[2] == ["├"])
+
+        let mixed = InputChainHarness(width: 20, height: 5)
+        let halfBox = {
+            HSplitView {
+                plain("a")
+                Text("b").frame(maxWidth: .infinity, alignment: .leading).border(style: .rounded)
+                    .frame(maxHeight: .infinity, alignment: .top)
+            }
+        }
+        mixed.frame(halfBox())
+        let col = rows(mixed.frame(halfBox())).map { $0[10] }
+        #expect(col.contains("║") && !col.contains("◦"), "divider mixed ║ and ◦ in one column: \(col)")
     }
 }
