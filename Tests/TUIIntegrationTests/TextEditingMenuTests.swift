@@ -18,6 +18,7 @@ import TUI
 @testable import TUIFoundation
 import TUITesting
 @testable import TUITestSupport
+@testable import TUITextInput
 
 @MainActor
 @Suite("Text editing context menu")
@@ -213,5 +214,60 @@ struct TextEditingMenuTests {
         let harness = Harness(.field, disabled: true)
         harness.rightClick()
         #expect(!harness.shows("Select All"))
+    }
+
+    private struct LocalizedFieldApp: App {
+        let board: FakeClipboard?
+        let text: Box<String>?
+
+        init() {
+            board = nil
+            text = nil
+        }
+
+        init(board: FakeClipboard, text: Box<String>) {
+            self.board = board
+            self.text = text
+        }
+
+        var body: some Scene {
+            WindowGroup {
+                if let board, let text {
+                    TextField("Name", text: Binding(get: { text.value }, set: { text.value = $0 }))
+                        .environment(\.locale, Locale(identifier: "de"))
+                        .environment(\.clipboardAccess, board.access)
+                }
+            }
+        }
+    }
+
+    @Test("The editing menu follows a subtree's locale and reads TUI's own keys")
+    func followsSubtreeLocale() {
+        let board = FakeClipboard()
+        let text = Box("hello world")
+        let app = TestApp(LocalizedFieldApp(board: board, text: text), width: 50, height: 16)
+        app.frame(atNanos: 16_666_667)
+        app.frame(atNanos: 33_333_334)
+        app.send(KeyEvent(key: .home))
+        app.send(KeyEvent(key: .character("k"), ctrl: true))
+        app.frame(atNanos: 50_000_001)
+        app.send(KeyEvent(key: .f10, shift: true))
+        app.frame(atNanos: 66_666_668)
+        let screen = app.screen.lines.joined(separator: "\n")
+        for title in ["Ausschneiden", "Kopieren", "Einfügen", "Gelöschtes einfügen", "Alles auswählen"] {
+            #expect(screen.contains(title), "\(title) missing from:\n\(screen)")
+        }
+
+        let context = makeBareRenderContext(width: 40, height: 10)
+        let groups = subviewGroups(of: TextEditingMenu(target: TextEditingMenuTarget()), in: context)
+        let buttons = groups.flatMap(\.members).compactMap { member -> Button? in
+            if let button = member.memberView as? Button { return button }
+            if let wrapper = member.memberView as? any SingleContentWrapper { return wrapper.wrappedContent as? Button }
+            return nil
+        }
+        #expect(buttons.count == 4)
+        for button in buttons {
+            #expect(button.localizedTitle?.isFramework == true, "menu item must read TUI's own key, not Localizable")
+        }
     }
 }

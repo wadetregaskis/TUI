@@ -66,18 +66,18 @@ struct TextEditingMenu: View {
     var body: some View {
         let handler = target.handler
         let canCopy = handler?.menuCanCopy ?? false
-        item(.cut, LocalizationKey.Menu.cut.rawValue).disabled(!canCopy)
-        item(.copy, LocalizationKey.Button.copy.rawValue).disabled(!canCopy)
-        item(.paste, LocalizationKey.Button.paste.rawValue)
+        item(.cut, LocalizationKey.Menu.cut).disabled(!canCopy)
+        item(.copy, LocalizationKey.Button.copy).disabled(!canCopy)
+        item(.paste, LocalizationKey.Button.paste)
         if handler?.menuCanYank == true {
-            item(.yank, LocalizationKey.Menu.yank.rawValue)
+            item(.yank, LocalizationKey.Menu.yank)
         }
         Divider()
-        item(.selectAll, LocalizationKey.Menu.selectAll.rawValue)
+        item(.selectAll, LocalizationKey.Menu.selectAll)
     }
 
-    private func item(_ command: TextEditingMenuCommand, _ key: String) -> Button {
-        Button(LocalizationService.shared.string(for: key)) { [target] in
+    private func item(_ command: TextEditingMenuCommand, _ key: some FrameworkLocalizationKey) -> Button {
+        Button(localized: key) { [target] in
             target.handler?.performMenuCommand(command)
         }
     }

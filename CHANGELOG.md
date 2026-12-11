@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Text control context menus (`Cut`, `Copy`, `Paste`, `Yank`, `Select All`) read TUI's own translations and follow a subtree's `.environment(\.locale, _)`.** They were previously resolved against the app's `Localizable` table at construction time rather than inside the subtree's locale.
+
 **An app's `Localizable` table no longer overrides TUI's own words on a Space shortcut or in `NoTerminal.message`.** `KeyboardShortcut.displayString` for `key.space` and `NoTerminal.message` for `noterminal.*` now read TUI's own translations unless your app overrides them on purpose in `TUI.strings` or `LocalizationService.register(translations:)`.
 
 **A split view's divider is the edge of a box beside it, and costs no column.** Where a pane of an `HSplitView`, a
