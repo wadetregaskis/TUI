@@ -239,10 +239,9 @@ struct ImageRenderingControls: View {
                     }
                 }
 
-            // Off, the split between ink and none is measured from each picture
-            // (the split between its two most different tones); on, it is a
-            // black level stated here (the owner, 2026-10-28). Only where the
-            // drawing is ink or none: braille's dots, or mono.
+            // Off, Braille distributes lit dots tones across ordered Bayer
+            // thresholds; on, it compares every dot against this black level
+            // (mono colour has its own independent threshold under Colour).
             Toggle("component.imageControls.inkThreshold", isOn: $settings.statesInkThreshold)
                 .toggleContent {
                     HStack(spacing: 1) {

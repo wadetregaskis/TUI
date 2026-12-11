@@ -54,14 +54,14 @@ extension ImageRenderingControls {
                         Toggle(
                             "component.imageControls.monoThemeColours",
                             isOn: $settings.monoThemeColours)
-                        Toggle("component.imageControls.inkThreshold", isOn: $settings.statesInkThreshold)
+                        Toggle("component.imageControls.inkThreshold", isOn: $settings.statesMonoThreshold)
                             .toggleContent {
                                 HStack(spacing: 1) {
                                     Text("component.imageControls.inkThresholdLevel").dim()
-                                    Slider(value: $settings.inkThreshold, in: 0...1, step: 0.05)
+                                    Slider(value: $settings.monoThreshold, in: 0...1, step: 0.05)
                                         .sliderShowsValue(false)
                                         .frame(maxWidth: .infinity)
-                                    Text(settings.inkThreshold.formatted(.number.precision(.fractionLength(2)))).dim()
+                                    Text(settings.monoThreshold.formatted(.number.precision(.fractionLength(2)))).dim()
                                 }
                             }
                     }

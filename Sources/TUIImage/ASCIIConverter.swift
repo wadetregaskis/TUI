@@ -553,10 +553,12 @@ public struct ASCIIConverter: Sendable {
         self.posterizationLevels = posterizationLevels.flatMap { $0 >= 256 ? nil : max(2, $0) }
     }
 
-    /// ``inkThreshold`` (or `.mono(threshold:)`'s pivot) in the luminance the
+    /// `.mono(threshold:)`'s pivot or ``inkThreshold``, in the luminance the
     /// converters compare against, `0...255`, as ``midLuminance`` is.
+    /// An explicit `.mono(threshold:)` takes precedence over an environment
+    /// `inkThreshold` so independent Braille and Mono thresholds do not collide.
     var statedInkThreshold: Double? {
-        (inkThreshold ?? colorMode.statedMonoThreshold).map { $0 * 255 }
+        (colorMode.statedMonoThreshold ?? inkThreshold).map { $0 * 255 }
     }
 }
 

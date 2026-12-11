@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`.mono(threshold:)` takes precedence over `.imageInkThreshold(_:)` in mono mode, and `Example` keeps Colour Mono and Characters Braille threshold sliders independent.**
+
 **`FilePanel` draws its remote-machine notice right-aligned beside the prompt message or centred on the top row without an extra blank line above it.**
 
 **`.privacy` redaction masks spaces, tabs and wide-character widths into uniform single bullets while leaving `.placeholder` skeletons unchanged.**

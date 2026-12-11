@@ -228,4 +228,23 @@ struct MonoThresholdTests {
         #expect(inkFraction(high) < 0.3)
         #expect(ASCIIColorMode.mono(threshold: 0.25).effective(for: .noColor) == .mono(threshold: 0.25))
     }
+
+    @Test("Explicit .mono(threshold:) wins over environment inkThreshold in mono mode while nil falls back")
+    func monoModeThresholdOverridesImageInkThresholdInMonoOnly() {
+        let ramp = image(levels: Array(0...255))
+        let explicitMono = ASCIIConverter(
+            characterSet: .blocks(.solid), colorMode: .mono(threshold: 0.8), inkThreshold: 0.2
+        ).convert(ramp, width: 64, height: 1).lines
+        #expect(inkFraction(explicitMono) < 0.3)
+
+        let autoMonoWithInk = ASCIIConverter(
+            characterSet: .blocks(.solid), colorMode: .mono, inkThreshold: 0.2
+        ).convert(ramp, width: 64, height: 1).lines
+        #expect(inkFraction(autoMonoWithInk) > 0.7)
+
+        let colorBrailleWithInk = ASCIIConverter(
+            characterSet: .blocks(.braille), colorMode: .trueColor, inkThreshold: 0.8
+        )
+        #expect(colorBrailleWithInk.statedInkThreshold == 0.8 * 255)
+    }
 }

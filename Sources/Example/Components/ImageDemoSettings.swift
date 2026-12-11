@@ -73,19 +73,27 @@ struct ImageDemoSettings: Equatable {
     var statesInkThreshold = false
 
     /// The stated ink threshold, black to white (used while
-    /// ``statesInkThreshold``).
+    /// ``statesInkThreshold``), for Braille dots.
     var inkThreshold = 0.5
+
+    /// Whether ``ColourMode/mono`` overrides Otsu with ``monoThreshold``.
+    var statesMonoThreshold = false
+
+    /// Black-vs-white luminance pivot (`0...1`) used in mono mode while
+    /// ``statesMonoThreshold`` is on, independent from Braille's ``inkThreshold``.
+    var monoThreshold = 0.5
 
     /// The picture's tone adjustments, applied before the tone curve.
     var adjustments = ImageAdjustments.none
 
-    /// Whether the drawing is ink or none, which an ink threshold decides:
-    /// braille's dots, or anything in mono.
-    var usesInkThreshold: Bool {
-        colour == .mono
-            || (charset == .blocks && ImageDemoHelpers.blockStyles[
-                min(blockStyleIndex, ImageDemoHelpers.blockStyles.count - 1)] == .braille)
+    /// Whether the active character set renders Braille dot cells.
+    var isBraille: Bool {
+        charset == .blocks
+            && ImageDemoHelpers.blockStyles[min(blockStyleIndex, ImageDemoHelpers.blockStyles.count - 1)] == .braille
     }
+
+    /// Whether the Characters pane's Ink threshold control applies (Braille).
+    var usesInkThreshold: Bool { isBraille }
 
     /// A custom brightness ramp, darkest character first; applies while the
     /// custom charset is selected.
@@ -254,7 +262,7 @@ struct ImageDemoSettings: Equatable {
             // image's styles, which `imageDemoSettings(_:)` states from
             // ``monoInk`` and ``monoPaper``. A two-entry black-and-white palette
             // would be a different renderer, and would draw different glyphs.
-            return .mono
+            return statesMonoThreshold ? .mono(threshold: monoThreshold) : .mono
         case .greys: return .palette(.shades(greyLevels))
         case .spread: return .palette(.spread(spreadColours))
         case .mostUsed:
