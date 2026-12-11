@@ -21,18 +21,11 @@ import TUIApp
 @MainActor
 @Suite("SwiftUI's LongPressGesture and DragGesture")
 struct LongPressAndDragGestureTests {
-    private func box(_ gesture: some Gesture) -> some View {
-        Text("").frame(width: 10, height: 3).gesture(gesture).frame(width: 40, height: 12, alignment: .topLeading)
-    }
-
-    private func makeHarness() -> InputChainHarness {
-        InputChainHarness()
-    }
 
     // MARK: Long press
 
     private func longPress(_ log: GestureRecord, maximumDistance: Int = 1) -> some View {
-        box(
+        gestureTestBox(
             LongPressGesture(minimumDuration: 0.5, maximumDistance: maximumDistance)
                 .onChanged { log("changed \($0)") }
                 .onEnded { log("ended \($0)") })
@@ -41,7 +34,7 @@ struct LongPressAndDragGestureTests {
     @Test("A long press is true from the press, and ends at its minimum duration with the button down")
     func longPressHeld() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { longPress(log) }
         harness.frame(view())
         harness.pointer([(.pressed, 2, 1)], view)
@@ -59,7 +52,7 @@ struct LongPressAndDragGestureTests {
     @Test("Released early, or moved too far, a long press fails without ending")
     func longPressFails() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { longPress(log) }
         harness.frame(view())
         harness.pointer([(.pressed, 2, 1)], view)
@@ -71,7 +64,7 @@ struct LongPressAndDragGestureTests {
 
         for (distance, ends) in [(1, true), (0, false)] {
             let log = GestureRecord()
-            let harness = makeHarness()
+            let harness = InputChainHarness()
             let view = { longPress(log, maximumDistance: distance) }
             harness.frame(view())
             harness.pointer([(.pressed, 2, 1), (.dragged, 3, 1)], view)
@@ -84,7 +77,7 @@ struct LongPressAndDragGestureTests {
     @Test("The long press reports the wake it needs, and the run loop's tick ends it")
     func longPressWakes() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { longPress(log) }
         harness.frame(view())
         harness.pointer([(.pressed, 2, 1)], view)
@@ -96,9 +89,9 @@ struct LongPressAndDragGestureTests {
     @Test("A drag starts at its minimum distance, from the press, and ends on the release")
     func dragStarts() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
-            box(
+            gestureTestBox(
                 DragGesture(minimumDistance: 2)
                     .onChanged { log("changed \(Int($0.startLocation.x)),\(Int($0.location.x)) \(Int($0.translation.width))") }
                     .onEnded { log("ended \(Int($0.translation.width)),\(Int($0.translation.height))") })
@@ -113,15 +106,15 @@ struct LongPressAndDragGestureTests {
     @Test("A drag that never started does not end; one of minimum distance zero starts at the press")
     func dragNeverStarted() {
         let log = GestureRecord()
-        let harness = makeHarness()
-        let view = { box(DragGesture().onEnded { _ in log("ended") }) }
+        let harness = InputChainHarness()
+        let view = { gestureTestBox(DragGesture().onEnded { _ in log("ended") }) }
         harness.frame(view())
         harness.click(2, 1, view)
         #expect(log.entries.isEmpty)
 
         let zero = GestureRecord()
         let view0 = {
-            box(
+            gestureTestBox(
                 DragGesture(minimumDistance: 0)
                     .onChanged { zero("changed \(Int($0.translation.width))") }
                     .onEnded { zero("ended \(Int($0.translation.width))") })
@@ -134,8 +127,8 @@ struct LongPressAndDragGestureTests {
     @Test("A drag's velocity comes from the event times, and predicts a quarter-second on")
     func dragVelocity() {
         var values: [DragGesture.Value] = []
-        let harness = makeHarness()
-        let view = { box(DragGesture(minimumDistance: 0).onChanged { values.append($0) }.onEnded { values.append($0) }) }
+        let harness = InputChainHarness()
+        let view = { gestureTestBox(DragGesture(minimumDistance: 0).onChanged { values.append($0) }.onEnded { values.append($0) }) }
         harness.frame(view())
         harness.pointer([(.pressed, 0, 0)], view)
         harness.now = 100 * gestureMillisecond
@@ -159,8 +152,8 @@ struct LongPressAndDragGestureTests {
     @Test("A drag's velocity is fitted over 100 ms, so a pair of reports read at once does not spike it")
     func dragVelocityThroughABurst() throws {
         var values: [DragGesture.Value] = []
-        let harness = makeHarness()
-        let view = { box(DragGesture(minimumDistance: 0).onChanged { values.append($0) }.onEnded { values.append($0) }) }
+        let harness = InputChainHarness()
+        let view = { gestureTestBox(DragGesture(minimumDistance: 0).onChanged { values.append($0) }.onEnded { values.append($0) }) }
         harness.frame(view())
         harness.pointer([(.pressed, 0, 0)], view)
         for step in 1...5 {
@@ -181,8 +174,8 @@ struct LongPressAndDragGestureTests {
     @Test("A move after a pause is fitted with the report before it")
     func dragVelocityAfterAPause() {
         var values: [DragGesture.Value] = []
-        let harness = makeHarness()
-        let view = { box(DragGesture(minimumDistance: 0).onChanged { values.append($0) }.onEnded { values.append($0) }) }
+        let harness = InputChainHarness()
+        let view = { gestureTestBox(DragGesture(minimumDistance: 0).onChanged { values.append($0) }.onEnded { values.append($0) }) }
         harness.frame(view())
         harness.pointer([(.pressed, 0, 0)], view)
         harness.now = 50 * gestureMillisecond
@@ -196,7 +189,7 @@ struct LongPressAndDragGestureTests {
     @Test("A drag in the global space reports terminal cells")
     func dragGlobal() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
             VStack(spacing: 0) {
                 Text("header")

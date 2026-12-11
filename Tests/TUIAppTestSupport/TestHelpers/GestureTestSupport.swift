@@ -27,6 +27,12 @@ final class GestureRecord: @unchecked Sendable {
 /// One millisecond, in the nanoseconds the frame clock counts.
 let gestureMillisecond: Int64 = 1_000_000
 
+/// A 10×3 box at the top-left of a 40×12 page, holding `gesture`.
+@MainActor
+func gestureTestBox(_ gesture: some Gesture) -> some View {
+    Text("").frame(width: 10, height: 3).gesture(gesture).frame(width: 40, height: 12, alignment: .topLeading)
+}
+
 extension InputChainHarness {
     /// Plays left-button events into the view `build` makes, with a frame
     /// after each.

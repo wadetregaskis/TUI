@@ -22,18 +22,11 @@ import TUIApp
 @MainActor
 @Suite("SwiftUI's composite gestures")
 struct CompositeGestureTests {
-    private func makeHarness() -> InputChainHarness {
-        InputChainHarness()
-    }
-
-    private func box(_ gesture: some Gesture) -> some View {
-        Text("").frame(width: 10, height: 3).gesture(gesture).frame(width: 40, height: 12, alignment: .topLeading)
-    }
 
     // MARK: Sequence
 
     private func sequence(_ log: GestureRecord) -> some View {
-        box(
+        gestureTestBox(
             LongPressGesture(minimumDuration: 0.3).sequenced(before: DragGesture(minimumDistance: 0))
                 .onChanged { log("changed \(Self.describe($0))") }
                 .onEnded { log("ended \(Self.describe($0))") })
@@ -49,7 +42,7 @@ struct CompositeGestureTests {
     @Test("A sequence whose first gesture ends on its clock hands its second the next event")
     func sequenceHandsOn() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { sequence(log) }
         harness.frame(view())
         harness.pointer([(.pressed, 1, 1)], view)
@@ -65,7 +58,7 @@ struct CompositeGestureTests {
     @Test("A sequence whose first gesture fails never ends")
     func sequenceFails() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { sequence(log) }
         harness.frame(view())
         harness.pointer([(.pressed, 1, 1), (.dragged, 4, 1)], view)
@@ -81,7 +74,7 @@ struct CompositeGestureTests {
     @Test("A sequence run a second time reports nothing of the first run's second gesture")
     func sequenceRunTwice() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { sequence(log) }
         harness.frame(view())
         for start: Int64 in [0, 1_000] {
@@ -108,9 +101,9 @@ struct CompositeGestureTests {
     @Test("A sequence after a long press with no minimum duration ends once per drag, at the release")
     func zeroDurationSequenceRunTwice() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
-            box(
+            gestureTestBox(
                 LongPressGesture(minimumDuration: 0).sequenced(before: DragGesture())
                     .onEnded { log("ended \(Self.describe($0))") })
         }
@@ -133,8 +126,8 @@ struct CompositeGestureTests {
     @Test("A tap before a tap ends at every click")
     func tapBeforeTap() {
         let log = GestureRecord()
-        let harness = makeHarness()
-        let view = { box(TapGesture().sequenced(before: TapGesture()).onEnded { _ in log("seq") }) }
+        let harness = InputChainHarness()
+        let view = { gestureTestBox(TapGesture().sequenced(before: TapGesture()).onEnded { _ in log("seq") }) }
         harness.frame(view())
         for (index, start) in [0, 1_000, 2_000, 7_000].enumerated() {
             harness.now = Int64(start) * gestureMillisecond
@@ -159,12 +152,12 @@ struct CompositeGestureTests {
     @Test("A tap before a drag or a long press fails at the tap's release", arguments: [false, true])
     func tapBeforeDragOrLongPress(_ longPress: Bool) {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let tap = TapGesture().onEnded { log("tap") }
         let view = {
             longPress
                 ? AnyView(
-                    box(
+                    gestureTestBox(
                         tap.sequenced(
                             before: LongPressGesture()
                                 .onChanged { log("long \($0)") }
@@ -172,7 +165,7 @@ struct CompositeGestureTests {
                         )
                         .onEnded { _ in log("seq") }))
                 : AnyView(
-                    box(
+                    gestureTestBox(
                         tap.sequenced(
                             before: DragGesture()
                                 .onChanged { log("drag \(Int($0.translation.width))") }
@@ -218,12 +211,12 @@ struct CompositeGestureTests {
     @Test("A tap before a zero-duration long press or a zero-distance drag ends at the tap's release", arguments: [false, true])
     func tapBeforeInstantSecond(_ longPress: Bool) {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let tap = TapGesture().onEnded { log("tap") }
         let view = {
             longPress
                 ? AnyView(
-                    box(
+                    gestureTestBox(
                         tap.sequenced(
                             before: LongPressGesture(minimumDuration: 0)
                                 .onChanged { log("long \($0)") }
@@ -233,7 +226,7 @@ struct CompositeGestureTests {
                             if case .second(_, let pressed) = value { log("seq \(pressed.map { "\($0)" } ?? "nil")") }
                         }))
                 : AnyView(
-                    box(
+                    gestureTestBox(
                         tap.sequenced(
                             before: DragGesture(minimumDistance: 0)
                                 .onChanged { log("drag \(Int($0.translation.width))") }
@@ -264,9 +257,9 @@ struct CompositeGestureTests {
     @Test("A tap before a sequence of zero-duration long presses ends both false at the tap's release")
     func tapBeforeInstantSequence() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
-            box(
+            gestureTestBox(
                 TapGesture().onEnded { log("tap") }
                     .sequenced(
                         before: LongPressGesture(minimumDuration: 0).onEnded { log("a \($0)") }
@@ -302,7 +295,7 @@ struct CompositeGestureTests {
         arguments: [false, true], [false, true])
     func tapBeforeDragOrLongPressInsideATap(_ longPress: Bool, _ around: Bool) {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let tap = TapGesture().onEnded { log("tap") }
         let sequence =
             longPress
@@ -337,9 +330,9 @@ struct CompositeGestureTests {
     @Test("A drag before a tap ends at the drag's release")
     func dragBeforeTap() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
-            box(
+            gestureTestBox(
                 DragGesture().onEnded { log("drag ended \(Int($0.translation.width))") }
                     .sequenced(before: TapGesture().onEnded { log("tap") })
                     .onEnded { value in
@@ -363,9 +356,9 @@ struct CompositeGestureTests {
     @Test("A click on a zero-duration long press before a zero-distance drag ends it at the release")
     func zeroDurationThenZeroDistanceClick() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
-            box(
+            gestureTestBox(
                 LongPressGesture(minimumDuration: 0).sequenced(before: DragGesture(minimumDistance: 0))
                     .onEnded { log("ended \(Self.describe($0))") })
         }
@@ -391,9 +384,9 @@ struct CompositeGestureTests {
     @Test("An exclusive gesture holds its second back until the first fails, then reports its end alone")
     func exclusiveHoldsBack() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
-            box(
+            gestureTestBox(
                 DragGesture().exclusively(before: LongPressGesture(minimumDuration: 0.3))
                     .onChanged { log("changed \(Self.describe($0))") }
                     .onEnded { log("ended \(Self.describe($0))") })
@@ -410,9 +403,9 @@ struct CompositeGestureTests {
     @Test("An exclusive gesture holds back the callbacks inside its second, too")
     func exclusiveHoldsBackInside() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
-            box(DragGesture().exclusively(before: LongPressGesture(minimumDuration: 0.3).onEnded { _ in log("long") }))
+            gestureTestBox(DragGesture().exclusively(before: LongPressGesture(minimumDuration: 0.3).onEnded { _ in log("long") }))
         }
         harness.frame(view())
         harness.pointer([(.pressed, 1, 1)], view)
@@ -426,9 +419,9 @@ struct CompositeGestureTests {
     @Test("An exclusive gesture's first, once it recognizes, cancels the second")
     func exclusiveFirstWins() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
-            box(
+            gestureTestBox(
                 DragGesture().exclusively(before: LongPressGesture(minimumDuration: 0.3))
                     .onEnded { log("ended \(Self.describe($0))") })
         }
@@ -444,12 +437,12 @@ struct CompositeGestureTests {
     @Test("A simultaneous gesture drops a part that failed, and ends once neither is undecided")
     func simultaneousParts() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let describe: (SimultaneousGesture<DragGesture, LongPressGesture>.Value) -> String = {
             "\($0.first.map { "\(Int($0.translation.width))" } ?? "nil") \(String(describing: $0.second))"
         }
         let view = {
-            box(
+            gestureTestBox(
                 DragGesture().simultaneously(with: LongPressGesture(minimumDuration: 0.3))
                     .onChanged { log("changed \(describe($0))") }
                     .onEnded { log("ended \(describe($0))") })
@@ -462,9 +455,9 @@ struct CompositeGestureTests {
     @Test("A simultaneous tap and double tap end together once the double tap gives up")
     func simultaneousWaits() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
-            box(
+            gestureTestBox(
                 TapGesture().simultaneously(with: TapGesture(count: 2))
                     .onEnded { log("ended \($0.first != nil) \($0.second != nil)") })
         }

@@ -18,20 +18,13 @@ import TUIApp
 @MainActor
 @Suite("Gesture adaptors")
 struct GestureAdaptorTests {
-    private func makeHarness() -> InputChainHarness {
-        InputChainHarness()
-    }
-
-    private func box(_ gesture: some Gesture) -> some View {
-        Text("").frame(width: 10, height: 3).gesture(gesture).frame(width: 40, height: 12, alignment: .topLeading)
-    }
 
     @Test("modifiers(_:) admits a press with the keys asked for, or more")
     func modifiersGate() {
         for (shift, ctrl, taps) in [(false, false, 0), (true, false, 1), (true, true, 1), (false, true, 0)] {
             let log = GestureRecord()
-            let harness = makeHarness()
-            let view = { box(TapGesture().modifiers(.shift).onEnded { log("tap") }) }
+            let harness = InputChainHarness()
+            let view = { gestureTestBox(TapGesture().modifiers(.shift).onEnded { log("tap") }) }
             harness.frame(view())
             harness.pointer([(.pressed, 1, 1), (.released, 1, 1)], modifiers: (shift, ctrl, false), view)
             #expect(log.entries.count == taps, "shift \(shift) control \(ctrl)")
@@ -41,8 +34,8 @@ struct GestureAdaptorTests {
     @Test("modifiers(_:) reads the keys at the press: letting go mid-drag does not stop the gesture")
     func modifiersReadAtPress() {
         let log = GestureRecord()
-        let harness = makeHarness()
-        let view = { box(DragGesture().modifiers(.option).onEnded { log("ended \(Int($0.translation.width))") }) }
+        let harness = InputChainHarness()
+        let view = { gestureTestBox(DragGesture().modifiers(.option).onEnded { log("ended \(Int($0.translation.width))") }) }
         harness.frame(view())
         harness.pointer([(.pressed, 1, 1)], modifiers: (false, false, true), view)
         harness.pointer([(.dragged, 4, 1), (.released, 4, 1)], view)
@@ -86,11 +79,11 @@ struct GestureAdaptorTests {
     func zeroDurationLongPressEveryPress() {
         let spellings: [(String, (GestureRecord) -> AnyView)] = [
             ("onLongPressGesture", { log in AnyView(Text("").frame(width: 10, height: 3).onLongPressGesture(minimumDuration: 0) { log("long") }) }),
-            ("onEnded", { log in AnyView(box(LongPressGesture(minimumDuration: 0).onEnded { _ in log("long") })) }),
+            ("onEnded", { log in AnyView(gestureTestBox(LongPressGesture(minimumDuration: 0).onEnded { _ in log("long") })) }),
         ]
         for (name, view) in spellings {
             let log = GestureRecord()
-            let harness = makeHarness()
+            let harness = InputChainHarness()
             harness.frame(view(log))
             for time in [Int64(0), 600, 1_200] {
                 harness.now = time * gestureMillisecond
@@ -108,9 +101,9 @@ struct GestureAdaptorTests {
     @Test("Two zero-duration long presses together run the action once a press, not again at the release")
     func zeroDurationPairOncePerPress() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
-            box(
+            gestureTestBox(
                 LongPressGesture(minimumDuration: 0).simultaneously(with: LongPressGesture(minimumDuration: 0))
                     .onEnded { _ in log("pair") })
         }
@@ -130,8 +123,8 @@ struct GestureAdaptorTests {
     @Test("map(_:) transforms the gesture's value")
     func map() {
         let log = GestureRecord()
-        let harness = makeHarness()
-        let view = { box(TapGesture().map { "mapped" }.onEnded { log($0) }) }
+        let harness = InputChainHarness()
+        let view = { gestureTestBox(TapGesture().map { "mapped" }.onEnded { log($0) }) }
         harness.frame(view())
         harness.click(1, 1, view)
         #expect(log.entries == ["mapped"])

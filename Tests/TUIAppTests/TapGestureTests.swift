@@ -22,14 +22,6 @@ import TUITesting
 @MainActor
 @Suite("SwiftUI's TapGesture")
 struct TapGestureTests {
-    /// A 10×3 box at the top-left of a larger page, holding the gesture.
-    private func box(_ gesture: some Gesture) -> some View {
-        Text("").frame(width: 10, height: 3).gesture(gesture).frame(width: 40, height: 12, alignment: .topLeading)
-    }
-
-    private func makeHarness() -> InputChainHarness {
-        InputChainHarness()
-    }
 
     /// A button event at a cell, with the frames it causes.
     private func send(_ phase: MousePhase, _ x: Int, _ y: Int, to app: TestApp) {
@@ -39,7 +31,7 @@ struct TapGestureTests {
     @Test("A click on the view taps once, on the release")
     func click() {
         let log = GestureRecord()
-        let app = TestApp(width: 40, height: 12) { box(TapGesture().onEnded { log("tap") }) }
+        let app = TestApp(width: 40, height: 12) { gestureTestBox(TapGesture().onEnded { log("tap") }) }
         send(.pressed, 2, 1, to: app)
         #expect(log.entries.isEmpty, "nothing on the press")
         send(.released, 2, 1, to: app)
@@ -50,12 +42,12 @@ struct TapGestureTests {
     func releaseOffOrStrayed() {
         for (label, press, release) in [("off the view", (8, 1), (11, 1)), ("past the slop", (2, 1), (8, 1))] {
             let log = GestureRecord()
-            let app = TestApp(width: 40, height: 12) { box(TapGesture().onEnded { log("tap") }) }
+            let app = TestApp(width: 40, height: 12) { gestureTestBox(TapGesture().onEnded { log("tap") }) }
             app.drag(from: CellPoint(x: press.0, y: press.1), to: CellPoint(x: release.0, y: release.1))
             #expect(log.entries.isEmpty, "\(label)")
         }
         let log = GestureRecord()
-        let app = TestApp(width: 40, height: 12) { box(TapGesture().onEnded { log("tap") }) }
+        let app = TestApp(width: 40, height: 12) { gestureTestBox(TapGesture().onEnded { log("tap") }) }
         app.drag(from: CellPoint(x: 2, y: 1), to: CellPoint(x: 6, y: 2))
         #expect(log.entries == ["tap"], "five columns and one row is within the slop")
     }
@@ -63,7 +55,7 @@ struct TapGestureTests {
     @Test("A press held past 0.75 s is no tap")
     func heldTooLong() {
         let log = GestureRecord()
-        let app = TestApp(width: 40, height: 12) { box(TapGesture().onEnded { log("tap") }) }
+        let app = TestApp(width: 40, height: 12) { gestureTestBox(TapGesture().onEnded { log("tap") }) }
         send(.pressed, 2, 1, to: app)
         app.advance(by: .milliseconds(760))
         send(.released, 2, 1, to: app)
@@ -73,7 +65,7 @@ struct TapGestureTests {
     @Test("count: 2 taps on the second of two quick clicks, not on a slow pair")
     func doubleTap() {
         let log = GestureRecord()
-        let app = TestApp(width: 40, height: 12) { box(TapGesture(count: 2).onEnded { log("double") }) }
+        let app = TestApp(width: 40, height: 12) { gestureTestBox(TapGesture(count: 2).onEnded { log("double") }) }
         let cell = CellPoint(x: 2, y: 1)
         app.click(at: cell)
         #expect(log.entries.isEmpty)
@@ -105,8 +97,8 @@ struct TapGestureTests {
         ]
         for (press, release, frameFirst, taps) in cases {
             let log = GestureRecord()
-            let harness = makeHarness()
-            let view = { box(TapGesture(count: 2).onEnded { log("double") }) }
+            let harness = InputChainHarness()
+            let view = { gestureTestBox(TapGesture(count: 2).onEnded { log("double") }) }
             harness.frame(view())
             harness.click(2, 1, view)
             harness.now = press * gestureMillisecond
@@ -144,7 +136,7 @@ struct TapGestureTests {
     @Test("A view inside .disabled(true) takes no tap")
     func disabled() {
         let log = GestureRecord()
-        let app = TestApp(width: 40, height: 12) { box(TapGesture().onEnded { log("tap") }).disabled(true) }
+        let app = TestApp(width: 40, height: 12) { gestureTestBox(TapGesture().onEnded { log("tap") }).disabled(true) }
         app.click(at: CellPoint(x: 2, y: 1))
         #expect(log.entries.isEmpty)
     }

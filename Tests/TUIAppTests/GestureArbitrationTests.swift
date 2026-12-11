@@ -21,9 +21,6 @@ import TUIApp
 @MainActor
 @Suite("Gesture arbitration")
 struct GestureArbitrationTests {
-    private func makeHarness() -> InputChainHarness {
-        InputChainHarness()
-    }
 
     /// A 10×6 stack: a 10×3 child with its own tap on top, a plain 10×3 area
     /// below, and `attach` putting the parent's gesture on the stack.
@@ -42,7 +39,7 @@ struct GestureArbitrationTests {
     /// Clicks the child, then the plain area, and reports what ran.
     private func clicks(_ attach: @escaping (AnyView, ParentTap) -> AnyView) -> (child: [String], sibling: [String]) {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { parentAndChild(log, attach: attach) }
         harness.frame(view())
         harness.click(2, 1, view)
@@ -97,7 +94,7 @@ struct GestureArbitrationTests {
 
     private func clickButton(_ attach: @escaping (AnyView) -> AnyView, drag: Bool = false) -> [String] {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { button(log, attach: attach) }
         harness.frame(view())
         if drag {
@@ -125,7 +122,7 @@ struct GestureArbitrationTests {
 
         let both = GestureRecord()
         let view = { button(both) { AnyView($0.simultaneousGesture(TapGesture().onEnded { both("tap") })) } }
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         harness.frame(view())
         harness.click(1, 0, view)
         #expect(both.entries == ["tap", "action"])
@@ -148,7 +145,7 @@ struct GestureArbitrationTests {
 
     @Test("A gesture's region leaves the pointer's hover to the control behind it")
     func controlBehindKeepsItsHover() {
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         harness.tui.mouseEventDispatcher.setActiveSupport(.full)
         let view = {
             Button("Press") {}
@@ -169,7 +166,7 @@ struct GestureArbitrationTests {
     @Test("A double tap inside a single tap holds the single tap until the double-tap interval passes")
     func doubleBeforeSingle() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
             Text("").frame(width: 10, height: 3)
                 .gesture(TapGesture(count: 2).onEnded { log("double") })
@@ -200,7 +197,7 @@ struct GestureArbitrationTests {
     /// spelt `form`, then a frame at `end`; returns what ran.
     private func play(_ form: DoubleThenSingle, clicks: [Int64], end: Int64) -> [String] {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { form.view(log) }
         harness.frame(view())
         for time in clicks {
@@ -239,7 +236,7 @@ struct GestureArbitrationTests {
     @Test("When the second click gives the double tap up, the single tap runs once, for the first", arguments: DoubleThenSingle.allCases)
     func secondClickFailsTheDouble(_ form: DoubleThenSingle) {
         let held = GestureRecord()
-        var harness = makeHarness()
+        var harness = InputChainHarness()
         var view = { form.view(held) }
         harness.frame(view())
         harness.click(2, 1, view)
@@ -257,7 +254,7 @@ struct GestureArbitrationTests {
         #expect(held.entries == ["single"], "held: the second click is no tap of its own")
 
         let strayed = GestureRecord()
-        harness = makeHarness()
+        harness = InputChainHarness()
         view = { form.view(strayed) }
         harness.frame(view())
         harness.click(2, 1, view)
@@ -278,7 +275,7 @@ struct GestureArbitrationTests {
     func longPressBeforeTap() {
         for (hold, expected) in [(Int64(600), ["long"]), (Int64(20), ["tap"])] {
             let log = GestureRecord()
-            let harness = makeHarness()
+            let harness = InputChainHarness()
             let view = {
                 Text("").frame(width: 10, height: 3)
                     .gesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in log("long") })

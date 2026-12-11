@@ -19,23 +19,16 @@ import TUIApp
 @testable import TUIFoundation
 @testable import TUITestSupport
 
-/// What the gesture under test reported, in order.
-private final class GestureLog: @unchecked Sendable {
-    var entries: [String] = []
-}
-
-private let millisecond: Int64 = 1_000_000
-
 @MainActor
 @Suite("SwiftUI's onLongPressGesture")
 struct LongPressGestureTests {
     /// "XYZ" at the top-left, holding the gesture under test.
-    private func view(_ log: GestureLog, maximumDistance: Int = 1) -> some View {
+    private func view(_ log: GestureRecord, maximumDistance: Int = 1) -> some View {
         Text("XYZ")
             .onLongPressGesture(minimumDuration: 0.5, maximumDistance: maximumDistance) {
-                log.entries.append("perform")
+                log("perform")
             } onPressingChanged: { pressing in
-                log.entries.append("pressing \(pressing)")
+                log("pressing \(pressing)")
             }
     }
 
@@ -45,15 +38,15 @@ struct LongPressGestureTests {
 
     @Test("Held for the minimum duration, the press runs the action, then ends")
     func heldLongEnough() {
-        let log = GestureLog()
+        let log = GestureRecord()
         let harness = InputChainHarness()
         harness.frame(view(log))
         mouse(harness, .pressed, 1, 0)
         harness.frame(view(log))  // the clock starts: the deadline is 500 ms on
-        harness.now = 499 * millisecond
+        harness.now = 499 * gestureMillisecond
         harness.frame(view(log))
         #expect(log.entries == ["pressing true"])
-        harness.now = 500 * millisecond
+        harness.now = 500 * gestureMillisecond
         harness.frame(view(log))
         #expect(log.entries == ["pressing true", "pressing false", "perform"])
         mouse(harness, .released, 1, 0)
@@ -63,15 +56,15 @@ struct LongPressGestureTests {
 
     @Test("Released early, the press ends without the action")
     func releasedEarly() {
-        let log = GestureLog()
+        let log = GestureRecord()
         let harness = InputChainHarness()
         harness.frame(view(log))
         mouse(harness, .pressed, 1, 0)
         harness.frame(view(log))
-        harness.now = 200 * millisecond
+        harness.now = 200 * gestureMillisecond
         mouse(harness, .released, 1, 0)
         harness.frame(view(log))
-        harness.now = 900 * millisecond
+        harness.now = 900 * gestureMillisecond
         harness.frame(view(log))
         #expect(log.entries == ["pressing true", "pressing false"])
     }
@@ -79,13 +72,13 @@ struct LongPressGestureTests {
     @Test("A drag past the maximum distance ends the press; one within it does not")
     func dragDistance() {
         for (distance, expected) in [(1, ["pressing true", "pressing false", "perform"]), (0, ["pressing true", "pressing false"])] {
-            let log = GestureLog()
+            let log = GestureRecord()
             let harness = InputChainHarness()
             harness.frame(view(log, maximumDistance: distance))
             mouse(harness, .pressed, 1, 0)
             harness.frame(view(log, maximumDistance: distance))
             mouse(harness, .dragged, 2, 0)
-            harness.now = 600 * millisecond
+            harness.now = 600 * gestureMillisecond
             harness.frame(view(log, maximumDistance: distance))
             #expect(log.entries == expected, "maximumDistance \(distance)")
         }
@@ -96,7 +89,7 @@ struct LongPressGestureTests {
     /// and the deadline is never set.
     @Test("A press inside a memoized subtree still reaches its deadline")
     func insideAMemo() {
-        let log = GestureLog()
+        let log = GestureRecord()
         let harness = InputChainHarness()
         let page = { VStack { PressLeaf(log: log).equatable() } }
         harness.frame(page())
@@ -105,18 +98,18 @@ struct LongPressGestureTests {
         #expect(harness.tui.renderCache.rowWork.served >= 1, "the idle leaf was served from the memo")
         mouse(harness, .pressed, 1, 0)
         harness.frame(page())
-        harness.now = 500 * millisecond
+        harness.now = 500 * gestureMillisecond
         harness.frame(page())
         #expect(log.entries == ["perform"])
     }
 
     @Test("A view inside .disabled(true) takes no press")
     func disabled() {
-        let log = GestureLog()
+        let log = GestureRecord()
         let harness = InputChainHarness()
         harness.frame(view(log).disabled(true))
         mouse(harness, .pressed, 1, 0)
-        harness.now = 600 * millisecond
+        harness.now = 600 * gestureMillisecond
         harness.frame(view(log).disabled(true))
         #expect(log.entries.isEmpty)
     }
@@ -125,11 +118,11 @@ struct LongPressGestureTests {
 /// A long-press leaf behind an `.equatable()` boundary, equal to any other with
 /// the same log.
 private struct PressLeaf: View, @MainActor Equatable {
-    let log: GestureLog
+    let log: GestureRecord
 
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.log === rhs.log }
 
     var body: some View {
-        Text("XYZ").onLongPressGesture(minimumDuration: 0.5) { [log] in log.entries.append("perform") }
+        Text("XYZ").onLongPressGesture(minimumDuration: 0.5) { [log] in log("perform") }
     }
 }

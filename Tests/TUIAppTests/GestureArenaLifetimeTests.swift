@@ -19,9 +19,6 @@ import TUIApp
 @MainActor
 @Suite("Gesture arenas across presses")
 struct GestureArenaLifetimeTests {
-    private func makeHarness() -> InputChainHarness {
-        InputChainHarness()
-    }
 
     /// A frame at `millis` on the harness's clock.
     private func frame(_ harness: InputChainHarness, at millis: Int64, _ build: () -> some View) {
@@ -42,7 +39,7 @@ struct GestureArenaLifetimeTests {
     @Test("A gesture whose newer arena is dropped hears the clock through the older one")
     func droppedArenaHandsOnTheClock() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
             HStack(spacing: 2) {
                 box.onTapGesture(count: 2) { log("a double") }.onTapGesture { log("a single") }
@@ -77,7 +74,7 @@ struct GestureArenaLifetimeTests {
     @Test("A tap before a tap ends at one click, so a click beside it runs the tap around both")
     func tapSequenceBesideAPlainBox() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
             HStack(spacing: 2) {
                 box.gesture(TapGesture().sequenced(before: TapGesture()).onEnded { _ in log("seq") })
@@ -120,7 +117,7 @@ struct GestureArenaLifetimeTests {
     @Test("A recognized simultaneous gesture still waiting holds the tap around it off a click beside it")
     func recognizedSimultaneousWaits() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
             besidePlain(
                 TapGesture().simultaneously(with: TapGesture(count: 2))
@@ -147,7 +144,7 @@ struct GestureArenaLifetimeTests {
     @Test("A sequence waiting for its second gesture holds the tap around it off every click beside it")
     func sequenceWaitsWithoutLimit() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
             besidePlain(
                 TapGesture(count: 2).exclusively(before: TapGesture()).sequenced(before: TapGesture())
@@ -229,7 +226,7 @@ struct GestureArenaLifetimeTests {
     @Test("A row kept while its double tap waits runs its single tap at the interval")
     func keptRow() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { LeavingRow(log: log, leaving: nil) }
         harness.frame(view())
         harness.click(1, 0, view)
@@ -261,7 +258,7 @@ struct GestureArenaLifetimeTests {
     func removedRow(_ next: NextClick) {
         let (x, y, own) = target(next)
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let dispatcher = harness.tui.mouseEventDispatcher
         let view = { LeavingRow(log: log, leaving: .removed) }
         harness.frame(view())
@@ -299,7 +296,7 @@ struct GestureArenaLifetimeTests {
     func disabledRow(_ next: NextClick) {
         let (x, y, own) = target(next)
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { LeavingRow(log: log, leaving: .disabled) }
         harness.frame(view())
         harness.click(1, 0, view)
@@ -383,7 +380,7 @@ struct GestureArenaLifetimeTests {
             }
         for framed in [false, true] {
             let log = GestureRecord()
-            let harness = makeHarness()
+            let harness = InputChainHarness()
             let view = { LeavingSequence(log: log, leaving: leaving) }
             harness.frame(view())
             harness.click(1, 0, view)
@@ -415,7 +412,7 @@ struct GestureArenaLifetimeTests {
     @Test("A drag whose view leaves mid-drag reports nothing more", arguments: Leaving.allCases)
     func leavingDrag(_ leaving: Leaving) {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let gone = Gone()
         let view = {
             HStack(spacing: 2) {
@@ -458,7 +455,7 @@ struct GestureArenaLifetimeTests {
     @Test("A press whose release was lost does not hold up the next press's gestures")
     func lostReleaseIsSuperseded() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
             HStack(spacing: 2) {
                 box.gesture(DragGesture().onEnded { _ in log("drag") })

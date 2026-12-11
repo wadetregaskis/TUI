@@ -21,9 +21,6 @@ import TUIApp
 @MainActor
 @Suite("A press while a gesture waits")
 struct GestureSessionTests {
-    private func makeHarness() -> InputChainHarness {
-        InputChainHarness()
-    }
 
     /// A frame at `millis` on the harness's clock.
     private func frame(_ harness: InputChainHarness, at millis: Int64, _ build: () -> some View) {
@@ -65,7 +62,7 @@ struct GestureSessionTests {
     @Test("A click on a sibling double tap: the single tap around both runs once, for the first click, when the second gives up")
     func siblingDoubleTaps() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { siblings(log) }
         harness.frame(view())
         harness.click(1, 0, view)
@@ -112,7 +109,7 @@ struct GestureSessionTests {
     @Test("A click on a sibling long press or drag: the single tap around both runs once, for the first click", arguments: FailingSibling.allCases)
     func siblingFailsAtRelease(_ sibling: FailingSibling) {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { doubleBeside(sibling, log) }
         harness.frame(view())
         harness.click(1, 0, view)
@@ -129,7 +126,7 @@ struct GestureSessionTests {
     @Test("A click, then a double click on a sibling: its double tap alone")
     func siblingDoubleClick() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { siblings(log) }
         harness.frame(view())
         harness.click(1, 0, view)
@@ -146,7 +143,7 @@ struct GestureSessionTests {
     @Test("A click on a sibling between two clicks on a double tap does not break it")
     func siblingBetweenClicks() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { siblings(log) }
         harness.frame(view())
         harness.click(1, 0, view)
@@ -214,7 +211,7 @@ struct GestureSessionTests {
         arguments: Elsewhere.allCases, DoubleThenSingle.allCases)
     func clickElsewhere(_ elsewhere: Elsewhere, _ form: DoubleThenSingle) {
         let quick = GestureRecord()
-        var harness = makeHarness()
+        var harness = InputChainHarness()
         var view = { doubleBeside(elsewhere, form, quick) }
         harness.frame(view())
         harness.click(1, 0, view)
@@ -225,7 +222,7 @@ struct GestureSessionTests {
         #expect(quick.entries == elsewhere.action + ["a single"], "quick: the single tap, when the double tap gives up")
 
         let held = GestureRecord()
-        harness = makeHarness()
+        harness = InputChainHarness()
         view = { doubleBeside(elsewhere, form, held) }
         harness.frame(view())
         harness.click(1, 0, view)
@@ -256,7 +253,7 @@ struct GestureSessionTests {
     @Test("Under a double tap over two boxes, a click on each is the double tap; the second held, the first box's tap")
     func highPriorityDoubleOverTwo() {
         let quick = GestureRecord()
-        var harness = makeHarness()
+        var harness = InputChainHarness()
         var view = { underHighDouble(quick) }
         harness.frame(view())
         harness.click(1, 0, view)
@@ -266,7 +263,7 @@ struct GestureSessionTests {
         #expect(quick.entries == ["outer double"])
 
         let held = GestureRecord()
-        harness = makeHarness()
+        harness = InputChainHarness()
         view = { underHighDouble(held) }
         harness.frame(view())
         harness.click(1, 0, view)
@@ -296,7 +293,7 @@ struct GestureSessionTests {
     @Test("A button behind a double tap runs for the first click when a held second press gives the double tap up")
     func buttonBehindDoubleHeld() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { buttonUnderDouble(log) }
         harness.frame(view())
         harness.click(1, 0, view)
@@ -313,7 +310,7 @@ struct GestureSessionTests {
     @Test("A button behind a double tap: a click runs it late, a double click runs the double tap alone")
     func buttonBehindDouble() {
         let single = GestureRecord()
-        var harness = makeHarness()
+        var harness = InputChainHarness()
         var view = { buttonUnderDouble(single) }
         harness.frame(view())
         harness.click(1, 0, view)
@@ -322,7 +319,7 @@ struct GestureSessionTests {
         #expect(single.entries == ["action"])
 
         let double = GestureRecord()
-        harness = makeHarness()
+        harness = InputChainHarness()
         view = { buttonUnderDouble(double) }
         harness.frame(view())
         harness.click(1, 0, view)
@@ -339,7 +336,7 @@ struct GestureSessionTests {
     @Test("A button's late click leaves the capture of a press under way to its own button")
     func lateClickKeepsCapture() throws {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
             HStack(spacing: 2) {
                 Button("Alpha") { log("a") }.highPriorityGesture(TapGesture(count: 2).onEnded { log("a double") })
@@ -371,7 +368,7 @@ struct GestureSessionTests {
     @Test("A simultaneous tap that ran stays finished while a double tap waits")
     func simultaneousTapStaysFinished() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
             Text("").frame(width: 10, height: 3)
                 .onTapGesture(count: 2) { log("double") }
@@ -393,7 +390,7 @@ struct GestureSessionTests {
     @Test("Once the ranked gestures have decided, a simultaneous double tap waiting does not stop the next click's")
     func rankedRestartBesideSimultaneous() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
             Text("").frame(width: 10, height: 3)
                 .onTapGesture { log("single") }
@@ -425,7 +422,7 @@ struct GestureSessionTests {
     @Test("A drag that failed at a click stays failed through the next press while the double tap waits")
     func failedDragStaysFailed() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { dragBehindDouble(log) }
         harness.frame(view())
         harness.click(2, 1, view)
@@ -443,7 +440,7 @@ struct GestureSessionTests {
     @Test("A drag that ended behind a double tap keeps its end through the next press")
     func endedDragKeepsItsEnd() {
         let strayed = GestureRecord()
-        var harness = makeHarness()
+        var harness = InputChainHarness()
         var view = { dragBehindDouble(strayed) }
         harness.frame(view())
         harness.pointer([(.pressed, 2, 1), (.dragged, 4, 1), (.released, 4, 1)], view)
@@ -455,7 +452,7 @@ struct GestureSessionTests {
         #expect(strayed.entries == ["ended 2"], "the second drag reports nothing")
 
         let held = GestureRecord()
-        harness = makeHarness()
+        harness = InputChainHarness()
         view = { dragBehindDouble(held) }
         harness.frame(view())
         harness.pointer([(.pressed, 2, 1), (.dragged, 4, 1), (.released, 4, 1)], view)
@@ -475,7 +472,7 @@ struct GestureSessionTests {
     @Test("A drag beside a simultaneous double tap starts over at the next press")
     func dragRestartsBesideSimultaneous() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
             Text("").frame(width: 10, height: 3)
                 .gesture(DragGesture().onEnded { log("ended \(Int($0.translation.width))") })

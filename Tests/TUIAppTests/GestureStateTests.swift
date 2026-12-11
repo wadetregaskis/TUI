@@ -20,9 +20,6 @@ import TUIApp
 @MainActor
 @Suite("SwiftUI's @GestureState")
 struct GestureStateTests {
-    private func makeHarness() -> InputChainHarness {
-        InputChainHarness()
-    }
 
     /// A view whose body reads the gesture state, and logs each value it draws
     /// with, and each reset its reset callback is told of.
@@ -51,7 +48,7 @@ struct GestureStateTests {
     @Test("@GestureState follows the gesture and resets when it ends, before onEnded")
     func resetsOnEnd() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { Dragged(log: log) }
         harness.frame(view())
         harness.pointer([(.pressed, 1, 1), (.dragged, 4, 1)], view)
@@ -75,7 +72,7 @@ struct GestureStateTests {
     @Test("@GestureState resets when its gesture fails")
     func resetsOnFailure() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = { PressingBox(log: log).frame(width: 40, height: 12, alignment: .topLeading) }
         harness.frame(view())
         harness.pointer([(.pressed, 1, 1)], view)
@@ -87,7 +84,7 @@ struct GestureStateTests {
     @Test("A gesture held back by one that outranks it writes nothing, so a cancel owes no reset")
     func heldBackWritesNothing() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         let view = {
             PressingBox(log: log)
                 .highPriorityGesture(DragGesture().onEnded { _ in log("outer drag") })

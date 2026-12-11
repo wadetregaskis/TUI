@@ -18,21 +18,14 @@ import TUIApp
 @MainActor
 @Suite("AnyGesture and optional gestures")
 struct AnyGestureTests {
-    private func makeHarness() -> InputChainHarness {
-        InputChainHarness()
-    }
-
-    private func box(_ gesture: some Gesture) -> some View {
-        Text("").frame(width: 10, height: 3).gesture(gesture).frame(width: 40, height: 12, alignment: .topLeading)
-    }
 
     @Test("AnyGesture is recognized as the gesture it erases, and starts afresh when that changes type")
     func anyGesture() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         var double = false
         let view = {
-            box(
+            gestureTestBox(
                 (double
                     ? AnyGesture(TapGesture(count: 2).map { "double" })
                     : AnyGesture(SpatialTapGesture().map { "single at \(Int($0.location.x))" }))
@@ -53,9 +46,9 @@ struct AnyGestureTests {
     @Test("An optional gesture is recognized when present, and recognizes nothing when nil")
     func optionalGesture() {
         let log = GestureRecord()
-        let harness = makeHarness()
+        let harness = InputChainHarness()
         var enabled = true
-        let view = { box(enabled ? TapGesture().onEnded { log("tap") } : nil) }
+        let view = { gestureTestBox(enabled ? TapGesture().onEnded { log("tap") } : nil) }
         harness.frame(view())
         harness.click(1, 1, view)
         #expect(log.entries == ["tap"])
