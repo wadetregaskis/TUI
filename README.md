@@ -143,7 +143,7 @@ Actual screen recordings (demo apps, but otherwise completely real - see [their 
 
 ## What's in the box
 
-- **SwiftUI-compatible API.** Most SwiftUI code compiles as-is under TUI, and behaves effectively the same.  Some things differ, but are easily adapted (e.g. the terminal's primary unit is the character cell, not the pixel, so instead of `.padding(20)` you might write `.padding(1)`).  See [Coming from SwiftUI](https://swift-tui.com/docs/documentation/tui/comingfromswiftui) for what's different.
+- **SwiftUI-compatible API.** Most SwiftUI code compiles as-is under TUI, and behaves effectively the same.  Some things differ, but are easily adapted (e.g. the terminal's primary unit is the character cell, not the pixel, so instead of `.padding(20)` you might write `.padding(1)`).  See [Coming from SwiftUI](https://swift-tui.com/docs/documentation/tui/comingfromswiftui) to get up and running, and [Differences from SwiftUI](https://swift-tui.com/docs/documentation/tui/differencesfromswiftui) for an abridged reference of intentional differences across the framework.
 - **Keyboard first, mouse too.** Everything is designed to be terminal-native, which means proper support for keyboard-only use.  But TUI also loves the mouse, and its extensive and powerful mouse support makes terminal apps much more intuitive for beginners.
 - **Powerful terminal client portability.** Terminal clients are _not_ created equal - you wouldn't believe how much they vary in what they support, how they support it, and where they make mistakes.  TUI has extensive knowledge of popular terminal clients - including Apple Terminal, iTerm2, Ghostty, Warp, Windows Terminal & the Windows console - which means you don't have to.
 - **Seven languages.** TUI's built-in controls support multiple languages, with full localisation support - for both your own custom controls and additional languages.  See your app in English, German, French, Italian, Spanish, Chinese, Japanese - and any others you wish to add.
@@ -180,6 +180,8 @@ To see more of what TUI can do, run the Example app (`swift run Example` from a 
 ## Learn more
 
 - **[Getting Started](https://swift-tui.com/docs/documentation/tui/gettingstarted)**: create your first app, run it, and quit it.
+- **[Coming from SwiftUI](https://swift-tui.com/docs/documentation/tui/comingfromswiftui)**: a quick tour to get SwiftUI code up and running in a terminal.
+- **[Differences from SwiftUI](https://swift-tui.com/docs/documentation/tui/differencesfromswiftui)**: an abridged reference of where TUI intentionally differs from SwiftUI, and what to change when porting.
 - **[Documentation](https://swift-tui.com/docs/documentation/tui/)**: the API reference and its articles, from getting started to the render cycle.
 - **[Testing your app](https://swift-tui.com/docs/documentation/tui/testingyourapp)**: run your views in a unit test, press keys, move a clock by hand and read the screen.
 - **[Environment variables](https://swift-tui.com/docs/documentation/tui/environmentvariables)**: every variable that people running your app, or you, can set, and which setting wins.
