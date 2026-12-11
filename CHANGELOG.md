@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`IndeterminateRenderer` and `TransitionEffects` handle non-finite animation phases without trapping.**
+
 **Narrow and hugging `Table`s align beside-content scrollbar hit regions with the drawn scrollbar column.**
 
 **Row and column context menus tear down their focus section cleanly when dismissed mid-presentation by data or condition changes.**

@@ -338,8 +338,8 @@ extension AnyTransition.Effect {
         // A footprint that draws nothing in flow stays one, as in `translated`.
         guard !buffer.lines.allSatisfy(\.isEmpty) else { return buffer }
         let height = buffer.lines.count
-        let shownWidth = Int((Double(width) * factor).rounded())
-        let shownHeight = Int((Double(height) * factor).rounded())
+        let shownWidth = Int(cells: (Double(width) * factor).rounded())
+        let shownHeight = Int(cells: (Double(height) * factor).rounded())
         // Held inside the slot: an anchor outside the unit square is legal
         // (`.scale(scale: 0.5, anchor: UnitPoint(x: 3, y: 0.5))`), and drew
         // rows wider than the buffer said it was; a NaN one trapped `Int(_:)`

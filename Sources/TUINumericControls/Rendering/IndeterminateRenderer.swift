@@ -5,6 +5,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 import TUIFoundation
 
 // MARK: - Indeterminate Renderer
@@ -85,7 +86,13 @@ enum IndeterminateRenderer {
         // by zero; the pulse has none.
         let states = states(of: configuration, width: width, cellPixels: nil) ?? 1
         func wrapped(_ step: Int) -> Int { ((step % states) + states) % states }
-        switch (configuration.motion, position) {
+        let normalizedPosition: Position =
+            if case .phase(let raw) = position {
+                .phase(Self.normalizedPhase(raw))
+            } else {
+                position
+            }
+        switch (configuration.motion, normalizedPosition) {
         case (.sweep, .step(let step)):
             return renderSweep(
                 width: width, configuration: configuration, empty: backgroundColor,
@@ -95,22 +102,22 @@ enum IndeterminateRenderer {
             // own wrap reads as column 0.
             return renderSweep(
                 width: width, configuration: configuration, empty: backgroundColor,
-                accent: accentColor, head: Int(phase * Double(width)))
+                accent: accentColor, head: Int(cells: phase * Double(width)))
         case (.barberPole, _):
             // The row shifted by `shift` cells is the row shifted by `shift` modulo a
             // repeat of its stripes, `states`, which is all a step has to name. A phase
             // is the step it falls in.
             let shift: Int
-            switch position {
+            switch normalizedPosition {
             case .step(let step): shift = wrapped(step)
-            case .phase(let phase): shift = wrapped(Int(phase * Double(states)))
+            case .phase(let phase): shift = wrapped(Int(cells: phase * Double(states)))
             }
             return renderBarberPole(
                 width: width, configuration: configuration, filled: fillColor,
                 accent: accentColor, shift: shift)
         case (.pulse, _):
             let phase: Double
-            if case .phase(let given) = position { phase = given } else { phase = 0 }
+            if case .phase(let given) = normalizedPosition { phase = given } else { phase = 0 }
             return renderPulse(
                 width: width, configuration: configuration, dim: backgroundColor,
                 bright: accentColor, phase: phase)
@@ -121,13 +128,13 @@ enum IndeterminateRenderer {
         case (.knightRider, .phase(let phase)):
             return renderKnightRider(
                 width: width, configuration: configuration, empty: backgroundColor,
-                accent: accentColor, step: min(states - 1, Int(phase * Double(states))))
+                accent: accentColor, step: min(states - 1, Int(cells: phase * Double(states))))
         case (.gradient, .step(let step)):
             return renderGradient(
                 width: width, configuration: configuration, shift: wrapped(step), palette: palette)
         case (.gradient, .phase(let phase)):
             return renderGradient(
-                width: width, configuration: configuration, shift: wrapped(Int(phase * Double(states))),
+                width: width, configuration: configuration, shift: wrapped(Int(cells: phase * Double(states))),
                 palette: palette)
         }
     }
@@ -438,10 +445,19 @@ enum IndeterminateRenderer {
     /// in the animation is now a pure function, so the caller can build every
     /// frame at once and leave them as an ``AnimatedCellRun`` instead of asking
     /// to be re-rendered thirty times a second.
+    /// Clamps any non-finite phase to `0` and wraps out-of-range finite phases into `0..<1`.
+    private static func normalizedPhase(_ raw: Double) -> Double {
+        guard raw.isFinite else { return 0 }
+        let remainder = raw.truncatingRemainder(dividingBy: 1)
+        return remainder < 0 ? remainder + 1 : remainder
+    }
+
     private static func phase(elapsed: Double, period: Double) -> Double {
         let period = usablePeriod(period)
+        guard elapsed.isFinite else { return 0 }
         let wrapped = elapsed.truncatingRemainder(dividingBy: period)
-        return (wrapped < 0 ? wrapped + period : wrapped) / period
+        let ratio = (wrapped < 0 ? wrapped + period : wrapped) / period
+        return ratio.isFinite ? ratio : 0
     }
 
     /// How long one full pass of `style` takes.

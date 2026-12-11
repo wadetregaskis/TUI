@@ -188,4 +188,27 @@ struct IndeterminateConfigurationTests {
             !frames.contains { $0.contains("0;200;255") },
             "the palette accent should not appear when colours were given")
     }
+
+    @Test("Non-finite or extreme elapsed times never trap")
+    func nonFiniteElapsedNeverTraps() {
+        for elapsed in [Double.nan, .infinity, -.infinity, 1e20, -1e20] {
+            for (_, style) in Self.builtIns {
+                let text = render(style, width: 20, at: elapsed).stripped
+                #expect(text.count == 20, "width mismatch at \(elapsed): |\(text)|")
+            }
+            for phase in [Double.nan, .infinity, -.infinity, 1e20, -1.5, 1.5] {
+                let sweep = IndeterminateRenderer.render(
+                    width: 20, style: .sweep, fillColor: filled, backgroundColor: empty,
+                    accentColor: accent, position: .phase(phase), palette: SystemPalette.green
+                ).text.stripped
+                #expect(sweep.count == 20, "sweep width mismatch at phase \(phase)")
+
+                let pulse = IndeterminateRenderer.render(
+                    width: 20, style: .pulse, fillColor: filled, backgroundColor: empty,
+                    accentColor: accent, position: .phase(phase), palette: SystemPalette.green
+                ).text.stripped
+                #expect(pulse.count == 20, "pulse width mismatch at phase \(phase)")
+            }
+        }
+    }
 }
