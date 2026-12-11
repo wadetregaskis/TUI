@@ -117,6 +117,18 @@ struct RedactedTextFieldTests {
     func promptRedacted(hiding: FieldHiding) {
         let (app, _, _) = fieldApp(hiding, "")
         #expect(app.screen.contains("Name") == !hiding.hides, "\(app.screen.text)")
+
+        let secureApp = TestApp(width: 30, height: 4) {
+            let field = SecureField("Secret", text: .constant(""))
+            switch hiding {
+            case .placeholder: field.redacted(reason: .placeholder)
+            case .privacy: field.privacySensitive().redacted(reason: .privacy)
+            case .privacyUnmarked: field.redacted(reason: .privacy)
+            case .unredacted: field.unredacted().redacted(reason: .placeholder)
+            case .none: field
+            }
+        }
+        #expect(secureApp.screen.contains("Secret") == !hiding.hides, "\(secureApp.screen.text)")
     }
 
     @Test("Copy and cut put nothing on the clipboard and take nothing away", arguments: FieldHiding.allCases)
