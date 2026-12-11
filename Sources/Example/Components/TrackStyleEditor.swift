@@ -268,7 +268,8 @@ struct TrackStyleEditor: View {
                 gradient: fillStopsBinding,
                 isPresented: $editingFillStops)
         }
-        .task {
+        .task(id: preview) {
+            guard preview == .progress else { return }
             await runPreviewProgress()
         }
     }

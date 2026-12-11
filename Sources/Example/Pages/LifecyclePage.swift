@@ -131,6 +131,7 @@ struct LifecyclePage: View {
     /// is visible, so the in-flight state is something you can watch.
     private func reload() async {
         try? await Task.sleep(for: .milliseconds(1200))
+        guard !Task.isCancelled else { return }
         counters.refresh += 1
         counters.lastEvent = L("page.lifecycle.evRefresh")
     }
@@ -139,6 +140,7 @@ struct LifecyclePage: View {
     /// mirroring an async load that finishes after the first frame.
     private func runStartupTask() async {
         try? await Task.sleep(for: .milliseconds(250))
+        guard !Task.isCancelled else { return }
         counters.task += 1
         counters.lastEvent = L("page.lifecycle.evTask")
     }
