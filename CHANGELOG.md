@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A table's `Copy` and `Copy As` read live `Text` cells at the frame's date and in the table's locale.** Live `Text` cells such as `Text(date, style: .date)` and `TimeDataSource` cells now resolve against the table's `\.locale`, `\.calendar` and `\.timeZone`.
+
 **An empty `Table`'s placeholder is sanitised and transliterated just as a `List`'s is.** `Table` now passes its empty-placeholder text through `RenderContext.spelled(_:)`, stripping terminal escape sequences and honouring ASCII transliteration.
 
 **Built-in navigation, editor, selection, document and table chrome follow `.environment(\.locale, _)`.** `NavigationStack`'s Back button, `TextEditor`'s find and replace bar, screen selection's `Copy` menu, document window buttons, `Table`'s `Hide Column`, `Copy` and `Copy As` menus and an empty `List`'s or `Table`'s default placeholder now resolve in the subtree's locale.

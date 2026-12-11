@@ -11,6 +11,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Observation
 import Testing
 
@@ -298,5 +299,50 @@ struct TableCopyCommandTests {
         #expect(harness.shows("Copy As"), "\(harness.screen)")
         harness.key(KeyEvent(key: .enter))
         #expect(harness.app.clipboard == "\(header)\nitem3\tn3\tt3")
+    }
+
+    private struct FixedAndFormattedPage: View {
+        static let sampleDate = Date(timeIntervalSince1970: 1_700_000_000)
+        @State private var selection: Set<Int> = [1]
+
+        var body: some View {
+            Table([Item(id: 1), Item(id: 2)], selection: $selection) {
+                TableColumn("Name", value: \.name).width(10)
+                TableColumn("When") { _ in
+                    Text(Self.sampleDate, style: .date)
+                }
+                .width(18)
+            }
+            .tableCopyCommands(.visible)
+            .environment(\.locale, Locale(identifier: "de_DE"))
+            .environment(\.timeZone, TimeZone(identifier: "UTC")!)
+        }
+    }
+
+    private struct FixedAndFormattedApp: App {
+        var body: some Scene {
+            WindowGroup { FixedAndFormattedPage() }
+                .inRegularSizeClasses()
+        }
+    }
+
+    @Test("Copy formats live Text cells in the table's locale and time zone")
+    func copyFormatsLiveTextInTableLocale() {
+        var now: Int64 = 0
+        let app = TestApp(FixedAndFormattedApp(), width: 50, height: 12)
+        now += 16_666_667
+        app.frame(atNanos: now)
+        now += 16_666_667
+        app.frame(atNanos: now)
+
+        var style = Date.FormatStyle(date: .long, time: .omitted)
+        style.timeZone = TimeZone(identifier: "UTC")!
+        let expectedDate = FixedAndFormattedPage.sampleDate.formatted(style.locale(Locale(identifier: "de_DE")))
+
+        app.send(KeyEvent(key: .character("c"), ctrl: true))
+        now += 16_666_667
+        app.frame(atNanos: now)
+        #expect(app.clipboard == "Name\tWhen\nitem1\t\(expectedDate)")
+
     }
 }

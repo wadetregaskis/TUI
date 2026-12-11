@@ -117,6 +117,15 @@ extension EnvironmentValues {
     /// escape sequences, and neither wrapped nor cut to fit. What a table's
     /// Copy takes from a `Text` cell.
     package func copiedCharacters(in context: RenderContext) -> String {
+        if localization != nil, let read = relocalized(in: context) {
+            return read.copiedCharacters(in: context)
+        }
+        if isLive,
+            let (read, _) = readingLive(
+                at: context.liveFrameDate, in: LiveTextEnvironment(context.environment))
+        {
+            return read.copiedCharacters(in: context)
+        }
         let font = resolvedFont(stating: style.font, context: context)
         return Self.displayString(
             shownWords(in: context.environment).content,
