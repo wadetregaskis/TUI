@@ -265,30 +265,30 @@ extension _FormElement {
         // The first row read as the sections' path reads it, a section's loop
         // left unread: read whole, a loop of sections had its first section's
         // every row read on each ask for the column, four a frame.
-        var peek = walk
-        peek.environment.formSectionLoopReading = _FormSectionLoopReading()
-        guard !loop.formRowElements(at: 0, in: peek).contains(where: \.holdsSection) else { return nil }
+        let holdsSection = keptFirstRowHoldsSection(
+            signature: signature, propertyIndex: FormGroupedStateIndex.keptWidths, context: context
+        ) {
+            var peek = walk
+            peek.environment.formSectionLoopReading = _FormSectionLoopReading()
+            return loop.formRowElements(at: 0, in: peek).contains(where: \.holdsSection)
+        }
+        guard !holdsSection else { return nil }
         let widths = keptGroupedWidths(signature: signature, context: context) {
             columnWidths(of: formElements(from: content, in: walk), walk: nil, context: context)
         }
         let pillar = widths.pillar
         let rowsWidth = widths.contentWidth
-        let contentWidth = fillsWidth ? max(rowsWidth, context.availableWidth - groupedSectionChromeWidth) : rowsWidth
+        let maxBare = max(0, context.availableWidth)
+        let maxSection = max(0, context.availableWidth - groupedSectionChromeWidth)
+        let contentWidth = fillsWidth ? max(rowsWidth, maxSection) : min(rowsWidth, maxBare)
+        let bareWidth: Int? = fillsWidth ? nil : (rowsWidth > 0 ? min(rowsWidth, maxBare) : nil)
         let rows = ForEach(
             storing: 0..<loop.formRowCount, directID: { loop.formRowID(at: $0) },
             content: { ordinal in
                 groupedElementView(
-                    loop.formElement(at: ordinal, in: walk), pillar: pillar, contentWidth: contentWidth, walk: nil)
-                    // At least the widest row's width, read from every row,
-                    // as a section's rows are framed to it
-                    // (`groupedLoopRowsView`): the lazy stack's width is its
-                    // sample's, so asked its ideal width (under `.fixedSize`)
-                    // a form whose widest row lay past the sample came out
-                    // narrower than the form drawn whole (FS-WIDTH). A
-                    // minimum, not a width: offered more, a row is as wide as
-                    // it is in the form drawn whole, a labelled row spread
-                    // across the form.
-                    .frame(minWidth: rowsWidth, alignment: .leading)
+                    loop.formElement(at: ordinal, in: walk), pillar: pillar, contentWidth: contentWidth, walk: nil,
+                    bareWidth: bareWidth)
+                    .frame(minWidth: fillsWidth ? rowsWidth : nil, alignment: .leading)
             })
         return AnyView(
             _VStackCore(alignment: .leading, spacing: 1, overflow: .window, content: rows)
@@ -310,7 +310,10 @@ extension _FormElement {
     private func keptGroupedWidths(
         signature: AnyEquatableBox, context: RenderContext, read: () -> (pillar: Int, contentWidth: Int)
     ) -> (pillar: Int, contentWidth: Int) {
-        let widths = keptWidths(signature: signature, propertyIndex: FormGroupedStateIndex.keptWidths, context: context) {
+        let widths = keptWidths(
+            signature: signature, propertyIndex: FormGroupedStateIndex.keptWidths, context: context,
+            reusesUnwrappedWidths: true
+        ) {
             let widths = read()
             return FormColumnWidths.Widths(pillar: widths.pillar, contentWidth: widths.contentWidth, columnWidth: 0)
         }
@@ -366,12 +369,15 @@ func groupedLoopRowsView(_ rows: _FormSectionLoop, pillar: Int, contentWidth: In
 /// neither measured nor drawn; in the environment the form drawn whole lays
 /// its rows out in.
 @MainActor
-func windowedGroupedColumn(_ elements: [_FormElement], pillar: Int, contentWidth: Int) -> AnyView {
+func windowedGroupedColumn(
+    _ elements: [_FormElement], pillar: Int, contentWidth: Int, bareWidth: Int? = nil
+) -> AnyView {
     AnyView(
         _VStackCore(
             alignment: .leading, spacing: 1, overflow: .window, estimatesWhateverItsCount: true,
             rowsAreUnalike: true, content: ForEach(indexedFormElements(elements)) { entry in
-                windowedGroupedElementView(entry.value, pillar: pillar, contentWidth: contentWidth)
+                windowedGroupedElementView(
+                    entry.value, pillar: pillar, contentWidth: contentWidth, bareWidth: bareWidth)
             }
         )
         .environment(\.labeledContentPlacement, .groupedFormRow))
@@ -383,22 +389,27 @@ func windowedGroupedColumn(_ elements: [_FormElement], pillar: Int, contentWidth
 /// drawn whole draws it (`groupedElementView`), which a section read whole
 /// keeps exactly.
 @MainActor @ViewBuilder
-private func windowedGroupedElementView(_ element: _FormElement, pillar: Int, contentWidth: Int) -> some View {
+private func windowedGroupedElementView(
+    _ element: _FormElement, pillar: Int, contentWidth: Int, bareWidth: Int? = nil
+) -> some View {
     switch element {
     case .section(let section):
         if let loop = section.loop {
             windowedGroupedSectionView(section, loop: loop, pillar: pillar, contentWidth: contentWidth)
         } else {
-            groupedElementView(element, pillar: pillar, contentWidth: contentWidth, walk: nil)
+            groupedElementView(
+                element, pillar: pillar, contentWidth: contentWidth, walk: nil, bareWidth: bareWidth)
         }
     case .group(let elements, let branch, _) where elements.contains(where: \.holdsSectionLoop):
         groupView(branch: branch, spacing: 1) {
             ForEach(indexedFormElements(elements)) { entry in
-                windowedGroupedElementView(entry.value, pillar: pillar, contentWidth: contentWidth)
+                windowedGroupedElementView(
+                    entry.value, pillar: pillar, contentWidth: contentWidth, bareWidth: bareWidth)
             }
         }
     default:
-        groupedElementView(element, pillar: pillar, contentWidth: contentWidth, walk: nil)
+        groupedElementView(
+            element, pillar: pillar, contentWidth: contentWidth, walk: nil, bareWidth: bareWidth)
     }
 }
 
@@ -417,6 +428,7 @@ private func windowedGroupedSectionView(
             .frame(width: contentWidth, alignment: .leading)
             .padding(.horizontal, 1)
             .erasedBorder()
+            .frame(width: contentWidth > 0 ? contentWidth + groupedSectionChromeWidth : nil, alignment: .leading)
         if let footer = section.footer { footer }
     }
 }

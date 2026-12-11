@@ -74,7 +74,7 @@ struct ContentSizedOfferedNoneTests {
     @Test("A grouped Form taller than the ladder's first rung under .fixedSize is its content's height")
     func groupedFormUnderFixedSize() {
         let result = Self.measure(.formGrouped, .fixedSize, rows: 2_100)
-        #expect(result.sizeA == CellSize(width: 60, height: 4_199), "\(result)")
+        #expect(result.sizeA == CellSize(width: 8, height: 4_199), "\(result)")
     }
 
     // MARK: - In a scroll view, where nothing pulls them

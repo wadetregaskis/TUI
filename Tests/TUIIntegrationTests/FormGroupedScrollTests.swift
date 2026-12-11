@@ -85,7 +85,7 @@ struct FormGroupedScrollTests {
     func wheelScrolls() {
         let app = app(grouped: true)
         #expect(shows(app, 0))
-        app.scroll(.down, by: 4)
+        app.scroll(.down, by: 4, at: CellPoint(x: 5, y: 5))
         #expect(!shows(app, 0), "the wheel did not move the form: \(app.screen)")
         #expect(app.focusedID == "top", "the wheel moved the focus")
     }

@@ -45,6 +45,7 @@ Form.init(content:) | init(@ViewBuilder content: () -> Content)
 FormStyle.automatic | @MainActor static var automatic: AutomaticFormStyle { get } [extension where Self == AutomaticFormStyle]
 FormStyle.columns | @MainActor static var columns: ColumnsFormStyle { get } [extension where Self == ColumnsFormStyle]
 FormStyle.grouped | @MainActor static var grouped: GroupedFormStyle { get } [extension where Self == GroupedFormStyle]
+FormStyle.grouped(fillsWidth:) | @MainActor static func grouped(fillsWidth: Bool) -> GroupedFormStyle [extension where Self == GroupedFormStyle]
 GroupBox | conforms to View
 GroupBox | nonisolated struct GroupBox<Label, Content> where Label : View, Content : View
 GroupBox.body | @MainActor var body: some View { get }
@@ -67,7 +68,9 @@ GroupedFormStyle | conforms to FormStyle
 GroupedFormStyle | conforms to Swift.Equatable
 GroupedFormStyle | conforms to Swift.Sendable
 GroupedFormStyle | nonisolated struct GroupedFormStyle
+GroupedFormStyle.fillsWidth | let fillsWidth: Bool
 GroupedFormStyle.init() | init()
+GroupedFormStyle.init(fillsWidth:) | init(fillsWidth: Bool)
 GroupedFormStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: GroupedFormStyle.Configuration) -> some View
 LabeledContent | conforms to View
 LabeledContent | nonisolated struct LabeledContent<Label, Content> where Label : View, Content : View

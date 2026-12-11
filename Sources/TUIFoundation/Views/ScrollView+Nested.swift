@@ -54,7 +54,9 @@ extension _ScrollViewCore {
     func forwardedSize(proposal: ProposedViewSize, context: RenderContext) -> ViewSize? {
         guard let forwarded = forwardedContentContext(context) else { return nil }
         var size = measureChild(content, proposal: proposal, context: forwarded)
-        (size.width, size.isWidthFlexible) = (context.fillingWidth(proposal: proposal), true)
+        if !hugsContentWidth {
+            (size.width, size.isWidthFlexible) = (context.fillingWidth(proposal: proposal), true)
+        }
         return size
     }
 
@@ -74,8 +76,8 @@ extension _ScrollViewCore {
     /// content; `nil` when it is a scroll view.
     func forwardedDrawing(_ context: RenderContext) -> FrameBuffer? {
         guard let forwarded = forwardedContentContext(context) else { return nil }
-        return TUIView.renderToBuffer(content, context: forwarded)
-            .horizontallyAligned(toWidth: context.availableWidth, alignment: .leading)
+        let buffer = TUIView.renderToBuffer(content, context: forwarded)
+        return hugsContentWidth ? buffer : buffer.horizontallyAligned(toWidth: context.availableWidth, alignment: .leading)
     }
 
     /// This scroll view's height when it is asked how tall it would be with

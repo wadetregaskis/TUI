@@ -136,7 +136,7 @@ struct SettingsScreens {
         LayoutSanity.check(byTab, "launch")
         LayoutSanity.reach("Option 8.4", in: byTab, by: .tab, limit: 40)
         let byWheel = TestApp(width: size.width, height: size.height) { LongSettingsPage() }
-        LayoutSanity.reach("Option 8.4", in: byWheel, by: .wheelDown(over: nil), limit: 80)
+        LayoutSanity.reach("Option 8.4", in: byWheel, by: .wheelDown(over: "Section 1"), limit: 80)
         LayoutSanity.expectNotSilentlyCut(byWheel, "Option 8.4", "the last row")
     }
 

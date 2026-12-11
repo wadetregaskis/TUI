@@ -495,7 +495,7 @@ struct ResizeRoundTripTests {
     /// whose anchored row keeps its place in lines of its own: left for the
     /// pull's own lane.
     @Test func windowedLongSectionScrolledToTheFocus() {
-        let app = TestApp {
+        let hugged = TestApp {
             Form {
                 Section("Options") {
                     ForEach(0..<300, id: \.self) { i in Toggle("Option \(i)", isOn: .constant(i.isMultiple(of: 2))) }
@@ -503,9 +503,20 @@ struct ResizeRoundTripTests {
             }
             .formStyle(.grouped)
         }
-        app.press(.tab, times: 45)
+        hugged.press(.tab, times: 45)
+        #expect(Trip.run(hugged).isEmpty)
+
+        let filled = TestApp {
+            Form {
+                Section("Options") {
+                    ForEach(0..<300, id: \.self) { i in Toggle("Option \(i)", isOn: .constant(i.isMultiple(of: 2))) }
+                }
+            }
+            .formStyle(.grouped(fillsWidth: true))
+        }
+        filled.press(.tab, times: 45)
         withKnownIssue("a pulled column at the origin keeps no chosen top row across a resize") {
-            #expect(Trip.run(app).isEmpty)
+            #expect(Trip.run(filled).isEmpty)
         }
     }
 

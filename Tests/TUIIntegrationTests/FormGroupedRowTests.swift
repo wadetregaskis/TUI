@@ -30,9 +30,11 @@ struct FormGroupedRowTests {
     private let openCap = String(TerminalSymbols.openCap)
     private let closeCap = String(TerminalSymbols.closeCap)
 
-    /// A row wide enough to spread across: the field makes the form fill.
+    /// A row wide enough to test the 45% split: hugged by default, full width
+    /// with `.grouped(fillsWidth: true)`.
     private struct Rows: View {
         let label: String
+        var fillsWidth: Bool = false
         @State private var text = "alice"
 
         var body: some View {
@@ -40,7 +42,7 @@ struct FormGroupedRowTests {
                 LabeledContent("Name", value: "Alice")
                 LabeledContent(label) { TextField("", text: $text) }
             }
-            .formStyle(.grouped)
+            .formStyle(.grouped(fillsWidth: fillsWidth))
         }
     }
 
@@ -84,13 +86,21 @@ struct FormGroupedRowTests {
         #expect(row.hasSuffix("Alice"), "\(row.debugDescription)")
     }
 
-    @Test("A field starts at 45% of the row")
+    @Test("A field starts at 45% of the row, both hugged and filled")
     func fieldStartsAtTheShare() throws {
-        let drawn = lines(Rows(label: "Email"))
-        let row = try #require(drawn.first { $0.contains("Email") }, "drawn: \(drawn)")
-        #expect(row.hasPrefix("Email"))
-        #expect(column(of: openCap, in: row) == 27, "45% of 60: \(row.debugDescription)")
-        #expect(row.hasSuffix(closeCap), "and runs to the trailing edge: \(row.debugDescription)")
+        let hugged = lines(Rows(label: "Email"))
+        let huggedRow = try #require(hugged.first { $0.contains("Email") }, "hugged: \(hugged)")
+        #expect(huggedRow.hasPrefix("Email"))
+        #expect(huggedRow.count < 60, "default grouped form hugs instead of filling 60 cells: \(huggedRow.debugDescription)")
+        let expectedHuggedStart = Int(clamping: (Double(huggedRow.count) * 0.45).rounded())
+        #expect(column(of: openCap, in: huggedRow) == expectedHuggedStart, "45% of \(huggedRow.count): \(huggedRow.debugDescription)")
+        #expect(huggedRow.hasSuffix(closeCap), "and runs to the trailing edge: \(huggedRow.debugDescription)")
+
+        let filled = lines(Rows(label: "Email", fillsWidth: true))
+        let filledRow = try #require(filled.first { $0.contains("Email") }, "filled: \(filled)")
+        #expect(filledRow.hasPrefix("Email"))
+        #expect(column(of: openCap, in: filledRow) == 27, "45% of 60: \(filledRow.debugDescription)")
+        #expect(filledRow.hasSuffix(closeCap), "and runs to the trailing edge: \(filledRow.debugDescription)")
     }
 
     @Test("A field after a label longer than the share starts just after the label")

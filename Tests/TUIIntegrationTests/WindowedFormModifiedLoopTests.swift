@@ -109,7 +109,7 @@ struct WindowedFormModifiedLoopTests {
     private static func rows(_ app: TestApp) -> [String] {
         var rows: [String] = []
         for (y, line) in app.screen.lines.enumerated() {
-            guard let match = line.firstMatch(of: /r(\d+) (\S+)/) else { continue }
+            guard let match = line.firstMatch(of: /r(\d+) (\w+)/) else { continue }
             let x = line.distance(from: line.startIndex, to: match.range.lowerBound)
             let coloured = app.screen.style(at: CellPoint(x: x, y: y))?.foreground != nil
             rows.append("\(match.output.0) \(coloured)")

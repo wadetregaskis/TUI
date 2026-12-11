@@ -99,9 +99,23 @@ private struct _GroupedLabeledRowCore: View, Renderable, Layoutable {
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         guard let width = proposal.width else {
-            // Asked for its ideal: the label, then the content at its own.
+            // Asked for its ideal: account for the 45% flexible split so
+            // fields and sliders keep their ideal width without wrapping.
             let labelWidth = measureChild(collapsingLabel, proposal: .unspecified, context: probe(.label, context))
             let contentSize = measureChild(content, proposal: .unspecified, context: probe(.content, context))
+            if contentSize.isWidthFlexible, contentSize.width > 0 {
+                var needed = max(
+                    labelWidth.width + contentSize.width,
+                    Int(clamping: (Double(contentSize.width) / (1.0 - Self.flexibleStart)).rounded(.up)))
+                while needed
+                    - min(needed, max(labelWidth.width, Int(clamping: (Double(needed) * Self.flexibleStart).rounded())))
+                    < contentSize.width
+                {
+                    needed += 1
+                }
+                return ViewSize(
+                    width: needed, height: max(labelWidth.height, contentSize.height), isWidthFlexible: true)
+            }
             return ViewSize(
                 width: labelWidth.width + contentSize.width,
                 height: max(labelWidth.height, contentSize.height), isWidthFlexible: true)

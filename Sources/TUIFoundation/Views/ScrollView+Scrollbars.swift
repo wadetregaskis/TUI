@@ -497,4 +497,150 @@ extension _ScrollViewCore {
         let leading = min(margins.leading, max(0, contentWidth - 1))
         return (leading, max(min(1, contentWidth), contentWidth - leading - margins.trailing))
     }
+
+    /// Resolves which scrollbars to reserve this frame, from the CURRENT content's
+    /// measured extents, to a monotonic fixpoint.
+    ///
+    /// Each bar steals one cell (vertical → trailing column, horizontal → bottom
+    /// row), shrinking the area the content lays into — which, for a `.viewport`-fit
+    /// image, resizes the image and can tip the OTHER axis over — so we re-measure
+    /// after each reservation. Bars are only ever ADDED within the pass, never
+    /// dropped because the content then fits the reduced area: dropping is exactly
+    /// what oscillates (bar → fits → no bar → overflows → bar → …). Measuring is
+    /// side-effect-free (`measureChild`), so this never double-fires the content's
+    /// effects; the content is rendered once, afterwards, at the resolved size.
+    /// `.visible` forces that axis's bar on, `.hidden`/`.never` force it off.
+    ///
+    /// Also returns the extents it settled on, when they were measured against
+    /// the dimensions the reservation finally chose. That is the same question
+    /// `renderedContent` asks next, at the same numbers, and answering it is a
+    /// walk of ``measureNaturalExtent``'s budget ladder over the whole content
+    /// — the single most expensive thing a scrolling page does. `nil` when the
+    /// loop ran out of rounds with the flags still moving (its extents then
+    /// describe dimensions that are no longer the answer), and on the
+    /// non-`.automatic` path, which measures nothing.
+    ///
+    /// The first round's extents are read only when the content fits. When it
+    /// overflows, the vertical bar takes a column and the next round measures
+    /// again, narrower; the first round's width is then drawn nowhere, and its
+    /// ladder climbed for nothing — for a lazy stack past the windowing
+    /// threshold, one asking of its sampled rows per rung, and a rung per factor
+    /// of eight past 4,096 lines. So on a view that scrolls only vertically, a
+    /// round that can only ADD the vertical bar asks first whether the content
+    /// overflows at all, at the ladder's first rung and no further
+    /// (``contentOverflowsCanvas(contentWidth:viewportHeight:context:)``): a
+    /// yes reserves the bar and moves on; a no measures the ladder as before,
+    /// and its answer decides. Content that is, by its type, an eager column
+    /// is asked the same question with the overflow mark, and stops measuring
+    /// its rows a line past the viewport (see there). Not on a view that also scrolls
+    /// horizontally, whose horizontal bar reads the round's measured WIDTH. And only when the
+    /// content overflowed as the handler last recorded it (`lastContentHeight`)
+    /// — at the latest render of this view. That is the previous frame's last
+    /// draw, unless another render of this view came after that draw: a
+    /// measuring one, or a frame's walk redone at a corrected header height
+    /// (`RenderLoop` walks a frame again when the app header's height differs
+    /// from its estimate, and the walk it throws away writes the hint too).
+    /// Then it is that render's. For content that fits, the question is the
+    /// ladder's first rung asked twice, and the second ask is served the first
+    /// only where the pass's memo keeps it — not for content that reads the
+    /// viewport, as an image fitted to it does, nor anywhere else the memo
+    /// declines to keep a measure. Asked on every frame, such content was
+    /// measured twice at that width where it had been once, for an answer that
+    /// is almost always the last pass's.
+    ///
+    /// - Parameter textLines: The "N more" pair's claim on the height, so each
+    ///   round measures at the content window the render will publish — the
+    ///   viewport less the bar's row AND the two lines `.visible` reserves.
+    /// - Parameter lastContentHeight: The content's height as
+    ///   `ScrollViewHandler/contentHeight` holds it — NOT a record of what was
+    ///   last drawn: every render of this view writes it, a measuring render
+    ///   (`context.isMeasuring`) as well as the drawn one, so it is what the
+    ///   view's latest render found, at whatever size that render was offered.
+    ///   That is the previous frame's last draw, unless another render of
+    ///   this view came after that draw — a measuring one, or a frame's walk
+    ///   redone at a corrected header height, whose thrown-away walk writes it
+    ///   too — and then it is that render's. It decides which question the
+    ///   first round asks first, never the answer; `0`, the default and what
+    ///   the ideal-size ask passes, never asks the shortcut.
+    ///
+    /// Internal rather than private for ``idealSize(proposal:context:)``,
+    /// which asks a horizontally scrolling view the same question on the
+    /// measure side.
+    func resolveScrollbars(
+        viewportWidth: Int, viewportHeight: Int, horizontal: Bool, knownHorizontalBar: Bool = false,
+        textLines: TextIndicatorLines, lastContentHeight: Int = 0, context: RenderContext
+    ) -> (vertical: Bool, horizontal: Bool, settled: (width: Int, height: Int)?) {
+        // Drawn over the content for the pointer, the bars take no room, and
+        // nothing is measured to decide them: the content is laid out once.
+        guard !context.environment.scrollIndicatorsOverlayContent else { return (false, false, nil) }
+        let verticalPolicy = context.environment.verticalScrollIndicatorVisibility
+        let horizontalPolicy = context.environment.horizontalScrollIndicatorVisibility
+        // Only the scrollbar style reserves a COLUMN on the vertical axis; the
+        // text indicators take lines, not a column — written over the edge lines
+        // and decided after the render from what is actually hidden, or under
+        // `.visible` reserved, which `textLines` answers for in the probe below.
+        // The horizontal axis has no text form, so its bar stands whatever the
+        // style says.
+        let verticalBar = context.environment.scrollIndicatorStyle == .scrollbar
+        var wantsScrollbar = verticalBar && verticalPolicy == .visible
+        // A bar known before the content's container was published — a
+        // pager's `.automatic` one decided by a measure of its own
+        // (`horizontalBarDecidedFirst`) — stands from the first round, as a
+        // `.visible` one does: its row is already off the container.
+        var wantsHorizontalBar = horizontal && (horizontalPolicy == .visible || knownHorizontalBar)
+        // Only an axis that asked to be told whether it overflows is worth
+        // measuring for, and measuring is the expensive part — so a view with
+        // `.visible` down one side and nothing on the other still measures
+        // nothing at all, and neither does one whose bars are hidden or whose
+        // vertical indicator is the text form.
+        let measuresVertical = verticalBar && verticalPolicy == .automatic
+        let measuresHorizontal = horizontal && horizontalPolicy == .automatic
+        guard measuresVertical || measuresHorizontal else {
+            return (wantsScrollbar, wantsHorizontalBar, nil)
+        }
+        var settled: (width: Int, height: Int)?
+        let indicatorMargins = indicatorMargins(context)
+        // ≤2 reservations (one per axis) ⇒ converges in ≤3 measure rounds.
+        for _ in 0..<3 {
+            let probeWidth = max(
+                1, viewportWidth - (wantsScrollbar ? context.environment.scrollbarWidth + indicatorMargins.trailing : 0))
+            // What `resolveChrome` will leave the content at these bars, and not
+            // just the bar's row: a round that changes nothing hands its extents
+            // to the render, which fills them.
+            let probeHeight = textLines.fitted(
+                viewportHeight: viewportHeight - (wantsHorizontalBar ? indicatorMargins.bottom : 0),
+                horizontalBar: wantsHorizontalBar
+            ).contentHeight
+            // Does the content overflow at all? A yes needs no climb (see
+            // above). Not on a view that also scrolls horizontally: its
+            // horizontal bar reads this round's measured WIDTH. Nor for content
+            // that fitted at the last render of this view, for which the
+            // question can be a second measure.
+            if measuresVertical, !wantsScrollbar, !horizontal, lastContentHeight > probeHeight,
+                contentOverflowsCanvas(contentWidth: probeWidth, viewportHeight: probeHeight, context: context)
+            {
+                wantsScrollbar = true
+                continue
+            }
+            let extents = contentExtents(
+                contentWidth: probeWidth, viewportHeight: probeHeight,
+                horizontal: horizontal, context: context)
+            var changed = false
+            if measuresVertical, !wantsScrollbar, extents.height > probeHeight {
+                wantsScrollbar = true
+                changed = true
+            }
+            if measuresHorizontal, !wantsHorizontalBar, extents.width > probeWidth {
+                wantsHorizontalBar = true
+                changed = true
+            }
+            // Only a round that changed nothing measured the dimensions the
+            // caller is about to render at.
+            if !changed {
+                settled = extents
+                break
+            }
+        }
+        return (wantsScrollbar, wantsHorizontalBar, settled)
+    }
 }

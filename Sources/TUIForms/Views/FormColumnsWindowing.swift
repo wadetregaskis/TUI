@@ -93,6 +93,12 @@ final class FormColumnWidths {
     var rows: DataVersion.Token?
     var labelsHidden = false
     var byWidth: [Int: Widths] = [:]
+    /// Whether the first row of a loop holds a section (`windowedGroupedLoop`),
+    /// versioned independently from `rows` because a loop-of-sections signature
+    /// (`ForEach`'s range) differs from `readGroupedComposition`'s `[signature]`.
+    let firstRowVersion = DataVersion()
+    var firstRowToken: DataVersion.Token?
+    var firstRowHoldsSection: Bool?
 }
 
 @MainActor extension _FormLayout {
@@ -133,6 +139,30 @@ final class FormColumnWidths {
                 .frame(width: widths.columnWidth, alignment: .leading))
     }
 
+    private func persistedColumnWidths(propertyIndex: Int, context: RenderContext) -> FormColumnWidths {
+        let stateStorage = context.stateStorage!
+        let key = StateStorage.StateKey(identity: context.identity, propertyIndex: propertyIndex)
+        let box: StateBox<FormColumnWidths> = stateStorage.storage(for: key, default: FormColumnWidths())
+        stateStorage.markActive(context.identity)
+        return box.value
+    }
+
+    /// Whether the first row of a loop holds a section (`windowedGroupedLoop`),
+    /// read once per loop data version rather than on every natural-extent ladder rung.
+    func keptFirstRowHoldsSection(
+        signature: AnyEquatableBox, propertyIndex: Int, context: RenderContext, read: () -> Bool
+    ) -> Bool {
+        let kept = persistedColumnWidths(propertyIndex: propertyIndex, context: context)
+        let token = kept.firstRowVersion.token(for: signature)
+        if kept.firstRowToken == token, let cached = kept.firstRowHoldsSection {
+            return cached
+        }
+        let value = read()
+        kept.firstRowToken = token
+        kept.firstRowHoldsSection = value
+        return value
+    }
+
     /// The widths kept at this form's identity, in its state at
     /// `propertyIndex`, for the width it is laid out at: read again
     /// (`read`, from every row) when the data — the `signature` of every
@@ -141,13 +171,9 @@ final class FormColumnWidths {
     /// grouped form's (`FormGroupedWindowing.swift`).
     func keptWidths(
         signature: AnyEquatableBox, propertyIndex: Int, context: RenderContext,
-        read: () -> FormColumnWidths.Widths
+        reusesUnwrappedWidths: Bool = false, read: () -> FormColumnWidths.Widths
     ) -> FormColumnWidths.Widths {
-        let stateStorage = context.stateStorage!
-        let key = StateStorage.StateKey(identity: context.identity, propertyIndex: propertyIndex)
-        let box: StateBox<FormColumnWidths> = stateStorage.storage(for: key, default: FormColumnWidths())
-        stateStorage.markActive(context.identity)
-        let kept = box.value
+        let kept = persistedColumnWidths(propertyIndex: propertyIndex, context: context)
         let labelsHidden = context.environment.controlLabelsAreHidden
         // Compared by the rows' version, not the rows: see `rowsVersion`.
         let rows = kept.rowsVersion.token(for: signature)
@@ -156,10 +182,23 @@ final class FormColumnWidths {
             kept.labelsHidden = labelsHidden
             kept.byWidth.removeAll()
         }
-        if let widths = kept.byWidth[context.availableWidth] { return widths }
+        let available = context.availableWidth
+        if let widths = kept.byWidth[available] { return widths }
+        if reusesUnwrappedWidths,
+           let (_, cached) = kept.byWidth.first(where: { recordedWidth, entry in
+               recordedWidth > entry.contentWidth
+                   && available >= entry.contentWidth
+                   && !(entry.pillar > (available - 1) / 2 && entry.contentWidth >= available)
+           })
+        {
+            if kept.byWidth.count < FormColumnWidths.capacity {
+                kept.byWidth[available] = cached
+            }
+            return cached
+        }
         let widths = read()
         if kept.byWidth.count >= FormColumnWidths.capacity { kept.byWidth.removeAll(keepingCapacity: true) }
-        kept.byWidth[context.availableWidth] = widths
+        kept.byWidth[available] = widths
         return widths
     }
 

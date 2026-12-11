@@ -133,6 +133,7 @@ struct RenderMemoComparatorTests {
                 ("isDisabled", base.disabled()),
                 ("isFocusStop", base.withoutFocusStop()),
                 ("isChrome", base.asChrome()),
+                ("hugsContentWidth", base.huggingContentWidth()),
                 ("showsIndicators", hidingIndicators(base)),
                 ("positionKeeper", base.keepingPosition(in: ScrollPositionKeeper())),
             ])

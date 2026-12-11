@@ -79,16 +79,16 @@ enum ScrollFitBaseline {
         listOutline          twoStacked  60  59x62    59x62    YY  n
         listOutline          fixedSize   60  60x62    -        n   n
         listOutline          horizontal  60  60x24    -        Y   Y
-        formGrouped          alone       3   60x5     -        Y   n
-        formGrouped          underTitle  3   60x5     -        Y   n
-        formGrouped          twoStacked  3   60x5     60x5     YY  n
-        formGrouped          fixedSize   3   60x5     -        Y   n
-        formGrouped          horizontal  3   60x24    -        Y   n
-        formGrouped          alone       60  59x119   -        Y   n
-        formGrouped          underTitle  60  59x119   -        Y   n
-        formGrouped          twoStacked  60  59x119   59x119   YY  n
-        formGrouped          fixedSize   60  60x119   -        n   n
-        formGrouped          horizontal  60  59x119   -        Y   n
+        formGrouped          alone       3   5x5      -        Y   n
+        formGrouped          underTitle  3   5x5      -        Y   n
+        formGrouped          twoStacked  3   5x5      5x5      YY  n
+        formGrouped          fixedSize   3   5x5      -        Y   n
+        formGrouped          horizontal  3   5x24     -        Y   n
+        formGrouped          alone       60  6x119    -        Y   n
+        formGrouped          underTitle  60  6x119    -        Y   n
+        formGrouped          twoStacked  60  6x119    6x119    YY  n
+        formGrouped          fixedSize   60  6x119    -        n   n
+        formGrouped          horizontal  60  6x119    -        Y   n
         formColumns          alone       3   5x3      -        Y   n
         formColumns          underTitle  3   5x3      -        Y   n
         formColumns          twoStacked  3   5x3      5x3      YY  n

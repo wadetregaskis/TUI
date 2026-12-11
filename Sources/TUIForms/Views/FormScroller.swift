@@ -36,17 +36,25 @@ struct _FormScroller<Content: View>: View {
     @Environment(\.fitsVerticalScrollContent) private var fitsScrollContent
 
     var body: some View {
-        if style is GroupedFormStyle, fitsScrollContent {
-            // As wide as it is offered, its sections at the leading edge, as
-            // the scroll view it would be lays them out: hugging them, it
-            // stood centred in a column, and was as narrow as its widest row.
-            content.transformEnvironment(\.contentMargins) { $0 = ContentMargins() }
-                .frame(maxWidth: .infinity, alignment: .leading)
-        } else if style is GroupedFormStyle {
-            ScrollView {
+        if let grouped = style as? GroupedFormStyle, fitsScrollContent {
+            // When filling width, frame the pulled form at the leading edge
+            // like its standalone scroll view. By default it hugs its content.
+            if grouped.fillsWidth {
+                content.transformEnvironment(\.contentMargins) { $0 = ContentMargins() }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                content.transformEnvironment(\.contentMargins) { $0 = ContentMargins() }
+            }
+        } else if let grouped = style as? GroupedFormStyle {
+            let scroller = ScrollView {
                 content.transformEnvironment(\.contentMargins) { $0 = ContentMargins() }
             }
             .withoutFocusStop()
+            if grouped.fillsWidth {
+                scroller
+            } else {
+                scroller.huggingContentWidth()
+            }
         } else {
             content
         }

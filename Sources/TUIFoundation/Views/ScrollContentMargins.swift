@@ -211,8 +211,9 @@ extension _ScrollViewCore {
         return _ScrollViewCore<_ScrollContentMargins<Content>>(
             axes: axes, content: _ScrollContentMargins(content: content, insets: margins),
             explicitFocusID: explicitFocusID, isDisabled: isDisabled,
-            isFocusStop: isFocusStop, isChrome: isChrome, appliesContentMargins: true,
-            hidesAutomaticIndicators: hidesAutomaticIndicators, positionKeeper: positionKeeper)
+            isFocusStop: isFocusStop, isChrome: isChrome, hugsContentWidth: hugsContentWidth,
+            appliesContentMargins: true, hidesAutomaticIndicators: hidesAutomaticIndicators,
+            positionKeeper: positionKeeper)
     }
 
     /// This view drawn by its margined copy (``margined(context:)``), or
@@ -277,6 +278,27 @@ extension _ScrollViewCore {
     /// view reads, ``ScrollView/showsIndicators`` applied
     /// (``hidingAutomaticIndicators(_:)``) and its focus's placement of the
     /// indicators (``placingIndicators(_:)``), as everything after this does.
+    /// The viewport width when ``hugsContentWidth`` is set: the content's ideal
+    /// width within `maxWidth`, plus the vertical scrollbar column when the
+    /// content overflows `viewportHeight`.
+    ///
+    /// Asks ``idealSize(proposal:context:)`` with an `.unspecified` proposal and
+    /// `availableHeight = viewportHeight` so `probesOverflow` answers the size
+    /// and the vertical bar together in one measure, even for lazy stacks that
+    /// stop on a child boundary below a proposed height.
+    func huggedViewportWidth(maxWidth: Int, viewportHeight: Int, context: RenderContext) -> Int {
+        let cap = max(0, maxWidth)
+        let height = max(0, viewportHeight)
+        var probe = context
+        probe.isMeasuring = true
+        probe.availableWidth = cap
+        probe.availableHeight = height
+        let provisional = CellSize(width: cap, height: height)
+        let published = probe.publishingContainerSize(
+            containerSize(viewport: provisional, context: probe), noting: false)
+        return min(cap, idealSize(proposal: .unspecified, context: published).width)
+    }
+
     func viewport(
         _ context: RenderContext
     ) -> (
@@ -289,8 +311,11 @@ extension _ScrollViewCore {
         if scrollTargetBehaviorInForce(context.environment) != nil {
             context.environment.containerReadNote = containerReadNote(context)
         }
-        let width = context.availableWidth
+        var width = context.availableWidth
         let height = max(0, context.availableHeight)
+        if hugsContentWidth {
+            width = huggedViewportWidth(maxWidth: width, viewportHeight: height, context: context)
+        }
         let size = CellSize(width: max(0, width), height: height)
         let bar = horizontalBarDecidedFirst(viewport: size, context: context)
         let textLines = textIndicatorLines(context, viewport: size, horizontalBar: bar)

@@ -44,6 +44,13 @@ What isn't here:
 - **Why:** TUI doesn't lay out right to left yet, and accepting the setting only to ignore it would be worse than refusing it.
 - **When porting:** remove the setting.
 
+### A grouped form sizes its width to fit
+
+- **In SwiftUI:** on a Mac, a `Form` with `.formStyle(.grouped)` stretches every section box across the full offered width.
+- **In TUI:** `.formStyle(.grouped)` sizes the form's width to fit its widest section or row by default (including placing any vertical scrollbar beside the hugged boxes), so leading labels stay close to trailing values and controls on wide terminals.
+- **Why:** spreading a short two-column row across an 80- or 140-column terminal separates the label from what belongs to it.
+- **When porting:** pass `.formStyle(.grouped(fillsWidth: true))` where you want SwiftUI's full-width grouped boxes.
+
 ## How Long State Lasts
 
 ### Rows that scroll away keep their state

@@ -3050,6 +3050,14 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   whole, and its `Set` binding written empty.
 - **Decided:** HE-LISTESC (c, with ⌃⇧A). **Owner** (approved 2026-12-05).
 
+### V13. A grouped `Form` sizes its width to fit by default
+
+- **SwiftUI:** on macOS, a grouped `Form` stretches its section boxes and rows across all offered width.
+- **TUI:** `Form` with `.formStyle(.grouped)` (`GroupedFormStyle()`) sizes its width to fit its widest section or row by default, keeping leading labels and trailing values/controls readable together (and placing its standalone vertical scrollbar immediately beside the hugged boxes when overflowing). Passing `.formStyle(.grouped(fillsWidth: true))` (`GroupedFormStyle(fillsWidth: true)`) restores SwiftUI's full-width layout.
+- **Why:** across a wide terminal, full-width grouped rows push short leading labels and trailing controls or values far apart, making forms hard to scan.
+- **Decided:** owner ruling (2026-12-10).
+- **Decided:** Owner (2026-12-10).
+
 ---
 
 ## Presentation and window chrome

@@ -79,12 +79,23 @@ struct PulledFormTests {
         #expect(Self.content(app) == Self.content(Self.app(1, framed: height)), "\(app.screen)")
     }
 
-    /// As the scroll view it would be lays its sections out: as wide as it
-    /// is offered, at the leading edge. Hugging them, it stood centred in a
-    /// column under a wider title.
-    @Test("A form in a column under a wider title stands at the column's leading edge")
+    /// With `.grouped(fillsWidth: true)`, a form in a column under a wider
+    /// title stands at the leading edge across the offered width; by default,
+    /// it hugs its narrow content width.
+    @Test("A filling grouped form stands at the leading edge; default grouped hugs its content")
     func formStandsAtTheLeadingEdge() {
-        let app = TestApp(width: 30, height: 12) {
+        let filled = TestApp(width: 30, height: 12) {
+            ScrollView {
+                VStack {
+                    Text("a title wider than the form")
+                    Form { Text("row") }.formStyle(.grouped(fillsWidth: true))
+                }
+            }
+        }
+        let filledRow = filled.screen.lines.first { $0.contains("row") }
+        #expect(filledRow?.hasPrefix("row") == true, "\(filled.screen)")
+
+        let hugged = TestApp(width: 30, height: 12) {
             ScrollView {
                 VStack {
                     Text("a title wider than the form")
@@ -92,8 +103,9 @@ struct PulledFormTests {
                 }
             }
         }
-        let row = app.screen.lines.first { $0.contains("row") }
-        #expect(row?.hasPrefix("row") == true, "\(app.screen)")
+        let huggedRow = hugged.screen.lines.first { $0.contains("row") }
+        #expect(huggedRow?.trimmingCharacters(in: .whitespaces) == "row")
+        #expect(huggedRow?.hasPrefix("row") == false, "default hugged form centres under wider title:\n\(hugged.screen)")
     }
 
     @Test("A tall form draws what the form drawn whole draws as the scroll view moves over it")

@@ -57,6 +57,7 @@ nonisolated public struct ColumnsFormStyle: FormStyle, Equatable, Sendable {
     public init() {}
 }
 
+// Deliberate deviation V13 (owner, 2026-12-10): sizes its width to fit by default; .grouped(fillsWidth: true) gives SwiftUI's full-width boxes.
 /// A form style that draws each ``Section`` as a bordered group with its title —
 /// the grouped (iOS-style) layout — and spreads each field row across it, as
 /// SwiftUI's does: the label at the leading edge, a fixed value at the trailing
@@ -64,13 +65,22 @@ nonisolated public struct ColumnsFormStyle: FormStyle, Equatable, Sendable {
 /// is spread the same way: the label at the leading edge, the checkbox at the
 /// trailing one.
 ///
-/// A form in this style is a scroll view, as SwiftUI's is on macOS: it fills
-/// the space it is offered and scrolls what is taller (see ``Form``).
+/// A form in this style is a scroll view, as SwiftUI's is on macOS: it scrolls
+/// content taller than its space (see ``Form``).
+///
+/// - Note: **Differs from SwiftUI** — sizes its width to fit its widest section
+///   or row by default so leading labels and trailing controls remain readable
+///   together on wide terminals (see <doc:DifferencesFromSwiftUI>). Pass
+///   ``FormStyle/grouped(fillsWidth:)`` with `true` for SwiftUI's full-width boxes.
 ///
 /// `Equatable` on the same terms as ``AutomaticFormStyle``, and this is the half
 /// that earns the cross-type comparison: replacing it with either of the others
 /// takes the section borders away.
 nonisolated public struct GroupedFormStyle: FormStyle, Equatable, Sendable {
+    /// Whether the form's grouped boxes expand to fill the available width
+    /// (matching SwiftUI), rather than sizing to fit their content.
+    public let fillsWidth: Bool
+
     /// The form, laid out in this style — what a style composing this one
     /// draws. ``Form`` lays a built-in style out itself, reading the rows out
     /// of the content, which it can do through the configuration's erasure.
@@ -78,8 +88,19 @@ nonisolated public struct GroupedFormStyle: FormStyle, Equatable, Sendable {
         Form(configuration).formStyle(self)
     }
 
-    /// Creates a grouped form style.
-    public init() {}
+    /// Creates a grouped form style that sizes its width to fit its content.
+    public init() {
+        self.fillsWidth = false
+    }
+
+    /// Creates a grouped form style, optionally filling the offered width.
+    ///
+    /// - Parameter fillsWidth: Pass `true` to stretch each section box across
+    ///   all available width like SwiftUI; `false` (the default) sizes the form
+    ///   to fit its widest row.
+    public init(fillsWidth: Bool) {
+        self.fillsWidth = fillsWidth
+    }
 }
 
 // MARK: - FormStyle Static Accessors
@@ -95,8 +116,15 @@ extension FormStyle where Self == ColumnsFormStyle {
 }
 
 extension FormStyle where Self == GroupedFormStyle {
-    /// A form style that draws each section as a bordered group.
+    /// A form style that draws each section as a bordered group, sized to fit
+    /// its content by default.
     public static var grouped: GroupedFormStyle { GroupedFormStyle() }
+
+    /// A form style that draws each section as a bordered group, optionally
+    /// stretching across the available width like SwiftUI.
+    public static func grouped(fillsWidth: Bool) -> GroupedFormStyle {
+        GroupedFormStyle(fillsWidth: fillsWidth)
+    }
 }
 
 // MARK: - Environment

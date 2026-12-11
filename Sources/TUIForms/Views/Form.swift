@@ -24,15 +24,20 @@ import TUIFoundation
 ///   each field row spread across it as SwiftUI's are: the label at the leading
 ///   edge, a fixed value at the trailing edge, a field or a slider from 45% of
 ///   the row, and a toggle's checkbox at the trailing edge, its label leading.
-///   A grouped form is a scroll view, as SwiftUI's is on macOS: it fills the
-///   space it is offered, scrolls by the wheel and by the paging keys the
-///   focused control leaves, and scrolls a control the focus moves to into
-///   view. Past 256 rows together in its sections' loops, it builds only the
-///   sections on screen, and of a section whose loop passes 256 rows only
-///   the rows on screen, as SwiftUI's list-backed grouped form builds only
-///   the rows; so does a form whose content is a loop of more than 256 rows.
-///   A columns form does not scroll, as SwiftUI's does not; put it in a
-///   ``ScrollView`` to scroll it.
+///   A grouped form is a scroll view, as SwiftUI's is on macOS: it scrolls by
+///   the wheel and by the paging keys the focused control leaves, and scrolls a
+///   control the focus moves to into view. Past 256 rows together in its
+///   sections' loops, it builds only the sections on screen, and of a section
+///   whose loop passes 256 rows only the rows on screen, as SwiftUI's
+///   list-backed grouped form builds only the rows; so does a form whose
+///   content is a loop of more than 256 rows. A columns form does not scroll,
+///   as SwiftUI's does not; put it in a ``ScrollView`` to scroll it.
+///
+///   > Note: **Differs from SwiftUI** — a grouped form sizes its width to fit
+///   > its widest section or row by default rather than filling all offered
+///   > width (see <doc:DifferencesFromSwiftUI>). Pass
+///   > ``FormStyle/grouped(fillsWidth:)`` with `true` for SwiftUI's full-width
+///   > boxes.
 ///
 /// Row kinds follow macOS conventions:
 ///
@@ -508,6 +513,21 @@ func groupView(branch: String?, spacing: Int, @ViewBuilder _ elements: () -> som
 /// without bringing the row into view.
 let groupedSectionChromeWidth = 6
 
+/// Whether `row` stretches across a grouped form's width when standing bare
+/// (outside a `Section`): fields and self-labelled controls with separated
+/// label/control parts fill whatever width they are offered, whereas buttons and
+/// plain rows (including stateful disclosures) size to their own content.
+private func rowSpreadsAcrossGroupedForm(_ row: _FormRow) -> Bool {
+    switch row.kind {
+    case .field:
+        return true
+    case .control(_, let parts):
+        return parts != nil
+    case .button, .plain:
+        return false
+    }
+}
+
 /// Grouped layout for one element: a section is a bordered box (its title bold
 /// above it); a bare row renders as-is. Every section box is framed to the same
 /// `contentWidth` (the form's widest row, or the width it fills) so the boxes'
@@ -515,11 +535,21 @@ let groupedSectionChromeWidth = 6
 /// grouped form puts one (measured).
 @MainActor @ViewBuilder
 func groupedElementView(
-    _ element: _FormElement, pillar: Int, contentWidth: Int, walk: _FormWalkVersion?
+    _ element: _FormElement, pillar: Int, contentWidth: Int, walk: _FormWalkVersion?,
+    bareWidth: Int? = nil
 ) -> some View {
     switch element {
     case .row(let row):
-        formRowView(row, pillar: pillar, contentWidth: contentWidth, walk: walk, inControlColumn: false)
+        let built = formRowView(row, pillar: pillar, contentWidth: contentWidth, walk: walk, inControlColumn: false)
+        if let bareWidth {
+            if rowSpreadsAcrossGroupedForm(row) {
+                built.frame(width: bareWidth, alignment: .leading)
+            } else {
+                built.frame(minWidth: bareWidth, alignment: .leading)
+            }
+        } else {
+            built
+        }
     case .section(let section):
         VStack(alignment: .leading, spacing: 0) {
             if let header = section.header { header.bold() }
@@ -538,13 +568,15 @@ func groupedElementView(
                 // costs this box's static member count nothing: the footer
                 // beside it is an `AnyView` already.
                 .erasedBorder()
+                .frame(width: contentWidth > 0 ? contentWidth + groupedSectionChromeWidth : nil, alignment: .leading)
                 if let footer = section.footer { footer }
             }
         }
     case .group(let elements, let branch, _):
         groupView(branch: branch, spacing: 1) {
             ForEach(indexedFormElements(elements)) { entry in
-                groupedElementView(entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk)
+                groupedElementView(
+                    entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk, bareWidth: bareWidth)
             }
         }
     }
@@ -611,7 +643,10 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         measureContext.hasExplicitWidth = false
         if let width = proposal.width { measureContext.availableWidth = width }
         if let height = proposal.height { measureContext.availableHeight = height }
-        guard let composed = composedColumn(context: measureContext, fillsWidth: proposal.width != nil) else {
+        let groupedFills = (context.environment.formStyle as? GroupedFormStyle)?.fillsWidth == true
+        guard let composed = composedColumn(
+            context: measureContext, fillsWidth: groupedFills && proposal.width != nil)
+        else {
             // A custom style renders itself through `makeBuffer`, and there is
             // nothing structural here to measure.
             return measureFixedByRendering(self, proposal: proposal, context: context)
@@ -621,7 +656,8 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        guard let composed = composedColumn(context: context, fillsWidth: true) else {
+        let groupedFills = (context.environment.formStyle as? GroupedFormStyle)?.fillsWidth == true
+        guard let composed = composedColumn(context: context, fillsWidth: groupedFills) else {
             // Custom style: hand it the (type-erased) content to render itself.
             // The body sees the style outside this one, so a `Form(configuration)`
             // in it lays the form out as that style would.
@@ -675,19 +711,37 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         let pillar = composition.pillar
         let walk = composition.walk
         var contentWidth = composition.contentWidth
-        if fills { contentWidth = max(contentWidth, context.availableWidth - groupedSectionChromeWidth) }
+        let bareWidth: Int?
+        if grouped {
+            if fills {
+                contentWidth = max(contentWidth, context.availableWidth - groupedSectionChromeWidth)
+                bareWidth = nil
+            } else {
+                let maxBare = max(0, context.availableWidth)
+                let maxSection = max(0, context.availableWidth - groupedSectionChromeWidth)
+                bareWidth = contentWidth > 0 ? min(contentWidth, maxBare) : nil
+                contentWidth =
+                    elements.contains(where: \.holdsSection)
+                    ? min(contentWidth, maxSection) : min(contentWidth, maxBare)
+            }
+        } else {
+            bareWidth = nil
+        }
 
         // A windowed grouped form's sections are a lazy stack's rows too, so
         // the sections off screen are not drawn (`FormGroupedWindowing.swift`).
         if windowed {
-            let column = windowedGroupedColumn(elements, pillar: pillar, contentWidth: contentWidth)
+            let column = windowedGroupedColumn(
+                elements, pillar: pillar, contentWidth: contentWidth, bareWidth: bareWidth)
             composition.columns[fills] = column
             return column
         }
         let column = VStack(alignment: .leading, spacing: grouped ? 1 : 0) {
             ForEach(indexedFormElements(elements)) { entry in
                 if grouped {
-                    groupedElementView(entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk)
+                    groupedElementView(
+                        entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk,
+                        bareWidth: bareWidth)
                 } else {
                     columnsElementView(
                         entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk,
@@ -816,10 +870,13 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
     private func contentWidth(
         of elements: [_FormElement], pillar: Int, walk: _FormWalkVersion?, context: RenderContext
     ) -> Int {
+        let grouped = context.environment.formStyle is GroupedFormStyle
+        var probeBase = context
+        if grouped { probeBase.environment.labeledContentPlacement = .groupedFormRow }
         var widest = 0
         var places: [_FormRowShape: Int] = [:]
         for (ordinal, row) in formRows(of: elements).enumerated() {
-            if case .button = row.kind { continue }
+            if !grouped, case .button = row.kind { continue }
             let place: Int
             if walk?.memoisesRows == true, row.loopElement != nil {
                 place = ordinal
@@ -829,9 +886,9 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
                 if place == ordinal { places[shape] = ordinal }
             }
             let size = measureChild(
-                formRowView(row, pillar: pillar, contentWidth: 0, walk: walk),
+                formRowView(row, pillar: pillar, contentWidth: 0, walk: walk, inControlColumn: !grouped),
                 proposal: ProposedViewSize(width: nil, height: nil),
-                context: rowWidthContext(row, ordinal: ordinal, place: place, walk: walk, context: context))
+                context: rowWidthContext(row, ordinal: ordinal, place: place, walk: walk, context: probeBase))
             widest = max(widest, size.width)
         }
         return widest
