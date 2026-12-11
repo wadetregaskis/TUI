@@ -664,7 +664,7 @@ extension Palette {
         guard let (red, green, blue) = base.rgbComponents else { return base }
         func stepped(_ factor: Double) -> (red: UInt8, green: UInt8, blue: UInt8) {
             func channel(_ value: UInt8) -> UInt8 {
-                UInt8(clamping: Int((Double(value) * factor).rounded()))
+                UInt8.clampedByte(Double(value) * factor)
             }
             return (channel(red), channel(green), channel(blue))
         }
@@ -1217,26 +1217,30 @@ extension Palette {
     /// foreground is measured as the foreground the terminal reported; see
     /// ``Color/ensuringContrast(atLeast:against:)``.
     public func readableText(on surface: Color) -> Color {
+        let resolvedSurface = surface.resolve(with: self)
+        let resolvedForeground = foreground.resolve(with: self)
+        let resolvedBackground = background.resolve(with: self)
         // Said outright rather than left to the tie below, where both ratios are 0
         // and `>=` happens to pick the foreground.
-        guard surface.rgbComponents != nil else { return foreground }
+        guard resolvedSurface.rgbComponents != nil else { return resolvedForeground }
         // The terminal's page is never ink. In the foreground slot `.terminalBackground`
         // is spelled as the page's RGB, and `Color.default` as 39, the opposite colour.
         // On Apple Terminal "Basic" the white page read better on a blue selection
         // (4.79:1) than the black ink (4.39:1), so the selection's text was RGB white.
-        switch background.value {
+        switch resolvedBackground.value {
         case .terminalBackground, .terminalDefault:
-            return foreground.ensuringContrast(atLeast: 4.5, against: surface)
+            return resolvedForeground.ensuringContrast(atLeast: 4.5, against: resolvedSurface)
         case .rgb, .ansi, .palette256, .terminalForeground, .semantic, .system, .lightDark:
             break
         }
         // Measured as ink, so a foreground of `Color.default` is the foreground the
         // terminal reported, not 0.
         let winner =
-            foreground.inkContrastRatio(against: surface) >= background.inkContrastRatio(against: surface)
-            ? foreground
-            : background
-        return winner.ensuringContrast(atLeast: 4.5, against: surface)
+            resolvedForeground.inkContrastRatio(against: resolvedSurface)
+                >= resolvedBackground.inkContrastRatio(against: resolvedSurface)
+            ? resolvedForeground
+            : resolvedBackground
+        return winner.ensuringContrast(atLeast: 4.5, against: resolvedSurface)
     }
 }
 

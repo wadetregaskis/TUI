@@ -61,22 +61,25 @@ extension Palette {
     /// list asks for every striped row it draws and a header for each frame.
     package func stripeFill(over ground: Color, at depth: ColorDepth = .current) -> Color? {
         guard depth > .noColor else { return nil }
+        let resolvedGround = ground.resolve(with: self)
         let inputs = StripeInputs(
-            ground: ground, resolvedGround: ground.resolve(with: self), depth: depth,
+            ground: ground, resolvedGround: resolvedGround, depth: depth,
             terminal: TerminalColors.current, roles: PaletteRoleSnapshot(self))
-        return StripeInputs.stripe(for: inputs) { chosenStripe(over: ground, at: depth) }
+        return StripeInputs.stripe(for: inputs) { chosenStripe(over: resolvedGround, at: depth) }
     }
 
     /// ``stripeFill(over:at:)``'s choice, with nothing kept before it: what the
     /// memo's tests compare what it serves with.
     func chosenStripe(over ground: Color, at depth: ColorDepth) -> Color? {
-        let target = steppedStripe(over: ground)
+        let resolvedGround = ground.resolve(with: self)
+        let resolvedBackground = background.resolve(with: self)
+        let target = steppedStripe(over: resolvedGround)
         // Resolved first, as every derivation of the palette's (`restingControlFace`).
-        let text = foreground.resolve(with: self).spendingAlpha(over: ground)
+        let text = foreground.resolve(with: self).spendingAlpha(over: resolvedGround)
         // The ACCENT measured too, not only the blend: 15% of a colour the
         // terminal decides is, below half, the ground itself — a fill that
         // measures and shows nothing (Opacity as composition §75).
-        guard accent.resolve(with: self).rgbComponents != nil, let groundRGB = ground.rgbComponents,
+        guard accent.resolve(with: self).rgbComponents != nil, let groundRGB = resolvedGround.rgbComponents,
             let targetRGB = target.rgbComponents, let textRGB = text.rgbComponents
         else { return nil }
         guard depth < .truecolor else {
@@ -86,14 +89,14 @@ extension Palette {
             // rather than a less readable row.
             let floor = StripeKey.readableFloor(text: textRGB, ground: groundRGB)
             for share in stride(from: 1.0, to: 0.0, by: -0.2) {
-                let stripe = share == 1 ? target : target.opacity(share, over: ground)
+                let stripe = share == 1 ? target : target.opacity(share, over: resolvedGround)
                 guard let rgb = stripe.rgbComponents else { return nil }
                 if StripeKey.contrast(StripeKey.packed(textRGB), StripeKey.packed(rgb)) >= floor { return stripe }
             }
             return nil
         }
         let table = depth < .palette256 ? RowFills.reportedTable() : nil
-        let fills = rowFills(at: depth, over: ground == background ? nil : ground)
+        let fills = rowFills(at: depth, over: resolvedGround == resolvedBackground ? nil : resolvedGround)
         let key = StripeKey(
             ground: StripeKey.packed(groundRGB), target: StripeKey.packed(targetRGB),
             text: StripeKey.packed(textRGB), depth: depth, table: table,

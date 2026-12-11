@@ -82,19 +82,22 @@ extension Palette {
     package func highlightFill(
         _ fill: Color, over surface: Color? = nil, tint: Color? = nil
     ) -> HighlightFill {
-        let ground = surface ?? background
+        let ground = (surface ?? background).resolve(with: self)
+        let resolvedFill = fill.resolve(with: self)
+        let resolvedTint = tint?.resolve(with: self)
+        let resolvedForeground = foreground.resolve(with: self)
         // Without colour a fill draws nothing at all: a text field's caret and its
         // selection were both invisible. Reverse video is an attribute, which such a
         // terminal still draws.
         let depth = ColorDepth.current
-        guard fill.rgbComponents != nil, ground.rgbComponents != nil,
-            tint.map({ $0.rgbComponents != nil }) ?? true, depth > .noColor,
+        guard resolvedFill.rgbComponents != nil, ground.rgbComponents != nil,
+            resolvedTint.map({ $0.rgbComponents != nil }) ?? true, depth > .noColor,
             // Nor where the depth rounds the fill onto its ground, which then shows
             // nothing: Solid Colors' caret is its field's white at 16 colours, so a
             // focused field showed no caret (THEME-16, 2026-11-10).
-            fill.downsampled(to: depth) != ground.downsampled(to: depth)
-        else { return .reversed(ink: foreground, field: ground) }
-        return .fill(fill)
+            resolvedFill.downsampled(to: depth) != ground.downsampled(to: depth)
+        else { return .reversed(ink: resolvedForeground, field: ground) }
+        return .fill(resolvedFill)
     }
 
     // Opacity as composition §79: a focus breath over a colour the terminal decides.
@@ -110,13 +113,15 @@ extension Palette {
     ///
     /// - Parameter surface: What the fill sits on, when that is not the page.
     package func emphasisFill(over surface: Color? = nil) -> HighlightFill {
-        let ground = surface ?? background
+        let ground = (surface ?? background).resolve(with: self)
+        let resolvedAccent = accent.resolve(with: self)
+        let resolvedForeground = foreground.resolve(with: self)
         // Without colour a fill draws nothing at all; reverse video is an attribute,
         // which such a terminal still draws.
-        guard accent.rgbComponents != nil, ground.rgbComponents != nil, ColorDepth.current > .noColor else {
-            return .reversed(ink: foreground, field: ground)
+        guard resolvedAccent.rgbComponents != nil, ground.rgbComponents != nil, ColorDepth.current > .noColor else {
+            return .reversed(ink: resolvedForeground, field: ground)
         }
-        let (dim, bright) = accentFillPulse(over: surface)
+        let (dim, bright) = accentFillPulse(over: surface.map { _ in ground })
         return .pulse(dim: dim, bright: bright)
     }
 
