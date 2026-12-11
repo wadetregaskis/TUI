@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Open menu-bar menus, pop-up `Menu`s and `.contextMenu`s no longer widen by two columns on frames where the page starts an animated step.**
+
 **`DitheringMode.floydSteinberg(strength:)` scales error diffusion across `0...1`, and Example's image inspector surfaces both monochrome threshold and dithering strength controls.**
 
 **`ASCIIColorMode.mono(threshold:)` lets monochrome images specify an explicit `0...1` luminance pivot while `.mono` keeps automatic Otsu thresholding.**

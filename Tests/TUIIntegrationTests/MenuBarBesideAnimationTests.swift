@@ -30,12 +30,18 @@ private struct CyclingUnderMenuBar: App {
     init() {}
     var body: some Scene {
         WindowGroup {
-            PhaseAnimator([0, 8, 16, 8]) { position in
-                Text("●").offset(x: position)
-            } animation: { _ in
-                .easeInOut(duration: 0.4)
+            VStack(alignment: .leading) {
+                PhaseAnimator([0, 8, 16, 8]) { position in
+                    Text("●").offset(x: position)
+                } animation: { _ in
+                    .easeInOut(duration: 0.4)
+                }
+                .frame(width: 18, alignment: .leading)
+
+                Menu("Actions") {
+                    Button("Run Now") {}
+                }
             }
-            .frame(width: 18, alignment: .leading)
         }
         .commandsRemoved()
         .commands {
@@ -64,5 +70,52 @@ struct MenuBarBesideAnimationTests {
             if row != rows.last { rows.append(row) }
         }
         #expect(rows.count == 1, "the titles changed: \(rows)")
+    }
+
+    @Test("An open menu bar menu and a page pop-up Menu hold their exact width across PhaseAnimator steps")
+    func openMenuWidthHoldsStill() throws {
+        let app = TestApp(CyclingUnderMenuBar(), width: 60, height: 12)
+        app.frame(atNanos: 0)
+        try app.click(" Example ")
+        app.frame(atNanos: 16_666_667)
+
+        func openMenuWidth() -> Int? {
+            for line in app.screen.lines.dropFirst() {
+                if let left = line.firstIndex(of: "╰"),
+                    let right = line[left...].firstIndex(of: "╯")
+                {
+                    return line.distance(from: left, to: right) + 1
+                }
+            }
+            return nil
+        }
+
+        let initialWidth = try #require(openMenuWidth(), "expected open menu border in:\n\(app.screen.text)")
+        var observedWidths: Set<Int> = [initialWidth]
+        for step in 2...120 {
+            app.frame(atNanos: Int64(step) * 16_666_667)
+            if let width = openMenuWidth() {
+                observedWidths.insert(width)
+            }
+        }
+        #expect(
+            observedWidths == [initialWidth],
+            "open menu bar menu width jittered across PhaseAnimator steps: \(observedWidths.sorted())")
+
+        app.press(.escape)
+        app.frame(atNanos: 121 * 16_666_667)
+        try app.click("Actions")
+        app.frame(atNanos: 122 * 16_666_667)
+        let initialPopupWidth = try #require(openMenuWidth(), "expected open pop-up Menu border in:\n\(app.screen.text)")
+        var observedPopupWidths: Set<Int> = [initialPopupWidth]
+        for step in 123...240 {
+            app.frame(atNanos: Int64(step) * 16_666_667)
+            if let width = openMenuWidth() {
+                observedPopupWidths.insert(width)
+            }
+        }
+        #expect(
+            observedPopupWidths == [initialPopupWidth],
+            "open pop-up Menu width jittered across PhaseAnimator steps: \(observedPopupWidths.sorted())")
     }
 }

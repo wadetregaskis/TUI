@@ -30,6 +30,9 @@ import TUIFoundation
         barContext.hasExplicitWidth = true
         barContext.hasExplicitHeight = true
         barContext.environment.overlayContentHeight = max(0, height - 1)
+        // A page's `withAnimation` transaction belongs to the page's change, never
+        // to the window's menu bar or its open command menus.
+        barContext.environment.transaction = Transaction()
         if isModal { barContext = barContext.isolatedForBackground() }
         let palette = context.environment.palette
         let backgrounds = RenderBackgroundCodes(palette: palette)

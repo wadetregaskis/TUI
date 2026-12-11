@@ -53,6 +53,13 @@ func renderMenuPopup(
     // state mark here.
     controller.beginRenderPass()
     var rowContext = context
+    // `renderMenuPopup` measures its rows with `menuRowInset = 0` and
+    // `menuRowWidth = nil` to find their natural hug width, then draws them at
+    // `menuRowInset = 1` and `menuRowWidth = rowWidth`. Under an inherited page
+    // animation transaction, `PaddingModifier` and `FixedFrameModifier`
+    // interpolated between the previous frame's drawn `1` and the hug pass's
+    // `0`, inflating `natural.width` by 2 cells on every animated step.
+    rowContext.environment.transaction = Transaction()
     rowContext.environment.menuRowSink = controller.sink
     rowContext.environment.menuHighlightedOrdinal = controller.highlightedOrdinal
 
