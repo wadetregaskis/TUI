@@ -168,4 +168,40 @@ struct ForegroundStyleAlphaTests {
             resolved.lines[0].contains(halfway),
             "halfway to the backdrop: \(resolved.lines[0].debugDescription)")
     }
+
+    @Test("A bouncing spinner and a pulsing SF Symbol blend against the enclosing surface rather than the root page")
+    func bouncingSpinnerAndSymbolEffectFollowEnclosingSurface() throws {
+        try withColorDepth(.truecolor) {
+            let surface = Color.rgb(120, 140, 200)
+            var context = RenderContext(
+                availableWidth: 20, availableHeight: 1, tuiContext: TUIContext()
+            ).isolatingRenderCache()
+            context.environment.surfaceBackground = surface
+            context.environment.drawsSFSymbols = true
+            let palette = context.environment.palette
+            let tint = Color.red.opacity(0.5)
+
+            let spinner = renderToBuffer(
+                Spinner(style: .bouncing).foregroundStyle(tint), context: context)
+            let spinnerRun = try #require(spinner.animatedCells.first)
+            let expectedHead = code(asDrawn(tint, in: palette).spendingAlpha(over: surface), palette)
+            let expectedTrack = code(palette.foregroundQuaternary.opacity(0.4, over: surface), palette)
+            #expect(spinnerRun.frames.contains { $0.contains(expectedHead) }, "head ignored enclosingSurface")
+            #expect(spinnerRun.frames.contains { $0.contains(expectedTrack) }, "track ignored enclosingSurface")
+
+            #if canImport(Symbols)
+                context.environment.symbolGlyphEffect = .breathing(.pulse, frameTicks: 3)
+                let symbol = renderToBuffer(
+                    Image(systemName: "star").foregroundStyle(Color.rgb(240, 40, 40)),
+                    context: context)
+                let symbolRun = try #require(symbol.animatedCells.first)
+                let expectedDim = Color.rgb(240, 40, 40)
+                    .compositing(1.0 / 3.0, over: surface)
+                    .foregroundCodes().joined(separator: ";")
+                #expect(
+                    symbolRun.frames.contains { $0.contains(expectedDim) },
+                    "pulsing symbol blended over root page instead of enclosingSurface")
+            #endif
+        }
+    }
 }

@@ -122,12 +122,12 @@
             return TUIView.renderToBuffer(ink.map { text.foregroundStyle($0) } ?? text, context: context)
         }
 
-        /// The ink at `opacity`, composited over the palette's page: a frame of a
-        /// run is a finished string, so its colours are the blended ones.
+        /// The ink at `opacity`, composited over the enclosing surface: a frame
+        /// of a run is a finished string, so its colours are the blended ones.
         private func ink(_ opacity: Double, context: RenderContext) -> Color {
             let palette = context.environment.palette
             let full = (context.environment.foregroundStyle?.representative ?? palette.foreground).resolve(with: palette)
-            return full.compositing(opacity, over: palette.background.resolve(with: palette))
+            return full.compositing(opacity, over: context.environment.enclosingSurface)
         }
     }
 

@@ -715,11 +715,12 @@ private struct _SpinnerCore: View, Renderable, Layoutable {
             // on its own `opacity(_:)` — this is the other end getting the same
             // treatment from the same ground.
             let palette = context.environment.palette
-            let trackColor = palette.foregroundQuaternary.opacity(0.4, over: palette.background)
+            let ground = context.environment.enclosingSurface
+            let trackColor = palette.foregroundQuaternary.opacity(0.4, over: ground)
             let positions = SpinnerStyle.bouncingPositions(trackLength: SpinnerStyle.trackWidth)
             return positions.indices.map {
                 SpinnerStyle.renderBouncingFrame(
-                    frameIndex: $0, color: color.spendingAlpha(over: palette.background),
+                    frameIndex: $0, color: color.spendingAlpha(over: ground),
                     trackColor: trackColor, ascii: context.textSpelling.isASCII)
             }
         default:

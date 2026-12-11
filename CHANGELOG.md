@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Bouncing spinners and pulsing SF Symbols composite over their enclosing surface.** Inside a `TabView`, `List`, `GroupBox` or glass surface, faded steps blend into `enclosingSurface` rather than the root page background.
+
 **Unfilled `.page` `TabView` dots compute contrast against `enclosingSurface` rather than the root page background.**
 
 **A `.page` `TabView` reserves width for its dots row and keeps the active dot visible in a narrow frame.** Narrow pages in an `HStack` no longer clip the index strip, and narrow frames window long dot strips around the active dot.
