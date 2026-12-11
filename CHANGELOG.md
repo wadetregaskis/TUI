@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Circular `Gauge` styles honour `.labelsHidden()`.**
+
 **`Grid`, `LazyVGrid` and `LazyHGrid` guard extreme `.adaptive` proposals, match zero-width empty `GridRow` height and clamp `GridLayout` spacing mutations.**
 
 **`ControlGroup` inside a pop-up `Menu` renders vertically as a labelled section, and empty `ControlGroup`s collapse to zero size.**

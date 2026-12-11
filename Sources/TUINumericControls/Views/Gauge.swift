@@ -485,7 +485,9 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
             row.appendFinished(valueText, cells: valueText.strippedLength)
         }
         var lines = [row.text]
-        let labelText = inlineText(label, slot: .label, context: context)
+        let labelText = context.environment.controlLabelsAreHidden
+            ? ""
+            : inlineText(label, slot: .label, context: context)
         if labelText.strippedLength > 0 {
             lines.append(labelText)
         }
@@ -622,7 +624,9 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
         }
         // The label centred under the ring, or the ring over a wider label, as
         // SwiftUI stacks the two: centred on one another.
-        let labelText = inlineText(label, slot: .label, context: context)
+        let labelText = context.environment.controlLabelsAreHidden
+            ? ""
+            : inlineText(label, slot: .label, context: context)
         let ringWidth = inner + 2
         let labelWidth = labelText.strippedLength
         let ringIndent = max(0, labelWidth - ringWidth) / 2
@@ -647,7 +651,9 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
     private func circularSize(shape: GaugeShape, context: RenderContext) -> (width: Int, height: Int) {
         let valueText = inlineText(currentValueLabel, slot: .currentValue, context: context)
         let valueWidth = valueText.strippedLength
-        let labelWidth = inlineText(label, slot: .label, context: context).strippedLength
+        let labelWidth = context.environment.controlLabelsAreHidden
+            ? 0
+            : inlineText(label, slot: .label, context: context).strippedLength
         if shape == .tinyDial {
             let rowWidth = valueWidth > 0 ? 1 + 1 + valueWidth : 1  // dial + space + value
             return (max(1, max(rowWidth, labelWidth)), labelWidth > 0 ? 2 : 1)
