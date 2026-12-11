@@ -96,15 +96,6 @@ struct ChannelLevels {
         }
         table.withUnsafeBufferPointer { table in
             pixels.withUnsafeMutableBufferPointer { buffer in
-                @inline(__always)
-                func spread(_ index: Int, _ r: Int16, _ g: Int16, _ b: Int16) {
-                    let pixel = unsafe buffer[index]
-                    unsafe buffer[index] = RGBA(
-                        r: UInt8(clamping: Int16(pixel.r) + r),
-                        g: UInt8(clamping: Int16(pixel.g) + g),
-                        b: UInt8(clamping: Int16(pixel.b) + b),
-                        a: pixel.a)
-                }
                 for y in 0..<height {
                     let row = y * width
                     for x in 0..<width {
@@ -114,24 +105,13 @@ struct ChannelLevels {
                             r: table[Int(old.r)], g: table[Int(old.g)], b: table[Int(old.b)],
                             a: old.a)
                         unsafe buffer[index] = new
-                        var (rErr, gErr, bErr) = PixelQuantiser.weighted(
+                        let error = PixelQuantiser.weighted(
                             (Int16(old.r) - Int16(new.r), Int16(old.g) - Int16(new.g),
                              Int16(old.b) - Int16(new.b)),
                             byCoverage: old.a)
-                        if clampedStrength < 1 {
-                            rErr = Int16(clamping: Int(clamping: (Double(rErr) * clampedStrength).rounded()))
-                            gErr = Int16(clamping: Int(clamping: (Double(gErr) * clampedStrength).rounded()))
-                            bErr = Int16(clamping: Int(clamping: (Double(bErr) * clampedStrength).rounded()))
-                        }
-                        if x + 1 < width {
-                            spread(index + 1, rErr * 7 / 16, gErr * 7 / 16, bErr * 7 / 16)
-                        }
-                        if y + 1 < height {
-                            let below = index + width
-                            if x > 0 { spread(below - 1, rErr * 3 / 16, gErr * 3 / 16, bErr * 3 / 16) }
-                            spread(below, rErr * 5 / 16, gErr * 5 / 16, bErr * 5 / 16)
-                            if x + 1 < width { spread(below + 1, rErr / 16, gErr / 16, bErr / 16) }
-                        }
+                        unsafe PixelQuantiser.diffuseError(
+                            error, strength: clampedStrength, into: buffer,
+                            at: (x: x, y: y, index: index), bounds: (width: width, height: height))
                     }
                 }
             }

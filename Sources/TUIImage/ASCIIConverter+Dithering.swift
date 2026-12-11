@@ -312,15 +312,6 @@ struct PixelQuantiser {
             // mapping without needing a case of its own.
             let neutral = kind == .mono || kind == .grayscale
             pixels.withUnsafeMutableBufferPointer { buffer in
-                @inline(__always)
-                func spread(_ index: Int, _ r: Int16, _ g: Int16, _ b: Int16) {
-                    let pixel = unsafe buffer[index]
-                    unsafe buffer[index] = RGBA(
-                        r: UInt8(clamping: Int16(pixel.r) + r),
-                        g: UInt8(clamping: Int16(pixel.g) + g),
-                        b: UInt8(clamping: Int16(pixel.b) + b),
-                        a: pixel.a)
-                }
                 for y in 0..<height {
                     let row = y * width
                     for x in 0..<width {
@@ -340,22 +331,10 @@ struct PixelQuantiser {
                                 alpha: oldPixel.a)
                         }
                         unsafe buffer[index] = newPixel
-                        var (rErr, gErr, bErr) = Self.carriedError(
-                            from: oldPixel, to: newPixel, neutral: neutral)
-                        if clampedStrength < 1 {
-                            rErr = Int16(clamping: Int(clamping: (Double(rErr) * clampedStrength).rounded()))
-                            gErr = Int16(clamping: Int(clamping: (Double(gErr) * clampedStrength).rounded()))
-                            bErr = Int16(clamping: Int(clamping: (Double(bErr) * clampedStrength).rounded()))
-                        }
-                        if x + 1 < width {
-                            spread(index + 1, rErr * 7 / 16, gErr * 7 / 16, bErr * 7 / 16)
-                        }
-                        if y + 1 < height {
-                            let below = index + width
-                            if x > 0 { spread(below - 1, rErr * 3 / 16, gErr * 3 / 16, bErr * 3 / 16) }
-                            spread(below, rErr * 5 / 16, gErr * 5 / 16, bErr * 5 / 16)
-                            if x + 1 < width { spread(below + 1, rErr / 16, gErr / 16, bErr / 16) }
-                        }
+                        let error = Self.carriedError(from: oldPixel, to: newPixel, neutral: neutral)
+                        unsafe Self.diffuseError(
+                            error, strength: clampedStrength, into: buffer,
+                            at: (x: x, y: y, index: index), bounds: (width: width, height: height))
                     }
                 }
             }
@@ -545,6 +524,41 @@ struct PixelQuantiser {
             Int16(clamping: Int32(value) * scale / 255)
         }
         return (scaled(error.r), scaled(error.g), scaled(error.b))
+    }
+
+    /// Diffuses `error` (scaled by `strength`) to Floyd–Steinberg neighbours inside `buffer`.
+    @inline(__always)
+    static func diffuseError(
+        _ error: (r: Int16, g: Int16, b: Int16), strength: Double,
+        into buffer: UnsafeMutableBufferPointer<RGBA>,
+        at position: (x: Int, y: Int, index: Int),
+        bounds: (width: Int, height: Int)
+    ) {
+        @inline(__always)
+        func spread(_ targetIndex: Int, _ red: Int16, _ green: Int16, _ blue: Int16) {
+            let pixel = unsafe buffer[targetIndex]
+            unsafe buffer[targetIndex] = RGBA(
+                r: UInt8(clamping: Int16(pixel.r) + red),
+                g: UInt8(clamping: Int16(pixel.g) + green),
+                b: UInt8(clamping: Int16(pixel.b) + blue),
+                a: pixel.a)
+        }
+        var (rErr, gErr, bErr) = error
+        if strength < 1 {
+            rErr = Int16(clamping: Int(clamping: (Double(rErr) * strength).rounded()))
+            gErr = Int16(clamping: Int(clamping: (Double(gErr) * strength).rounded()))
+            bErr = Int16(clamping: Int(clamping: (Double(bErr) * strength).rounded()))
+        }
+        let (x, y, index) = position
+        if x + 1 < bounds.width {
+            spread(index + 1, rErr * 7 / 16, gErr * 7 / 16, bErr * 7 / 16)
+        }
+        if y + 1 < bounds.height {
+            let below = index + bounds.width
+            if x > 0 { spread(below - 1, rErr * 3 / 16, gErr * 3 / 16, bErr * 3 / 16) }
+            spread(below, rErr * 5 / 16, gErr * 5 / 16, bErr * 5 / 16)
+            if x + 1 < bounds.width { spread(below + 1, rErr / 16, gErr / 16, bErr / 16) }
+        }
     }
 
     @inline(__always)

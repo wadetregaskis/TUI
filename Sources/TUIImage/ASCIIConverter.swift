@@ -918,11 +918,7 @@ extension ASCIIConverter {
         // rather than from regions inside it. Built once, and only when a
         // threshold and a vocabulary are both in hand.
         let edge = edgeLineGlyphs
-        let darkness: [Double]? =
-            (edgeThreshold != nil && edge != nil)
-            ? (0..<(width * height)).map { index in
-                1.0 - (image.pixel(at: index % width, index / width).luminance / 255.0)
-            } : nil
+        let buildsEdge = edgeThreshold != nil && edge != nil
 
         var lines = [String]()
         var coverage = CoverageMap()
@@ -930,6 +926,21 @@ extension ASCIIConverter {
         lines.reserveCapacity(height)
 
         image.pixels.withUnsafeBufferPointer { pixels in
+            let darkness: [Double]? =
+                if buildsEdge, width > 0, height > 0, pixels.count >= height * image.width {
+                    Array(unsafeUninitializedCapacity: width * height) { grid, count in
+                        for rowY in 0..<height {
+                            let srcBase = rowY * image.width
+                            let dstBase = rowY * width
+                            for rowX in 0..<width {
+                                unsafe grid[dstBase + rowX] = 1.0 - (pixels[srcBase + rowX].luminance / 255.0)
+                            }
+                        }
+                        count = width * height
+                    }
+                } else {
+                    nil
+                }
             for y in 0..<height {
                 var row = ANSIRowBuilder(capacity: width * 20)
                 let base = y * image.width
