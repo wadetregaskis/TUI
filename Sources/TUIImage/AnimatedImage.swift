@@ -6,6 +6,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import TUICore
+
 /// The frames of an animated file, and how long each shows.
 ///
 /// Decoded once by ``AnimatedImageDecoder``. What it holds is bounded by
@@ -101,9 +103,9 @@ package struct FramePlan: Equatable, Sendable {
             return
         }
         let scale = (Double(budgetPerFrame) / (Double(canvasWidth) * Double(canvasHeight) * 4)).squareRoot()
-        let height = max(1, Int(Double(canvasHeight) * scale))
+        let height = max(1, Int(clamping: Double(canvasHeight) * scale))
         // Floored at one row, a very wide picture's width is what has to give.
-        let width = max(1, min(Int(Double(canvasWidth) * scale), budgetPerFrame / 4 / height))
+        let width = max(1, min(Int(clamping: Double(canvasWidth) * scale), budgetPerFrame / 4 / height))
         (frameWidth, frameHeight) = (width, height)
     }
 }

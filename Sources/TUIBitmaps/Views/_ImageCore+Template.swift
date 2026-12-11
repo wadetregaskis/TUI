@@ -18,7 +18,10 @@ extension _ImageCore {
     static func templateInk(in environment: EnvironmentValues) -> RGBA {
         let ink = environment.foregroundStyle?.representative ?? environment.palette.foreground
         let resolved = ink.resolve(in: environment)
-        func byte(_ component: Float) -> UInt8 { UInt8((min(1, max(0, component)) * 255).rounded()) }
+        func byte(_ component: Float) -> UInt8 {
+            guard !component.isNaN else { return 0 }
+            return UInt8.clampedByte(Double((min(1, max(0, component)) * 255).rounded()))
+        }
         return RGBA(r: byte(resolved.red), g: byte(resolved.green), b: byte(resolved.blue))
     }
 }

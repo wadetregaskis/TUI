@@ -956,7 +956,7 @@ extension ASCIIConverter {
                     // exactly 255 — invisible on a 15-level ramp, but a 2-level
                     // ramp rendered virtually everything as its dark level
                     // (space), i.e. a blank image.
-                    let charIndex = Int((pixel.luminance / 255.0) * Double(ramp.count))
+                    let charIndex = Int(clamping: (pixel.luminance / 255.0) * Double(ramp.count))
                     let clampedIndex = min(max(charIndex, 0), ramp.count - 1)
                     // A strong directional edge overrides the luminance match with
                     // the orientation-matched line glyph, exactly as it overrides

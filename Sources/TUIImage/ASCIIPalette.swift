@@ -6,6 +6,7 @@
 
 import Foundation
 import Synchronization
+import TUICore
 import TUIStyling
 
 /// How a pixel picks one of an ``ASCIIPalette``'s colours.
@@ -199,7 +200,7 @@ public struct ASCIIPalette: Sendable, Equatable {
         return Self(
             (0..<count).map { step in
                 let lightness = Double(step) / Double(count - 1)
-                let value = UInt8(clamping: Int((Self.sRGBFromLightness(lightness) * 255).rounded()))
+                let value = UInt8.clampedByte(Self.sRGBFromLightness(lightness) * 255)
                 return .rgb(value, value, value)
             })
     }
@@ -437,7 +438,7 @@ public struct ASCIIPalette: Sendable, Equatable {
     /// take a third of the range each, which is what asking for three colours
     /// means.
     private func toneRampIndex(for pixel: RGBA) -> Int {
-        let step = Int(pixel.luminance / 256.0 * Double(byTone.count))
+        let step = Int(clamping: pixel.luminance / 256.0 * Double(byTone.count))
         return byTone[min(byTone.count - 1, max(0, step))]
     }
 

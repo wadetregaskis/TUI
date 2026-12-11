@@ -5,6 +5,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 import TUIStyling
 
 // MARK: - Answering the same question a million times
@@ -52,7 +53,7 @@ extension ASCIIPalette {
         var buckets = [UInt8](repeating: 0, count: 256)
         for value in 0...255 {
             let perceptual: Double = cbrt(Color.linearChannel(UInt8(value)))
-            let bucket = Int(perceptual * Double(bucketCount))
+            let bucket = Int(clamping: perceptual * Double(bucketCount))
             buckets[value] = UInt8(min(bucketCount - 1, max(0, bucket)))
         }
         return buckets

@@ -378,7 +378,7 @@ extension RGBAImage {
         let original = Double(Int(value))
         // Held to a byte while still a `Double`: a finite amount of 1e18 lifts
         // a channel past what `Int(_:)` takes without trapping.
-        return UInt8(min(255, max(0, (original + amount * (original - blurred)).rounded())))
+        return UInt8(clamping: Int(clamping: (original + amount * (original - blurred)).rounded()))
     }
 
     /// Each pixel's three colour channels averaged across `2 × span + 1`

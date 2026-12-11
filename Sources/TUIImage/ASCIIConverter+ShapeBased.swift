@@ -5,6 +5,8 @@
 //  License: MIT
 //
 //  Shape-vector ASCII rendering after the technique described in
+
+import TUICore
 //  Alex Harri's "ASCII characters are not pixels"
 //  (https://alexharri.com/blog/ascii-rendering).  Each character is
 //  represented by a 6-dimensional shape vector sampled from a 2×3 grid of
@@ -209,7 +211,7 @@ extension ASCIIConverter {
                         ? RGBA(
                             r: UInt8(clamping: sumR / sumA), g: UInt8(clamping: sumG / sumA),
                             b: UInt8(clamping: sumB / sumA),
-                            a: UInt8(clamping: Int((Double(sumA) * inverseAllSamples).rounded())))
+                            a: UInt8(clamping: Int(clamping: (Double(sumA) * inverseAllSamples).rounded())))
                         : RGBA(r: 0, g: 0, b: 0, a: 0)
                     // Every sample absent: the cell nothing of the picture reaches, which
                     // a mono line has no byte for (`ASCIIArt.uncovered`).

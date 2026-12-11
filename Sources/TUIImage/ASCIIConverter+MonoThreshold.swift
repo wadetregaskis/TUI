@@ -4,6 +4,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import TUICore
+
 extension ASCIIConverter {
 
     /// Mid-luminance: the split every binary renderer used before there was a
@@ -184,7 +186,8 @@ extension ASCIIConverter {
             var tones =
                 scale < 1
                 ? frame.resampled(
-                    to: max(1, Int(Double(frame.width) * scale)), max(1, Int(Double(frame.height) * scale)))
+                    to: max(1, Int(clamping: Double(frame.width) * scale)),
+                    max(1, Int(clamping: Double(frame.height) * scale)))
                 : frame
             if let toneCurve, !toneCurve.isIdentity {
                 tones.mapPixels(toneCurve.apply(to:))

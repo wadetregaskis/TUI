@@ -57,7 +57,7 @@ extension _ImageCore {
         func cells(_ points: Double, _ cell: Double) -> Int {
             let count = (points / cell).rounded()
             guard count.isFinite else { return 1 }
-            return Int(Swift.min(Swift.max(1, count), Double(Self.maximumNaturalCells)))
+            return min(Self.maximumNaturalCells, max(1, Int(clamping: count)))
         }
         return (cells(size.width, cell.width), cells(size.height, cell.height))
     }
