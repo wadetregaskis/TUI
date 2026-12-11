@@ -42,6 +42,24 @@ struct RedactionAndSelectionDemoTests {
             }
         }
     }
+
+    @Test("Hide private data redacts the street address and email while keeping the contact name visible")
+    func hidePrivateDataRedactsStreetAddressAndEmailOnly() throws {
+        let app = TestApp(width: 100, height: 20) {
+            RedactionAndSelectionDemo()
+        }
+        // Turn off "Still loading" so only privacy redaction applies.
+        try app.click("page.textStyles.redacted.loading")
+        #expect(app.screen.contains("Ada Lovelace"))
+        #expect(app.screen.contains("12 St James's Square, London"))
+        #expect(app.screen.contains("ada@example.com"))
+
+        // Turn on "Hide private data": name stays visible, street address and email are hidden.
+        try app.click("page.textStyles.redacted.private")
+        #expect(app.screen.contains("Ada Lovelace"))
+        #expect(!app.screen.contains("12 St James's Square, London"), "street address remained visible:\n\(app.screen.text)")
+        #expect(!app.screen.contains("ada@example.com"), "email remained visible:\n\(app.screen.text)")
+    }
 }
 
 #endif

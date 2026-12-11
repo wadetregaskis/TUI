@@ -38,8 +38,8 @@ struct RedactionAndSelectionDemo: View {
                         .disabled(!isLoading)
                     Toggle("page.textStyles.redacted.private", isOn: $hidesPrivate)
                     if isLoading, showsActivity {
-                        // Redrawn every frame only while it can glint.
-                        TimelineView(.animation) { context in
+                        // Redrawn while it can glint, at 15 Hz rather than 60 Hz.
+                        TimelineView(.animation(minimumInterval: 1.0 / 15.0)) { context in
                             card(glintTime: context.date.timeIntervalSinceReferenceDate)
                         }
                     } else {
@@ -73,8 +73,9 @@ struct RedactionAndSelectionDemo: View {
             // Known before the rest arrives, so never redacted.
             Text("page.textStyles.redacted.heading").bold().unredacted()
             placeholder("Ada Lovelace", glintTime: glintTime)
-            placeholder("12 St James's Square, London", glintTime: glintTime)
             // Hidden under `.privacy` alone, as private data.
+            placeholder("12 St James's Square, London", glintTime: glintTime)
+                .privacySensitive()
             placeholder("ada@example.com", glintTime: glintTime)
                 .foregroundStyle(.palette.accent)
                 .privacySensitive()
