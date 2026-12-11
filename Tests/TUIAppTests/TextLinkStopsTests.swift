@@ -180,6 +180,21 @@ struct TextLinkStopsTests {
         #expect(harness.board.writes == ["[guide](\(Self.docs.absoluteString))"])
     }
 
+    @Test("Right-clicking non-link words while a link menu is open closes it without reopening; another link switches")
+    func rightClickWhileMenuOpen() throws {
+        let harness = Harness()
+        try harness.click("home", button: .right)
+        #expect(harness.shows("Copy Link"))
+        try harness.click("Read", button: .right)
+        #expect(!harness.shows("Copy Link"), "right-click on non-link words must only dismiss")
+        try harness.click("home", button: .right)
+        #expect(harness.shows("Copy Link"))
+        try harness.click("guide", button: .right)
+        #expect(harness.shows("Copy Link"))
+        try harness.click("Copy as Markdown")
+        #expect(harness.board.writes == ["[guide](\(Self.docs.absoluteString))"])
+    }
+
     /// A text whose link wraps, through the real input chain at a width
     /// that breaks it over two rows.
     private func wrappedLink(log: Log) -> some View {

@@ -93,7 +93,7 @@ package enum ContextMenuPresentation {
     /// already rendered — and keeps the trigger live under it.
     package static func present<Items: View>(
         _ items: Items, over baseBuffer: inout FrameBuffer, stateBox: StateBox<ContextMenuState>,
-        sectionID: String, context: RenderContext
+        sectionID: String, overStopsOnly: Bool = false, context: RenderContext
     ) {
         let state = stateBox.value
         // The presentation itself is shared with the pop-up `Menu`: same
@@ -126,7 +126,11 @@ package enum ContextMenuPresentation {
         // one's menu, which is an inconsistency with no explanation a user could
         // find.
         if !context.isMeasuring {
-            attachTrigger(to: &baseBuffer, stateBox: stateBox, focusID: nil, context: context)
+            if overStopsOnly {
+                attachTriggerOverStops(to: &baseBuffer, stateBox: stateBox, context: context)
+            } else {
+                attachTrigger(to: &baseBuffer, stateBox: stateBox, focusID: nil, context: context)
+            }
         }
         presentMenuPopover(
             items: items, over: &baseBuffer, controller: state.controller,

@@ -222,7 +222,8 @@ private enum StateIndex {
         var baseBuffer = TUIView.renderToBuffer(
             content, context: backdropContext.isolatedForBackground())
         ContextMenuPresentation.present(
-            menuItems, over: &baseBuffer, stateBox: stateBox, sectionID: sectionID, context: context)
+            menuItems, over: &baseBuffer, stateBox: stateBox, sectionID: sectionID,
+            overStopsOnly: keyboardRoute == .contentStopRegions, context: context)
         return baseBuffer
     }
 
