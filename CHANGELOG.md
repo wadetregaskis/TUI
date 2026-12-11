@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Multi-line `.fit` columns in `Table` now key their `RenderCache` width entries by `context.availableWidth`, so widening a table after rendering narrow no longer reuses the stale wrapped width.**
+
 **Undimmed modal sheets (`.presentationBackdropDimming(.hidden)`) and full-screen covers attached to subviews now strip hit targets from sibling controls outside the presenting subtree, keeping the entire backdrop inert to pointer input.**
 
 **Grouped `Form` views (`.formStyle(.grouped)`) now size their width to fit their content by default (keeping scrollbars beside the hugged boxes), with `.formStyle(.grouped(fillsWidth: true))` available when full-width SwiftUI layout is desired.**

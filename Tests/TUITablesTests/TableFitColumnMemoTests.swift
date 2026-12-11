@@ -189,4 +189,30 @@ struct TableFitColumnMemoTests {
         let drawn = renderToBuffer(uncomparableTable(data, calls: calls), context: context)
         #expect(drawn.lines.contains { $0.stripped.contains("Wolfgang") })
     }
+
+    /// Uncapped `.fit` scans on multi-line tables lay cells out at
+    /// `context.availableWidth`: widening the table on a later frame with
+    /// unchanged data must not be served the narrow frame's wrapped width.
+    @Test("Multi-line .fit column widens when available width grows")
+    func multiLineFitColumnWidensWhenAvailableWidthGrows() {
+        let row = ComparableRow(id: 1, name: "Alpha Beta Gamma Delta Epsilon")
+        let table = Table([row], selection: Binding<Int?>.constant(nil)) {
+            TableColumn("Name") { (entry: ComparableRow) in Text(verbatim: entry.name) }
+                .width(.fit)
+                .lineLimit(2)
+            TableColumn("ID") { (entry: ComparableRow) in Text(verbatim: "\(entry.id)") }
+        }
+        let narrow = context(width: 24, height: 10)
+        for frame in 0..<2 {
+            if frame > 0 { narrow.renderCache?.beginRenderPass() }
+            _ = renderToBuffer(table, context: narrow)
+        }
+        narrow.renderCache?.beginRenderPass()
+        var wide = narrow
+        wide.availableWidth = 60
+        let widened = renderToBuffer(table, context: wide)
+        #expect(
+            widened.lines.contains { $0.stripped.contains("Alpha Beta Gamma Delta Epsilon") },
+            "multi-line .fit column reused stale narrow width:\n\(widened.lines.joined(separator: "\n"))")
+    }
 }

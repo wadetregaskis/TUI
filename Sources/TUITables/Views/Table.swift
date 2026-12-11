@@ -6527,7 +6527,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let key = RenderCache.SizeKey(
             identityHash: context.identity.structuralHash,
             proposalWidth: cap, proposalHeight: nil,
-            availableWidth: cap ?? -1, availableHeight: column.place.hashValue,
+            availableWidth: cap ?? context.availableWidth, availableHeight: column.place.hashValue,
             hasExplicitWidth: false, hasExplicitHeight: false,
             measureGeneration: context.measureGeneration)
         let memo: (cache: RenderCache, signature: AnyEquatableBox)? =
