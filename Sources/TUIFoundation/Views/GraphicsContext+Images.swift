@@ -188,7 +188,9 @@ extension CanvasSource {
 extension ImagePaintPixels {
     /// The pixel a point, in pixels, falls in, the edge's beyond the edge.
     func nearest(_ across: Double, _ down: Double) -> CanvasRGBA {
-        pixel(x: Int(max(0, min(Double(width - 1), across.rounded(.down)))), y: Int(max(0, min(Double(height - 1), down.rounded(.down)))))
+        let clampedX = max(0, min(width - 1, Int(clamping: across.rounded(.down))))
+        let clampedY = max(0, min(height - 1, Int(clamping: down.rounded(.down))))
+        return pixel(x: clampedX, y: clampedY)
     }
 
     /// The four pixels nearest a point, in pixels, mixed by how near.
@@ -200,7 +202,7 @@ extension ImagePaintPixels {
         func mix(_ channel: KeyPath<CanvasRGBA, UInt8>) -> UInt8 {
             let top = Double(pixel(x: x0, y: y0)[keyPath: channel]) * (1 - fx) + Double(pixel(x: x1, y: y0)[keyPath: channel]) * fx
             let bottom = Double(pixel(x: x0, y: y1)[keyPath: channel]) * (1 - fx) + Double(pixel(x: x1, y: y1)[keyPath: channel]) * fx
-            return UInt8((top * (1 - fy) + bottom * fy).rounded())
+            return UInt8.clampedByte(top * (1 - fy) + bottom * fy)
         }
         return CanvasRGBA(red: mix(\.red), green: mix(\.green), blue: mix(\.blue), alpha: mix(\.alpha))
     }
@@ -248,6 +250,6 @@ private func averagedPictureSample(
     guard total > 0 else { return .clear }
     let samples = Double(taps * taps)
     return CanvasRGBA(
-        red: UInt8((red / total).rounded()), green: UInt8((green / total).rounded()),
-        blue: UInt8((blue / total).rounded()), alpha: UInt8((total / samples).rounded()))
+        red: UInt8.clampedByte(red / total), green: UInt8.clampedByte(green / total),
+        blue: UInt8.clampedByte(blue / total), alpha: UInt8.clampedByte(total / samples))
 }

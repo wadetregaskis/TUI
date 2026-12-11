@@ -161,7 +161,8 @@ public struct GraphicsContext {
         // on a huge or non-finite coordinate (NaN fails both comparisons).
         guard surface.reaches(cell) else { return }
         writeGlyph(
-            character, width: width, style: style, column: Int(cell.x.rounded()), row: Int(cell.y.rounded()),
+            character, width: width, style: style,
+            column: Int(cells: Double(cell.x.rounded())), row: Int(cells: Double(cell.y.rounded())),
             claims: claims)
     }
 

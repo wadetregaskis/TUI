@@ -43,7 +43,7 @@ extension Color {
         // Mixed before clamping, as macOS does (``BlendMode/blended(_:over:)``).
         func byte(_ blend: Double, _ under: Double) -> UInt8 {
             let mixed = under + (blend - under) * coverage
-            return linearLight ? Self.encodedChannel(mixed) : UInt8((min(1, max(0, mixed)) * 255).rounded())
+            return linearLight ? Self.encodedChannel(mixed) : UInt8.clampedByte(min(1, max(0, mixed)) * 255)
         }
         // Arithmetic, not ink a control picks: the blend's answer.
         // swiftlint:disable:next framework_colour_literal

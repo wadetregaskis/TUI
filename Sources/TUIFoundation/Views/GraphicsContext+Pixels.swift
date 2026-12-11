@@ -73,8 +73,8 @@ extension GraphicsContext {
             x: min(start.x, end.x), y: min(start.y, end.y), width: abs(end.x - start.x), height: abs(end.y - start.y))
         let source = source(of: shading, bounds: pixelBounds)
         var points: [(x: Int, y: Int)] = []
-        var (x, y) = (Int(from.x.rounded(.down)), Int(from.y.rounded(.down)))
-        let (lastX, lastY) = (Int(to.x.rounded(.down)), Int(to.y.rounded(.down)))
+        var (x, y) = (Int(cells: Double(from.x.rounded(.down))), Int(cells: Double(from.y.rounded(.down))))
+        let (lastX, lastY) = (Int(cells: Double(to.x.rounded(.down))), Int(cells: Double(to.y.rounded(.down))))
         let (deltaX, deltaY) = (abs(lastX - x), -abs(lastY - y))
         let (stepX, stepY) = (x < lastX ? 1 : -1, y < lastY ? 1 : -1)
         var error = deltaX + deltaY
@@ -119,8 +119,8 @@ extension GraphicsContext {
             let point = CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5).applying(inverse)
             let column: Double = Double((point.x - rect.minX) / rect.width) * Double(width)
             let row: Double = Double((point.y - rect.minY) / rect.height) * Double(height)
-            let across = Int(max(0, min(Double(width - 1), column.rounded(.down))))
-            let down = Int(max(0, min(Double(height - 1), row.rounded(.down))))
+            let across = max(0, min(width - 1, Int(clamping: column.rounded(.down))))
+            let down = max(0, min(height - 1, Int(clamping: row.rounded(.down))))
             return colours[down * width + across]
         }
         let across = CGFloat(surface.grid.across)

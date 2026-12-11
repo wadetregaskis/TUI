@@ -205,10 +205,10 @@ struct MeshColourField {
             // The blend's own result: content, not a framework's ink.
             result = .rgb(rgb.red, rgb.green, rgb.blue)  // swiftlint:disable:this framework_colour_literal
         } else {
-            func byte(_ component: Double) -> UInt8 { UInt8((min(1, max(0, component)) * 255).rounded()) }
+            func byte(_ component: Double) -> UInt8 { UInt8.clampedByte(component * 255) }
             result = .rgb(byte(first), byte(second), byte(third))  // swiftlint:disable:this framework_colour_literal
         }
-        result.alpha = UInt8((alpha * 255).rounded())
+        result.alpha = UInt8.clampedByte(alpha * 255)
         return result
     }
 

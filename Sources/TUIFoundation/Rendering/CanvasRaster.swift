@@ -25,7 +25,7 @@ struct CanvasRGBA: Equatable, Sendable {
     /// This colour at `share` of its alpha.
     func fading(_ share: Double) -> Self {
         var faded = self
-        faded.alpha = UInt8(max(0, min(255, (Double(alpha) * share).rounded())))
+        faded.alpha = UInt8(clamping: Int(clamping: (Double(alpha) * share).rounded()))
         return faded
     }
 }
@@ -64,7 +64,7 @@ final class CanvasMask {
                 let index = y * width + x
                 let kept = share(x, y) * Double(previous?.alpha[index] ?? 255)
                 guard kept > 0 else { continue }
-                alpha[index] = UInt8(min(255, kept.rounded()))
+                alpha[index] = UInt8(clamping: Int(clamping: min(255, kept.rounded())))
                 seen = (min(seen.minX, x), min(seen.minY, y), max(seen.maxX, x + 1), max(seen.maxY, y + 1))
             }
         }
@@ -224,10 +224,10 @@ final class CanvasRaster {
         }
         // Held to the grid while still floats: a far-off point lies past any
         // `Int`.
-        let minX = Int(max(0, min(CGFloat(width), box.minX.rounded(.down))))
-        let minY = Int(max(0, min(CGFloat(height), box.minY.rounded(.down))))
-        let maxX = Int(max(0, min(CGFloat(width), box.maxX.rounded(.up))))
-        let maxY = Int(max(0, min(CGFloat(height), box.maxY.rounded(.up))))
+        let minX = Int(clamping: max(0, min(Double(width), Double(box.minX.rounded(.down)))))
+        let minY = Int(clamping: max(0, min(Double(height), Double(box.minY.rounded(.down)))))
+        let maxX = Int(clamping: max(0, min(Double(width), Double(box.maxX.rounded(.up)))))
+        let maxY = Int(clamping: max(0, min(Double(height), Double(box.maxY.rounded(.up)))))
         guard box.minX <= box.maxX, minX < maxX, minY < maxY else { return nil }
         return (minX, minY, maxX, maxY)
     }
@@ -343,9 +343,10 @@ extension GraphicsContext.BlendMode {
         func encode(_ premultiplied: Double) -> UInt8 {
             var value = min(1, max(0, premultiplied / alpha))
             if linear { value = value <= 0.0031308 ? value * 12.92 : 1.055 * pow(value, 1 / 2.4) - 0.055 }
-            return UInt8((value * 255).rounded())
+            return UInt8(clamping: Int(clamping: (value * 255).rounded()))
         }
         return CanvasRGBA(
-            red: encode(red), green: encode(green), blue: encode(blue), alpha: UInt8((min(1, alpha) * 255).rounded()))
+            red: encode(red), green: encode(green), blue: encode(blue),
+            alpha: UInt8(clamping: Int(clamping: (min(1, alpha) * 255).rounded())))
     }
 }

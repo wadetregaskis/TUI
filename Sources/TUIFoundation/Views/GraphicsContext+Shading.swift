@@ -179,15 +179,18 @@ extension GraphicsContext {
         // A frame's cell is a pixel here; the sampler is told how tall it is.
         let limit = CGFloat(1 << 20)
         let frame = GradientFrame(
-            originX: 0, originY: 0, width: Int(min(limit, max(1, box.width.rounded(.up)))),
-            height: Int(min(limit, max(1, box.height.rounded(.up)))))
+            originX: 0, originY: 0,
+            width: min(1 << 20, max(1, Int(clamping: Double(box.width.rounded(.up))))),
+            height: min(1 << 20, max(1, Int(clamping: Double(box.height.rounded(.up))))))
         let aspect = Double(surface.unitsPerRow) * Double(grid.across) / Double(grid.down)
         guard
             let sampler = RampSampler(
                 paint: GradientRaster.inPixels(paint, cellPixels: TerminalCellPixels(width: grid.across, height: grid.down)),
                 extent: frame, depth: .truecolor, cellAspect: aspect)
         else { return .flat(surface.pixel(of: paint.representative)) }
-        let (originX, originY) = (Int(max(-limit, min(limit, box.minX.rounded(.down)))), Int(max(-limit, min(limit, box.minY.rounded(.down)))))
+        let (originX, originY) = (
+            Int(clamping: max(-limit, min(limit, box.minX.rounded(.down)))),
+            Int(clamping: max(-limit, min(limit, box.minY.rounded(.down)))))
         let surface = surface
         return .sampled { x, y in
             let entry = sampler.entry(column: x - originX, rowTerm: sampler.rowTerm(y - originY))
@@ -249,10 +252,10 @@ extension GraphicsContext {
         func mix(_ x: UInt8, _ y: UInt8) -> UInt8 {
             let value = decode(x) + (decode(y) - decode(x)) * t
             let encoded = value <= 0.0031308 ? value * 12.92 : 1.055 * pow(value, 1 / 2.4) - 0.055
-            return UInt8((min(1, max(0, encoded)) * 255).rounded())
+            return UInt8.clampedByte(min(1, max(0, encoded)) * 255)
         }
         return CanvasRGBA(
             red: mix(a.red, b.red), green: mix(a.green, b.green), blue: mix(a.blue, b.blue),
-            alpha: UInt8((Double(a.alpha) + (Double(b.alpha) - Double(a.alpha)) * t).rounded()))
+            alpha: UInt8.clampedByte(Double(a.alpha) + (Double(b.alpha) - Double(a.alpha)) * t))
     }
 }

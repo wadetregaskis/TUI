@@ -188,7 +188,7 @@ package final class ImagePaintPixels: Sendable {
             mean = .clear
             return
         }
-        func channel(_ sum: Double) -> UInt8 { UInt8(min(255, max(0, (sum / sums.alpha).rounded()))) }
+        func channel(_ sum: Double) -> UInt8 { UInt8.clampedByte(sum / sums.alpha) }
         // The picture's own colour: content, not ink a palette role could name.
         let averaged = Color.rgb(channel(sums.red), channel(sums.green), channel(sums.blue))  // swiftlint:disable:this framework_colour_literal
         mean = averaged.opacity(sums.alpha / Double(count) / 255)

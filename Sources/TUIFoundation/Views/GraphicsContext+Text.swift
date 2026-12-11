@@ -84,7 +84,7 @@ extension GraphicsContext {
     /// A length in units held to a count of cells.
     static func cellCount(_ length: CGFloat) -> Int? {
         guard length.isFinite, length >= 0, length < 1_048_576 else { return nil }
-        return Int(length.rounded(.up))
+        return Int(clamping: Double(length.rounded(.up)))
     }
 
     func cellLength(_ length: CGFloat) -> Int { Self.cellCount(length) ?? 0 }
@@ -105,7 +105,7 @@ extension GraphicsContext {
         let cell = CGPoint(x: origin.x, y: origin.y / surface.unitsPerRow)
         // Held while still floats: `Int(_:)` traps on a far-off coordinate.
         guard cell.x.isFinite, cell.y.isFinite, abs(cell.x) < 1_048_576, abs(cell.y) < 1_048_576 else { return }
-        let (left, top) = (Int(cell.x.rounded()), Int(cell.y.rounded()))
+        let (left, top) = (Int(cells: Double(cell.x.rounded())), Int(cells: Double(cell.y.rounded())))
         for (rowOffset, line) in cells.lines.enumerated() {
             let row = top + rowOffset
             var state = SGRState()

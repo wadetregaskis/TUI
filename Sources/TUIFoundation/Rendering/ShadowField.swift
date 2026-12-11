@@ -195,7 +195,7 @@ struct ShadowField {
         ramp.reserveCapacity(radius + 2)
         for ring in 0...radius {
             let alpha: Double = top * (rings - Double(ring)) / rings
-            ramp.append(UInt8(alpha.rounded()))
+            ramp.append(UInt8(clamping: Int(clamping: alpha.rounded())))
         }
         ramp.append(0)
         return ramp
@@ -210,7 +210,7 @@ struct ShadowField {
     /// a shadow one cell wide keeps square corners and wider ones round off.
     static func ring(of squaredDistance: Int?, radius: Int) -> Int {
         guard let squaredDistance else { return radius + 1 }
-        return min(radius + 1, Int(Double(squaredDistance).squareRoot().rounded()))
+        return min(radius + 1, Int(clamping: Double(squaredDistance).squareRoot().rounded()))
     }
 
     /// The squared Euclidean distance, in cells, from each cell of a `width` ×

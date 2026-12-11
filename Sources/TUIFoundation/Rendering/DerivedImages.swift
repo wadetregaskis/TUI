@@ -54,7 +54,7 @@ package struct ImageTransform: Hashable, Sendable {
         blurs: Bool, toward colour: (red: UInt8, green: UInt8, blue: UInt8), fraction: Double, linearLight: Bool = false
     ) {
         self.blurs = blurs
-        let amount = UInt8((min(1, max(0, fraction)) * 64).rounded())
+        let amount = UInt8.clampedByte(min(1, max(0, fraction)) * 64)
         let toward = UInt32(colour.red) << 16 | UInt32(colour.green) << 8 | UInt32(colour.blue)
         mixes = amount > 0 ? [Mix(toward: toward, amount: amount, linearLight: linearLight)] : []
     }
@@ -63,7 +63,7 @@ package struct ImageTransform: Hashable, Sendable {
     /// grey it reads as, quantised to 64ths.
     package init(greying fraction: Double) {
         blurs = false
-        let amount = UInt8((min(1, max(0, fraction)) * 64).rounded())
+        let amount = UInt8.clampedByte(min(1, max(0, fraction)) * 64)
         mixes = amount > 0 ? [Mix(toward: 0, amount: amount, linearLight: false, greys: true)] : []
     }
 
@@ -481,7 +481,7 @@ struct DerivedImages {
         for at in stride(from: 0, to: out.count, by: 4) {
             for channel in 0..<3 {
                 let mixed = Double(out[at + channel]) * (1 - fraction) + Double(toward[channel]) * fraction
-                out[at + channel] = UInt8(min(255, max(0, mixed.rounded())))
+                out[at + channel] = UInt8.clampedByte(mixed)
             }
         }
     }

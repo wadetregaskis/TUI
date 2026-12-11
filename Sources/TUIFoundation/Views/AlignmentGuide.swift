@@ -712,7 +712,7 @@ struct AlignmentGuideRun {
             report?(Self.pushPastTheBoundMessage(bound: Int(reach)))
             offset = min(max(region, -reach), reach)
         }
-        return Int(offset.rounded(.down))
+        return Int(cells: offset.rounded(.down))
     }
 
     // Measured 2026-10-11, 135 placements: SwiftUI uses a guide as given.

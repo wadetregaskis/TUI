@@ -11,6 +11,7 @@
 import CoreGraphics
 #endif
 import Foundation
+import TUICore
 import TUIStyling
 
 /// A matrix to use in an RGBA colour transform — mirrors SwiftUI's
@@ -27,7 +28,10 @@ public struct ColorMatrix: Equatable, Sendable {
 
     func applied(to colour: CanvasRGBA) -> CanvasRGBA {
         let (r, g, b, a) = (Float(colour.red) / 255, Float(colour.green) / 255, Float(colour.blue) / 255, Float(colour.alpha) / 255)
-        func byte(_ value: Float) -> UInt8 { UInt8((min(1, max(0, value)) * 255).rounded()) }
+        func byte(_ value: Float) -> UInt8 {
+            guard !value.isNaN else { return 0 }
+            return UInt8.clampedByte(Double((min(1, max(0, value)) * 255).rounded()))
+        }
         return CanvasRGBA(
             red: byte(r1 * r + r2 * g + r3 * b + r4 * a + r5),
             green: byte(g1 * r + g2 * g + g3 * b + g4 * a + g5),
@@ -294,10 +298,10 @@ extension CanvasRaster {
             let index = (y * width + x) * 4
             let alpha = channels[index + 3]
             guard alpha > 0 else { return keepingAlpha ? self[x, y] : .clear }
-            func byte(_ value: Float) -> UInt8 { UInt8(min(255, max(0, (value * 255 / alpha).rounded()))) }
+            func byte(_ value: Float) -> UInt8 { UInt8.clampedByte(Double(value) * 255 / Double(alpha)) }
             return CanvasRGBA(
                 red: byte(channels[index]), green: byte(channels[index + 1]), blue: byte(channels[index + 2]),
-                alpha: keepingAlpha ? self[x, y].alpha : UInt8(min(255, alpha.rounded())))
+                alpha: keepingAlpha ? self[x, y].alpha : UInt8.clampedByte(Double(alpha)))
         }
         return blurred
     }
@@ -306,7 +310,7 @@ extension CanvasRaster {
     /// standard deviation `sigma`.
     private static func boxRadius(for sigma: Double) -> Int {
         guard sigma.isFinite, sigma > 0 else { return 0 }
-        return Int(min(1024, (sigma * 3 * (2 * Double.pi).squareRoot() / 4 + 0.5) / 2))
+        return Int(clamping: min(1024, (sigma * 3 * (2 * Double.pi).squareRoot() / 4 + 0.5) / 2))
     }
 
     /// One sliding-window pass over `count` lines of `length` pixels: pixels of
@@ -344,5 +348,5 @@ private func luminanceAsAlpha(_ colour: CanvasRGBA) -> CanvasRGBA {
     let blue: Double = 0.0722 * Double(colour.blue)
     let luminance: Double = red + green + blue
     let alpha: Double = luminance * Double(colour.alpha) / 255
-    return CanvasRGBA(red: 0, green: 0, blue: 0, alpha: UInt8(alpha.rounded()))
+    return CanvasRGBA(red: 0, green: 0, blue: 0, alpha: UInt8.clampedByte(alpha))
 }

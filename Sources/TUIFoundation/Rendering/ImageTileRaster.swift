@@ -104,7 +104,7 @@ struct ImageTileRaster: CellColourRaster {
             sums.alpha += alpha
         }
         guard sums.alpha > 0 else { return .clear }
-        func channel(_ sum: Double) -> UInt8 { UInt8(min(255, max(0, (sum / sums.alpha).rounded()))) }
+        func channel(_ sum: Double) -> UInt8 { UInt8.clampedByte(sum / sums.alpha) }
         // The picture's own colour: content, not ink a palette role could name.
         let sampled = Color.rgb(channel(sums.red), channel(sums.green), channel(sums.blue))  // swiftlint:disable:this framework_colour_literal
         return sampled.opacity(sums.alpha / Double(count * count) / 255 * opacity)

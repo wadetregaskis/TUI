@@ -745,7 +745,7 @@ package struct RampSampler {
     /// - Returns: A usable step count, or `nil` when there is not one.
     private static func steps(_ count: Double) -> Int? {
         guard count.isFinite else { return nil }
-        return max(2, Int(min(Double(stepCeiling), max(0, count.rounded()))))
+        return max(2, Int(clamping: min(Double(stepCeiling), max(0, count.rounded()))))
     }
 
     /// A ramp of more entries than this cannot be told apart on any terminal
@@ -803,7 +803,7 @@ package struct RampSampler {
         // geometry that has gone non-finite paints the ramp's start rather than
         // killing the process. Same two comparisons either way; only the order
         // changed.
-        return Int(min(Double(lastEntry), max(0, (along * stepScale).rounded())))
+        return Int(clamping: min(Double(lastEntry), max(0, (along * stepScale).rounded())))
     }
 
     /// The colour of a whole row, for a ramp that does not vary along one.

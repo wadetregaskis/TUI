@@ -855,7 +855,7 @@ package final class DragAndDropSession {
     /// picture back to the row's layout on its final tick.
     static func morphFrame(_ morph: [FrameBuffer], phase: Double) -> FrameBuffer? {
         guard !morph.isEmpty else { return nil }
-        let step = Int((phase * Double(morph.count - 1)).rounded())
+        let step = Int(clamping: (phase * Double(morph.count - 1)).rounded())
         return morph[min(morph.count - 1, max(0, step))]
     }
 
@@ -891,8 +891,8 @@ package final class DragAndDropSession {
     ) -> (x: Int, y: Int) {
         guard phase < 1 else { return to }
         return (
-            from.x + Int((Double(to.x - from.x) * phase).rounded()),
-            from.y + Int((Double(to.y - from.y) * phase).rounded())
+            from.x + Int(cells: (Double(to.x - from.x) * phase).rounded()),
+            from.y + Int(cells: (Double(to.y - from.y) * phase).rounded())
         )
     }
 
@@ -1188,8 +1188,8 @@ package final class DragAndDropSession {
         // Ease out: most of the distance early, so the row reads as being
         // pulled home rather than drifting.
         let eased = 1 - (1 - progress) * (1 - progress)
-        let x = flight.fromX + Int((Double(flight.toX - flight.fromX) * eased).rounded())
-        let y = flight.fromY + Int((Double(flight.toY - flight.fromY) * eased).rounded())
+        let x = flight.fromX + Int(cells: (Double(flight.toX - flight.fromX) * eased).rounded())
+        let y = flight.fromY + Int(cells: (Double(flight.toY - flight.fromY) * eased).rounded())
         // Backward through the travel: `morph` runs row-layout-first, and a
         // flight is the picture on its way back to being a row.
         let content = Self.morphFrame(flight.morph, phase: 1 - eased) ?? flight.preview

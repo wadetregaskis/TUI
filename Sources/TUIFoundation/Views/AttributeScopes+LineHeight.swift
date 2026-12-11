@@ -12,6 +12,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 // Owner's rulings A-ATTRED-3 (2026-11-17, a line height drawn crudely) and
 // LH-LOOSE (2026-11-23, rounded with a half down).
@@ -44,7 +45,7 @@ package enum ParagraphLineRows {
         guard factor.isFinite else { return factor == .infinity ? maximum : 1 }
         // Half down: the least whole number not below `factor - 0.5`. Not
         // `rounded(.down)`, which would put 1.9 at one row.
-        return Int(min(Double(maximum), max(1, (factor - 0.5).rounded(.up))))
+        return Int(clamping: min(Double(maximum), max(1, (factor - 0.5).rounded(.up))))
     }
 
     // Owner's ruling A-ATTRED-13 (b): read Core Text's value by comparison.

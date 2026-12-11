@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`Canvas`, `GraphicsContext`, `MeshColourField` and `TUIFoundation` rendering paths clamp extreme and non-finite inputs cleanly.**
+
 **`AnimationCycle` handles extreme `nowNanos - startNanos` deltas without `Int64` subtraction overflow or unreduced step traps.**
 
 **`ScrollFollowMargin`, `PagingScrollTargetBehavior` and `Text` strike sweeps handle non-finite and extreme inputs without trapping.**

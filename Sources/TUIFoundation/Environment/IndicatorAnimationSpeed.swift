@@ -5,6 +5,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 // MARK: - Speed
 
@@ -160,14 +161,14 @@ public struct IndicatorAnimationSpeed: Hashable, Sendable, ExpressibleByFloatLit
         // trap, and so would the candidate one past the count rounded up, below, on a
         // 32-bit `Int`.
         guard exact.rounded(.up) < Double(Int32.max) else { return Int(Int32.max) }
-        let nearest = max(1, Int(exact.rounded()))
+        let nearest = max(1, Int(clamping: exact.rounded()))
         guard tolerance > 0, !Self.isDivisibleByTwoOrThree(nearest) else { return nearest }
         // A frame's rate falls as its count rises, so the candidate nearest in rate is
         // the largest count below `exact` or the smallest above it that qualifies, and
         // of any two consecutive counts one is even. Above first, so a tie keeps the
         // larger count.
-        let floor = Int(exact.rounded(.down))
-        let ceiling = Int(exact.rounded(.up))
+        let floor = Int(clamping: exact.rounded(.down))
+        let ceiling = Int(clamping: exact.rounded(.up))
         let above = Self.isDivisibleByTwoOrThree(ceiling) ? ceiling : ceiling + 1
         let below = Self.isDivisibleByTwoOrThree(floor) ? floor : floor - 1
         var chosen = nearest
