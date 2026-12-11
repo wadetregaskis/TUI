@@ -4790,16 +4790,16 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // hidden one (see ``liveHeaderColumns(_:)``). Two `>` in one batch
         // cancelled out, and `++` grew a column by one.
         let declaredColumns = declaredColumns
+        let copies = copies(context.environment)
         let box = columnMenuBox(context)
         let onOpen = context.environment.menuOpenAction
         return TableColumnEditing(
-            // What the keys pick: the identified columns, and those without
-            // an identifier that may be resized, which only resizing reaches
-            // — kept by the table, as the pointer keeps them (decisions
-            // B-D4T-7).
+            // What the keys pick: the identified columns, those without an
+            // identifier that may be resized (decisions B-D4T-7), and every
+            // column where the table offers Copy from its header menu.
             currentColumns: {
                 binding.wrappedValue.shownColumns(declaredColumns)
-                    .filter { $0.customizationID != nil || $0.isResizable }.map(\.columnKey)
+                    .filter { $0.customizationID != nil || $0.isResizable || copies }.map(\.columnKey)
             },
             move: { id, delta in
                 let ids = binding.wrappedValue.shownColumns(declaredColumns).compactMap(\.customizationID)
@@ -4846,7 +4846,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let box = copies(context.environment) ? columnMenuBox(context) : nil
         let onOpen = context.environment.menuOpenAction
         return TableColumnEditing(
-            currentColumns: { columns.filter(\.isResizable).map(\.columnKey) },
+            currentColumns: { (box == nil ? columns.filter(\.isResizable) : columns).map(\.columnKey) },
             move: { _, _ in },
             resize: { [weak handler] key, delta in
                 guard let handler, let column = columns.first(where: { $0.isResizable && $0.columnKey == key })
@@ -4887,7 +4887,13 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let target: String? =
             if case .row(let id) = box.value.target { id.base as? String } else { nil }
         let headerY = borderWidth(context.environment)
-        let anchor = target.flatMap { id in state.handler.headerColumns.first { $0.id == id } }
+        let anchor = target
+            .flatMap { id in
+                state.handler.headerColumns.first { $0.id == id }
+                    ?? allColumns.first { $0.columnKey == id }.flatMap { column in
+                        state.handler.headerColumns.first { $0.declaration == column.declarationIndex }
+                    }
+            }
             .map { (x: $0.x.lowerBound, y: headerY, height: 1) }
         RowContextMenuHost.present(
             items: AnyView(

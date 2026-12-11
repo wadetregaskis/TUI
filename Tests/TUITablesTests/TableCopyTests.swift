@@ -292,11 +292,18 @@ struct TableCopyCommandTests {
     }
 
     @Test("Ctrl-K and Return open the header's menu from the keyboard on a table with no customization")
-    func headerMenuFromTheKeyboard() {
+    func headerMenuFromTheKeyboard() throws {
         let harness = Harness { $0.selection = [3] }
         harness.key(KeyEvent(key: .character("k"), ctrl: true))
+        // Move to the third column ("Tag"): the menu opens anchored under it,
+        // not back at column 0.
+        harness.key(KeyEvent(key: .right))
+        harness.key(KeyEvent(key: .right))
+        let tagX = try harness.position(of: "Tag").x
         harness.key(KeyEvent(key: .enter))
         #expect(harness.shows("Copy As"), "\(harness.screen)")
+        let copyAsX = try harness.position(of: "Copy As").x
+        #expect(copyAsX >= tagX, "menu opened at x=\(copyAsX) instead of under Tag at x=\(tagX):\n\(harness.screen)")
         harness.key(KeyEvent(key: .enter))
         #expect(harness.app.clipboard == "\(header)\nitem3\tn3\tt3")
     }
@@ -326,8 +333,8 @@ struct TableCopyCommandTests {
         }
     }
 
-    @Test("Copy formats live Text cells in the table's locale and time zone")
-    func copyFormatsLiveTextInTableLocale() {
+    @Test("Ctrl-K opens the header menu even when all columns have fixed widths, and Copy formats live Text in the table's locale and time zone")
+    func fixedWidthColumnsAndLocaleFormattedText() {
         var now: Int64 = 0
         let app = TestApp(FixedAndFormattedApp(), width: 50, height: 12)
         now += 16_666_667
@@ -344,5 +351,18 @@ struct TableCopyCommandTests {
         app.frame(atNanos: now)
         #expect(app.clipboard == "Name\tWhen\nitem1\t\(expectedDate)")
 
+        app.send(KeyEvent(key: .character("k"), ctrl: true))
+        now += 16_666_667
+        app.frame(atNanos: now)
+        app.send(KeyEvent(key: .enter))
+        now += 16_666_667
+        app.frame(atNanos: now)
+        let screen = app.screen.lines.joined(separator: "\n")
+        #expect(screen.contains("Kopieren als"), "Ctrl-K + Return did not open header menu on fixed-width table:\n\(screen)")
+
+        app.send(KeyEvent(key: .enter))
+        now += 16_666_667
+        app.frame(atNanos: now)
+        #expect(app.clipboard == "Name\tWhen\nitem1\t\(expectedDate)")
     }
 }
