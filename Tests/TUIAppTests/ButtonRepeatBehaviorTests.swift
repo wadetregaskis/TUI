@@ -82,6 +82,58 @@ struct ButtonRepeatBehaviorTests {
         #expect(count.value == 1, "no repeat once disabled")
     }
 
+    @Test("A held repeat stops when buttonRepeatBehavior turns off mid-hold")
+    func switchingRepeatBehaviorOffMidHoldStopsTheRepeat() async {
+        let count = PressCount()
+        let clock = TestClock()
+        let harness = InputChainHarness()
+        func page(repeats: Bool, disabled: Bool = false) -> some View {
+            Button("+") { count.value += 1 }
+                .buttonRepeatBehavior(repeats ? .enabled : .disabled)
+                .disabled(disabled)
+                .environment(\.autoRepeatClock, clock)
+        }
+        harness.frame(page(repeats: true))
+        harness.mouse(MouseEvent(button: .left, phase: .pressed, x: 2, y: 0))
+        await Self.settle(until: count, reaches: 1)
+        await TUITestSupport.settle(until: { clock.sleepers == 1 })
+
+        harness.frame(page(repeats: false))
+        #expect(clock.sleepers == 0, "turning repeat behaviour off mid-hold should stop the timer")
+
+        clock.advance(by: .milliseconds(AutoRepeatTimer.defaultInitialDelayMs * 2))
+        await Self.settle()
+        #expect(count.value == 1, "no repeat once repeat behaviour is off")
+
+        harness.mouse(MouseEvent(button: .left, phase: .released, x: 2, y: 0))
+        await Self.settle()
+        #expect(count.value == 1, "release after a held repeat should not fire a second action")
+    }
+
+    @Test("A held repeat stops when disabled while repeat behaviour is also turned off")
+    func disablingWhileTurningRepeatOffAlsoStopsTheRepeat() async {
+        let count = PressCount()
+        let clock = TestClock()
+        let harness = InputChainHarness()
+        func page(repeats: Bool, disabled: Bool) -> some View {
+            Button("+") { count.value += 1 }
+                .buttonRepeatBehavior(repeats ? .enabled : .disabled)
+                .disabled(disabled)
+                .environment(\.autoRepeatClock, clock)
+        }
+        harness.frame(page(repeats: true, disabled: false))
+        harness.mouse(MouseEvent(button: .left, phase: .pressed, x: 2, y: 0))
+        await Self.settle(until: count, reaches: 1)
+        await TUITestSupport.settle(until: { clock.sleepers == 1 })
+
+        harness.frame(page(repeats: false, disabled: true))
+        #expect(clock.sleepers == 0, "disabling while turning repeat off should stop the timer")
+
+        clock.advance(by: .milliseconds(AutoRepeatTimer.defaultInitialDelayMs * 2))
+        await Self.settle()
+        #expect(count.value == 1)
+    }
+
     @Test("By default, and disabled, the button acts once on the release")
     func defaultActsOnTheRelease() async {
         for behavior in [ButtonRepeatBehavior.automatic, .disabled] {

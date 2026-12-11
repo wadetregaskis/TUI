@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`Button` now stops any held `.buttonRepeatBehavior(.enabled)` repeat timer as soon as `buttonRepeatBehavior` turns off (even while remaining enabled) and skips allocating timer storage on disabled buttons.**
+
 **`DatePicker` `.stepperField` now stops its held arrow auto-repeat timer and clears arrow hover state when disabled or when `.datePickerShowsStepper(false)` hides the stepper mid-hold.**
 
 **`Stepper` and `Slider` now stop any in-flight arrow auto-repeat timer and end their editing span when disabled mid-hold, preventing held arrows from continuing to step after disabling.**

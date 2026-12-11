@@ -825,11 +825,17 @@ private struct _ButtonCore: View, Renderable, Layoutable {
             configuration: resolved.configuration,
             context: _ControlLabel.disablingContent(context, controlDisabled: isDisabled))
 
-        // A held repeat stops when the button is disabled under it: its
-        // handler is not registered while disabled, so the release that would
-        // stop it never comes (`.disabled(n >= 10)` on a held "+" climbed past
-        // 10 until the mouse let go; 2026-10-29 review).
-        if isDisabled, !context.isMeasuring, !isMenuTrigger { repeatTimer(context: context)?.stop() }
+        // A held repeat stops when the button is disabled OR its repeat
+        // behaviour leaves `.enabled`: the handler is not registered when
+        // disabled, and when repeat turns off mid-hold without disabling, the
+        // held timer must stop immediately rather than wait for release.
+        // Looking up `existingStorage` avoids allocating an unused timer slot
+        // on disabled buttons.
+        if isDisabled || context.environment.buttonRepeatBehavior != .enabled,
+            !context.isMeasuring, !isMenuTrigger
+        {
+            existingRepeatTimer(context: context)?.stop()
+        }
 
         // Hit-test region for mouse clicks AND hover transitions.
         // A left-button release inside the button's bounds counts
@@ -966,6 +972,14 @@ private struct _ButtonCore: View, Renderable, Layoutable {
 }
 
 extension _ButtonCore {
+    /// An already-created repeat timer at this button's identity, or `nil`
+    /// if none has ever been stored (avoids allocating a slot on disabled buttons).
+    fileprivate func existingRepeatTimer(context: RenderContext) -> AutoRepeatTimer? {
+        guard let stateStorage = context.stateStorage else { return nil }
+        let key = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.repeatTimer)
+        return (stateStorage.existingStorage(for: key) as StateBox<AutoRepeatTimer>?)?.value
+    }
+
     /// The timer a `.buttonRepeatBehavior(.enabled)` button repeats its action
     /// on while the mouse holds it, kept at this button's identity — or `nil`,
     /// for a button that acts once, on the release.
