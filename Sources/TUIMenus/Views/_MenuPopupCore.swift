@@ -13,9 +13,20 @@ import TUIFoundation
 @MainActor
 final class MenuPopupState {
     /// Whether the menu is currently shown.
-    var isOpen = false
+    var isOpen = false {
+        didSet {
+            guard oldValue != isOpen, let stateBox else { return }
+            stateBox.value = self
+        }
+    }
     /// The open menu's highlight and its rows — see ``MenuPopupController``.
     let controller = MenuPopupController()
+    /// Back-reference to the owning `StateBox`, so flipping ``isOpen`` bumps the
+    /// box's revision and invalidates `.equatable()` ancestors.
+    weak var stateBox: StateBox<MenuPopupState>?
+    /// Whether a menu section was active on an earlier frame and may still need
+    /// tearing down once closed.
+    var needsSectionTeardown = false
 
     /// Closes the menu — chosen from, dismissed, or let go of — dropping its
     /// highlight. Idempotent.
@@ -109,7 +120,11 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
             // Tear down a section left over from a just-dismissed menu so the
             // page's focus is restored rather than stranded.
             if !context.isMeasuring {
-                context.environment.focusManager?.deactivateSection(id: sectionID)
+                if state.needsSectionTeardown {
+                    context.environment.volatileReadTracker?.recordRenderSideEffect()
+                    context.environment.focusManager?.deactivateSection(id: sectionID)
+                    state.needsSectionTeardown = false
+                }
                 // In a render for its key equivalents alone — a menu bar's
                 // closed menu, a closed submenu — the items register theirs
                 // too, as a submenu's do in SwiftUI's menus.
@@ -122,6 +137,8 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
             }
             return buffer
         }
+        context.environment.volatileReadTracker?.recordRenderSideEffect()
+        state.needsSectionTeardown = true
         // Anchored on the row below the label, like every other drop-down;
         // `presentMenuPopover` nudges it back on-screen at the edges.
         presentMenuPopover(
@@ -248,6 +265,7 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
             for: StateStorage.StateKey(
                 identity: context.identity, propertyIndex: StateIndex.state),
             default: MenuPopupState())
+        if !context.isMeasuring { box.value.stateBox = box }
         return box.value
     }
 }

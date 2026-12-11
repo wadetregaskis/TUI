@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Split and pop-up `Menu`s invalidate equatable wrapper memos on open/close transitions and gate closed-menu teardown.**
+
 **Bitmap slicing, pixel-byte estimates and terminal-graphics scaling guard non-finite and overflowing bounds cleanly.**
 
 **`Image` `.imagePlaceholder(_:)` keys follow a subtree's `.environment(\.locale, _)`.**
