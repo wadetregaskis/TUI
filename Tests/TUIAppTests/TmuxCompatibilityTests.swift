@@ -467,6 +467,17 @@ struct TmuxCompatibilityTests {
         #expect(TerminalHost.clientFillsCornerTriangles(termtype: "", owningApplication: nil), "unnamed: the default")
     }
 
+    @Test("Only Ghostty keeps SMP skin tones through tmux")
+    func skinTonesThroughTmux() {
+        let ghostty = "/Applications/Ghostty.app/Contents/MacOS/ghostty"
+        let terminal = "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+        #expect(TerminalHost.clientRendersSkinTones(termtype: "ghostty 1.3.1", owningApplication: nil) == true)
+        #expect(TerminalHost.clientRendersSkinTones(termtype: "iTerm2 3.6.11", owningApplication: nil) == false)
+        #expect(TerminalHost.clientRendersSkinTones(termtype: "", owningApplication: ghostty) == true)
+        #expect(TerminalHost.clientRendersSkinTones(termtype: "", owningApplication: terminal) == false)
+        #expect(TerminalHost.clientRendersSkinTones(termtype: "", owningApplication: nil) == nil)
+    }
+
     @Test(
         "Skin tones survive through tmux only when every client is Ghostty",
         arguments: [

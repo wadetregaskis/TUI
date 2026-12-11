@@ -548,7 +548,11 @@ package enum TerminalHost {
         var progressBars = true
         var mayImprove = false
         for client in clients {
-            switch classifyClient(client) {
+            // Walk the client's process tree at most once per silent client:
+            // every helper below ignores `owningApplication` whenever XTVERSION
+            // (`termtype`) already named the terminal.
+            let owner = client.termtype.isEmpty ? client.pid.flatMap(owningApplicationPath(ofTmuxClient:)) : nil
+            switch classifyClient(termtype: client.termtype, owningApplication: owner) {
             case true:
                 break
             case false:
@@ -569,17 +573,13 @@ package enum TerminalHost {
             // by 2 per cluster. So, exactly like every NATIVE path, only
             // Ghostty keeps the tones; a silent client strips until identified
             // (the shared retry covers it).
-            if clientRendersSkinTones(client) != true {
+            if clientRendersSkinTones(termtype: client.termtype, owningApplication: owner) != true {
                 skinTones = false
             }
-            if !clientFillsBlockElements(
-                termtype: client.termtype, owningApplication: client.pid.flatMap(owningApplicationPath(ofTmuxClient:)))
-            {
+            if !clientFillsBlockElements(termtype: client.termtype, owningApplication: owner) {
                 blocksFill = false
             }
-            if !clientFillsCornerTriangles(
-                termtype: client.termtype, owningApplication: client.pid.flatMap(owningApplicationPath(ofTmuxClient:)))
-            {
+            if !clientFillsCornerTriangles(termtype: client.termtype, owningApplication: owner) {
                 trianglesFill = false
             }
             // The progress bar: tmux passes it on only to a client it lists
@@ -588,8 +588,6 @@ package enum TerminalHost {
             // is about to have it, though its owner already named it.
             if !client.drawsProgressBars {
                 progressBars = false
-                // The process walk only for a silent client, the one it can name.
-                let owner = client.termtype.isEmpty ? client.pid.flatMap(owningApplicationPath(ofTmuxClient:)) : nil
                 if clientMayGainProgressBars(termtype: client.termtype, owningApplication: owner) {
                     mayImprove = true
                 }
@@ -639,12 +637,16 @@ package enum TerminalHost {
     /// answer as the native paths, where Ghostty alone skips the skin-tone
     /// strip. `nil` for a client neither signal could name.
     static func clientRendersSkinTones(_ client: TmuxClient) -> Bool? {
-        if !client.termtype.isEmpty {
-            return client.termtype.lowercased().hasPrefix("ghostty")
+        clientRendersSkinTones(
+            termtype: client.termtype,
+            owningApplication: client.termtype.isEmpty ? client.pid.flatMap(owningApplicationPath(ofTmuxClient:)) : nil)
+    }
+
+    static func clientRendersSkinTones(termtype: String, owningApplication: String?) -> Bool? {
+        if !termtype.isEmpty {
+            return termtype.lowercased().hasPrefix("ghostty")
         }
-        guard let pid = client.pid,
-            let executable = owningApplicationPath(ofTmuxClient: pid)
-        else { return nil }
+        guard let executable = owningApplication else { return nil }
         return executable.contains("/Ghostty.app/Contents/MacOS/")
     }
 
