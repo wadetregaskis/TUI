@@ -702,6 +702,18 @@ struct LocalizedTitleTests {
             tableOut.components(separatedBy: "Übersetzt!").count - 1 == 2,
             "TableColumn plain key and Text key: \(tableOut)")
         #expect(tableOut.contains("Gespeichert!"), "TableColumn styled key: \(tableOut)")
+
+        let tabOut = rendered(
+            TabView(selection: .constant(1)) {
+                Tab("test.title.control", systemImage: "star", value: 1) { Text("p1") }
+                Tab("test.title.styled", value: 2) { Text("p2") }
+                Tab(value: 3, role: .search) { Text("p3") }
+            }
+            .environment(\.locale, german),
+            width: 60, height: 8)
+        #expect(tabOut.contains("Übersetzt!"), "Tab plain key: \(tabOut)")
+        #expect(tabOut.contains("Gespeichert!"), "Tab styled key: \(tabOut)")
+        #expect(tabOut.contains("Suche"), "Tab(role: .search): \(tabOut)")
     }
 
     // MARK: - Fixtures

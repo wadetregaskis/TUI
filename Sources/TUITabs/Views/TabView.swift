@@ -92,6 +92,8 @@ public struct TabView<SelectionValue: Hashable, Content: View>: View {
     /// Whether the tabs' SF Symbols are drawn before their titles
     /// (``EnvironmentValues/drawsSFSymbols``).
     @Environment(\.drawsSFSymbols) private var drawsSFSymbols
+    @Environment(\.stringLanguage) private var stringLanguage
+    @Environment(\.locale) private var locale
 
     public var body: some View {
         // The search tab linked to the search around the tab view, only where
@@ -130,14 +132,18 @@ public struct TabView<SelectionValue: Hashable, Content: View>: View {
     /// The tabs a sidebar lists: every one not hidden, as a bound
     /// customization arranges them.
     private var sidebarTabs: [_RawTab] {
-        let shown = tabs.filter { !$0.isHidden }.map { $0.drawingSymbol(drawsSFSymbols) }
+        let shown = tabs.filter { !$0.isHidden }.map {
+            $0.relocalized(language: stringLanguage, locale: locale).drawingSymbol(drawsSFSymbols)
+        }
         return customization?.value.arrangedSidebar(shown) ?? shown
     }
 
     /// The tabs a strip shows: every one not hidden, and not placed only in a
     /// sidebar.
     private var stripTabs: [_RawTab] {
-        tabs.filter { !$0.isHidden && $0.placement != .sidebarOnly }.map { $0.drawingSymbol(drawsSFSymbols) }
+        tabs.filter { !$0.isHidden && $0.placement != .sidebarOnly }.map {
+            $0.relocalized(language: stringLanguage, locale: locale).drawingSymbol(drawsSFSymbols)
+        }
     }
 
     /// The selection, erased to the type the core compares tab values in.
@@ -1109,5 +1115,7 @@ extension TabView: ResolvesOwnEnvironment {
         _horizontalSizeClass.resolveEnvironment(environment)
         _searchActivation.resolveEnvironment(environment)
         _drawsSFSymbols.resolveEnvironment(environment)
+        _stringLanguage.resolveEnvironment(environment)
+        _locale.resolveEnvironment(environment)
     }
 }

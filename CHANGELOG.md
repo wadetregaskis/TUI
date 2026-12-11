@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Keyed `Tab` titles and `Tab(role: .search)`'s default title follow a subtree's `.environment(\.locale, _)`.**
+
 **Keyed `TableColumn` headers follow a subtree's `.environment(\.locale, _)`.** Plain, Markdown-styled and `Text`-backed `TableColumn` headers now re-localise inside locale-overridden subtrees.
 
 **Markdown-styled `Button` title keys follow a subtree's `.environment(\.locale, _)`.** Buttons whose localized title parses Markdown styling now re-read their key in the subtree's locale instead of freezing at construction time.

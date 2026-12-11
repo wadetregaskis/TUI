@@ -78,12 +78,14 @@ public struct Tab<Value: Hashable, Content: View, Label: View>: TabContent {
 extension Tab: _TabContentPrimitive {
     func appendTabs(to tabs: inout _TabList) {
         let title: String
+        var titleSource: LocalizedTextSource?
         var symbolGlyph: String?
         var customLabel: AnyView?
         var icon: Image?
         switch label {
         case let label as DefaultTabLabel:
             title = label.stripTitle(role: role)
+            titleSource = label.titleSource ?? (label.title == nil ? role?.titleSource : nil)
             symbolGlyph = label.symbolGlyph
             icon = label.image
             // A title its key's Markdown styles is drawn as a label of the
@@ -98,8 +100,8 @@ extension Tab: _TabContentPrimitive {
         if let value { erased = AnyHashable(value) } else { erased = tabs.nextPosition }
         tabs.append(
             _RawTab(
-                value: erased, title: title, symbolGlyph: symbolGlyph, customLabel: customLabel, icon: icon,
-                content: AnyView(content), role: role))
+                value: erased, title: title, titleSource: titleSource, symbolGlyph: symbolGlyph,
+                customLabel: customLabel, icon: icon, content: AnyView(content), role: role))
     }
 }
 
@@ -409,20 +411,29 @@ nonisolated public struct DefaultTabLabel: View {
     /// where the tab has no icon (``stripLabel``), as SwiftUI's is; ``title``
     /// is its words.
     let styledTitle: Text?
+    /// Where ``title`` came from when read from a key, so a subtree's
+    /// `\.locale` can read it again.
+    let titleSource: LocalizedTextSource?
 
     /// `package` for the `image:` initialisers, which TUITabImages declares.
-    package init(title: String?, systemImage: String?, image: Image? = nil, styledTitle: Text? = nil) {
+    package init(
+        title: String?, systemImage: String?, image: Image? = nil, styledTitle: Text? = nil,
+        titleSource: LocalizedTextSource? = nil
+    ) {
         self.title = title
         self.systemImage = systemImage
         self.image = image
         self.styledTitle = styledTitle
+        self.titleSource = titleSource
     }
 
     /// The label of a title key: its words, and the key drawn with its
     /// Markdown's styles where they style any of it.
     package init(titleKey: LocalizedStringKey, systemImage: String?, image: Image? = nil) {
-        let resolved = titleKey.resolvedTitle
-        self.init(title: resolved.plain, systemImage: systemImage, image: image, styledTitle: resolved.styled)
+        let resolved = titleKey.resolvedLocalizedTitle
+        self.init(
+            title: resolved.plain, systemImage: systemImage, image: image, styledTitle: resolved.styled,
+            titleSource: resolved.source)
     }
 
     /// What the strip draws as this label where it draws a view rather than
@@ -433,15 +444,25 @@ nonisolated public struct DefaultTabLabel: View {
         return styledTitle
     }
 
+    @MainActor private func titleText(_ words: String) -> Text {
+        var text = Text(verbatim: words)
+        text.localization = titleSource
+        return text
+    }
+
     @MainActor public var body: some View {
         if let image, let title {
-            TUIFoundation.Label { Text(verbatim: title) } icon: { Self.icon(image) }
+            TUIFoundation.Label { titleText(title) } icon: { Self.icon(image) }
         } else if let systemImage, let title {
-            TUIFoundation.Label(title, systemImage: systemImage)
+            if titleSource != nil {
+                TUIFoundation.Label { titleText(title) } icon: { Image(systemName: systemImage) }
+            } else {
+                TUIFoundation.Label(title, systemImage: systemImage)
+            }
         } else if let stripLabel {
             stripLabel
         } else {
-            Text(verbatim: title ?? "")
+            titleText(title ?? "")
         }
     }
 
@@ -484,5 +505,11 @@ public struct TabRole: Hashable, Sendable {
     /// The label a tab of this role has when it is given no title.
     var defaultTitle: String? {
         self == .search ? LocalizationService.shared.string(for: LocalizationKey.Label.search) : nil
+    }
+
+    /// The framework source for ``defaultTitle``, so a search tab follows a
+    /// subtree's `\.locale`.
+    var titleSource: LocalizedTextSource? {
+        self == .search ? .framework(LocalizationKey.Label.search.rawValue) : nil
     }
 }

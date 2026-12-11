@@ -8,6 +8,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import TUIFoundation
 
 // MARK: - TabContent
@@ -68,6 +69,10 @@ struct _RawTab {
     /// title, with its SF Symbol's glyph before it once the tab view has drawn
     /// it in (``drawingSymbol(_:)``), or nothing for a tab with no label.
     var title: String
+
+    /// Where ``title`` came from when read from a key, or from a role's own
+    /// title, so a subtree's `\.locale` can read it again.
+    var titleSource: LocalizedTextSource?
 
     /// The glyph of the tab's SF Symbol, where it has one the name table knows
     /// (``DefaultTabLabel/symbolGlyph``): not yet in ``title``, because a tab
@@ -142,6 +147,15 @@ struct _RawTab {
     /// disabled tab, which a click does not select either.
     func springLoads(inheriting inherited: SpringLoadingBehavior) -> Bool {
         !isDisabled && (springLoading ?? inherited).allows(byDefault: true)
+    }
+
+    /// This tab with ``title`` read again in `language` and `locale` when it
+    /// came from a key or a role, and unchanged otherwise.
+    @MainActor func relocalized(language: String?, locale: Locale?) -> Self {
+        guard let words = titleSource?.relocalizedWords(language: language, locale: locale) else { return self }
+        var tab = self
+        tab.title = words
+        return tab
     }
 
     /// This tab with its symbol's glyph and a space before its title where
