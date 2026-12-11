@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An app's `Localizable` table no longer overrides TUI's own words on a Space shortcut or in `NoTerminal.message`.** `KeyboardShortcut.displayString` for `key.space` and `NoTerminal.message` for `noterminal.*` now read TUI's own translations unless your app overrides them on purpose in `TUI.strings` or `LocalizationService.register(translations:)`.
+
 **A split view's divider is the edge of a box beside it, and costs no column.** Where a pane of an `HSplitView`, a
 `VSplitView` or an inspector draws a box against the divider — a `Panel`, a `.border()`, a `GroupBox` with no label —
 the box's edge is the divider: the pane gets the column (or row) the divider took, and the edge is dragged, focused

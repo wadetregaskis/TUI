@@ -145,21 +145,24 @@ public struct NoTerminal: Sendable {
     }
 
     /// The environment this was read from, for what it goes on to ask.
-    private let environment: [String: String]
+    let environment: [String: String]
 
     /// The one line ``reportFailure()`` prints, in the app's language: what
     /// is missing, in words, without the program's name. For an app that
     /// reports it somewhere else.
     public var message: String {
-        let service = LocalizationService.shared
+        message(from: .shared)
+    }
+
+    package func message(from service: LocalizationService) -> String {
         if output == .dumbTerminal {
-            return service.string(for: LocalizationKey.NoTerminal.dumbTerminal.rawValue)
+            return service.string(for: LocalizationKey.NoTerminal.dumbTerminal)
         }
         let key: LocalizationKey.NoTerminal =
             lacksInput
             ? (lacksOutput ? .neither : .noInput)
             : .noOutput
-        return service.string(for: key.rawValue)
+        return service.string(for: key)
     }
 
     /// Prints ``message`` to stderr as one line, starting with the program's name,

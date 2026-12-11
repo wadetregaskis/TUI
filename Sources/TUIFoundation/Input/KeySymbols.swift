@@ -134,7 +134,11 @@ enum KeySymbols {
     /// The one word of a key's name that is localized: a key given another
     /// joins ``nameIsLocalized(_:)``.
     static var spaceBar: String {
-        LocalizationService.shared.string(for: LocalizationKey.KeyName.space.rawValue)
+        spaceBar(from: .shared)
+    }
+
+    package static func spaceBar(from service: LocalizationService) -> String {
+        service.string(for: LocalizationKey.KeyName.space)
     }
 
     /// Whether `shortcut`'s name, as a menu draws it or as the status bar

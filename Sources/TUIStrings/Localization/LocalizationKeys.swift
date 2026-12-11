@@ -734,6 +734,16 @@ extension LocalizationService {
         frameworkString(for: key.rawValue)
     }
 
+    /// Retrieves a localized string for a missing-terminal message key.
+    package func string(for key: LocalizationKey.NoTerminal) -> String {
+        frameworkString(for: key.rawValue)
+    }
+
+    /// Retrieves a localized string for a key cap's word.
+    package func string(for key: LocalizationKey.KeyName) -> String {
+        frameworkString(for: key.rawValue)
+    }
+
     /// Retrieves a localized string for a validation key.
     public func string(for key: LocalizationKey.Validation) -> String {
         frameworkString(for: key.rawValue)
@@ -757,7 +767,10 @@ package protocol FrameworkLocalizationKey: RawRepresentable<String> {}
 extension LocalizationKey.Error: FrameworkLocalizationKey {}
 extension LocalizationKey.Placeholder: FrameworkLocalizationKey {}
 extension LocalizationKey.FilePanel: FrameworkLocalizationKey {}
+extension LocalizationKey.Document: FrameworkLocalizationKey {}
 @MainActor extension LocalizationKey.Menu: FrameworkLocalizationKey {}
 @MainActor extension LocalizationKey.Dialog: FrameworkLocalizationKey {}
+extension LocalizationKey.NoTerminal: FrameworkLocalizationKey {}
+extension LocalizationKey.KeyName: FrameworkLocalizationKey {}
 extension LocalizationKey.Validation: FrameworkLocalizationKey {}
 @MainActor extension LocalizationKey.StatusBar: FrameworkLocalizationKey {}

@@ -68,6 +68,39 @@ final class FrameworkStringLookupTests {
         #expect(service.string(for: "button.cancel") == "Nah")
     }
 
+    @Test("An app's Localizable table does not change TUI's Space key name or NoTerminal messages")
+    func keyNamesAndNoTerminalStayFrameworkWords() throws {
+        let files = try TableBundle([
+            "en": [
+                "Localizable": [
+                    "key.space": "Gap",
+                    "noterminal.no_output": "Silent",
+                    "noterminal.dumb": "Plain",
+                ]
+            ],
+            "de": [
+                "Localizable": [
+                    "key.space": "Lücke",
+                    "noterminal.no_output": "Stumm",
+                    "noterminal.dumb": "Schlicht",
+                ]
+            ],
+        ])
+        let service = service(files)
+        service.pinLanguageForTesting(.english)
+        #expect(KeySymbols.spaceBar(from: service) == "Space")
+        let piped = NoTerminal(input: .terminal, output: .pipe, pipedInput: nil, pipedOutput: nil, environment: [:])
+        let dumb = NoTerminal(
+            input: .terminal, output: .dumbTerminal, pipedInput: nil, pipedOutput: nil, environment: ["TERM": "dumb"])
+        #expect(piped.message(from: service) != "Silent")
+        #expect(dumb.message(from: service) != "Plain")
+
+        service.pinLanguageForTesting(.german)
+        #expect(KeySymbols.spaceBar(from: service) == "Leertaste")
+        #expect(piped.message(from: service) != "Stumm")
+        #expect(dumb.message(from: service) != "Schlicht")
+    }
+
     /// The owner's rule: a language TUI does not ship gets the app's words
     /// for TUI's keys, in that language, before English.
     @Test("A Portuguese app's Localizable table gives TUI's words in Portuguese, and English only for the rest")
