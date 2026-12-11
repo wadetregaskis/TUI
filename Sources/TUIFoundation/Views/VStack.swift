@@ -1049,7 +1049,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             rendered = fade.drawn(
                 rendered, WindowedRow(child, under: context.identity),
                 x: guideRun?.offsets[index] ?? Self.gradientX(childWidth: rendered.width, extent: width, alignment: alignment),
-                y: slot.y + spacingBefore)
+                y: slot.y)
             var slot = FrameBuffer()
             if spacingBefore > 0 {
                 slot.appendVertically(FrameBuffer(emptyWithHeight: spacingBefore), spacing: 0)
