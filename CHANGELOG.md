@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`StatusBar` transliterates tooltips and aligns translucent highlight regions under ASCII spelling.**
+
 **Notification keyboard hints, automatic Close buttons and toolbar customisation previews follow their subtree environment.**
 
 **Find shortcut listings from `.searchable` follow a subtree's `.environment(\.locale, _)`.**

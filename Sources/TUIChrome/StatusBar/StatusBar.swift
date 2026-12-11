@@ -452,7 +452,8 @@ private struct _StatusBarCore: View, Renderable {
         let colour = context.environment.palette.foregroundSecondary.opaqueSpelling
         let bold = context.environment.legibilityWeight.drawsPlainBold
         return tooltipLines.map {
-            ANSIRenderer.colorize($0.padToVisibleWidth(width), foreground: colour, bold: bold)
+            let spelled = TextTransliteration.spelled($0, as: context.textSpelling).truncatedToWidth(width)
+            return ANSIRenderer.colorize(spelled.padToVisibleWidth(width), foreground: colour, bold: bold)
         }
     }
 
@@ -594,7 +595,7 @@ private struct _StatusBarCore: View, Renderable {
         var claimed = applyOpacityClaims(
             buffer: buffer, layouts: layouts, columns: columns,
             columnOffset: columnOffset, rowOffset: rowOffset, colours: colours,
-            keys: KeyWriting(context.environment))
+            keys: KeyWriting(context.environment), spelling: context.textSpelling)
         // The tooltip's rows, when the palette slot they paint is faded. They sit
         // directly above the items and are inset exactly as the items are — flush
         // for `.compact` and `.rule`, past the wall and a space of padding for
@@ -649,7 +650,8 @@ private struct _StatusBarCore: View, Renderable {
         columnOffset: Int,
         rowOffset: Int,
         colours: ItemColours,
-        keys: KeyWriting
+        keys: KeyWriting,
+        spelling: TextSpelling
     ) -> FrameBuffer {
         // Asked of the two colours before anything is walked: an app that has not
         // faded either — which is every app until one does — pays one comparison.
@@ -660,7 +662,9 @@ private struct _StatusBarCore: View, Renderable {
             // The shortcut, then the label — which carries the separating space, so
             // the two runs together are exactly `visibleWidth` and neither the gap
             // nor the last cell belongs to nobody.
-            let shortcutWidth = keys.writing(layout.item.shortcut).strippedLength
+            let shortcutWidth = TextTransliteration.spelled(
+                keys.writing(layout.item.shortcut), as: spelling
+            ).strippedLength
             if let claim = OpacityRegion.claim(
                 offsetX: start, offsetY: rowOffset, width: shortcutWidth, height: 1,
                 ink: colours.highlight)
