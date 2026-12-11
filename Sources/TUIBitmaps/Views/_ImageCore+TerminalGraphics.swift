@@ -194,10 +194,10 @@ extension _ImageCore {
             with: context.environment.palette)
         let edgeContrast = context.environment.imageEdgeContrast
         // Only a mono picture's pixels depend on it (`recoloured`); a playing
-        // one's frames share one (`inkThreshold(for:colorMode:characterSet:context:)`).
+        // one's frames share one (`inkThreshold(for:colorMode:context:)`).
         let inkThreshold =
             colorMode.isMono
-            ? self.inkThreshold(for: playing, colorMode: colorMode, characterSet: nil, context: context) : nil
+            ? self.inkThreshold(for: playing, colorMode: colorMode, context: context) : nil
         let adjustments = context.environment.imageAdjustments
         let posterizationLevels = context.environment.imagePosterization
         let dithering = context.environment.imageDithering

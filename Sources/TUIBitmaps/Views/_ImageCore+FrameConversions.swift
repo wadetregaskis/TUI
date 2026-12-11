@@ -163,16 +163,16 @@ struct SharedInkThresholdSettings: Equatable {
 }
 
 extension _ImageCore {
-    /// The ink threshold to draw `playing`'s frame with: the one stated, else,
-    /// where the drawing is ink or none — mono, or braille's dots — the one its
-    /// frames share. `nil` to measure it from the picture, a still one.
+    /// The ink threshold to draw `playing`'s frame with: an explicit `.mono(threshold:)`,
+    /// an explicit environment `.imageInkThreshold`, or — in monochrome — the
+    /// threshold the animation's frames share (`nil` when measured per still frame).
     func inkThreshold(
-        for playing: PlayingFrame?, colorMode: ASCIIColorMode, characterSet: ASCIICharacterSet?,
-        context: RenderContext
+        for playing: PlayingFrame?, colorMode: ASCIIColorMode, context: RenderContext
     ) -> Double? {
+        if let stated = colorMode.statedMonoThreshold { return stated }
         let environment = context.environment
         if let stated = environment.imageInkThreshold { return stated }
-        guard let playing, colorMode.isMono || (characterSet == .blocks(.braille) && environment.imageInkThreshold != nil) else { return nil }
+        guard let playing, colorMode.isMono else { return nil }
         return playing.sharedInkThreshold(
             SharedInkThresholdSettings(
                 toneCurve: environment.imageToneCurve?.resolved(with: environment.palette),

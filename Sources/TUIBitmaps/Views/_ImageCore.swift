@@ -422,8 +422,7 @@ struct _ImageCore: View, Renderable, Layoutable {
                     with: context.environment.palette),
                 supersampling: context.environment.imageSupersampling, edgeThreshold: context.environment.imageEdgeThreshold,
                 edgeContrast: context.environment.imageEdgeContrast,
-                inkThreshold: inkThreshold(
-                    for: playing, colorMode: colorMode, characterSet: characterSet, context: context),
+                inkThreshold: inkThreshold(for: playing, colorMode: colorMode, context: context),
                 adjustments: context.environment.imageAdjustments, posterizationLevels: context.environment.imagePosterization,
                 contentMode: contentMode, aspectRatioOverride: aspectRatioOverride,
                 cellAspect: context.environment.imageCellAspect,
