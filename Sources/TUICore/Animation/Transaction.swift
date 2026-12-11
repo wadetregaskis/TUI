@@ -138,7 +138,7 @@ public struct Transaction: Sendable, Equatable {
             }
             func hundredths(_ value: Double) -> Int8 {
                 guard value.isFinite else { return 0 }
-                return Int8(max(-127, min(127, (value * 100).rounded())))
+                return Int8(clamping: Int(clamping: (value * 100).rounded()))
             }
             (scrollAnchorX, scrollAnchorY) = (hundredths(point.x), hundredths(point.y))
         }

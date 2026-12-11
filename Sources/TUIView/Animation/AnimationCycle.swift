@@ -91,8 +91,10 @@ package struct AnimationCycle<Value: VectorArithmetic>: Sendable where Value: Se
         // animation has been running `nowNanos - startNanos`, so counting back
         // gives the start — and every value below is then a function of the
         // step alone, which is what makes them replayable.
-        let elapsed = Double(nowNanos - startNanos) / 1_000_000_000
-        let startStep = step - Int((elapsed / frame).rounded())
+        let elapsed = (Double(nowNanos) - Double(startNanos)) / 1_000_000_000
+        let wholeSteps = (elapsed / frame).rounded()
+        let phase = wholeSteps.isFinite ? wholeSteps.truncatingRemainder(dividingBy: Double(count)) : 0
+        let startStep = (step.modulo(count) - Int(clamping: phase)).modulo(count)
 
         var values: [Value] = []
         values.reserveCapacity(count)

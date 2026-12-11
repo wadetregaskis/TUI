@@ -1564,7 +1564,7 @@ extension RenderCache {
         let frame = stats.delta(since: statsAtFrameStart)
         let rate =
             frame.lookups > 0
-            ? "\(Int((frame.hitRate * 100).rounded(.toNearestOrEven)))%"
+            ? "\(Int(clamping: (frame.hitRate * 100).rounded(.toNearestOrEven)))%"
             : "n/a"
         // One literal rather than a `+` chain of interpolations, which cost
         // this body most of its type-checking time.

@@ -41,4 +41,14 @@ struct AnimationCycleTests {
             startNanos: 0, nowNanos: 0, step: 0, clock: clock)
         #expect(cycle == nil, "a delayed forever fade must not pre-render")
     }
+
+    @Test("Extreme startNanos-to-nowNanos deltas do not overflow or trap")
+    func hugeElapsedDoesNotTrap() {
+        let animation = Animation.linear(duration: 0.4).repeatForever(autoreverses: true)
+        let cycle = AnimationCycle<Double>(
+            animation: animation, from: 0, to: 1,
+            startNanos: -10, nowNanos: Int64.max, step: 42, clock: clock)
+        #expect(cycle != nil)
+        #expect(cycle?.values.isEmpty == false)
+    }
 }

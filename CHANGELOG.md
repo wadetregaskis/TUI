@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`AnimationCycle` handles extreme `nowNanos - startNanos` deltas without `Int64` subtraction overflow or unreduced step traps.**
+
 **`ScrollFollowMargin`, `PagingScrollTargetBehavior` and `Text` strike sweeps handle non-finite and extreme inputs without trapping.**
 
 **`CellPoint` and `CGFloat.nearestCell` clamp finite coordinates safely within `±Int.cellReach` (and fold non-finite inputs to `0`).**

@@ -129,6 +129,6 @@ package enum ColorAnimation {
     }
 
     private static func channel(_ value: Double) -> UInt8 {
-        UInt8(min(255, max(0, value.rounded())))
+        UInt8.clampedByte(value)
     }
 }
