@@ -163,7 +163,10 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
         public let points: [Point]
 
         public init(_ points: [Point]) {
-            self.points = points.sorted { $0.input < $1.input }
+            self.points = points.sorted {
+                if $0.input.isNaN != $1.input.isNaN { return $1.input.isNaN }
+                return $0.input < $1.input
+            }
         }
 
         public init(_ pairs: [(Double, Double)]) {

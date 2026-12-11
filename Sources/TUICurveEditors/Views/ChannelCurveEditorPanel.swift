@@ -453,12 +453,12 @@ public struct ChannelCurveEditorPanel {
         _ point: ASCIIToneCurve.Ramp.Point, toInput input: Double, output: Double?
     ) -> ASCIIToneCurve.Ramp.Point {
         var points = ramp.points
-        guard let index = points.firstIndex(of: point) else { return point }
+        guard let index = Self.index(of: point, in: points) else { return point }
         let moved = ASCIIToneCurve.Ramp.Point(input: input, output: output ?? point.output)
         points[index] = moved
         let updated = ASCIIToneCurve.Ramp(points)
         write(updated)
-        selectedPoint = updated.points.firstIndex(of: moved) ?? index
+        selectedPoint = Self.index(of: moved, in: updated.points) ?? index
         return moved
     }
 
@@ -503,7 +503,7 @@ public struct ChannelCurveEditorPanel {
                 points[index] = moved
                 let updated = ASCIIToneCurve.Ramp(points)
                 write(updated)
-                selectedPoint = updated.points.firstIndex(of: moved) ?? index
+                selectedPoint = Self.index(of: moved, in: updated.points) ?? index
             })
     }
 
@@ -555,28 +555,42 @@ public struct ChannelCurveEditorPanel {
     /// ``ToneCurveEditorPanel/adding(to:after:)`` gives: the last point is
     /// almost always at the far end, and "+" there must not stack a second one
     /// on top of it.
+    private static func sameValue(_ lhs: Double, _ rhs: Double) -> Bool {
+        lhs == rhs || (lhs.isNaN && rhs.isNaN)
+    }
+
+    private static func index(
+        of point: ASCIIToneCurve.Ramp.Point, in points: [ASCIIToneCurve.Ramp.Point]
+    ) -> Int? {
+        points.firstIndex { sameValue($0.input, point.input) && sameValue($0.output, point.output) }
+    }
+
     @MainActor static func adding(to points: [ASCIIToneCurve.Ramp.Point], after index: Int) -> (
         points: [ASCIIToneCurve.Ramp.Point], index: Int
     ) {
         guard !points.isEmpty else {
             return ([ASCIIToneCurve.Ramp.Point(input: 0, output: 0)], 0)
         }
+        func clampedUnit(_ value: Double) -> Double {
+            value.isNaN ? 0 : min(1, max(0, value))
+        }
         let at = min(max(0, index), points.count - 1)
-        let here = points[at].input
-        let next = at + 1 < points.count ? points[at + 1].input : 1
-        let previous = at > 0 ? points[at - 1].input : 0
+        let here = clampedUnit(points[at].input)
+        let next = at + 1 < points.count ? clampedUnit(points[at + 1].input) : 1
+        let previous = at > 0 ? clampedUnit(points[at - 1].input) : 0
         let landing =
             if here < next {
-                (here + next) / 2
+                here + (next - here) / 2
             } else if previous < here {
-                (previous + here) / 2
+                previous + (here - previous) / 2
             } else {
                 here / 2
             }
+        let sampledOutput = ASCIIToneCurve.Ramp(points).value(at: landing)
         let added = ASCIIToneCurve.Ramp.Point(
-            input: landing, output: ASCIIToneCurve.Ramp(points).value(at: landing))
+            input: landing, output: sampledOutput.isNaN ? 0 : sampledOutput)
         let updated = ASCIIToneCurve.Ramp(points + [added]).points
-        return (updated, updated.firstIndex(of: added) ?? at)
+        return (updated, Self.index(of: added, in: updated) ?? at)
     }
 }
 extension ChannelCurveEditorPanel: View {}
