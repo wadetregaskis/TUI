@@ -73,7 +73,7 @@ func formElements<V: View>(from view: V, in walk: RenderContext) -> [_FormElemen
         return [.row(_FormRow(.button(AnyView(view))))]
     }
     if let control = view as? FormFieldControl, let parts = control.formFieldParts(in: walk.environment) {
-        return [.row(_FormRow(.field(label: parts.label, content: parts.control)))]
+        return [.row(_FormRow(.field(label: parts.label, content: parts.control), hidesLabel: walk.environment.controlLabelsAreHidden))]
     }
     if let row = rewrappedRow(view, in: walk) {
         return [.row(row)]
@@ -290,7 +290,7 @@ func formRows(of elements: [_FormElement]) -> [_FormRow] {
 
 @MainActor extension LabeledContent: FormContentExtractor {
     func extractFormElements(in walk: RenderContext) -> [_FormElement] {
-        [.row(_FormRow(.field(label: AnyView(label), content: AnyView(content))))]
+        [.row(_FormRow(.field(label: AnyView(label), content: AnyView(content)), hidesLabel: walk.environment.controlLabelsAreHidden))]
     }
 }
 

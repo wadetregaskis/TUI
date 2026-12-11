@@ -135,9 +135,10 @@ struct _FormRow {
     /// compared: drawn afresh each time, as before.
     var loopElement: (any Equatable)?
 
-    init(_ kind: _FormRowKind, alignment: HorizontalAlignment? = nil) {
+    init(_ kind: _FormRowKind, alignment: HorizontalAlignment? = nil, hidesLabel: Bool = false) {
         self.kind = kind
         self.alignment = alignment
+        self.hidesLabel = hidesLabel
     }
 }
 
