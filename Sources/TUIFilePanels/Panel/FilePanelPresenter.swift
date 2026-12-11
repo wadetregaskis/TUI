@@ -83,7 +83,7 @@ struct FilePanelPresenter<Content: View> {
                 let storedW = store.entry(forKey: sizeKeys.width, as: Int.self).value
                 let storedH = store.entry(forKey: sizeKeys.height, as: Int.self).value
                 FilePanel(request: req, finish: finish)
-                    .presentationSizing(.page)
+                    .presentationSizing(.filePanel)
                     .presentationPersistedSize(width: storedW, height: storedH) { newW, newH in
                         // Only what the user has set: an axis not dragged keeps
                         // following the terminal.

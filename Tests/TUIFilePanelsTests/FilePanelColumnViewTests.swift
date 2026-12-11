@@ -81,6 +81,36 @@ struct FilePanelColumnViewTests {
         #expect(!shown.contains("Date Modified"))
     }
 
+    @Test("On a wide terminal a file panel widens past 96 columns so Columns mode fits three folders alongside the preview")
+    func wideTerminalFitsThreeColumnsAndPreview() async throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        let nested = fixture.url("Alpha/Sub")
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        try Data("deep file".utf8).write(to: nested.appendingPathComponent("deep.txt"))
+        let caller = FilePanelCaller()
+        let store = columnsStore()
+        store.setValue(
+            FilePanelPreviewVisibility.shown.rawValue, forKey: FilePanelPreviewVisibility.storageKey(for: nil))
+        let driver = FilePanelDriver(width: 150, height: 34) {
+            panel(fixture, caller: caller, store: store, start: nested)
+        }
+        await driver.waitFor("notes.md")
+        await driver.waitFor("inner.txt")
+        await driver.waitFor("deep.txt")
+        // Select `deep.txt` so the preview column opens beside the three folder columns (~, Alpha, Sub).
+        driver.press(.space)
+        var withPreview = ""
+        await settle {
+            withPreview = driver.screen()
+            return withPreview.contains("deep file")
+        }
+        #expect(
+            withPreview.contains("notes.md") && withPreview.contains("inner.txt")
+                && withPreview.contains("deep.txt") && withPreview.contains("deep file"),
+            "all three folder columns and the preview should fit simultaneously on a 150-column terminal:\n\(withPreview)")
+    }
+
     @Test("Return opens a folder as a new column; ← goes back, its column's cursor where it was, the way back down kept")
     func returnAndLeft() async throws {
         let fixture = try FilePanelFixture()

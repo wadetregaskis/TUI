@@ -155,6 +155,24 @@ extension PresentationSizing where Self == PagePresentationSizing {
     public static var page: PagePresentationSizing { PagePresentationSizing() }
 }
 
+/// The default sizing of TUI's file panels (`fileImporter`, `fileExporter`,
+/// `fileMover`): up to 128 columns by the content area's height, so Columns
+/// mode fits three folder columns alongside the preview pane on wide terminals
+/// while shrinking cleanly to the available sheet area on narrower ones.
+package struct FilePanelPresentationSizing: PresentationSizing {
+    static let width = 128
+
+    package init() {}
+
+    public func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
+        ProposedViewSize(width: min(Self.width, context.area.width), height: context.area.height)
+    }
+}
+
+extension PresentationSizing where Self == FilePanelPresentationSizing {
+    package static var filePanel: FilePanelPresentationSizing { FilePanelPresentationSizing() }
+}
+
 // MARK: - Fitted and sticky
 
 /// What a sizing says about which axes keep their largest size.

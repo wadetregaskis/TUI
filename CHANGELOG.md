@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`.fileImporter`, `.fileExporter` and `.fileMover` panels open wider and taller by default on wide terminals (up to 128 columns).**
+
 **`Link` and inline Markdown hyperlink context menus offer `Open Link` whenever the host can launch a browser.**
 
 **A focused `.page` `TabView` flanks its index strip with clickable breathing `◀` and `▶` arrows so focus stands out on low-contrast themes.**

@@ -55,6 +55,7 @@ DialogSeverity | struct DialogSeverity
 DialogSeverity.automatic | static let automatic: DialogSeverity
 DialogSeverity.critical | static let critical: DialogSeverity
 DialogSeverity.standard | static let standard: DialogSeverity
+FilePanelPresentationSizing.proposedSize(for:context:) | func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize
 FittedPresentationSizing | conforms to PresentationSizing
 FittedPresentationSizing | struct FittedPresentationSizing
 FittedPresentationSizing.proposedSize(for:context:) | func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize

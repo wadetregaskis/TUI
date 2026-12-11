@@ -87,8 +87,8 @@ struct FilePanelRemoteNoticeTests {
         let caller = FilePanelCaller()
         let host = "iad20-fj924-989f5eb8-1b39-4289-816c-d54e8ad40c21"
         let driver = FilePanelDriver { panel(fixture, caller: caller, session: .remote, hostName: host) }
-        let shown = await driver.waitFor("your local machine.")
-        #expect(shown.contains(host), "\(shown)")
+        let shown = await driver.waitFor("local machine.")
+        #expect(shown.contains(host) && shown.contains("not your"), "\(shown)")
     }
 
     @Test("Where emoji chrome draws, the sign is the alert's ⚠️")
