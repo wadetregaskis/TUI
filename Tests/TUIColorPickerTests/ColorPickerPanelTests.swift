@@ -736,11 +736,11 @@ struct ColorPickerEditableFieldTests {
         // stops before it depends on which ViewThatFits row layout the panel
         // width selects, which has changed before — e.g. when conditional
         // children stopped occupying phantom stack slots.)
-        for _ in 0..<12 where fm.currentFocusedID != "RGB-0-hex" {
+        for _ in 0..<12 where fm.currentFocusedID?.hasSuffix("/RGB-0-hex") != true {
             _ = fm.dispatchKeyEvent(KeyEvent(key: .tab))
             _ = render()
         }
-        #expect(fm.currentFocusedID == "RGB-0-hex", "focused the red hex field")
+        #expect(fm.currentFocusedID?.hasSuffix("/RGB-0-hex") == true, "focused the red hex field")
         _ = fm.dispatchKeyEvent(KeyEvent(key: .backspace))   // 0xC8 → 0xC
         let row = render().first { $0.contains("R ◀") } ?? ""
         // Shows the raw "0xC" — NOT reformatted/padded back to "0x0C".
@@ -759,7 +759,7 @@ struct ColorPickerEditableFieldTests {
         _ = render()
         // strip → H slider → H% → H int → S slider → S%.
         for _ in 0..<5 { _ = fm.dispatchKeyEvent(KeyEvent(key: .tab)); _ = render() }
-        #expect(fm.currentFocusedID == "HSL-1-pct", "focused the saturation percent field")
+        #expect(fm.currentFocusedID?.hasSuffix("/HSL-1-pct") == true, "focused the saturation percent field")
         // Clear "50%" (%, 0, 5) then type 9 → "9", i.e. 9% — not 90%.
         for _ in 0..<3 { _ = fm.dispatchKeyEvent(KeyEvent(key: .backspace)); _ = render() }
         _ = fm.dispatchKeyEvent(KeyEvent(key: .character("9"))); _ = render()
@@ -773,7 +773,7 @@ struct ColorPickerEditableFieldTests {
         let (render, fm) = harness(box)
         _ = render()  // focus settles on the hex field at endRenderPass
         _ = render()  // a focused frame, as the real loop produces before the user types
-        #expect(fm.currentFocusedID == "combined-hex", "the hex field takes initial focus")
+        #expect(fm.currentFocusedID?.hasSuffix("/combined-hex") == true, "the hex field takes initial focus")
         // Backspace the blue pair and retype it as FF — a render per keystroke,
         // exactly as the real loop drives it.
         _ = fm.dispatchKeyEvent(KeyEvent(key: .backspace)); _ = render()

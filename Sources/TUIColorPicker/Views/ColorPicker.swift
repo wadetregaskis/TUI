@@ -321,7 +321,8 @@ public struct ColorPicker {
             },
             set: { newValue in
                 let color = selection.wrappedValue
-                let clamped = UInt8(max(0, min(255, newValue.rounded())))
+                let finite = newValue.isFinite ? newValue.rounded() : 0
+                let clamped = UInt8(clamping: Int(clamping: finite))
                 guard channel != .alpha else {
                     var faded = color
                     faded.alpha = clamped

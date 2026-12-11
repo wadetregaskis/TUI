@@ -551,8 +551,14 @@ extension _ColorPickerBody: View {}
         for character in text {
             if let digit = character.positionalDigitValue {
                 sawDigit = true
+                if let existing = fractionDigits {
+                    if existing >= 18 { continue }
+                    fractionDigits = existing + 1
+                } else if digits >= 1e18 {
+                    digits = 1e18
+                    continue
+                }
                 digits = digits * 10 + Double(digit)
-                fractionDigits = fractionDigits.map { $0 + 1 }
             } else if fractionDigits == nil, decimalSeparators.contains(character) {
                 fractionDigits = 0
             }
