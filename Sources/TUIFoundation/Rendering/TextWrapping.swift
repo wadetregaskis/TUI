@@ -360,7 +360,7 @@ package enum TextWrapping {
         for line in kept {
             for character in line {
                 while cursor < text.endIndex, text[cursor] != character,
-                    text[cursor].isWhitespace || text[cursor].isNewline
+                    text[cursor] == " " || text[cursor].isNewline
                 {
                     cursor = text.index(after: cursor)
                 }
@@ -377,7 +377,7 @@ package enum TextWrapping {
             // newline, the spaces it opens with: its indent, which is content,
             // as `wrapParagraph` keeps it.
             var paragraphStart: String.Index?
-            while cursor < text.endIndex, text[cursor].isWhitespace || text[cursor].isNewline {
+            while cursor < text.endIndex, text[cursor] == " " || text[cursor].isNewline {
                 if text[cursor].isNewline { paragraphStart = text.index(after: cursor) }
                 cursor = text.index(after: cursor)
             }
