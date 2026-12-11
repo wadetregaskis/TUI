@@ -383,7 +383,7 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
     }
 
     private static func encode(_ knot: Knot, alpha: UInt8) -> RGBA {
-        func byte(_ value: Double) -> UInt8 { UInt8(clamping: Int(value.rounded())) }
+        func byte(_ value: Double) -> UInt8 { UInt8(clamping: Int(clamping: value.rounded())) }
         return RGBA(r: byte(knot.red), g: byte(knot.green), b: byte(knot.blue), a: alpha)
     }
 

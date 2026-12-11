@@ -187,9 +187,11 @@ struct _ImageCore: View, Renderable, Layoutable {
         // placeholder box (the terminal's cell aspect) rather than the full
         // offered height, so an unbounded offer can't balloon to thousands of
         // lines.
+        let cappedWidth = isNaturalExtentBudget(fitWidth) ? min(fitWidth, Self.maximumNaturalCells) : fitWidth
+        let cappedHeight = isNaturalExtentBudget(fitHeight) ? min(fitHeight, Self.maximumNaturalCells) : fitHeight
         let cellAspect = environment.imageCellAspect > 0 ? environment.imageCellAspect : 2.0
-        let placeholderHeight = min(fitHeight, max(1, Int(Double(fitWidth) / cellAspect)))
-        return .fixed(Self.zoomed(fitWidth, zoom), Self.zoomed(placeholderHeight, zoom))
+        let placeholderHeight = min(cappedHeight, max(1, Int(cells: Double(cappedWidth) / cellAspect)))
+        return .fixed(Self.zoomed(cappedWidth, zoom), Self.zoomed(placeholderHeight, zoom))
     }
 
     /// The viewport's extent on each axis the offer does not bound, under a
@@ -227,7 +229,7 @@ struct _ImageCore: View, Renderable, Layoutable {
 
     /// Multiplies a cell dimension by the zoom factor (rounded, floored at 1).
     static func zoomed(_ value: Int, _ factor: Double) -> Int {
-        factor == 1 ? value : max(1, Int((Double(value) * factor).rounded()))
+        factor == 1 ? value : max(1, Int(cells: (Double(value) * factor).rounded()))
     }
 
     // MARK: - Renderable

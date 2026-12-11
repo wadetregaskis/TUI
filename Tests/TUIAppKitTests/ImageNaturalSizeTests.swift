@@ -154,6 +154,31 @@ struct ImageNaturalSizeTests {
         #expect(size.width == _ImageCore.maximumNaturalCells && size.height == _ImageCore.maximumNaturalCells)
     }
 
+    @Test("An unloaded image under a natural-extent probe stays bounded even when zoomed")
+    func unloadedImageNaturalExtentIsBounded() {
+        let tui = TUIContext(
+            lifecycle: LifecycleManager(firesEffects: false), keyEventDispatcher: KeyEventDispatcher(),
+            preferences: PreferenceStorage(), stateStorage: StateStorage())
+        var env = EnvironmentValues()
+        env.applyRuntimeServices(from: tui)
+        env.imageCellAspect = 2
+        let context = RenderContext(availableWidth: 80, availableHeight: 24, environment: env, tuiContext: tui)
+        tui.stateStorage.beginRenderPass()
+        defer { tui.stateStorage.endRenderPass() }
+        let view = Image(.url("tuikit-test://never-loaded.png")).imageZoom(2)
+        let answer = naturalExtent(
+            view, along: .horizontal, proposal: ProposedViewSize(width: nil, height: nil), context: context,
+            startingBudget: naturalExtentStartingBudget(forVisible: 80))
+        #expect(!answer.fillsBudget)
+        #expect(answer.size.width <= _ImageCore.maximumNaturalCells * 2)
+        #expect(answer.size.height <= _ImageCore.maximumNaturalCells * 2)
+
+        env.imageCellAspect = 1e-20
+        let extremeAspect = RenderContext(availableWidth: 80, availableHeight: 24, environment: env, tuiContext: tui)
+        let measured = measureChild(view, proposal: ProposedViewSize(width: 80, height: 24), context: extremeAspect)
+        #expect(measured.height <= 48)
+    }
+
     #if canImport(AppKit)
         /// A `width` × `height` CGImage of one colour.
         private func solid(width: Int, height: Int) -> CGImage {

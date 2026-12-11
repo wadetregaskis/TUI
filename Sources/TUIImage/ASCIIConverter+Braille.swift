@@ -50,7 +50,7 @@ extension ASCIIConverter {
         // At threshold 1.0 (`monoThreshold == 255`), step one unit past `255_000`
         // so setting `inkThreshold = 1.0` cleanly produces zero lit dots even
         // on pure `(255, 255, 255)` white pixels.
-        let scaledThreshold = monoThreshold >= 255 ? 255_001 : Int(monoThreshold * 1000)
+        let scaledThreshold = monoThreshold >= 255 ? 255_001 : Int(clamping: monoThreshold * 1000)
         let usesOrderedTone = !mode.isMono && statedInkThreshold == nil
         let ordered = Self.brailleOrderedThresholds
         let colours = CellColours(mode: mode, posterizationLevels: posterizationLevels)

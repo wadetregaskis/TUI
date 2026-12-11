@@ -97,8 +97,8 @@ enum ShapeRegion {
     static func pixel(
         for point: (x: Double, y: Double), width: Int, height: Int
     ) -> (x: Int, y: Int) {
-        let px = min(max(0, width - 1), max(0, Int(point.x * Double(width))))
-        let py = min(max(0, height - 1), max(0, Int(point.y * Double(height))))
+        let px = min(max(0, width - 1), max(0, Int(clamping: point.x * Double(width))))
+        let py = min(max(0, height - 1), max(0, Int(clamping: point.y * Double(height))))
         return (px, py)
     }
 }

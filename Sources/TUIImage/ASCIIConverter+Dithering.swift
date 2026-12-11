@@ -516,7 +516,7 @@ struct PixelQuantiser {
             // rounding makes the neutral delta EXACTLY the per-channel delta
             // there, and every grey image dithers byte-for-byte as it did.
             // Truncating would shift some of them by a level.
-            let delta = Int16(clamping: Int(old.luminance.rounded())) - Int16(new.r)
+            let delta = Int16(clamping: Int(clamping: old.luminance.rounded())) - Int16(new.r)
             raw = (delta, delta, delta)
         } else {
             raw = (
