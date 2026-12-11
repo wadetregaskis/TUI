@@ -214,10 +214,12 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         let isOpen = handler.isOpen
         publishOpenEscapeLabel(context: context, isOpen: isOpen)
         // Return opens the closed drop-down, and picks from the open one.
+        let language = context.environment.stringLanguage
+        let chooseLabel =
+            language.map { LocalizationService.shared.frameworkReading(LocalizationKey.StatusBar.choose.rawValue, in: $0).text }
+            ?? LocalizationService.shared.string(for: LocalizationKey.StatusBar.choose)
         FocusRegistration.publishActivationLabel(
-            isOpen
-                ? LocalizationService.shared.string(for: LocalizationKey.StatusBar.choose)
-                : MenuPresentationLabels.dropDown.open,
+            isOpen ? chooseLabel : MenuPresentationLabels.dropDown(in: language).open,
             context: context, isFocused: isFocused)
 
         // The closed control is a pop-up BUTTON, as on a Mac: a bordered
@@ -326,7 +328,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     ) {
         guard isOpen, !context.isMeasuring else { return }
         context.environment.statusBar?.escapeLabelOverride =
-            MenuPresentationLabels.dropDown.close
+            MenuPresentationLabels.dropDown(in: context.environment.stringLanguage).close
         // ESC alone is not a keyboard grab. While the drop-down is open,
         // every other presented surface takes the whole keyboard; without
         // the same claim here, a lettered status item or a page onKeyEvent

@@ -32,11 +32,16 @@ package struct MenuPresentationLabels {
     /// translation. Substitution goes through ``LocalizedStringKey`` rather
     /// than a local `replacingOccurrences`, so these read `%@` exactly as every
     /// other interpolated key does, positional `%1$@` included.
-    private init(noun: LocalizationKey.StatusBar) {
+    private init(noun: LocalizationKey.StatusBar, in language: String?) {
         let service = LocalizationService.shared
-        let name = [service.string(for: noun)]
-        self.open = LocalizedStringKey.substituting(name, into: service.string(for: .openMenu))
-        self.close = LocalizedStringKey.substituting(name, into: service.string(for: .closeMenu))
+        let word: (LocalizationKey.StatusBar) -> String = { key in
+            if let language {
+                return service.frameworkReading(key.rawValue, in: language).text
+            }
+            return service.string(for: key)
+        }
+        self.open = LocalizedStringKey.substituting([word(noun)], into: word(.openMenu))
+        self.close = LocalizedStringKey.substituting([word(noun)], into: word(.closeMenu))
     }
 
     // Computed, not `static let`. These used to be constants, which was right
@@ -49,8 +54,18 @@ package struct MenuPresentationLabels {
     // dictionary hit under a lock already taken for every other label.
 
     /// A `Picker`'s list of options, which drops out of the collapsed control.
-    package static var dropDown: Self { Self(noun: .menuDropDown) }
+    package static var dropDown: Self { Self(noun: .menuDropDown, in: nil) }
+
+    /// A `Picker`'s list of options in `language` (or the global default if `nil`).
+    package static func dropDown(in language: String?) -> Self {
+        Self(noun: .menuDropDown, in: language)
+    }
 
     /// A `Menu`'s pop-up, which is a menu and nothing more specific.
-    static var popUp: Self { Self(noun: .menuPopUp) }
+    static var popUp: Self { Self(noun: .menuPopUp, in: nil) }
+
+    /// A `Menu`'s pop-up in `language` (or the global default if `nil`).
+    static func popUp(in language: String?) -> Self {
+        Self(noun: .menuPopUp, in: language)
+    }
 }
