@@ -15,7 +15,7 @@ import Testing
 @testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
-import TUINavigation
+@testable import TUINavigation
 import TUITesting
 @testable import TUITestSupport
 
@@ -205,5 +205,37 @@ struct NavigationStackToolbarItemsTests {
         } else {
             Issue.record("\(rows)")
         }
+    }
+
+    @Test("Wide toolbar items on a pushed screen clip to the bar width")
+    func wideToolbarItemsClipToBarWidth() {
+        var path = [1]
+        let stack = NavigationStack(path: Binding(get: { path }, set: { path = $0 })) {
+            Text("ROOT")
+                .navigationDestination(for: Int.self) { _ in
+                    Text("SCREEN")
+                        .navigationTitle("Title")
+                        .toolbar {
+                            ToolbarItem(placement: .primaryAction) {
+                                Button("VERY LONG TOOLBAR ACTION") {}
+                            }
+                        }
+                }
+        }
+        let context = RenderContext(availableWidth: 20, availableHeight: 8, tuiContext: TUIContext())
+        let rendered = renderToBuffer(stack, context: context)
+        #expect(
+            rendered.width <= 20 && rendered.lines.allSatisfy { $0.strippedLength <= 20 },
+            "navigation stack overflowed 20 columns (width \(rendered.width)):\n\(rendered.lines.joined(separator: "\n"))")
+
+        var wideBuffer = FrameBuffer(lines: ["01234567890123456789EXTRA", "──────────"])
+        wideBuffer.hitTestRegions = [
+            HitTestRegion(offsetX: 0, offsetY: 0, width: 25, height: 1, handlerID: HitTestRegion.HandlerID(1)),
+            HitTestRegion(offsetX: 21, offsetY: 0, width: 4, height: 1, handlerID: HitTestRegion.HandlerID(2)),
+        ]
+        let clipped = NavigationBar.padded(wideBuffer, toWidth: 20, height: NavigationBar.height)
+        #expect(clipped.lines.allSatisfy { $0.strippedLength == 20 }, "lines: \(clipped.lines)")
+        #expect(clipped.hitTestRegions.allSatisfy { $0.offsetX + $0.width <= 20 }, "\(clipped.hitTestRegions)")
+        #expect(clipped.hitTestRegions.count == 1, "\(clipped.hitTestRegions)")
     }
 }

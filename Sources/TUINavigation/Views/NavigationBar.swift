@@ -293,15 +293,31 @@ struct NavigationBar {
     }
 
     /// Pads (or clips) a buffer to exactly `width` × `height`, keeping its
-    /// overlays and hit-test regions — `replacingLines` is what preserves them.
+    /// overlays and trimming its hit-test regions to the bar's bounds —
+    /// `replacingLines` preserves overlays.
     static func padded(_ buffer: FrameBuffer, toWidth width: Int, height: Int) -> FrameBuffer {
-        var lines = buffer.lines.prefix(height).map { line -> String in
+        let clampedWidth = max(0, width)
+        let clampedHeight = max(0, height)
+        var lines = buffer.lines.prefix(clampedHeight).map { line -> String in
             let visible = line.strippedLength
-            return visible < width ? line + String.spaces(width - visible) : line
+            if visible < clampedWidth {
+                return line + String.spaces(clampedWidth - visible)
+            }
+            if visible > clampedWidth {
+                let clipped = line.ansiAwarePrefixWithWidth(visibleCount: clampedWidth)
+                return clipped.visibleWidth < clampedWidth
+                    ? clipped.prefix + String.spaces(clampedWidth - clipped.visibleWidth)
+                    : clipped.prefix
+            }
+            return line
         }
-        let blank = String.spaces(width)
-        while lines.count < height { lines.append(blank) }
-        return buffer.replacingLines(Array(lines))
+        let blank = String.spaces(clampedWidth)
+        while lines.count < clampedHeight { lines.append(blank) }
+        var result = buffer.replacingLines(Array(lines))
+        result.hitTestRegions = result.hitTestRegions.compactMap {
+            $0.clipped(toColumns: 0..<clampedWidth, rows: 0..<clampedHeight)
+        }
+        return result
     }
 }
 

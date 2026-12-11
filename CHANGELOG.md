@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`NavigationBar.padded(_:toWidth:height:)` now clips overflowing bar lines and hit-test regions to the target bar width instead of letting wide toolbar items overflow.**
+
 **Multi-line `.fit` columns in `Table` now key their `RenderCache` width entries by `context.availableWidth`, so widening a table after rendering narrow no longer reuses the stale wrapped width.**
 
 **Undimmed modal sheets (`.presentationBackdropDimming(.hidden)`) and full-screen covers attached to subviews now strip hit targets from sibling controls outside the presenting subtree, keeping the entire backdrop inert to pointer input.**
