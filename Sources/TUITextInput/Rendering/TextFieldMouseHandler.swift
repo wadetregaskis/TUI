@@ -99,6 +99,12 @@ enum TextFieldMouseHandler {
     ///   - wheel: Scrolls the field by a number of rows, down for a positive
     ///     one, answering whether it moved; `nil` for a field on one line,
     ///     which leaves the wheel to the views around it.
+    struct VerticalCallbacks {
+        let selectionEnd: (MouseEvent) -> (offset: Int, row: Int)
+        let blockPoint: (MouseEvent) -> CellPoint?
+        let wheel: (Int) -> Bool
+    }
+
     @MainActor
     static func register(
         buffer: inout FrameBuffer,
@@ -108,8 +114,7 @@ enum TextFieldMouseHandler {
         hoverBox: StateBox<Bool>,
         isDisclosure: @escaping (MouseEvent) -> Bool,
         caretOffset: @escaping (MouseEvent) -> Int,
-        selectionEnd: ((MouseEvent) -> (offset: Int, row: Int))? = nil,
-        wheel: ((Int) -> Bool)? = nil
+        vertical: VerticalCallbacks? = nil
     ) {
         guard !context.isMeasuring,
             let mouseDispatcher = context.environment.mouseEventDispatcher
@@ -119,7 +124,7 @@ enum TextFieldMouseHandler {
         // click-and-drag selection.
         mouseDispatcher.requestFeature(.motion, in: context)
         mouseDispatcher.requestFeature(.drag, in: context)
-        if wheel != nil { mouseDispatcher.requestFeature(.scrolling, in: context) }
+        if vertical != nil { mouseDispatcher.requestFeature(.scrolling, in: context) }
 
         let focusManager = context.environment.focusManager
         let captureFocusID = persistedFocusID
@@ -128,7 +133,7 @@ enum TextFieldMouseHandler {
         // A selection's head goes where the event's cell is as a selection's
         // end, read on the row it was found on; on one line, to the caret's.
         func placeHead(at event: MouseEvent) {
-            guard let selectionEnd else {
+            guard let selectionEnd = vertical?.selectionEnd else {
                 handler.cursorPosition = caretOffset(event)
                 return
             }
@@ -142,71 +147,28 @@ enum TextFieldMouseHandler {
             switch event.phase {
             // Ctrl-click is a secondary click, the field's context menu's.
             case .pressed where event.button == .left && !event.ctrl:
-                focusManager?.focus(id: captureFocusID)
-                handler.isWheelScrolled = false
-                // Every press starts afresh: a drag after one that sets no
-                // anchor of its own — on the `▾`, a Shift-click — anchors at
-                // the caret, never at an earlier press's cell.
-                handler.pressAnchor = nil
-                if isDisclosure(event) {
-                    // The `▾` disclosure: toggle the suggestions menu; the
-                    // caret stays where it was.
-                    handler.toggleSuggestionsOpen()
-                    if handler.suggestionsActive {
-                        // Opened — so the drag and release that follow belong to
-                        // the menu, not to the field. Click-and-hold, drag down
-                        // the suggestions, release on one to choose it.
-                        mouseDispatcher?.handOffGesture()
-                        // Open as the menu draws, focus and all
-                        // (`TextFieldSuggestions.prepare`): a field the press
-                        // could not focus — out of the focus ring — draws no
-                        // menu, and one taken for drawn had the rest of the
-                        // gesture hit-tested live beneath it.
-                        mouseDispatcher?.pressOpenedPopup(
-                            MouseEventDispatcher.OpenedPopup(
-                                isOpen: {
-                                    handler.suggestionsActive
-                                        && focusManager?.isFocused(id: captureFocusID) == true
-                                },
-                                close: { handler.suggestionsOpen = false }))
-                    }
-                    return true
-                }
-                handler.multiClickRun = nil
-                // A caret a click puts down is on the row clicked
-                // (`TextFieldHandler.caretLean`).
-                handler.caretLean = .downstream
-                if event.shift {
-                    // Shift-click: keep the anchor, extend to the clicked column.
-                    handler.startOrExtendSelection()
-                    placeHead(at: event)
-                } else if let granularity = TextSelectionGranularity(clickCount: event.clickCount) {
-                    // A double-click selects the word clicked, a triple-click
-                    // the paragraph; a drag after either extends by them.
-                    handler.selectRun(granularity, around: selectionEnd?(event).offset ?? caretOffset(event))
-                } else {
-                    // Plain click: caret to the column and drop any selection.
-                    // Don't anchor here — a drag anchors on its first .dragged
-                    // event; anchoring on the press would leave a collapsed
-                    // anchor that a later arrow key turns into a phantom
-                    // selection. The drag anchors where the press landed as a
-                    // selection's end, where that is not the caret's place.
-                    handler.cursorPosition = caretOffset(event)
-                    handler.rowEdgeHead = nil
-                    handler.clearSelection()
-                    handler.pressAnchor = selectionEnd?(event).offset
-                }
-                return true
+                return handleLeftPress(
+                    event, handler: handler,
+                    focus: (manager: focusManager, id: captureFocusID, dispatcher: mouseDispatcher),
+                    isDisclosure: isDisclosure, caretOffset: caretOffset,
+                    vertical: vertical, placeHead: placeHead(at:))
             // Only the left button's, as the editor's (`TextEditor`).
             case .dragged where event.button == .left:
+                if handler.block != nil, let point = vertical?.blockPoint(event) {
+                    handler.cursorPosition = caretOffset(event)
+                    handler.rowEdgeHead = nil
+                    handler.extendBlock(to: point, shift: event.shift)
+                    return true
+                }
                 // After a multi-click, by its runs.
-                if handler.extendRun(to: selectionEnd?(event).offset ?? caretOffset(event)) { return true }
+                if handler.extendRun(to: vertical?.selectionEnd(event).offset ?? caretOffset(event)) { return true }
                 // The press was claimed, so this drag is bound to us: extend the
                 // selection to the dragged column, anchored at the press.
                 handler.startOrExtendSelection(from: handler.pressAnchor)
                 placeHead(at: event)
                 return true
             case .released where event.button == .left:
+                handler.finishBlock()
                 // A drag or a Shift-click that ends on its own anchor leaves no
                 // selection, and its head is a caret: on a wrapped row's first
                 // character or its end (`rowEdgeHead`), it goes where a click there puts
@@ -219,9 +181,9 @@ enum TextFieldMouseHandler {
                 return true
             // A vertical field's wheel scrolls its rows and leaves the caret.
             case .scrolled where event.button == .scrollUp:
-                return wheel?(-ViewConstants.mouseWheelScrollLines) ?? false
+                return vertical?.wheel(-ViewConstants.mouseWheelScrollLines) ?? false
             case .scrolled where event.button == .scrollDown:
-                return wheel?(ViewConstants.mouseWheelScrollLines) ?? false
+                return vertical?.wheel(ViewConstants.mouseWheelScrollLines) ?? false
             default:
                 return false
             }
@@ -247,5 +209,53 @@ enum TextFieldMouseHandler {
             let offset = cell.map { caretOffset(MouseEvent(button: .left, phase: .released, x: $0.x, y: $0.y)) }
             return handler.dropText(text, atOffset: offset)
         }
+    }
+
+    @MainActor
+    private static func handleLeftPress(
+        _ event: MouseEvent,
+        handler: TextFieldHandler,
+        focus: (manager: FocusManager?, id: String, dispatcher: MouseEventDispatcher?),
+        isDisclosure: (MouseEvent) -> Bool,
+        caretOffset: (MouseEvent) -> Int,
+        vertical: VerticalCallbacks?,
+        placeHead: (MouseEvent) -> Void
+    ) -> Bool {
+        focus.manager?.focus(id: focus.id)
+        handler.isWheelScrolled = false
+        handler.pressAnchor = nil
+        if isDisclosure(event) {
+            handler.toggleSuggestionsOpen()
+            if handler.suggestionsActive {
+                focus.dispatcher?.handOffGesture()
+                focus.dispatcher?.pressOpenedPopup(
+                    MouseEventDispatcher.OpenedPopup(
+                        isOpen: {
+                            handler.suggestionsActive
+                                && focus.manager?.isFocused(id: focus.id) == true
+                        },
+                        close: { handler.suggestionsOpen = false }))
+            }
+            return true
+        }
+        handler.multiClickRun = nil
+        handler.block = nil
+        handler.caretLean = .downstream
+        if event.meta, let point = vertical?.blockPoint(event) {
+            handler.cursorPosition = caretOffset(event)
+            handler.rowEdgeHead = nil
+            handler.beginBlock(at: point, shift: event.shift)
+        } else if event.shift {
+            handler.startOrExtendSelection()
+            placeHead(event)
+        } else if let granularity = TextSelectionGranularity(clickCount: event.clickCount) {
+            handler.selectRun(granularity, around: vertical?.selectionEnd(event).offset ?? caretOffset(event))
+        } else {
+            handler.cursorPosition = caretOffset(event)
+            handler.rowEdgeHead = nil
+            handler.clearSelection()
+            handler.pressAnchor = vertical?.selectionEnd(event).offset
+        }
+        return true
     }
 }

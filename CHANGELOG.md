@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Vertical `TextField`s (`axis: .vertical`) support Option-drag rectangular block selection.**
+
 **`Table.onMove(_:)` accepts a collection `Binding` and registers undo and redo steps automatically.**
 
 **`List` and `ForEach` `editActions` register undo and redo steps automatically.** Custom `.onMove(perform:)` and `.onDelete(perform:)` closures retain full control over their own undo registration.

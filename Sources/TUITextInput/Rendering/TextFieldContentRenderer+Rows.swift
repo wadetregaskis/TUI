@@ -29,6 +29,9 @@ extension TextFieldContentRenderer {
         /// The selected character offsets, if anything is selected.
         let selection: Range<Int>?
 
+        /// A rectangular Option-drag selection, if active.
+        var block: TextEditorBlock?
+
         /// Which row an offset where a row wrapped is drawn on.
         let affinity: TextSelectionAffinity
 
@@ -94,6 +97,15 @@ extension TextFieldContentRenderer {
             guard isFocused else {
                 return buildTextContent(text: text, palette: palette, background: surface, width: rows.width)
             }
+            if let activeBlock = rows.block, !activeBlock.columns.isEmpty {
+                let selectedColumns = activeBlock.rows.contains(index) ? activeBlock.columns : nil
+                let insertion =
+                    index == caretRow
+                    ? layout.cells(inRow: index, before: row.start + Self.caretOnRow(index, of: rows)) : nil
+                return buildBlockRow(
+                    text: text, selectedColumns: selectedColumns, insertionColumn: insertion,
+                    palette: palette, background: surface, width: rows.width)
+            }
             return buildTextWithCursor(
                 text: text,
                 cursorPosition: index == caretRow ? Self.caretOnRow(index, of: rows) : nil,
@@ -124,5 +136,49 @@ extension TextFieldContentRenderer {
         let lower = max(selection.lowerBound, row.start)
         let upper = min(selection.upperBound, row.end)
         return lower < upper ? (lower - row.start)..<(upper - row.start) : nil
+    }
+
+    /// Draws one row while a rectangular Option-drag block is active, lighting
+    /// up every cell in `selectedColumns` (including trailing pad cells on rows
+    /// shorter than the rectangle, matching `TextEditor`) and hiding the caret.
+    private func buildBlockRow(
+        text: String,
+        selectedColumns: Range<Int>?,
+        insertionColumn: Int?,
+        palette: any Palette,
+        background: Color?,
+        width: Int
+    ) -> FieldContent {
+        let textForeground = (contentForeground ?? palette.foreground).resolve(with: palette)
+        let selection = Self.selectionColors(palette: palette, background: background, ink: textForeground)
+        var runs = RunAccumulator(ink: textForeground, field: background)
+        var column = 0
+        for source in text {
+            let char = displayCharacter(source)
+            let cells = max(1, char.terminalWidth)
+            if column + cells > width { break }
+            let isSelected = selectedColumns?.contains(column) ?? false
+            runs.append(
+                char,
+                ink: isSelected ? selection.foreground : textForeground,
+                field: isSelected ? selection.background : background,
+                reversed: isSelected && selection.isReversed,
+                atColumn: column)
+            column += cells
+        }
+        while column < width {
+            let isSelected = selectedColumns?.contains(column) ?? false
+            runs.append(
+                " ",
+                ink: isSelected ? selection.foreground : textForeground,
+                field: isSelected ? selection.background : background,
+                reversed: isSelected && selection.isReversed,
+                atColumn: column)
+            column += 1
+        }
+        runs.flush(atColumn: column)
+        return FieldContent(
+            line: runs.line, caret: nil, claims: runs.claims,
+            insertionColumn: insertionColumn, scrollStart: 0)
     }
 }

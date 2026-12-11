@@ -26,6 +26,7 @@ extension TextFieldHandler {
         let count = text.wrappedValue.count
         let lower = min(max(0, wanted.lowerBound), count)
         let upper = min(max(lower, wanted.upperBound), count)
+        block = nil
         selectionAnchor = lower == upper ? nil : lower
         cursorPosition = upper
         // As the macOS text system leans a selection set from outside it.

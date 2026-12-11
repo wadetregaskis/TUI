@@ -161,6 +161,7 @@ extension _TextFieldCore {
             TextFieldContentRenderer.Rows(
                 layout: layout, characters: source.characters, isPrompt: source.isPrompt,
                 caret: handler.cursorPosition, selection: handler.selectionRange,
+                block: handler.isSecure ? nil : handler.block,
                 affinity: handler.caretAffinity, firstRow: firstRow, count: rowCount),
             isFocused: isFocused, palette: palette, cursorStyle: context.environment.textCursorStyle,
             cursorTimer: context.environment.cursorTimer, cursorTiming: context.environment.indicatorCycleTiming)
@@ -251,12 +252,20 @@ extension _TextFieldCore {
                 : layout.offset(inRow: row, atColumn: column, affinity: handler.selectionAffinity)
             return (offset, row)
         }
+        func gridPoint(at event: MouseEvent) -> CellPoint? {
+            guard !handler.isSecure, let layout = handler.softWrapLayout() else { return nil }
+            let row = min(handler.scrollRow + max(0, min(event.y, rowCount - 1)), max(0, layout.rows.count - 1))
+            let column = max(0, min(event.x - leading, layout.width))
+            return CellPoint(x: column, y: row)
+        }
         TextFieldMouseHandler.register(
             buffer: &buffer, context: context, handler: handler, persistedFocusID: persistedFocusID,
             hoverBox: hoverBox,
             isDisclosure: { event in event.y == 0 && (disclosure?.contains(event.x) ?? false) },
             caretOffset: { event in offset(at: event, asSelectionEnd: false).offset },
-            selectionEnd: { event in offset(at: event, asSelectionEnd: true) },
-            wheel: { delta in handler.scrollByWheel(delta, rowCount: rowCount) })
+            vertical: TextFieldMouseHandler.VerticalCallbacks(
+                selectionEnd: { event in offset(at: event, asSelectionEnd: true) },
+                blockPoint: gridPoint(at:),
+                wheel: { delta in handler.scrollByWheel(delta, rowCount: rowCount) }))
     }
 }

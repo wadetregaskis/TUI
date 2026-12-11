@@ -13,6 +13,7 @@ extension TextFieldHandler {
     /// Selects all text in the field.
     func selectAll() {
         guard !text.wrappedValue.isEmpty else { return }
+        block = nil
         selectionAnchor = 0
         cursorPosition = text.wrappedValue.count
     }
@@ -22,7 +23,12 @@ extension TextFieldHandler {
     /// Uses `pbcopy` on macOS. Does nothing if no text is selected, and
     /// nothing at all in a ``SecureField`` — see ``TextFieldHandler/isSecure``.
     func copySelection() {
-        guard !isSecure, let range = selectionRange else { return }
+        guard !isSecure else { return }
+        if let activeBlock = block, !activeBlock.columns.isEmpty {
+            copyToClipboard(blockText(activeBlock))
+            return
+        }
+        guard let range = selectionRange else { return }
 
         let current = text.wrappedValue
         let startIndex = current.index(current.startIndex, offsetBy: range.lowerBound)
@@ -42,7 +48,13 @@ extension TextFieldHandler {
     /// them. See ``TextFieldHandler/isSecure``.
     @MainActor
     func cutSelection() {
-        guard !isSecure, let range = selectionRange else { return }
+        guard !isSecure else { return }
+        if let activeBlock = block, !activeBlock.columns.isEmpty {
+            copyToClipboard(blockText(activeBlock))
+            deleteBlock(activeBlock)
+            return
+        }
+        guard let range = selectionRange else { return }
 
         let current = text.wrappedValue
         let startIndex = current.index(current.startIndex, offsetBy: range.lowerBound)
@@ -107,9 +119,13 @@ extension TextFieldHandler {
         pushUndoState()
 
         // Replace selection if present
-        if let range = selectionRange {
+        if let activeBlock = block, !activeBlock.columns.isEmpty {
+            deleteBlockWithoutUndo(activeBlock)
+        } else if let range = selectionRange {
             deleteRangeWithoutUndo(range)
             clearSelection()
+        } else {
+            block = nil
         }
 
         // Insert text

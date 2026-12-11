@@ -240,7 +240,9 @@ extension TextFieldHandler {
         }
         // Where the newline goes: the caret, or the start of the selection it
         // replaces.
-        let start = selectionRange?.lowerBound ?? cursorPosition
+        let start =
+            block.flatMap { active in !active.columns.isEmpty ? blockSpans(active).first?.lowerBound : nil }
+            ?? selectionRange?.lowerBound ?? cursorPosition
         insertCharacter("\n")
         cursorPosition = start
     }
