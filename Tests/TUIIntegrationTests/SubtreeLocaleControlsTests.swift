@@ -224,4 +224,31 @@ struct SubtreeLocaleControlsTests {
         #expect(screen.contains("Abbrechen"), "\(screen)")
         #expect(!screen.contains("Cancel"), "\(screen)")
     }
+
+    private struct SearchablePromptPage: View {
+        @State private var query = ""
+
+        var body: some View {
+            Text("Results")
+                .searchable(text: $query)
+                .environment(\.locale, Locale(identifier: "de"))
+        }
+    }
+
+    private struct SearchablePromptApp: App {
+        var body: some Scene {
+            WindowGroup { SearchablePromptPage() }
+        }
+    }
+
+    @Test("A .searchable field's default Search prompt follows the subtree's locale")
+    func searchableDefaultPromptFollowsLocale() {
+        var now: Int64 = 0
+        let app = TestApp(SearchablePromptApp(), width: 40, height: 8)
+        frame(app, &now)
+        frame(app, &now)
+        let screen = app.screen.lines.joined(separator: "\n")
+        #expect(screen.contains("Suche"), "\(screen)")
+        #expect(!screen.contains("Search"), "\(screen)")
+    }
 }

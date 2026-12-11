@@ -69,6 +69,7 @@ struct SearchableModifier<Content: View> {
     /// subtree (or a test) can show it in another language without switching
     /// the whole process, as `LocalizedString` reads its service.
     @Environment(\.localizationService) private var localizationService
+    @Environment(\.stringLanguage) private var stringLanguage
 
     /// The magnifier that faces the field from `iconPlacement`'s side: 🔎 is
     /// RIGHT-pointing so it looks rightward into a trailing field, 🔍 is
@@ -267,7 +268,10 @@ struct SearchableModifier<Content: View> {
         // The fallback prompt is the framework's word, not the caller's, so it
         // comes from the table. `Text(verbatim:)` because the lookup has
         // already happened — see `ContentUnavailableView.search`.
-        let defaultPrompt = Text(verbatim: localizationService.string(for: LocalizationKey.Label.search))
+        let defaultPrompt = Text(
+            verbatim: localizationService.frameworkReading(
+                LocalizationKey.Label.search.rawValue, in: stringLanguage
+            ).text)
         let tokenSink = tokens?.sink
         var offered = text.wrappedValue.isEmpty ? tokens?.suggestions ?? [] : []
         if !offered.isEmpty, !suggestions.entries.isEmpty {
@@ -315,5 +319,6 @@ extension SearchableModifier: View {}
         _scopeBar.resolveEnvironment(environment)
         _selection.resolveEnvironment(environment)
         _localizationService.resolveEnvironment(environment)
+        _stringLanguage.resolveEnvironment(environment)
     }
 }

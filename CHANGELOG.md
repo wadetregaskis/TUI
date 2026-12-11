@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `.searchable` field's default `Search` prompt follows a subtree's `.environment(\.locale, _)`.**
+
 **Untinted `List` row separators and unfocused selection indicators blend over `enclosingSurface`.**
 
 **Bouncing spinners and pulsing SF Symbols composite over their enclosing surface.** Inside a `TabView`, `List`, `GroupBox` or glass surface, faded steps blend into `enclosingSurface` rather than the root page background.
