@@ -41,11 +41,13 @@ struct QuirkTableView: View {
         }
     }
 
+    private var glyphWidth: Int { max(7, Clusters.field) }
+
     private var columnHeadings: some View {
         HStack(spacing: 1) {
             Text(pad("", 3)).foregroundStyle(.palette.foregroundTertiary)
             Text(pad("Class", 24)).foregroundStyle(.palette.foregroundTertiary)
-            Text(pad("Glyph", 7)).foregroundStyle(.palette.foregroundTertiary)
+            Text(pad("Glyph", glyphWidth)).foregroundStyle(.palette.foregroundTertiary)
             Text(pad("Wide", 5)).foregroundStyle(.palette.foregroundTertiary)
             Text(pad("Moves", 6)).foregroundStyle(.palette.foregroundTertiary)
             Text("Workaround").foregroundStyle(.palette.foregroundTertiary)
@@ -63,7 +65,7 @@ struct QuirkTableView: View {
             // The glyph column is padded to its CLAIMED width and no further,
             // so a terminal that advances differently visibly ragged-edges this
             // column — the table is itself a test.
-            Text(pad(cluster.text, 7))
+            Text(pad(cluster.text, glyphWidth))
             Text(pad("\(width)", 5)).foregroundStyle(.palette.foregroundSecondary)
             Text(pad("\(advance)", 6))
                 .foregroundStyle(diverges ? .palette.warning : .palette.foregroundSecondary)

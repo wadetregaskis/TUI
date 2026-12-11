@@ -29,6 +29,7 @@ struct CustomClientView: View {
     @State private var quirks = TerminalQuirks()
     @State private var terminalName = ""
     @State private var savedTo: String?
+    @State private var saveError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -223,11 +224,14 @@ struct CustomClientView: View {
                 Text("Terminal name and version:")
                 TextField("e.g. Kitty 0.42.1", text: $terminalName).frame(width: 28)
             }
-            Button("Write report to a file") { savedTo = writeReport() }
+            Button("Write report to a file") { writeReport() }
                 .buttonStyle(.borderless)
             if let savedTo {
                 Text("Written to \(savedTo) — send that file, or paste the text below.")
                     .foregroundStyle(.palette.success)
+            } else if let saveError {
+                Text(saveError)
+                    .foregroundStyle(.palette.error)
             }
             // One Text per line: a single multi-line string is at the mercy of
             // whatever width the surrounding stack settles on, and a report
@@ -268,14 +272,20 @@ struct CustomClientView: View {
         text.unicodeScalars.map { $0.value == 0x1B ? "ESC" : String(Character($0)) }.joined()
     }
 
-    private func writeReport() -> String {
+    private func writeReport() {
         let name = "tuikit-terminal-quirks.txt"
-        let path = FileManager.default.currentDirectoryPath + "/" + name
+        let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent(name)
         do {
-            try report.write(toFile: path, atomically: true, encoding: .utf8)
-            return path
+            #if canImport(WASILibc)
+                try Data(report.utf8).write(to: url)
+            #else
+                try Data(report.utf8).write(to: url, options: .atomic)
+            #endif
+            savedTo = url.path
+            saveError = nil
         } catch {
-            return "could not write \(path): \(error.localizedDescription)"
+            savedTo = nil
+            saveError = "Could not write \(url.path): \(error.localizedDescription)"
         }
     }
 }
