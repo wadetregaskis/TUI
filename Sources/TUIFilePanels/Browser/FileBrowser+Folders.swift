@@ -44,7 +44,7 @@ extension FileBrowser {
             }
         }
         folderLoadingTimers[path] = timer
-        let read = Task { await self.read(path, generation: started) }
+        let read = Task { [weak self] in if let self { await self.read(path, generation: started) } }
         foldersReading[path] = (started, read)
         await read.value
     }
@@ -61,7 +61,7 @@ extension FileBrowser {
             }
         }
         let result = await DirectoryListing.load(URL(fileURLWithPath: path), rule: rule)
-        guard generation == started else { return }
+        guard generation == started, path != directory.path else { return }
         // Named through the folder as it was asked for: a branch beneath a
         // link names its items through the link, as the listing names them.
         // A folder that cannot be read has no items, and the reason is kept
@@ -214,6 +214,10 @@ extension FileBrowser {
             folderLoadingTimers.removeValue(forKey: path)
             foldersShowingLoading.remove(path)
         }
+        for (path, entry) in foldersReading where !isKeptPath(path) {
+            entry.read.cancel()
+            foldersReading.removeValue(forKey: path)
+        }
     }
 
     /// Forgets every folder read but the one shown: they are read again as
@@ -221,6 +225,8 @@ extension FileBrowser {
     func forgetFolders() {
         folderLoadingTimers.values.forEach { $0.cancel() }
         folderLoadingTimers = [:]
+        foldersReading.values.forEach { $0.read.cancel() }
+        foldersReading = [:]
         foldersShowingLoading = []
         folderListings = [:]
         folderFailures = [:]

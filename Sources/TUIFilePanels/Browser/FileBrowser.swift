@@ -165,8 +165,10 @@ final class FileBrowser {
         startLoadingPlaceholderTimer()
     }
 
-    deinit {
+    isolated deinit {
         loadingPlaceholderTask?.cancel()
+        folderLoadingTimers.values.forEach { $0.cancel() }
+        foldersReading.values.forEach { $0.read.cancel() }
     }
 
     private func startLoadingPlaceholderTimer() {
@@ -248,7 +250,7 @@ final class FileBrowser {
     /// Reads the folder again, as it is now, and every other folder as it is
     /// asked for again.
     func reload() {
-        generation += 1
+        generation &+= 1
         forgetFolders()
         state = .loading
         startLoadingPlaceholderTimer()

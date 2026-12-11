@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`FileBrowser` cancels in-flight folder reads cleanly on navigation, reload and teardown.**
+
 **`ChannelCurveEditorPanel` and `ASCIIToneCurve.Ramp` handle `NaN` and extreme point coordinates without trapping.**
 
 **Interpolated titles on `ColorPickerPanel`, `GradientEditorPanel`, `ToneCurveEditorPanel` and `ChannelCurveEditorPanel` follow `.environment(\.locale, _)`.**
