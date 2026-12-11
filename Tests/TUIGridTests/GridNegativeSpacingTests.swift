@@ -63,4 +63,26 @@ struct GridNegativeSpacingTests {
         let measured = measureChild(grid, proposal: .unspecified, context: context())
         #expect(measured.height == 1)
     }
+
+    @Test("A lazy grid's negative track spacing never reports a negative size or collapses to zero")
+    func lazyGridNegativeTrackSpacingNeverGoesNegativeOrVanishes() {
+        let grid = LazyVGrid(columns: [GridItem(.fixed(2), spacing: -5), GridItem(.fixed(2))]) {
+            Text("ab")
+            Text("cd")
+        }
+        let unconstrained = measureChild(grid, proposal: .unspecified, context: context())
+        let constrained = measureChild(grid, proposal: ProposedViewSize(width: 20, height: 10), context: context())
+        let buffer = renderToBuffer(grid, context: context())
+        #expect(unconstrained.width == 2 && unconstrained.height == 1, "unconstrained: \(unconstrained)")
+        #expect(constrained.width == 2 && constrained.height == 1, "constrained: \(constrained)")
+        #expect(buffer.lines.map(\.stripped).first?.hasPrefix("cd") == true, "\(buffer.lines.map(\.stripped))")
+
+        // Also check when an earlier line/track is taller/wider than a later overlapped one.
+        let tallerFirst = LazyVGrid(columns: [GridItem(.fixed(2))], spacing: -5) {
+            Text("a\nb\nc\nd")
+            Text("x")
+        }
+        let tallSize = measureChild(tallerFirst, proposal: .unspecified, context: context())
+        #expect(tallSize.height == 4, "earlier 4-row line still spans 4 rows: \(tallSize)")
+    }
 }

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`LazyVGrid` and `LazyHGrid` prevent negative track spacing from collapsing layout sizes.**
+
 **`GridLayout` clamps extreme `horizontalSpacing` and `verticalSpacing` values safely.**
 
 **`ImageAdjustments` handles non-finite and extreme values without trapping.**

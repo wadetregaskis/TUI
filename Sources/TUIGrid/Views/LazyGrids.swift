@@ -76,9 +76,10 @@ private struct _LazyGridLayout: Layout, Sendable, Equatable {
         return breadths
     }
 
-    /// The tracks' total extent, gaps included.
+    /// The tracks' total extent, gaps included (holding negative gaps to the
+    /// extent placed before them so the grid is never narrower than nothing).
     private func acrossExtent(_ tracks: [GridTrack]) -> Int {
-        tracks.reduce(0) { $0 + $1.extent } + tracks.dropLast().reduce(0) { $0 + $1.spacing }
+        Self.trackStarts(tracks.map(\.extent), gaps: tracks.map(\.spacing)).end
     }
 
     /// The extent available for the tracks to divide.
@@ -125,8 +126,9 @@ private struct _LazyGridLayout: Layout, Sendable, Equatable {
             }
         }
         guard !extents.isEmpty else { return 0 }
-        // Gaps go BETWEEN tracks, so there is one fewer than there are tracks.
-        return extents.reduce(0, +) + gaps.dropLast().reduce(0, +)
+        // Gaps go BETWEEN tracks, so there is one fewer than there are tracks;
+        // each negative gap pulls no further back than the origin.
+        return Self.trackStarts(extents, gaps: gaps).end
     }
 
     // MARK: Layout
@@ -176,13 +178,15 @@ private struct _LazyGridLayout: Layout, Sendable, Equatable {
         let breadths = lineBreadths(subviews, tracks: tracks)
         let origin = axis == .vertical ? bounds.y : bounds.x
         let starts = Self.lineStarts(breadths, spacing: spacing).starts
+        let trackOffsets = Self.trackStarts(tracks.map(\.extent), gaps: tracks.map(\.spacing)).starts
+        let acrossOrigin = axis == .vertical ? bounds.x : bounds.y
 
         for (line, breadth) in breadths.enumerated() {
             let along = origin + starts[line]
-            var across = axis == .vertical ? bounds.x : bounds.y
             for (column, track) in tracks.enumerated() {
                 let index = line * tracks.count + column
                 guard index < subviews.count else { break }
+                let across = acrossOrigin + trackOffsets[column]
 
                 let cell =
                     axis == .vertical
@@ -192,24 +196,35 @@ private struct _LazyGridLayout: Layout, Sendable, Equatable {
                     in: cell,
                     anchor: (track.alignment ?? alignment).unitPoint,
                     proposal: ProposedViewSize(width: cell.width, height: cell.height))
-                across += track.extent + track.spacing
             }
         }
     }
 
-    /// Where each line of `breadths` starts along the grid, and where the last
-    /// one ends: `spacing` between each two, a negative one held to the extent
-    /// placed before it, as a stack holds one (`FrameBuffer.appliedGap`).
+    /// Where each line of `breadths` starts along the grid, and the furthest
+    /// edge any line reaches: `spacing` between each two, a negative one held
+    /// to the extent placed before it, as a stack holds one (`FrameBuffer.appliedGap`).
     private static func lineStarts(_ breadths: [Int], spacing: Int) -> (starts: [Int], end: Int) {
+        trackStarts(breadths, gaps: Array(repeating: spacing, count: max(0, breadths.count - 1)))
+    }
+
+    /// Where each track of `extents` starts, with `gaps[i]` after track `i`,
+    /// holding any negative gap to `-placed` and tracking the high-water `end`
+    /// so an overlapped shorter track never under-reports an earlier wider one.
+    private static func trackStarts(_ extents: [Int], gaps: [Int]) -> (starts: [Int], end: Int) {
         var starts: [Int] = []
-        starts.reserveCapacity(breadths.count)
+        starts.reserveCapacity(extents.count)
         var placed = 0
-        for (line, breadth) in breadths.enumerated() {
-            if line > 0 { placed += spacing < 0 ? max(spacing, -placed) : spacing }
+        var end = 0
+        for (index, extent) in extents.enumerated() {
+            if index > 0 {
+                let gap = index - 1 < gaps.count ? gaps[index - 1] : 0
+                placed += gap < 0 ? max(gap, -placed) : gap
+            }
             starts.append(placed)
-            placed += breadth
+            placed += extent
+            end = max(end, placed)
         }
-        return (starts, placed)
+        return (starts, end)
     }
 }
 
