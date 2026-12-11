@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`FilePanelRemoteNotice` draws `!` instead of `⚠️` under `.ascii` text spelling.**
+
 **Open `FilePanel` presentations update their labels on live `\.locale` changes, and multi-file `fileExporter` names localise `"Untitled"` in the subtree language.**
 
 **`FilePanelPresenter` preserves `.includeHiddenFiles` when restoring a customization directory without a stored hidden-files toggle state.**

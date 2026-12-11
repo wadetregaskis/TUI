@@ -85,11 +85,12 @@ struct FilePanelRemoteNotice: View {
     let hostName: String
 
     @Environment(\.supportsEmojiChrome) private var supportsEmojiChrome
+    @Environment(\.textSpelling) private var textSpelling
     @Environment(\.stringLanguage) private var stringLanguage
 
     var body: some View {
         HStack(spacing: 1) {
-            if supportsEmojiChrome {
+            if supportsEmojiChrome, !textSpelling.isASCII {
                 Text(verbatim: AlertPanelMark.warning)
             } else {
                 Text(verbatim: "!").bold()
