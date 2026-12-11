@@ -64,8 +64,9 @@ struct ProgressViewTimerTests {
 
     @Test("The label reads minutes and seconds, and hours from an hour")
     func labelFormat() {
-        #expect(DefaultDateProgressLabel.timerText(seconds: 5) == "0:05")
-        #expect(DefaultDateProgressLabel.timerText(seconds: 725) == "12:05")
-        #expect(DefaultDateProgressLabel.timerText(seconds: 3723) == "1:02:03")
+        let posix = Locale(identifier: "en_US_POSIX")
+        #expect(TimeSpan.clock(seconds: 5, showsHours: true, locale: posix) == "0:05")
+        #expect(TimeSpan.clock(seconds: 725, showsHours: true, locale: posix) == "12:05")
+        #expect(TimeSpan.clock(seconds: 3723, showsHours: true, locale: posix) == "1:02:03")
     }
 }

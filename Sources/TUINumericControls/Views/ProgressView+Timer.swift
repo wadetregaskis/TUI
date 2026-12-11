@@ -78,7 +78,7 @@ nonisolated public struct DefaultDateProgressLabel: View {
 
     @MainActor public var body: some View {
         TimelineView(TimerIntervalSchedule(start: start, end: end)) { timeline in
-            Text(verbatim: Self.timerText(seconds: seconds(at: timeline.date)))
+            _LocalizedDateProgressText(seconds: seconds(at: timeline.date))
         }
     }
 
@@ -89,16 +89,14 @@ nonisolated public struct DefaultDateProgressLabel: View {
         // many seconds left, which `Int(_:)` trapped on (CONC-6).
         return Int(clamping: countsDown ? (end - now).rounded(.up) : (now - start).rounded(.down))
     }
+}
 
-    /// `m:ss`, or `h:mm:ss` from an hour.
-    @MainActor static func timerText(seconds: Int) -> String {
-        let hours = seconds / 3600
-        let minutes = seconds / 60 % 60
-        let secs = seconds % 60
-        func twoDigits(_ value: Int) -> String { value < 10 ? "0\(value)" : "\(value)" }
-        return hours > 0
-            ? "\(hours):\(twoDigits(minutes)):\(twoDigits(secs))"
-            : "\(minutes):\(twoDigits(secs))"
+private struct _LocalizedDateProgressText: View {
+    let seconds: Int
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        Text(verbatim: TimeSpan.clock(seconds: seconds, showsHours: true, locale: locale))
     }
 }
 

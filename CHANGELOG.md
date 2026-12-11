@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`ProgressView(timerInterval:)` formats its default label through `TimeSpan.clock` in the subtree's `.environment(\.locale, _)`.**
+
 **Circular `Gauge` styles honour `.labelsHidden()`.**
 
 **`Grid`, `LazyVGrid` and `LazyHGrid` guard extreme `.adaptive` proposals, match zero-width empty `GridRow` height and clamp `GridLayout` spacing mutations.**
