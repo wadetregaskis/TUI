@@ -48,7 +48,7 @@ extension _StopChipDragHandle: Renderable, Layoutable {
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         var buffer = TUIView.renderToBuffer(content, context: context)
-        guard !context.isMeasuring,
+        guard context.environment.isEnabled, !context.isMeasuring,
             let dispatcher = context.environment.mouseEventDispatcher
         else { return buffer }
 

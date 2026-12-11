@@ -225,7 +225,7 @@ struct _SwatchGridCore: View, Renderable {
         }
 
         // Mouse: clicking a swatch commits it. One handler per cell.
-        if !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher {
+        if !isDisabled, !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher {
             let focusManager = context.environment.focusManager
             for row in 0..<rows {
                 for col in 0..<columns {

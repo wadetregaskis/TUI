@@ -465,4 +465,25 @@ struct Palette256ReflowTests {
         #expect(seen.count > 10, "…through many rows: \(seen.count)")
         #expect(seen.allSatisfy { (0...255).contains($0) })
     }
+
+    @Test("A disabled 256-colour grid ignores swatch clicks and steals no focus")
+    func disabledGridIgnoresMouseClicks() {
+        let tui = TUIContext()
+        let fm = FocusManager()
+        let box = ColorBox(.palette256(0))
+        let grid = _Color256GridCore(selection: box.binding, focusID: "grid-disabled").disabled(true)
+        var env = EnvironmentValues()
+        env.focusManager = fm
+        env.mouseEventDispatcher = tui.mouseEventDispatcher
+        let ctx = RenderContext(availableWidth: 64, availableHeight: 24, environment: env, tuiContext: tui)
+        fm.beginRenderPass()
+        let buffer = renderToBuffer(grid, context: ctx)
+        fm.endRenderPass()
+        let target = Palette256Layout.place(cellWidth: 2).cells.first { $0.index == 255 }!
+        tui.mouseEventDispatcher.setRegions(buffer.hitTestRegions)
+        _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: target.x, y: target.y))
+        _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: target.x, y: target.y))
+        #expect(box.color == Color.palette256(0), "disabled grid must not commit clicked swatch, got \(box.color)")
+        #expect(fm.currentFocusedID != "grid-disabled")
+    }
 }

@@ -393,7 +393,7 @@ struct _Color256GridCore: View, Renderable {
         // Mouse: clicking any swatch commits its index (fixes the grid ignoring
         // clicks). One handler per cell so the click maps to an exact index
         // without any event-coordinate arithmetic.
-        if !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher {
+        if !isDisabled, !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher {
             let focusManager = context.environment.focusManager
             for cell in cells {
                 let index = cell.index

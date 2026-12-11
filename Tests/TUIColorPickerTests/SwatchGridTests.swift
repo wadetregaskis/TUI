@@ -331,4 +331,29 @@ struct CuratedPaletteTests {
             #expect(text.contains(label), "tab \(label) present in the wrapped strip")
         }
     }
+
+    @Test("A disabled swatch grid ignores swatch clicks and steals no focus")
+    func disabledSwatchGridIgnoresClicks() {
+        var picked = SwatchPalettes.crayons[0].color
+        let tui = TUIContext()
+        let fm = FocusManager()
+        let view = _SwatchGridCore(
+            entries: SwatchPalettes.crayons.map(\.color), columns: 8,
+            selection: Binding(get: { picked }, set: { picked = $0 }),
+            focusID: "swatch-disabled"
+        )
+        .disabled(true)
+        var env = EnvironmentValues()
+        env.focusManager = fm
+        env.mouseEventDispatcher = tui.mouseEventDispatcher
+        let ctx = RenderContext(availableWidth: 40, availableHeight: 16, environment: env, tuiContext: tui)
+        fm.beginRenderPass()
+        let buffer = renderToBuffer(view, context: ctx)
+        fm.endRenderPass()
+        tui.mouseEventDispatcher.setRegions(buffer.hitTestRegions)
+        _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: 5, y: 1))
+        _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 5, y: 1))
+        #expect(picked == SwatchPalettes.crayons[0].color, "disabled swatch grid must not mutate selection")
+        #expect(fm.currentFocusedID != "swatch-disabled")
+    }
 }
