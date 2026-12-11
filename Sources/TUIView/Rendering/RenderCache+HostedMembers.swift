@@ -68,6 +68,15 @@ extension RenderCache {
     /// fiftieth of a `pickers` frame, its rows' segments each a host and each
     /// re-inked segment a clear.
     func membersHosted(under identity: ViewIdentity) -> [ViewIdentity] {
+        if identity.isRawRooted {
+            var found: [ViewIdentity] = []
+            for (host, record) in hostedMembers where host == identity || identity.isAncestor(of: host) {
+                for member in record.members where member != identity && !identity.isAncestor(of: member) {
+                    found.append(member)
+                }
+            }
+            return found
+        }
         guard let hosts = hostsByAncestor[identity.structuralHash] else { return [] }
         var found: [ViewIdentity] = []
         for host in hosts where host == identity || identity.isAncestor(of: host) {
@@ -77,5 +86,23 @@ extension RenderCache {
             }
         }
         return found
+    }
+
+    /// Transitively collects external members hosted under `roots` or any
+    /// descendant of a root (excluding the roots themselves).
+    func expandedHostedMembers(under roots: some Sequence<ViewIdentity>) -> Set<ViewIdentity> {
+        guard !hostedMembers.isEmpty else { return [] }
+        var visited = Set<ViewIdentity>()
+        var pending: [ViewIdentity] = []
+        for root in roots where visited.insert(root).inserted {
+            pending.append(contentsOf: membersHosted(under: root))
+        }
+        var expanded = Set<ViewIdentity>()
+        while let member = pending.popLast() {
+            guard visited.insert(member).inserted else { continue }
+            expanded.insert(member)
+            pending.append(contentsOf: membersHosted(under: member))
+        }
+        return expanded
     }
 }

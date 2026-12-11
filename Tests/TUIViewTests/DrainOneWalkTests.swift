@@ -129,4 +129,39 @@ struct DrainOneWalkTests {
         let visits = cache.stats.delta(since: before).clearVisits
         #expect(visits == tables, "\(writerCount) writers visited \(visits) entries of \(tables)")
     }
+
+    @Test("Multi-writer drains reach hosted members alongside their hosts in one table walk")
+    func multiWriterDrainReachesHostedMembersOnce() {
+        var random = Random(state: 99)
+        let hostTree = Self.tree(count: 60, random: &random, raw: false)
+        let memberRoot = ViewIdentity(rootType: Step.self)
+        var memberTree = [memberRoot]
+        for index in 1..<20 {
+            memberTree.append(memberTree[random.below(memberTree.count)].child(type: Step.self, index: index))
+        }
+        let allNodes = hostTree + memberTree
+
+        func setup() -> RenderCache {
+            let cache = Self.filled(allNodes)
+            cache.noteHostedMember(memberTree[0], host: hostTree[12])
+            cache.noteHostedMember(memberTree[7], host: hostTree[40])
+            cache.noteHostedMember(memberTree[15], host: memberTree[3])
+            return cache
+        }
+
+        let writers = Set([hostTree[2], hostTree[4], hostTree[12].parent ?? hostTree[0]])
+        let pairwise = setup()
+        for writer in writers { pairwise.clearAffected(by: writer) }
+
+        let drained = setup()
+        let before = drained.stats
+        let tables = drained.count * 2
+        for writer in writers { drained.invalidateRender(for: writer) }
+        drained.beginRenderPass()
+
+        #expect(drained.sizeClearGeneration == pairwise.sizeClearGeneration)
+        #expect(drained.stats.subtreeClears == pairwise.stats.subtreeClears)
+        #expect(drained.stats.delta(since: before).clearVisits == tables)
+        #expect(Self.survivors(drained, allNodes) == Self.survivors(pairwise, allNodes))
+    }
 }

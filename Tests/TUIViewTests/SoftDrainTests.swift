@@ -142,4 +142,29 @@ struct SoftDrainTests {
         #expect(record?.environment != nil)
         #expect(cache.revalidationRecord(for: { () in }, context: context) == nil)
     }
+
+    @Test("A soft writer marks or drops external hosted members and their descendants", arguments: [false, true])
+    func softDrainReachesHostedMembers(raw: Bool) {
+        let tree = Tree(raw: raw)
+        let externalRoot = raw ? ViewIdentity(path: "ExternalRoot") : ViewIdentity(rootType: Step.self)
+        let hosted = externalRoot.child(type: Step.self, index: 10)
+        let hostedChild = hosted.child(type: Step.self, index: 11)
+        let all = tree.all + [externalRoot, hosted, hostedChild]
+
+        for stamped in [true, false] {
+            for extraWriter in [false, true] {
+                let cache = Self.filled(all, stamped: stamped)
+                cache.noteHostedMember(hosted, host: tree.row)
+                cache.link.invalidateRenderSoftly(for: tree.parent)
+                if extraWriter { cache.link.invalidateRender(for: tree.sibling) }
+                cache.beginRenderPass()
+
+                let expectedHosted = stamped ? "bs" : "--"
+                let expectedSibling = extraWriter ? "--" : "BS"
+                #expect(
+                    Self.state(cache, all) == ["--", "--", stamped ? "bs" : "--", stamped ? "bs" : "--", expectedSibling, "BS", expectedHosted, expectedHosted],
+                    "raw=\(raw) stamped=\(stamped) extraWriter=\(extraWriter)")
+            }
+        }
+    }
 }

@@ -63,27 +63,21 @@ extension RenderCache {
         by identity: ViewIdentity, keepingSizes: Bool = false, includingDescendants: Bool = true,
         includingAncestors: Bool = true
     ) {
-        clearEntries(
-            by: identity, keepingSizes: keepingSizes, includingDescendants: includingDescendants,
-            includingAncestors: includingAncestors)
-        // And what is drawn here but cached elsewhere: a subview a container
-        // puts in this subtree draws at its declarer's identity, under this
-        // subtree's environment (``noteHostedMember(_:host:)``). A worklist, so
-        // members hosted under members are followed, each once.
-        guard includingDescendants, !hostedMembers.isEmpty else { return }
-        var visited: Set<ViewIdentity> = [identity]
-        var pending = membersHosted(under: identity)
-        while let member = pending.popLast() {
-            guard visited.insert(member).inserted else { continue }
-            clearEntries(by: member, keepingSizes: keepingSizes, includingDescendants: true, includingAncestors: true)
-            pending += membersHosted(under: member)
+        let hosted = includingDescendants ? expandedHostedMembers(under: [identity]) : []
+        if !hosted.isEmpty, !keepingSizes, includingAncestors {
+            clearAffected(byEachOf: [identity])
+            return
         }
+        clearEntries(
+            by: identity, extraTargets: hosted, keepingSizes: keepingSizes,
+            includingDescendants: includingDescendants, includingAncestors: includingAncestors)
     }
 
-    /// ``clearAffected(by:keepingSizes:includingDescendants:)`` without the
-    /// hosted members.
+    /// ``clearAffected(by:keepingSizes:includingDescendants:)`` with optional
+    /// external hosted members cleared in the same table walk.
     private func clearEntries(
-        by identity: ViewIdentity, keepingSizes: Bool, includingDescendants: Bool, includingAncestors: Bool
+        by identity: ViewIdentity, extraTargets: Set<ViewIdentity>, keepingSizes: Bool,
+        includingDescendants: Bool, includingAncestors: Bool
     ) {
         if !keepingSizes { sizeClearGeneration &+= 1 }
         invalidationGeneration &+= 1
@@ -91,6 +85,7 @@ extension RenderCache {
         // A body kept across frames goes with its view and what is below it,
         // never with what is above: nothing below a view changes its body.
         plainMemo.frameBodies.drop(at: identity, includingDescendants: includingDescendants)
+        for member in extraTargets { plainMemo.frameBodies.drop(at: member, includingDescendants: true) }
         // The hashes of `identity` and every ancestor of it, so "is the cached
         // identity `identity` or above it" is a set lookup per entry (confirmed
         // structurally on a hit) rather than a climb of `identity`'s chain per
@@ -102,21 +97,40 @@ extension RenderCache {
             chain.insert(node.structuralHash)
             cursor = node.parent
         }
+        var extraAtOrAbove: [Int: [ViewIdentity]] = [:]
+        let anyExtraRaw = extraTargets.contains(where: \.isRawRooted)
+        for target in extraTargets where !anyExtraRaw {
+            var extraCursor: ViewIdentity? = target
+            while let node = extraCursor, extraAtOrAbove[node.structuralHash]?.contains(node) != true {
+                extraAtOrAbove[node.structuralHash, default: []].append(node)
+                extraCursor = node.parent
+            }
+        }
+        var belowExtra = RetainedSubtreeIndex(roots: Array(extraTargets))
         func affects(_ cached: ViewIdentity) -> Bool {
             // Raw-rooted identities (tests, the empty default root) have no
             // chain to index: ancestry is a path prefix, and only the walk
             // sees it.
+            let matchesIdentity: Bool
             if identity.isRawRooted || cached.isRawRooted {
-                return cached == identity
+                matchesIdentity = cached == identity
                     || (includingAncestors && cached.isAncestor(of: identity))
                     || (includingDescendants && identity.isAncestor(of: cached))
+            } else if cached.depth <= identity.depth {
+                matchesIdentity = includingAncestors
+                    ? chain.contains(cached.structuralHash) && (cached == identity || cached.isAncestor(of: identity))
+                    : cached == identity
+            } else {
+                matchesIdentity = includingDescendants && identity.isAncestor(of: cached)
             }
-            if cached.depth <= identity.depth {
-                guard includingAncestors else { return cached == identity }
-                return chain.contains(cached.structuralHash)
-                    && (cached == identity || cached.isAncestor(of: identity))
+            if matchesIdentity { return true }
+            guard !extraTargets.isEmpty else { return false }
+            if anyExtraRaw || cached.isRawRooted {
+                return extraTargets.contains {
+                    cached == $0 || cached.isAncestor(of: $0) || $0.isAncestor(of: cached)
+                }
             }
-            return includingDescendants && identity.isAncestor(of: cached)
+            return extraAtOrAbove[cached.structuralHash]?.contains(cached) == true || belowExtra.retains(cached)
         }
         // `affects` reads `depth`, `isRawRooted`, `structuralHash`, `==` and
         // `isAncestor(of:)` — all structural, none of it available from a hash.
@@ -139,6 +153,10 @@ extension RenderCache {
     /// recorded what it was drawn from and under is kept, a suspect, and one
     /// that did not goes.
     func clearAffected(softlyBy writer: ViewIdentity) {
+        if !expandedHostedMembers(under: [writer]).isEmpty {
+            clearAffected(byEachOf: [writer], softly: [writer])
+            return
+        }
         // It marks afresh: what a re-check verified before says nothing of it.
         revalidation.forgetVerifiedRoots()
         sizeClearGeneration &+= 1
@@ -229,38 +247,28 @@ extension RenderCache {
         sizeClearGeneration &+= writers.count
         invalidationGeneration &+= writers.count
         stats.subtreeClears &+= writers.count
+        let targets = multiWriterTargets(writers: writers, softly: soft, keptOnly: keptOnly)
         for writer in writers { plainMemo.frameBodies.drop(at: writer, includingDescendants: !keptOnly.contains(writer)) }
-        let anyRawWriter = writers.contains(where: \.isRawRooted)
-        // Every writer and every ancestor of one, by hash. A chain stops where
-        // it meets one already indexed, whose ancestors are indexed too.
-        var atOrAbove: [Int: [ViewIdentity]] = [:]
-        for writer in writers where !anyRawWriter {
-            var cursor: ViewIdentity? = writer
-            while let node = cursor, atOrAbove[node.structuralHash]?.contains(node) != true {
-                atOrAbove[node.structuralHash, default: []].append(node)
-                cursor = node.parent
-            }
-        }
-        // Below a soft writer — a parent's write (Option C, §2.2) — an entry
-        // that recorded what it was drawn from and under is kept, a suspect,
-        // to be re-checked when it is looked up; one that did not is dropped.
-        // Below a hard writer, everything goes, as below every writer before.
-        // As `clearAffected(softlyBy:)`, and after hard writers too: they mark
-        // nothing, but forgetting costs only what a re-check after it verifies
-        // again, and a walk made again is rare.
+        for member in targets.hardHosted { plainMemo.frameBodies.drop(at: member, includingDescendants: true) }
+        for member in targets.softHosted { plainMemo.frameBodies.drop(at: member, includingDescendants: true) }
+        let atOrAbove = Self.ancestryIndex(of: targets.dropRoots, disabled: targets.anyRawWriter)
         revalidation.forgetVerifiedRoots()
-        let hard = soft.isEmpty && keptOnly.isEmpty ? writers : writers.subtracting(soft).subtracting(keptOnly)
-        var belowHard = RetainedSubtreeIndex(roots: Array(hard))
-        var belowSoft = RetainedSubtreeIndex(roots: Array(soft))
+        var belowHard = RetainedSubtreeIndex(roots: Array(targets.hard))
+        var belowSoft = RetainedSubtreeIndex(roots: Array(targets.softRoots))
         func verdict(_ cached: ViewIdentity, stamped: Bool) -> DrainVerdict {
-            if anyRawWriter || cached.isRawRooted {
-                if writers.contains(where: { cached == $0 || cached.isAncestor(of: $0) }) { return .drop }
-                if hard.contains(where: { $0.isAncestor(of: cached) }) { return .drop }
-                guard soft.contains(where: { $0.isAncestor(of: cached) }) else { return .keep }
+            if targets.anyRawWriter || cached.isRawRooted {
+                if targets.dropRoots.contains(where: { cached == $0 || cached.isAncestor(of: $0) }) { return .drop }
+                if targets.hard.contains(where: { $0.isAncestor(of: cached) }) { return .drop }
+                let isSoft =
+                    targets.softHosted.contains(cached)
+                    || targets.softRoots.contains(where: { $0.isAncestor(of: cached) })
+                guard isSoft else { return .keep }
                 return stamped ? .suspect : .dropUnrecorded
             }
             if atOrAbove[cached.structuralHash]?.contains(cached) == true || belowHard.retains(cached) { return .drop }
-            guard !soft.isEmpty, belowSoft.retains(cached) else { return .keep }
+            guard !soft.isEmpty || !targets.softHosted.isEmpty,
+                targets.softHosted.contains(cached) || belowSoft.retains(cached)
+            else { return .keep }
             return stamped ? .suspect : .dropUnrecorded
         }
         stats.clearVisits &+= entries.count + sizeEntries.count
@@ -292,6 +300,40 @@ extension RenderCache {
         }
         for key in staleSizeKeys { sizeEntries.removeValue(forKey: key) }
         logDebug("CLEAR AFFECTED by \(writers.count) writers: \(staleKeys.count) of \(entries.count + staleKeys.count) entries")
+    }
+
+    private func multiWriterTargets(
+        writers: Set<ViewIdentity>, softly soft: Set<ViewIdentity>, keptOnly: Set<ViewIdentity>
+    ) -> (
+        dropRoots: Set<ViewIdentity>, hard: Set<ViewIdentity>, softRoots: Set<ViewIdentity>,
+        hardHosted: Set<ViewIdentity>, softHosted: Set<ViewIdentity>, anyRawWriter: Bool
+    ) {
+        let hardWriters = soft.isEmpty && keptOnly.isEmpty ? writers : writers.subtracting(soft).subtracting(keptOnly)
+        let hardHosted = expandedHostedMembers(under: hardWriters)
+        let softHosted =
+            soft.isEmpty
+            ? Set<ViewIdentity>()
+            : expandedHostedMembers(under: soft).subtracting(hardWriters).subtracting(hardHosted)
+        let dropRoots = hardHosted.isEmpty ? writers : writers.union(hardHosted)
+        let hard = hardHosted.isEmpty ? hardWriters : hardWriters.union(hardHosted)
+        let softRoots = softHosted.isEmpty ? soft : soft.union(softHosted)
+        let anyRawWriter = dropRoots.contains(where: \.isRawRooted) || softHosted.contains(where: \.isRawRooted)
+        return (dropRoots, hard, softRoots, hardHosted, softHosted, anyRawWriter)
+    }
+
+    private static func ancestryIndex(
+        of roots: Set<ViewIdentity>, disabled: Bool
+    ) -> [Int: [ViewIdentity]] {
+        guard !disabled else { return [:] }
+        var atOrAbove: [Int: [ViewIdentity]] = [:]
+        for root in roots {
+            var cursor: ViewIdentity? = root
+            while let node = cursor, atOrAbove[node.structuralHash]?.contains(node) != true {
+                atOrAbove[node.structuralHash, default: []].append(node)
+                cursor = node.parent
+            }
+        }
+        return atOrAbove
     }
 }
 

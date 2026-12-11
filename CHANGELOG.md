@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Multi-writer and soft `RenderCache` drains traverse hosted members and their descendants.**
+
 **Right-clicking non-link words dismisses an open inline-link context menu cleanly.**
 
 **Clipped overlays retain scroll-reveal metadata and hit-region clips when bounded to small terminals.**
