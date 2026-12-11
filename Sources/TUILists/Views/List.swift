@@ -121,6 +121,10 @@ nonisolated public struct List<SelectionValue: Hashable & Sendable, Content: Vie
     /// The optional title displayed in the border.
     let title: String?
 
+    /// The source that produced ``title`` when initialised with a
+    /// `LocalizedStringKey`, so subtrees overriding `\.locale` can re-localise it.
+    var titleSource: LocalizedTextSource?
+
     /// The content of the list (typically ForEach).
     let content: Content
 
@@ -162,6 +166,7 @@ nonisolated public struct List<SelectionValue: Hashable & Sendable, Content: Vie
         // `disabled(_:) -> List` below was quietly not doing.
         _ListCore(
             title: title,
+            titleSource: titleSource,
             content: content,
             footer: footer,
             singleSelection: singleSelection,
@@ -201,8 +206,10 @@ extension List {
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
     ) {
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(
-            titleKey.localized, selection: selection, content: content, footer: footer)
+            resolved.plain, selection: selection, content: content, footer: footer)
+        self.titleSource = resolved.source
     }
 
     /// Creates a list whose title is displayed as written.
@@ -225,6 +232,7 @@ extension List {
         @ViewBuilder footer: () -> Footer
     ) {
         self.title = String(title)
+        self.titleSource = nil
         self.content = content()
         self.footer = footer()
         self.singleSelection = selection
@@ -247,6 +255,7 @@ extension List {
         @ViewBuilder footer: () -> Footer
     ) {
         self.title = nil
+        self.titleSource = nil
         self.content = content()
         self.footer = footer()
         self.singleSelection = selection
@@ -272,7 +281,9 @@ extension List where Footer == EmptyView {
         selection: Binding<SelectionValue?>?,
         @ViewBuilder content: () -> Content
     ) {
-        self.init(titleKey.localized, selection: selection, content: content)
+        let resolved = titleKey.resolvedLocalizedTitle
+        self.init(resolved.plain, selection: selection, content: content)
+        self.titleSource = resolved.source
     }
 
     /// Creates a list whose title is displayed as written.
@@ -291,6 +302,7 @@ extension List where Footer == EmptyView {
         @ViewBuilder content: () -> Content
     ) {
         self.title = String(title)
+        self.titleSource = nil
         self.content = content()
         self.footer = nil
         self.singleSelection = selection
@@ -311,6 +323,7 @@ extension List where Footer == EmptyView {
         @ViewBuilder content: () -> Content
     ) {
         self.title = nil
+        self.titleSource = nil
         self.content = content()
         self.footer = nil
         self.singleSelection = selection
@@ -338,8 +351,10 @@ extension List {
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
     ) {
+        let resolved = titleKey.resolvedLocalizedTitle
         self.init(
-            titleKey.localized, selection: selection, content: content, footer: footer)
+            resolved.plain, selection: selection, content: content, footer: footer)
+        self.titleSource = resolved.source
     }
 
     /// Creates a multi-selection list whose title is displayed as written.
@@ -360,6 +375,7 @@ extension List {
         @ViewBuilder footer: () -> Footer
     ) {
         self.title = String(title)
+        self.titleSource = nil
         self.content = content()
         self.footer = footer()
         self.singleSelection = nil
@@ -382,6 +398,7 @@ extension List {
         @ViewBuilder footer: () -> Footer
     ) {
         self.title = nil
+        self.titleSource = nil
         self.content = content()
         self.footer = footer()
         self.singleSelection = nil
@@ -407,7 +424,9 @@ extension List where Footer == EmptyView {
         selection: Binding<Set<SelectionValue>>?,
         @ViewBuilder content: () -> Content
     ) {
-        self.init(titleKey.localized, selection: selection, content: content)
+        let resolved = titleKey.resolvedLocalizedTitle
+        self.init(resolved.plain, selection: selection, content: content)
+        self.titleSource = resolved.source
     }
 
     /// Creates a multi-selection list whose title is displayed as written.
@@ -426,6 +445,7 @@ extension List where Footer == EmptyView {
         @ViewBuilder content: () -> Content
     ) {
         self.title = String(title)
+        self.titleSource = nil
         self.content = content()
         self.footer = nil
         self.singleSelection = nil
@@ -446,6 +466,7 @@ extension List where Footer == EmptyView {
         @ViewBuilder content: () -> Content
     ) {
         self.title = nil
+        self.titleSource = nil
         self.content = content()
         self.footer = nil
         self.singleSelection = nil
@@ -478,7 +499,9 @@ extension List {
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
     ) {
-        self.init(titleKey.localized, content: content, footer: footer)
+        let resolved = titleKey.resolvedLocalizedTitle
+        self.init(resolved.plain, content: content, footer: footer)
+        self.titleSource = resolved.source
     }
 
     /// Creates a selectionless list whose title is displayed as written.
@@ -497,6 +520,7 @@ extension List {
         @ViewBuilder footer: () -> Footer
     ) {
         self.title = String(title)
+        self.titleSource = nil
         self.content = content()
         self.footer = footer()
         self.singleSelection = nil
@@ -518,6 +542,7 @@ extension List {
         @ViewBuilder footer: () -> Footer
     ) {
         self.title = nil
+        self.titleSource = nil
         self.content = content()
         self.footer = footer()
         self.singleSelection = nil
@@ -540,7 +565,9 @@ extension List where Footer == EmptyView {
     ///   - titleKey: The key for the title displayed in the border.
     ///   - content: A ViewBuilder that defines the list content.
     public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
-        self.init(titleKey.localized, content: content)
+        let resolved = titleKey.resolvedLocalizedTitle
+        self.init(resolved.plain, content: content)
+        self.titleSource = resolved.source
     }
 
     /// Creates a selectionless list whose title is displayed as written.
@@ -554,6 +581,7 @@ extension List where Footer == EmptyView {
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, @ViewBuilder content: () -> Content) {
         self.title = String(title)
+        self.titleSource = nil
         self.content = content()
         self.footer = nil
         self.singleSelection = nil
@@ -572,6 +600,7 @@ extension List where Footer == EmptyView {
     ///   content.
     public init(@ViewBuilder content: () -> Content) {
         self.title = nil
+        self.titleSource = nil
         self.content = content()
         self.footer = nil
         self.singleSelection = nil
@@ -598,7 +627,9 @@ extension List where SelectionValue == Int, Footer == EmptyView {
     /// SelectionValue of `Int`. See ``init(_:content:footer:)-(LocalizedStringKey,_,_)``
     /// for the selectionless semantics.
     public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
-        self.init(titleKey.localized, content: content)
+        let resolved = titleKey.resolvedLocalizedTitle
+        self.init(resolved.plain, content: content)
+        self.titleSource = resolved.source
     }
 
     /// Creates a selectionless list whose title is displayed as written.
@@ -608,6 +639,7 @@ extension List where SelectionValue == Int, Footer == EmptyView {
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, @ViewBuilder content: () -> Content) {
         self.title = String(title)
+        self.titleSource = nil
         self.content = content()
         self.footer = nil
         self.singleSelection = nil
@@ -623,6 +655,7 @@ extension List where SelectionValue == Int, Footer == EmptyView {
     /// selectionless semantics.
     public init(@ViewBuilder content: () -> Content) {
         self.title = nil
+        self.titleSource = nil
         self.content = content()
         self.footer = nil
         self.singleSelection = nil

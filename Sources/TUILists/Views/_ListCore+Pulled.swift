@@ -254,7 +254,7 @@ extension _ListCore {
         probing.availableHeight = Self.chromeProbeHeight
         let rowLines =
             containerBodyHeight(
-                title: title, config: listContainerConfig(context: context), content: _ListContentView(lines: []),
+                title: resolvedTitle(in: context), config: listContainerConfig(context: context), content: _ListContentView(lines: []),
                 footer: footer, context: probing) - titleOverhead
         let chrome = max(0, Self.chromeProbeHeight - rowLines)
         let top = min(chrome, (style.showsBorder ? 1 : 0) + titleOverhead + style.rowPadding.top)

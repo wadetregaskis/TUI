@@ -641,7 +641,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     let selectionMode: SelectionMode
     let focusID: String?
     let isDisabled: Bool
-    let emptyPlaceholder: String?
+    let emptyPlaceholder: _LocalizedPlainText?
     let columnSpacing: Int
     var moveAction: ((IndexSet, Int) -> Void)?
     var dropInsertion: _TableDropInsertion?
@@ -2504,7 +2504,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         innerWidth: Int, rowArea: Int, gutter: Int, context: RenderContext
     ) -> [String] {
         let placeholder = context.spelled(
-            emptyPlaceholder ?? ViewConstants.localizedEmptyListPlaceholder(in: context.environment.stringLanguage))
+            emptyPlaceholder?.resolved(in: context)
+                ?? ViewConstants.localizedEmptyListPlaceholder(in: context.environment.stringLanguage))
         let lineWidth = innerWidth - gutter
         guard placeholder.strippedLength > lineWidth, lineWidth > 0 else { return [placeholder] }
         return TextWrapping.fit(placeholder, width: lineWidth, maxLines: max(1, rowArea))

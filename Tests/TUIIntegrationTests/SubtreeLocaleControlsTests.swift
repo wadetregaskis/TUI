@@ -13,7 +13,12 @@ import Foundation
 import Testing
 
 import TUI
+@testable import TUIApp
 @testable import TUIAppTestSupport
+@testable import TUIChrome
+@testable import TUICore
+@testable import TUIFoundation
+@testable import TUIStrings
 @testable import TUITesting
 @testable import TUITestSupport
 
@@ -404,5 +409,112 @@ struct SubtreeLocaleControlsTests {
         let confirmOut = confirmApp.screen.lines.joined(separator: "\n")
         #expect(confirmOut.contains("Textbestätigung"), "Text confirmationDialog title:\n\(confirmOut)")
         #expect(!confirmOut.contains("Text Confirm"), "Text confirmationDialog leaked English:\n\(confirmOut)")
+    }
+
+    @Test("Picker(.menu), MenuPresentationLabels, List title, empty placeholders, .help and ToolbarCustomizationPanel follow subtree locale")
+    func menuStatusLabelsHelpListPlaceholdersAndToolbarFollowSubtreeLocale() throws {
+        LocalizationService.shared.register(translations: [
+            "en": [
+                "test.locale.help.key": "English Help",
+                "test.locale.list.title": "English List",
+                "test.locale.placeholder": "English Empty",
+            ],
+            "de": [
+                "test.locale.help.key": "Deutsche Hilfe",
+                "test.locale.list.title": "Deutsche Liste",
+                "test.locale.placeholder": "Deutsch Leer",
+            ],
+        ])
+
+        let deLocale = Locale(identifier: "de")
+        let service = LocalizationService.shared
+        let deNoun = [service.frameworkReading(LocalizationKey.StatusBar.menuDropDown.rawValue, in: "de").text]
+        let expectedOpen = LocalizedStringKey.substituting(
+            deNoun, into: service.frameworkReading(LocalizationKey.StatusBar.openMenu.rawValue, in: "de").text)
+        let expectedClose = LocalizedStringKey.substituting(
+            deNoun, into: service.frameworkReading(LocalizationKey.StatusBar.closeMenu.rawValue, in: "de").text)
+        let enNoun = [service.string(for: LocalizationKey.StatusBar.menuDropDown)]
+        let englishOpen = LocalizedStringKey.substituting(enNoun, into: service.string(for: .openMenu))
+        let englishClose = LocalizedStringKey.substituting(enNoun, into: service.string(for: .closeMenu))
+        try #require(expectedOpen != englishOpen)
+        try #require(expectedClose != englishClose)
+
+        // Focused menu Picker publishes localized open/choose/close labels.
+        let harness = InputChainHarness(width: 40, height: 10)
+        var choice = 1
+        func makeMenuPicker() -> some View {
+            Picker("Choice", selection: Binding(get: { choice }, set: { choice = $0 })) {
+                Text("One").tag(1)
+                Text("Two").tag(2)
+            }
+            .focusID("mp")
+            .pickerStyle(.menu)
+            .environment(\.locale, deLocale)
+        }
+        harness.focusManager.focus(id: "mp")
+        _ = harness.frame(makeMenuPicker())
+        #expect(harness.statusBar.activationLabelOverride == expectedOpen)
+
+        // Open the menu picker -> escapeLabelOverride uses localized close label.
+        harness.press(KeyEvent(key: .space))
+        harness.focusManager.focus(id: harness.focusManager.currentFocusedID ?? "")
+        _ = harness.frame(makeMenuPicker())
+        #expect(harness.statusBar.escapeLabelOverride == expectedClose)
+
+        // List title, .listEmptyPlaceholder(key), .tableEmptyPlaceholder(key), .help(key), .help(Text(key)).
+        let listAndTable = VStack {
+            List("test.locale.list.title") { EmptyView() }
+                .listEmptyPlaceholder("test.locale.placeholder")
+                .frame(height: 5)
+            Table([Item]()) {
+                TableColumn("Name", value: \.name)
+            }
+            .tableEmptyPlaceholder("test.locale.placeholder")
+            .frame(height: 5)
+        }
+        .environment(\.locale, deLocale)
+
+        let rendered = renderToBuffer(listAndTable, context: makeRenderContext(width: 50, height: 16))
+            .lines.joined(separator: "\n")
+        #expect(rendered.contains("Deutsche Liste"), "List title:\n\(rendered)")
+        #expect(!rendered.contains("English List"), "List leaked English:\n\(rendered)")
+        #expect(rendered.components(separatedBy: "Deutsch Leer").count >= 3, "placeholders:\n\(rendered)")
+        #expect(!rendered.contains("English Empty"), "placeholder leaked English:\n\(rendered)")
+
+        let helpApp = TestApp(width: 50, height: 12) {
+            HStack(spacing: 20) {
+                Button("KeyHelp") {}
+                    .help("test.locale.help.key")
+                Button("TextHelp") {}
+                    .help(Text("test.locale.help.key"))
+            }
+            .environment(\.tooltipTrigger, .always)
+            .environment(\.tooltipStyle, .popover)
+            .environment(\.locale, deLocale)
+        }
+        let helpScreen = helpApp.screen.lines.joined(separator: "\n")
+        #expect(helpScreen.components(separatedBy: "Deutsche Hilfe").count >= 3, "help popovers:\n\(helpScreen)")
+        #expect(!helpScreen.contains("English Help"), "help leaked English:\n\(helpScreen)")
+
+        // Toolbar customization panel label-style toggles use localized framework labels.
+        let panel = _ToolbarCustomizationPanel(
+            toolbar: CustomizableToolbarDeclaration(
+                id: "tb", items: [], environment: EnvironmentValues(),
+                setShown: { _, _ in }, move: { _, _ in }, neighbour: { _, _ in nil }, reset: {}),
+            labelStyle: .titleAndIcon,
+            choosesLabelStyle: { _ in },
+            close: {}
+        )
+        .environment(\.locale, deLocale)
+        let panelScreen = renderToBuffer(panel, context: makeRenderContext(width: 60, height: 10))
+            .lines.map(\.stripped).joined(separator: "\n")
+        let expectedShow = LocalizationService.shared.frameworkReading(
+            LocalizationKey.Label.iconAndText.rawValue, in: "de"
+        ).text
+        let englishShow = LocalizationService.shared.string(for: LocalizationKey.Label.iconAndText)
+        if expectedShow != englishShow {
+            #expect(panelScreen.contains(expectedShow), "ToolbarCustomizationPanel:\n\(panelScreen)")
+            #expect(!panelScreen.contains(englishShow), "ToolbarCustomizationPanel leaked English:\n\(panelScreen)")
+        }
     }
 }

@@ -13,13 +13,13 @@ import TUIFoundation
 
 /// EnvironmentKey for the empty lists' placeholder in force for a subtree.
 private struct ListEmptyPlaceholderKey: EnvironmentKey {
-    static let defaultValue: String? = nil
+    static let defaultValue: _LocalizedPlainText? = nil
 }
 
 extension EnvironmentValues {
     /// What the lists in this subtree draw when they have no rows, or `nil`
     /// for the localized "No items".
-    var listEmptyPlaceholder: String? {
+    var listEmptyPlaceholder: _LocalizedPlainText? {
         get { self[ListEmptyPlaceholderKey.self] }
         set { self[ListEmptyPlaceholderKey.self] = newValue }
     }
@@ -48,7 +48,7 @@ extension View {
     /// - Parameter placeholderKey: The key for the text to show when empty.
     /// - Returns: A view whose empty lists show the placeholder.
     nonisolated public func listEmptyPlaceholder(_ placeholderKey: LocalizedStringKey) -> some View {
-        environment(\.listEmptyPlaceholder, placeholderKey.localized)
+        environment(\.listEmptyPlaceholder, _LocalizedPlainText(placeholderKey))
     }
 
     /// Sets the text the lists in this view draw when they have no rows,
@@ -65,6 +65,6 @@ extension View {
     /// - Returns: A view whose empty lists show the placeholder.
     @_disfavoredOverload
     nonisolated public func listEmptyPlaceholder<S: StringProtocol>(_ placeholder: S) -> some View {
-        environment(\.listEmptyPlaceholder, String(placeholder))
+        environment(\.listEmptyPlaceholder, _LocalizedPlainText(String(placeholder)))
     }
 }

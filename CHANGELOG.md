@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`List` titles and `.listEmptyPlaceholder` / `.tableEmptyPlaceholder` modifiers follow a subtree's `.environment(\.locale, _)`.**
+
 **`.help(_:)` tooltips and toolbar customisation toggles follow a subtree's `.environment(\.locale, _)`.**
 
 **Pop-up `Menu` and menu `Picker` open, choose and close hints follow a subtree's `.environment(\.locale, _)`.**

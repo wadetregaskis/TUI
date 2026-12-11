@@ -14,13 +14,13 @@ import TUIFoundation
 
 /// EnvironmentKey for the empty tables' placeholder in force for a subtree.
 private struct TableEmptyPlaceholderKey: EnvironmentKey {
-    static let defaultValue: String? = nil
+    static let defaultValue: _LocalizedPlainText? = nil
 }
 
 extension EnvironmentValues {
     /// What the tables in this subtree draw when they have no rows, or `nil`
     /// for the localized "No items".
-    var tableEmptyPlaceholder: String? {
+    var tableEmptyPlaceholder: _LocalizedPlainText? {
         get { self[TableEmptyPlaceholderKey.self] }
         set { self[TableEmptyPlaceholderKey.self] = newValue }
     }
@@ -49,7 +49,7 @@ extension View {
     /// - Parameter placeholderKey: The key for the text to show when empty.
     /// - Returns: A view whose empty tables show the placeholder.
     nonisolated public func tableEmptyPlaceholder(_ placeholderKey: LocalizedStringKey) -> some View {
-        environment(\.tableEmptyPlaceholder, placeholderKey.localized)
+        environment(\.tableEmptyPlaceholder, _LocalizedPlainText(placeholderKey))
     }
 
     /// Sets the text the tables in this view draw when they have no rows,
@@ -66,6 +66,6 @@ extension View {
     /// - Returns: A view whose empty tables show the placeholder.
     @_disfavoredOverload
     nonisolated public func tableEmptyPlaceholder<S: StringProtocol>(_ placeholder: S) -> some View {
-        environment(\.tableEmptyPlaceholder, String(placeholder))
+        environment(\.tableEmptyPlaceholder, _LocalizedPlainText(String(placeholder)))
     }
 }

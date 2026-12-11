@@ -706,6 +706,7 @@ private enum StateIndex {
 ///   Opt-in with ``View/unfocusedSelectionVisibility(_:)``.
 struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: View>: View, Renderable, Layoutable {
     let title: String?
+    let titleSource: LocalizedTextSource?
     let content: Content
     let footer: Footer?
     let singleSelection: Binding<SelectionValue?>?
@@ -717,6 +718,11 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
 
     var body: Never {
         fatalError("_ListCore renders via Renderable")
+    }
+
+    /// The list's title resolved under `context`'s subtree `\.locale`.
+    func resolvedTitle(in context: RenderContext) -> String? {
+        title.map { titleSource?.relocalizedWords(in: context) ?? $0 }
     }
 
     /// The row menu's slot in this list's state storage, for the extension
@@ -841,7 +847,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             tellLinks(whichRowsAreContent: source, in: restrictions)
             widest = widestRowWidth(source: source, context: rowContext)
         }
-        let titleWidth = title.map { context.spelled($0).strippedLength + 2 } ?? 0
+        let titleWidth = resolvedTitle(in: context).map { context.spelled($0).strippedLength + 2 } ?? 0
         // The widest row still gets its gutters when composed, so the hugged
         // width must include them or the row's trailing cells are clipped — and
         // the style's border and row padding around them, for the same reason.
@@ -1324,11 +1330,12 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // render the title as its own row (`renderBorderless`), so there the
         // line is real — and every mapping from the finished buffer back to content
         // lines has to step over it too (`contentTop`, below).
-        let titleOverhead = (title != nil && !style.showsBorder) ? 1 : 0
+        let resolvedTitle = resolvedTitle(in: context)
+        let titleOverhead = (resolvedTitle != nil && !style.showsBorder) ? 1 : 0
         let targetContentHeight = max(
             1,
             containerBodyHeight(
-                title: title, config: containerConfig, content: _ListContentView(lines: []),
+                title: resolvedTitle, config: containerConfig, content: _ListContentView(lines: []),
                 footer: footer, context: context) - titleOverhead
         )
 
@@ -1368,7 +1375,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         content.fill(toHeight: targetContentHeight)
 
         var buffer = renderContainer(
-            title: title,
+            title: resolvedTitle,
             config: containerConfig,
             content: content,
             footer: footer,
@@ -1603,11 +1610,11 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // Set for a subtree by `View.listEmptyPlaceholder(_:)`; read here, as
         // `List` is nonisolated and can hold no `@Environment` of its own.
         let emptyPlaceholder = context.spelled(
-            context.environment.listEmptyPlaceholder
+            context.environment.listEmptyPlaceholder?.resolved(in: context)
                 ?? ViewConstants.localizedEmptyListPlaceholder(in: context.environment.stringLanguage))
         let placeholderWidth = emptyPlaceholder.strippedLength
         // +2 for the "─ … ─" border decorations around the title.
-        let titleWidth = title.map { context.spelled($0).strippedLength + 2 } ?? 0
+        let titleWidth = resolvedTitle(in: context).map { context.spelled($0).strippedLength + 2 } ?? 0
         let intrinsicWidth = max(listRowGutter + placeholderWidth, titleWidth)
         // Subtract the two border columns only when the style draws a border,
         // and the style's row padding; a borderless (`.plain`) list fills the
