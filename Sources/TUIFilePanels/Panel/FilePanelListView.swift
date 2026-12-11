@@ -51,26 +51,12 @@ struct FilePanelListView: View {
                 Table(browser.rows, children: \.children, selection: selection, sortOrder: sortOrder) {
                     FilePanelColumns.fitting(width, browser: browser)
                 }
-                .onTableOutlineExpansionChange { url, open in
-                    if open {
-                        browser.openBranches.insert(url)
-                        Task { await browser.loadFolder(url) }
-                    } else {
-                        browser.openBranches.remove(url)
-                    }
-                }
+                .onTableOutlineExpansionChange { handleExpansionChange(url: $0, open: $1) }
             } else {
                 Table(browser.rows, children: \.children, selection: singleSelection, sortOrder: sortOrder) {
                     FilePanelColumns.fitting(width, browser: browser)
                 }
-                .onTableOutlineExpansionChange { url, open in
-                    if open {
-                        browser.openBranches.insert(url)
-                        Task { await browser.loadFolder(url) }
-                    } else {
-                        browser.openBranches.remove(url)
-                    }
-                }
+                .onTableOutlineExpansionChange { handleExpansionChange(url: $0, open: $1) }
             }
         }
         // Inset, not bordered: the panel's box is the table's border.
@@ -83,6 +69,33 @@ struct FilePanelListView: View {
         .environment(\.horizontalSizeClass, .regular)
         .tableEmptyPlaceholder(emptyText)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Updates open branch state when an outline folder toggles, pruning any
+    /// hidden descendant selections when a folder collapses.
+    private func handleExpansionChange(url: URL, open: Bool) {
+        if open {
+            browser.openBranches.insert(url)
+            Task { await browser.loadFolder(url) }
+            return
+        }
+        browser.openBranches.remove(url)
+        let rawPrefix = FolderPath.withSlash(url.path)
+        let stdPrefix = FolderPath.withSlash(url.panelStandardized.path)
+        func isDescendant(_ candidate: URL) -> Bool {
+            let raw = candidate.path
+            if FolderPath.withSlash(raw) != rawPrefix, raw.hasPrefix(rawPrefix) { return true }
+            let std = candidate.panelStandardized.path
+            return FolderPath.withSlash(std) != stdPrefix && std.hasPrefix(stdPrefix)
+        }
+        if allowsMultipleSelection {
+            let remaining = selection.wrappedValue.filter { !isDescendant($0) }
+            if remaining.count != selection.wrappedValue.count {
+                selection.wrappedValue = remaining
+            }
+        } else if let current = singleSelection.wrappedValue, isDescendant(current) {
+            singleSelection.wrappedValue = nil
+        }
     }
 
     /// The table's order, which the browser keeps.

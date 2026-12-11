@@ -193,4 +193,29 @@ struct FilePanelOutlineTests {
         let afterScreen = driver.screen()
         #expect(afterScreen.contains("inner.txt"), "Expanded folder must not go blank: \(afterScreen)")
     }
+
+    @Test("Collapsing an expanded folder deselects hidden child items inside it")
+    func collapsingFolderDeselectsHiddenChildren() async throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        let caller = FilePanelCaller()
+        let driver = FilePanelDriver { panel(fixture, caller: caller, multiple: true) }
+        await driver.waitFor("notes.md")
+        driver.press(.right)
+        await driver.waitFor("inner.txt")
+        // Select inner.txt inside Alpha/ and beta.txt outside it, then return to Alpha/ and collapse it.
+        driver.press(.down)
+        driver.press(.space)
+        driver.press(.down, times: 2)
+        driver.press(.space)
+        driver.press(.up, times: 3)
+        driver.press(.left)
+        let closed = driver.screen()
+        #expect(!closed.contains("inner.txt"), "\(closed)")
+        // Clear any selection on Alpha/ if ← selected it, leaving only whatever stayed in selection.
+        #expect(driver.click("Open ▌"), "Open button must exist:\n\(closed)")
+        #expect(
+            !caller.chosenPaths.contains(fixture.url("Alpha/inner.txt").path),
+            "hidden child must not remain selected or confirmable: \(caller.chosenPaths)")
+    }
 }
