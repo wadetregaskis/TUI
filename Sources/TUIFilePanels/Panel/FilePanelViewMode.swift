@@ -30,14 +30,6 @@ enum FilePanelViewMode: String, CaseIterable, Sendable {
     static func storageKey(for id: String?) -> String {
         id.map { "TUIFilePanels.\($0).viewMode" } ?? "TUIFilePanels.viewMode"
     }
-
-    /// The mode's name, as its segment shows it.
-    var title: String {
-        switch self {
-        case .list: LocalizationService.shared.string(for: LocalizationKey.FilePanel.viewList)
-        case .columns: LocalizationService.shared.string(for: LocalizationKey.FilePanel.viewColumns)
-        }
-    }
 }
 
 /// The view switcher, as Finder's toolbar has one: a segmented ``Picker`` of
