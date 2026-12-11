@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`_SwatchGridCore` publishes cursor-swatch scroll reveal targets so scrolling follows the focused swatch.**
+
 **Multiple `ColorPicker` panels in one view receive distinct internal focus IDs.**
 
 **`ColorPicker` clamps `NaN` channels, and `ColorPickerPanel` caps long numeric pastes before multiplying.**

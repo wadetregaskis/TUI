@@ -111,7 +111,11 @@ struct SwatchGridRenderTests {
         let buffer = renderToBuffer(grid, context: ctx)
         fm.endRenderPass()
 
-        #expect(buffer.hitTestRegions.count == entries.count, "one clickable region per swatch")
+        let clickable = buffer.hitTestRegions.filter { $0.focusID == nil }
+        #expect(clickable.count == entries.count, "one clickable region per swatch")
+        #expect(
+            buffer.hitTestRegions.filter { $0.focusID != nil }.count == 2,
+            "two passive reveal regions carrying the focusID")
         // Click entry 11 — row 1 (11 / 8), column 3, each cell two wide.
         let x = (11 % 8) * 2
         let y = 11 / 8
@@ -142,12 +146,13 @@ struct SwatchGridRenderTests {
         #expect(buffer.lines.count == 4, "two grid rows of two lines each")
         #expect(buffer.lines.allSatisfy { $0.strippedLength == 32 }, "8 columns of 4-wide swatches")
         #expect(buffer.lines.joined().contains("✔"), "the cursor cell is still marked")
-        // One 4×2 region per swatch.
-        try #require(buffer.hitTestRegions.count == entries.count)
-        #expect(buffer.hitTestRegions.allSatisfy { $0.width == 4 && $0.height == 2 })
+        // One 4×2 region per swatch, plus two passive reveal regions.
+        let clickable = buffer.hitTestRegions.filter { $0.focusID == nil }
+        try #require(clickable.count == entries.count)
+        #expect(clickable.allSatisfy { $0.width == 4 && $0.height == 2 })
         // A click anywhere inside a swatch's 4×2 box selects it.
         let target = 5  // row 0, column 5
-        let r = buffer.hitTestRegions[target]
+        let r = clickable[target]
         tui.mouseEventDispatcher.setRegions(buffer.hitTestRegions)
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: r.offsetX + 1, y: r.offsetY + 1))
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: r.offsetX + 1, y: r.offsetY + 1))

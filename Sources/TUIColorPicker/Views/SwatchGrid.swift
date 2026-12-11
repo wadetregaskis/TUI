@@ -226,32 +226,72 @@ struct _SwatchGridCore: View, Renderable {
 
         // Mouse: clicking a swatch commits it. One handler per cell.
         if !isDisabled, !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher {
-            let focusManager = context.environment.focusManager
-            for row in 0..<rows {
-                for col in 0..<columns {
-                    let index = row * columns + col
-                    guard index < entries.count else { break }
-                    let handlerID = dispatcher.register(in: context) { event in
-                        guard event.phase == .released, event.button == .left else {
-                            return event.phase == .pressed && event.button == .left
-                        }
-                        focusManager?.focus(id: persistedFocusID)
-                        handler.commit(to: index)
-                        return true
-                    }
-                    // A click: a release off the swatch picks nothing
-                    // (decisions B89).
-                    dispatcher.fileClickRecognizer(.plain, for: handlerID, in: context)
-                    buffer.hitTestRegions.append(
-                        HitTestRegion(
-                            offsetX: col * cellWidth, offsetY: row * cellHeight,
-                            width: cellWidth, height: cellHeight,
-                            handlerID: handlerID, focusID: persistedFocusID))
-                }
-            }
+            attachMouseHandlers(
+                to: &buffer, handler: handler, persistedFocusID: persistedFocusID,
+                dispatcher: dispatcher, context: context)
         }
 
         return buffer
+    }
+
+    @MainActor
+    private func attachMouseHandlers(
+        to buffer: inout FrameBuffer, handler: SwatchGridHandler, persistedFocusID: String,
+        dispatcher: MouseEventDispatcher, context: RenderContext
+    ) {
+        let focusManager = context.environment.focusManager
+        for row in 0..<rows {
+            for col in 0..<columns {
+                let index = row * columns + col
+                guard index < entries.count else { break }
+                let handlerID = dispatcher.register(in: context) { event in
+                    guard event.phase == .released, event.button == .left else {
+                        return event.phase == .pressed && event.button == .left
+                    }
+                    focusManager?.focus(id: persistedFocusID)
+                    handler.commit(to: index)
+                    return true
+                }
+                dispatcher.fileClickRecognizer(.plain, for: handlerID, in: context)
+                buffer.hitTestRegions.append(
+                    HitTestRegion(
+                        offsetX: col * cellWidth, offsetY: row * cellHeight,
+                        width: cellWidth, height: cellHeight,
+                        handlerID: handlerID))
+            }
+        }
+        publishRevealRegions(
+            to: &buffer, cursor: handler.cursor,
+            focusID: persistedFocusID, dispatcher: dispatcher, context: context)
+    }
+
+    /// Publishes the whole-grid and cursor-swatch reveal regions so scrolling
+    /// onto or moving within the grid reveals the current cursor swatch rather
+    /// than snapping back to swatch 0.
+    @MainActor
+    private func publishRevealRegions(
+        to buffer: inout FrameBuffer, cursor: Int,
+        focusID: String, dispatcher: MouseEventDispatcher, context: RenderContext
+    ) {
+        let cellH = max(1, cellHeight)
+        let lastCol = min(columns, entries.count)
+        let gridWidth = max(1, lastCol * cellWidth)
+        let gridHeight = max(1, rows * cellH)
+        let inert = dispatcher.registerPassive(in: context) { _ in false }
+        buffer.hitTestRegions.insert(
+            HitTestRegion(
+                offsetX: 0, offsetY: 0, width: gridWidth, height: gridHeight,
+                handlerID: inert, focusID: focusID),
+            at: 0)
+        if cursor >= 0, cursor < entries.count {
+            let row = cursor / columns
+            let col = cursor % columns
+            buffer.hitTestRegions.insert(
+                HitTestRegion(
+                    offsetX: col * cellWidth, offsetY: row * cellH,
+                    width: cellWidth, height: cellH, handlerID: inert, focusID: focusID),
+                at: 1)
+        }
     }
 
     /// The selected swatch's mark: a check, centred on the swatch. Drawn in the
