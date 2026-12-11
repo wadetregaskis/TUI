@@ -1100,10 +1100,15 @@ final class StackWindowState {
         let widthLimit = proposal.width ?? context.availableWidth
         let heightLimit = proposal.height ?? context.availableHeight
 
-        // Append-while-fits: k rows fit when k*pitch - spacing <= limit.
-        let fitCount = max(0, min(count, (heightLimit + spacing) / pitch))
-        let height = fitCount > 0 ? fitCount * pitch - spacing : 0
-        guard fitCount > 0 else { return ViewSize.fixed(0, 0) }
+        guard heightLimit > 0 else { return ViewSize.fixed(0, 0) }
+        // Append-while-fits: k rows fit whole when k*pitch - spacing <= limit.
+        // When more rows follow (`fitCount < count`), saturate to `heightLimit`
+        // as `windowSizeThatFits` and `anchoredSizeThatFits` do so overflow
+        // probes and `measureNaturalExtent` do not mistake a row boundary below
+        // `heightLimit` (or zero whole rows when `extent > heightLimit`) for the
+        // end of the stack.
+        let fitCount = max(0, min(count, heightLimit.saturatingAdding(spacing) / pitch))
+        let height = fitCount < count ? heightLimit : (fitCount > 0 ? fitCount * pitch - spacing : 0)
 
         // O(1) once the render has seeded the width records: the answer is
         // pure arithmetic plus the widest row already known within this
@@ -1183,7 +1188,7 @@ final class StackWindowState {
         var maxWidth = 0
         var widthFlexible = false
         var heightFlexible = false
-        for ordinal in 0..<min(fitCount, 64) {
+        for ordinal in 0..<min(count, min(max(1, fitCount), 64)) {
             let child = children[ordinal]
             let size = child.measure(proposal: sampleProposal, context: measureContext)
             // Sample rows are measured but never rendered — keep their memo

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Fixed `LazyVStack` uniform-row height measurement when multi-line rows overflow a height budget or exceed the viewport height, preventing scroll truncation past 4,096 lines and zero-width ideal-size collapses.**
+
 **Added `View.presentationBackdropDimming(_:)` so modal sheets can leave the page behind them undimmed (`.hidden`) while keeping backdrop input inert.**
 
 **Quadruple-clicking inside a bordered container (`.border()`, `Box`, `Card`, `Panel`, `GroupBox`, dialogs, alerts) now selects the container's entire interior, leaving quadruple-click outside a box to select the row.**
