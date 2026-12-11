@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`NavigationSplitView` empty-space clicks cover padded column bounds and ignore disabled or hidden columns.**
+
 **`Settings` tab headers follow a subtree's `.environment(\.locale, _)`.**
 
 **Selected multi-line `.bordered` tabs reverse every line in no-colour terminals.**

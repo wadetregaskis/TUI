@@ -359,6 +359,7 @@ struct _NavigationSplitViewCore<Sidebar: View, Content: View, Detail: View>: Vie
 
         // Render each visible column
         var buffers: [FrameBuffer] = []
+        var columnFallthroughHandlers: [HitTestRegion.HandlerID?] = []
         // One entry per gap between columns; drives the divider's look and its
         // drag hit-test region (see `combineColumns`).
         var dividerInfos: [DividerRenderInfo] = []
@@ -374,14 +375,16 @@ struct _NavigationSplitViewCore<Sidebar: View, Content: View, Detail: View>: Vie
             }
 
             let sectionContext = columnFocusContext(columnContext, sectionID: sectionID, focusManager: focusManager)
-            var buffer = renderColumn(column, context: sectionContext, toggleState: toggleState)
+            let buffer = renderColumn(column, context: sectionContext, toggleState: toggleState)
 
-            // Click anywhere on a column activates that column's focus
-            // section. Registered last (= innermost), so any child
-            // controls' own hit-test regions still take precedence; this
-            // is the fall-through behaviour for clicking on the column's
-            // empty space, separators, or non-interactive content.
-            if !columnContext.isMeasuring,
+            // Click anywhere on a padded column slot activates that column's focus
+            // section. Registered into `paddedBuffer` at index 0 in `combineColumns`
+            // so any child controls' own hit-test regions still take precedence; this
+            // is the fall-through behaviour for clicking on the column's empty
+            // padded space, separators, or non-interactive content.
+            var fallthroughHandlerID: HitTestRegion.HandlerID?
+            if !columnContext.isMeasuring, columnContext.environment.isEnabled,
+                !columnContext.environment.isFocusSuppressed,
                 let mouseDispatcher = columnContext.environment.mouseEventDispatcher
             {
                 let (captureManager, captureSectionID) = (focusManager, sectionID)
@@ -399,17 +402,10 @@ struct _NavigationSplitViewCore<Sidebar: View, Content: View, Detail: View>: Vie
                 // its press is held until it shows whether it is one
                 // (`PressRole`).
                 mouseDispatcher.filePressRole(.background, for: columnHandlerID, in: context)
-                // Place the region at the very back of the list so
-                // children win the hit-test.
-                buffer.hitTestRegions.insert(
-                    HitTestRegion(
-                        offsetX: 0, offsetY: 0,
-                        width: buffer.width, height: buffer.height,
-                        handlerID: columnHandlerID
-                    ), at: 0
-                )
+                fallthroughHandlerID = columnHandlerID
             }
             buffers.append(buffer)
+            columnFallthroughHandlers.append(fallthroughHandlerID)
 
             // Wire the divider that follows this column (all but the last).
             // Registering its focus section here — right after this column's
@@ -463,6 +459,7 @@ struct _NavigationSplitViewCore<Sidebar: View, Content: View, Detail: View>: Vie
         let columns = combineColumns(
             buffers: buffers,
             columnWidths: columnWidths,
+            columnFallthroughHandlers: columnFallthroughHandlers,
             dividerInfos: dividerInfos,
             resizable: resizable,
             palette: context.environment.palette,
@@ -676,6 +673,7 @@ extension _NavigationSplitViewCore {
     fileprivate func combineColumns(
         buffers: [FrameBuffer],
         columnWidths: [Int],
+        columnFallthroughHandlers: [HitTestRegion.HandlerID?],
         dividerInfos: [DividerRenderInfo],
         resizable: Bool,
         palette: any Palette,
@@ -697,7 +695,14 @@ extension _NavigationSplitViewCore {
         for (index, buffer) in buffers.enumerated() {
             // Pad buffer to full height and width
             let targetWidth = index < columnWidths.count ? columnWidths[index] : buffer.width
-            let paddedBuffer = padToSize(buffer, width: targetWidth, height: maxHeight)
+            var paddedBuffer = padToSize(buffer, width: targetWidth, height: maxHeight)
+            if index < columnFallthroughHandlers.count, let handlerID = columnFallthroughHandlers[index] {
+                paddedBuffer.hitTestRegions.insert(
+                    HitTestRegion(
+                        offsetX: 0, offsetY: 0, width: max(0, targetWidth), height: maxHeight,
+                        handlerID: handlerID),
+                    at: 0)
+            }
 
             if index == 0 {
                 result = paddedBuffer

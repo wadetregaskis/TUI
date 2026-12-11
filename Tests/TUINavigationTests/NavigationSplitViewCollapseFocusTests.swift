@@ -82,4 +82,36 @@ struct NavigationSplitViewCollapseFocusTests {
         let focused = try #require(app.focusedID, "expanded, the focus is on nothing")
         #expect(focused.hasPrefix("nav-split-divider-"), "\(focused)")
     }
+
+    @Test("Clicking empty padded space in a NavigationSplitView column activates that column's focus section")
+    func clickingEmptyPaddedDetailSpaceActivatesDetailSection() {
+        let app = TestApp(width: 80, height: 20) {
+            NavigationSplitView {
+                Button("SIDE") {}.focusID("side")
+            } detail: {
+                Button("DETL") {}.focusID("detl")
+            }
+        }
+        #expect(app.focusedID == "side", "precondition: sidebar starts focused")
+        app.click(at: CellPoint(x: 70, y: 15))
+        #expect(app.focusedID == "detl", "empty-space click should activate detail section, got \(app.focusedID ?? "nil")")
+    }
+
+    @Test("Clicking inside a disabled NavigationSplitView does not steal focus from active controls")
+    func disabledSplitViewIgnoresColumnClicks() throws {
+        let app = TestApp(width: 80, height: 10) {
+            VStack(alignment: .leading) {
+                Button("TOP") {}.focusID("top")
+                NavigationSplitView {
+                    Text("SIDE")
+                } detail: {
+                    Text("DETL")
+                }
+                .disabled(true)
+            }
+        }
+        #expect(app.focusedID == "top", "precondition: top button starts focused")
+        try app.click("DETL")
+        #expect(app.focusedID == "top", "disabled split view stole/dropped focus to \(app.focusedID ?? "nil")")
+    }
 }
