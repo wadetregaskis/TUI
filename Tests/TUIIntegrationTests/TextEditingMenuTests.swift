@@ -38,6 +38,7 @@ struct TextEditingMenuTests {
         let second: Box<String>?
         let control: Control
         let disabled: Bool
+        let directlyDisabled: Bool
 
         init() {
             board = nil
@@ -45,27 +46,34 @@ struct TextEditingMenuTests {
             second = nil
             control = .field
             disabled = false
+            directlyDisabled = false
         }
 
-        init(board: FakeClipboard, text: Box<String>, second: Box<String>, control: Control, disabled: Bool) {
+        init(
+            board: FakeClipboard, text: Box<String>, second: Box<String>?,
+            control: Control, disabled: Bool, directlyDisabled: Bool = false
+        ) {
             self.board = board
             self.text = text
             self.second = second
             self.control = control
             self.disabled = disabled
+            self.directlyDisabled = directlyDisabled
         }
 
         var body: some Scene {
             WindowGroup {
-                if let board, let text, let second {
+                if let board, let text {
                     let binding = Binding(get: { text.value }, set: { text.value = $0 })
                     VStack(alignment: .leading) {
                         switch control {
-                        case .field: TextField("Name", text: binding)
-                        case .secure: SecureField("Password", text: binding)
-                        case .editor: TextEditor(text: binding).frame(height: 3)
+                        case .field: TextField("Name", text: binding).disabled(directlyDisabled)
+                        case .secure: SecureField("Password", text: binding).disabled(directlyDisabled)
+                        case .editor: TextEditor(text: binding).disabled(directlyDisabled).frame(height: 3)
                         }
-                        TextField("Other", text: Binding(get: { second.value }, set: { second.value = $0 }))
+                        if let second {
+                            TextField("Other", text: Binding(get: { second.value }, set: { second.value = $0 }))
+                        }
                     }
                     .disabled(disabled)
                     .environment(\.clipboardAccess, board.access)
@@ -86,6 +94,18 @@ struct TextEditingMenuTests {
             self.text = Box(text)
             app = TestApp(
                 TextApp(board: board, text: self.text, second: second, control: control, disabled: disabled),
+                width: 50, height: 16)
+            frame()
+            frame()
+        }
+
+        init(_ control: Control, directlyDisabled: Bool) {
+            self.text = Box("hello world")
+            // Omit the second enabled field so Shift+F10 cannot hit an enabled sibling.
+            app = TestApp(
+                TextApp(
+                    board: board, text: self.text, second: directlyDisabled ? nil : second,
+                    control: control, disabled: false, directlyDisabled: directlyDisabled),
                 width: 50, height: 16)
             frame()
             frame()
@@ -269,5 +289,65 @@ struct TextEditingMenuTests {
         for button in buttons {
             #expect(button.localizedTitle?.isFramework == true, "menu item must read TUI's own key, not Localizable")
         }
+    }
+
+    @Test("A directly disabled TextField, SecureField or TextEditor offers no editing menu", arguments: [
+        Control.field, .secure, .editor,
+    ])
+    func directlyDisabledOffersNothing(_ control: Control) {
+        let harness = Harness(control, directlyDisabled: true)
+        harness.rightClick()
+        #expect(!harness.shows("Select All"))
+        harness.key(KeyEvent(key: .f10, shift: true))
+        #expect(!harness.shows("Select All"))
+    }
+
+    @Test("Disabling a field while its editing menu is open closes the menu")
+    func disablingWhileMenuOpenClosesMenu() {
+        let board = FakeClipboard()
+        var text = "hello"
+        let disabled = Box(false)
+        let app = TestApp(width: 50, height: 16) {
+            TextField("Name", text: Binding(get: { text }, set: { text = $0 }))
+                .disabled(disabled.value)
+                .environment(\.clipboardAccess, board.access)
+        }
+        var now: Int64 = 0
+        func frame() {
+            now += 16_666_667
+            app.frame(atNanos: now)
+        }
+        frame()
+        frame()
+        app.send(MouseEvent(button: .right, phase: .pressed, x: 3, y: 0))
+        app.send(MouseEvent(button: .right, phase: .released, x: 3, y: 0))
+        frame()
+        #expect(app.screen.lines.contains { $0.contains("Select All") })
+
+        disabled.value = true
+        frame()
+        frame()
+        #expect(!app.screen.lines.contains { $0.contains("Select All") })
+    }
+
+    private struct EnabledEditorWord: View {
+        @Environment(\.isEnabled) private var isEnabled
+        var body: some View { Text(verbatim: "editor=\(isEnabled ? "on" : "off")") }
+    }
+
+    private struct EnabledProbingEditorStyle: TextEditorStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            EnabledEditorWord()
+        }
+    }
+
+    @Test("A disabled TextEditor with a custom TextEditorStyle propagates isEnabled false")
+    func disabledCustomTextEditorStyle() {
+        let app = TestApp(width: 40, height: 6) {
+            TextEditor(text: .constant("hello"))
+                .disabled(true)
+                .textEditorStyle(EnabledProbingEditorStyle())
+        }
+        #expect(app.screen.contains("editor=off"), "\(app.screen)")
     }
 }

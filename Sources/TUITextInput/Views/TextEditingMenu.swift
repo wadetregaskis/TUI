@@ -89,9 +89,9 @@ extension View {
     /// no focus stop: the control is one already. Not by Ctrl-Return, which a
     /// text control reads as its line break once an app's menu has passed it
     /// by.
-    func textEditingMenu(_ target: TextEditingMenuTarget) -> some View {
+    func textEditingMenu(_ target: TextEditingMenuTarget, isDisabled: Bool = false) -> some View {
         ContextMenuModifier(
             content: self, menuItems: TextEditingMenu(target: target), keyboardRoute: .contentStops,
-            answersControlReturn: false)
+            answersControlReturn: false, isDisabled: isDisabled)
     }
 }

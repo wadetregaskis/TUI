@@ -278,7 +278,7 @@ public struct TextEditor {
                     // Every match tinted while the bar is up, the current one
                     // selected over it, as macOS's find bar marks them.
                     find: presented ? FindRequest(query: findQuery, options: findOptions, cache: findCache) : nil
-                ).textEditingMenu(menuTarget)
+                ).textEditingMenu(menuTarget, isDisabled: isDisabled)
             }
             .onKeyPress(keys: ["f", "F", "g", "G"]) { press in
                 // ⌘F and ⌘G, as Control chords (decisions B81): Ctrl-F presents
@@ -303,6 +303,7 @@ public struct TextEditor {
             .paintingScrollContentBackground()
         } else {
             style.makeAnyBody(configuration: TextEditorStyleConfiguration())
+                .disabled(isDisabled)
         }
     }
 }

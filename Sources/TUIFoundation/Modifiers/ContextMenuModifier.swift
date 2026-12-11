@@ -34,6 +34,11 @@ nonisolated package struct ContextMenuModifier<Content: View, MenuItems: View>: 
     /// editing menu, ahead of whose Ctrl-Return the control's line break comes.
     let answersControlReturn: Bool
 
+    /// Whether the modifier's host control is disabled directly (for controls
+    /// such as text fields that shadow `.disabled(_:)` and store `isDisabled`
+    /// instead of cascading `\.isEnabled`).
+    let isDisabled: Bool
+
     /// How the keyboard reaches the menu.
     package enum KeyboardRoute {
         /// The content becomes a focus stop of its own, on which Shift+F10
@@ -59,12 +64,13 @@ nonisolated package struct ContextMenuModifier<Content: View, MenuItems: View>: 
     /// internal and TUIMenus makes these, for `.contextMenu(menuItems:)`.
     package init(
         content: Content, menuItems: MenuItems, keyboardRoute: KeyboardRoute = .ownStop,
-        answersControlReturn: Bool = true
+        answersControlReturn: Bool = true, isDisabled: Bool = false
     ) {
         self.content = content
         self.menuItems = menuItems
         self.keyboardRoute = keyboardRoute
         self.answersControlReturn = answersControlReturn
+        self.isDisabled = isDisabled
     }
 
     @MainActor package var body: Never {
@@ -95,7 +101,8 @@ extension ContextMenuModifier: ScrollPlacing {}
             case .contentStopRegions: .contentStopRegions
             }
         return ContextMenuModifier<V, MenuItems>(
-            content: row, menuItems: menuItems, keyboardRoute: route, answersControlReturn: answersControlReturn)
+            content: row, menuItems: menuItems, keyboardRoute: route, answersControlReturn: answersControlReturn,
+            isDisabled: isDisabled)
     }
 }
 
@@ -146,6 +153,11 @@ private enum StateIndex {
         // Keep the box alive across the run loop's per-frame StateStorage GC.
         if !context.isMeasuring { stateStorage.markActive(context.identity) }
 
+        let isEnabled = !isDisabled && context.environment.isEnabled
+        if state.isOpen, !isEnabled, keyboardRoute != .ownStop {
+            state.close()
+        }
+
         // CLOSED: render the content live and attach the right-click trigger. Tear
         // down a section left over from a just-dismissed menu so the page's focus
         // / scroll is restored rather than jumping.
@@ -187,14 +199,14 @@ private enum StateIndex {
             FocusRegistration.publishIsFocused(isFocused, context: context, into: &contentContext)
             var buffer = TUIView.renderToBuffer(content, context: contentContext)
             context.noteDepartureDrawnWhole(of: Content.self, at: contentContext.identity, by: Self.self)
-            if !context.isMeasuring, keyboardRoute != .ownStop {
+            if !context.isMeasuring, keyboardRoute != .ownStop, isEnabled {
                 attachContentStopsTrigger(stateBox: stateBox, regions: buffer.hitTestRegions, context: context)
             }
             if !context.isMeasuring, keyboardRoute == .contentStopRegions {
-                if context.environment.isEnabled {
+                if isEnabled {
                     ContextMenuPresentation.attachTriggerOverStops(to: &buffer, stateBox: stateBox, context: context)
                 }
-            } else if !context.isMeasuring, keyboardRoute == .ownStop || context.environment.isEnabled {
+            } else if !context.isMeasuring, keyboardRoute == .ownStop || isEnabled {
                 ContextMenuPresentation.attachTrigger(
                     to: &buffer, stateBox: stateBox, focusID: focusID, context: context)
             }

@@ -136,7 +136,7 @@ public struct SecureField<Label: View> {
                 menuTarget: menuTarget
             )
         )
-        .textEditingMenu(menuTarget)
+        .textEditingMenu(menuTarget, isDisabled: isDisabled)
     }
 }
 extension SecureField: View {}

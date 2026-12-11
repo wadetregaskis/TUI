@@ -312,7 +312,7 @@ public struct TextField<Label: View> {
                     menuTarget: menuTarget
                 )
             )
-            .textEditingMenu(menuTarget)
+            .textEditingMenu(menuTarget, isDisabled: isDisabled)
         }
     }
 }
