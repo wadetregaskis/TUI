@@ -25,6 +25,9 @@ struct _PickerMenuRows<SelectionValue: Hashable>: View {
     let isMixed: Bool
     let isDisabled: Bool
 
+    @Environment(\.undoManager) private var undoManager
+    @State private var undo = ControlValueUndo()
+
     var body: some View {
         // A stack round the loop: a `ForEach` resolves only where a container
         // asks it for its children.
@@ -40,8 +43,8 @@ struct _PickerMenuRows<SelectionValue: Hashable>: View {
     private func row(_ entry: _PickerEntry<SelectionValue>) -> some View {
         switch entry {
         case .option(let tag, let label):
-            let selection = selection
-            let isSelected = !isMixed && selection.wrappedValue == tag
+            let selection = undo.binding(self.selection, coalescing: false, manager: undoManager)
+            let isSelected = !isMixed && self.selection.wrappedValue == tag
             Button {
                 selection.wrappedValue = tag
             } label: {

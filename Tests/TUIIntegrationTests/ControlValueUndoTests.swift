@@ -172,6 +172,62 @@ struct ControlValueUndoTests {
         #expect(!manager.canUndo, "nothing a person did")
     }
 
+    @Test("Each choice a navigation-link picker or a menu-hosted picker makes is a step")
+    func navigationLinkAndMenuPickers() {
+        let navManager = makeManager()
+        let navBox = Box("a")
+        let navHarness = InputChainHarness(width: 40, height: 12, undoManager: navManager)
+        navHarness.play([KeyEvent(key: .enter), KeyEvent(key: .down), KeyEvent(key: .enter)]) {
+            NavigationStack {
+                Picker("Letter", selection: navBox.binding) {
+                    Text("Alpha").tag("a")
+                    Text("Beta").tag("b")
+                }
+                .pickerStyle(.navigationLink)
+            }
+        }
+        #expect(navBox.value == "b")
+        navManager.undo()
+        #expect(navBox.value == "a")
+        navManager.redo()
+        #expect(navBox.value == "b")
+
+        let inlineManager = makeManager()
+        let inlineBox = Box("a")
+        let inlineHarness = InputChainHarness(width: 40, height: 12, undoManager: inlineManager)
+        inlineHarness.play([KeyEvent(key: .enter), KeyEvent(key: .down), KeyEvent(key: .enter)]) {
+            Menu("Options") {
+                Picker("Letter", selection: inlineBox.binding) {
+                    Text("Alpha").tag("a")
+                    Text("Beta").tag("b")
+                }
+                .pickerStyle(.inline)
+            }
+        }
+        #expect(inlineBox.value == "b")
+        inlineManager.undo()
+        #expect(inlineBox.value == "a")
+        inlineManager.redo()
+        #expect(inlineBox.value == "b")
+
+        let submenuManager = makeManager()
+        let submenuBox = Box("a")
+        let submenuHarness = InputChainHarness(width: 50, height: 12, undoManager: submenuManager)
+        submenuHarness.play([KeyEvent(key: .enter), KeyEvent(key: .right), KeyEvent(key: .down), KeyEvent(key: .enter)]) {
+            Menu("Options") {
+                Picker("Letter", selection: submenuBox.binding) {
+                    Text("Alpha").tag("a")
+                    Text("Beta").tag("b")
+                }
+            }
+        }
+        #expect(submenuBox.value == "b")
+        submenuManager.undo()
+        #expect(submenuBox.value == "a")
+        submenuManager.redo()
+        #expect(submenuBox.value == "b")
+    }
+
     @Test("With no undo manager the controls change as they always did")
     func noManager() {
         let box = Box(false)

@@ -90,7 +90,9 @@ struct _PickerOptionsScreen<SelectionValue: Hashable>: View {
     let isMixed: Bool
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.undoManager) private var undoManager
     @FocusState private var focused: SelectionValue?
+    @State private var undo = ControlValueUndo()
 
     @ViewBuilder var body: some View {
         if let title {
@@ -116,7 +118,8 @@ struct _PickerOptionsScreen<SelectionValue: Hashable>: View {
     private func row(_ entry: _PickerEntry<SelectionValue>) -> some View {
         switch entry {
         case .option(let tag, let label):
-            let selection = selection
+            let selection = undo.binding(self.selection, coalescing: false, manager: undoManager)
+            let isSelected = !isMixed && self.selection.wrappedValue == tag
             let dismiss = dismiss
             Button {
                 selection.wrappedValue = tag
@@ -126,7 +129,7 @@ struct _PickerOptionsScreen<SelectionValue: Hashable>: View {
                     label
                     Spacer(minLength: 0)
                     // Verbatim: a glyph, not display text.
-                    Text(verbatim: !isMixed && selection.wrappedValue == tag ? "✓" : " ")
+                    Text(verbatim: isSelected ? "✓" : " ")
                 }
             }
             .buttonStyle(.plain)
