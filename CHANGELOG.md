@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Presented sheets, covers, alerts, popovers and menus clear their presenter's `surfaceBackground`.** Overlays launched from inside a lifted container now compute contrast and tinting against the page behind them.
+
 **`⌃K` opens `Table`'s header menu on fixed-width columns too, anchored under the picked column.** Non-resizable `.width(_:)` columns with `.tableCopyCommands(.visible)` now participate in header menu navigation, and unidentified columns anchor the menu beneath their own header rather than at the table's centre.
 
 **A table's `Copy` and `Copy As` read live `Text` cells at the frame's date and in the table's locale.** Live `Text` cells such as `Text(date, style: .date)` and `TimeDataSource` cells now resolve against the table's `\.locale`, `\.calendar` and `\.timeZone`.

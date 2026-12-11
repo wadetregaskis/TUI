@@ -35,10 +35,12 @@ extension RenderContext {
     /// (``leaveScrollCanvas()``), the text alignment it states for nothing
     /// in particular (``EnvironmentValues/leaveUnstatedTextAlignment()``),
     /// the size and corners of a sheet it is drawn in
-    /// (``consumeSheetSize()``), and the segmented face of a control group it
-    /// is a control of (``EnvironmentValues/isControlSegment``), whose
-    /// surface's buttons are faces of their own. The surface is attached
-    /// inside the content that presents it, but drawn over the screen.
+    /// (``consumeSheetSize()``), any lifted surface painted behind its
+    /// presenter (``EnvironmentValues/surfaceBackground``), and the segmented
+    /// face of a control group it is a control of
+    /// (``EnvironmentValues/isControlSegment``), whose surface's buttons are
+    /// faces of their own. The surface is attached inside the content that
+    /// presents it, but drawn over the screen.
     ///
     /// The sheet's size is its own box's. An alert written at the root of a
     /// sheet's content — outside the box the content draws, where a sheet's
@@ -52,6 +54,7 @@ extension RenderContext {
         leaveScrollCanvas()
         environment.leaveUnstatedTextAlignment()
         consumeSheetSize()
+        environment.surfaceBackground = nil
         if environment.isControlSegment { environment.isControlSegment = false }
     }
 }
