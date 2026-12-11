@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Determinate Kitty-graphics progress and slider tracks defer pixel buffer allocation until `TerminalImageStore` misses.** Unchanged frames skip pixel synthesis cleanly.
+
 **In-flight `Animatable` interpolations and `PhaseAnimator` pacing keep unchanged ancestor bodies and skip measure-pass lookups on settled subtrees.** Unanimated siblings and ancestors stay memoised while an animation runs.
 
 **Open menu-bar menus, pop-up `Menu`s and `.contextMenu`s no longer widen by two columns on frames where the page starts an animated step.**

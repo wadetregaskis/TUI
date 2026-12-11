@@ -48,12 +48,30 @@ enum TrackRaster {
         fillScaling: TrackGradientScaling, backgroundScaling: TrackGradientScaling,
         cellPixels: TerminalCellPixels
     ) -> GradientRaster.Picture? {
+        source(
+            fraction: fraction, width: width, config: config,
+            fillColor: fillColor, backgroundColor: backgroundColor,
+            fillScaling: fillScaling, backgroundScaling: backgroundScaling,
+            cellPixels: cellPixels
+        ).map { GradientRaster.Picture(bytes: $0.pixels(), width: $0.width, height: $0.height) }
+    }
+
+    /// ``picture(fraction:width:config:fillColor:backgroundColor:fillScaling:backgroundScaling:cellPixels:)``,
+    /// with the RGB byte array deferred until `TerminalImageStore` misses:
+    /// geometry, boundary pixel (`lit`) and RGB eligibility are answered up
+    /// front so a store hit allocates and fills zero pixel bytes.
+    static func source(
+        fraction: Double, width: Int, config: TrackConfiguration,
+        fillColor: Color, backgroundColor: Color,
+        fillScaling: TrackGradientScaling, backgroundScaling: TrackGradientScaling,
+        cellPixels: TerminalCellPixels
+    ) -> (width: Int, height: Int, lit: Int, pixels: () -> [UInt8])? {
         guard let size = GradientRaster.resolution(columns: width, rows: 1, cellPixels: cellPixels)
         else { return nil }
         let fraction = min(1, max(0, fraction))
         // The boundary, on a pixel. Rounded like the cell renderer rounds its
         // steps, so 50% of an even width is exactly half.
-        let lit = Int((fraction * Double(size.width)).rounded())
+        let lit = Int(clamping: (fraction * Double(size.width)).rounded())
         let unlit = size.width - lit
         let empty = config.backgroundColor ?? backgroundColor
 
@@ -63,29 +81,50 @@ enum TrackRaster {
         // The unfilled ramp starts AT the boundary (the cells' rule for the
         // same reason), spanning the bar or the remainder.
         let emptySpan = backgroundScaling == .track ? size.width : unlit
-        guard let fillRamp = ramp(config.fillGradient, span: fillSpan, fallback: fillColor),
-            let emptyRamp = ramp(config.backgroundGradient, span: emptySpan, fallback: empty)
+        guard canRasterise(config.fillGradient, span: fillSpan, fallback: fillColor),
+            canRasterise(config.backgroundGradient, span: emptySpan, fallback: empty)
         else { return nil }
 
-        var bytes = [UInt8](repeating: 0, count: size.width * size.height * 3)
-        var row = [UInt8](repeating: 0, count: size.width * 3)
-        for x in 0..<size.width {
-            let colour: (UInt8, UInt8, UInt8)
-            if x < lit {
-                colour = fillRamp[min(fillRamp.count - 1, x)]
-            } else {
-                let index = backgroundScaling == .track ? x : x - lit
-                colour = emptyRamp[min(emptyRamp.count - 1, max(0, index))]
+        return (
+            width: size.width,
+            height: size.height,
+            lit: lit,
+            pixels: {
+                let fillRamp = ramp(config.fillGradient, span: fillSpan, fallback: fillColor) ?? [(0, 0, 0)]
+                let emptyRamp = ramp(config.backgroundGradient, span: emptySpan, fallback: empty) ?? [(0, 0, 0)]
+                var row = [UInt8](repeating: 0, count: size.width * 3)
+                for x in 0..<size.width {
+                    let colour: (UInt8, UInt8, UInt8)
+                    if x < lit {
+                        colour = fillRamp[min(fillRamp.count - 1, x)]
+                    } else {
+                        let index = backgroundScaling == .track ? x : x - lit
+                        colour = emptyRamp[min(emptyRamp.count - 1, max(0, index))]
+                    }
+                    row[x * 3] = colour.0
+                    row[x * 3 + 1] = colour.1
+                    row[x * 3 + 2] = colour.2
+                }
+                // Every row is the same row — which is what deflate is for.
+                var bytes = [UInt8]()
+                bytes.reserveCapacity(row.count * size.height)
+                for _ in 0..<size.height {
+                    bytes += row
+                }
+                return bytes
             }
-            row[x * 3] = colour.0
-            row[x * 3 + 1] = colour.1
-            row[x * 3 + 2] = colour.2
+        )
+    }
+
+    /// Whether every colour `ramp(_:span:fallback:)` would draw has concrete RGB.
+    private static func canRasterise(_ gradient: Gradient?, span: Int, fallback: Color) -> Bool {
+        guard let gradient, !gradient.stops.isEmpty, span > 1 else {
+            return pixel(fallback) != nil
         }
-        // Every row is the same row — which is what deflate is for.
-        for y in 0..<size.height {
-            bytes.replaceSubrange((y * row.count)..<((y + 1) * row.count), with: row)
+        if gradient.stops.allSatisfy({ pixel($0.color) != nil }) {
+            return true
         }
-        return GradientRaster.Picture(bytes: bytes, width: size.width, height: size.height)
+        return ramp(gradient, span: span, fallback: fallback) != nil
     }
 
     /// `span` colours of a ramp, or of the fallback where there is no ramp —

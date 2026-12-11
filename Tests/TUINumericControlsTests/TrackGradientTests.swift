@@ -509,4 +509,28 @@ struct TrackGradientScalingTests {
             context: makeRenderContext(width: 10, height: 1))
         #expect(seen.scalings?.fill == .track && seen.scalings?.background == .region)
     }
+
+    @Test("TrackRaster.source skips pixel allocation when TerminalImageStore hits on the same boundary pixel")
+    func trackPictureSourceDefersPixelsOnStoreHit() {
+        let store = TerminalImageStore()
+        let graphics = GradientGraphicsContext(
+            store: store, token: "track-lazy-test",
+            cellPixels: TerminalCellPixels(width: 16, height: 34), frames: 1)
+        // 10 cells * 8 px/cell = 80 px wide; 0.500 and 0.501 both round to lit = 40.
+        let first = TrackRenderer.render(
+            fraction: 0.500, width: 10, style: .block,
+            fillColor: .rgb(40, 180, 90), backgroundColor: .rgb(20, 20, 20),
+            accentColor: .rgb(40, 180, 90), palette: SystemPalette.green,
+            graphics: graphics)
+        let initialPending = store.takePending()
+        #expect(!initialPending.isEmpty, "first render transmits the picture")
+
+        let second = TrackRenderer.render(
+            fraction: 0.501, width: 10, style: .block,
+            fillColor: .rgb(40, 180, 90), backgroundColor: .rgb(20, 20, 20),
+            accentColor: .rgb(40, 180, 90), palette: SystemPalette.green,
+            graphics: graphics)
+        #expect(second.text == first.text)
+        #expect(store.takePending().isEmpty, "store hit reuses the image without re-transmitting")
+    }
 }

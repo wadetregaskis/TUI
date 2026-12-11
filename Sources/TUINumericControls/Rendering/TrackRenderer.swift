@@ -345,7 +345,7 @@ package enum TrackRenderer {
         graphics: GradientGraphicsContext
     ) -> String? {
         guard
-            let picture = TrackRaster.picture(
+            let source = TrackRaster.source(
                 fraction: fraction, width: width, config: config,
                 fillColor: fillColor, backgroundColor: backgroundColor,
                 fillScaling: fillScaling, backgroundScaling: backgroundScaling,
@@ -354,12 +354,12 @@ package enum TrackRenderer {
         let signature = TrackImageSignature(
             config: config, fillColor: fillColor, backgroundColor: backgroundColor,
             fillScaling: fillScaling, backgroundScaling: backgroundScaling,
-            width: picture.width, height: picture.height,
-            lit: Int((fraction * Double(picture.width)).rounded()),
+            width: source.width, height: source.height,
+            lit: source.lit,
             terminalColors: TerminalColors.current)
         return graphics.store.placeholderRows(
             token: graphics.token, signature: signature, columns: width, rows: 1,
-            pixels: { (picture.bytes, picture.format, picture.width, picture.height) }
+            pixels: { (source.pixels(), .rgb, source.width, source.height) }
         )?.first
     }
 
