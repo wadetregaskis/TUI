@@ -198,21 +198,24 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
         /// value rather than extrapolating into numbers nobody named — the
         /// same rule the tone curve's knots follow.
         public func value(at input: Double) -> Double {
-            guard let first = points.first, let last = points.last, points.count >= 2 else {
+            // `init` sorts NaN-input points last, so valid points form a contiguous prefix.
+            let validCount = points.firstIndex(where: \.input.isNaN) ?? points.count
+            let active = points[..<validCount]
+            guard let first = active.first, let last = active.last, active.count >= 2 else {
                 return input
             }
             guard input > first.input else { return first.output }
             guard input < last.input else { return last.output }
-            var upper = points.count - 1
-            for (index, point) in points.enumerated() where point.input >= input {
+            var upper = validCount - 1
+            for (index, point) in active.enumerated() where point.input >= input {
                 upper = index
                 break
             }
             let lower = max(0, upper - 1)
-            let span = points[upper].input - points[lower].input
-            let position = span > 0 ? (input - points[lower].input) / span : 0
-            return points[lower].output
-                + (points[upper].output - points[lower].output) * position
+            let span = active[upper].input - active[lower].input
+            let position = span > 0 ? (input - active[lower].input) / span : 0
+            return active[lower].output
+                + (active[upper].output - active[lower].output) * position
         }
     }
 

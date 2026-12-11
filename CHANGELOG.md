@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`ASCIIToneCurve.Ramp.value(at:)` now ignores control points with `.nan` inputs instead of letting them act as the upper ramp endpoint.**
+
 **`_ChannelRow`'s hex field now ignores bare `0x`/`#` prefixes during live editing instead of resetting the channel to `0`, `GradientEditorPanel` undo restores the originally edited stop after switching stops, and `_EditorPanelChrome` resets its applied state on re-appearance so Cancel remains effective across re-presentations.**
 
 **`ToneCurveEditorPanel` now clamps grabbed stops all the way to tone `0` when dragged into the left caption gutter, `ChannelCurveEditorPanel` registers point additions, deletions, and curve drags with `UndoManager`, and slider/colour undo in both curve panels targets the originally edited stop or channel instead of following later selection changes.**
