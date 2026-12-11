@@ -256,6 +256,11 @@ final class FileBrowser {
         startLoadingPlaceholderTimer()
     }
 
+    /// Updates localized/rule metadata carried on `rule` when the environment locale changes.
+    func updateRule(_ updated: FileChoiceRule) {
+        rule = updated
+    }
+
     /// Lets the user choose files of `types` — `nil` for the caller's own,
     /// empty for every file — and reads the folder again, which is where an
     /// item's choosability is worked out (the type pop-up's choice).

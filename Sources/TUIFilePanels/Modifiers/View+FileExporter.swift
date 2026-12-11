@@ -107,8 +107,10 @@ extension FilePanelRequest {
 /// suggest one name, or the same documents exported twice, once ended at the
 /// second file, with the first written.
 enum ExportNames {
-    static func names(_ suggested: [String?], contentTypes: [[UTType]], in folder: URL) -> [String] {
-        let untitled = LocalizationService.shared.string(for: LocalizationKey.FilePanel.untitled)
+    static func names(
+        _ suggested: [String?], contentTypes: [[UTType]], in folder: URL, language: String? = nil
+    ) -> [String] {
+        let untitled = filePanelWord(LocalizationKey.FilePanel.untitled, in: language)
         // Lowercased: a Mac's disk does not tell two names apart by their
         // case alone, so neither does this.
         var taken: Set<String> = []
@@ -259,11 +261,12 @@ enum FileExportWrite {
                 set: { isPresented.wrappedValue = $0 })
             return FilePanelPresenter(
                 content: self, isPresented: shown, request: { .saveInto() },
-                onChoose: { folders in
+                onChooseWithLanguage: { folders, language in
                     guard let folder = folders.first else { return }
                     let exports = items.map { TransferableExport($0, contentTypes: contentTypes) }
                     let names = ExportNames.names(
-                        exports.map(\.suggestedFilename), contentTypes: exports.map(\.contentTypes), in: folder)
+                        exports.map(\.suggestedFilename), contentTypes: exports.map(\.contentTypes),
+                        in: folder, language: language)
                     Task { @MainActor in
                         onCompletion(await TransferableExport.write(exports, named: names, into: folder))
                     }

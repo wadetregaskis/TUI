@@ -162,6 +162,12 @@ struct FilePanel: View {
                 browser.showsHiddenFiles = hidden
             }
         }
+        .onChange(of: request.rule.locale) { _, _ in
+            browser.updateRule(request.rule)
+        }
+        .onChange(of: request.rule.stringLanguage) { _, _ in
+            browser.updateRule(request.rule)
+        }
         .task(id: browser.refreshKey) { await browser.refresh() }
         .task(id: pinnedSession) {
             remoteHost = await FilePanelSession.noticeHost(pinned: pinnedSession, visibility: request.remoteNotice)

@@ -102,12 +102,12 @@ extension View {
             set: { isPresented.wrappedValue = $0 })
         return FilePanelPresenter(
             content: self, isPresented: shown, request: { .saveInto() },
-            onChoose: { folders in
+            onChooseWithLanguage: { folders, language in
                 guard let folder = folders.first else { return }
                 let all = Array(documents)
                 let names = ExportNames.names(
                     Array(repeating: nil, count: all.count), contentTypes: Array(repeating: types, count: all.count),
-                    in: folder)
+                    in: folder, language: language)
                 Task { @MainActor in
                     onCompletion(
                         await FileDocumentWrite.write(all, named: names, as: types, into: folder) { document, type, url in

@@ -36,10 +36,34 @@ struct FilePanelPresenter<Content: View> {
     let request: () -> FilePanelRequest
 
     /// The user chose these URLs; `isPresented` is already false.
-    let onChoose: ([URL]) -> Void
+    let onChoose: ([URL], String?) -> Void
 
     /// The panel was dismissed without a choice.
     let onCancel: () -> Void
+
+    init(
+        content: Content, isPresented: Binding<Bool>,
+        request: @escaping () -> FilePanelRequest,
+        onChoose: @escaping ([URL]) -> Void, onCancel: @escaping () -> Void
+    ) {
+        self.content = content
+        self.isPresented = isPresented
+        self.request = request
+        self.onChoose = { urls, _ in onChoose(urls) }
+        self.onCancel = onCancel
+    }
+
+    init(
+        content: Content, isPresented: Binding<Bool>,
+        request: @escaping () -> FilePanelRequest,
+        onChooseWithLanguage: @escaping ([URL], String?) -> Void, onCancel: @escaping () -> Void
+    ) {
+        self.content = content
+        self.isPresented = isPresented
+        self.request = request
+        self.onChoose = onChooseWithLanguage
+        self.onCancel = onCancel
+    }
 
     /// What one presentation has to remember past the frame that ends it: a
     /// reference, since the sheet's dismissal callback reads it after the
@@ -71,6 +95,10 @@ struct FilePanelPresenter<Content: View> {
         var lastDirectory: URL?
         /// The request this presentation was made with.
         var current: FilePanelRequest?
+        /// The last locale and language applied to `current`, so live changes
+        /// while the sheet is open update its chrome words and browser rule.
+        var lastLocale: Locale?
+        var lastLanguage: String?
     }
 
     @MainActor @ViewBuilder var body: some View {
@@ -144,14 +172,28 @@ struct FilePanelPresenter<Content: View> {
         made.viewModeKey = FilePanelViewMode.storageKey(for: customization.customizationID)
         made.previewKey = FilePanelPreviewVisibility.storageKey(for: customization.customizationID)
         made.showsHiddenFilesKey = hiddenKey
+        session.lastLocale = locale
+        session.lastLanguage = stringLanguage
         session.current = made
         return made
     }
 
-    /// `customization` applied to `request`: the words, the default folder,
-    /// the browsing options, the URL test, how links are handed back, and
-    /// whether the type pop-up and the remote-machine notice show.
-    @MainActor static func apply(_ customization: FileDialogCustomization, to request: inout FilePanelRequest) {
+    @MainActor private static func applyLocalization(
+        locale: Locale, stringLanguage: String?, to request: inout FilePanelRequest
+    ) {
+        request.rule.locale = locale
+        request.rule.stringLanguage = stringLanguage
+        if let titleKey = request.defaultTitleKey {
+            request.title = LocalizationService.shared.frameworkReading(titleKey, in: stringLanguage).text
+        }
+        if let confirmKey = request.defaultConfirmationKey {
+            request.confirmationLabel = LocalizationService.shared.frameworkReading(confirmKey, in: stringLanguage).text
+        }
+    }
+
+    @MainActor private static func applyLocalizedCustomizations(
+        _ customization: FileDialogCustomization, to request: inout FilePanelRequest
+    ) {
         let language = request.rule.stringLanguage
         let locale = request.rule.locale
         if let message = customization.message {
@@ -166,6 +208,13 @@ struct FilePanelPresenter<Content: View> {
             request.filenameLabel = customization.filenameLabelSource?.relocalizedWords(
                 language: language, locale: locale) ?? label
         }
+    }
+
+    /// `customization` applied to `request`: the words, the default folder,
+    /// the browsing options, the URL test, how links are handed back, and
+    /// whether the type pop-up and the remote-machine notice show.
+    @MainActor static func apply(_ customization: FileDialogCustomization, to request: inout FilePanelRequest) {
+        applyLocalizedCustomizations(customization, to: &request)
         if let folder = customization.defaultDirectory { request.startDirectory = folder }
         request.showsHiddenFiles = customization.browserOptions.contains(.includeHiddenFiles)
         request.rule.enumeratesPackages = customization.browserOptions.contains(.enumeratePackages)
@@ -182,7 +231,7 @@ struct FilePanelPresenter<Content: View> {
             session.chose = true
             session.lastDirectory = ending.directory
             isPresented.wrappedValue = false
-            onChoose(urls)
+            onChoose(urls, stringLanguage)
         case .cancelled:
             isPresented.wrappedValue = false
         }
@@ -193,6 +242,8 @@ struct FilePanelPresenter<Content: View> {
         let chose = session.chose
         session.chose = false
         session.current = nil
+        session.lastLocale = nil
+        session.lastLanguage = nil
         if !chose { onCancel() }
     }
 
