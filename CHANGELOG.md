@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Row and column context menus tear down their focus section cleanly when dismissed mid-presentation by data or condition changes.**
+
 **`List` titles and `.listEmptyPlaceholder` / `.tableEmptyPlaceholder` modifiers follow a subtree's `.environment(\.locale, _)`.**
 
 **`.help(_:)` tooltips and toolbar customisation toggles follow a subtree's `.environment(\.locale, _)`.**

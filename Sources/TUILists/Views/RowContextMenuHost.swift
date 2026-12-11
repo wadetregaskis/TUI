@@ -67,6 +67,21 @@ package enum RowContextMenuHost {
         return reference.menu
     }
 
+    /// Tears down an existing row-menu box when a container stops offering
+    /// menus without unmounting, allocating nothing when none was opened.
+    package static func tearDownExisting(
+        _ context: RenderContext, propertyIndex: Int, sectionID: @autoclosure () -> String
+    ) {
+        guard !context.isMeasuring,
+            let box: StateBox<RowMenuState> = context.stateStorage?.existingStorage(
+                for: StateStorage.StateKey(identity: context.identity, propertyIndex: propertyIndex))
+        else { return }
+        let state = box.value
+        guard state.menu.isOpen || state.menu.needsSectionTeardown else { return }
+        state.menu.close()
+        state.menu.tearDownSectionIfNeeded(sectionID: sectionID(), in: context)
+    }
+
     /// The row menu's state, at the container's identity and `propertyIndex`.
     package static func stateBox(_ context: RenderContext, propertyIndex: Int) -> StateBox<RowMenuState>? {
         context.stateStorage?.storage(
@@ -269,16 +284,13 @@ package enum RowContextMenuHost {
             // the page's focus is restored rather than left on a section that
             // has gone — a side effect no memo replays, and only that frame
             // has one.
-            if state.menu.needsSectionTeardown {
-                context.environment.volatileReadTracker?.recordRenderSideEffect()
-                context.environment.focusManager?.deactivateSection(id: sectionID)
-                state.menu.needsSectionTeardown = false
-            }
+            state.menu.tearDownSectionIfNeeded(sectionID: sectionID, in: context)
             return
         }
         let dismiss = { state.menu.close() }
         guard let menuItems = items(), drawsAnything(menuItems, context: context) else {
             dismiss()
+            state.menu.tearDownSectionIfNeeded(sectionID: sectionID, in: context)
             return
         }
         state.menu.needsSectionTeardown = true

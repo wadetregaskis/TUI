@@ -3278,10 +3278,15 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     private func presentRowMenu(
         over buffer: inout FrameBuffer, state: PopulatedRenderState, context: RenderContext
     ) {
+        let sectionID = "tablemenu-\(context.identity.path)"
+        guard !context.isMeasuring else { return }
         let selection = selectionMenu(context.environment)
-        guard !context.isMeasuring, selection != nil || hasRowMenus || copies(context.environment),
+        guard selection != nil || hasRowMenus || copies(context.environment),
             let box = rowMenuBox(context)
-        else { return }
+        else {
+            RowContextMenuHost.tearDownExisting(context, propertyIndex: StateIndex.rowMenu, sectionID: sectionID)
+            return
+        }
         let cursor = state.handler.focusedIndex
         let interiorTopY = borderWidth(context.environment) + headerLines(context.environment)
         let rowLeft =
@@ -3294,7 +3299,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         RowContextMenuHost.present(
             items: rowMenuItems(box.value.target, selection: selection, handler: state.handler, context: context),
             over: &buffer,
-            stateBox: box, sectionID: "tablemenu-\(context.identity.path)", keyboardAnchor: anchor,
+            stateBox: box, sectionID: sectionID, keyboardAnchor: anchor,
             context: context)
     }
 
@@ -4916,9 +4921,14 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     private func presentColumnMenu(
         over buffer: inout FrameBuffer, state: PopulatedRenderState, context: RenderContext
     ) {
+        guard !context.isMeasuring else { return }
         let copies = copies(context.environment)
-        guard !context.isMeasuring, columnCustomization != nil || copies, let box = columnMenuBox(context)
-        else { return }
+        guard columnCustomization != nil || copies, let box = columnMenuBox(context)
+        else {
+            RowContextMenuHost.tearDownExisting(
+                context, propertyIndex: StateIndex.columnMenu, sectionID: "colmenu-\(context.identity.path)")
+            return
+        }
         let target: String? =
             if case .row(let id) = box.value.target { id.base as? String } else { nil }
         let headerY = borderWidth(context.environment)

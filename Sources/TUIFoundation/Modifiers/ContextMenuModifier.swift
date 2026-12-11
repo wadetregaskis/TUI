@@ -180,11 +180,7 @@ private enum StateIndex {
                 // served rather than composed on every frame. It never was: the
                 // side effect was declared on every frame, so a list of
                 // documents each with a menu served no row at all.
-                if state.needsSectionTeardown {
-                    context.environment.volatileReadTracker?.recordRenderSideEffect()
-                    context.environment.focusManager?.deactivateSection(id: sectionID)
-                    state.needsSectionTeardown = false
-                }
+                state.tearDownSectionIfNeeded(sectionID: sectionID, in: context)
                 // In a list row the list is the stop, and its Shift+F10 opens
                 // the cursor row's menu: the row reports it rather than being a
                 // stop of its own ahead of, or among, the list's rows.

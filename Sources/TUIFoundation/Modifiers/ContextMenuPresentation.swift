@@ -49,6 +49,15 @@ package final class ContextMenuState {
         controller.closed()
     }
 
+    /// Deactivates a previously presented menu section if still pending
+    /// teardown, recording a render side effect when called during a pass.
+    package func tearDownSectionIfNeeded(sectionID: String, in context: RenderContext) {
+        guard _needsSectionTeardown else { return }
+        context.environment.volatileReadTracker?.recordRenderSideEffect()
+        context.environment.focusManager?.deactivateSection(id: sectionID)
+        _needsSectionTeardown = false
+    }
+
     /// The menu, as the press that opens it hands it to the dispatcher for the
     /// rest of its gesture (``MouseEventDispatcher/pressOpenedPopup(_:)``).
     /// Built once, weakly, as ``MenuPopupState/openedPopup`` is.

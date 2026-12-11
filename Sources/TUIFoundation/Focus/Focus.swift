@@ -1625,8 +1625,11 @@ extension FocusManager {
             closeUndrawnPresentation(id: activeID)
             rememberFocusForActiveSection()
             notifyFocusLost()
-            // The first section that takes the keyboard, if there is one.
-            activeSectionID = (sections.first { !passiveSectionIDs.contains($0.id) } ?? sections.first)?.id
+            // Revert to the section that presented the vanished modal/menu
+            // before falling back to the first section that takes the keyboard.
+            activeSectionID =
+                revertedPresentedSection(from: activeID)
+                ?? (sections.first { !passiveSectionIDs.contains($0.id) } ?? sections.first)?.id
             // Its remembered focus, handed back as `deactivateSection(id:)`
             // hands it: unannounced, for the validation below to keep, or, where
             // that control has gone — a menu's item removed the view its menu

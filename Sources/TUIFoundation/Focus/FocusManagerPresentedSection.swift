@@ -154,6 +154,25 @@ extension FocusManager {
         dismiss()
     }
 
+    /// The live non-passive section a vanished presented surface reverts to,
+    /// walking `sectionRevertTarget` only through sections marked modal on the
+    /// previous pass (`previousModalSectionIDs`), as ``activatePresentedSection``
+    /// does, so non-modal Tab/push edges are never followed.
+    func revertedPresentedSection(from vanishedID: String) -> String? {
+        var current = vanishedID
+        var remaining = sectionRevertTarget.count
+        while remaining > 0, previousModalSectionIDs.contains(current),
+            let below = sectionRevertTarget.removeValue(forKey: current)
+        {
+            if sections.contains(where: { $0.id == below }), !passiveSectionIDs.contains(below) {
+                return below
+            }
+            current = below
+            remaining -= 1
+        }
+        return nil
+    }
+
     // Probe: Tools/SwiftUIProbes/Stacked presentations (HUNT-PRESENT).
     /// Posts what the surface presented in section `id` does when it goes
     /// because a surface it was presented inside is dismissed — asked by a

@@ -95,9 +95,14 @@ extension _ListCore {
     func presentRowMenu(
         over buffer: inout FrameBuffer, cursorRow: () -> (y: Int, height: Int)?, context: RenderContext
     ) {
-        guard !context.isMeasuring, let selection = selectionMenu(context.environment),
+        let sectionID = "listmenu-\(context.identity.path)"
+        guard !context.isMeasuring else { return }
+        guard let selection = selectionMenu(context.environment),
             let box = rowMenuBox(context)
-        else { return }
+        else {
+            RowContextMenuHost.tearDownExisting(context, propertyIndex: Self.rowMenuStateIndex, sectionID: sectionID)
+            return
+        }
         let style = context.environment.listStyle
         // Where a row's own content starts — the column the container's mouse
         // handler measures a grab from too.
@@ -112,7 +117,7 @@ extension _ListCore {
         RowContextMenuHost.present(
             items: selectionMenuItems(selection, target: box.value.target, context: context),
             over: &buffer, stateBox: box,
-            sectionID: "listmenu-\(context.identity.path)", keyboardAnchor: anchor, context: context)
+            sectionID: sectionID, keyboardAnchor: anchor, context: context)
     }
 
     /// The selection menu `target` opens to, built now — `nil` for a target
