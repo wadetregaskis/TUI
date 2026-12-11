@@ -37,6 +37,9 @@ struct _SettingsPanelSheet: View {
             ) {
                 _FittedToContent(
                     content: _ContextReader { context in
+                        if !context.isMeasuring {
+                            panel.sectionID = context.environment.focusManager?.currentPresentedContentSectionID
+                        }
                         let level: SettingsLevel = panel.editsAllPrograms ? .allPrograms : .thisProgram
                         let tui = builtIn.compactMap { Self.tab($0.tab, $0.choice, level, context.environment) }
                         // For all programs, TUI's own tabs alone, as TUI

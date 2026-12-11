@@ -191,6 +191,9 @@ extension InputHandler {
     func runKeyboardShortcutOverlayKey(_ event: KeyEvent, inputGrabbed: Bool) -> Bool {
         guard event.key == .f1, !event.shift, let shortcutOverlay, tooltipState?.helpKey != .f1 else { return false }
         if shortcutOverlay.isPresented {
+            guard quitPrompt?.isAsking != true,
+                shortcutOverlay.sectionID.map({ keyEventDispatcher.hears(sectionID: $0) }) ?? true
+            else { return false }
             if event.phase != .repeat { shortcutOverlay.dismiss() }
             return true
         }
@@ -215,6 +218,10 @@ final class KeyboardShortcutOverlay {
 
     /// What the list says, as of when it was asked for.
     private(set) var listing = ShortcutOverlayListing()
+
+    /// The focus section of the shortcuts sheet's presented content, used to
+    /// detect when a deeper modal or open menu holds the keyboard over it.
+    var sectionID: String?
 
     /// Whether the list is up.
     private(set) var isPresented = false
@@ -243,6 +250,7 @@ final class KeyboardShortcutOverlay {
     /// Takes the list down.
     func dismiss() {
         isPresented = false
+        sectionID = nil
         requestFrame()
     }
 
@@ -271,7 +279,7 @@ struct _KeyboardShortcutOverlaySheet: View {
                     get: { overlay.isPresented },
                     set: { if !$0, overlay.isPresented { overlay.dismiss() } })
             ) {
-                _KeyboardShortcutOverlayContent(listing: overlay.listing) { overlay.dismiss() }
+                _KeyboardShortcutOverlayContent(overlay: overlay) { overlay.dismiss() }
             }
     }
 }
@@ -288,7 +296,7 @@ struct _KeyboardShortcutOverlaySheet: View {
 /// that. The dialog's body is measured with an unbounded height, to find
 /// whether it overflows. No state of its own.
 private struct _KeyboardShortcutOverlayContent: View, Renderable, Layoutable {
-    let listing: ShortcutOverlayListing
+    let overlay: KeyboardShortcutOverlay
     let done: () -> Void
 
     var body: Never { fatalError("_KeyboardShortcutOverlayContent renders via Renderable") }
@@ -302,6 +310,9 @@ private struct _KeyboardShortcutOverlayContent: View, Renderable, Layoutable {
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        if !context.isMeasuring {
+            overlay.sectionID = context.environment.focusManager?.currentPresentedContentSectionID
+        }
         let available = CellSize(width: context.availableWidth, height: context.availableHeight)
         let size = fittedSize(available, context)
         var fitted = context
@@ -326,7 +337,7 @@ private struct _KeyboardShortcutOverlayContent: View, Renderable, Layoutable {
             box { Text(verbatim: " ") }, proposal: ProposedViewSize(width: available.width, height: available.height),
             context: context
         ).height - 1
-        let listing = listing
+        let listing = overlay.listing
         let keyWidth = listing.keyColumnWidth(spelling: context.environment.textSpelling)
         return box {
             _ShortcutOverlayColumnsCore(

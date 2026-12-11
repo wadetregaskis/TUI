@@ -174,7 +174,7 @@ extension KeyEventDispatcher {
 
     /// Whether a handler registered in `sectionID` hears a key now: always,
     /// unless a surface holds the keyboard and it was registered outside it.
-    private func hears(sectionID: String?) -> Bool {
+    package func hears(sectionID: String?) -> Bool {
         guard let grabbingSectionID else { return true }
         guard let sectionID else { return false }
         return sectionID == grabbingSectionID || grabExtension.contains(sectionID)

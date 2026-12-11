@@ -40,6 +40,10 @@ final class SettingsPanel {
         didSet { if !isAvailable, isPresented { dismiss() } }
     }
 
+    /// The focus section of the Settings sheet's presented content, used to
+    /// detect when a deeper modal holds the keyboard over Settings.
+    var sectionID: String?
+
     /// Whether the panel is up.
     private(set) var isPresented = false
 
@@ -83,6 +87,7 @@ final class SettingsPanel {
     func dismiss() {
         guard isPresented else { return }
         isPresented = false
+        sectionID = nil
         if editsAllPrograms { showThisProgram() }
         requestFrame()
     }
@@ -135,6 +140,9 @@ extension InputHandler {
             tooltipState?.helpKey != key, shortcutOverlay?.isPresented != true
         else { return false }
         if settingsPanel.isPresented {
+            guard quitPrompt?.isAsking != true,
+                settingsPanel.sectionID.map({ keyEventDispatcher.hears(sectionID: $0) }) ?? true
+            else { return false }
             if event.phase != .repeat { settingsPanel.dismiss() }
             return true
         }

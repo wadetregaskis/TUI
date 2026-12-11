@@ -254,6 +254,12 @@ extension FocusManager {
         _ = presentedContentStack.popLast()
     }
 
+    /// The focus section of the presented surface whose content is currently
+    /// rendering, or `nil` outside a presentation's content.
+    package var currentPresentedContentSectionID: String? {
+        presentedContentStack.last
+    }
+
     /// The surface whose content `section` was drawn in, this frame or the last.
     private func presenter(of section: String) -> String? {
         sectionPresenters[section] ?? previousSectionPresenters[section]
