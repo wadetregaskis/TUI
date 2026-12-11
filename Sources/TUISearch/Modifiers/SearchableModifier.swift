@@ -108,10 +108,8 @@ struct SearchableModifier<Content: View> {
     /// view, which a terminal's keyboard has no use for, so TUI keeps it in the
     /// content instead. Asked after the field, through `onExitCommand`, so an open suggestions menu
     /// closes first.
-    @ViewBuilder
-    @MainActor private var fieldRow: some View {
-        let dismissal = dismissal
-        let row = HStack(spacing: 1) {
+    @MainActor private func barContent(_ field: some View) -> some View {
+        HStack(spacing: 1) {
             if supportsEmojiChrome, iconPlacement == .leading {
                 icon
             }
@@ -122,7 +120,7 @@ struct SearchableModifier<Content: View> {
             // Return here fires `.onSubmit(of: .search)` — not `.onSubmit(of:
             // .text)`, and a plain text field in `content` (a sibling) still
             // consumes `.text`.
-            queryField
+            field
                 .environment(\.submitTriggerRole, .search)
                 // Not where the focus starts: the content's first control is,
                 // as on macOS, where the search field is in the toolbar and ⌘F
@@ -139,14 +137,26 @@ struct SearchableModifier<Content: View> {
                 icon
             }
         }
-        .onExitCommand { dismissal.dismiss() }
+    }
+
+    @ViewBuilder
+    @MainActor private var fieldRow: some View {
+        let dismissal = dismissal
         if let tokens {
             let text = text
-            row.onKeyPress(.delete) {
-                text.wrappedValue.isEmpty && tokens.removeLast() ? .handled : .ignored
-            }
+            // Scope Escape dismissal and empty-field token deletion to the query
+            // field when tokens are present so editable token fields keep their
+            // Backspace and let Escape bubble past the bar.
+            barContent(
+                queryField
+                    .onExitCommand { dismissal.dismiss() }
+                    .onKeyPress(.delete) {
+                        text.wrappedValue.isEmpty && tokens.removeLast() ? .handled : .ignored
+                    }
+            )
         } else {
-            row
+            barContent(queryField)
+                .onExitCommand { dismissal.dismiss() }
         }
     }
 

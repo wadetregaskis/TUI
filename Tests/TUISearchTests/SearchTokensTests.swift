@@ -16,10 +16,16 @@ import TUIApp
 @testable import TUIFoundation
 import TUISearch
 @testable import TUITestSupport
+import TUITextInput
 
 private struct Fruit: Identifiable, Hashable {
     let id: String
     var starred = false
+}
+
+private struct EditableTag: Identifiable, Hashable {
+    let id: Int
+    var name: String
 }
 
 /// What the page holds, by reference so the bindings a frame built reach it.
@@ -215,5 +221,33 @@ struct SearchTokensTests {
         harness.press(KeyEvent(key: .enter))
         harness.frame(page())
         #expect(model.tokens.first?.starred == true, "the token's view wrote through its binding")
+    }
+
+    @Test("Backspace edits a focused editable token TextField instead of deleting the last token, and Escape bubbles out")
+    func editableTokenFieldReceivesBackspaceAndBubblesEscape() {
+        let harness = InputChainHarness(width: 60, height: 10)
+        var query = ""
+        var tags = [EditableTag(id: 0, name: "alpha"), EditableTag(id: 1, name: "beta")]
+        var escaped = false
+        let queryBinding = Binding(get: { query }, set: { query = $0 })
+        let tagsBinding = Binding(get: { tags }, set: { tags = $0 })
+        let page = {
+            Text("Results")
+                .searchable(text: queryBinding, editableTokens: tagsBinding) { $token in
+                    TextField("Tag", text: $token.name)
+                }
+                .onExitCommand { escaped = true }
+        }
+        harness.frame(page())
+        harness.frame(page())
+        harness.press(KeyEvent(key: .end))
+        harness.frame(page())
+        harness.press(backspace)
+        harness.frame(page())
+        #expect(tags.count == 2, "Backspace deleted a token instead of editing the focused token field: \(tags)")
+        #expect(tags[0].name == "alph", "focused token field did not receive Backspace: \(tags)")
+        harness.press(KeyEvent(key: .escape))
+        harness.frame(page())
+        #expect(escaped, "Escape was swallowed instead of bubbling past the token field")
     }
 }
