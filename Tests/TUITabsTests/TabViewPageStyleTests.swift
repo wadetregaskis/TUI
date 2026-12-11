@@ -249,4 +249,19 @@ struct TabViewPageStyleTests {
         #expect(pages.page == 0, "clicking first dot did not select page 0:\n\(app.screen)")
     }
 
+    @Test("Focusing a page tab view shows breathing ◀ ▶ arrows around the dots so focus is unmistakable in 256-colour Green")
+    func focusedPageDotsShowArrows() {
+        let pages = Pages()
+        let app = TestApp(width: 40, height: 10) {
+            VStack {
+                Button("Before") {}
+                Pager(pages: pages)
+            }
+        }
+        #expect(!app.screen.contains("◀") && !app.screen.contains("▶"), "unfocused page dots should not draw arrows")
+        app.press(.tab)
+        #expect(
+            app.screen.contains("◀ ● ○ ○ ▶"),
+            "focused page dots must frame the dots with ◀ ▶ arrows:\n\(app.screen)")
+    }
 }

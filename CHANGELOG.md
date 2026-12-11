@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A focused `.page` `TabView` flanks its index strip with clickable breathing `◀` and `▶` arrows so focus stands out on low-contrast themes.**
+
 **Clicking a `.page` `TabView`'s index dots jumps straight to that page.** Disabled pages ignore the selection.
 
 **`.help(_:)` tooltips present as a floating `.popover` by default rather than in the status bar.** Pass `.tooltipStyle(.statusBar)` on a scene or view subtree to keep the status-bar presentation.

@@ -131,11 +131,14 @@ extension _TabViewCore {
         let chip = ActiveChipCycle(
             surface: ground, restingLabel: ContrastingLabel.on(ground, palette: palette), palette: palette,
             isFocused: isFocused, context: context)
+        let arrowEnds = Self.pageArrowEnds(palette: palette, ground: ground)
+        let arrowNow = chip.cycle.colorNow(dim: arrowEnds.dim, bright: arrowEnds.bright)
         let ends = ControlEnds(in: context.environment, size: .regular)
         let lineInk = ControlEnds.lineInk(palette: palette, surface: ground, hovered: false, disabled: false)
 
         let clampedSelected = min(max(0, selectedIndex), tabs.count - 1)
         let drawsCaps = width >= 5
+        let focusDrawsArrows = isFocused && drawsCaps
         let maxDots = drawsCaps ? min(tabs.count, (width - 3) / 2) : min(tabs.count, (width + 1) / 2)
         let start = min(max(0, clampedSelected - maxDots / 2), tabs.count - maxDots)
         let shownIndices = start..<(start + maxDots)
@@ -143,23 +146,29 @@ extension _TabViewCore {
         let leftPad = max(0, (width - chipWidth) / 2)
         var row = ClaimingRow()
         if leftPad > 0 { row.append(String.spaces(leftPad), cells: leftPad, ink: nil) }
-        func cap(_ glyph: Character) {
+        func appendCap(_ glyph: Character, arrowGlyph: String) -> Int? {
+            if focusDrawsArrows {
+                let col = row.cells
+                row.append(arrowGlyph, cells: 1, ink: arrowNow, field: field)
+                return col
+            }
             guard filled else {
                 row.append(" ", cells: 1, ink: nil)
-                return
+                return nil
             }
             switch ends.kind {
             case .filled, .face: ends.appendCap(glyph, to: &row, face: surface, lines: lineInk)
             case .lines: ends.appendCap(glyph, to: &row, face: surface, lines: lineInk, field: surface)
             case .none: row.append(" ", cells: 1, ink: nil, field: surface)
             }
+            return nil
         }
         // The dot of the page on screen: its colour now, and where it is.
         func dot(_ index: Int, ink: Color) -> String {
             ANSIRenderer.colorize(
                 index == selectedIndex ? "●" : "○", foreground: ink.opaqueSpelling, background: field?.opaqueSpelling)
         }
-        if drawsCaps { cap(ends.open) }
+        let leftArrowColumn = drawsCaps ? appendCap(ends.open, arrowGlyph: TerminalSymbols.leftArrow) : nil
         var selectedColumn: Int?
         var dotRegions: [(x: Int, y: Int, width: Int, height: Int, index: Int)] = []
         for (offset, index) in shownIndices.enumerated() {
@@ -170,21 +179,25 @@ extension _TabViewCore {
             let ink = index == selectedIndex ? chip.labelNow : palette.foregroundTertiary
             row.append(index == selectedIndex ? "●" : "○", cells: 1, ink: ink, field: field)
         }
+        var rightArrowColumn: Int?
         if drawsCaps {
             row.append(" ", cells: 1, ink: nil, field: field)
-            cap(ends.close)
+            rightArrowColumn = appendCap(ends.close, arrowGlyph: TerminalSymbols.rightArrow)
         }
         if row.cells < width { row.append(String.spaces(width - row.cells), cells: width - row.cells, ink: nil) }
 
         var buffer = FrameBuffer(lines: [row.text])
         buffer.opacityRegions = row.claims
-        attachTabClicks(to: &buffer, regions: dotRegions, context: context)
+        attachPageIndexClicks(
+            to: &buffer, dotRegions: dotRegions, clampedSelected: clampedSelected,
+            leftArrowColumn: leftArrowColumn, rightArrowColumn: rightArrowColumn, context: context)
         let resting = isFocused && chip.drawsAsResting(context: context)
         if let selectedColumn {
-            if !context.isMeasuring, !resting,
-                let run = chip.run(offsetX: selectedColumn, offsetY: 0, draw: { dot(selectedIndex, ink: $0) })
-            {
-                buffer.animatedCells = [run]
+            if !context.isMeasuring, !resting {
+                buffer.animatedCells = Self.pageIndexRuns(
+                    chip: chip, arrowEnds: arrowEnds, field: field, selectedIndex: selectedIndex,
+                    selectedColumn: selectedColumn, leftArrowColumn: leftArrowColumn,
+                    rightArrowColumn: rightArrowColumn, dot: dot)
             }
             // Where the breath says nothing — no colour, or a depth that draws only
             // its resting end — the focused dot is reversed instead.
@@ -193,5 +206,54 @@ extension _TabViewCore {
                 focusDrawsAsResting: resting, context: context)
         }
         return buffer
+    }
+
+    private static func pageArrowEnds(palette: any Palette, ground: Color) -> (dim: Color, bright: Color) {
+        let bright = palette.accent.resolve(with: palette)
+            .spendingAlpha(over: ground)
+            .ensuringRenderedContrast(atLeast: ViewConstants.labelContrastFloor, against: ground)
+        return bright.breathEnds(dimmedTo: ViewConstants.focusPulseMin, over: ground)
+    }
+
+    private func attachPageIndexClicks(
+        to buffer: inout FrameBuffer,
+        dotRegions: [(x: Int, y: Int, width: Int, height: Int, index: Int)],
+        clampedSelected: Int, leftArrowColumn: Int?, rightArrowColumn: Int?, context: RenderContext
+    ) {
+        var regions = dotRegions
+        if let leftCol = leftArrowColumn,
+            let prev = (0..<clampedSelected).reversed().first(where: { !tabs[$0].isDisabled })
+        {
+            regions.append((x: leftCol, y: 0, width: 1, height: 1, index: prev))
+        }
+        if let rightCol = rightArrowColumn,
+            let next = ((clampedSelected + 1)..<tabs.count).first(where: { !tabs[$0].isDisabled })
+        {
+            regions.append((x: rightCol, y: 0, width: 1, height: 1, index: next))
+        }
+        attachTabClicks(to: &buffer, regions: regions, context: context)
+    }
+
+    private static func pageIndexRuns(
+        chip: ActiveChipCycle, arrowEnds: (dim: Color, bright: Color), field: Color?,
+        selectedIndex: Int, selectedColumn: Int, leftArrowColumn: Int?, rightArrowColumn: Int?,
+        dot: (Int, Color) -> String
+    ) -> [AnimatedCellRun] {
+        func arrow(_ glyph: String, ink: Color) -> String {
+            ANSIRenderer.colorize(glyph, foreground: ink.opaqueSpelling, background: field?.opaqueSpelling)
+        }
+        return [
+            leftArrowColumn.flatMap { col in
+                chip.cycle.run(
+                    dim: arrowEnds.dim, bright: arrowEnds.bright, offsetX: col, offsetY: 0,
+                    draw: { arrow(TerminalSymbols.leftArrow, ink: $0) })
+            },
+            chip.run(offsetX: selectedColumn, offsetY: 0, draw: { dot(selectedIndex, $0) }),
+            rightArrowColumn.flatMap { col in
+                chip.cycle.run(
+                    dim: arrowEnds.dim, bright: arrowEnds.bright, offsetX: col, offsetY: 0,
+                    draw: { arrow(TerminalSymbols.rightArrow, ink: $0) })
+            },
+        ].compactMap { $0 }
     }
 }
