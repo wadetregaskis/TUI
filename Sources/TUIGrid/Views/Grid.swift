@@ -348,7 +348,7 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable {
         // the other way round: the render is what anyone has ever seen, so
         // this changes no pixels, only the number the grid tells its parent
         // about them.
-        let height = lattice.totalHeight(spacing: verticalSpacing)
+        let height = lattice.totalWidth > 0 ? lattice.totalHeight(spacing: verticalSpacing) : 0
         if !servesPull(rows, lattice: lattice, context: context) { return sizeThatFits(proposal: proposal, context: offered) }
         return ViewSize(
             width: min(lattice.totalWidth, max(0, proposal.width ?? context.availableWidth)),

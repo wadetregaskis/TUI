@@ -36,10 +36,14 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
     public var alignment: Alignment
 
     /// Columns between cells, or `nil` for the default of one.
-    public var horizontalSpacing: Int?
+    public var horizontalSpacing: Int? {
+        didSet { horizontalSpacing = horizontalSpacing?.heldToStatedLength }
+    }
 
     /// Blank lines between rows, or `nil` for the default of none.
-    public var verticalSpacing: Int?
+    public var verticalSpacing: Int? {
+        didSet { verticalSpacing = verticalSpacing?.heldToStatedLength }
+    }
 
     /// Creates a grid layout.
     ///

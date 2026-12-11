@@ -90,7 +90,7 @@ private struct _LazyGridLayout: Layout, Sendable, Equatable {
     private func across(of proposal: ProposedViewSize, subviewCount: Int) -> Int {
         let proposed = axis == .vertical ? proposal.width : proposal.height
         guard let proposed, proposed > 0 else { return idealAcross(for: subviewCount) }
-        return proposed
+        return proposed.heldToStatedLength
     }
 
     /// What the tracks ask for when nothing constrains them.
@@ -119,9 +119,9 @@ private struct _LazyGridLayout: Layout, Sendable, Equatable {
                 extents.append(max(1, minimum))
                 gaps.append(gap)
             case .adaptive(let minimum, _):
-                for _ in 0..<max(1, subviewCount) {
-                    extents.append(max(1, minimum))
-                    gaps.append(gap)
+                for _ in 0..<max(1, min(subviewCount, 16_384)) {
+                    extents.append(max(1, minimum.heldToStatedLength))
+                    gaps.append(gap.heldToStatedLength)
                 }
             }
         }

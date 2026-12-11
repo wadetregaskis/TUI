@@ -164,6 +164,7 @@ extension GridItem {
     /// - Returns: The concrete tracks, in order. Empty if nothing fits.
     static func resolve(_ items: [GridItem], available: Int, wrapping axis: Axis = .vertical) -> [GridTrack] {
         let defaultSpacing = defaultSpacing(wrapping: axis)
+        let available = available.heldToStatedLength
         guard !items.isEmpty, available > 0 else { return [] }
 
         // Pass 1: the gap after each item but the last, adaptive items'
@@ -172,41 +173,45 @@ extension GridItem {
         var remaining = available
         var sharing = 0
         for (index, item) in items.enumerated() {
-            if index < items.count - 1 { remaining -= item.spacing ?? defaultSpacing }
-            if case .fixed(let width) = item.size { remaining -= max(0, width) } else { sharing += 1 }
+            if index < items.count - 1 { remaining -= (item.spacing ?? defaultSpacing).heldToStatedLength }
+            if case .fixed(let width) = item.size { remaining -= max(0, width.heldToStatedLength) } else { sharing += 1 }
         }
 
         // Pass 2: in order, each other item takes its share of the rest.
         var tracks: [GridTrack] = []
         for item in items {
-            let gap = item.spacing ?? defaultSpacing
+            let gap = (item.spacing ?? defaultSpacing).heldToStatedLength
             switch item.size {
             case .fixed(let width):
-                tracks.append(GridTrack(extent: max(0, width), alignment: item.alignment, spacing: gap))
+                tracks.append(GridTrack(extent: max(0, width.heldToStatedLength), alignment: item.alignment, spacing: gap))
             case .flexible(let minimum, let maximum):
-                let least = max(1, minimum)
-                let extent = min(max(share(of: remaining, among: sharing), least), max(least, maximum))
+                let least = max(1, minimum.heldToStatedLength)
+                let extent = min(max(share(of: remaining, among: sharing), least), max(least, maximum.heldToStatedLength))
                 tracks.append(GridTrack(extent: extent, alignment: item.alignment, spacing: gap))
                 remaining -= extent
                 sharing -= 1
             case .adaptive(let minimum, let maximum):
                 let offer = share(of: remaining, among: sharing)
-                let unit = max(1, minimum)
+                let unit = max(1, minimum.heldToStatedLength)
                 // At least one track even when nothing fits: a grid that
                 // renders one clipped column is far easier to understand than
                 // one that silently renders nothing. A negative gap as wide as
                 // the track leaves each repeat no width at all, and nothing to
                 // divide by: one track, then.
-                let count = unit + gap > 0 ? max(1, (offer + gap) / (unit + gap)) : 1
+                let divisor = unit + gap
+                let rawCount = divisor > 0 ? max(1, (offer + gap) / divisor) : 1
+                let count = min(rawCount, 16_384)
                 // What the repeats share once their own gaps are paid: the
                 // offer, even below the minimum (SwiftUI draws a 1-wide repeat
                 // offered 1), and at least a cell each.
-                let shared = max(count, offer - (count - 1) * gap)
+                let totalGap = (count - 1).multipliedReportingOverflow(by: gap)
+                let shared = totalGap.overflow ? count : max(count, offer - totalGap.partialValue)
                 let (each, over) = shared.quotientAndRemainder(dividingBy: count)
+                let ceiling = max(unit, maximum.heldToStatedLength)
                 for repeatIndex in 0..<count {
                     let extent = each + (repeatIndex < over ? 1 : 0)
                     tracks.append(
-                        GridTrack(extent: min(extent, max(unit, maximum)), alignment: item.alignment, spacing: gap))
+                        GridTrack(extent: min(extent, ceiling), alignment: item.alignment, spacing: gap))
                 }
                 remaining -= offer
                 sharing -= 1
