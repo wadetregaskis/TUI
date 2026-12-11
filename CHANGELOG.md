@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Sheet detent grabbers align cleanly with wide CJK and emoji sheet titles.**
+
 **Live docked sheets honour `.interactiveDismissDisabled`, and waiting alerts behind a live sheet no longer strand focus.**
 
 **`AlertActions` and `DialogDrag` honour `.disabled(...)` and environment `isEnabled` overrides.**

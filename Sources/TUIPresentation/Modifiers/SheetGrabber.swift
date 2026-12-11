@@ -251,13 +251,19 @@ enum SheetGrabber {
             return nil
         }
         var best: (start: Int, glyph: Character, length: Int)?
+        var column = cells[0].terminalWidth
         var index = 1
         while index < cells.count - 1 {
             let glyph = cells[index]
-            var end = index + 1
-            while end < cells.count - 1, cells[end] == glyph { end += 1 }
-            if "─═━".contains(glyph), end - index > best?.length ?? 0 { best = (index, glyph, end - index) }
-            index = end
+            let startColumn = column
+            var runLength = 0
+            while index < cells.count - 1, cells[index] == glyph {
+                let width = cells[index].terminalWidth
+                column += width
+                runLength += width
+                index += 1
+            }
+            if "─═━".contains(glyph), runLength > best?.length ?? 0 { best = (startColumn, glyph, runLength) }
         }
         return best
     }
