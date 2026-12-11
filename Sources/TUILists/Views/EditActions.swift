@@ -6,6 +6,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import TUICore
 import TUIFoundation
 import TUIView
@@ -143,13 +144,138 @@ extension EditActions where Data: MutableCollection, Data: RangeReplaceableColle
     where C: MutableCollection, C: RangeReplaceableCollection, C.Index == Int {
         if actions.rawValue & 1 != 0 {
             onMoveAction = { source, destination in
-                data.wrappedValue.move(fromOffsets: source, toOffset: destination)
+                RowEditUndo.move(data, fromOffsets: source, toOffset: destination)
             }
         }
         if actions.rawValue & 2 != 0 {
             onDeleteAction = { offsets in
-                data.wrappedValue.remove(atOffsets: offsets)
+                RowEditUndo.remove(data, atOffsets: offsets)
             }
         }
+    }
+}
+
+// MARK: - Built-in row edit undo
+
+private enum RowEditCancelFlag {
+    @TaskLocal static var active = false
+}
+
+/// Records undo and redo steps on the environment's `UndoManager` for the
+/// collection mutations TUI performs itself (`ForEach(_:editActions:)`,
+/// `List(_:editActions:)` and `Table.onMove(_:)` with a binding).
+///
+/// Closure-based `.onMove(perform:)` and `.onDelete(perform:)` do not come
+/// through here, so an app's custom closures keep full control over their own
+/// undo registration.
+package enum RowEditUndo {
+    @TaskLocal private static var manager: UndoManager?
+    @TaskLocal private static var liveDragMark: TextUndoMark?
+
+    package static func withScope<R>(
+        manager: UndoManager?,
+        liveDragMark: TextUndoMark? = nil,
+        operation: () throws -> R
+    ) rethrows -> R {
+        try $manager.withValue(manager) {
+            try $liveDragMark.withValue(liveDragMark, operation: operation)
+        }
+    }
+
+    package static func withCancellingLiveDrag<R>(_ operation: () throws -> R) rethrows -> R {
+        try RowEditCancelFlag.$active.withValue(true, operation: operation)
+    }
+
+    package static func move<C>(
+        _ data: Binding<C>,
+        fromOffsets source: IndexSet,
+        toOffset destination: Int
+    ) where C: MutableCollection, C: RangeReplaceableCollection, C.Index == Int {
+        guard !source.isEmpty else { return }
+        let before = data.wrappedValue
+        var positions = Array(0..<before.count)
+        positions.move(fromOffsets: source, toOffset: destination)
+        guard positions != Array(0..<before.count) else { return }
+        data.wrappedValue.move(fromOffsets: source, toOffset: destination)
+        if RowEditCancelFlag.active {
+            if let mark = liveDragMark {
+                MainActor.assumeIsolated {}
+                let forget = unsafe unsafeBitCast(
+                    forgetMark as @MainActor (TextUndoMark) -> Void,
+                    to: ((TextUndoMark) -> Void).self)
+                forget(mark)
+            }
+            return
+        }
+        record(restoring: data, to: before)
+    }
+
+    package static func remove<C>(
+        _ data: Binding<C>,
+        atOffsets offsets: IndexSet
+    ) where C: MutableCollection, C: RangeReplaceableCollection, C.Index == Int {
+        let before = data.wrappedValue
+        let valid = IndexSet(offsets.filter { $0 >= 0 && $0 < before.count })
+        guard !valid.isEmpty else { return }
+        data.wrappedValue.remove(atOffsets: valid)
+        record(restoring: data, to: before)
+    }
+
+    private static func record<Value>(restoring binding: Binding<Value>, to old: Value) {
+        guard manager != nil else { return }
+        MainActor.assumeIsolated {}
+        let register = unsafe unsafeBitCast(
+            registerIfNeeded as @MainActor (Binding<Value>, Value, TextUndoMark?) -> Void,
+            to: ((Binding<Value>, Value, TextUndoMark?) -> Void).self)
+        register(binding, old, liveDragMark)
+    }
+
+    @MainActor
+    private static func forgetMark(_ mark: TextUndoMark) {
+        if let current = Self.manager { TextUndoBridge.forget([mark], on: current) }
+    }
+
+    @MainActor
+    private static func registerIfNeeded<Value>(
+        restoring binding: Binding<Value>, to old: Value, mark: TextUndoMark?
+    ) {
+        guard let current = Self.manager else { return }
+        if let mark, TextUndoBridge.isNewestStep(mark, on: current) { return }
+        registerStep(restoring: binding, to: old, mark: mark, on: current)
+    }
+
+    @MainActor
+    private static func registerStep<Value>(
+        restoring binding: Binding<Value>, to old: Value, mark: TextUndoMark?, on manager: UndoManager
+    ) {
+        if let mark {
+            let needsGroup = !manager.groupsByEvent && manager.groupingLevel == 0
+            if needsGroup { manager.beginUndoGrouping() }
+            let step = LiveRowEditUndoStep(binding: binding, value: old, manager: manager)
+            manager.registerUndo(withTarget: mark) { [step] (_: TextUndoMark) in step.run() }
+            TextUndoBridge.label(manager, with: mark)
+            if needsGroup { manager.endUndoGrouping() }
+            return
+        }
+        manager.registerRestoring(binding, to: old)
+    }
+}
+
+@MainActor
+private final class LiveRowEditUndoStep<Value> {
+    let binding: Binding<Value>
+    let value: Value
+    weak var manager: UndoManager?
+
+    init(binding: Binding<Value>, value: Value, manager: UndoManager) {
+        self.binding = binding
+        self.value = value
+        self.manager = manager
+    }
+
+    func run() {
+        let replaced = binding.wrappedValue
+        binding.wrappedValue = value
+        manager?.registerRestoring(binding, to: replaced)
     }
 }

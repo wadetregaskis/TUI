@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`List` and `ForEach` `editActions` register undo and redo steps automatically.** Custom `.onMove(perform:)` and `.onDelete(perform:)` closures retain full control over their own undo registration.
+
 **`TableColumn(_:value:format:)` formats key-path properties with a `FormatStyle` while keeping unchanged rows memoised across frames.**
 
 **`.fileImporter`, `.fileExporter` and `.fileMover` panels open wider and taller by default on wide terminals (up to 128 columns).**

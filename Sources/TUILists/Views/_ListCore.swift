@@ -2562,7 +2562,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 }
             }
         handler.openContextMenu = keyboardMenuOpener(handler, context: context)
-        wireRowEditing(handler: handler, source: source)
+        wireRowEditing(handler: handler, source: source, undoManager: context.environment.undoManager)
         // A prefix typed since the last frame moves the cursor to the row it
         // names — once the rows' landing set is known, and before the window is
         // chosen, so the window follows it. Where the selection follows, the
@@ -2676,7 +2676,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// mapping, and the subtraction happens at the one moment an action is
     /// called.
     private func wireRowEditing(
-        handler: ItemListHandler<SelectionValue>, source: RowSource<SelectionValue>
+        handler: ItemListHandler<SelectionValue>,
+        source: RowSource<SelectionValue>,
+        undoManager: UndoManager?
     ) {
         let editOwners = source.editOwners
         handler.deletableRowSpan = { row in
@@ -2698,7 +2700,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 else { return }
                 // By element: a row of a loop whose rows are several views each
                 // deletes the element it draws, every one of its rows with it.
-                delete(owner.elementOffsets(ofRows: rows))
+                RowEditUndo.withScope(manager: undoManager) {
+                    delete(owner.elementOffsets(ofRows: rows))
+                }
             } : nil
         handler.movableRowSpan = { row in
             guard let owner = editOwners.first(where: { $0.rows.contains(row) }),
@@ -2718,7 +2722,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             } : nil
         handler.onMove =
             editOwners.contains(where: { $0.actions.moveAction != nil })
-            ? { rows, destination in
+            ? { [weak handler] rows, destination in
                 // The rows in hand are one `ForEach`'s — `heldRows(grabbing:)`
                 // gathers only from the grabbed row's span — so the first names
                 // whose collection this addresses.
@@ -2733,7 +2737,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 // end, which for a section is well past its own last element.
                 // By element: the rows in hand are whole elements, and the slot
                 // is between two (`ItemListHandler.reorderGroupSpan`).
-                move(owner.elementOffsets(ofRows: rows), owner.elementInsertionOffset(beforeRow: destination))
+                RowEditUndo.withScope(manager: undoManager, liveDragMark: handler?.activeLiveReorderUndoMark) {
+                    move(owner.elementOffsets(ofRows: rows), owner.elementInsertionOffset(beforeRow: destination))
+                }
             } : nil
     }
 

@@ -302,4 +302,98 @@ struct EditActionsTests {
             Text(row.name)
         }
     }
+
+    // MARK: - Undo
+
+    @Test("Reordering and deleting through editActions register undo and redo steps")
+    func editActionsRegisterUndoAndRedo() {
+        let fixture = Fixture([Row(id: 1, name: "a"), Row(id: 2, name: "b"), Row(id: 3, name: "c")])
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        fixture.env.undoManager = undo
+        fixture.render(
+            List(fixture.binding, editActions: .all) { $row in Text(row.name) }
+                .frame(height: 8))
+
+        guard let handler = fixture.handler else {
+            Issue.record("the list registered focus")
+            return
+        }
+        handler.onMove?(IndexSet(integer: 0), 3)
+        #expect(names(fixture) == ["b", "c", "a"])
+        #expect(undo.canUndo)
+
+        handler.onDelete?(IndexSet(integer: 1))
+        #expect(names(fixture) == ["b", "a"])
+
+        undo.undo()
+        #expect(names(fixture) == ["b", "c", "a"])
+        undo.undo()
+        #expect(names(fixture) == ["a", "b", "c"])
+        undo.redo()
+        #expect(names(fixture) == ["b", "c", "a"])
+    }
+
+    @Test("A multi-slot .live pointer drag coalesces into a single undo step")
+    func liveDragCoalescesIntoOneUndoStep() {
+        let fixture = Fixture([
+            Row(id: 1, name: "a"), Row(id: 2, name: "b"),
+            Row(id: 3, name: "c"), Row(id: 4, name: "d"),
+        ])
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        fixture.env.undoManager = undo
+        let view = List(fixture.binding, editActions: .move) { $row in Text(row.name) }
+            .rowReorderFeedback(.live)
+            .frame(height: 8)
+        fixture.render(view)
+
+        guard let handler = fixture.handler else {
+            Issue.record("the list registered focus")
+            return
+        }
+        handler.beginReorder(grabbing: 0)
+        handler.dragReorder(toContentY: 1)
+        fixture.render(view)
+        handler.dragReorder(toContentY: 2)
+        fixture.render(view)
+        handler.dragReorder(toContentY: 3)
+        _ = handler.dropReorder(atContentY: 3)
+        #expect(names(fixture) == ["b", "c", "d", "a"])
+
+        undo.undo()
+        #expect(names(fixture) == ["a", "b", "c", "d"])
+        #expect(!undo.canUndo)
+        undo.redo()
+        #expect(names(fixture) == ["b", "c", "d", "a"])
+    }
+
+    @Test("Cancelling an in-flight .live pointer drag restores the order and removes its undo step")
+    func cancelledLiveDragRemovesUndoStep() {
+        let fixture = Fixture([
+            Row(id: 1, name: "a"), Row(id: 2, name: "b"), Row(id: 3, name: "c"),
+        ])
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        fixture.env.undoManager = undo
+        let view = List(fixture.binding, editActions: .move) { $row in Text(row.name) }
+            .rowReorderFeedback(.live)
+            .frame(height: 8)
+        fixture.render(view)
+
+        guard let handler = fixture.handler else {
+            Issue.record("the list registered focus")
+            return
+        }
+        handler.beginReorder(grabbing: 0)
+        handler.dragReorder(toContentY: 1)
+        fixture.render(view)
+        handler.dragReorder(toContentY: 2)
+        #expect(names(fixture) == ["b", "c", "a"])
+        #expect(undo.canUndo)
+
+        handler.cancelReorder()
+        #expect(names(fixture) == ["a", "b", "c"])
+        #expect(!undo.canUndo)
+    }
 }

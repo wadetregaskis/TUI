@@ -25,9 +25,13 @@ extension ItemListHandler: RowReorderHosting {
     package func adoptReorder(_ reorder: RowReorder, isKeyboardMove: Bool) {
         self.reorder = reorder
         self.isKeyboardMove = isKeyboardMove
+        if liveReorderMark == nil { liveReorderMark = TextUndoMark() }
     }
 
-    package func relinquishReorder() { reorder = nil }
+    package func relinquishReorder() {
+        reorder = nil
+        liveReorderMark = nil
+    }
 
     package func noteReorderCancelled(_ cancelled: Bool) { reorderCancelled = cancelled }
 }
@@ -1223,6 +1227,7 @@ extension ItemListHandler {
             return
         }
         reorder = RowReorder(grabbedOffset: offset, held: heldRows(grabbing: offset), active: false)
+        liveReorderMark = TextUndoMark()
         focusedIndex = offset
     }
 
@@ -1393,6 +1398,7 @@ extension ItemListHandler {
         // different question than the drag was answering all along.
         let feedback = effectiveReorderFeedback
         self.reorder = nil
+        self.liveReorderMark = nil
 
         if feedback == .live {
             focusedIndex = clampedRowIndex(reorder.currentOffset)
@@ -1502,10 +1508,13 @@ extension ItemListHandler {
             // For a selection that was DISJOINT when it was picked up that is a
             // consolidation rather than an undo — the first live step already
             // gathered it, and one `onMove` cannot scatter it again.
-            move(reorder.held, to: reorder.grabbedOffset)
+            RowEditUndo.withCancellingLiveDrag {
+                _ = move(reorder.held, to: reorder.grabbedOffset)
+            }
             focusedIndex = reorder.grabbedOffset
         }
         reorder = nil
+        liveReorderMark = nil
         lastReorderContentY = nil
     }
 

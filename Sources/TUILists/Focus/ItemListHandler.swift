@@ -1079,6 +1079,18 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// in the accessor, and those reads became calls.
     package var reorder: RowReorder?
 
+    /// The coalescing mark shared by every intermediate `onMove` step of one
+    /// in-flight `.live` reorder drag.
+    var liveReorderMark: TextUndoMark?
+
+    /// The coalescing mark while a `.live` drag is actively shuffling rows, or
+    /// `nil` for discrete moves (`.dimmed` / `.cursor` drops and keyboard
+    /// nudges).
+    package var activeLiveReorderUndoMark: TextUndoMark? {
+        guard let reorder, reorder.active, effectiveReorderFeedback == .live else { return nil }
+        return liveReorderMark
+    }
+
     /// What a reorder drag shows, synced from `environment.rowReorderFeedback`
     /// during render; read at event time, when the environment is out of reach.
     var reorderFeedback: RowReorderFeedback = .live
