@@ -155,6 +155,7 @@ struct RenderMemoComparatorTests {
             identical: Dialog(title: title, content: { Text("a") }, footer: { Text("f") }),
             variants: [
                 ("title", Dialog(title: "Other", content: { Text("a") }, footer: { Text("f") })),
+                ("titleSource", Dialog(title: "Title", content: { Text("a") }, footer: { Text("f") })),
                 ("content", Dialog(title: title, content: { Text("b") }, footer: { Text("f") })),
                 ("footer", Dialog(title: title, content: { Text("a") }, footer: { Text("g") })),
                 (

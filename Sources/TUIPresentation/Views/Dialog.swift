@@ -68,6 +68,12 @@ nonisolated public struct Dialog<Content: View, Footer: View>: View {
     /// The shared visual configuration.
     let config: ContainerConfig
 
+    /// Where the title's words came from, when it was read from a key: read
+    /// again when the dialog is drawn where a subtree's `\.locale` names
+    /// another language, as a `Text` made from a key is. `nil` for words
+    /// displayed as written.
+    var titleSource: LocalizedTextSource?
+
     /// Creates a dialog with a localized title, content and footer.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
@@ -106,6 +112,7 @@ nonisolated public struct Dialog<Content: View, Footer: View>: View {
             content: content,
             footer: footer
         )
+        titleSource = titleKey.textSource
     }
 
     /// Creates a dialog with content and footer, titled as written.
@@ -160,6 +167,7 @@ nonisolated public struct Dialog<Content: View, Footer: View>: View {
     @MainActor public var body: some View {
         _DialogCore(
             title: title,
+            titleSource: titleSource,
             content: content,
             footer: footer,
             config: config
@@ -171,7 +179,8 @@ nonisolated public struct Dialog<Content: View, Footer: View>: View {
 
 extension Dialog: Equatable where Content: Equatable, Footer: Equatable {
     public static func == (lhs: Dialog<Content, Footer>, rhs: Dialog<Content, Footer>) -> Bool {
-        lhs.title == rhs.title && lhs.content == rhs.content && lhs.footer == rhs.footer && lhs.config == rhs.config
+        lhs.title == rhs.title && lhs.titleSource == rhs.titleSource && lhs.content == rhs.content
+            && lhs.footer == rhs.footer && lhs.config == rhs.config
     }
 }
 
@@ -183,6 +192,7 @@ extension Dialog: Equatable where Content: Equatable, Footer: Equatable {
 /// environment modifiers like `.foregroundStyle()` to propagate correctly.
 struct _DialogCore<Content: View, Footer: View>: View, Renderable, Layoutable {
     let title: String
+    var titleSource: LocalizedTextSource?
     let content: Content
     let footer: Footer?
     let config: ContainerConfig
@@ -191,11 +201,15 @@ struct _DialogCore<Content: View, Footer: View>: View, Renderable, Layoutable {
         fatalError("_DialogCore renders via Renderable")
     }
 
+    private func resolvedTitle(in context: RenderContext) -> String {
+        titleSource?.relocalizedWords(in: context) ?? title
+    }
+
     /// Measures via the shared container path (analytical) instead of the
     /// render-to-measure fallback.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureContainer(
-            title: title,
+            title: resolvedTitle(in: context),
             config: config,
             content: content,
             footer: footer,
@@ -206,7 +220,7 @@ struct _DialogCore<Content: View, Footer: View>: View, Renderable, Layoutable {
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         renderContainer(
-            title: title,
+            title: resolvedTitle(in: context),
             config: config,
             content: content,
             footer: footer,
@@ -246,6 +260,7 @@ extension Dialog where Footer == EmptyView {
             padding: padding,
             content: content
         )
+        titleSource = titleKey.textSource
     }
 
     /// Creates a dialog without a footer, titled as written.

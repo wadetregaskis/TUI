@@ -222,9 +222,9 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
             // makes Escape mean "dismiss" rather than nothing.
             let dismissItem = StatusBarItem(
                 shortcut: Shortcut.escape,
-                    label: LocalizationService.shared.string(
-                        for: LocalizationKey.StatusBar.dismiss),
-                    action: dismiss)
+                label: LocalizationService.shared.string(
+                    for: LocalizationKey.StatusBar.dismiss, in: context.environment.stringLanguage),
+                action: dismiss)
             context.environment.statusBar?.registerSectionItems(
                 sectionID: sectionID, items: [dismissItem], composition: .merge)
 

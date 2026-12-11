@@ -136,15 +136,18 @@ final class _DialogKeyStop: PersistedFocusable, FocusDrawnOnlyAtItself {
     private static func publishHint(for role: _DialogKeyStop.Role, sectionID: String, context: RenderContext) {
         guard let statusBar = context.environment.statusBar else { return }
         let service = LocalizationService.shared
+        let language = context.environment.stringLanguage
         let (arrows, home): (LocalizationKey.StatusBar, LocalizationKey.StatusBar) =
             switch role {
             case .resize: (.resize, .resetSize)
             case .move: (.move, .centre)
             }
         statusBar.keepPresentationItem(
-            StatusBarItem(shortcut: Shortcut.arrowsAll, label: service.string(for: arrows)), inSection: sectionID)
+            StatusBarItem(shortcut: Shortcut.arrowsAll, label: service.string(for: arrows, in: language)),
+            inSection: sectionID)
         statusBar.keepPresentationItem(
-            StatusBarItem(shortcut: Shortcut.home, label: service.string(for: home)), inSection: sectionID)
+            StatusBarItem(shortcut: Shortcut.home, label: service.string(for: home, in: language)),
+            inSection: sectionID)
     }
 
     /// The border of `buffer` in the focus's breathing ink, for the Move stop:
