@@ -23,6 +23,36 @@ import TUI
 /// `LocalizedStringKey` and is looked up, a computed `String` is displayed as
 /// given. An app's own components have to spell out the pair themselves — this
 /// one is the reference for the rest of the demo components.
+/// The styled section heading shared between ``DemoSection`` and windowed
+/// sections whose rows sit directly inside a page's `LazyVStack`.
+struct DemoSectionHeader: View {
+    let title: String
+
+    init(_ titleKey: LocalizedStringKey) {
+        self.init(titleKey.localized)
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(_ title: S) {
+        self.title = String(title)
+    }
+
+    var body: some View {
+        Text(title)
+            .bold()
+            .underline()
+            .foregroundStyle(.palette.accent)
+            // Render the title as a themeable section header so it picks up the
+            // app-wide `.chrome(.sectionHeader)` styling — e.g. the Theme page's
+            // "UPPERCASE section headers" toggle drives its textCase. The local
+            // `dim = false` overrides the chrome role's default dimming (which is
+            // for plain section headers), keeping these bold-underline-accent
+            // headers crisp; only textCase is inherited from the cascade.
+            .environment(\.chromeRole, .sectionHeader)
+            .style(.chrome(.sectionHeader)) { $0.dim = false }
+    }
+}
+
 struct DemoSection<Content: View>: View {
     let title: String
     let content: Content
@@ -57,18 +87,7 @@ struct DemoSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text(title)
-                .bold()
-                .underline()
-                .foregroundStyle(.palette.accent)
-                // Render the title as a themeable section header so it picks up the
-                // app-wide `.chrome(.sectionHeader)` styling — e.g. the Theme page's
-                // "UPPERCASE section headers" toggle drives its textCase. The local
-                // `dim = false` overrides the chrome role's default dimming (which is
-                // for plain section headers), keeping these bold-underline-accent
-                // headers crisp; only textCase is inherited from the cascade.
-                .environment(\.chromeRole, .sectionHeader)
-                .style(.chrome(.sectionHeader)) { $0.dim = false }
+            DemoSectionHeader(title)
             content
         }
     }

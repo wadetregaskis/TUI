@@ -123,23 +123,19 @@ struct AnimationPage: View {
                 isWideValue: isWide, isWarmValue: isWarm,
                 isWide: $isWide, isWarm: $isWarm, animation: animation)
                 .equatable()
-            // Grouped in an eager `VStack` from "Coming and going" downwards so
-            // showing/hiding its panel (and expanding `MatchedGeometryDemo`'s
-            // card) glides every section below it, while keeping `AnimatorsDemo`
-            // unmounted until scrolled near view and skipping off-screen top
-            // sections once scrolled down.
-            VStack(alignment: .leading, spacing: 1) {
-                AnimationComingAndGoingSection(
-                    showsPanel: $showsPanel, transition: $transition, space: $space,
-                    animation: animation)
-                AnimatorsDemo()
-                MatchedGeometryDemo(animation: animation)
-                KeyboardHelpSection(shortcuts: [
-                    "page.animation.help.tab",
-                    "page.animation.help.activate",
-                    "page.animation.help.arrows",
-                ])
-            }
+            // Directly inside the top `LazyVStack` so `WindowedRowFade` glides
+            // siblings on transitions while unmounting `AnimatorsDemo`'s cycling
+            // row when scrolled out of the viewport.
+            AnimationComingAndGoingSection(
+                showsPanel: $showsPanel, transition: $transition, space: $space,
+                animation: animation)
+            AnimatorsDemo()
+            MatchedGeometryDemo(animation: animation)
+            KeyboardHelpSection(shortcuts: [
+                "page.animation.help.tab",
+                "page.animation.help.activate",
+                "page.animation.help.arrows",
+            ])
         }
         .scrollableDemoPage()
         .navigationTitle("menu.item.animation")

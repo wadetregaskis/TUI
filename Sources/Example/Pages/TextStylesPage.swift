@@ -18,10 +18,6 @@ import TUI
 /// - Special effects (blink, inverted)
 /// - Cascading styles (container-level modifiers that apply to a whole subtree)
 struct TextStylesPage: View {
-    /// The live fade for the opacity demo, so it can be watched moving rather
-    /// than only compared at fixed steps.
-    @State private var opacity = 0.5
-
     var body: some View {
         ScrollView {
             content
@@ -289,40 +285,7 @@ struct TextStylesPage: View {
                 }
             }
 
-            DemoSection("page.textStyles.section.opacity") {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("page.textStyles.opacityExplain")
-                    .foregroundStyle(.palette.foregroundSecondary)
-
-                    VStack(alignment: .leading, spacing: 1) {
-                        // One modifier fades a whole subtree — text, colours and
-                        // controls alike — with each colour blended toward the
-                        // background rather than replaced by a single grey.
-                        Slider(value: $opacity, in: 0...1)
-                        .frame(width: 40)
-
-                        VStack(alignment: .leading) {
-                            Text("page.textStyles.opacityHeading").bold()
-                            .foregroundStyle(.palette.error)
-                            Text("page.textStyles.opacityBody")
-                            Text("page.textStyles.opacityAccent")
-                            .foregroundStyle(.palette.accent)
-                        }
-                        .opacity(opacity)
-
-                        // A fixed ramp beside it: the same line at four fades, so
-                        // the hues can be compared against each other directly.
-                        HStack(spacing: 2) {
-                            ForEach([1.0, 0.66, 0.33, 0.0], id: \.self) { step in
-                                Text("page.textStyles.opacitySwatch")
-                                .foregroundStyle(.palette.success)
-                                .opacity(step)
-                            }
-                        }
-                    }
-                    .indentedExamples()
-                }
-            }
+            TextStylesOpacitySection()
 
             DemoSection("page.textStyles.section.chrome") {
                 VStack(alignment: .leading, spacing: 1) {
@@ -360,6 +323,47 @@ struct TextStylesPage: View {
             TextEffectsDemo()
 
             RedactionAndSelectionDemo()
+        }
+    }
+}
+
+private struct TextStylesOpacitySection: View {
+    @State private var opacity = 0.5
+
+    var body: some View {
+        DemoSection("page.textStyles.section.opacity") {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("page.textStyles.opacityExplain")
+                    .foregroundStyle(.palette.foregroundSecondary)
+
+                VStack(alignment: .leading, spacing: 1) {
+                    // One modifier fades a whole subtree — text, colours and
+                    // controls alike — with each colour blended toward the
+                    // background rather than replaced by a single grey.
+                    Slider(value: $opacity, in: 0...1)
+                        .frame(width: 40)
+
+                    VStack(alignment: .leading) {
+                        Text("page.textStyles.opacityHeading").bold()
+                            .foregroundStyle(.palette.error)
+                        Text("page.textStyles.opacityBody")
+                        Text("page.textStyles.opacityAccent")
+                            .foregroundStyle(.palette.accent)
+                    }
+                    .opacity(opacity)
+
+                    // A fixed ramp beside it: the same line at four fades, so
+                    // the hues can be compared against each other directly.
+                    HStack(spacing: 2) {
+                        ForEach([1.0, 0.66, 0.33, 0.0], id: \.self) { step in
+                            Text("page.textStyles.opacitySwatch")
+                                .foregroundStyle(.palette.success)
+                                .opacity(step)
+                        }
+                    }
+                }
+                .indentedExamples()
+            }
         }
     }
 }

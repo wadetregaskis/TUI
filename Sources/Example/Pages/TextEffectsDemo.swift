@@ -12,50 +12,52 @@
 import Foundation
 import TUI
 
-/// The text effects, each a renderer driven by an animation timeline.
+/// The text effects, each row carrying its own animation timeline so the
+/// enclosing `LazyVStack` runs only the effects actually inside the viewport.
 struct TextEffectsDemo: View {
-    var body: some View {
-        DemoSection("page.textStyles.section.effects") {
-            TimelineView(.animation(minimumInterval: 1.0 / 15.0)) { context in
-                // Seconds into the day, not since 2001: the effects multiply it
-                // and convert to `Int`, which on WebAssembly is 32 bits, and that
-                // many seconds at 15 steps each is more than it holds.
-                let time = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 86_400)
-                // The sample's characters, which the renderers that change a
-                // glyph's shape or find words read by each glyph's
-                // `characterIndices`, as a SwiftUI renderer reads its text.
-                let sample = Array(L("page.textStyles.effectSample"))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("page.textStyles.effectsExplain").foregroundStyle(.palette.foregroundSecondary)
-                    VStack(alignment: .leading, spacing: 1) {
-                        // Rows above and below for the ripple's crests and troughs.
-                        effect("page.textStyles.effect.ripple", Ripple(time: time))
-                            .padding(.vertical, Ripple.reach)
-                        effect("page.textStyles.effect.wave", CapitalsWave(time: time, text: sample))
-                        effect("page.textStyles.effect.dissolve", Dissolve(time: time))
-                        effect("page.textStyles.effect.shrink", Shrink(time: time, text: sample))
-                        effect("page.textStyles.effect.typewriter", Typewriter(time: time))
-                        effect("page.textStyles.effect.rainbow", Rainbow(time: time))
-                        // Rows for the rain to fall through, above the text and below.
-                        effect("page.textStyles.effect.matrix", MatrixRain(time: time))
-                            .padding(.top, MatrixRain.above).padding(.bottom, MatrixRain.below)
-                        effect("page.textStyles.effect.congeal", MatrixArrival(time: time))
-                            .padding(.top, MatrixRain.above)
-                        effect("page.textStyles.effect.sweepChars", LetterSweep(time: time))
-                        effect("page.textStyles.effect.sweep", WordGlide(time: time, text: sample))
-                        effect("page.textStyles.effect.slide", WordSlide(time: time, text: sample))
-                    }
-                    .indentedExamples()
-                }
-            }
+    @ViewBuilder var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            DemoSectionHeader("page.textStyles.section.effects")
+            Text("page.textStyles.effectsExplain").foregroundStyle(.palette.foregroundSecondary)
         }
+        // Rows above and below for the ripple's crests and troughs.
+        effectRow("page.textStyles.effect.ripple") { time, _ in Ripple(time: time) }
+            .padding(.vertical, Ripple.reach)
+        effectRow("page.textStyles.effect.wave") { time, sample in CapitalsWave(time: time, text: sample) }
+        effectRow("page.textStyles.effect.dissolve") { time, _ in Dissolve(time: time) }
+        effectRow("page.textStyles.effect.shrink") { time, sample in Shrink(time: time, text: sample) }
+        effectRow("page.textStyles.effect.typewriter") { time, _ in Typewriter(time: time) }
+        effectRow("page.textStyles.effect.rainbow") { time, _ in Rainbow(time: time) }
+        // Rows for the rain to fall through, above the text and below.
+        effectRow("page.textStyles.effect.matrix") { time, _ in MatrixRain(time: time) }
+            .padding(.top, MatrixRain.above).padding(.bottom, MatrixRain.below)
+        effectRow("page.textStyles.effect.congeal") { time, _ in MatrixArrival(time: time) }
+            .padding(.top, MatrixRain.above)
+        effectRow("page.textStyles.effect.sweepChars") { time, _ in LetterSweep(time: time) }
+        effectRow("page.textStyles.effect.sweep") { time, sample in WordGlide(time: time, text: sample) }
+        effectRow("page.textStyles.effect.slide") { time, sample in WordSlide(time: time, text: sample) }
     }
 
-    /// An effect's name, and the sample drawn by it.
-    private func effect(_ name: LocalizedStringKey, _ renderer: some TextRenderer) -> some View {
-        HStack(spacing: 2) {
-            Text(name).foregroundStyle(.palette.foregroundSecondary).frame(width: 24, alignment: .leading)
-            Text("page.textStyles.effectSample").foregroundStyle(.palette.accent).textRenderer(renderer)
+    private func effectRow<R: TextRenderer>(
+        _ name: LocalizedStringKey, makeRenderer: @escaping (Double, [Character]) -> R
+    ) -> some View {
+        TextEffectRow(name: name, makeRenderer: makeRenderer).indentedExamples()
+    }
+}
+
+private struct TextEffectRow<Renderer: TextRenderer>: View {
+    let name: LocalizedStringKey
+    let makeRenderer: (Double, [Character]) -> Renderer
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 15.0)) { context in
+            let time = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 86_400)
+            let sample = Array(L("page.textStyles.effectSample"))
+            HStack(spacing: 2) {
+                Text(name).foregroundStyle(.palette.foregroundSecondary).frame(width: 24, alignment: .leading)
+                Text("page.textStyles.effectSample").foregroundStyle(.palette.accent)
+                    .textRenderer(makeRenderer(time, sample))
+            }
         }
     }
 }
