@@ -131,7 +131,7 @@ extension View {
     /// The view takes a place in the Tab order, after everything inside it: the handle
     /// is on the bottom and trailing edges, which is where reading order reaches it.
     /// Arrow keys that move focus follow the same order. Focused, ←/→ and ↑/↓ resize by
-    /// one cell (Shift by five), Home and End go to the smallest and largest
+    /// one cell (Shift, or Page Up / Page Down vertically, by five), Home and End go to the smallest and largest
     /// allowed, and Escape returns the view to the size the layout wanted.
     ///
     /// With a mouse, the whole of the bottom edge and the right edge is a drag
@@ -154,19 +154,35 @@ extension View {
     ///
     /// See ``View/userResizable(_:)``. Naming the axis is what makes it
     /// resizable, so this view's height stays the layout's business.
-    nonisolated public func userResizable<W: RangeExpression>(width: W) -> some View where W.Bound == Int {
+    ///
+    /// - Parameters:
+    ///   - width: The allowed width range.
+    ///   - initial: Optional starting width before the user resizes the view
+    ///     (and the width Escape returns to), clamped to `width`.
+    nonisolated public func userResizable<W: RangeExpression>(
+        width: W, initial: Int? = nil
+    ) -> some View where W.Bound == Int {
         _UserResizableCore(
             content: self, axes: .horizontal,
-            widthBounds: ResizeBounds(width), heightBounds: .unbounded)
+            widthBounds: ResizeBounds(width), heightBounds: .unbounded,
+            initialWidth: initial, initialHeight: nil)
     }
 
     /// Lets the user resize this view's HEIGHT, within `height`.
     ///
     /// See ``View/userResizable(_:)``.
-    nonisolated public func userResizable<H: RangeExpression>(height: H) -> some View where H.Bound == Int {
+    ///
+    /// - Parameters:
+    ///   - height: The allowed height range.
+    ///   - initial: Optional starting height before the user resizes the view
+    ///     (and the height Escape returns to), clamped to `height`.
+    nonisolated public func userResizable<H: RangeExpression>(
+        height: H, initial: Int? = nil
+    ) -> some View where H.Bound == Int {
         _UserResizableCore(
             content: self, axes: .vertical,
-            widthBounds: .unbounded, heightBounds: ResizeBounds(height))
+            widthBounds: .unbounded, heightBounds: ResizeBounds(height),
+            initialWidth: nil, initialHeight: initial)
     }
 
     /// Lets the user resize this view in both directions, each within its own
@@ -176,10 +192,11 @@ extension View {
     /// "resizable both ways, but only the width has a ceiling" is
     /// `width: 20...80, height: 5...`.
     nonisolated public func userResizable<W: RangeExpression, H: RangeExpression>(
-        width: W, height: H
+        width: W, height: H, initialWidth: Int? = nil, initialHeight: Int? = nil
     ) -> some View where W.Bound == Int, H.Bound == Int {
         _UserResizableCore(
             content: self, axes: .all,
-            widthBounds: ResizeBounds(width), heightBounds: ResizeBounds(height))
+            widthBounds: ResizeBounds(width), heightBounds: ResizeBounds(height),
+            initialWidth: initialWidth, initialHeight: initialHeight)
     }
 }

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `.userResizable(height:)` `ScrollView` inside an outer `ScrollView` keeps its scrollbar, focus stop and mouse-wheel scrolling, and accepts an `initial:` size.** Example's ScrollView demo now opens with a scrollable viewport while still expanding on resize.
+
 **`TextField` and `SecureField` advertise cascading `.onSubmit` actions in the status bar and localise submit and suggestion hints under `\.locale`.**
 
 **`SecureField` redacts its placeholder prompt under `.redacted(reason: .placeholder)` and `.privacySensitive()`, matching `TextField`.**

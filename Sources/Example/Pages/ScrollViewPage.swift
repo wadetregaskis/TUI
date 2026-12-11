@@ -189,10 +189,10 @@ struct ScrollViewPage: View {
                     .border(.palette.border)
                     // Resizable, because `.automatic` needs a box the lines FIT in
                     // to have anything to say: it hides the bar exactly then. The
-                    // box starts at its ceiling, where the 18 lines fit with room
-                    // to spare; drag its bottom edge up (or focus it and press ↑)
-                    // and the bar arrives as the lines stop fitting.
-                    .userResizable(height: 6...24)
+                    // box opens as a 10-line viewport (12 rows with its border) so
+                    // the bar and scrolling work at once; drag its bottom edge
+                    // down past 20 rows and the bar disappears as the 18 lines fit.
+                    .userResizable(height: 6...24, initial: 12)
                     .scrollIndicators(barVisibility)
                     .scrollIndicatorStyle(indicatorStyle)
                     .scrollIndicatorPlacement(barPlacement ?? themePlacement)

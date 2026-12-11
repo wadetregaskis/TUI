@@ -75,6 +75,8 @@ final class _UserResizeHandler: PersistedFocusable {
         case .right: resizeWidth(by: step)
         case .up: resizeHeight(by: -step)
         case .down: resizeHeight(by: step)
+        case .pageUp: resizeHeight(by: -5)
+        case .pageDown: resizeHeight(by: 5)
         case .home:
             if axes.contains(.horizontal) { requestedWidth = widthBounds.minimum }
             if axes.contains(.vertical) { requestedHeight = heightBounds.minimum }
@@ -116,6 +118,8 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
     let axes: ResizableAxes
     let widthBounds: ResizeBounds
     let heightBounds: ResizeBounds
+    var initialWidth: Int?
+    var initialHeight: Int?
 
     @MainActor var body: Never { fatalError("_UserResizableCore renders via Renderable") }
 
@@ -254,15 +258,20 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
         var childContext = context
         if axes.contains(.horizontal) {
             let target =
-                handler?.requestedWidth.map { widthBounds.clamping($0) }
+                (handler?.requestedWidth ?? initialWidth).map { widthBounds.clamping($0) }
                 ?? widthBounds.maximum ?? context.availableWidth
             childContext.availableWidth = min(context.availableWidth, target)
         }
         if axes.contains(.vertical) {
-            let target =
-                handler?.requestedHeight.map { heightBounds.clamping($0) }
-                ?? heightBounds.maximum ?? context.availableHeight
+            let requested = (handler?.requestedHeight ?? initialHeight).map { heightBounds.clamping($0) }
+            let ceiling = requested ?? heightBounds.maximum
+            let target = ceiling ?? context.availableHeight
             childContext.availableHeight = min(context.availableHeight, target)
+            // A bounded or user-chosen height gives an inner vertical ScrollView
+            // a real viewport rather than letting an outer ScrollView flatten it.
+            if ceiling != nil {
+                childContext.hasExplicitHeight = true
+            }
         }
         return childContext
     }
@@ -441,7 +450,9 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
 
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {
-        _UserResizableCore<V>(content: view, axes: axes, widthBounds: widthBounds, heightBounds: heightBounds)
+        _UserResizableCore<V>(
+            content: view, axes: axes, widthBounds: widthBounds, heightBounds: heightBounds,
+            initialWidth: initialWidth, initialHeight: initialHeight)
     }
 }
 

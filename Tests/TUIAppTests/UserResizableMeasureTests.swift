@@ -14,6 +14,7 @@ import Testing
 @testable import TUIApp
 @testable import TUICore
 @testable import TUIFoundation
+import TUITesting
 @testable import TUITestSupport
 @testable import TUIView
 
@@ -88,5 +89,33 @@ struct UserResizableMeasureTests {
         let resizable = renderToBuffer(
             bare.userResizable(.vertical), context: context(width: 80, height: 30))
         #expect(resizable.height == plain.height)
+    }
+
+    @Test("a bounded resizable ScrollView inside an outer ScrollView keeps its scrollbar and scrolls")
+    func nestedResizableScrollViewScrolls() {
+        let app = TestApp(width: 50, height: 24) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("HEADER")
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(1...18, id: \.self) { index in
+                                Text("Row-\(index)")
+                            }
+                        }
+                    }
+                    .border(.palette.border)
+                    .userResizable(height: 6...24, initial: 12)
+                    .scrollIndicators(.visible)
+                }
+            }
+        }
+        #expect(app.screen.contains("Row-1"), "\(app.screen.text)")
+        #expect(!app.screen.contains("Row-18"), "\(app.screen.text)")
+        // Focus starts on the inner ScrollView (first focusable before its resize grip),
+        // so PageDown / Down scrolls the inner rows into view.
+        app.press(.pageDown)
+        app.press(.pageDown)
+        #expect(app.screen.contains("Row-18"), "inner ScrollView scrolled:\n\(app.screen.text)")
     }
 }
