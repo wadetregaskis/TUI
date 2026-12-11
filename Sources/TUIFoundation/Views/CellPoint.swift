@@ -5,6 +5,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 /// A position in whole terminal cells — the counterpart of `CGPoint`, beside
 /// ``CellSize`` and ``CellRect``, for geometry: an anchor, a scroll position.
@@ -44,7 +45,7 @@ public struct CellPoint: Hashable, Sendable {
     /// The whole number of cells before `coordinate`, within what an `Int` holds.
     private static func wholeCells(before coordinate: CGFloat) -> Int {
         guard coordinate.isFinite else { return 0 }
-        return Int(max(-1e15, min(1e15, coordinate.rounded(.down))))
+        return Int(cells: Double(coordinate.rounded(.down)))
     }
 
     /// The origin, `(0, 0)`.
@@ -57,7 +58,7 @@ extension CGFloat {
     /// cells a view can move by.
     var nearestCell: Int {
         guard isFinite else { return 0 }
-        return Int(Swift.max(-1e15, Swift.min(1e15, rounded())))
+        return Int(cells: Double(rounded()))
     }
 }
 

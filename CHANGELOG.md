@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`CellPoint` and `CGFloat.nearestCell` clamp finite coordinates safely within `±Int.cellReach` (and fold non-finite inputs to `0`).**
+
 **`sanitizedProcessName` strips backslashes, Windows reserved characters and leading/trailing dot segments.**
 
 **`InlineMarkdown` rejects attributes containing unterminated `/*` block comments.**
