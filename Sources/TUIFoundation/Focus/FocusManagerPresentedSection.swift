@@ -160,6 +160,13 @@ extension FocusManager {
     /// does, so non-modal Tab/push edges are never followed.
     func revertedPresentedSection(from vanishedID: String) -> String? {
         var current = vanishedID
+        if !previousModalSectionIDs.contains(current) {
+            var climb = sectionPresenters.count + previousSectionPresenters.count + 1
+            while climb > 0, !previousModalSectionIDs.contains(current), let host = presenter(of: current) {
+                current = host
+                climb -= 1
+            }
+        }
         var remaining = sectionRevertTarget.count
         while remaining > 0, previousModalSectionIDs.contains(current),
             let below = sectionRevertTarget.removeValue(forKey: current)

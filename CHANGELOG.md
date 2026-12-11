@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Closing a modal in a covered window restores focus cleanly to its presenting section when the window returns to front.**
+
 **Scene-level `.environment(\.locale, _)` governs ASCII transliteration for both scene content and chrome bars.**
 
 **Multi-rung size-dependent live `Text` keeps its subtree `.environment(\.locale, _)` across rung fallbacks.**

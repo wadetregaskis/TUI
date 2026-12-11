@@ -212,7 +212,7 @@ public final class FocusManager {
     /// presented on top of its own (`activatePresentedSection(id:)`): that
     /// surface renders later in the pass than its presenter, so this frame's
     /// marks do not exist yet when the question is asked.
-    private(set) var previousModalSectionIDs: Set<String> = []
+    var previousModalSectionIDs: Set<String> = []
 
     /// The modal sections whose content is being drawn, innermost last
     /// (``beginPresentedContent(sectionID:)``).
@@ -1475,6 +1475,7 @@ extension FocusManager {
     package func move(to place: Place?, enteringSection section: String) {
         rememberFocusForActiveSection()
         notifyFocusLost()
+        if let place { restorePlace(place) }
         activeSectionID = place?.sectionID ?? section
         focusedID = place?.focusedID
         pendingRestoreNotificationID = focusedID
