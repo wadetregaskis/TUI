@@ -313,7 +313,7 @@ extension Binding<Bool> {
     ///
     /// Reads conjoin; writes pass straight through, so choosing a button still
     /// clears the caller's own flag.
-    func andPresent<T>(_ value: T?) -> Binding<Bool> {
+    package func andPresent<T>(_ value: T?) -> Binding<Bool> {
         Binding(
             get: { self.wrappedValue && value != nil },
             set: { self.wrappedValue = $0 })

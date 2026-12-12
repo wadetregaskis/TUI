@@ -209,7 +209,7 @@ extension AlertScene where Message == EmptyView {
         let resolved = titleKey.resolvedLocalizedTitle
         self.init(
             title: resolved.plain, titleSource: resolved.source,
-            isPresented: Self.presentedBinding(isPresented, data: data),
+            isPresented: isPresented.andPresent(data),
             actions: data.map(actions), message: nil)
     }
 
@@ -230,7 +230,7 @@ extension AlertScene where Message == EmptyView {
     ) {
         self.init(
             title: String(title), titleSource: nil,
-            isPresented: Self.presentedBinding(isPresented, data: data),
+            isPresented: isPresented.andPresent(data),
             actions: data.map(actions), message: nil)
     }
 
@@ -249,7 +249,7 @@ extension AlertScene where Message == EmptyView {
     ) {
         self.init(
             title: title.content, titleSource: title.localization,
-            isPresented: Self.presentedBinding(isPresented, data: data),
+            isPresented: isPresented.andPresent(data),
             actions: data.map(actions), message: nil)
     }
 }
@@ -276,7 +276,7 @@ extension AlertScene {
         let resolved = titleKey.resolvedLocalizedTitle
         self.init(
             title: resolved.plain, titleSource: resolved.source,
-            isPresented: Self.presentedBinding(isPresented, data: data),
+            isPresented: isPresented.andPresent(data),
             actions: data.map(actions), message: data.map(message))
     }
 
@@ -300,7 +300,7 @@ extension AlertScene {
     ) {
         self.init(
             title: String(title), titleSource: nil,
-            isPresented: Self.presentedBinding(isPresented, data: data),
+            isPresented: isPresented.andPresent(data),
             actions: data.map(actions), message: data.map(message))
     }
 
@@ -322,12 +322,7 @@ extension AlertScene {
     ) {
         self.init(
             title: title.content, titleSource: title.localization,
-            isPresented: Self.presentedBinding(isPresented, data: data),
+            isPresented: isPresented.andPresent(data),
             actions: data.map(actions), message: data.map(message))
-    }
-
-    private static func presentedBinding<T>(_ isPresented: Binding<Bool>, data: T?) -> Binding<Bool> {
-        let hasData = data != nil
-        return Binding(get: { isPresented.wrappedValue && hasData }, set: { isPresented.wrappedValue = $0 })
     }
 }
