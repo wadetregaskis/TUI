@@ -155,7 +155,7 @@ from the keyboard on a list's highlighted row, or a focusable view, that holds t
 
 **`Grid`, `LazyVGrid` and `LazyHGrid` guard extreme `.adaptive` proposals, match zero-width empty `GridRow` height and clamp `GridLayout` spacing mutations.**
 
-**`ControlGroup` inside a pop-up `Menu` renders vertically as a labelled section, and empty `ControlGroup`s collapse to zero size.**
+**A `ControlGroup` in a pop-up menu draws as macOS draws one there: a `.palette` group as one row of its buttons side by side, showing their icons where they have them, which Left and Right move along and Up and Down leave; every other style as a submenu its label opens. An empty `ControlGroup` draws nothing.**
 
 **A split or pop-up `Menu` inside an `.equatable()` view opens and closes on a click.**
 

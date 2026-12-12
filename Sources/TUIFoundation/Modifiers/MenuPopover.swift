@@ -110,28 +110,44 @@ func renderMenuPopup(
     controller.adoptRenderedRows()
 
     // Which lines belong to which row, from the regions the rows themselves
-    // published. A line no row claimed is chrome the caller drew.
-    var ordinalByLine: [Int: Int] = [:]
+    // published. A line no row claimed is chrome the caller drew. A line of
+    // several rows side by side (`MenuPaletteRow.swift`) answers for its
+    // first, and each of them is a cell of it.
+    var ordinalsByLine: [Int: [(ordinal: Int, x: Int, width: Int)]] = [:]
     for region in column.hitTestRegions {
         guard let focusID = region.focusID, let ordinal = menuRowOrdinal(fromRegionID: focusID)
         else { continue }
-        for line in region.offsetY..<(region.offsetY + region.height) {
-            ordinalByLine[line] = ordinal
+        for line in region.offsetY..<(region.offsetY + region.height)
+        where ordinalsByLine[line]?.contains(where: { $0.ordinal == ordinal }) != true {
+            ordinalsByLine[line, default: []].append((ordinal, region.offsetX, region.width))
         }
     }
+    var ordinalByLine = ordinalsByLine.compactMapValues { $0.map(\.ordinal).min() }
     let selectable = Set(controller.highlight.selectable)
     var rows: [DropdownMenu.Row] = []
     var rowByOrdinal: [Int: Int] = [:]
     var firstRowByOrdinal: [Int: Int] = [:]
+    var cells: [Int: [DropdownMenu.Cell]] = [:]
     for (line, content) in column.lines.enumerated() {
-        if let ordinal = ordinalByLine[line] {
-            rowByOrdinal[ordinal] = rows.count
-            if firstRowByOrdinal[ordinal] == nil { firstRowByOrdinal[ordinal] = rows.count }
+        for drawn in ordinalsByLine[line] ?? [] {
+            rowByOrdinal[drawn.ordinal] = rows.count
+            if firstRowByOrdinal[drawn.ordinal] == nil { firstRowByOrdinal[drawn.ordinal] = rows.count }
+        }
+        if let drawn = ordinalsByLine[line], drawn.count > 1 {
+            // Each cell is an item past the last line, so its pointer calls
+            // name it apart from every line's.
+            var lineCells: [DropdownMenu.Cell] = []
+            for cell in drawn.sorted(by: { $0.x < $1.x }) where selectable.contains(cell.ordinal) {
+                let item = column.lines.count + cell.ordinal
+                ordinalByLine[item] = cell.ordinal
+                lineCells.append(DropdownMenu.Cell(offsetX: cell.x, width: cell.width, item: item))
+            }
+            cells[rows.count] = lineCells
         }
         rows.append(
             .rendered(
                 content,
-                isSelectable: ordinalByLine[line].map(selectable.contains) ?? false))
+                isSelectable: ordinalsByLine[line]?.contains { selectable.contains($0.ordinal) } ?? false))
     }
 
     // Every line of an item answers for it — the pointer over it, a click on
@@ -148,6 +164,13 @@ func renderMenuPopup(
         scroll: controller.scroll,
         followHighlight: controller.highlight.consumeFollowPending(),
         autoRepeatToken: "menu-popup-scrollbar-\(context.identity.path)")
+    configuration.cells = cells
+    // Spelt out, not chained through `map` and `flatMap`: the chain took the
+    // type checker past its limit under the typecheck guard's threshold.
+    if let ordinal = controller.highlightedOrdinal {
+        let cell: Int = column.lines.count + ordinal
+        configuration.highlightedCell = ordinalByLine[cell] == nil ? nil : cell
+    }
     configuration.attachesBackdrop = false
     configuration.highlightedItem = controller.highlightedOrdinal
     configuration.pointerStillSince = controller.highlight.pointerStillSince(
@@ -404,6 +427,11 @@ private func attachMenuKeys(
         let chain = controller.keyboardChain
         let menu = chain[chain.count - 1]
         let opener = chain.count > 1 ? chain[chain.count - 2] : nil
+        // A row of choices side by side takes Left and Right along it, and
+        // Up and Down out of it (`MenuPaletteRow.swift`).
+        if menu.movesAlongPaletteRow(event) { return true }
+        let exit = menu.leavesPaletteRow(event)
+        defer { menu.settleOnPaletteRow(after: event, leaving: exit) }
         switch event.key {
         case .escape:
             // A submenu closes, back to its row; the menu itself closes.

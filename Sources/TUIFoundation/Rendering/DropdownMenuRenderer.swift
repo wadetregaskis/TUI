@@ -110,6 +110,15 @@ package enum DropdownMenu {
         return result
     }
 
+    /// One choice of a row holding several side by side: its columns, from
+    /// the content's first, and the number the pointer's calls name it by —
+    /// one no row's index is.
+    struct Cell {
+        let offsetX: Int
+        let width: Int
+        let item: Int
+    }
+
     /// Everything a control passes to ``popup(_:context:onHover:onActivate:)``.
     struct Configuration {
         /// The menu rows, options and dividers, in display order.
@@ -151,6 +160,14 @@ package enum DropdownMenu {
 
         /// What tells an arrow's move of the highlight from the width's.
         var highlightMark: Int? { highlightedItem ?? highlightedRow }
+
+        /// The rows holding several choices side by side, by row index: each
+        /// cell answers the pointer for itself, as its ``Cell/item``, where
+        /// another row answers as its index.
+        var cells: [Int: [Cell]] = [:]
+
+        /// The lit cell's ``Cell/item``, or `nil` where no cell is lit.
+        var highlightedCell: Int?
 
         /// The pointer's move count the rows wait to see pass before they
         /// answer it, for a menu the keyboard opened
@@ -858,7 +875,7 @@ package enum DropdownMenu {
         // resting where the menu opened is not a choice of row. `within` is
         // a move inside the row.
         let stillSince = config.pointerStillSince
-        let lit = config.highlightedRow
+        let lit = config.highlightedCell ?? config.highlightedRow
         let pointerOver: (_ row: Int, _ within: Bool) -> Bool = { [weak mouseDispatcher] row, within in
             guard mouseDispatcher?.pointerHasMoved(since: stillSince) ?? true, !(within && row == lit) else {
                 return false
@@ -933,6 +950,22 @@ package enum DropdownMenu {
                     onHover(landed)
                 }
                 return true
+            }
+            // A row of choices side by side: a region for each, named by
+            // its item.
+            if let cells = config.cells[index] {
+                for cell in cells {
+                    let cellHandlerID = rowHandler(
+                        index: cell.item, context: context, onWheel: onWheel,
+                        tracks: tracks, mouseDispatcher: mouseDispatcher,
+                        pointerOver: pointerOver, onActivate: onActivate, onDismiss: onDismiss)
+                    buffer.hitTestRegions.append(
+                        HitTestRegion(
+                            offsetX: 1 + cell.offsetX, offsetY: 1 + local,
+                            width: max(0, min(cell.width, contentInner - cell.offsetX)), height: 1,
+                            handlerID: cellHandlerID))
+                }
+                continue
             }
             let mouseHandlerID = rowHandler(
                 index: index, context: context, onWheel: onWheel,

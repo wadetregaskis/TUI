@@ -603,7 +603,9 @@ private struct _ButtonCore: View, Renderable, Layoutable {
         // (`_MenuSubmenuRow`); every other row, `nil`.
         let sink = context.environment.menuRowSink
         let submenu = context.environment.menuSubmenu
-        sink?.publish(ordinal: menuOrdinal, action: action, isEnabled: !isDisabled, submenu: submenu)
+        let paletteRow = context.environment.menuPaletteRow
+        sink?.publish(
+            ordinal: menuOrdinal, action: action, isEnabled: !isDisabled, submenu: submenu, paletteRow: paletteRow)
         // A menu the keyboard just opened lights its first enabled row as the
         // row draws (`MenuRowSink.highlightsFirstEnabledRow`).
         let isLit =
@@ -611,7 +613,7 @@ private struct _ButtonCore: View, Renderable, Layoutable {
             || sink?.takesFirstHighlight(ordinal: menuOrdinal, isEnabled: !isDisabled) == true
         sink?.recordClaim(
             ordinal: menuOrdinal, isLit: isLit, action: action, isEnabled: !isDisabled,
-            opensSubmenu: submenu != nil, context: context)
+            opensSubmenu: submenu != nil, paletteRow: paletteRow, context: context)
         return isLit
     }
 

@@ -54,6 +54,9 @@ final class MenuRowSink {
         /// The submenu the row opens, for a row that is one (a `Menu` or a
         /// `Picker` written in the menu); `nil` for a row that is a choice.
         let submenu: MenuSubmenu?
+        /// The row of several choices side by side this one is a cell of
+        /// (`MenuPaletteRow.swift`), or `nil` for a row of its own.
+        var paletteRow: ViewIdentity?
     }
 
     /// Whether a row may be served from a memo: a pop-up's column, which
@@ -65,7 +68,7 @@ final class MenuRowSink {
 
     let servesRows: Bool
     private var claims: [ViewIdentity: Int] = [:]
-    private var rows: [Int: Row] = [:]
+    private(set) var rows: [Int: Row] = [:]
 
     /// Each ordinal's row, in ordinal order: who claimed it this pass.
     private(set) var claimants: [ViewIdentity] = []
@@ -84,9 +87,13 @@ final class MenuRowSink {
     }
 
     /// Records what the row at `ordinal` does — runs `action`, or opens
-    /// `submenu`.
-    func publish(ordinal: Int, action: @escaping () -> Void, isEnabled: Bool, submenu: MenuSubmenu? = nil) {
-        rows[ordinal] = Row(action: action, isEnabled: isEnabled, submenu: submenu)
+    /// `submenu` — and the row of choices side by side it is a cell of, if
+    /// any.
+    func publish(
+        ordinal: Int, action: @escaping () -> Void, isEnabled: Bool, submenu: MenuSubmenu? = nil,
+        paletteRow: ViewIdentity? = nil
+    ) {
+        rows[ordinal] = Row(action: action, isEnabled: isEnabled, submenu: submenu, paletteRow: paletteRow)
     }
 
     /// The submenu the row at `ordinal` opens, if it is enabled and opens one.

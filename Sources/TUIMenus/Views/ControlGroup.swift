@@ -27,6 +27,11 @@ import TUIFoundation
 /// two ends and a rule between each pair, as a segmented `Picker` is drawn;
 /// `.menu` and `.compactMenu` put them behind a menu that the group's label
 /// opens.
+///
+/// In a pop-up menu, a group draws as it does in a Mac's menus. A `.palette`
+/// group is one row of its controls side by side: the Left and Right arrows
+/// move along it, and Up and Down leave it. Every other style is a submenu
+/// that the group's label opens.
 nonisolated public struct ControlGroup<Content: View>: View {
     let content: Content
 
@@ -206,71 +211,62 @@ extension ControlGroupStyle {
 /// family in force (``ControlEnds``). Each control is drawn as a segment
 /// (``EnvironmentValues/isControlSegment``): a button's face without its
 /// caps, on one row at any size, showing the focus in its label as a capless
-/// face does.
+/// face does. A group with no controls draws nothing, not two bare caps.
 private struct _ControlStrip: View {
-    let label: ControlGroupStyleConfiguration.Label
     let content: _StyledContent
 
-    @Environment(\.isInPopUpMenu) private var isInPopUpMenu
-    @Environment(\.menuPlacesSectionSeparators) private var separatorsPlaced
-
-    @ViewBuilder var body: some View {
-        if isInPopUpMenu {
-            VStack(alignment: .leading, spacing: 0) {
-                if !separatorsPlaced { Divider() }
-                _MenuSectionHeader(header: label)
-                Group(subviews: content) { subviews in
+    var body: some View {
+        Group(subviews: content) { subviews in
+            if !subviews.isEmpty {
+                HStack(spacing: 0) {
+                    ControlFaceCap(opening: true)
                     ForEach(subviews) { subview in
+                        if subview.id != subviews.first?.id {
+                            ControlFaceRule()
+                        }
                         subview
                     }
-                }
-                if !separatorsPlaced { Divider() }
-            }
-        } else {
-            Group(subviews: content) { subviews in
-                if !subviews.isEmpty {
-                    HStack(spacing: 0) {
-                        ControlFaceCap(opening: true)
-                        ForEach(subviews) { subview in
-                            if subview.id != subviews.first?.id {
-                                ControlFaceRule()
-                            }
-                            subview
-                        }
-                        .environment(\.isControlSegment, true)
-                        ControlFaceCap(opening: false)
-                    }
+                    .environment(\.isControlSegment, true)
+                    ControlFaceCap(opening: false)
                 }
             }
         }
     }
 }
 
-extension _ControlStrip: ResolvesOwnEnvironment {
-    package func resolveOwnEnvironment(_ environment: EnvironmentValues) {
-        _isInPopUpMenu.resolveEnvironment(environment)
-        _separatorsPlaced.resolveEnvironment(environment)
+// Measured on macOS 15.8: Tools/SwiftUIProbes/Control groups in menus/groups.out.
+/// A group of the segmented styles, which in a pop-up menu draws as macOS
+/// draws it there: `.palette` as one row of its controls side by side, with no
+/// title, and `.automatic` and `.navigation` as a submenu that the group's
+/// label opens, as `.menu` does.
+private struct _SegmentedControlGroup: View {
+    let configuration: ControlGroupStyleConfiguration
+    let isPalette: Bool
+
+    @Environment(\.isInPopUpMenu) private var isInPopUpMenu
+
+    @ViewBuilder var body: some View {
+        if !isInPopUpMenu {
+            _ControlStrip(content: configuration.content)
+        } else if isPalette {
+            _MenuPaletteRow(content: configuration.content)
+        } else {
+            MenuControlGroupStyle().makeBody(configuration: configuration)
+        }
     }
 }
 
-@MainActor extension ControlGroup: MenuSectionDrawing {
-    package func drawsAsMenuSection(in context: RenderContext) -> Bool {
-        context.environment.isInPopUpMenu && Self.isMenuSection(context.environment.controlGroupStyleChain)
-    }
-
-    private static func isMenuSection(_ chain: StyleChain<any ControlGroupStyle>) -> Bool {
-        if chain.isRoot { return true }
-        return chain.style is AutomaticControlGroupStyle
-            || chain.style is NavigationControlGroupStyle
-            || chain.style is PaletteControlGroupStyle
+extension _SegmentedControlGroup: ResolvesOwnEnvironment {
+    package func resolveOwnEnvironment(_ environment: EnvironmentValues) {
+        _isInPopUpMenu.resolveEnvironment(environment)
     }
 }
 
 /// The default control group style: the controls as one segmented face, as a
-/// segmented control.
+/// segmented control. In a menu, a submenu that the group's label opens.
 nonisolated public struct AutomaticControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
     @MainActor public func makeBody(configuration: Configuration) -> some View {
-        _ControlStrip(label: configuration.label, content: configuration.content)
+        _SegmentedControlGroup(configuration: configuration, isPalette: false)
     }
 }
 
@@ -301,24 +297,26 @@ nonisolated public struct CompactMenuControlGroupStyle: ControlGroupStyle, Equat
 }
 
 /// The navigation control group style, for back/forward and similar pairs: the
-/// controls as one segmented face.
+/// controls as one segmented face. In a menu, a submenu that the group's label
+/// opens.
 nonisolated public struct NavigationControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
     /// Creates a navigation control group style.
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
-        _ControlStrip(label: configuration.label, content: configuration.content)
+        _SegmentedControlGroup(configuration: configuration, isPalette: false)
     }
 }
 
-/// A control group style that presents its content as a palette — outside a
-/// menu, as a segmented control, which is how SwiftUI renders it there too.
+/// A control group style that presents its content as a palette: in a menu,
+/// one row of its controls side by side, showing their icons where they have
+/// them; elsewhere, a segmented control, as SwiftUI draws it there too.
 nonisolated public struct PaletteControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
     /// Creates a palette control group style.
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
-        _ControlStrip(label: configuration.label, content: configuration.content)
+        _SegmentedControlGroup(configuration: configuration, isPalette: true)
     }
 }
 

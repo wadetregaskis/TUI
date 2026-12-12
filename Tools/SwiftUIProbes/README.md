@@ -922,6 +922,26 @@ messages cite that path), and what cites it.
   `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (W15, W16),
   `Documentation/Historical/Menus, toolbars and chrome/Pop-up menus - submenus, type select and an alert's buttons.md`.
 
+### Control groups in menus
+
+- **Asks:** how SwiftUI draws a `ControlGroup` in a menu, in each style (the default, `.automatic`, `.navigation`,
+  `.palette`, `.compactMenu`, `.menu`), with and without a label, with buttons that have icons and buttons that do
+  not, empty, and beside a `.palette` `Picker` — in a menu bar's menu (a `CommandMenu`) and in a pop-up `Menu` in a
+  window. It reads the `NSMenu` items SwiftUI made, then pops each menu up and, while it tracks, reads the rows its
+  menu window drew: each row's height, its view's class, its text, and the palette cells side by side in it
+  (`groups.swift`, `groups.out`). No click and no screen capture: the pop-up `Menu`'s button is sent
+  `performClick`.
+- **Answers:** the same in both hosts. A `.palette` group is a submenu item whose submenu has the palette
+  presentation style, which AppKit draws inline: one row, 31 points tall, a cell per button side by side, and no
+  text, so neither the group's label nor a button's title is drawn as text. Every other style, the default
+  included, is a submenu item titled by the group's label, as `.menu` is; with no label, its title is the
+  buttons' titles joined by " / " (`U1 / U2`). An empty group is a submenu item with no items. A `.palette`
+  `Picker` is drawn as the palette group is, inline; `pickers.out` in `Menu items and alert buttons`, which reads
+  only the items, records it as a submenu.
+- **Ran:** macOS 15.8.3, 2026-12-12, with Xcode 26.3's `swiftc` against the macOS 26.2 SDK.
+- **Cited by:** `Sources/TUIMenus/Views/ControlGroup.swift`, `Sources/TUIFoundation/Rendering/MenuPaletteRow.swift`;
+  `Tests/TUIMenusTests/ControlGroupInMenuTests.swift`.
+
 ### Blend modes
 
 - **Asks:** what `View.blendMode(_:)` does to each pixel for every mode: over an opaque backdrop, beside the source

@@ -1,0 +1,151 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  ControlGroupInMenuTests.swift
+//
+//  A ControlGroup in a pop-up menu draws as macOS draws one there (measured on
+//  macOS 15.8, `Tools/SwiftUIProbes/Control groups in menus/groups.out`): a
+//  `.palette` group as one row of its buttons side by side, and every other
+//  style as a submenu its label opens. And an empty group outside a menu
+//  draws nothing.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+import Testing
+
+@testable import TUICore
+@testable import TUIFoundation
+import TUIMenus
+import TUITesting
+@testable import TUITestSupport
+
+@MainActor
+private final class MenuActionLog {
+    var items: [String] = []
+}
+
+@MainActor
+@Suite("ControlGroup inside and outside Menu")
+struct ControlGroupInMenuTests {
+    /// A menu with a palette group between two plain rows.
+    private func paletteMenu(_ log: MenuActionLog) -> TestApp {
+        TestApp(width: 40, height: 16) {
+            Menu("Edit") {
+                Button("Before") { log.items.append("before") }
+                ControlGroup("Format") {
+                    Button("First") { log.items.append("first") }
+                    Button("Second") { log.items.append("second") }
+                }
+                .controlGroupStyle(.palette)
+                Button("After") { log.items.append("after") }
+            }
+        }
+    }
+
+    @Test("A palette group in a menu is one row of its buttons, with no title and no caps")
+    func paletteIsOneRow() throws {
+        let log = MenuActionLog()
+        let app = paletteMenu(log)
+        try app.click("Edit")
+        let before = try #require(app.screen.location(of: "Before"), "\(app.screen.text)")
+        let first = try #require(app.screen.location(of: "First"), "\(app.screen.text)")
+        let second = try #require(app.screen.location(of: "Second"), "\(app.screen.text)")
+        let after = try #require(app.screen.location(of: "After"), "\(app.screen.text)")
+        #expect(first.y == second.y && first.x < second.x, "side by side:\n\(app.screen.text)")
+        #expect(before.y + 1 == first.y && first.y + 1 == after.y, "a row between its neighbours:\n\(app.screen.text)")
+        #expect(first.x == before.x, "the row's first label lines up with the other rows':\n\(app.screen.text)")
+        #expect(!app.screen.contains("Format"), "macOS draws no title for a palette:\n\(app.screen.text)")
+        #expect(!app.screen.contains("│ Second"), "no segmented face:\n\(app.screen.text)")
+
+        try app.click("Second")
+        #expect(log.items == ["second"], "each cell is a choice of its own")
+    }
+
+    @Test("Left and Right move along a palette row; Up and Down leave it, entering a row at its first cell")
+    func paletteKeys() throws {
+        let log = MenuActionLog()
+        let app = paletteMenu(log)
+        // From a pointer-opened menu, Down takes the first row.
+        func choose(_ keys: [Key]) throws {
+            try app.click("Edit")
+            for key in keys { app.press(key) }
+            app.press(.enter)
+        }
+        try choose([.down, .down])
+        try choose([.down, .down, .right])
+        try choose([.down, .down, .right, .down])
+        try choose([.down, .down, .right, .up])
+        try choose([.down, .down, .down, .up])
+        try choose([.down, .down, .left])
+        try choose([.down, .down, .right, .right])
+        #expect(log.items == ["first", "second", "after", "before", "first", "first", "second"])
+    }
+
+    @Test(
+        "Every other style in a menu is a submenu its label opens",
+        arguments: ["automatic", "navigation", "menu", "compactMenu", "default"])
+    func otherStylesAreSubmenus(style: String) throws {
+        let log = MenuActionLog()
+        let group = ControlGroup("Format") {
+            Button("First") { log.items.append("first") }
+            Button("Second") { log.items.append("second") }
+        }
+        let app = TestApp(width: 40, height: 16) {
+            Menu("Edit") {
+                Button("Before") { log.items.append("before") }
+                switch style {
+                case "automatic": group.controlGroupStyle(.automatic)
+                case "navigation": group.controlGroupStyle(.navigation)
+                case "menu": group.controlGroupStyle(.menu)
+                case "compactMenu": group.controlGroupStyle(.compactMenu)
+                default: group
+                }
+            }
+        }
+        try app.click("Edit")
+        #expect(app.screen.contains("Format"), "the submenu's row, under the label:\n\(app.screen.text)")
+        #expect(!app.screen.contains("First"), "the controls stay in the closed submenu:\n\(app.screen.text)")
+        app.press(.down)
+        app.press(.down)
+        app.press(.right)
+        #expect(app.screen.contains("First") && app.screen.contains("Second"), "\(app.screen.text)")
+        app.press(.down)
+        app.press(.enter)
+        #expect(log.items == ["second"], "\(style)")
+    }
+
+    @Test("A palette's buttons show only their icons where they have them")
+    func paletteShowsIcons() throws {
+        let app = TestApp(width: 40, height: 16) {
+            Menu("Edit") {
+                ControlGroup("Marks") {
+                    Button("Favourite", systemImage: "star") {}
+                    Button("Plain") {}
+                }
+                .controlGroupStyle(.palette)
+            }
+        }
+        try app.click("Edit")
+        #expect(!app.screen.contains("Favourite"), "the icon, not the title:\n\(app.screen.text)")
+        #expect(app.screen.contains("Plain"), "a button with no icon keeps its title:\n\(app.screen.text)")
+    }
+
+    @Test("Empty ControlGroup outside a menu collapses to zero size without bare caps")
+    func emptyControlGroupCollapses() {
+        let empty = ControlGroup {}
+        let buffer = renderToBuffer(empty, context: makeBareRenderContext(width: 30, height: 5))
+        let stripped = buffer.lines.map(\.stripped).joined()
+        #expect(buffer.width == 0 || stripped.trimmingCharacters(in: .whitespaces).isEmpty, "\(buffer.lines.map(\.stripped))")
+        #expect(!stripped.contains("▐") && !stripped.contains("▌"), "no bare caps: \(stripped)")
+    }
+
+    @Test("A palette group outside a menu stays a segmented face")
+    func paletteOutsideAMenu() {
+        let group = ControlGroup("Format") {
+            Button("First") {}
+            Button("Second") {}
+        }
+        .controlGroupStyle(.palette)
+        let line = renderToBuffer(group, context: makeRenderContext(width: 40, height: 3)).lines.first?.stripped ?? ""
+        #expect(line.hasPrefix("▐ First │ Second ▌"), "\(line)")
+    }
+}

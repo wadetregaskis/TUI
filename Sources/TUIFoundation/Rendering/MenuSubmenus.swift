@@ -121,6 +121,7 @@ nonisolated package struct _MenuSubmenuRow<Label: View, Items: View>: View, Rend
         items.environment.menuRowInset = 0
         items.environment.menuRowOpensSubmenu = false
         items.environment.menuSubmenu = nil
+        items.environment.menuPaletteRow = nil
         return items
     }
 }

@@ -45,7 +45,7 @@ extension MenuRowSink {
     /// instead, as every menu row did before.
     func recordClaim(
         ordinal: Int, isLit: Bool, action: @escaping () -> Void, isEnabled: Bool, opensSubmenu: Bool,
-        context: RenderContext
+        paletteRow: ViewIdentity? = nil, context: RenderContext
     ) {
         let tracker = context.environment.volatileReadTracker
         guard servesRows, !opensSubmenu else {
@@ -59,7 +59,8 @@ extension MenuRowSink {
             EffectJournal.Entry(kind: Self.claimKind, channelToken: context.environment.keyChannelToken) { served in
                 served.environment.menuRowSink?.replayClaim(
                     ServedClaim(
-                        identity: identity, ordinal: ordinal, isLit: isLit, action: action, isEnabled: isEnabled),
+                        identity: identity, ordinal: ordinal, isLit: isLit, action: action, isEnabled: isEnabled,
+                        paletteRow: paletteRow),
                     highlighted: served.environment.menuHighlightedOrdinal)
             })
     }
@@ -71,6 +72,7 @@ extension MenuRowSink {
         let isLit: Bool
         let action: () -> Void
         let isEnabled: Bool
+        let paletteRow: ViewIdentity?
     }
 
     /// Makes a served row's claim again, this pass, with `highlighted` the
@@ -81,7 +83,7 @@ extension MenuRowSink {
     /// other highlight, is noted stale (``staleRows``).
     func replayClaim(_ claim: ServedClaim, highlighted: Int?) {
         let ordinal = claimOrdinal(for: claim.identity)
-        publish(ordinal: ordinal, action: claim.action, isEnabled: claim.isEnabled)
+        publish(ordinal: ordinal, action: claim.action, isEnabled: claim.isEnabled, paletteRow: claim.paletteRow)
         let isLit =
             ordinal == highlighted || takesFirstHighlight(ordinal: ordinal, isEnabled: claim.isEnabled)
         if ordinal != claim.ordinal || isLit != claim.isLit { staleRows.append(claim.identity) }
