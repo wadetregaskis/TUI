@@ -43,6 +43,25 @@ struct DisabledAlertAndDialogDragTests {
         #expect(envActions.first?.isDisabled == true)
     }
 
+    /// `.disabled(true)` written on the actions themselves was honoured
+    /// before; written further out, on what presents the alert, it reaches the
+    /// actions only through their context's environment, which was not read.
+    @Test("AlertActions honours a .disabled(true) above the actions, one button or several")
+    func alertActionsHonourDisabledAbove() {
+        var disabledAbove = RenderContext(availableWidth: 40, availableHeight: 10, tuiContext: TUIContext())
+        disabledAbove.environment.isEnabled = false
+
+        let one = alertActions(from: Button("Only", role: .cancel) {}, in: disabledAbove)
+        #expect(one.map(\.isDisabled) == [true])
+
+        let several = alertActions(
+            from: Group {
+                Button("Keep") {}
+                Button("Cancel", role: .cancel) {}
+            }, in: disabledAbove)
+        #expect(several.map(\.isDisabled) == [true, true])
+    }
+
     @Test("Disabled DialogDrag ignores pointer drag/resize hit regions")
     func disabledDialogDragRegistersNoGrabRegions() {
         let modal = Text("Base")

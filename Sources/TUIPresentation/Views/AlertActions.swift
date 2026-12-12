@@ -119,6 +119,12 @@ func alertActions(from view: some View, in context: RenderContext) -> [AlertActi
     var actions: [AlertAction] = []
     for group in subviewGroups(of: view, in: scope) {
         for member in group.members {
+            // The context each modifier passed on the way in hands its
+            // content, for what it publishes (`\.isEnabled`). A throwaway walk,
+            // with no render cache: an environment modifier notes the value it
+            // sets for the caches below, compared once a pass, so a note made
+            // here would answer for the drawn walk's; and nothing it passes is
+            // memoised.
             var walk = scope
             walk.renderCache = nil
             walk.environment.renderCache = nil
