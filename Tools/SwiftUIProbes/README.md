@@ -324,7 +324,7 @@ messages cite that path), and what cites it.
   `Sources/TUILists/Views/ListRowEditOwner.swift`; `Tests/TUIListsTests/AnyViewMembersTests.swift`,
   `Tests/TUIFoundationTests/SubviewLayoutTraitsTests.swift`, `Tests/TUIListsTests/ForEachRowMembersTests.swift`,
   `Tests/TUIListsTests/ForEachRowVaryingMembersTests.swift`,
-  `Tests/TUIIntegrationTests/SectionPartsTests.swift`, `Tests/TUIListsTests/CompositeMembersTests.swift`,
+  `Tests/TUIListsIntegrationTests/SectionPartsTests.swift`, `Tests/TUIListsTests/CompositeMembersTests.swift`,
   `Tests/TUIListsTests/ListMultiViewRowEditingTests.swift`,
   `Tests/TUIFormsTests/FormWrappedSectionTests.swift`, `Tests/TUIMenusTests/MenuSectionTests.swift`;
   `Documentation/Historical/Layout and geometry/README.md`.
@@ -340,7 +340,7 @@ messages cite that path), and what cites it.
   `scan.swift`.
 - **Ran:** macOS 15.8, 2026-10-03.
 - **Was:** `w10b/probe/`.
-- **Cited by:** `Tests/TUIIntegrationTests/PinnedRowSectionTests.swift`,
+- **Cited by:** `Tests/TUIListsIntegrationTests/PinnedRowSectionTests.swift`,
   `Tests/TUIGridTests/LazyGridSectionTests.swift`; wave 10b's entries in
   `Documentation/Historical/` (found by id through its `Index of decision ids.md`).
 ### Swift runtime layouts
@@ -515,7 +515,7 @@ messages cite that path), and what cites it.
 - **Was:** `SCROLL/probe/`.
 - **Cited by:** `Sources/TUIFoundation/Focus/ScrollViewHandler+Targeting.swift`,
   `Sources/TUIFoundation/Views/ScrollTargetBehaviors.swift`; `Tests/TUIAppTests/ScrollTargetViewAlignedTests.swift`,
-  `Tests/TUIIntegrationTests/ScrollTargetBehaviorTests.swift`;
+  `Tests/TUIListsIntegrationTests/ScrollTargetBehaviorTests.swift`;
   `Documentation/Historical/Scrolling/README.md` (B-D2S-7),
   `Documentation/Historical/Scrolling/README.md` (B-SCROLL-1),
   `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (R15).
@@ -591,7 +591,7 @@ messages cite that path), and what cites it.
 - **Was:** written here.
 - **Cited by:** `Sources/TUIFoundation/Views/ScrollPosition.swift`;
   `Sources/TUIFoundation/Views/ScrollView+ScrollPosition.swift`;
-  `Tests/TUIListsTests/ScrollPositionValueTests.swift`; `Tests/TUIIntegrationTests/ScrollPositionStartTests.swift`;
+  `Tests/TUIListsTests/ScrollPositionValueTests.swift`; `Tests/TUIListsIntegrationTests/ScrollPositionStartTests.swift`;
   `Documentation/Historical/Scrolling/SCROLL-FIT design.md`;
   `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
 
@@ -605,7 +605,7 @@ messages cite that path), and what cites it.
   frame both lines start 3 characters in.
 - **Ran:** macOS 15.8.1, SwiftUI 6.5.4, Xcode's Swift 6.2.4, 2026-10-13.
 - **Was:** written for lane BUGS13 (`BUGS13/probe/`).
-- **Cited by:** `Sources/TUIFoundation/Modifiers/FrameModifier.swift`; `Tests/TUIIntegrationTests/PlacementOverflowTests.swift`;
+- **Cited by:** `Sources/TUIFoundation/Modifiers/FrameModifier.swift`; `Tests/TUIListsIntegrationTests/PlacementOverflowTests.swift`;
   `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
 
 ### Trailing values and labels
@@ -621,8 +621,8 @@ messages cite that path), and what cites it.
   of "longer label"; alone, and in a columns form, the value leads.
 - **Ran:** macOS 15.8.1, SwiftUI 6.5.4, Xcode's Swift 6.2.4, 2026-10-13.
 - **Was:** written for lane BUGS13's review fixes (`BUGS13/probe/`).
-- **Cited by:** `Sources/TUIForms/Styles/LabeledContentStyle.swift`; `Tests/TUIIntegrationTests/LabeledContentTests.swift`,
-  `Tests/TUIIntegrationTests/FormTests.swift`; `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
+- **Cited by:** `Sources/TUIForms/Styles/LabeledContentStyle.swift`; `Tests/TUIListsIntegrationTests/LabeledContentTests.swift`,
+  `Tests/TUINumericControlsIntegrationTests/FormTests.swift`; `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
 
 ### Labels beside wrapping text
 
@@ -720,7 +720,7 @@ messages cite that path), and what cites it.
 - **Ran:** macOS 15.8, Xcode 26's SDK and Swift 6.2.4, 2026-10-19; both print the same on a rerun.
 - **Was:** `W1B/probe/` (`stacked.swift` as `q6.swift`).
 - **Cited by:** `Sources/TUIFoundation/Styling/ShapeStyle+Shadow.swift`,
-  `Tests/TUIIntegrationTests/ShapeStyleShadowTests.swift`; `Documentation/Historical/Shapes, effects and
+  `Tests/TUIListsIntegrationTests/ShapeStyleShadowTests.swift`; `Documentation/Historical/Shapes, effects and
   animation/Shadows.md` (B-W1B-1).
 
 ### Image paint
@@ -883,7 +883,7 @@ messages cite that path), and what cites it.
   and the labelled controls' conformances (`Sources/TUIPickers/Views/Picker+Form.swift`,
   `Sources/TUINumericControls/Views/NumericControls+Form.swift`, `Sources/TUIColorPicker/Views/ColorPicker.swift`,
   `Sources/TUITextInput/Views/TextField+Form.swift`), `Tests/TUIIntegrationTests/FormModifiedRowTests.swift`,
-  `Tests/TUIIntegrationTests/FormLabelledControlTests.swift`, `Tests/TUIIntegrationTests/FormTextFieldRowTests.swift`;
+  `Tests/TUINumericControlsIntegrationTests/FormLabelledControlTests.swift`, `Tests/TUIIntegrationTests/FormTextFieldRowTests.swift`;
   `Documentation/SwiftUI parity/SwiftUI compatibility guide.md` (Containers, `Form`);
   `Documentation/Historical/SwiftUI parity process/The semantic audit of August 2026.md` (item 8, and the verifiers' finding on labelled
   controls).
@@ -947,7 +947,7 @@ messages cite that path), and what cites it.
 - **Cited by:** `Sources/TUICore/Rendering/BlendMode.swift`,
   `Sources/TUIFoundation/Styling/Color+BlendMode.swift`,
   `Sources/TUIFoundation/Rendering/FrameBuffer+ClaimsUnderALayer.swift`; `Tests/TUIFoundationTests/BlendModeTests.swift`,
-  `Tests/TUIIntegrationTests/BlendInsideAPainterTests.swift`;
+  `Tests/TUIListsIntegrationTests/BlendInsideAPainterTests.swift`;
   `Documentation/Colour and styling/Opacity as composition.md`,
   `Documentation/Historical/Shapes, effects and animation/Pixel effects - transforms, masks, drawingGroup, blend modes and meshes.md`.
 
@@ -1297,7 +1297,7 @@ messages cite that path), and what cites it.
   no Tab to the link first. On a Mac, Down is the gesture that does all this; Return and Space then do nothing.
 - **Not answered:** the synthetic clicks did not reach the rows in the cases that had a row left on screen.
 - **Cited by:** `Sources/TUIFoundation/Extensions/View+Tag.swift`, `Sources/TUILists/Focus/ItemListHandler+Selection.swift`,
-  `Tests/TUIIntegrationTests/NavigationLinkListRowTests.swift`.
+  `Tests/TUIListsIntegrationTests/NavigationLinkListRowTests.swift`.
 - **Ran:** macOS 15.8.1, Xcode's `swiftc`, the macOS 26.2 SDK, 2026-10-31.
 
 ### Return on a List row that is a Button
@@ -1314,7 +1314,7 @@ messages cite that path), and what cites it.
 - **Not answered:** the click on a `.plain` button (30 points in from the row's leading edge) pressed nothing; where
   its label's hit area lies was not looked for.
 - **Cited by:** `Sources/TUILists/Focus/ItemListHandler+Selection.swift`,
-  `Tests/TUIIntegrationTests/ListButtonRowReturnTests.swift`,
+  `Tests/TUIListsIntegrationTests/ListButtonRowReturnTests.swift`,
   `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (V11).
 
 ### Named colours by scheme
@@ -1359,7 +1359,7 @@ messages cite that path), and what cites it.
 - **Cited by:** `Documentation/Historical/Text, editing and the clipboard/Formatting and live text.md`
   (B51-LIVE), `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (T5),
   `Sources/TUIFoundation/Views/Text+Markdown.swift`, `Sources/TUITextInput/Views/TextField.swift`,
-  `Sources/TUITables/Views/TableColumn.swift`; `Tests/TUIIntegrationTests/LiveTitleTests.swift`.
+  `Sources/TUITables/Views/TableColumn.swift`; `Tests/TUINumericControlsIntegrationTests/LiveTitleTests.swift`.
 
 ### Effect and update ordering
 
@@ -1738,7 +1738,7 @@ messages cite that path), and what cites it.
 - **Cited by:** `Sources/TUITextInput/Rendering/TextFieldContentRenderer.swift`,
   `Sources/TUIFoundation/Styles/_ButtonStyleBody.swift`, `Sources/TUIFoundation/Environment/ColorEnvironment.swift`,
   `Sources/TUIForms/Styles/LabeledContentStyle.swift`, `Sources/TUITables/Views/Table.swift`;
-  `Tests/TUIIntegrationTests/ForegroundStyleReachesContentTests.swift`; the SwiftUI compatibility guide's "Closed:
+  `Tests/TUINumericControlsIntegrationTests/ForegroundStyleReachesContentTests.swift`; the SwiftUI compatibility guide's "Closed:
   `.foregroundStyle` on a control reaches the text in it".
 
 ### Disabled editor ink and toggle subtitles (1119)
@@ -1969,7 +1969,7 @@ messages cite that path), and what cites it.
   `Sources/TUIFoundation/Modifiers/BackgroundLayerModifier.swift`,
   `Sources/TUIFoundation/Modifiers/ContextMenuModifier.swift`, `Sources/TUIFoundation/Modifiers/ClippedModifier.swift`,
   `Sources/TUIFoundation/Modifiers/ShapeClipModifier.swift`, `Sources/TUIFoundation/Modifiers/MaskModifier.swift`;
-  `Tests/TUIIntegrationTests/TraitsThroughLayersTests.swift`.
+  `Tests/TUIListsIntegrationTests/TraitsThroughLayersTests.swift`.
 
 ### A control at opacity zero (H-68b)
 
@@ -2119,7 +2119,7 @@ messages cite that path), and what cites it.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-28; twice, the same.
 - **Was:** written here.
 - **Cited by:** `Sources/TUITabs/Views/TabViewSidebarAccessories.swift`, `CHANGELOG.md`;
-  `Tests/TUIIntegrationTests/NestedSidebarTabViewTests.swift`; H-91 in the maintainers' working notes.
+  `Tests/TUIListsIntegrationTests/NestedSidebarTabViewTests.swift`; H-91 in the maintainers' working notes.
 
 ### Slider keyboard and wheel increment (H-28)
 
@@ -2198,7 +2198,7 @@ messages cite that path), and what cites it.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-30.
 - **Was:** written here.
 - **Cited by:** `Sources/TUIFoundation/Focus/TypeSelectingFocusHandler.swift`,
-  `Tests/TUIIntegrationTests/ListTypeSelectRowTextTests.swift`,
+  `Tests/TUIListsIntegrationTests/ListTypeSelectRowTextTests.swift`,
   `Documentation/Historical/Lists, tables and tabs/Moving through a list - type select, Home and End.md`.
 
 ### Stacked presentations (HUNT-PRESENT)
@@ -2229,7 +2229,7 @@ messages cite that path), and what cites it.
   `Sources/TUIPresentation/Modifiers/AlertHold.swift`,
   `Sources/TUIPresentation/Modifiers/ModalPresentationModifier.swift`,
   `Tests/TUIIntegrationTests/AlertClosedWithItsSheetTests.swift`,
-  `Tests/TUIIntegrationTests/AlertWaitsForSheetTests.swift`,
+  `Tests/TUIListsIntegrationTests/AlertWaitsForSheetTests.swift`,
   `Tests/TUIIntegrationTests/DisappearOrderTests.swift`,
   `Tests/TUIIntegrationTests/InnerSheetOnDismissWithHostTests.swift`,
   `Tests/TUIIntegrationTests/PopoverClosedWithItsSheetTests.swift`.

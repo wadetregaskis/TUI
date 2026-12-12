@@ -275,7 +275,7 @@ indirect enum CaseComposition: Equatable, Sendable, CustomStringConvertible {
 // The baseline is SCROLL-FIT's; folding the two together waits until
 // SCROLL-FIT has landed (design, "What stays as it is").
 /// What a case's composition sits in. A superset of the scroll-fit
-/// baseline's situations (`ScrollFitSituation` in `TUIIntegrationTests`),
+/// baseline's situations (`ScrollFitSituation` in `TUIListsIntegrationTests`),
 /// whose subjects and situations are the seed of this vocabulary.
 enum CaseContainer: String, CaseIterable, Sendable {
     /// The composition is the whole page.

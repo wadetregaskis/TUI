@@ -152,8 +152,9 @@ The weights are keyed by test ID, and an ID names its module
 new suite to the cache, priced at the median until `--calibrate` runs again.
 Dividing the umbrella suite into four test targets (2026-10-10) moved 6,628
 tests out of `TUITests` that way, and dividing it again into a target per
-module (2026-10-14) moved every one of its tests: recalibrate a cache made
-before either.
+module (2026-10-14) moved every one of its tests, and dividing
+`TUIIntegrationTests` (2026-12-12) moved the tests of 239 of its 446 files:
+recalibrate a cache made before any of them.
 
 The harness builds and tests the checkout it lives in, whatever the current
 directory, so it refuses to run from a directory in another checkout, and says

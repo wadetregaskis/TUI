@@ -777,16 +777,25 @@ When you change what is saved:
   - `Tests/TUI<Module>Tests` when it needs one feature module —
     `TUILists`, `TUITables`, `TUIMenus`, `TUITextInput`, … —
     with or without `TUIApp`;
-  - `Tests/TUIIntegrationTests`, the one target that depends on
-    everything, when it needs two feature modules.
+  - when it needs two feature modules, one of three integration
+    targets: `Tests/TUINumericControlsIntegrationTests` when one of them
+    is `TUINumericControls` or a module built on it (`TUIColorPicker`,
+    `TUICurveEditors`); else `Tests/TUIListsIntegrationTests` when one
+    is `TUILists` or a module built on it (`TUITables`, `TUITabs`,
+    `TUIFilePanels`, …); else `Tests/TUIIntegrationTests`. None of them
+    depends on the umbrella `TUI`, so each starts building as soon as its
+    modules are built, and an edit to `TUINumericControls` rebuilds only
+    the first;
+  - `Tests/TUIUmbrellaTests` when it tests the umbrella itself, importing
+    `TUI` as an app does.
 
   A module that depends on another counts as the higher alone: a test of a
   `Table` that also uses a `List` goes in `TUITablesTests`, as
   `TUITables` depends on `TUILists`. Import the modules at the top of
   what the file needs (`import TUILists`, plus `import TUIApp` where it
-  drives the App), not the umbrella `TUI`, which only
-  `TUIIntegrationTests` depends on; each module re-exports what it depends
-  on. `@testable import` a module whose internals the file reaches, and add
+  drives the App), not the umbrella `TUI`, which of the framework's
+  tests only `TUIUmbrellaTests` and `TUIMacrosTests` depend on; each
+  module re-exports what it depends on. `@testable import` a module whose internals the file reaches, and add
   it to the target's `dependencies:` in `Package.swift` if it is not there.
   `Tools/TestSplit` holds the scripts that placed the existing files, from
   the compiler's index of what each one references.
@@ -1157,7 +1166,10 @@ Tests/                    ~11,600 tests across ~1,560 suites in ~1,360 files, a 
 ├── TUITablesTests/    TextInput, …) for the tests needing it, and maybe the
 ├── …                     App, so an edit to a module rebuilds only its tests
 ├── TUIIntegrationTests/  Tests needing two feature modules (golden snapshots,
-│                         i18n consistency, cross-control focus): the umbrella
+│                         i18n consistency, cross-control focus), in three
+│                         targets: this, TUIListsIntegrationTests and
+│                         TUINumericControlsIntegrationTests
+├── TUIUmbrellaTests/  The umbrella itself: `import TUI`, as an app writes it
 ├── TUITestingTests/   TUITesting's own, written as an app's tests are: no @testable
 ├── TUIEnvironmentDocsTests/  That every environment variable read is documented
 ├── TUITestSupport/    Shared helpers, mocks and golden snapshots; App-, Lists-,

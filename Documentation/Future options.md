@@ -235,12 +235,15 @@ import nothing else.
 that module and its dependencies only
 ([A-TS-1](<Historical/Module split, compile time and binary size/Compile time and the test targets.md>)),
 after lane TT2 (b377b5f24, 2026-10-10) had split the umbrella suite by area.
-What is left of this floor is the one target that still imports the umbrella,
-`TUIIntegrationTests` (164 files, by design: its tests cross modules). Its
-size there is unmeasured.
+What is left of this floor is in the integration targets, whose tests cross
+modules by design. They were one target that imported the umbrella until
+2026-12-12, when it had grown to 446 files and was split in three by the
+feature modules its files need (`TUIIntegrationTests`,
+`TUIListsIntegrationTests`, `TUINumericControlsIntegrationTests`), none
+importing the umbrella. The floor's size there is unmeasured.
 
 **What would reopen it.** A per-`#expect` measurement of the integration
-target (one whole-module type check with `-debug-time-expression-type-checking`)
+targets (one whole-module type check with `-debug-time-expression-type-checking`)
 showing the floor matters there; the remedy would then be the first option,
 rewriting its outliers.
 

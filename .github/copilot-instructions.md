@@ -104,7 +104,7 @@ Public APIs **must** match SwiftUI signatures exactly unless terminal constraint
 
 - Uses Swift Testing framework (`@Test`, `#expect`, `@Suite`)
 - Tests run in parallel
-- Tests live in a target per module, the target of the highest module a test needs (`TUIFoundationTests`, `TUIAppTests`, `TUIListsTests`, …; `TUIIntegrationTests` for a test needing two feature modules), and share helpers in support targets (`Tests/TUITestSupport`, `TUIAppTestSupport`, …); CONTRIBUTING.md says which target a test goes in
+- Tests live in a target per module, the target of the highest module a test needs (`TUIFoundationTests`, `TUIAppTests`, `TUIListsTests`, …; `TUIIntegrationTests`, `TUIListsIntegrationTests` or `TUINumericControlsIntegrationTests` for a test needing two feature modules; `TUIUmbrellaTests` for the umbrella `TUI` itself), and share helpers in support targets (`Tests/TUITestSupport`, `TUIAppTestSupport`, …); CONTRIBUTING.md says which target a test goes in
 
 ## Code Style
 

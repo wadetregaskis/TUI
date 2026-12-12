@@ -14,8 +14,10 @@
 #   TUIListsTests, ... and the support targets TUITestSupport,
 #   TUIAppTestSupport, TUIListsTestSupport, ...) may import what its
 #   entry in Package.swift lists in `dependencies:`. So a stray `import TUI`
-#   (the umbrella) there fails here: only TUIIntegrationTests depends on it.
-# - TUIIntegrationTests, ExampleTests and TUIMacrosTests are unrestricted.
+#   (the umbrella) there fails here: only TUIUmbrellaTests depends on it. The
+#   integration targets (TUIIntegrationTests, TUIListsIntegrationTests,
+#   TUINumericControlsIntegrationTests) are held to theirs the same way.
+# - TUIUmbrellaTests, ExampleTests and TUIMacrosTests are unrestricted.
 #
 # `swift test` already builds every target, so SPM enforces this at compile
 # time too; this script exists so the rule is explicit, documented, and catches
@@ -56,7 +58,7 @@ allowed_for() {
             awk -v name="name: \"$1\"," '
                 index($0, name) { found = 1; next }
                 found && /dependencies:/ { listing = 1 }
-                listing { line = $0; gsub(/umbrellaTestDependencies/, "", line)
+                listing { line = $0
                           while (match(line, /"[A-Za-z]+"/)) {
                               printf "%s ", substr(line, RSTART + 1, RLENGTH - 2); line = substr(line, RSTART + RLENGTH) } }
                 listing && /\]/ { exit }' Package.swift ;;
@@ -68,7 +70,7 @@ violations=0
 for dir in Tests/*Tests Tests/*TestSupport; do
     target="${dir#Tests/}"
     case "$target" in
-        TUIIntegrationTests | ExampleTests | TUIMacrosTests | CTestSupport) continue ;;
+        TUIUmbrellaTests | ExampleTests | TUIMacrosTests | CTestSupport) continue ;;
     esac
     [ -d "$dir" ] || continue
     if [ -z "$(allowed_for "$target" | tr -d ' ')" ]; then
