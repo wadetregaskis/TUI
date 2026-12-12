@@ -13,6 +13,17 @@ list-hover                  open                1      2       88      100    0 
 list-hover                  hover:+1            20     20      440     9      440     100     0       0       5132
 list-hover@10n              open                1      2       88      100    0       196     0       176     5595
 list-hover@10n              hover:+1            20     20      440     9      440     100     0       0       5132
+# list-search, sheet-search and tabs-lists: 660abef4d re-recorded their misses 1 to 3 higher, in the
+# phases that draw an empty search field's prompt (type:ab, which fills the field, did not move). The
+# cause is 7256a0c5b, not 660abef4d. Since 7256a0c5b the prompt is measured and drawn in a context built
+# from the field's environment, so it can be read in the field's locale. That environment carries the
+# render cache, so the prompt's measure is now looked up in the measure memo, and the first lookup in a
+# pass is a miss. The bare context used before had no cache, so it was never counted. The measure itself
+# ran before too; the lookup and the store are the only new work. Found by recording the counts at
+# 315a3c4d4 (the old ones) and 7256a0c5b (the new ones); clearing `env.renderCache` in
+# `TextFieldContentRenderer.promptContext` brings the old counts back. Every move is under the 1%
+# tolerance misses get, which is why `--check-counts` passed at 7256a0c5b, apart from list-search key:tab
+# (78 to 79), where 1% rounds to nothing. A re-record drops this note; `git log -p` keeps it.
 list-search                 open                1      2       84      96     0       232     0       315     5558
 list-search                 key:tab             1      1       21      24     0       58      0       79      1172
 list-search                 type:ab             1      2       42      42     0       122     0       184     3037
