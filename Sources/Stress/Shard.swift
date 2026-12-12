@@ -7,8 +7,9 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-/// The `I`th of `N` slices of a run's cases: those whose place in the whole,
-/// stably ordered list, counted from 0, is `I - 1` modulo `N`.
+/// The `I`th of `N` slices of a run's cases, of their whole, stably ordered
+/// list: every Nth case from the Ith (``members(of:)``), or, where the cases'
+/// costs are known, a share of the cost (``members(of:cost:)``).
 ///
 /// Interleaved, not cut into runs: the cases come grouped by kind (the
 /// selfcheck's renders, then its sessions, which cost far more each), so runs
@@ -37,12 +38,34 @@ struct Shard: Equatable {
     /// `I/N`, as it was given.
     var label: String { "\(index)/\(count)" }
 
-    /// Whether the case at `position` in the whole list is this slice's.
+    /// Whether the case at `position` in the whole list is this slice's,
+    /// by ``members(of:)``.
     func contains(_ position: Int) -> Bool { position % count == index - 1 }
 
-    /// This slice's members of `items`, whose first is at `first` in the
-    /// whole list, in their order.
-    func members<Item>(of items: [Item], startingAt first: Int = 0) -> [Item] {
-        items.indices.filter { contains(first + $0) }.map { items[$0] }
+    /// This slice's members of `items`, every Nth from the Ith, in their
+    /// order.
+    func members<Item>(of items: [Item]) -> [Item] {
+        items.indices.filter(contains).map { items[$0] }
+    }
+
+    /// This slice's members of `items`, which cost `cost(item)` each, in their
+    /// order: dearest first (the earlier on a tie), each item goes to the
+    /// slice that costs least so far (the first on a tie), the greedy
+    /// "longest processing time" schedule. Every slice works the same
+    /// schedule out, so the N slices hold every item once between them, as
+    /// ``members(of:)``'s do; a cost that is wrong makes the slices uneven,
+    /// never wrong.
+    func members<Item>(of items: [Item], cost: (Item) -> Double) -> [Item] {
+        let costs = items.map(cost)
+        let dearestFirst = costs.indices.sorted { costs[$0] > costs[$1] || (costs[$0] == costs[$1] && $0 < $1) }
+        var loads = [Double](repeating: 0, count: count)
+        var mine: [Int] = []
+        for position in dearestFirst {
+            // The first of the least loaded: `min(by:)` keeps the first of equals.
+            guard let lightest = loads.indices.min(by: { loads[$0] < loads[$1] }) else { break }
+            loads[lightest] += costs[position]
+            if lightest == index - 1 { mine.append(position) }
+        }
+        return mine.sorted().map { items[$0] }
     }
 }

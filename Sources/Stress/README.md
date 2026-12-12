@@ -336,9 +336,11 @@ resized every 3 (see its row under "Sessions: a UI in use, over time").
 `--selfcheck --full-length` plays every session 150 steps resized every 37.
 
 `--selfcheck --shard I/N` plays only the Ith of N slices of its cases: the
-scenarios and their variants, then the sessions, as one list, of which a shard
-takes every Nth from its own place. Interleaved, so each shard gets its share
-of the sessions, which cost far more than a render. Its last line is
+scenarios and their variants, then the sessions, as one list, which the N
+shards share by what each case costs, so that they take about as long as each
+other. The costs are measured seconds (`Headless+Shard.swift`): a session
+costs far more than a render, and one, `lazy-tab-100k-unsigned`, a fifth of
+the whole, so its shard plays little else. Its last line is
 `selfcheck shard I/N of T cases: S cases, all passed` (or `…, F FAILED`), and
 the N shards' S add up to T.
 

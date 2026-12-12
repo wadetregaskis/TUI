@@ -38,6 +38,15 @@ struct SelfcheckShardTests {
         #expect(played.sorted() == whole.sorted())
     }
 
+    @Test("Shared by cost, a case that costs as much as the rest has a shard to itself")
+    func dearCaseAlone() throws {
+        let costs: [Double] = [1, 1, 100, 1, 1, 40, 50]
+        let first = try #require(Shard("1/2")).members(of: Array(costs.indices)) { costs[$0] }
+        let second = try #require(Shard("2/2")).members(of: Array(costs.indices)) { costs[$0] }
+        #expect(first == [2])
+        #expect(second == [0, 1, 3, 4, 5, 6])
+    }
+
     @Test("A shard is I/N with 1 <= I <= N, and nothing else")
     func parsing() {
         #expect(Shard("2/4")?.index == 2)
