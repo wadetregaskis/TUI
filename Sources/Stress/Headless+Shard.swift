@@ -50,7 +50,8 @@ extension Headless {
 
     /// The selfcheck cases measured at 5 s or more (see ``selfcheckSeconds(of:)``).
     private static let measuredSelfcheckSeconds: [String: Double] = [
-        "session/lazy-tab-100k-unsigned": 103, "session/scroll-tag-eager": 49,
+        "session/lazy-tab-100k-unsigned": 103, "session/lazy-tab-scroll-100k": 10, "session/lazy-tab-scroll-100k-unsigned": 103,
+        "session/scroll-tag-eager": 49,
         "session/focus-buttons-200-live": 18, "session/lazy-focus-absent": 14,
         "session/lazy-focus-search-100k": 14, "session/lazy-focus-absent-10k": 14,
         "session/scroll-tag-list": 13, "session/scroll-tag-lazy": 11, "session/bigtext-rich-find": 11,

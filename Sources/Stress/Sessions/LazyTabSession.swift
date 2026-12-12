@@ -14,6 +14,13 @@
 //  other. The session's closing note counts the rows the focus ring's walks
 //  looked at on each kind of frame (`FocusManager.focusWalkRows`).
 //
+//  `lazy-tab-scroll-100k` and `lazy-tab-scroll-100k-unsigned` go Tab from the
+//  first button to the last and Shift-Tab back, so every press walks the run,
+//  and turn the wheel a screen away from where the focus landed and back
+//  after each, in place of two of the frames with nothing: what the rows
+//  around where a walk stopped cost when they come into view. Their closing
+//  note counts the rows those frames built and the rows the cache served.
+//
 //  A session, not a scenario: a scenario is benched without a focus manager
 //  (`Headless.makeContext`), so Tab there moves nothing.
 //
@@ -29,22 +36,30 @@ enum LazyTabStack: String, CaseIterable {
     case rows100k = "100k"
     case unsigned10k = "10k-unsigned"
     case unsigned100k = "100k-unsigned"
+    case scroll100k = "scroll-100k"
+    case scrollUnsigned100k = "scroll-100k-unsigned"
 
     /// How many rows the stack holds, its first and last a button.
     var rows: Int {
         switch self {
         case .rows10k, .unsigned10k: 10_001
-        case .rows100k, .unsigned100k: 100_001
+        case .rows100k, .unsigned100k, .scroll100k, .scrollUnsigned100k: 100_001
         }
     }
 
     /// Whether the rows carry a data signature.
-    var signed: Bool { self == .rows10k || self == .rows100k }
+    var signed: Bool { self == .rows10k || self == .rows100k || self == .scroll100k }
+
+    /// Whether Shift-Tab goes back from the last button, rather than Tab on
+    /// out of the stack, and the wheel turns a screen away from where the
+    /// focus landed and back after each press.
+    var scrolls: Bool { self == .scroll100k || self == .scrollUnsigned100k }
 
     /// The line the registry describes it with.
     var summary: String {
         "Tab between the first and last of \(rows) rows of a lazy stack, text between them, "
             + (signed ? "the rows a range" : "the rows elements that cannot be compared")
+            + (scrolls ? ", Shift-Tab back from the last, and a screen away from where it lands and back" : "")
     }
 }
 
@@ -111,6 +126,16 @@ final class LazyTabSession: StressSession {
     private var last: (action: String, rows: Int)?
     /// The rows each frame looked at, by the action before it.
     private var looked: [String: [Int]] = [:]
+    /// The rows each frame built and the rows the cache served, by the action
+    /// before it, and the counts before the last step's frame.
+    private var rowWork: [String: (built: Int, served: Int)] = [:]
+    private var rowWorkBefore = RenderCache.RowWork()
+    /// Whether the focus is at the stack's last row, seen before a step:
+    /// the wheel turns up from there, and down from its first.
+    private var atLastRow = false
+    /// Whether the last turn away from where the focus landed was up: the
+    /// turn back goes the other way, wherever the turn away left the screen.
+    private var awayUp = false
 
     init(_ stack: LazyTabStack) {
         self.stack = stack
@@ -123,18 +148,47 @@ final class LazyTabSession: StressSession {
         return app
     }
 
+    var looksBeforeEachStep: Bool { stack.scrolls }
+
+    func look(at screen: [String]) {
+        atLastRow = screen.contains { $0.contains("button \(stack.rows - 1)") }
+    }
+
     func step(_ index: Int) -> SessionStep {
         let rows = app?.focusWalkRows ?? 0
-        if let last { looked[last.action, default: []].append(rows - last.rows) }
-        let step =
-            index.isMultiple(of: 4)
-            ? SessionStep(action: "tab", keys: [KeyEvent(key: .tab)]) : SessionStep(action: "idle")
+        let work = app?.renderCache.rowWork ?? RenderCache.RowWork()
+        if let last {
+            looked[last.action, default: []].append(rows - last.rows)
+            let built = work.rendered - rowWorkBefore.rendered
+            let served = work.served - rowWorkBefore.served
+            rowWork[last.action, default: (0, 0)].built += built
+            rowWork[last.action, default: (0, 0)].served += served
+        }
+        rowWorkBefore = work
+        let step: SessionStep
+        switch (index % 4, stack.scrolls) {
+        case (0, let scrolls):
+            step = SessionStep(action: "tab", keys: [KeyEvent(key: .tab, shift: scrolls && atLastRow)])
+        case (2, true):
+            awayUp = atLastRow
+            step = wheel("away", up: awayUp)
+        case (3, true): step = wheel("back", up: !awayUp)
+        default: step = SessionStep(action: "idle")
+        }
         last = (step.action, rows)
         return step
     }
 
+    /// A screen of the wheel, up or down, over the stack.
+    private func wheel(_ action: String, up: Bool) -> SessionStep {
+        // Three lines a tick: eight is a screen of the page's 23.
+        let event = MouseEvent(button: up ? .scrollUp : .scrollDown, phase: .scrolled, x: 4, y: 12)
+        return SessionStep(action: action, mouse: Array(repeating: event, count: 8))
+    }
+
     /// The rows the focus ring's walks looked at in a frame after a press and
-    /// after none: mean and most.
+    /// after none: mean and most; and where the wheel turned, the rows its
+    /// frames built and the rows the cache served them.
     func finish() -> String? {
         let lines = ["tab", "idle"].compactMap { action -> String? in
             guard let rows = looked[action], !rows.isEmpty else { return nil }
@@ -142,7 +196,15 @@ final class LazyTabSession: StressSession {
             let most: Int = rows.max() ?? 0
             return "\(action) mean \(total / rows.count), max \(most)"
         }
-        return lines.isEmpty ? nil : "rows looked at a frame: " + lines.joined(separator: "; ")
+        var notes = lines.isEmpty ? [] : ["rows looked at a frame: " + lines.joined(separator: "; ")]
+        if stack.scrolls {
+            notes.append(
+                "rows built / served: "
+                    + ["tab", "away", "back"].compactMap { action in
+                        rowWork[action].map { "\(action) \($0.built) / \($0.served)" }
+                    }.joined(separator: "; "))
+        }
+        return notes.isEmpty ? nil : notes.joined(separator: "; ")
     }
 
     static func descriptor(_ stack: LazyTabStack) -> SessionDescriptor {
