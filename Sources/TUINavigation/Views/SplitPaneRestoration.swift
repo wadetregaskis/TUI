@@ -41,10 +41,18 @@ struct SplitPaneRestoration {
         "TUI.splitView." + identity.path.stableDigest
     }
 
-    /// The restoration of the split drawn in `context`, or `nil` where the app
-    /// keeps no view state.
+    /// Whether a split drawn in `environment` keeps its sizes across
+    /// launches: where the app keeps its view state
+    /// (``EnvironmentValues/keepsViewState``), unless the app turned it off
+    /// (``View/splitViewRestoresSizes(_:)``).
+    static func isOn(in environment: EnvironmentValues) -> Bool {
+        environment.keepsViewState && environment.splitViewRestoresSizes
+    }
+
+    /// The restoration of the split drawn in `context`, or `nil` where it
+    /// keeps nothing across launches (``isOn(in:)``).
     init?(context: RenderContext) {
-        guard context.environment.keepsViewState else { return nil }
+        guard Self.isOn(in: context.environment) else { return nil }
         storage = SceneStorage(key: Self.key(for: context.identity), defaultValue: [], store: nil)
         refresh(context.environment)
     }

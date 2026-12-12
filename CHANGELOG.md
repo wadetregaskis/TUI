@@ -19,7 +19,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 reader moves the divider of an `HSplitView`, a `VSplitView` or an inspector, the sizes are kept in the window's scene
 storage, beside your app's `@SceneStorage` values, and the next launch puts them back, scaled to the terminal's size
 then. A split nobody has resized starts afresh each time, as before. SwiftUI keeps these sizes only while the app
-runs.
+runs; for its behaviour, write TUI's `.splitViewRestoresSizes(false)` on a split view, or on a view that holds
+several, and nothing is read or written for the splits in it.
 
 **A document's save that fails is always reported.** One still under way when New or Open replaced the document, or when a later save began, failed without a word, so a Save followed by New and Don't Save could lose the edits unannounced.
 

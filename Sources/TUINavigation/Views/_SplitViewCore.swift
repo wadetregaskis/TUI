@@ -102,8 +102,11 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
         let panes = panesBox.value
         // The sizes an earlier launch kept, taken up once, before the first
         // sizes are worked out; and where to keep new ones, pointed each frame
-        // at the window the split is drawn in.
-        if let restoration = panes.restoration {
+        // at the window the split is drawn in. Turned off, the split lets go
+        // of its storage, so it neither reads nor writes it.
+        if !SplitPaneRestoration.isOn(in: context.environment) {
+            panes.restoration = nil
+        } else if let restoration = panes.restoration {
             restoration.refresh(context.environment)
         } else if let restoration = SplitPaneRestoration(context: context) {
             panes.restore(from: restoration)

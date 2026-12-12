@@ -37,7 +37,8 @@ extension View {
     /// ``View/inspectorPlacement(_:)`` puts the inspector at another edge
     /// instead: a column at the leading edge, or a band at the top or the
     /// bottom. The window's size never moves it. Where the reader moves the
-    /// divider, the next launch puts it back, as an ``HSplitView``'s.
+    /// divider, the next launch puts it back, as an ``HSplitView``'s, unless
+    /// ``View/splitViewRestoresSizes(_:)`` says otherwise.
     ///
     /// The divider's middle row is a ▶ that hides the inspector — a still click
     /// on it, or Return or Space with the divider focused — writing `false`

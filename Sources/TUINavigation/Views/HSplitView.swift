@@ -29,9 +29,10 @@ import TUIFoundation
 ///
 /// The sizes the user chose are kept while the app runs, and in the window's
 /// scene storage, as an `@SceneStorage` value is, so the next launch puts
-/// them back, scaled to the terminal's size then. SwiftUI keeps them only
-/// while the app runs. A split that the user has not resized starts afresh
-/// each launch.
+/// them back, scaled to the terminal's size then. A split that the user has
+/// not resized starts afresh each launch, and
+/// ``View/splitViewRestoresSizes(_:)`` with `false` makes every launch start
+/// afresh.
 ///
 /// A divider is a rule a cell wide. Beside a pane that draws a box — a
 /// `Panel`, a `.border()`, a `GroupBox` with no label — the box's edge is

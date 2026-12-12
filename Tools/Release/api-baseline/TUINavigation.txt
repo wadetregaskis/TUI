@@ -135,6 +135,7 @@ View.navigationSplitViewResizable(_:) | nonisolated func navigationSplitViewResi
 View.navigationSplitViewStyle(_:) | nonisolated func navigationSplitViewStyle<S>(_ style: S) -> some View where S : NavigationSplitViewStyle
 View.navigationTransition(_:) | nonisolated func navigationTransition(_ style: some NavigationTransition) -> some View
 View.splitViewDividerGrip(_:) | nonisolated func splitViewDividerGrip(_ visibility: Visibility) -> some View
+View.splitViewRestoresSizes(_:) | nonisolated func splitViewRestoresSizes(_ restores: Bool = true) -> some View
 View.toolbar(removing:) | nonisolated func toolbar(removing defaultItemKind: ToolbarDefaultItemKind?) -> some View
 ZoomNavigationTransition | conforms to NavigationTransition
 ZoomNavigationTransition | struct ZoomNavigationTransition

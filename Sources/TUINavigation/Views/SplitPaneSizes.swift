@@ -62,11 +62,13 @@ final class SplitPaneSizes {
     }
 
     /// Takes up the sizes `restoration` kept from an earlier launch, as if the
-    /// reader had just left the panes at them in this one.
+    /// reader had just left the panes at them in this one. An arrangement the
+    /// reader has already chosen sizes for in this launch, while restoring was
+    /// off, keeps them.
     func restore(from restoration: SplitPaneRestoration) {
         self.restoration = restoration
-        chosen = restoration.kept()
-        for (arrangement, sizes) in chosen {
+        for (arrangement, sizes) in restoration.kept() where chosen[arrangement] == nil {
+            chosen[arrangement] = sizes
             remembered[arrangement] = (sizes, sizes.reduce(0, +))
         }
     }

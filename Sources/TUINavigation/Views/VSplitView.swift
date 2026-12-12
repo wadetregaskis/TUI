@@ -14,7 +14,8 @@ import TUIFoundation
 ///
 /// The vertical twin of ``HSplitView``: Up and Down move a divider, and a
 /// pane's `.frame(minHeight:idealHeight:maxHeight:)` bounds it. Its sizes
-/// are kept for the next launch, as an `HSplitView`'s are.
+/// are kept for the next launch, as an `HSplitView`'s are, unless
+/// ``View/splitViewRestoresSizes(_:)`` says otherwise.
 nonisolated public struct VSplitView<Content: View>: View {
     let content: Content
 

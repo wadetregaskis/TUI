@@ -138,4 +138,66 @@ struct SplitViewRestorationTests {
         let second = TestApp(width: 41, height: 4) { Panes().defaultAppStorage(store) }
         #expect(second.screen.location(of: "right")?.x == 24)
     }
+
+    @Test("Turned off, a split neither reads the sizes kept nor keeps its own")
+    func offNeitherReadsNorWrites() throws {
+        let store = MockStorageBackend()
+        let first = launch(keepingStateIn: store)
+        first.play([KeyEvent(key: .right, shift: true), KeyEvent(key: .right)]) { Panes() }
+        #expect(column(of: "right", in: first.frame(Panes())) == 27)
+        #expect(store.sceneStateMock.storedKeyCount == 1)
+
+        let off = { Panes().splitViewRestoresSizes(false) }
+        let second = launch(keepingStateIn: store)
+        second.frame(off())
+        #expect(column(of: "right", in: second.frame(off())) == 21, "an even start, not the kept sizes")
+        second.play([KeyEvent(key: .left, shift: true)]) { off() }
+        #expect(column(of: "right", in: second.frame(off())) == 16, "still resizable while the app runs")
+
+        let third = launch(keepingStateIn: store)
+        third.frame(Panes())
+        #expect(column(of: "right", in: third.frame(Panes())) == 27, "what the first launch kept, untouched by the second")
+    }
+
+    /// How many splits' sizes a page of a split view and an inspector, in a
+    /// `VStack` that says `restores` if anything, keeps once both dividers move.
+    private func splitsKept(restores: Bool?) -> Int {
+        let store = MockStorageBackend()
+        let page = {
+            VStack {
+                Panes()
+                Text("content").inspector(isPresented: .constant(true)) { Text("traits") }
+            }
+            .modifier(RestoresSizes(restores: restores))
+        }
+        let launch = InputChainHarness(width: 60, height: 8) { environment in
+            environment.keepsViewState = true
+            environment.defaultAppStorage = DefaultAppStorage(store)
+        }
+        launch.frame(page())
+        launch.play([KeyEvent(key: .right), KeyEvent(key: .tab), KeyEvent(key: .left)]) { page() }
+        #expect(store.storedKeyCount == 0, "scene state, never the app's own settings")
+        return store.sceneStateMock.storedKeyCount
+    }
+
+    @Test("Turned off on an outer view, restoring is off for the splits and inspectors inside it")
+    func offReachesInnerSplits() throws {
+        #expect(splitsKept(restores: nil) == 2, "by default, each split keeps its sizes")
+        #expect(splitsKept(restores: true) == 2)
+        #expect(splitsKept(restores: false) == 0)
+    }
+}
+
+/// `.splitViewRestoresSizes(restores)`, or nothing where `restores` is `nil`.
+private struct RestoresSizes: ViewModifier {
+    let restores: Bool?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let restores {
+            content.splitViewRestoresSizes(restores)
+        } else {
+            content
+        }
+    }
 }
