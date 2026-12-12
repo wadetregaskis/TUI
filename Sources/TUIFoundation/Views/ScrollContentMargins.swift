@@ -268,16 +268,6 @@ extension _ScrollViewCore {
             bottom: max(0, summed.bottom), trailing: max(0, summed.trailing))
     }
 
-    /// The viewport a render draws into — what it was given — the context
-    /// with it published as the content's `containerRelativeFrame` container,
-    /// the horizontal bar as known before the content is measured
-    /// (``horizontalBarDecidedFirst(viewport:context:)``) and the "N more"
-    /// pair at it, which the container was decided by and the render's chrome
-    /// is decided by too (`resolveChrome`): asked once, so a scroll target
-    /// behaviour's overflow measures are too. The context is the one this
-    /// view reads, ``ScrollView/showsIndicators`` applied
-    /// (``hidingAutomaticIndicators(_:)``) and its focus's placement of the
-    /// indicators (``placingIndicators(_:)``), as everything after this does.
     /// The viewport width when ``hugsContentWidth`` is set: the content's ideal
     /// width within `maxWidth`, plus the vertical scrollbar column when the
     /// content overflows `viewportHeight`.
@@ -299,6 +289,16 @@ extension _ScrollViewCore {
         return min(cap, idealSize(proposal: .unspecified, context: published).width)
     }
 
+    /// The viewport a render draws into — what it was given — the context
+    /// with it published as the content's `containerRelativeFrame` container,
+    /// the horizontal bar as known before the content is measured
+    /// (``horizontalBarDecidedFirst(viewport:context:)``) and the "N more"
+    /// pair at it, which the container was decided by and the render's chrome
+    /// is decided by too (`resolveChrome`): asked once, so a scroll target
+    /// behaviour's overflow measures are too. The context is the one this
+    /// view reads, ``ScrollView/showsIndicators`` applied
+    /// (``hidingAutomaticIndicators(_:)``) and its focus's placement of the
+    /// indicators (``placingIndicators(_:)``), as everything after this does.
     func viewport(
         _ context: RenderContext
     ) -> (
