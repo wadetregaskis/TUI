@@ -50,7 +50,7 @@ extension _ScrollViewCore {
     /// within it reported the height it chose. So the one measure answers the
     /// size and the bar together. Asked a stated height, the content's answer is
     /// shaped by that height and cannot say, and
-    /// ``contentOverflowsVertically(viewportHeight:reported:context:)`` asks
+    /// ``contentOverflowsVertically(viewportHeight:reported:context:measuringIn:)`` asks
     /// again, only when the content reached it.
     ///
     /// A second measure for the bar every time (the first version of this) was
@@ -58,7 +58,18 @@ extension _ScrollViewCore {
     /// which is most places, since a `VStack` lays this view out across its
     /// width whatever width it answers: `scrolleager` (400 eager rows under a
     /// heading) +22.6% per frame, `scrollfollow` +7.2%.
-    func idealSize(proposal: ProposedViewSize, context: RenderContext) -> (width: Int, height: Int) {
+    ///
+    /// - Parameters:
+    ///   - canvas: The context to measure the content in, in place of
+    ///     ``idealContentContext(_:)`` — a hugging view's canvas
+    ///     (``huggedViewportWidth(maxWidth:viewportHeight:context:)``).
+    ///   - overflowBudget: The height the content is offered where the one
+    ///     measure also asks whether it overflows, in place of one row more
+    ///     than is available: a hugging view's natural-extent rung.
+    func idealSize(
+        proposal: ProposedViewSize, context: RenderContext, measuringIn canvas: RenderContext? = nil,
+        overflowBudget: Int? = nil
+    ) -> (width: Int, height: Int) {
         let wantsHorizontal = axes.contains(.horizontal)
         let environment = context.environment
         // Asked at `overflowing: true`: could a bar be drawn at all? That needs
@@ -74,8 +85,8 @@ extension _ScrollViewCore {
             !wantsHorizontal && proposal.width == nil && proposal.height == nil
             && mayDrawVerticalBar && environment.verticalScrollIndicatorVisibility == .automatic
             && context.availableHeight < Int.max
-        var contentContext = idealContentContext(context)
-        if probesOverflow { contentContext.availableHeight += 1 }
+        var contentContext = canvas ?? idealContentContext(context)
+        if probesOverflow { contentContext.availableHeight = overflowBudget ?? contentContext.availableHeight + 1 }
         let measured = ChildView(content).measure(proposal: proposal, context: contentContext)
         let overflows = probesOverflow && measured.height > context.availableHeight
         // The size is the one the available height alone gives: the extra row
@@ -134,7 +145,8 @@ extension _ScrollViewCore {
                 overflowing: probesOverflow
                     ? overflows
                     : contentOverflowsVertically(
-                        viewportHeight: viewportHeight, reported: content.height, context: context)
+                        viewportHeight: viewportHeight, reported: content.height, context: context,
+                        measuringIn: canvas)
             ).bar
             bars = (vertical, false)
         }
@@ -168,7 +180,7 @@ extension _ScrollViewCore {
     }
 
     /// Whether the content, which reported `reported` under a stated height, is
-    /// taller than `viewportHeight` — the question ``idealSize(proposal:context:)``
+    /// taller than `viewportHeight` — the question ``idealSize(proposal:context:measuringIn:overflowBudget:)``
     /// answers from its own measure when no height is stated.
     ///
     /// A report below the viewport is a height the content chose, so it fits,
@@ -189,11 +201,14 @@ extension _ScrollViewCore {
     /// them agreeing by reporting the budget when it runs past it. Content that
     /// chooses a different layout for a larger budget — `ViewThatFits(in:
     /// .vertical)` — can be judged by a layout the render does not draw.
+    ///
+    /// `canvas`, when given, is the context to measure in, as
+    /// ``idealSize(proposal:context:measuringIn:overflowBudget:)`` was given it.
     func contentOverflowsVertically(
-        viewportHeight: Int, reported: Int, context: RenderContext
+        viewportHeight: Int, reported: Int, context: RenderContext, measuringIn canvas: RenderContext? = nil
     ) -> Bool {
         guard reported >= viewportHeight, viewportHeight < Int.max else { return false }
-        var probe = idealContentContext(context)
+        var probe = canvas ?? idealContentContext(context)
         probe.availableHeight = viewportHeight + 1
         return ChildView(content).measure(
             proposal: ProposedViewSize(width: nil, height: nil), context: probe
@@ -563,7 +578,7 @@ extension _ScrollViewCore {
     ///   first round asks first, never the answer; `0`, the default and what
     ///   the ideal-size ask passes, never asks the shortcut.
     ///
-    /// Internal rather than private for ``idealSize(proposal:context:)``,
+    /// Internal rather than private for ``idealSize(proposal:context:measuringIn:overflowBudget:)``,
     /// which asks a horizontally scrolling view the same question on the
     /// measure side.
     func resolveScrollbars(

@@ -272,10 +272,30 @@ extension _ScrollViewCore {
     /// width within `maxWidth`, plus the vertical scrollbar column when the
     /// content overflows `viewportHeight`.
     ///
-    /// Asks ``idealSize(proposal:context:)`` with an `.unspecified` proposal and
-    /// `availableHeight = viewportHeight` so `probesOverflow` answers the size
-    /// and the vertical bar together in one measure, even for lazy stacks that
-    /// stop on a child boundary below a proposed height.
+    /// Asks ``idealSize(proposal:context:measuringIn:overflowBudget:)`` with an
+    /// `.unspecified` proposal, so `probesOverflow` answers the size and the
+    /// vertical bar together in one measure, in the context the render then
+    /// measures the content in at the whole width: the canvas
+    /// (``contentCanvasContext(contentWidth:viewportHeight:horizontal:context:)``),
+    /// offered the natural-extent ladder's first rung, as the render's first
+    /// scrollbar round offers it (`contentOverflowsCanvas`, `contentExtents`).
+    /// Content whose ideal width reaches `maxWidth` is laid out at that width,
+    /// and below the views that answer an unstated width their own way, what
+    /// that round measures is what this measure measured, under the same keys,
+    /// and is served it. A view that also scrolls across asks as before.
+    ///
+    /// Asked in the bare content context, one row past the viewport, it shared
+    /// nothing: the height made every key another, so a grouped form's every
+    /// row was measured twice a frame, a quarter of its measures. Asked under
+    /// the canvas's height and not its environment, it would share them
+    /// wrongly: the measure memo's key carries no environment, so a view that
+    /// reads what the canvas publishes (an image fitted to the viewport, a
+    /// scroll view or grouped form nested in the content, which leaves its
+    /// scrolling to this one) would be served a size taken without it. In the
+    /// canvas, such a view is also measured here as the render draws it. The
+    /// overflow it reports is the same: content taller than the viewport one
+    /// row past it is taller at the rung, which is what the render judges
+    /// overflow by.
     func huggedViewportWidth(maxWidth: Int, viewportHeight: Int, context: RenderContext) -> Int {
         let cap = max(0, maxWidth)
         let height = max(0, viewportHeight)
@@ -286,7 +306,19 @@ extension _ScrollViewCore {
         let provisional = CellSize(width: cap, height: height)
         let published = probe.publishingContainerSize(
             containerSize(viewport: provisional, context: probe), noting: false)
-        return min(cap, idealSize(proposal: .unspecified, context: published).width)
+        // A view that also scrolls across asks the render's own bar rounds
+        // (`idealSize`), and its canvas would mark the whole content's width
+        // asked, which `idealContentContext(_:)` leaves unmarked: the old
+        // question, in the old context.
+        guard !axes.contains(.horizontal) else {
+            return min(cap, idealSize(proposal: .unspecified, context: published).width)
+        }
+        let canvas = contentCanvasContext(
+            contentWidth: cap, viewportHeight: height, horizontal: false, context: published)
+        let ideal = idealSize(
+            proposal: .unspecified, context: published, measuringIn: canvas,
+            overflowBudget: naturalExtentStartingBudget(forVisible: height))
+        return min(cap, ideal.width)
     }
 
     /// The viewport a render draws into — what it was given — the context
