@@ -31,8 +31,12 @@ struct QuirkTableView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            let host = client.program.displayName(
-                unidentified: "an unidentified terminal", windowsConsole: "the Windows Console (conhost)")
+            let host =
+                switch client.program {
+                case .unidentified: "an unidentified terminal"
+                case .windowsConsole: "the \(client.program.name)"
+                default: client.program.name
+                }
             Text("Cursor advance on \(host)").bold()
             Text(
                 client.program == .unidentified

@@ -50,14 +50,14 @@ struct ClientPickerView: View {
     private var radioItems: [RadioButtonItem<TerminalClient.Program?>] {
         var items: [RadioButtonItem<TerminalClient.Program?>] = [
             RadioButtonItem(nil) {
-                Text("Detected — \(detected.displayName())")
+                Text("Detected — \(detected.name)")
             }
         ]
         for program in TerminalClient.Program.allCases where program != .unidentified {
             items.append(
                 RadioButtonItem(program) {
                     HStack(spacing: 1) {
-                        Text(program.displayName())
+                        Text(program.name)
                         Text(summary(of: program)).foregroundStyle(.palette.foregroundTertiary)
                     }
                 }

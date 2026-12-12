@@ -117,24 +117,3 @@ extension String {
         self + Self.spaces(max(0, width - strippedLength))
     }
 }
-
-extension TerminalClient.Program {
-    /// Human-readable display name for this terminal client program.
-    func displayName(
-        unidentified: String = "unidentified",
-        windowsConsole: String = "Windows Console (conhost)"
-    ) -> String {
-        switch self {
-        case .appleTerminal: "Apple Terminal"
-        case .iTerm2: "iTerm2"
-        case .ghostty: "Ghostty"
-        case .warp: "Warp"
-        case .gnomeTerminal: "GNOME Terminal"
-        case .xtermJS: "xterm.js"
-        case .windowsTerminal: "Windows Terminal"
-        case .windowsConsole: windowsConsole
-        case .tmux: "tmux"
-        case .unidentified: unidentified
-        }
-    }
-}

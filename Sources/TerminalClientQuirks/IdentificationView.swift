@@ -36,7 +36,7 @@ struct IdentificationView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 1) {
                 Text("Terminal:").foregroundStyle(.palette.foregroundSecondary)
-                Text(client.program.displayName()).bold()
+                Text(client.program.name).bold()
                     .foregroundStyle(
                         client.program == .unidentified
                             ? .palette.warning : .palette.success)
