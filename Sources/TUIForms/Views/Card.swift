@@ -74,8 +74,10 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
     /// The card title (optional).
     let title: String?
 
-    /// Preserves the localized key so subtree `\.locale` changes re-read it at render time.
-    let titleSource: LocalizedTextSource?
+    /// Where the title's words came from, for a key: kept so a subtree's
+    /// `\.locale` reads the key again at draw. Set by the key initialisers
+    /// after the string one they call, as `Dialog`'s is.
+    var titleSource: LocalizedTextSource?
 
     /// The content of the card.
     let content: Content
@@ -119,8 +121,7 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
     ) {
         let resolved = titleKey.resolvedLocalizedTitle
         self.init(
-            title: resolved.plain,
-            titleSource: resolved.source,
+            title: resolved.plain as String?,
             borderStyle: borderStyle,
             borderColor: borderColor,
             titleColor: titleColor,
@@ -130,6 +131,7 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
             content: content,
             footer: footer
         )
+        titleSource = resolved.source
     }
 
     /// Creates a card with all options including footer, titled as written.
@@ -219,34 +221,7 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
     ) {
-        self.init(
-            title: title,
-            titleSource: nil,
-            borderStyle: borderStyle,
-            borderColor: borderColor,
-            titleColor: titleColor,
-            backgroundColor: backgroundColor,
-            padding: padding,
-            showFooterSeparator: showFooterSeparator,
-            content: content,
-            footer: footer
-        )
-    }
-
-    private init(
-        title: String?,
-        titleSource: LocalizedTextSource?,
-        borderStyle: BorderStyle?,
-        borderColor: Color?,
-        titleColor: Color?,
-        backgroundColor: Color?,
-        padding: EdgeInsets,
-        showFooterSeparator: Bool,
-        @ViewBuilder content: () -> Content,
-        @ViewBuilder footer: () -> Footer
-    ) {
         self.title = title
-        self.titleSource = titleSource
         self.content = content()
         self.footer = footer()
         self.config = ContainerConfig(
@@ -363,8 +338,7 @@ extension Card where Footer == EmptyView {
     ) {
         let resolved = titleKey.resolvedLocalizedTitle
         self.init(
-            title: resolved.plain,
-            titleSource: resolved.source,
+            title: resolved.plain as String?,
             borderStyle: borderStyle,
             borderColor: borderColor,
             titleColor: titleColor,
@@ -372,6 +346,7 @@ extension Card where Footer == EmptyView {
             padding: padding,
             content: content
         )
+        titleSource = resolved.source
     }
 
     /// Creates a card without a footer, titled as written.
@@ -442,30 +417,7 @@ extension Card where Footer == EmptyView {
         padding: EdgeInsets = EdgeInsets(all: 1),
         @ViewBuilder content: () -> Content
     ) {
-        self.init(
-            title: title,
-            titleSource: nil,
-            borderStyle: borderStyle,
-            borderColor: borderColor,
-            titleColor: titleColor,
-            backgroundColor: backgroundColor,
-            padding: padding,
-            content: content
-        )
-    }
-
-    private init(
-        title: String?,
-        titleSource: LocalizedTextSource?,
-        borderStyle: BorderStyle?,
-        borderColor: Color?,
-        titleColor: Color?,
-        backgroundColor: Color?,
-        padding: EdgeInsets,
-        @ViewBuilder content: () -> Content
-    ) {
         self.title = title
-        self.titleSource = titleSource
         self.content = content()
         self.footer = nil
         self.config = ContainerConfig(
@@ -500,7 +452,6 @@ extension Card where Footer == EmptyView {
         @ViewBuilder content: () -> Content
     ) {
         self.title = nil
-        self.titleSource = nil
         self.content = content()
         self.footer = nil
         self.config = ContainerConfig(
