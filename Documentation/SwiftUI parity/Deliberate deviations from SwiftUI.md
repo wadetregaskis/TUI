@@ -1451,12 +1451,18 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 
 ### T7. Text entry keys
 
-- **SwiftUI:** a vertical `TextField` takes a newline from Option-Return
-  (measured) and Ctrl-Return (U+2028); `TextEditor`'s find bar opens with ⌘F;
-  a field can hold several selection ranges.
-- **TUI:** a newline comes from Option-Return where the terminal sends
-  Option as Meta, and from Ctrl-O everywhere; Ctrl-Return and Shift-Return
-  submit. A vertical field wraps one cell short of its edge, keeping that cell
+- **SwiftUI:** a `TextField`, on one line or vertical, takes a newline from
+  Option-Return and a line separator (U+2028) from Ctrl-Return, and neither
+  submits; Shift-Return submits, as Return does (measured on macOS 15.8.3,
+  `Tools/SwiftUIProbes/Modified Return and the default button (MODKEY-1)/`).
+  `TextEditor`'s find bar opens with ⌘F; a field can hold several selection
+  ranges.
+- **TUI:** a vertical field takes Option-Return and Ctrl-Return as SwiftUI's
+  does, where the terminal delivers them: Option-Return where it sends Option
+  as Meta, Ctrl-Return only under the kitty keyboard protocol (a legacy
+  encoding sends it as Return). Ctrl-O and Ctrl-J put in a newline everywhere.
+  A field on one line takes neither chord, and they do nothing there: they
+  submit nothing and press no default button (MODKEY-1). A vertical field wraps one cell short of its edge, keeping that cell
   for the caret. The find bar opens with Ctrl-F, as ⌘F does, and Ctrl-G finds
   the next match, bar up or not; Shift-Ctrl-G the previous only where the
   terminal tells Shift apart (the kitty protocol). Every match is tinted, the
@@ -1475,7 +1481,10 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   one kill), staying on the caret's line, and keeps the key from an app's ⌘W
   (owner ruling O9, 2026-10-26); Cocoa's Ctrl-W is `deleteToMark:`, which
   TUI has no mark for.
-- **Why:** what the terminal delivers. ⌘ is the terminal's, so ⌘F and ⌘G are
+- **Why:** what the terminal delivers. A field on one line holds one line, so
+  a chord that would break it does nothing rather than act as Return (the
+  owner's ruling MODKEY-1, 2026-12-09; the vertical field's line breaks were
+  asked for on 2026-12-12). ⌘ is the terminal's, so ⌘F and ⌘G are
   Control chords, and the editor gives up Emacs Ctrl-F (Right arrow does the
   same) where it has a find bar; a field keeps it. A legacy terminal sends
   Shift-Ctrl-G as Ctrl-G. Ctrl-U is what a terminal user's fingers expect
