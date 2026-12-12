@@ -2200,7 +2200,11 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // stays on the row while its menu is up.
         guard handler.openContextMenu == nil else { return }
         handler.openContextMenu = { [weak handler, editRestrictions] in
-            guard let handler, let open = editRestrictions.rowMenus[handler.focusedIndex] else { return false }
+            // A row with no menu of its own offers its one picture's Copy Image.
+            guard let handler,
+                let open = editRestrictions.rowMenus[handler.focusedIndex]
+                    ?? editRestrictions.rowPictureMenu(handler.focusedIndex)
+            else { return false }
             handler.focusLeavesForRowMenu = true
             open()
             return true

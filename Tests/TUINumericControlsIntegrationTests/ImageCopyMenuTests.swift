@@ -3,7 +3,9 @@
 //
 //  Loaded raster `Image` secondary-click "Copy Image" context menu: opens on
 //  right-click or Ctrl-click without adding a keyboard focus stop, exports
-//  `image/png` over OSC 5522, and yields to an enclosing `.contextMenu`.
+//  `image/png` over OSC 5522, and yields to an enclosing `.contextMenu`. The
+//  keyboard opens it with Shift+F10 through what the picture is drawn in: a
+//  focused `.focusable()` view, or a list's cursor row.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -17,6 +19,7 @@ import Testing
 @testable import TUICore
 @testable import TUIFoundation
 @testable import TUIImage
+import TUILists
 import TUIMenus
 @testable import TUIStrings
 @testable import TUITestSupport
@@ -173,5 +176,82 @@ struct ImageCopyMenuTests {
         _ = harness.press(KeyEvent(key: .enter))
         _ = harness.frame(view)
         #expect(customRan)
+    }
+
+    // MARK: - The keyboard's way
+
+    /// A picture of ``sampleImage``, drawn in text, at `key`.
+    private static func picture(_ key: String) -> some View {
+        Image(.url("tuikit-test://\(key)"), decoded: _DecodedImage(sampleImage))
+            .terminalGraphics(false)
+            .frame(width: 8, height: 4)
+    }
+
+    /// A harness whose clipboard speaks OSC 5522, and its writer.
+    private static func clipboardHarness() -> (InputChainHarness, ClipboardWriter) {
+        let writer = ClipboardWriter.stated(terminal: .honoured, isLocal: false, mime: true)
+        let harness = InputChainHarness(width: 40, height: 12) { env in
+            env.clipboardAccess = ClipboardAccess(writer: writer)
+        }
+        harness.tui.clipboardWriter = writer
+        return (harness, writer)
+    }
+
+    /// Whether `view`, drawn in `harness`, shows the Copy Image menu.
+    private static func showsCopyImage(_ harness: InputChainHarness, _ view: some View) -> Bool {
+        let copyLabel = LocalizationService.shared.string(for: LocalizationKey.Menu.copyImage)
+        return harness.frame(view).compositingOverlays(
+            maxWidth: 40, maxHeight: 12, palette: harness.context.environment.palette
+        ).lines.contains { $0.stripped.contains(copyLabel) }
+    }
+
+    /// Shift+F10 on `view`, its Copy Image chosen with Return, and the
+    /// picture that sent: the menu opened from the keyboard is on its first
+    /// item.
+    private static func copiedFromTheKeyboard(
+        _ view: some View, harness: InputChainHarness, writer: ClipboardWriter
+    ) throws -> RGBAImage {
+        _ = harness.frame(view)
+        _ = harness.frame(view)
+        _ = harness.press(KeyEvent(key: .f10, shift: true))
+        #expect(showsCopyImage(harness, view), "Shift+F10 opened no Copy Image menu")
+        _ = harness.press(KeyEvent(key: .enter))
+        _ = harness.frame(view)
+        return try PlatformImageLoader().loadImage(from: osc5522PNGPayload(from: writer.takePendingSequences()))
+    }
+
+    @Test("Shift+F10 on a focused .focusable() view opens its picture's Copy Image")
+    func keyboardOnAFocusableView() throws {
+        let (harness, writer) = Self.clipboardHarness()
+        let view = VStack { Self.picture("focusable") }.focusable()
+        let copied = try Self.copiedFromTheKeyboard(view, harness: harness, writer: writer)
+        #expect(copied.pixels == Self.sampleImage.pixels)
+    }
+
+    @Test("Shift+F10 on a list's cursor row opens its picture's Copy Image")
+    func keyboardOnAListRow() throws {
+        let (harness, writer) = Self.clipboardHarness()
+        let view = List {
+            HStack {
+                Text("Row")
+                Self.picture("row")
+            }
+        }
+        let copied = try Self.copiedFromTheKeyboard(view, harness: harness, writer: writer)
+        #expect(copied.pixels == Self.sampleImage.pixels)
+    }
+
+    @Test("Shift+F10 opens no Copy Image where the focused view holds two pictures")
+    func keyboardNotForTwoPictures() {
+        let (harness, _) = Self.clipboardHarness()
+        let view = HStack {
+            Self.picture("first")
+            Self.picture("second")
+        }
+        .focusable()
+        _ = harness.frame(view)
+        _ = harness.frame(view)
+        _ = harness.press(KeyEvent(key: .f10, shift: true))
+        #expect(!Self.showsCopyImage(harness, view))
     }
 }

@@ -111,6 +111,19 @@ package final class RowEditRestrictions {
         _rowMenus[row] = open
     }
 
+    /// What opens the Copy Image menu of each list row's one picture, by list
+    /// row, as the pictures reported it while their rows rendered: what the
+    /// list's Shift+F10 opens on the cursor row when the row has no menu of
+    /// its own; `nil` for one with none, or with two pictures or more.
+    package func rowPictureMenu(_ row: Int) -> (@MainActor () -> Void)? { _rowPictureMenus[row].flatMap { $0 } }
+    private var _rowPictureMenus: [Int: (@MainActor () -> Void)?] = [:]
+
+    /// Reports that list row `row` draws a picture whose Copy Image menu
+    /// `open` opens: the row's only one so far, or one of several.
+    package func reportRowPicture(row: Int, open: @escaping @MainActor () -> Void) {
+        _rowPictureMenus[row] = _rowPictureMenus[row] == nil ? .some(open) : .some(nil)
+    }
+
     /// What following each list row's `NavigationLink` does, by list row, as
     /// the links reported it while their rows rendered: what the list does on
     /// the cursor row's Return, and when choosing a row selects it. A link in a

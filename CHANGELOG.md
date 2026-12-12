@@ -93,7 +93,8 @@ several, and nothing is read or written for the splits in it.
 
 **Copying or cutting styled `TextEditor` selections (attributed runs, links, or syntax-highlighted text) now exports `text/html` alongside `text/plain` over OSC 5522.**
 
-**Loaded raster `Image` views now offer a secondary-click "Copy Image" menu that copies the picture as `image/png` over OSC 5522 without adding a focus stop.**
+**Loaded raster `Image` views now offer a secondary-click "Copy Image" menu that copies the picture as `image/png` over OSC 5522 without adding a focus stop.** Shift+F10 opens it
+from the keyboard on a list's highlighted row, or a focusable view, that holds the one picture.
 
 **Colour pickers, curve editors, forms, navigation views, tables and the run loop no longer trap on extreme or non-finite sizes and positions.**
 

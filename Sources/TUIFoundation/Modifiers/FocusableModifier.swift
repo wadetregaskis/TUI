@@ -168,13 +168,22 @@ nonisolated struct FocusableModifier<Content: View>: View {
         // a focused stop gathers it as its content draws, and an unfocused
         // one keeps an outer stop's gathering away from its own content, so a
         // help reaches the stop nearest it (`EnvironmentValues.focusStopHelp`).
+        // So are the pictures inside it, for its Shift+F10 to open the Copy
+        // Image menu of the one it holds (`EnvironmentValues.focusStopPictures`).
         let gathered: FocusStopHelp?
+        let pictures: FocusStopPictures?
         if isFocused == true {
             gathered = FocusStopHelp()
+            pictures = FocusStopPictures()
             contentContext.environment.focusStopHelp = gathered
+            contentContext.environment.focusStopPictures = pictures
         } else {
             gathered = nil
+            pictures = nil
             if contentContext.environment.focusStopHelp != nil { contentContext.environment.focusStopHelp = nil }
+            if contentContext.environment.focusStopPictures != nil {
+                contentContext.environment.focusStopPictures = nil
+            }
         }
 
         var buffer = TUIView.renderToBuffer(content, context: contentContext)
@@ -201,6 +210,7 @@ nonisolated struct FocusableModifier<Content: View>: View {
         // `Button("…").help("…")` in a focusable container explains the
         // button, which hasn't the focus.
         if let focusID {
+            pictures?.registerOpenKey(focusID: focusID, context: context)
             let hasInnerControl = buffer.hitTestRegions.contains(where: { $0.focusID != nil })
             if let text = gathered?.text, !hasInnerControl {
                 FocusRegistration.publishHelpText(

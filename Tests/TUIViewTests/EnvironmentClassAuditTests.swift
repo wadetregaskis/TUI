@@ -45,6 +45,8 @@ struct EnvironmentClassAuditTests {
         "MenuOpenAction": "provider-kept (@State); called at event time to open a menu",
         "DismissalGate": "provider-kept (state storage); asked at event time whether a dismissal may proceed",
         "FocusStopHelp": "mailbox: helps drawn inside a focused .focusable() post into it, declaring a render side effect; nothing draws from it",
+        "FocusStopPictures":
+            "mailbox: pictures drawn inside a focused .focusable() post their menus' openers into it, declaring a render side effect; nothing draws from it",
         // A sheet's write into it as it draws presented can never be skipped by
         // a serve: the presented sheet is an overlay in its presenter's buffer,
         // which `RenderCache.isStorable` refuses, and it declares unreplayable

@@ -3,7 +3,8 @@
 //
 //  Secondary-click (right-click or Ctrl-click) "Copy Image" context menu on a
 //  loaded raster `Image`, exporting `image/png` via OSC 5522 without adding a
-//  keyboard focus stop.
+//  keyboard focus stop: the keyboard opens it through the stop the picture is
+//  drawn in.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -21,6 +22,12 @@ extension _ImageCore {
     /// Adds **no** keyboard focus stop so plain `Image` views remain
     /// non-focusable, and yields when an enclosing list/table row or explicit
     /// `.contextMenu` claims secondary clicks.
+    ///
+    /// The keyboard reaches the menu through what the picture is drawn in, at
+    /// no cost to the focus ring: Shift+F10 on a focused `.focusable()` view
+    /// holding this one picture, or on a list's cursor row holding it with no
+    /// menu of its own, opens it (``EnvironmentValues/focusStopPictures``,
+    /// `RowEditRestrictions.rowPictureMenu(_:)`).
     @MainActor
     func attachingCopyMenu(
         to buffer: FrameBuffer,
@@ -43,6 +50,7 @@ extension _ImageCore {
 
         guard state.isOpen else {
             state.tearDownSectionIfNeeded(sectionID: sectionID, in: context)
+            reportKeyboardRoute(stateBox: stateBox, context: context)
             var result = buffer
             ContextMenuPresentation.attachTrigger(to: &result, stateBox: stateBox, focusID: nil, context: context)
             return result
@@ -71,5 +79,50 @@ extension _ImageCore {
         ContextMenuPresentation.present(
             menuItem, over: &base, stateBox: stateBox, sectionID: sectionID, context: context)
         return base
+    }
+
+    /// Leaves the way to open this picture's menu with the focus stop it is
+    /// drawn in, or with the list row: their Shift+F10 opens it.
+    ///
+    /// To a focused stop, as a render side effect, as a help inside one is: a
+    /// memo between here and the stop must not serve a frame that would not
+    /// post again. To a row, as a replayable effect, as a row's `.contextMenu`
+    /// reports itself, so a row served from a memo reports it again.
+    @MainActor
+    private func reportKeyboardRoute(stateBox: StateBox<ContextMenuState>, context: RenderContext) {
+        let onOpen = context.environment.menuOpenAction
+        if let pictures = context.environment.focusStopPictures {
+            pictures.add { ContextMenuPresentation.openFromKeyboard(stateBox, onOpen: onOpen) }
+            context.environment.volatileReadTracker?.recordRenderSideEffect()
+        } else if context.environment.listRowEditRestrictions?.currentRowIndex != nil {
+            RowPictureReporter.report(stateBox: stateBox, onOpen: onOpen, context: context)
+            context.environment.volatileReadTracker?.recordReplayableEffect()
+            if let journal = context.recordingEffectJournal {
+                let channel = context.environment.keyChannelToken
+                journal.append(
+                    EffectJournal.Entry(kind: RowPictureReporter.kind, channelToken: channel) { replay in
+                        RowPictureReporter.report(stateBox: stateBox, onOpen: onOpen, context: replay)
+                    })
+            }
+        }
+    }
+}
+
+/// A list row's picture reported to its list, shared by the live render and
+/// by a memo replaying it.
+@MainActor
+private enum RowPictureReporter {
+    /// The journal kind of the report.
+    static let kind = EffectJournal.Kind("image.copyMenu.listRow")
+
+    /// Reports the picture whose menu `stateBox` holds to the list row
+    /// `context` is drawing.
+    static func report(stateBox: StateBox<ContextMenuState>, onOpen: MenuOpenAction?, context: RenderContext) {
+        guard let restrictions = context.environment.listRowEditRestrictions,
+            let row = restrictions.currentRowIndex
+        else { return }
+        restrictions.reportRowPicture(row: row) {
+            ContextMenuPresentation.openFromKeyboard(stateBox, onOpen: onOpen)
+        }
     }
 }
