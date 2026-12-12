@@ -279,13 +279,9 @@ struct _TabInteractionsHost<Content: View>: View, Renderable, Layoutable {
         fileOpener(for: stateBox, context: context)
 
         guard state.isOpen else {
-            // The one effect no memo makes again, so declared — on the one
+            // The one effect no memo makes again, so declared, on the one
             // frame there is a section to tear down.
-            if state.needsSectionTeardown {
-                context.environment.volatileReadTracker?.recordRenderSideEffect()
-                context.environment.focusManager?.deactivateSection(id: "tabmenu-\(context.identity.path)")
-                state.needsSectionTeardown = false
-            }
+            state.tearDownSectionIfNeeded(sectionID: "tabmenu-\(context.identity.path)", in: context)
             ContextMenuPresentation.attachTrigger(to: &buffer, stateBox: stateBox, focusID: nil, context: context)
             return
         }
