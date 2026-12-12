@@ -176,11 +176,9 @@ extension _ImageCore {
 
         // The box's pixels, which ``pixelSize(of:fitting:)`` clamps to the
         // picture's own.
-        let cell = context.environment.imageCellPixels
-        let cellWidth = max(1, min(cell.width, 16_384))
-        let cellHeight = max(1, min(cell.height, 16_384))
-        let wantedWidth = target.width * cellWidth
-        let wantedHeight = target.height * cellHeight
+        let cell = Self.boundedCellPixels(context.environment.imageCellPixels)
+        let wantedWidth = target.width * cell.width
+        let wantedHeight = target.height * cell.height
 
         // The colour settings apply to a real picture as much as to a field of
         // glyphs — more so, since there is no character in the way — and they
@@ -298,6 +296,17 @@ extension _ImageCore {
         return FrameBuffer(
             lines: lines, width: target.width, uniformWidth: true,
             lineWidths: [Int](repeating: target.width, count: lines.count))
+    }
+
+    /// The largest side, in pixels, a terminal cell is taken to have. A cell
+    /// size the environment gives larger than this (an app's
+    /// ``View/imageCellPixels(_:)``, a terminal's answer) is read as this, so
+    /// a picture's pixel box, its cells times their pixels, cannot overflow.
+    nonisolated static let largestCellPixelSide = 16_384
+
+    /// `cell` with each side kept to 1...``largestCellPixelSide``.
+    nonisolated static func boundedCellPixels(_ cell: TerminalCellPixels) -> (width: Int, height: Int) {
+        (max(1, min(cell.width, largestCellPixelSide)), max(1, min(cell.height, largestCellPixelSide)))
     }
 
     nonisolated private static func safePixelByteCount(width: Int, height: Int) -> Int {
