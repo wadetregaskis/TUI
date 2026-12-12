@@ -258,9 +258,13 @@ struct _FindBar: View {
             }
             return accepted
         } else {
-            let edited = FindMatches.replacing(replaced, in: text.wrappedValue, with: replacement)
+            let previous = text.wrappedValue
+            let edited = FindMatches.replacing(replaced, in: previous, with: replacement)
             text.wrappedValue = edited
-            return text.wrappedValue == edited
+            // Refused only where the binding kept the text it had, as the
+            // handler's write judges: one that normalises the edit took it.
+            let kept = text.wrappedValue
+            return !(TextEdit.sameBytes(kept, previous) && !TextEdit.sameBytes(edited, previous))
         }
     }
 

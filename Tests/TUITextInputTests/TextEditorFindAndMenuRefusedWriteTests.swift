@@ -178,4 +178,48 @@ struct TextEditorFindAndMenuRefusedWriteTests {
         #expect(offsets(in: model) == 1..<4, "refused menu Yank dropped selection")
         #expect(manager.canUndo == false, "refused menu Yank recorded an undo step")
     }
+
+    @Test("Before the editor draws, Replace steps on through a binding that normalises the text")
+    func replaceStepsThroughANormalisingBinding() throws {
+        // No editor, so no handler: Replace writes the bound text itself.
+        final class Bar {
+            var text = "foo bar foo"
+            var query = "foo"
+            var replacement = "x"
+            var current = 0
+            var options = FindOptions()
+            var selections: [Int] = []
+        }
+        let bar = Bar()
+        let cache = FindMatchCache()
+        let harness = InputChainHarness(width: 60, height: 10)
+        func view() -> some View {
+            _FindBar(
+                // Takes every edit, in capitals: a change, so no refusal.
+                text: Binding(get: { bar.text }, set: { bar.text = $0.uppercased() }),
+                searched: { bar.text },
+                query: Binding(get: { bar.query }, set: { bar.query = $0 }),
+                replacement: Binding(get: { bar.replacement }, set: { bar.replacement = $0 }),
+                current: Binding(get: { bar.current }, set: { bar.current = $0 }),
+                options: Binding(get: { bar.options }, set: { bar.options = $0 }),
+                supportsReplace: true, cache: cache,
+                select: { _, index in bar.selections.append(index) }, selected: { _ in nil },
+                close: {})
+        }
+
+        harness.frame(view())
+        let frame = harness.frame(view())
+        let row = try #require(frame.lines.firstIndex { $0.stripped.contains("Replace All") })
+        let line = frame.lines[row].stripped
+        let all = try #require(line.range(of: "Replace All"))
+        let replace = try #require(line[..<all.lowerBound].range(of: "Replace", options: .backwards))
+        let x = line.distance(from: line.startIndex, to: replace.lowerBound) + 2
+        harness.mouse(MouseEvent(button: .left, phase: .pressed, x: x, y: row))
+        harness.frame(view())
+        harness.mouse(MouseEvent(button: .left, phase: .released, x: x, y: row))
+        harness.frame(view())
+
+        #expect(bar.text == "X BAR FOO")
+        #expect(bar.selections == [0], "Replace did not go on to the next match")
+    }
 }
