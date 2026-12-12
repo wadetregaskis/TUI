@@ -173,7 +173,7 @@ struct ModifiedKeyTests {
         #expect(heard.isOn)
     }
 
-    @Test("Ctrl-Tab and Option-Down move no focus")
+    @Test("Option-Down moves no focus")
     func chordsMoveNoFocus() {
         let heard = Heard()
         let app = TestApp(width: 40, height: 8) {
@@ -182,13 +182,32 @@ struct ModifiedKeyTests {
                 Button("Second") { heard.log.append("second") }
             }
         }
-        app.press(KeyEvent(key: .tab, ctrl: true))
         app.press(KeyEvent(key: .down, alt: true))
         app.press(.enter)
         #expect(heard.log == ["first"])
-        app.press(.tab)
+        app.press(.down)
         app.press(.enter)
-        #expect(heard.log == ["first", "second"])
+        #expect(heard.log == ["first", "second"], "plain Down, the control")
+    }
+
+    /// The one chord the focus system claims: on macOS ⌃⇥ moves the focus as
+    /// Tab does, and out of a text view, which keeps Tab.
+    @Test("Ctrl-Tab and Ctrl-Shift-Tab move the focus, out of a text editor too")
+    func controlTabMovesFocus() {
+        let heard = Heard()
+        let app = TestApp(width: 40, height: 10) {
+            VStack {
+                TextEditor(text: heard.textBinding).frame(height: 3)
+                Button("Next") { heard.log.append("next") }
+            }
+        }
+        app.press(KeyEvent(key: .tab, ctrl: true))
+        app.press(.enter)
+        #expect(heard.log == ["next"], "the focus left the editor for the button")
+        app.press(KeyEvent(key: .tab, ctrl: true, shift: true))
+        app.type("a")
+        #expect(heard.text == "a", "and came back to it")
+        #expect(heard.log == ["next"])
     }
 
     @Test("Option-Escape doesn't dismiss a sheet")

@@ -1164,8 +1164,9 @@ extension FocusManager {
     ///
     /// A key held with a command modifier (`KeyEvent.holdsCommandModifier`)
     /// reaches the focused control only where the control takes that chord
-    /// (``CommandChordScreening``), and `commands`, and nothing else: the
-    /// focus never moves for it, and no page scrolls.
+    /// (``CommandChordScreening``), and `commands`, and nothing else but ⌃⇥
+    /// and ⌃⇧⇥, which move the focus as Tab and ⇧⇥ do. No other chord moves
+    /// the focus or scrolls a page.
     ///
     /// - Parameters:
     ///   - event: The key event to dispatch.
@@ -1202,9 +1203,22 @@ extension FocusManager {
 
         if let commands, commands(event) { return true }
 
+        // Tab navigation: cycle sections (or elements within single section).
+        // ⌃⇥ and ⌃⇧⇥ too, the one chord the focus system claims: on macOS they
+        // move the focus as Tab does, and out of a view that keeps Tab, a text
+        // editor among them (coordinator's MODKEY-1 follow-up, 2026-12-12).
+        if event.key == .tab, !event.alt, !event.command {
+            if event.shift {
+                focusPrevious()
+            } else {
+                focusNext()
+            }
+            return true
+        }
+
         // What follows is the focus system's own use of the plain keys, which
-        // a key held with a command modifier never has (MODKEY-1): ⌃⇥ does not
-        // move the focus, nor ⌥↓, nor ⌃Page Down scroll.
+        // a key held with a command modifier never has (MODKEY-1): ⌥↓ does not
+        // move the focus, nor ⌃Page Down scroll.
         guard !event.holdsCommandModifier else { return false }
 
         // A Page Up/Down or Home/End the focused element didn't consume scrolls
@@ -1231,16 +1245,6 @@ extension FocusManager {
             }
         default:
             break
-        }
-
-        // Tab navigation: cycle sections (or elements within single section)
-        if event.key == .tab {
-            if event.shift {
-                focusPrevious()
-            } else {
-                focusNext()
-            }
-            return true
         }
 
         // An arrow the app bound a shortcut to is the shortcut's, ahead of the

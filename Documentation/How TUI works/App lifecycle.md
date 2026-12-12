@@ -160,7 +160,7 @@ A key held with Control or ⌘, or with Option on a key that types nothing (`Key
 the plain key's action where nothing claims it: the owner's ruling MODKEY-1 (2026-12-09). It goes down the same
 layers, but three of them screen it. The focus system offers it to one of TUI's own controls (`CommandChordScreening`,
 which every `PersistedFocusable` is) only where the control takes the chord (`takesCommandChord(_:)`), and moves no
-focus and scrolls no page for it. The key dispatcher (Layer 2) asks only the handlers registered with
+focus and scrolls no page for it, but for ⌃⇥ and ⌃⇧⇥, which it claims: they move the focus as on macOS. The key dispatcher (Layer 2) asks only the handlers registered with
 `hearsCommandChords`: an app's `onKeyEvent`, `.refreshable`'s ⌃R, the copy and paste chords and the menu bar's mode.
 The drag carry and the drag navigators let it go by. An app's own `Focusable`, the focus path's `onKeyPress` handlers
 and the keyboard shortcuts match the chord as they always did. A ⌘ chord still takes its own short route

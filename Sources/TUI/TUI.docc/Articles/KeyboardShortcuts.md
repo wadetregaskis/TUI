@@ -450,6 +450,7 @@ The focused control is offered every key first. Whatever it doesn't use, these m
 |-----|--------|
 | ⇥ | Move focus to the next focusable element (wraps around) |
 | ⇧⇥ | Move focus to the previous focusable element (wraps around) |
+| ⌃⇥, ⌃⇧⇥ | The same, even out of a text editor, where ⇥ types a tab |
 | Up / Left | Move to previous element in section (fallback) |
 | Down / Right | Move to next element in section (fallback) |
 | F6 | Move to the newest toast with a button, then to older ones, then back (see <doc:Presentation#Notifications>) |
@@ -907,9 +908,11 @@ The terminal encodes modifiers differently from GUI frameworks:
 A key held with Control or ⌘, or with Option on a key that types nothing, is a
 chord. It does only what something asks for by that chord: an `onKeyPress`
 handler, a `.keyboardShortcut` with those modifiers, or a control that binds
-it, such as a field's ⌥← or a list's ⌃R. Nothing takes it for the plain key.
+it, such as a field's ⌥← or a list's ⌃R. The focus system claims ⌃⇥ and
+⌃⇧⇥, which move the focus as on a Mac. Nothing takes a chord for the plain
+key.
 So ⌃↩ and ⌥↩ press no default button and submit no field, ⌃Space toggles no
-switch, ⌃⇥ moves no focus, and ⌥⎋ closes no sheet. A Mac app's default button
+switch, ⌥↓ moves no focus, and ⌥⎋ closes no sheet. A Mac app's default button
 and fields treat ⌃↩, ⌥↩ and ⌘↩ the same way.
 
 ```swift
