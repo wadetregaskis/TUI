@@ -537,11 +537,10 @@ extension TextFieldHandler {
     /// where they hide nothing: every character as ONE cell of the
     /// redaction's glyph, as a ``SecureField`` draws a bullet for each.
     ///
-    /// Not ``RedactionReasons/redacting(_:)`` for `.placeholder`, which a
-    /// `Text` draws through keeping the spaces and giving a wide character two
-    /// glyphs so a skeleton keeps the shape of its sentence (under `.privacy`,
-    /// `RedactionReasons/redacting(_:)` also masks spaces and wide widths to
-    /// one bullet per character). Typed text is the user's,
+    /// Not ``RedactionReasons/redacting(_:)``, which a `Text` draws through:
+    /// that gives a wide character a glyph for each of its two cells, so a
+    /// `Text` keeps its width, and under `.placeholder` keeps its spaces too,
+    /// so a skeleton keeps the shape of its sentence. Typed text is the user's,
     /// and its shape is part of what is hidden — where its words break, which
     /// characters are wide — so it shows no more than a secure field's does,
     /// its length. A line break stays one where

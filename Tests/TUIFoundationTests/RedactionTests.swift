@@ -72,19 +72,46 @@ struct RedactionTests {
                 "a placeholder still hides everything")
     }
 
-    /// `.privacy` hides spaces, tabs and wide-character widths alike so nothing
-    /// about the text's words or widths leaks; only explicit line breaks remain.
-    @Test("privacy masks every non-newline character as a single bullet, hiding spaces and wide widths")
+    /// `.privacy` hides spaces and tabs as it hides letters, so where the words
+    /// break does not show; only explicit line breaks remain. A wide character
+    /// is a bullet for each of its cells, so the text keeps its width.
+    @Test("privacy masks every non-newline character, spaces included, as a bullet for each cell")
     func privacyMasksSpacesAndWideCharacters() {
         #expect(first(Text(verbatim: "123 Main St").privacySensitive().redacted(reason: .privacy)) == "●●●●●●●●●●●")
         #expect(first(Text(verbatim: "a\tb").privacySensitive().redacted(reason: .privacy)) == "●●●")
-        #expect(first(Text(verbatim: "東京 a").privacySensitive().redacted(reason: .privacy)) == "●●●●")
+        #expect(first(Text(verbatim: "東京 a").privacySensitive().redacted(reason: .privacy)) == "●●●●●●")
         let multiline = lines(
             Text(verbatim: "a b\nc d").privacySensitive().redacted(reason: .privacy)
         ).prefix(2).map { $0.replacingOccurrences(of: " +$", with: "", options: .regularExpression) }
         #expect(Array(multiline) == ["●●●", "●●●"], "\(multiline)")
         // Skeletons still keep spaces and wide-character column widths.
         #expect(first(Text(verbatim: "123 Main St").privacySensitive().redacted(reason: [.placeholder, .privacy])) == "░░░ ░░░░ ░░")
+    }
+
+    /// A privacy-redacted string is exactly as wide, in cells, as the string
+    /// it hides: one bullet per cell, so nothing beside it moves when it is
+    /// hidden or shown. Counting characters made a CJK or emoji string half as
+    /// wide (the owner, 2026-12-12).
+    @Test(
+        "privacy keeps a string's width in cells",
+        arguments: [
+            "hunter2",  // ASCII
+            "東京都",  // CJK: two cells each
+            "😀",  // an emoji
+            "🇯🇵",  // a flag: two scalars, two cells
+            "e\u{301}te\u{301}",  // combining marks: no cells of their own
+            "a\u{200B}b",  // a zero-width space: none at all
+            "Café 東京 😀🇯🇵 n\u{303}o",  // all of them, with spaces
+        ])
+    func privacyKeepsCellWidth(_ text: String) {
+        let redacted = RedactionReasons.privacy.redacting(text)
+        #expect(redacted.strippedLength == text.strippedLength, "\(text.debugDescription) → \(redacted.debugDescription)")
+        #expect(redacted.allSatisfy { $0 == RedactionReasons.privacyGlyph }, "\(redacted.debugDescription)")
+        // And through a `Text`, as it is measured for layout.
+        #expect(
+            size(Text(verbatim: text).privacySensitive().redacted(reason: .privacy)).width
+                == size(Text(verbatim: text)).width,
+            "\(text.debugDescription)")
     }
 
     @Test("nothing is redacted without a reason")

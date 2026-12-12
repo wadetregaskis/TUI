@@ -125,7 +125,7 @@ several, and nothing is read or written for the splits in it.
 
 **`FilePanel` draws its remote-machine notice right-aligned beside the prompt message or centred on the top row without an extra blank line above it.**
 
-**`.privacy` redaction masks spaces, tabs and wide-character widths into uniform single bullets while leaving `.placeholder` skeletons unchanged.**
+**`.privacy` redaction turns every character, spaces included, into bullets, one for each cell it takes, so hidden text keeps its width and nothing beside it moves. `.placeholder` skeletons are unchanged.**
 
 **Off-viewport `LazyVStack` margin rows and focus probes isolate idle timeline wakes and volatile-read demands while preserving lifecycle and `@State` semantics.**
 

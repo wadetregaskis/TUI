@@ -39,8 +39,10 @@ public struct RedactionReasons: OptionSet, Sendable, Equatable {
     ///
     /// As in SwiftUI, this redacts only the views marked
     /// ``View/privacySensitive(_:)`` — "Account #" stays readable and the number
-    /// beside it does not. Those are drawn as ``placeholder`` draws: a terminal
-    /// has no blur.
+    /// beside it does not. A terminal has no blur, so their text is drawn in a
+    /// ``SecureField``'s bullets: every character, spaces included, becomes
+    /// bullets, one for each cell it takes. The text keeps its width, so
+    /// nothing around it moves, but not where its words break.
     public static let privacy = Self(rawValue: 1 << 2)
 }
 
@@ -79,8 +81,13 @@ extension RedactionReasons {
     /// the columns the real one did. Counting characters here would silently
     /// halve the width of any non-Latin text — the cells-not-characters trap.
     ///
-    /// Spaces and newlines survive, so wrapping still breaks in the same places
-    /// and the skeleton keeps the shape of the sentence it stands in for.
+    /// A placeholder keeps its spaces and newlines, so wrapping still breaks
+    /// in the same places and the skeleton keeps the shape of the sentence it
+    /// stands in for. Privacy keeps only the newlines: every other character,
+    /// spaces included, becomes a bullet for each cell it takes, so where the
+    /// words break does not show, and the text is exactly as wide as before.
+    /// A character that takes no cell, such as a zero-width space, becomes
+    /// none.
     package func redacting(_ text: String) -> String {
         guard replacesContent, !text.isEmpty else { return text }
         let glyph = self.glyph
@@ -98,7 +105,9 @@ extension RedactionReasons {
             } else if character.isNewline {
                 redacted.append(character)
             } else {
-                redacted.append(glyph)
+                // Its cells, not one: counting characters made a CJK or emoji
+                // string half as wide, and so moved what came after it.
+                redacted.append(String(repeating: glyph, count: character.terminalWidth))
             }
         }
         return redacted
