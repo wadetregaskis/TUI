@@ -77,6 +77,17 @@ struct BoundFocusSeek {
 }
 
 @MainActor extension _VStackCore {
+    // A method, not a closure in `boundFocusRows`'s nested `draw`: Swift 6.3's
+    // region isolation at -O calls the nested function's capture of `child`
+    // a data race there (as CI-127's capture was).
+    /// Draws `row` as a probe draws one, its volatile reads going to a
+    /// tracker of its own rather than the pass's.
+    private func renderProbe(_ row: ChildView, width: Int, height: Int, context: RenderContext) {
+        _ = context.withVolatileReadTracker(VolatileReadTracker()) {
+            row.render(width: width, height: height, context: $0)
+        }
+    }
+
     /// The values waiting for a control bound to them to draw that this
     /// column looks for among its rows, each with its store: a `@FocusState`
     /// value set before its control drew (``FocusManager/pendingFocusValues``)
@@ -156,9 +167,7 @@ struct BoundFocusSeek {
         /// drawing made.
         func draw(_ ordinal: Int) {
             context.stateStorage?.beginThrowawayDraw()
-            _ = probing.withVolatileReadTracker(VolatileReadTracker()) {
-                child(ordinal).render(width: width, height: viewportHeight, context: $0)
-            }
+            renderProbe(child(ordinal), width: width, height: viewportHeight, context: probing)
             let waiting = seeking.count
             seeking.removeAll { scratch.bindsFocus(store: $0.store, value: $0.value) }
             let binds = seeking.count < waiting
