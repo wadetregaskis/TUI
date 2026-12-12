@@ -34,26 +34,31 @@ extension FileBrowser {
             return
         }
         let started = generation
+        let number = folderReadsBegun
+        folderReadsBegun &+= 1
         let clock = clock
         let timer = Task { @MainActor [weak self] in
             try? await clock.sleep(for: Self.loadingPlaceholderDelay)
             guard !Task.isCancelled, let self else { return }
-            if self.foldersReading[path]?.generation == started {
+            if self.foldersReading[path]?.number == number {
                 self.foldersShowingLoading.insert(path)
                 self.attachBranches()
             }
         }
         folderLoadingTimers[path] = timer
-        let read = Task { [weak self] in if let self { await self.read(path, generation: started) } }
-        foldersReading[path] = (started, read)
+        let read = Task { [weak self] in if let self { await self.read(path, generation: started, number: number) } }
+        foldersReading[path] = (started, number, read)
         await read.value
     }
 
     /// Reads the folder at `path` for ``loadFolder(_:)``, and publishes it
-    /// unless the folder shown has been read again since `generation`.
-    private func read(_ path: String, generation started: Int) async {
+    /// unless the folder shown has been read again since `generation`, or the
+    /// read was cancelled.
+    private func read(_ path: String, generation started: Int, number: Int) async {
+        // Only this read's own bookkeeping: cancelled, and the folder asked
+        // for again in the same generation, the entry is the new read's.
         defer {
-            if foldersReading[path]?.generation == started {
+            if foldersReading[path]?.number == number {
                 foldersReading[path] = nil
                 folderLoadingTimers[path]?.cancel()
                 folderLoadingTimers[path] = nil
@@ -61,7 +66,9 @@ extension FileBrowser {
             }
         }
         let result = await DirectoryListing.load(URL(fileURLWithPath: path), rule: rule)
-        guard generation == started, path != directory.path else { return }
+        // A cancelled read stops part-way and gives what it has, which kept,
+        // would stand for the whole folder until it was read again.
+        guard !Task.isCancelled, generation == started, path != directory.path else { return }
         // Named through the folder as it was asked for: a branch beneath a
         // link names its items through the link, as the listing names them.
         // A folder that cannot be read has no items, and the reason is kept
@@ -78,7 +85,7 @@ extension FileBrowser {
         repeat {
             (hidden, order) = (showsHiddenFiles, sortOrder)
             arranged = await Self.arrange(read, showsHiddenFiles: hidden, sortOrder: order)
-            guard generation == started else { return }
+            guard !Task.isCancelled, generation == started else { return }
         } while showsHiddenFiles != hidden || sortOrder != order
         folderListings[path] = read
         folderFailures[path] = failure

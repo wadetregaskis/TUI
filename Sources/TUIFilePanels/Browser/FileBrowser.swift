@@ -150,8 +150,13 @@ final class FileBrowser {
     @ObservationIgnored var folderArrangements: [String: Arrangement] = [:]
 
     /// The folders being read for ``loadFolder(_:)`` now, by path: each read's
-    /// task, which every ask awaits, and the generation it began in.
-    @ObservationIgnored var foldersReading: [String: (generation: Int, read: Task<Void, Never>)] = [:]
+    /// task, which every ask awaits, the generation it began in, and its own
+    /// number (``folderReadsBegun``), so that a read cancelled and then begun
+    /// again in one generation finds which of the two is still wanted.
+    @ObservationIgnored var foldersReading: [String: (generation: Int, number: Int, read: Task<Void, Never>)] = [:]
+
+    /// How many reads ``loadFolder(_:)`` has begun: each read's number.
+    @ObservationIgnored var folderReadsBegun = 0
 
     init(
         directory: URL, rule: FileChoiceRule, showsHiddenFiles: Bool = false,

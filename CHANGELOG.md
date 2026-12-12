@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A folder a file panel stopped reading part-way is read whole when it is next opened.** Going elsewhere while a folder in the list view's outline or the column view was being read kept the few hundred items read so far, as the whole folder, until the panel closed.
+
 **A status-bar item named by the quit key takes the quit key again, whichever key that is.** `StatusBarItem(shortcut: Shortcut.quit, label: "close") { … }` replaced the bar's `⌃Q quit` but not the key, which went on quitting the app, since ⌃Q became the default quit key: no item could match a Control chord. Now an item with an action whose `shortcut` is the quit key's symbol (`statusBar.quitShortcut.shortcutSymbol`) runs on every key press the quit key quits on, Shift-Q too under `QuitShortcut.q`, which used to quit past an item named `"q"`. No other item takes a Control chord. To ask before quitting rather than replace the quit, `dismissalConfirmationDialog` on the app's top-level content still asks for the quit key, the menu bar's Quit and a click on the bar's quit item alike.
 
 **Pressing Escape in a `.searchable` query field after filtering all focusable results away now yields focus so the restored results take focus on the re-render instead of leaving focus trapped in the search field.**
