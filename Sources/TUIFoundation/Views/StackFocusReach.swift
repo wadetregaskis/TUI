@@ -141,9 +141,13 @@ import TUIView
             // something, as one there that comes to hold a control (a toggle
             // beside it enables it) must be the next stop at once; past them,
             // the walk is kept until the rows change.
-            if let stop = nearFocusContinuation(
+            let near = nearFocusContinuation(
                 focused: focused, direction: direction, count: count, state: state, rows: rows, keys: keys,
                 changes: changes, walk: walk)
+            // A stop within reach is on screen or nearly: the long walk's
+            // window, if one was kept, is of a walk Tab no longer makes.
+            if near != nil { state.walkWindows[WalkWindow.Key(source: .far(direction), origin: focused)] = nil }
+            if let stop = near
                 ?? farFocusContinuation(
                     from: focused + direction * Self.focusReachProbeCap, focused: focused, direction: direction,
                     count: count, state: state, rows: rows, keys: keys, walk: walk)
@@ -213,6 +217,7 @@ import TUIView
         }
         let stop = walk(start, direction, 0..<count, nil)
         state.farContinuations[direction] = (version, keys, count, focused, stop)
+        noteWalkWindow(.far(direction), origin: focused, from: focused, direction: direction, stop: stop, state: state)
         return stop
     }
 

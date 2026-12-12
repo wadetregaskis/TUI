@@ -89,6 +89,9 @@ import TUIView
             stop = nearestFocusableRow(
                 from: edge == .top ? known - 1 : count, direction: direction, within: known..<count, cap: nil,
                 child: child, width: width, viewportHeight: viewportHeight, isolated: isolated)
+            noteWalkWindow(
+                .edge(edge), origin: nil, from: edge == .top ? -1 : count, direction: direction, stop: stop,
+                state: state)
         }
         if stop == nil { state.focuslessRows = (version, rows, count) }
         state.edgeStopsByVersion[edge] = stop.map { (version, keys, count, $0) }

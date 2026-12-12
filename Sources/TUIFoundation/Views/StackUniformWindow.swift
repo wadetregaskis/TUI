@@ -253,6 +253,11 @@ final class StackWindowState {
         /// nothing asks only the row found (`_VStackCore.nearFocusContinuation`).
         var nearContinuations: [Int: (key: ReachKey, stop: Int?)] = [:]
 
+        /// The rows around where each long walk for the focus ring stopped,
+        /// kept in the render cache while the focus stands at either end of
+        /// the walk (`StackWalkWindow.swift`).
+        var walkWindows: [WalkWindow.Key: WalkWindow] = [:]
+
         /// What the probe beside the focused row is kept by: the rows' version
         /// (``rowsVersion``) or, for rows with no data signature, the keys that
         /// had arrived (``FocusManager/keyGeneration``); the clears the render
@@ -642,9 +647,10 @@ final class StackWindowState {
         // focused row (a disabled neighbour registers nothing and would end
         // the ring, trapping Tab inside the band) — probe for the nearest
         // focusable in each direction and render it too.
+        let focusedOrdinal = targetOrdinal(
+            for: context.environment.focusManager?.currentFocusedID, children: children, state: state, context: context)
         let continuations = focusRingStops(
-            focusedOrdinal: targetOrdinal(for: context.environment.focusManager?.currentFocusedID,
-                children: children, state: state, context: context),
+            focusedOrdinal: focusedOrdinal,
             edges: RingEdges(window, state: state, rows: children.dataSignature), count: count, child: { children[$0] },
             lazy: lazyFocusSeek(children: children, state: state, around: candidates.band.first ?? 0),
             width: width, viewportHeight: window.viewportHeight, context: childContext)
@@ -716,6 +722,12 @@ final class StackWindowState {
             graftOffBandRow(drawn, into: &result, bandLocalY: ordinal * pitch - sliceOrigin)
             if let key = children.key(at: ordinal) { memo[key] = ordinal }
         }
+        // The rows around where a long walk for the ring stopped, kept
+        // (`StackWalkWindow.swift`).
+        keepUniformWalkWindows(
+            state: state, focused: focusedOrdinal, children: children, drawn: (rows, graftRows),
+            geometry: (extent, pitch, width, window.viewportHeight, totalHeight), proposal: proposal,
+            context: childContext)
         state.rowOrdinalMemo = memo
         window.reportResolvedOffset(resolved, isHold: resolvedIsHold)
         state.rememberTopRow(
@@ -748,7 +760,7 @@ final class StackWindowState {
     ///
     /// - Returns: `(ordinal, rowWidth) -> RenderContext`, the identity when no
     ///   `.gradientExtent(.subtree)` spans this stack.
-    private func uniformRowPlacement(
+    func uniformRowPlacement(
         _ context: RenderContext, width: Int, pitch: Int, totalHeight: Int
     ) -> (Int, Int) -> RenderContext {
         let frame = context.gradientContentFrame(width: width, height: totalHeight)
@@ -762,7 +774,7 @@ final class StackWindowState {
 
     /// Renders one uniform row into a slot of exactly `extent` lines
     /// (padded or clamped), aligned to the stack's width.
-    private func uniformRowSlot(
+    func uniformRowSlot(
         _ child: ChildView, extent: Int, width: Int, viewportHeight: Int, context: RenderContext
     ) -> FrameBuffer {
         // Render at the slot's extent, not the viewport: a uniform row taller
