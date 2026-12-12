@@ -49,9 +49,22 @@ struct NotificationsDemoTests {
         #expect(service.activeEntries().map(\.layer) == [.belowPresentations])
         #expect(app.screen.contains("page.overlays.notifications.sheetExplain"))
         app.advance(by: .milliseconds(300))
+        // The toast's own words: "…under" alone matched the page's
+        // "…underSheet" button, toast or none. The toast wraps them at its
+        // own width, after "…under", so the row below goes on "Message".
+        let rows = app.screen.lines
+        let drawn = rows.indices.dropLast().contains { row in
+            rows[row].contains("page.overlays.notifications.under ") && rows[row + 1].contains("Message")
+        }
         #expect(
-            app.screen.contains("page.overlays.notifications.under"),
-            "under-sheet toast fades in visibly beneath the sheet:\n\(app.screen)")
+            drawn || app.screen.contains("page.overlays.notifications.underMessage"),
+            "under-sheet toast is drawn beneath the sheet:\n\(app.screen)")
+        // And faded in, its clock stopped only then: its age at the end of
+        // time is where the clock stopped, which was the post, at no opacity,
+        // when a toast posted as a sheet opened froze unseen. Its words are
+        // on the screen at any opacity, so the screen cannot tell.
+        let toast = try #require(service.activeEntries().first)
+        #expect(toast.age(atNanos: .max) == NotificationTiming.fadeInDuration)
         _ = app.press(.escape)
         #expect(!app.screen.contains("page.overlays.notifications.sheetExplain"))
         try app.click("page.overlays.notifications.overSheet")
