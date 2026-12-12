@@ -30,9 +30,11 @@ import Foundation
 import Observation
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIFoundation
+import TUIMenus
+import TUINavigation
+import TUIPresentation
 @testable import TUITestSupport
 @testable import TUIView
 

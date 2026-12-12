@@ -10,8 +10,8 @@
 import Foundation
 import Testing
 
-import TUI
 @testable import TUIAppTestSupport
+import TUIBitmaps
 @testable import TUIFoundation
 @testable import TUIPresentation
 @testable import TUITestSupport

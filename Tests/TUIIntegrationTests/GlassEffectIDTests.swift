@@ -15,8 +15,8 @@
 
 import Testing
 
-import TUI
 @testable import TUICore
+import TUIEffects
 @testable import TUIFoundation
 @testable import TUIStyling
 @testable import TUITestSupport

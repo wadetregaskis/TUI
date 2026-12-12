@@ -4,9 +4,14 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-import TUI
+import TUIEffects
+import TUIForms
+import TUIMenus
+import TUIPickers
+import TUIPresentation
 @testable import TUITestSupport
 
 /// A modifier written on a form row keeps the row in its place, as SwiftUI's

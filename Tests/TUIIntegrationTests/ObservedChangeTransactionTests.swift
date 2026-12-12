@@ -13,9 +13,9 @@ import Foundation
 import Observation
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUICore
+import TUIEffects
 @testable import TUIFoundation
 @testable import TUITestSupport
 @testable import TUIView

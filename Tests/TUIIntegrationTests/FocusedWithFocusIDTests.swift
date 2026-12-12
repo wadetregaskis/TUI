@@ -14,8 +14,8 @@
 
 import Testing
 
-import TUI
 import TUITesting
+import TUITextInput
 
 private enum Field: Hashable { case name, email }
 

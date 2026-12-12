@@ -8,14 +8,16 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUIChrome
 @testable import TUICore
 @testable import TUIFoundation
+import TUINavigation
+import TUIPresentation
 import TUITesting
 @testable import TUITestSupport
 

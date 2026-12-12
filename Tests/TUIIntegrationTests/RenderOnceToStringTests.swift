@@ -6,7 +6,6 @@
 
 import Testing
 
-import TUI
 @testable import TUIApp
 
 /// `renderOnceToString`: what `renderOnce` writes, returned, at the width and

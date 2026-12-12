@@ -13,9 +13,9 @@
 import Observation
 import Testing
 
-@testable import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
+import TUIForms
 @testable import TUIView
 
 /// One setting a row toggles: an object of its own, so a write to one is

@@ -13,9 +13,9 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-@testable import TUI
 import TUITesting
 
 /// A focusable row with a counter of its own, bumped by pressing it.

@@ -16,7 +16,6 @@
 import Observation
 import Testing
 
-@testable import TUI
 import TUITesting
 
 /// The rows, as a feed an app inserts into.

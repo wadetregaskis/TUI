@@ -14,7 +14,6 @@
 import Foundation
 import Testing
 
-@testable import TUI
 import TUITesting
 
 /// Counts row bodies built.

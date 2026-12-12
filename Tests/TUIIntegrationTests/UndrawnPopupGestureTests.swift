@@ -12,16 +12,19 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Observation
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
+import TUIMenus
+import TUIPickers
 import TUITesting
 @testable import TUITestSupport
+import TUITextInput
 
 /// The pop-ups a press opens, one per opener that hands its gesture off.
 enum PopupSurface: CaseIterable, Sendable {

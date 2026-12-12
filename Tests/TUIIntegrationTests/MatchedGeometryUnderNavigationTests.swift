@@ -10,10 +10,11 @@
 
 import Testing
 
-import TUI
 @testable import TUIAppTestSupport
 @testable import TUICore
+import TUIEffects
 @testable import TUIFoundation
+import TUINavigation
 @testable import TUITestSupport
 
 /// A root with two tabs, `a` and `b`, as sources, and a bar under them

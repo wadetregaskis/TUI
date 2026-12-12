@@ -11,7 +11,7 @@
 
 import Testing
 
-import TUI
+import TUIChrome
 @testable import TUICore
 @testable import TUIFoundation
 @testable import TUITestSupport

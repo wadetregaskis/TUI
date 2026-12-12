@@ -10,10 +10,10 @@
 
 import Testing
 
-import TUI
 @testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
+import TUIPresentation
 @testable import TUITestSupport
 
 @MainActor

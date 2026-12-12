@@ -21,7 +21,6 @@
 
 import Testing
 
-import TUI
 import TUITesting
 
 @MainActor

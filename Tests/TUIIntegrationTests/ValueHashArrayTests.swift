@@ -6,7 +6,6 @@
 
 import Testing
 
-import TUI
 @testable import TUICore
 @testable import TUIFoundation
 @testable import TUITestSupport

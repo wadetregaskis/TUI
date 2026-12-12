@@ -11,9 +11,9 @@
 
 import Testing
 
-import TUI
 @testable import TUICore
 @testable import TUIFoundation
+import TUINavigation
 @testable import TUIStyling
 @testable import TUITestSupport
 

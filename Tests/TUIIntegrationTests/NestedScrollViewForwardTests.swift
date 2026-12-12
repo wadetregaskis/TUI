@@ -13,7 +13,6 @@
 
 import Testing
 
-@testable import TUI
 import TUITesting
 
 /// A title, `rows` rows (in a scroll view of their own, or not), and a line

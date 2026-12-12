@@ -6,7 +6,7 @@
 
 import Testing
 
-import TUI
+import TUIChrome
 @testable import TUIFoundation
 @testable import TUIPickers
 @testable import TUITestSupport

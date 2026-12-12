@@ -6,8 +6,9 @@
 
 import Testing
 
-import TUI
+import TUIForms
 @testable import TUIFoundation
+import TUIPresentation
 @testable import TUITestSupport
 
 @MainActor

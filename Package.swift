@@ -34,16 +34,6 @@ import PackageDescription
     #endif
 #endif
 
-/// Every library module: what TUIIntegrationTests, the one test target that can see everything, depends on.
-let umbrellaTestDependencies: [Target.Dependency] = [
-    "TUI", "TUIApp", "TUIBitmaps", "TUIChrome", "TUIColorPicker", "TUICommands", "TUICurveEditors",
-    "TUIDocuments", "TUIEffects", "TUIFilePanelImages", "TUIFilePanels", "TUIForms", "TUIFoundation", "TUIGrid",
-    "TUILists",
-    "TUIMenus", "TUINavigation", "TUINumericControls", "TUIPickers", "TUIPresentation", "TUIScenes", "TUISearch",
-    "TUIStrings", "TUITabImages", "TUITables", "TUITabs", "TUITerminalHost", "TUITesting", "TUITextInput",
-    "TUIAppKit", "TUIEnvironmentDocs", "TUIFilePanelsAppKit", "TUIWidthCorpus", "TUIJSONStyler", "CTestSupport",
-]
-
 let package = Package(
     name: "TUI",
     // Minimum deployment targets for Apple platforms
@@ -800,7 +790,15 @@ let package = Package(
         // - TUIFoundationTests: tests needing only TUIFoundation and what it re-exports;
         // - TUIAppTests: those needing TUIApp and no feature module;
         // - TUI<Module>Tests: those needing one feature module, with or without TUIApp;
-        // - TUIIntegrationTests, the one target that depends on everything: those needing two.
+        // - those needing two feature modules: TUINumericControlsIntegrationTests when one of them is
+        //   TUINumericControls or a module built on it (TUIColorPicker, TUICurveEditors), else
+        //   TUIListsIntegrationTests when one is TUILists or a module built on it (TUITables, TUITabs, ...),
+        //   else TUIIntegrationTests;
+        // - TUIUmbrellaTests: those of the umbrella itself, `import TUI` as an app writes it. With
+        //   TUIMacrosTests and ExampleTests, it depends on `TUI`, which is built last, after every module.
+        // None of the integration targets depends on `TUI`, so each starts once the modules it needs are
+        // built, and an edit to TUINumericControls rebuilds only the first of them, one to TUILists the first
+        // two (they were one target until 2026-12-12; the split's commits record the times).
         // A test target is one module, whose interface is emitted by one serial job whatever the -j, and
         // every edit to any of its files waits for that job: more, smaller targets also re-emit less
         // and compile in parallel (the commit that split them records the times). Test files that share
@@ -979,10 +977,34 @@ let package = Package(
         ),
         .testTarget(
             name: "TUIIntegrationTests",
-            dependencies: umbrellaTestDependencies + [
-                "TUIAppTestSupport", "TUIListsTestSupport", "TUITabsTestSupport", "TUITestProcess", "TUITestSupport",
+            dependencies: [
+                "TUIApp", "TUIAppTestSupport", "TUIBitmaps", "TUIChrome", "TUICommands", "TUICore", "TUIEffects",
+                "TUIForms", "TUIFoundation", "TUIGrid", "TUIImage", "TUIMenus", "TUINavigation", "TUIPickers",
+                "TUIPresentation", "TUISearch", "TUIStrings", "TUIStyling", "TUITerminalHost", "TUITestProcess",
+                "TUITestSupport", "TUITesting", "TUITextInput", "TUIView",
             ]
         ),
+        .testTarget(
+            name: "TUIListsIntegrationTests",
+            dependencies: [
+                "TUIApp", "TUIAppTestSupport", "TUIBitmaps", "TUIChrome", "TUICommands", "TUICore", "TUIEffects",
+                "TUIFilePanels", "TUIForms", "TUIFoundation", "TUIGrid", "TUIImage", "TUILists", "TUIListsTestSupport",
+                "TUIMenus", "TUINavigation", "TUIPickers", "TUIPresentation", "TUIScenes", "TUISearch", "TUIStrings",
+                "TUIStyling", "TUITables", "TUITabs", "TUITabsTestSupport", "TUITerminalHost", "TUITestProcess",
+                "TUITestSupport", "TUITesting", "TUITextInput", "TUIView",
+            ]
+        ),
+        .testTarget(
+            name: "TUINumericControlsIntegrationTests",
+            dependencies: [
+                "CTestSupport", "TUIApp", "TUIAppTestSupport", "TUIBitmaps", "TUIChrome", "TUIColorPicker", "TUICore",
+                "TUICurveEditors", "TUIEffects", "TUIForms", "TUIFoundation", "TUIGrid", "TUIImage", "TUIJSONStyler",
+                "TUILists", "TUIListsTestSupport", "TUIMenus", "TUINavigation", "TUINumericControls", "TUIPickers",
+                "TUIPresentation", "TUISearch", "TUIStrings", "TUIStyling", "TUITables", "TUITabs", "TUITerminalHost",
+                "TUITestSupport", "TUITesting", "TUITextInput", "TUIView",
+            ]
+        ),
+        .testTarget(name: "TUIUmbrellaTests", dependencies: ["TUI", "TUITestSupport"]),
         .testTarget(
             name: "TUIListsTests",
             dependencies: [

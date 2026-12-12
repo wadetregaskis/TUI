@@ -7,8 +7,9 @@
 import Foundation
 import Testing
 
-import TUI
+import TUIForms
 @testable import TUITestSupport
+import TUITextInput
 
 /// A text field written bare in a form is a field row, as SwiftUI's form lays it
 /// out in both styles (measured on macOS 15.8, `Tools/SwiftUIProbes/Form rows/

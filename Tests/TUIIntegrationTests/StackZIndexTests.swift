@@ -14,7 +14,7 @@
 
 import Testing
 
-import TUI
+import TUIGrid
 import TUITesting
 
 /// Every subview at the layout's origin, one over the next.

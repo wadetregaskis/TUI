@@ -13,7 +13,8 @@
 
 import Testing
 
-import TUI
+import TUIEffects
+import TUIGrid
 import TUITesting
 
 /// The containers under test.

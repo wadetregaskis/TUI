@@ -14,7 +14,6 @@
 
 import Testing
 
-@testable import TUI
 import TUITesting
 
 /// The offsets a scroll view reported, one for each frame it moved.

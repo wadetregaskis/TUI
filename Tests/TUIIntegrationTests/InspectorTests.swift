@@ -8,12 +8,13 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-import TUI
 @testable import TUIAppTestSupport
 @testable import TUIFoundation
 @testable import TUINavigation
+import TUIPresentation
 @testable import TUITestSupport
 
 /// Whether the inspector shows, by reference so a frame's binding reaches it.

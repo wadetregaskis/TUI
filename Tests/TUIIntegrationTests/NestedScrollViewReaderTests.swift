@@ -12,7 +12,6 @@
 
 import Testing
 
-@testable import TUI
 import TUITesting
 
 /// Holds the proxy the reader hands its content, for the test to call.

@@ -6,8 +6,9 @@
 
 import Testing
 
-import TUI
 @testable import TUIFoundation
+import TUIMenus
+import TUIPickers
 @testable import TUITestSupport
 
 // MARK: - Test Helpers

@@ -8,11 +8,13 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-import TUI
+import TUIForms
 @testable import TUIFoundation
 @testable import TUITestSupport
+import TUITextInput
 
 @MainActor
 @Suite("Grouped form rows")

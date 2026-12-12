@@ -12,11 +12,14 @@
 
 import Testing
 
-import TUI
+import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
+import TUIMenus
+import TUIPickers
 @testable import TUITestSupport
+import TUITextInput
 @testable import TUIView
 
 /// An app whose one view is built by `make`, afresh at every frame, as an

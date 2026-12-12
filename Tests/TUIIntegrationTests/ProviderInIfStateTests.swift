@@ -16,8 +16,8 @@
 import Observation
 import Testing
 
-import TUI
 @testable import TUIAppTestSupport
+import TUIEffects
 @testable import TUITestSupport
 
 /// Observed: a body's read of a class nothing tracks stays as it was drawn,

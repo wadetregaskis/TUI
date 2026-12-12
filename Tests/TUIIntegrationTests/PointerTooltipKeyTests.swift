@@ -8,7 +8,6 @@
 //  License: MIT
 
 import Testing
-import TUI
 @testable import TUIApp
 @testable import TUICore
 @testable import TUIFoundation

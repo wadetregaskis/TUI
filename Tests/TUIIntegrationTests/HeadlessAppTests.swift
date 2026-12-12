@@ -10,13 +10,15 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUICore
 @testable import TUIFoundation
+import TUIMenus
 @testable import TUITestSupport
+import TUITextInput
 
 /// A field and an echo of what was typed into it.
 private struct TypingApp: App {

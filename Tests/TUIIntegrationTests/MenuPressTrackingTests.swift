@@ -18,10 +18,12 @@
 import Testing
 import TUICore
 
-import TUI
 @testable import TUIApp
 @testable import TUIFoundation
+import TUIMenus
+import TUIPickers
 @testable import TUITestSupport
+import TUITextInput
 
 @MainActor
 @Suite("Menu press-and-hold tracking")
@@ -43,12 +45,9 @@ struct MenuPressTrackingTests {
         // drops every `.dragged` event before any handler sees it, and the whole
         // gesture under test is invisible.
         tui.mouseEventDispatcher.setActiveSupport(.full)
-        return (
-            tui,
-            RenderContext(
-                availableWidth: width, availableHeight: height, environment: environment,
-                tuiContext: tui)
-        )
+        let context = RenderContext(
+            availableWidth: width, availableHeight: height, environment: environment, tuiContext: tui)
+        return (tui, context)
     }
 
     /// Renders a full frame and arms the dispatcher with the COMPOSITED regions,

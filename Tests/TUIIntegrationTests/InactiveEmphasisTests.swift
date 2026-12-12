@@ -15,10 +15,11 @@
 import Foundation
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUICore
 @testable import TUIFoundation
+import TUIMenus
+import TUINavigation
 @testable import TUIStyling
 @testable import TUITestSupport
 

@@ -6,7 +6,6 @@
 
 import Testing
 
-import TUI
 import TUITesting
 
 /// A toggle whose label is wider than its space wraps it, as a `Text` does and

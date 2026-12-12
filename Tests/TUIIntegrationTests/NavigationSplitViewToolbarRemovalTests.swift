@@ -10,8 +10,8 @@
 
 import Testing
 
-import TUI
 @testable import TUIFoundation
+import TUINavigation
 @testable import TUITestSupport
 
 @MainActor

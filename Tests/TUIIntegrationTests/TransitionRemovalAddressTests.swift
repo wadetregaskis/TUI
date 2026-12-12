@@ -6,8 +6,10 @@
 
 import Testing
 
-import TUI
+import TUIEffects
 @testable import TUIFoundation
+import TUIMenus
+import TUIPresentation
 @testable import TUITestSupport
 
 /// What stands around the optional a view comes and goes through.

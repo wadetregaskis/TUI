@@ -11,7 +11,8 @@
 import Observation
 import Testing
 
-import TUI
+import TUINavigation
+import TUIPickers
 import TUITesting
 
 @Observable

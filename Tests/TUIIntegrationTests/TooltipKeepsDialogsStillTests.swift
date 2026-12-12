@@ -11,8 +11,8 @@
 
 import Testing
 
-import TUI
 import TUIAppTestSupport
+import TUIPresentation
 import TUITesting
 import TUITestSupport
 

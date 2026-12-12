@@ -10,9 +10,9 @@
 
 import Testing
 
-import TUI
 @testable import TUICore
 @testable import TUIFoundation
+import TUIPickers
 @testable import TUIStyling
 @testable import TUITestSupport
 @testable import TUITextInput

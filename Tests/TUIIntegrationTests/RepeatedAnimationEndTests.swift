@@ -14,7 +14,7 @@
 
 import Testing
 
-import TUI
+import TUIEffects
 import TUITesting
 
 private struct Mover: View {

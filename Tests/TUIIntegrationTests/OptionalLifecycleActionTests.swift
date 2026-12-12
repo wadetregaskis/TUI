@@ -11,7 +11,6 @@ import Observation
 import Testing
 @testable import TUIAppTestSupport
 
-import TUI
 @testable import TUIApp
 @testable import TUIFoundation
 import TUITesting

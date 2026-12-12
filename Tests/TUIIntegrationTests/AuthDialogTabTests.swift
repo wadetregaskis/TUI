@@ -6,9 +6,10 @@
 
 import Testing
 
-import TUI
 @testable import TUIFoundation
+import TUIPresentation
 @testable import TUITestSupport
+import TUITextInput
 
 @MainActor
 @Suite("Auth dialog Tab navigation", .rendersEnglishUI)

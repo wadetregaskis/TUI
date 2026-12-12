@@ -11,12 +11,12 @@
 
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
 @testable import TUITestSupport
+import TUITextInput
 
 @MainActor
 @Suite("⌘ chords under the kitty keyboard protocol")

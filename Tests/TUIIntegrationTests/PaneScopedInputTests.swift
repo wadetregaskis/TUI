@@ -11,12 +11,13 @@
 
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUIFoundation
+import TUINavigation
 @testable import TUIPresentation
 @testable import TUITestSupport
+import TUITextInput
 
 /// Renders `content` as pane `id`: its own focus section, rendered through
 /// `renderingPane`, as a live sheet's presenter renders its content.

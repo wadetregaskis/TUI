@@ -11,13 +11,13 @@
 import Foundation
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
 import TUITesting
 @testable import TUITestSupport
+import TUITextInput
 
 @MainActor
 @Suite("TextEditor block selection")

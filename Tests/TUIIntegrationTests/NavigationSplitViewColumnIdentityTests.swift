@@ -10,7 +10,7 @@
 
 import Testing
 
-import TUI
+import TUINavigation
 import TUITesting
 
 /// A counter, the same type in two columns.

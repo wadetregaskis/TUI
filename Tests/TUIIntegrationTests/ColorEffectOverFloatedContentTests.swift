@@ -13,8 +13,9 @@
 import Testing
 import TUICore
 
-import TUI
+import TUIEffects
 @testable import TUIFoundation
+import TUIPresentation
 @testable import TUITestSupport
 
 @MainActor

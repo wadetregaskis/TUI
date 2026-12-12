@@ -10,10 +10,12 @@
 
 import Testing
 
-import TUI
 @testable import TUIAppTestSupport
+import TUIChrome
 @testable import TUICore
+import TUIEffects
 @testable import TUIFoundation
+import TUINavigation
 @testable import TUITestSupport
 
 /// Two sources, `A` 4×1 at (0, 0) and `B` 8×3 at (20, 0), and a follower `f`

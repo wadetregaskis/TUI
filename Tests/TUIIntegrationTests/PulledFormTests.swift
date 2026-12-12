@@ -9,9 +9,10 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-@testable import TUI
+import TUIForms
 import TUITesting
 
 /// A title, a grouped form of `sections` sections of five buttons, and a

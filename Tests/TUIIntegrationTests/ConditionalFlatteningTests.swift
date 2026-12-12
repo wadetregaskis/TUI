@@ -13,9 +13,10 @@
 import Foundation
 import Testing
 
-import TUI
+import TUIChrome
 @testable import TUIFoundation
 @testable import TUITestSupport
+import TUITextInput
 
 @MainActor
 @Suite("Conditional child flattening")

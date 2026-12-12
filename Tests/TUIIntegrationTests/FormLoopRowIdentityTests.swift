@@ -15,7 +15,7 @@
 
 import Testing
 
-import TUI
+import TUIForms
 import TUITesting
 
 private struct Item: Identifiable, Equatable {

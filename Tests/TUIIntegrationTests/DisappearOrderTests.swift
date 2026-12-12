@@ -16,7 +16,7 @@
 import Observation
 import Testing
 
-import TUI
+import TUIPresentation
 import TUITesting
 
 @MainActor

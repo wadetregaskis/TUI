@@ -16,9 +16,10 @@
 import Testing
 import TUICore
 
-import TUI
 @testable import TUIApp
+import TUIEffects
 @testable import TUIFoundation
+import TUIPresentation
 @testable import TUIStyling
 @testable import TUITestSupport
 

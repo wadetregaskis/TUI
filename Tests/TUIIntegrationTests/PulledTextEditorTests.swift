@@ -11,10 +11,11 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-@testable import TUI
 import TUITesting
+import TUITextInput
 
 /// A title, a button, an editor and a button below it in a scroll view.
 private struct EditorPage: View {

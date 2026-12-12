@@ -11,7 +11,6 @@
 
 import Testing
 
-@testable import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUIView

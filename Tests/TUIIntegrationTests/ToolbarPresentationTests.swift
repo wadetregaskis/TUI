@@ -9,15 +9,17 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
+import TUIPresentation
 import TUITesting
 @testable import TUITestSupport
+import TUITextInput
 
 /// What the sheet's items did, reachable from an `App`.
 private final class SheetItemProbe: @unchecked Sendable {

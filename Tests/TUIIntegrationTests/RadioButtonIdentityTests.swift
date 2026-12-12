@@ -13,9 +13,9 @@
 import Observation
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
+import TUIPickers
 import TUITesting
 
 /// What the page draws, changed from the test between frames.

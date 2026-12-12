@@ -12,7 +12,6 @@
 
 import Foundation
 import Testing
-import TUI
 import TUITesting
 
 @MainActor private var countedBodies = 0

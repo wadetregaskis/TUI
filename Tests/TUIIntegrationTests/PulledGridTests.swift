@@ -13,7 +13,7 @@
 
 import Testing
 
-@testable import TUI
+import TUIGrid
 import TUITesting
 
 /// Counts row bodies built.

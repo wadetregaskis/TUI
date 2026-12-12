@@ -32,9 +32,11 @@ import Synchronization
 import Testing
 import TUICore
 
-import TUI
 @testable import TUIApp
 @testable import TUIFoundation
+import TUIMenus
+import TUIPickers
+import TUIPresentation
 @testable import TUITestSupport
 
 /// A clock a test steps by hand, for a toast's age.

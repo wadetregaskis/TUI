@@ -14,11 +14,11 @@
 
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
+import TUINavigation
 @testable import TUIStyling
 @testable import TUITerminalHost
 @testable import TUITestSupport

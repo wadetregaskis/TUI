@@ -14,9 +14,9 @@
 
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
+import TUIForms
 import TUITesting
 
 @MainActor

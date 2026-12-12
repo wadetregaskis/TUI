@@ -11,10 +11,12 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-@testable import TUI
+import TUIForms
 import TUITesting
+import TUITextInput
 
 /// Hands each row's `@State` a number of its own when it is made, so a row
 /// whose state is kept shows the number it was first given.

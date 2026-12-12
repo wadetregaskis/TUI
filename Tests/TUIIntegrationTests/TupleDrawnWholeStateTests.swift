@@ -16,7 +16,6 @@
 
 import Testing
 
-import TUI
 import TUITesting
 
 /// Flips the `if` from outside, between frames.

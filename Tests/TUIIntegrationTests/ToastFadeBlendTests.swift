@@ -15,7 +15,6 @@ import Synchronization
 import Testing
 import TUICore
 
-import TUI
 @testable import TUIApp
 @testable import TUIChrome
 @testable import TUIFoundation

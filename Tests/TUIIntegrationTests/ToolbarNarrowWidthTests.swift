@@ -10,7 +10,6 @@
 
 import Testing
 
-import TUI
 import TUITesting
 
 /// What the bar's buttons did, reachable from an `App`.

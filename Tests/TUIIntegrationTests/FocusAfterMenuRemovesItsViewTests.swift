@@ -12,7 +12,7 @@
 
 import Testing
 
-import TUI
+import TUIMenus
 import TUITesting
 
 @MainActor

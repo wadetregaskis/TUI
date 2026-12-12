@@ -11,13 +11,15 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
+import TUICommands
 @testable import TUIFoundation
 import TUITesting
+import TUITextInput
 
 @MainActor
 @Suite("With the focus following the pointer, the menu bar and a text editor")

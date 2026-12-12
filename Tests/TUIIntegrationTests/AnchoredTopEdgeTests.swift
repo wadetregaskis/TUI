@@ -15,7 +15,6 @@
 
 import Testing
 
-@testable import TUI
 import TUITesting
 
 /// The scroll view's offset, as `onScrollGeometryChange` last reported it.

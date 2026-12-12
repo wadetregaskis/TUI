@@ -11,7 +11,7 @@
 
 import Testing
 
-import TUI
+import TUINavigation
 import TUITesting
 import TUITestSupport
 

@@ -11,7 +11,7 @@
 
 import Testing
 
-@testable import TUI
+import TUIForms
 import TUITesting
 
 @MainActor

@@ -20,7 +20,6 @@ import CoreGraphics
 import Foundation
 import Observation
 import Testing
-import TUI
 import TUITesting
 
 /// What the views below count. Globals, not captures, so that no view holds

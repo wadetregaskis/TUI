@@ -4,9 +4,10 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-import TUI
+import TUIForms
 @testable import TUIFoundation
 @testable import TUIPresentation
 @testable import TUITestSupport

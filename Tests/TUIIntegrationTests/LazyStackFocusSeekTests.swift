@@ -23,7 +23,6 @@ import Foundation
 import Observation
 import Testing
 
-@testable import TUI
 @testable import TUIApp
 @testable import TUIFoundation
 import TUITesting

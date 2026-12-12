@@ -21,11 +21,11 @@
 
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUIFoundation
 import TUITesting
+import TUITextInput
 
 @MainActor
 @Suite("Tab and the arrows through a windowed lazy stack's focus sections")

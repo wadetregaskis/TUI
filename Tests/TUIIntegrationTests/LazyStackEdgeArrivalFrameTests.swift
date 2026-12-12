@@ -19,11 +19,11 @@
 import Foundation
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUIFoundation
 @testable import TUITesting
+import TUITextInput
 
 private enum Field: Hashable { case top, head, row, bottom }
 

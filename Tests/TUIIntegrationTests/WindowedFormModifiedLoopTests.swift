@@ -13,7 +13,7 @@
 
 import Testing
 
-@testable import TUI
+import TUIForms
 import TUITesting
 
 /// The rows that appeared, by index.

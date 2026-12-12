@@ -9,10 +9,11 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Observation
 import Testing
 
-@testable import TUI
+import TUIForms
 import TUITesting
 
 /// Counts row bodies built.

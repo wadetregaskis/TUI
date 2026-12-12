@@ -13,10 +13,10 @@
 
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUIFoundation
+import TUIPresentation
 import TUITesting
 @testable import TUITestSupport
 

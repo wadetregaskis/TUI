@@ -13,11 +13,12 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 import TUICore
 
-import TUI
 @testable import TUIApp
+import TUIEffects
 @testable import TUIFoundation
 @testable import TUIStyling
 @testable import TUITestSupport

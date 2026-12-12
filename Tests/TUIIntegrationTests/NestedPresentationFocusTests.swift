@@ -9,9 +9,10 @@
 
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIFoundation
+import TUINavigation
+import TUIPresentation
 @testable import TUITestSupport
 
 /// Every presenter asks for its focus section on every frame it is up, and

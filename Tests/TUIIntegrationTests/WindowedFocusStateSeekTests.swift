@@ -14,7 +14,7 @@
 import Observation
 import Testing
 
-@testable import TUI
+import TUIForms
 import TUITesting
 
 /// The row a test asks a `@FocusState` binding for.

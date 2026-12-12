@@ -9,8 +9,8 @@
 
 import Testing
 
-import TUI
 @testable import TUICore
+import TUIForms
 @testable import TUIFoundation
 @testable import TUIPresentation
 @testable import TUITestSupport

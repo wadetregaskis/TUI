@@ -6,8 +6,9 @@
 
 import Testing
 
-import TUI
 @testable import TUIFoundation
+import TUINavigation
+import TUIPresentation
 @testable import TUITestSupport
 
 /// What the status bar says Escape does while a dialog is up over a pushed

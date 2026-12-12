@@ -8,12 +8,14 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-import TUI
 @testable import TUIAppTestSupport
 @testable import TUICore
+import TUIForms
 @testable import TUIFoundation
+import TUIPresentation
 @testable import TUITestSupport
 
 /// A page under a detented sheet whose content scrolls, or does not.

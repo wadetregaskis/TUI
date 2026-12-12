@@ -15,13 +15,15 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
+import TUIMenus
+import TUIPresentation
 import TUITesting
 @testable import TUITestSupport
 

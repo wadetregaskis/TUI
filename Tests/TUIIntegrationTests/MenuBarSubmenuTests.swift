@@ -16,11 +16,11 @@
 
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUICommands
 @testable import TUIFoundation
+import TUIMenus
 import TUITesting
 
 /// What the menus did, reachable from an `App`.

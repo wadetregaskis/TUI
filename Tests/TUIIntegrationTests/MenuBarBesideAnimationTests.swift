@@ -16,10 +16,12 @@
 
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUIAppTestSupport
+import TUICommands
 @testable import TUICore
+import TUIEffects
+import TUIMenus
 import TUITesting
 
 /// A dot cycling between three places for as long as it is drawn — each step

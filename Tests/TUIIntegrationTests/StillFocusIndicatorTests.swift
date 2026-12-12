@@ -15,7 +15,7 @@
 
 import Foundation
 import Testing
-import TUI
+import TUIPickers
 @testable import TUIStyling
 import TUITesting
 

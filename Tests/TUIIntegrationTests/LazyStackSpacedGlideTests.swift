@@ -10,9 +10,9 @@
 import Foundation
 import Testing
 
-import TUI
 @testable import TUIApp
 @testable import TUICore
+import TUIEffects
 @testable import TUIFoundation
 @testable import TUITesting
 @testable import TUITestSupport

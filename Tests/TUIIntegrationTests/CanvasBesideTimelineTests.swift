@@ -17,7 +17,6 @@ import CoreGraphics
 import Foundation
 import Observation
 import Testing
-import TUI
 import TUITesting
 
 /// How many times a renderer below ran. A global, not a capture, so the

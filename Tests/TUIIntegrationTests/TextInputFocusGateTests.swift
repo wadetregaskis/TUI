@@ -7,7 +7,6 @@
 import Foundation
 import Testing
 
-import TUI
 @testable import TUIFoundation
 @testable import TUIPickers
 @testable import TUITestSupport

@@ -9,10 +9,11 @@
 
 import Testing
 
-import TUI
 @testable import TUIAppTestSupport
 @testable import TUICore
+import TUIForms
 @testable import TUIFoundation
+import TUIPresentation
 @testable import TUITestSupport
 
 /// A page under a detented sheet, its detent bound or the sheet's own.
