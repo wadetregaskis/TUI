@@ -1,0 +1,30 @@
+=== A default button, nothing focused
+firstResponder: NSWindow
+ ctrl-return: fired=[] text=[]
+ opt-return: fired=[] text=[]
+ cmd-return: fired=[] text=[]
+ ctrl-opt-return: fired=[] text=[]
+ shift-return: fired=["default"] text=[]
+ return: fired=["default", "default"] text=[]
+=== B field with onSubmit and a default button
+firstResponder: _SystemTextFieldFieldEditor
+ ctrl-return: fired=[] text=["U+2028"]
+ opt-return: fired=[] text=["U+2028", "U+A"]
+ cmd-return: fired=[] text=["U+2028", "U+A"]
+ ctrl-opt-return: fired=[] text=["U+2028", "U+A", "U+D"]
+ shift-return: fired=["submit"] text=["U+2028", "U+A", "U+D"]
+ return: fired=["submit", "submit"] text=["U+2028", "U+A", "U+D"]
+=== C field without onSubmit and a default button
+firstResponder: _SystemTextFieldFieldEditor
+ ctrl-return: fired=[] text=["U+2028"]
+ opt-return: fired=[] text=["U+2028", "U+A"]
+ cmd-return: fired=[] text=["U+2028", "U+A"]
+ ctrl-opt-return: fired=[] text=["U+2028", "U+A", "U+D"]
+ shift-return: fired=[] text=["U+2028", "U+A", "U+D"]
+ return: fired=[] text=["U+2028", "U+A", "U+D"]
+=== D focused button (keyboard navigation may be off)
+firstResponder: SwiftUIAppKitButton
+ ctrl-space: fired=[] text=[]
+ opt-space: fired=["pressed"] text=[]
+ shift-space: fired=["pressed", "pressed"] text=[]
+ space: fired=["pressed", "pressed", "pressed"] text=[]

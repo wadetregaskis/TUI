@@ -2360,3 +2360,18 @@ messages cite that path), and what cites it.
 - **Cited by:** `Sources/TUIView/Rendering/ChildInfo.swift`, `Tests/TUIListsTests/GroupWrapperTests.swift`,
   `Tests/TUIIntegrationTests/GroupWrapperWalkTests.swift`, `Tests/TUITestSupport/SharedFixtures/GroupWrapperCases.swift`,
   `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (W18).
+
+### Modified Return and the default button (MODKEY-1)
+
+- **Asks:** whether Control-, Option-, Command- and Control-Option-Return press a `.keyboardShortcut(.defaultAction)`
+  button, with nothing focused and from a focused `TextField` with and without `onSubmit`, and whether Control-,
+  Option- and Shift-Space press a focused `Button` (`modreturn.swift`, `modreturn.out`; MODKEY-1, 2026-12-12). A
+  `@main` program, built alone with `-parse-as-library`. Keys are synthetic `NSEvent`s sent to the window, the field's
+  editor made first responder where there is a field.
+- **Answers:** a Return held with Control, Option or Command presses no default button and submits no field; Shift-Return
+  is Return. In a field, Control-Return puts in U+2028 and Option-Return a newline, and Command-Return does nothing.
+  Space, Shift-Space and Option-Space press a focused button; Control-Space does not.
+- **Not answered:** what the field without `onSubmit` does with a plain Return: it pressed no default button here, but
+  the field held line breaks the earlier keys had put in by then.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc`, 2026-12-12.
+- **Cited by:** `Sources/TUIApp/App/InputHandler.swift`, `Tests/TUIIntegrationTests/ModifiedKeyTests.swift`.
