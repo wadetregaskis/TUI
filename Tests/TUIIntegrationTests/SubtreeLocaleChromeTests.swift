@@ -114,7 +114,7 @@ struct SubtreeLocaleChromeTests {
     }
 
     @Test("NavigationSplitView sidebar toggle and divider activation/help labels follow the subtree's locale")
-    func panelToggleAndSplitDividerRespectSubtreeLocale() {
+    func panelToggleAndSplitDividerRespectSubtreeLocale() throws {
         let service = LocalizationService.shared
         let expectedHideSidebar = service.frameworkReading(
             LocalizationKey.StatusBar.hideSidebar.rawValue, in: "fr"
@@ -148,38 +148,28 @@ struct SubtreeLocaleChromeTests {
         }
         #expect(screen.contains(expectedHelp), "sidebar toggle help:\n\(screen)")
 
-        // Split divider focused -> German column-hide hint.
-        var dividerActivated = false
-        for _ in 0..<8 {
-            app.send(KeyEvent(key: .tab))
-            let current = app.screen.lines.joined(separator: "\n")
-            if current.contains(expectedHideColumn) || current.contains(expectedHideSidebar) {
-                if current.contains(expectedHideColumn) {
-                    dividerActivated = true
-                    break
-                }
-            }
+        // Split divider focused -> French column-hide hint. Its section is
+        // activated directly: the divider is not a Tab stop of its own.
+        let context = makeRenderContext(width: 70, height: 14)
+        let focusManager = try #require(context.environment.focusManager)
+        let statusBar = try #require(context.environment.statusBar)
+        let split = NavigationSplitView {
+            Text("S")
+        } detail: {
+            Text("D")
         }
-        // Check directly via context when focusing divider handle section
-        if !dividerActivated {
-            let context = makeRenderContext(width: 70, height: 14)
-            let focusManager = context.environment.focusManager!
-            let statusBar = context.environment.statusBar!
-            let split = NavigationSplitView {
-                Text("S")
-            } detail: {
-                Text("D")
-            }
-            .environment(\.locale, Locale(identifier: "fr"))
-            _ = renderToBuffer(split, context: context)
-            if let dividerID = focusManager.sections.map(\.id).first(where: { $0.contains("nav-split-divider") }) {
-                focusManager.activateSection(id: dividerID)
-                statusBar.activationLabelOverride = nil
-                _ = renderToBuffer(split, context: context)
-                dividerActivated = statusBar.activationLabelOverride == expectedHideColumn
-            }
-        }
-        #expect(dividerActivated, "split divider should announce '\(expectedHideColumn)' in German")
+        .environment(\.locale, Locale(identifier: "fr"))
+        _ = renderToBuffer(split, context: context)
+        let dividerID = try #require(
+            focusManager.sections.map(\.id).first { $0.contains("nav-split-divider") },
+            "no divider section among \(focusManager.sections.map(\.id))")
+        focusManager.activateSection(id: dividerID)
+        statusBar.activationLabelOverride = nil
+        _ = renderToBuffer(split, context: context)
+        let announced = statusBar.activationLabelOverride ?? "nothing"
+        #expect(
+            statusBar.activationLabelOverride == expectedHideColumn,
+            "split divider should announce '\(expectedHideColumn)' in French, not '\(announced)'")
     }
 
     @Test("Multi-rung size-dependent localized live Text keeps the subtree's locale")
