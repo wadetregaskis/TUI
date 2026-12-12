@@ -9,13 +9,13 @@
 
 import Testing
 
-import TUI
 @testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
 @testable import TUINavigation
 import TUITesting
 @testable import TUITestSupport
+import TUIView
 
 /// Two panes that fill, each its name at its leading edge, so the second
 /// name's column is where the divider is, plus one.
