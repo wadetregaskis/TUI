@@ -130,6 +130,9 @@ struct DrainOneWalkTests {
         #expect(visits == tables, "\(writerCount) writers visited \(visits) entries of \(tables)")
     }
 
+    /// The survivors are worked out here, from the tree alone: a clear per
+    /// writer would go through the multi-writer drain too, where a member is
+    /// hosted, so it could not tell the drain wrong.
     @Test("Multi-writer drains reach hosted members alongside their hosts in one table walk")
     func multiWriterDrainReachesHostedMembersOnce() {
         var random = Random(state: 99)
@@ -140,28 +143,45 @@ struct DrainOneWalkTests {
             memberTree.append(memberTree[random.below(memberTree.count)].child(type: Step.self, index: index))
         }
         let allNodes = hostTree + memberTree
-
-        func setup() -> RenderCache {
-            let cache = Self.filled(allNodes)
-            cache.noteHostedMember(memberTree[0], host: hostTree[12])
-            cache.noteHostedMember(memberTree[7], host: hostTree[40])
-            cache.noteHostedMember(memberTree[15], host: memberTree[3])
-            return cache
-        }
+        // Members hosted away from where they are cached: (member, host).
+        let hosting = [(memberTree[7], hostTree[12]), (memberTree[15], hostTree[40]), (memberTree[11], memberTree[3])]
+        let drained = Self.filled(allNodes)
+        for (member, host) in hosting { drained.noteHostedMember(member, host: host) }
 
         let writers = Set([hostTree[2], hostTree[4], hostTree[12].parent ?? hostTree[0]])
-        let pairwise = setup()
-        for writer in writers { pairwise.clearAffected(by: writer) }
+        // What goes: each writer and each member hosted at or below one, or
+        // below a member that goes, with all above and below it.
+        func related(_ node: ViewIdentity, _ target: ViewIdentity) -> Bool {
+            node == target || node.isAncestor(of: target) || target.isAncestor(of: node)
+        }
+        var targets = Array(writers)
+        var reached = true
+        while reached {
+            reached = false
+            for (member, host) in hosting where !targets.contains(member) {
+                if targets.contains(where: { $0 == host || $0.isAncestor(of: host) }) {
+                    targets.append(member)
+                    reached = true
+                }
+            }
+        }
+        let expected = allNodes.map { node in targets.contains { related(node, $0) } ? "--" : "BS" }
+        // Not a vacuous case: some of the member tree goes, and some stays.
+        let members = expected.suffix(memberTree.count)
+        #expect(members.contains("--") && members.contains("BS"), "\(members)")
 
-        let drained = setup()
         let before = drained.stats
+        let generation = drained.sizeClearGeneration
         let tables = drained.count * 2
         for writer in writers { drained.invalidateRender(for: writer) }
         drained.beginRenderPass()
 
-        #expect(drained.sizeClearGeneration == pairwise.sizeClearGeneration)
-        #expect(drained.stats.subtreeClears == pairwise.stats.subtreeClears)
+        #expect(drained.sizeClearGeneration == generation &+ writers.count)
+        #expect(drained.stats.delta(since: before).subtreeClears == writers.count)
         #expect(drained.stats.delta(since: before).clearVisits == tables)
-        #expect(Self.survivors(drained, allNodes) == Self.survivors(pairwise, allNodes))
+        let found = Self.survivors(drained, allNodes)
+        let differing = allNodes.indices.filter { expected[$0] != found[$0] }
+            .map { "\(allNodes[$0].path): \(found[$0]) where \(expected[$0])" }
+        #expect(differing.isEmpty, "\(differing)")
     }
 }
