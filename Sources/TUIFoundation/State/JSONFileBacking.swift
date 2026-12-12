@@ -1,0 +1,358 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  JSONFileBacking.swift
+//
+//  Created by LAYERED.work
+//  License: MIT
+
+import Foundation
+import Synchronization
+import TUICore
+
+// MARK: - JSON File Backing
+
+/// One JSON file's values, as the stores over it read and write them: what a
+/// ``JSONFileStorage`` stands on, and on Linux, WebAssembly and Windows a
+/// ``UserDefaultsStorage``.
+///
+/// A store is a handle on one of these. The values, their ``StoredKey``s, the
+/// save queue and the scene state are all here, so that stores over one file
+/// can share them (``JSONFileStorageTable``).
+final class JSONFileBacking: StorageBackend {
+    /// The file the backing reads and writes.
+    let fileURL: URL
+
+    /// What changes, behind one lock that guards nothing slow: disk writes
+    /// snapshot under the lock and write outside it.
+    private struct State {
+        /// Every key this store has read, loaded or written: its persisted
+        /// bytes, the value they last decoded to, and its ``StoredKey``. A key
+        /// read and never stored keeps an entry with no bytes, so the readers
+        /// waiting on its `StoredKey` hear of the first write.
+        var entries: [String: StoredEntry] = [:]
+
+        /// The keys THIS instance has written or removed since its last flush.
+        ///
+        /// A flush merges these — and only these — over what is currently on
+        /// disk, and forgets them once they are written: kept, every later
+        /// flush put back every key the instance had ever written, with the
+        /// bytes it held for it, over a sibling's newer write. Snapshotting the whole cache instead rewrote the entire file
+        /// from a copy loaded once at startup, so two instances of one app (two
+        /// terminal tabs) silently clobbered each other's saved settings: the
+        /// second to write anything erased everything the first had saved since
+        /// launch. Merging per key narrows a lost update to a key both actually
+        /// contested.
+        var dirtyKeys: Set<String> = []
+
+        /// Whether a save is already queued. Writes arrive in bursts (a slider
+        /// bound to storage emits one per tick); one queued flush snapshots
+        /// whatever the cache holds when it runs, so the burst costs one disk
+        /// write, not one per tick.
+        var savePending = false
+
+        /// The entry for `key`, made empty if there is none.
+        mutating func entry(_ key: String) -> StoredEntry {
+            if let entry = entries[key] { return entry }
+            let entry = StoredEntry()
+            entries[key] = entry
+            return entry
+        }
+
+        /// Notes that `key` must reach the disk, and returns whether a flush
+        /// has to be started for it (``flushSoon()``): none does if one is
+        /// already queued, since that one will snapshot this write too.
+        mutating func noteChanged(_ key: String) -> Bool {
+            dirtyKeys.insert(key)
+            guard !savePending else { return false }
+            savePending = true
+            return true
+        }
+    }
+
+    private let state = Mutex(State())
+
+    /// Whether this store is another's ``sceneStateStore``, and so its own.
+    private let isSceneState: Bool
+
+    /// The ``sceneStateStore``, made the first time it is asked for: most apps
+    /// keep no scene state, and should not read a file for it.
+    private let sceneState = Mutex<JSONFileBacking?>(nil)
+
+    /// Serialises every disk write. A dedicated serial queue rather than
+    /// `Task.detached` for three reasons: writes land in submission order (two
+    /// detached saves could race and let an older snapshot win the file);
+    /// `synchronize()` can flush *behind* any queued save with a plain
+    /// `queue.sync`; and a slow disk never occupies a width-limited
+    /// cooperative-pool thread.
+    ///
+    /// wasip1 has no threads, so it has no queue either, and the two properties
+    /// the queue was buying — ordering and coalescing — are already the
+    /// property of a single thread that does the write where it stands. The
+    /// arms below say so at each of the two hops rather than pretending to a
+    /// concurrency this platform does not have.
+    #if !canImport(WASILibc)
+        private let saveQueue: DispatchQueue
+
+        /// A queue of a store's own to save on.
+        private static func makeSaveQueue() -> DispatchQueue {
+            DispatchQueue(label: "TUI.JSONFileStorage.save", qos: .utility)
+        }
+    #endif
+
+    /// A backing for `fileURL`, loaded from it.
+    init(fileURL: URL) {
+        self.fileURL = fileURL
+        self.isSceneState = false
+        #if !canImport(WASILibc)
+            self.saveQueue = Self.makeSaveQueue()
+        #endif
+        loadFromDisk()
+    }
+
+    #if !canImport(WASILibc)
+        /// A backing for `fileURL` that saves on `saveQueue`: a test's, which
+        /// it can hold, to know no save has run.
+        init(fileURL: URL, saveQueue: DispatchQueue) {
+            self.fileURL = fileURL
+            self.isSceneState = false
+            self.saveQueue = saveQueue
+            loadFromDisk()
+        }
+    #endif
+
+    /// A backing for `fileURL`, which is another's ``sceneStateStore`` where
+    /// `isSceneState` says so.
+    private init(fileURL: URL, isSceneState: Bool) {
+        self.fileURL = fileURL
+        self.isSceneState = isSceneState
+        #if !canImport(WASILibc)
+            self.saveQueue = Self.makeSaveQueue()
+        #endif
+        loadFromDisk()
+    }
+
+    // Bug hunt FENV-2, 2026-11-20.
+    /// Writes what is still unsaved: a store let go with a save queued would
+    /// otherwise never write it, for the queued save holds the store weakly
+    /// and finds it gone. Synchronous, and
+    /// without the queue: no save of this store can be running, since a
+    /// running one holds the store, and where the last hold was a save's own
+    /// this runs on the queue already, after it. Nothing is written for a
+    /// store with nothing unsaved, as a store made for a frame and let go
+    /// has.
+    deinit {
+        if state.withLock({ !$0.dirtyKeys.isEmpty }) { flushToDisk() }
+    }
+
+    /// Where `@SceneStorage` keeps what it is given this store for: a file of
+    /// its own beside this one's, `settings.scenes.json` beside
+    /// `settings.json`, so no key of this store can name a scene's value.
+    var sceneStateStore: any StorageBackend {
+        if isSceneState { return self }
+        return sceneState.withLock { made in
+            if let made { return made }
+            let name = fileURL.deletingPathExtension().lastPathComponent + ".scenes.json"
+            let store = JSONFileBacking(
+                fileURL: fileURL.deletingLastPathComponent().appendingPathComponent(name), isSceneState: true)
+            made = store
+            return store
+        }
+    }
+}
+
+// MARK: - Reading and Writing
+
+extension JSONFileBacking {
+    /// The value stored for `key` as `T`, or `nil` when absent or
+    /// undecodable, with the key's ``StoredKey``.
+    ///
+    /// Served from memory, never from disk, because this is read on the
+    /// render path: the value the bytes last decoded to when it is a `T`, else
+    /// decoded from the bytes the file was loaded into at init (see
+    /// `StoredEntry`). A decode failure is silent for the reason the whole
+    /// family shares: falling back to the caller's default is ``AppStorage``'s
+    /// defined behaviour, not an error — and reporting it would fire every
+    /// frame for as long as the value stayed in the file. See
+    /// ``StorageDiagnostics``.
+    func entry<T: Codable>(forKey key: String, as type: T.Type) -> (value: T?, key: StoredKey) {
+        let (read, stored) = state.withLock { state -> (StoredValue<T?>, StoredKey) in
+            let entry = state.entry(key)
+            return (StoredValue(entry.value()), entry.key)
+        }
+        return (read.value, stored)
+    }
+
+    /// Stores `value` for `key` and schedules a write.
+    ///
+    /// The value in memory is updated synchronously — a read straight after a
+    /// write sees the new value — while the file is written on a serial queue,
+    /// so a per-keystroke setting does not put file I/O in the frame. Encode
+    /// failures report through ``StorageDiagnostics``; see
+    /// ``synchronize()`` for the flush that makes a pending write durable.
+    func store<T: Codable>(_ value: T, forKey key: String) -> StoredKey {
+        let data: Data
+        do {
+            data = try JSONEncoder().encode(value)
+        } catch {
+            // Reported before the lock is taken at all, deliberately, rather
+            // than from a `catch` inside the critical section: ``report`` runs
+            // the app's handler synchronously on this thread, and the lock
+            // cannot be taken twice. A handler that touches this backend — even
+            // just `value(forKey:)`, the coalescing ``StorageDiagnostics``
+            // invites — would re-enter it, which ends the process. `flushToDisk`
+            // reports after its own unlock for the same reason.
+            StorageDiagnostics.report(
+                StorageFailure(operation: .encode, key: key, path: fileURL.path, underlying: error))
+            return state.withLock { $0.entry(key).key }
+        }
+
+        let crossing = StoredValue(value)
+        let (stored, needsFlush) = state.withLock { state in
+            let entry = state.entry(key)
+            entry.set(crossing.value, encoded: data)
+            return (entry.key, state.noteChanged(key))
+        }
+        if needsFlush { flushSoon() }
+        return stored
+    }
+
+    /// Removes any value stored for `key`, scheduling the write as
+    /// ``store(_:forKey:)`` does.
+    func remove(forKey key: String) -> StoredKey? {
+        let (stored, needsFlush) = state.withLock { state -> (StoredKey?, Bool) in
+            let entry = state.entries[key]
+            entry?.clear()
+            return (entry?.key, state.noteChanged(key))
+        }
+        if needsFlush { flushSoon() }
+        return stored
+    }
+
+    /// Blocks until everything written so far is on disk: through this
+    /// store, and through its ``sceneStateStore``.
+    ///
+    /// Call before exiting: writes are otherwise queued, and a terminal app
+    /// can be killed by a signal between frames.
+    func synchronize() {
+        // A plain sync hop onto the serial save queue: any already-queued
+        // asynchronous save runs first, then this flush writes whatever the
+        // cache holds now — so "synchronize then exit" cannot lose a value.
+        #if canImport(WASILibc)
+            flushToDisk()
+        #else
+            saveQueue.sync {
+                self.flushToDisk()
+            }
+        #endif
+        // And the scene state kept beside this store, which `@SceneStorage`
+        // writes on a queue of its own: an app reaches that store only through
+        // this one, and quitting flushed only this one, so a scene's last write
+        // before a quit could miss its file. Only where it was made: a store
+        // never asked for reads no file just to be flushed.
+        sceneState.withLock { $0 }?.synchronize()
+    }
+}
+
+// MARK: - Private Helpers
+
+extension JSONFileBacking {
+    fileprivate func loadFromDisk() {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+
+        do {
+            let data = try Data(contentsOf: fileURL)
+            if let decoded = try JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                state.withLock { state in
+                    // Each key's value is its JSON in base64. Any other value
+                    // is one a later TUI kept some other way: skipped, not
+                    // the file — cast to `[String: String]` whole, one such
+                    // value read as an empty file, every setting at its
+                    // default. ``flushToDisk()`` keeps it as it was.
+                    for (key, value) in decoded {
+                        if let base64String = value as? String, let valueData = Data(base64Encoded: base64String) {
+                            state.entries[key] = StoredEntry(data: valueData)
+                        }
+                    }
+                }
+            }
+        } catch {
+            // Starting fresh is the right recovery, but the app has just lost
+            // every stored setting and should be able to say so.
+            StorageDiagnostics.report(
+                StorageFailure(operation: .load, path: fileURL.path, underlying: error))
+        }
+    }
+
+    /// Queues one flush, once ``State/noteChanged(_:)`` has said one is needed.
+    /// Bursts coalesce: if a flush is already queued it will snapshot this
+    /// write too, so a slider dragging a bound value costs one disk write per
+    /// drain, not one per tick.
+    ///
+    /// Called outside the lock, because on wasip1 the flush runs right here,
+    /// and it takes the lock itself and reports a failed write to the app's
+    /// handler.
+    fileprivate func flushSoon() {
+        #if canImport(WASILibc)
+            // Inline, and therefore synchronous: the burst-coalescing above still
+            // holds (`savePending` is cleared by the flush), and a write that
+            // cannot be deferred to another thread is better done now than not
+            // at all.
+            flushToDisk()
+        #else
+            // Weakly, so a queued save does not keep a store alive; one let go
+            // first writes what is unsaved as it goes (`deinit`).
+            saveQueue.async { [weak self] in
+                self?.flushToDisk()
+            }
+        #endif
+    }
+
+    /// Runs only on `saveQueue`. Snapshots this instance's changes under the
+    /// lock, then serialises and writes OUTSIDE it — the old detached save
+    /// iterated the cache with no lock at all, racing `setValue`'s mutation on
+    /// the main thread (a CoW dictionary read overlapping a mutation of the
+    /// same reference).
+    fileprivate func flushToDisk() {
+        let changed = state.withLock { state in
+            state.savePending = false
+            let changed = state.dirtyKeys.map { ($0, state.entries[$0]?.data) }
+            state.dirtyKeys.removeAll()
+            return changed
+        }
+
+        // Start from what is on disk NOW — another instance may have written
+        // since this one loaded — and overlay only this instance's own
+        // changes. See `dirtyKeys`. A fresh read each flush rather than a
+        // kept file handle: flushes are rare (bursts coalesce), and the read
+        // is what makes a sibling's keys survive. Every value on disk is kept,
+        // whatever it is: one this build cannot read is a later TUI's, and an
+        // app built with it reads it again (the API stability policy's
+        // persisted state). Read as `[String: String]`, one such value failed
+        // the cast and this write erased every key it had not made itself.
+        var serializable: [String: Any] = [:]
+        if let data = try? Data(contentsOf: fileURL),
+            let onDisk = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        {
+            serializable = onDisk
+        }
+        for (key, data) in changed {
+            serializable[key] = data?.base64EncodedString()
+        }
+
+        do {
+            let data = try JSONSerialization.data(withJSONObject: serializable, options: .prettyPrinted)
+            // Atomically where the platform can: a half-written settings file
+            // is worse than a stale one. Not on WASI, which has no atomic write.
+            try data.writeAtomicallyWherePossible(to: fileURL)
+        } catch {
+            // Still this instance's to write: the next flush tries them again.
+            state.withLock { state in
+                for (key, _) in changed { state.dirtyKeys.insert(key) }
+            }
+            // The write that just failed is the whole point of the API: without
+            // this report the app shows a saved setting that will not survive
+            // the next launch.
+            StorageDiagnostics.report(
+                StorageFailure(operation: .save, path: fileURL.path, underlying: error))
+        }
+    }
+}

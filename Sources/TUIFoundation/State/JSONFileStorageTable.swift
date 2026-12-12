@@ -8,7 +8,7 @@ import Foundation
 import Synchronization
 
 // Bug hunt FENV-2, 2026-11-20: each store used to keep its own copy.
-/// One ``JSONFileStorage`` for each file, held weakly, handed to every store
+/// One ``JSONFileBacking`` for each file, held weakly, handed to every store
 /// that asks for that file.
 ///
 /// What `UserDefaultsStorage` stands on where a suite is a JSON file of TUI's
@@ -25,7 +25,7 @@ import Synchronization
 /// platforms.
 ///
 /// Held weakly, so a backing goes when its last store does, saving what it
-/// has not saved as it goes (``JSONFileStorage``'s `deinit`); the next store
+/// has not saved as it goes (``JSONFileBacking``'s `deinit`); the next store
 /// over that file loads it afresh. An entry whose backing has gone is dropped
 /// the next time a backing is added, so the table never holds more than the
 /// files whose stores are alive, and one entry for each that has gone since.
@@ -44,7 +44,7 @@ import Synchronization
 final class JSONFileStorageTable: Sendable {
     /// One file's backing, held weakly.
     private struct Held {
-        weak let store: JSONFileStorage?
+        weak let store: JSONFileBacking?
     }
 
     /// Each file's backing, by its key (``key(of:)``).
@@ -66,11 +66,11 @@ final class JSONFileStorageTable: Sendable {
     ///   - fileURL: The file the backing reads and writes.
     ///   - prepare: What to do before a backing is made, such as making its
     ///     folder; not run when one is found.
-    func store(at fileURL: URL, preparing prepare: () -> Void = {}) -> JSONFileStorage {
+    func store(at fileURL: URL, preparing prepare: () -> Void = {}) -> JSONFileBacking {
         let key = Self.key(of: fileURL)
         if let found = held.withLock({ $0[key]?.store }) { return found }
         prepare()
-        let made = JSONFileStorage(fileURL: fileURL)
+        let made = JSONFileBacking(fileURL: fileURL)
         return held.withLock { held in
             if let found = held[key]?.store { return found }
             held = held.filter { $0.value.store != nil }

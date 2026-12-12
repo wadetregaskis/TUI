@@ -487,7 +487,7 @@ import TUICore
     /// redraws the views that read the key through any other.
     public final class UserDefaultsStorage: StorageBackend {
         /// The underlying file storage, shared by every store over its file.
-        private let storage: JSONFileStorage
+        private let storage: JSONFileBacking
 
         // Process-wide by the owner's grant under "No Singletons", O-05 (a),
         // 2026-11-21.
@@ -628,7 +628,7 @@ import TUICore
     extension UserDefaultsStorage {
         /// The backing of `suiteName`'s file: the one every live store over it
         /// shares, or a new one (`suiteFiles`).
-        fileprivate static func createStorage(suiteName: String?) -> JSONFileStorage {
+        fileprivate static func createStorage(suiteName: String?) -> JSONFileBacking {
             let appDir = appConfigDirectory()
 
             // Use suite name in filename if provided

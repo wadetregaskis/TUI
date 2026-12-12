@@ -51,7 +51,7 @@ struct JSONFileStorageTableTests {
         Self.withDirectory { directory in
             let table = JSONFileStorageTable()
             let file = directory.appendingPathComponent("UserDefaults-prefs.json")
-            weak var backing: JSONFileStorage?
+            weak var backing: JSONFileBacking?
             // In a function of its own, so both stores are let go at its end
             // rather than at their last use.
             func useAndLetGo() {
