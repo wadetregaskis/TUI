@@ -137,6 +137,19 @@ struct UserResizableTests {
         #expect(resizer.requestedWidth == 21)
     }
 
+    @Test("Page Up and Page Down pass on from a resizer with no height to change")
+    func pageKeysPassOnWithoutHeight() {
+        // An enclosing ScrollView pages with them, so a width-only resizer
+        // must not keep them.
+        let wide = handler(axes: .horizontal)
+        #expect(wide.handleKeyEvent(KeyEvent(key: .pageDown)) == false)
+        #expect(wide.handleKeyEvent(KeyEvent(key: .pageUp)) == false)
+        #expect(wide.requestedHeight == nil)
+        let tall = handler(axes: .vertical)
+        #expect(tall.handleKeyEvent(KeyEvent(key: .pageDown)) == true)
+        #expect(tall.requestedHeight == 11)
+    }
+
     @Test("Bounds hold against the keyboard")
     func keyboardRespectsBounds() {
         let resizer = handler(width: ResizeBounds(18...22))

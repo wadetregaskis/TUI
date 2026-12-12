@@ -75,8 +75,11 @@ final class _UserResizeHandler: PersistedFocusable {
         case .right: resizeWidth(by: step)
         case .up: resizeHeight(by: -step)
         case .down: resizeHeight(by: step)
-        case .pageUp: resizeHeight(by: -5)
-        case .pageDown: resizeHeight(by: 5)
+        // With no height to change, the page keys pass on, to the scroll view
+        // round it.
+        case .pageUp, .pageDown:
+            guard axes.contains(.vertical) else { return false }
+            resizeHeight(by: event.key == .pageUp ? -5 : 5)
         case .home:
             if axes.contains(.horizontal) { requestedWidth = widthBounds.minimum }
             if axes.contains(.vertical) { requestedHeight = heightBounds.minimum }
