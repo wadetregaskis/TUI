@@ -74,7 +74,7 @@ struct TestAppFrameFlushAndClockBoundsTests {
     @Test("TestApp.advance(by:) saturates huge durations without negative wrap")
     func advanceSaturatesHugeDuration() {
         let app = TestApp(width: 20, height: 3) { Text("Hi") }
-        app.advance(by: .seconds(10_000_000_000))
+        app.advance(by: .seconds(Int64(10_000_000_000)))
         #expect(app.headless.lastFrameNanos > 0)
     }
 }
