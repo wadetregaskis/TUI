@@ -829,12 +829,12 @@ private struct _ButtonCore: View, Renderable, Layoutable {
         // behaviour leaves `.enabled`: the handler is not registered when
         // disabled, and when repeat turns off mid-hold without disabling, the
         // held timer must stop immediately rather than wait for release.
-        // Looking up `existingStorage` avoids allocating an unused timer slot
+        // Stopping only a timer that exists avoids allocating an unused slot
         // on disabled buttons.
         if isDisabled || context.environment.buttonRepeatBehavior != .enabled,
             !context.isMeasuring, !isMenuTrigger
         {
-            existingRepeatTimer(context: context)?.stop()
+            context.stateStorage?.stopAutoRepeatTimers(context: context, StateIndex.repeatTimer)
         }
 
         // Hit-test region for mouse clicks AND hover transitions.
@@ -972,24 +972,13 @@ private struct _ButtonCore: View, Renderable, Layoutable {
 }
 
 extension _ButtonCore {
-    /// An already-created repeat timer at this button's identity, or `nil`
-    /// if none has ever been stored (avoids allocating a slot on disabled buttons).
-    fileprivate func existingRepeatTimer(context: RenderContext) -> AutoRepeatTimer? {
-        guard let stateStorage = context.stateStorage else { return nil }
-        let key = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.repeatTimer)
-        return (stateStorage.existingStorage(for: key) as StateBox<AutoRepeatTimer>?)?.value
-    }
-
     /// The timer a `.buttonRepeatBehavior(.enabled)` button repeats its action
     /// on while the mouse holds it, kept at this button's identity — or `nil`,
     /// for a button that acts once, on the release.
     fileprivate func repeatTimer(context: RenderContext) -> AutoRepeatTimer? {
         guard context.environment.buttonRepeatBehavior == .enabled, let stateStorage = context.stateStorage
         else { return nil }
-        let box: StateBox<AutoRepeatTimer> = stateStorage.storage(
-            for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.repeatTimer),
-            default: AutoRepeatTimer(clock: context.environment.autoRepeatClock))
-        return box.value
+        return stateStorage.autoRepeatTimer(context: context, propertyIndex: StateIndex.repeatTimer)
     }
 }
 

@@ -102,10 +102,7 @@ extension _DatePickerCore {
         guard !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher,
             let stateStorage = context.stateStorage
         else { return }
-        let timerBox: StateBox<AutoRepeatTimer> = stateStorage.storage(
-            for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.stepperTimer),
-            default: AutoRepeatTimer(clock: context.environment.autoRepeatClock))
-        let timer = timerBox.value
+        let timer = stateStorage.autoRepeatTimer(context: context, propertyIndex: StateIndex.stepperTimer)
         let hoverBox: StateBox<Int> = stateStorage.storage(
             for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.hoveredArrow),
             default: -1)
@@ -151,8 +148,7 @@ extension _DatePickerCore {
     @MainActor
     func stopStepperIfPresent(context: RenderContext) {
         guard !context.isMeasuring, let stateStorage = context.stateStorage else { return }
-        let timerKey = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.stepperTimer)
-        (stateStorage.existingStorage(for: timerKey) as StateBox<AutoRepeatTimer>?)?.value.stop()
+        stateStorage.stopAutoRepeatTimers(context: context, StateIndex.stepperTimer)
         let hoverKey = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.hoveredArrow)
         (stateStorage.existingStorage(for: hoverKey) as StateBox<Int>?)?.value = -1
     }

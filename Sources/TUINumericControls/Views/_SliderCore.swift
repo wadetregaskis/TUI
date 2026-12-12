@@ -658,27 +658,6 @@ struct _SliderCore: View, Renderable, Layoutable {
     }
 }
 
-extension StateStorage {
-    /// Fetches or creates the auto-repeat timer at `propertyIndex` on `context.identity`.
-    @MainActor
-    func autoRepeatTimer(context: RenderContext, propertyIndex: Int) -> AutoRepeatTimer {
-        let key = StateKey(identity: context.identity, propertyIndex: propertyIndex)
-        let box: StateBox<AutoRepeatTimer> = storage(
-            for: key, default: AutoRepeatTimer(clock: context.environment.autoRepeatClock))
-        return box.value
-    }
-
-    /// Stops existing auto-repeat timers at `propertyIndices` without allocating
-    /// storage slots when no timer has been created yet.
-    @MainActor
-    func stopAutoRepeatTimers(context: RenderContext, _ propertyIndices: Int...) {
-        for propertyIndex in propertyIndices {
-            let key = StateKey(identity: context.identity, propertyIndex: propertyIndex)
-            (existingStorage(for: key) as StateBox<AutoRepeatTimer>?)?.value.stop()
-        }
-    }
-}
-
 extension _SliderCore {
     /// Where the track starts: `"◀ "`, two cells at `.regular` — the arrow and
     /// the gap after it.

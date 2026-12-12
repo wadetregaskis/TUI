@@ -219,3 +219,29 @@ extension EnvironmentValues {
         set { self[AutoRepeatClockKey.self] = newValue }
     }
 }
+
+// MARK: - A control's timers
+
+extension StateStorage {
+    /// The auto-repeat timer at `propertyIndex` on `context.identity`, made on
+    /// the environment's clock (``EnvironmentValues/autoRepeatClock``) the
+    /// first time it is asked for.
+    @MainActor
+    package func autoRepeatTimer(context: RenderContext, propertyIndex: Int) -> AutoRepeatTimer {
+        let key = StateKey(identity: context.identity, propertyIndex: propertyIndex)
+        let box: StateBox<AutoRepeatTimer> = storage(
+            for: key, default: AutoRepeatTimer(clock: context.environment.autoRepeatClock))
+        return box.value
+    }
+
+    /// Stops the auto-repeat timers at `propertyIndices` on `context.identity`
+    /// that exist, making none: a control that is disabled, or no longer
+    /// repeats, stops a held repeat without taking a slot it never used.
+    @MainActor
+    package func stopAutoRepeatTimers(context: RenderContext, _ propertyIndices: Int...) {
+        for propertyIndex in propertyIndices {
+            let key = StateKey(identity: context.identity, propertyIndex: propertyIndex)
+            (existingStorage(for: key) as StateBox<AutoRepeatTimer>?)?.value.stop()
+        }
+    }
+}
