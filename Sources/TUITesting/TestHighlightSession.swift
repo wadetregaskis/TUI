@@ -57,6 +57,9 @@ public final class TestHighlightSession<Token: Hashable & Sendable> {
     }
 
     private let harness: EditorHighlightHarness<Token>
+    /// ``session``, kept apart from the harness for the deinit: `Sendable`,
+    /// so a nonisolated deinit can close it.
+    private let closing: TextEditorHighlightSession<Token>
     /// Every publish, appended on the highlighter's task.
     private final class Log: Sendable {
         let entries = Mutex<[Publication]>([])
@@ -86,6 +89,7 @@ public final class TestHighlightSession<Token: Hashable & Sendable> {
     ///   - maximumLineLength: The longest line, in UTF-8 bytes, that is styled.
     public init(text: String, visibleLines: Range<Int>, maximumLineLength: Int = 20_000) {
         harness = EditorHighlightHarness(text: text, visibleLines: visibleLines, maximumLineLength: maximumLineLength)
+        closing = harness.session
         let log = log
         harness.session.observePublishes { record in
             let kind: Publication.Kind =
@@ -167,7 +171,11 @@ public final class TestHighlightSession<Token: Hashable & Sendable> {
         task?.cancel()
     }
 
-    isolated deinit {
-        close()
+    // Not `isolated deinit { close() }`: on this generic class Swift 6.2's
+    // optimiser crashes inlining it (signal 11 in `EarlyPerfInliner`,
+    // `swift build -c release`). Both closes are `Sendable`'s, so need no actor.
+    deinit {
+        closing.close()
+        task?.cancel()
     }
 }

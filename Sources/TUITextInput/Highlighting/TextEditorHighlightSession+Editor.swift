@@ -459,7 +459,9 @@ extension TextEditorHighlightSession: EditorHighlightFeed {
 
     var window: Range<Int> { state.withLock { $0.window } }
 
-    func close() {
+    /// `package` for `TestHighlightSession`'s nonisolated deinit, which has
+    /// the session but not the main-actor harness.
+    package func close() {
         let (waiter, idle) = state.withLock { state in
             state.isClosed = true
             state.lines.removeAll()
