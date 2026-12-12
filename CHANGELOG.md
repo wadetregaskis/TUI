@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A document's save that fails is always reported.** One still under way when New or Open replaced the document, or when a later save began, failed without a word, so a Save followed by New and Don't Save could lose the edits unannounced.
+
 **A file panel's locale changed while it is open keeps its type pop-up's choice, and writes its rows' sizes and dates anew.** The change reset the files shown to the caller's types whatever the pop-up said, and the rows already read kept the old locale's dates.
 
 **A folder a file panel stopped reading part-way is read whole when it is next opened.** Going elsewhere while a folder in the list view's outline or the column view was being read kept the few hundred items read so far, as the whole folder, until the panel closed.

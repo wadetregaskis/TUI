@@ -290,7 +290,8 @@ final class DocumentSession {
     /// A document that New or Open put in its place before the write answered
     /// keeps its own file, or none: given this one's, its next Save would
     /// write over that file with no panel and no question. And `next` is then
-    /// abandoned, as it waited to replace a document already replaced.
+    /// abandoned, as it waited to replace a document already replaced. A
+    /// write that fails says so whatever came since.
     private func write(to url: URL, then next: PendingWork?) {
         let writable = store.writableContentTypes
         let existing = url == fileURL ? url : nil
@@ -319,11 +320,13 @@ final class DocumentSession {
                 isEdited = editCount != editsSaved
                 next?.run()
             case .failure(let error):
-                if documentNumber == saved && saveGeneration == thisSave {
-                    failure = DocumentFailure(
-                        title: Self.failureTitle(LocalizationKey.Document.saveFailed, url.lastPathComponent),
-                        message: error.localizedDescription)
-                }
+                // Told even when another document or save has come since: the
+                // file named was not written, and nothing else says so. Kept
+                // quiet, a Save followed by New and Don't Save lost the edits
+                // without a word.
+                failure = DocumentFailure(
+                    title: Self.failureTitle(LocalizationKey.Document.saveFailed, url.lastPathComponent),
+                    message: error.localizedDescription)
                 next?.abandoned()
             }
         }

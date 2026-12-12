@@ -185,8 +185,10 @@ struct DocumentSessionSupersedingAndPromptTests {
         #expect(!session.isEdited)
     }
 
-    @Test("A late failure from a superseded save does not raise a failure alert over a newer save")
-    func staleSaveFailureIsIgnored() async throws {
+    /// The newer save's success is kept; the older one's failure is still
+    /// told, since its file was not written.
+    @Test("A late failure from a superseded save is still reported, and keeps the newer save's file")
+    func staleSaveFailureIsReported() async throws {
         let folder = try DocumentFolder()
         let fileA = try folder.write("a", "a.txt")
         let fileB = try folder.write("b", "b.json")
@@ -206,8 +208,33 @@ struct DocumentSessionSupersedingAndPromptTests {
         #expect(session.failure == nil)
 
         await store.finishSave(for: fileA)
-        #expect(session.failure == nil)
+        #expect(session.failure?.title.contains("a.txt") == true)
         #expect(session.fileURL == fileB)
+    }
+
+    /// Save, then New with Don't Save before the save answered: the document
+    /// saved is gone from the window, so its failure was dropped, and the
+    /// edits with it, without a word.
+    @Test("A save that fails after New replaced its document is still reported")
+    func failedSaveOfReplacedDocumentIsReported() async throws {
+        let folder = try DocumentFolder()
+        let fileA = try folder.write("a", "a.txt")
+        let store = Store()
+        struct Boom: Error {}
+        store.saveResults[fileA] = .failure(Boom())
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(fileA)
+        session.noteEdit()
+
+        session.save()
+        await settle(until: { store.pendingSaves.count == 1 })
+        session.new()
+        await settle(until: { session.isAskingToSave })
+        session.answerDontSave()
+        #expect(session.fileURL == nil)
+
+        await store.finishSave(for: fileA)
+        #expect(session.failure?.title.contains("a.txt") == true)
     }
 
     @Test("Save-As watches subsequent edits using the newly saved contentType")
