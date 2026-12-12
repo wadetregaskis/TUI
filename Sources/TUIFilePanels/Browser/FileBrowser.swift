@@ -261,9 +261,15 @@ final class FileBrowser {
         startLoadingPlaceholderTimer()
     }
 
-    /// Updates localized/rule metadata carried on `rule` when the environment locale changes.
-    func updateRule(_ updated: FileChoiceRule) {
-        rule = updated
+    /// Writes the sizes and dates in `locale`, and TUI's own words in
+    /// `stringLanguage`, and reads the folder again, since its rows were
+    /// written as it was read. The rest of the rule stays: the type pop-up's
+    /// choice, above all.
+    func localize(locale: Locale, stringLanguage: String?) {
+        guard rule.locale != locale || rule.stringLanguage != stringLanguage else { return }
+        rule.locale = locale
+        rule.stringLanguage = stringLanguage
+        reload()
     }
 
     /// Lets the user choose files of `types` — `nil` for the caller's own,

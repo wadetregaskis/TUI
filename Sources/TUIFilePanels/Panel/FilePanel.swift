@@ -162,11 +162,11 @@ struct FilePanel: View {
                 browser.showsHiddenFiles = hidden
             }
         }
-        .onChange(of: request.rule.locale) { _, _ in
-            browser.updateRule(request.rule)
+        .onChange(of: request.rule.locale) { _, locale in
+            browser.localize(locale: locale, stringLanguage: request.rule.stringLanguage)
         }
-        .onChange(of: request.rule.stringLanguage) { _, _ in
-            browser.updateRule(request.rule)
+        .onChange(of: request.rule.stringLanguage) { _, language in
+            browser.localize(locale: request.rule.locale, stringLanguage: language)
         }
         .task(id: browser.refreshKey) { await browser.refresh() }
         .task(id: pinnedSession) {
