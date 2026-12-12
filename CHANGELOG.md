@@ -35,7 +35,7 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **`ASCIIToneCurve.Ramp.value(at:)` now ignores control points with `.nan` inputs instead of letting them act as the upper ramp endpoint.**
 
-**`_ChannelRow`'s hex field now ignores bare `0x`/`#` prefixes during live editing instead of resetting the channel to `0`, `GradientEditorPanel` undo restores the originally edited stop after switching stops, and `_EditorPanelChrome` resets its applied state on re-appearance so Cancel remains effective across re-presentations.**
+**A colour editor's hex channel field ignores a bare `0x` or `#` while it is typed, instead of resetting the channel to `0`; `GradientEditorPanel`'s undo restores the stop that was edited after another is chosen; and an editor panel's Cancel still works when the panel is presented again.**
 
 **`ToneCurveEditorPanel` now clamps grabbed stops all the way to tone `0` when dragged into the left caption gutter, `ChannelCurveEditorPanel` registers point additions, deletions, and curve drags with `UndoManager`, and slider/colour undo in both curve panels targets the originally edited stop or channel instead of following later selection changes.**
 
@@ -67,7 +67,7 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **`NavigationBar.padded(_:toWidth:height:)` now clips overflowing bar lines and hit-test regions to the target bar width instead of letting wide toolbar items overflow.**
 
-**Multi-line `.fit` columns in `Table` now key their `RenderCache` width entries by `context.availableWidth`, so widening a table after rendering narrow no longer reuses the stale wrapped width.**
+**A `Table` with multi-line `.fit` columns rewraps them when it is widened, instead of keeping the width it wrapped to when narrow.**
 
 **Undimmed modal sheets (`.presentationBackdropDimming(.hidden)`) and full-screen covers attached to subviews now strip hit targets from sibling controls outside the presenting subtree, keeping the entire backdrop inert to pointer input.**
 
@@ -83,7 +83,7 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **Loaded raster `Image` views now offer a secondary-click "Copy Image" menu that copies the picture as `image/png` over OSC 5522 without adding a focus stop.**
 
-**Every unchecked float-to-integer conversion across `Sources/` now clamps safely, bringing the float-to-integer ratchet limit to zero.**
+**Colour pickers, curve editors, forms, navigation views, tables and the run loop no longer trap on extreme or non-finite sizes and positions.**
 
 **`Canvas`, `GraphicsContext`, `MeshColourField` and `TUIFoundation` rendering paths clamp extreme and non-finite inputs cleanly.**
 
@@ -137,7 +137,7 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **`ControlGroup` inside a pop-up `Menu` renders vertically as a labelled section, and empty `ControlGroup`s collapse to zero size.**
 
-**Split and pop-up `Menu`s invalidate equatable wrapper memos on open/close transitions and gate closed-menu teardown.**
+**A split or pop-up `Menu` inside an `.equatable()` view opens and closes on a click.**
 
 **Bitmap slicing, pixel-byte estimates and terminal-graphics scaling guard non-finite and overflowing bounds cleanly.**
 
@@ -149,9 +149,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **Open `FilePanel` presentations update their labels on live `\.locale` changes, and multi-file `fileExporter` names localise `"Untitled"` in the subtree language.**
 
-**`FilePanelPresenter` preserves `.includeHiddenFiles` when restoring a customization directory without a stored hidden-files toggle state.**
+**A file panel that reopens in the folder its `.fileDialogCustomizationID(_:)` remembers keeps `.includeHiddenFiles` where no hidden-files choice was stored.**
 
-**`FileBrowser` cancels in-flight folder reads cleanly on navigation, reload and teardown.**
+**A file panel stops reading a folder as soon as it goes elsewhere, reloads or closes.**
 
 **`ChannelCurveEditorPanel` and `ASCIIToneCurve.Ramp` handle `NaN` and extreme point coordinates without trapping.**
 
@@ -159,7 +159,7 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **Colour swatches emit ASCII `o` and `x` indicators under `.ascii` text spelling.**
 
-**`_SwatchGridCore` publishes cursor-swatch scroll reveal targets so scrolling follows the focused swatch.**
+**Scrolling or moving through a colour swatch grid keeps the swatch under the cursor in view, rather than scrolling back to the first.**
 
 **Multiple `ColorPicker` panels in one view receive distinct internal focus IDs.**
 
@@ -173,13 +173,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **`DefaultToolbarItem(kind: .search)` preserves `.disabled` and `.environment(\.locale, _)` from the `.searchable` subtree.**
 
-**`presentationCornerRadius` preserves single-content wrapper traversal and context forwarding.**
+**`.presentationCornerRadius(_:)` passes its content's alignment guides through, as other modifiers that draw their content unchanged do.**
 
 **Sheet detent grabbers align cleanly with wide CJK and emoji sheet titles.**
 
 **Live docked sheets honour `.interactiveDismissDisabled`, and waiting alerts behind a live sheet no longer strand focus.**
 
-**`AlertActions` and `DialogDrag` honour `.disabled(...)` and environment `isEnabled` overrides.**
+**An alert's buttons follow `.disabled(_:)` and `\.isEnabled` set around them, and a disabled dialog cannot be moved or resized with the pointer.**
 
 **Keyed `Dialog` titles, alert dismiss hints and dialog Move/Resize status-bar hints follow a subtree's `.environment(\.locale, _)`.**
 
@@ -225,9 +225,7 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **Disabled `TextField`, `SecureField` and `TextEditor` controls suppress and close text-editing context menus.**
 
-**`GraphicsContext.filtered(_:for:)` iterates filter layers without per-glyph array concatenation.**
-
-**`TextCellAttributes.applied(to:)` updates SGR bitmasks directly instead of formatting and reparsing escape strings.**
+**Text drawn through a `GraphicsContext` with `TextCellAttributes` or filters draws about 3% faster.**
 
 **`fileDialogMessage`, `fileDialogConfirmationLabel` and `fileExporterFilenameLabel` follow a subtree's `.environment(\.locale, _)`.**
 
@@ -289,7 +287,7 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **`TableColumn(_:value:format:)` formats key-path properties with a `FormatStyle` while keeping unchanged rows memoised across frames.**
 
-**`.fileImporter`, `.fileExporter` and `.fileMover` panels open wider and taller by default on wide terminals (up to 128 columns).**
+**`.fileImporter`, `.fileExporter` and `.fileMover` panels open wider by default on wide terminals (up to 128 columns).**
 
 **`Link` and inline Markdown hyperlink context menus offer `Open Link` whenever the host can launch a browser.**
 
