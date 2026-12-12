@@ -1,0 +1,115 @@
+== menu bar
+    "Before"
+    "Default" ▸
+        "D1"
+        "D2"
+    "Automatic" ▸
+        "A1"
+        "A2"
+    "Navigation" ▸
+        "N1"
+        "N2"
+    "Palette" ▸
+        (presentationStyle 1)
+        "P1"
+        "P2"
+    "CompactMenu" ▸
+        "C1"
+        "C2"
+    "MenuStyle" ▸
+        "M1"
+        "M2"
+    "Icons" ▸
+        "I1"
+        "I2"
+    "PaletteIcons" ▸
+        (presentationStyle 1)
+        "Q1" (image)
+        "Q2" (image)
+    "Empty" ▸
+    "U1 / U2" ▸
+        "U1"
+        "U2"
+    "" ▸
+        (presentationStyle 1)
+        "V1"
+        "V2"
+    "PalettePicker" ▸
+        (presentationStyle 1)
+        "K1"
+        "K2"
+    "After"
+== menu bar, drawn
+  window NSPopupMenuWindow size (148.0, 354.0)
+    row h 22 NSContextMenuItemView ["Before"]
+    row h 22 NSContextMenuItemView ["Default", "￼"]
+    row h 22 NSContextMenuItemView ["Automatic", "￼"]
+    row h 22 NSContextMenuItemView ["Navigation", "￼"]
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+    row h 22 NSContextMenuItemView ["CompactMenu", "￼"]
+    row h 22 NSContextMenuItemView ["MenuStyle", "￼"]
+    row h 22 NSContextMenuItemView ["Icons", "￼"]
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+    row h 22 NSContextMenuItemView ["Empty", "￼"]
+    row h 22 NSContextMenuItemView ["U1 / U2", "￼"]
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+    row h 22 NSContextMenuItemView ["After"]
+== pop-up Menu, drawn
+  window NSPopupMenuWindow size (203.0, 354.0)
+    row h 22 NSContextMenuItemView ["Before"]
+    row h 22 NSContextMenuItemView ["Default", "￼"]
+    row h 22 NSContextMenuItemView ["Automatic", "￼"]
+    row h 22 NSContextMenuItemView ["Navigation", "￼"]
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+    row h 22 NSContextMenuItemView ["CompactMenu", "￼"]
+    row h 22 NSContextMenuItemView ["MenuStyle", "￼"]
+    row h 22 NSContextMenuItemView ["Icons", "￼"]
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+    row h 22 NSContextMenuItemView ["Empty", "￼"]
+    row h 22 NSContextMenuItemView ["U1 / U2", "￼"]
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+    row h 22 NSContextMenuItemView ["After"]
+  NSMenu items
+    ----
+    "Before"
+    "Default" ▸
+        "D1"
+        "D2"
+    "Automatic" ▸
+        "A1"
+        "A2"
+    "Navigation" ▸
+        "N1"
+        "N2"
+    "Palette" ▸
+        (presentationStyle 1)
+        "P1"
+        "P2"
+    "CompactMenu" ▸
+        "C1"
+        "C2"
+    "MenuStyle" ▸
+        "M1"
+        "M2"
+    "Icons" ▸
+        "I1"
+        "I2"
+    "PaletteIcons" ▸
+        (presentationStyle 1)
+        "Q1" (image)
+        "Q2" (image)
+    "Empty" ▸
+    "U1 / U2" ▸
+        "U1"
+        "U2"
+    "" ▸
+        (presentationStyle 1)
+        "V1"
+        "V2"
+    "PalettePicker" ▸
+        (presentationStyle 1)
+        "K1"
+        "K2"
+    "After"
