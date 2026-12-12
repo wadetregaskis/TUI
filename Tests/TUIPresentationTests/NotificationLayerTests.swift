@@ -257,14 +257,19 @@ struct NotificationLayerTests {
         // Rendered immediately at t = 0 with the sheet already presented.
         _ = frame(harness, flag)
         clock.advance(seconds: 0.3)
-        let visibleUnderSheet = frame(harness, flag)
-        #expect(
-            visibleUnderSheet.lines.contains { $0.stripped.contains("UnderSheetToast") },
-            "toast posted as sheet opens must fade in rather than freeze at 0% opacity")
+        _ = frame(harness, flag)
+        // Its clock ran on through the fade-in, and stopped there: frozen at
+        // the post, its age stayed 0, and its opacity with it. Its characters
+        // are drawn at any opacity, so the screen cannot tell.
+        let fadedIn = try #require(entry(id, in: service))
+        #expect(fadedIn.isCovered)
+        #expect(fadedIn.age(atNanos: clock.now) == NotificationTiming.fadeInDuration)
+        #expect(NotificationTiming.opacity(elapsed: fadedIn.age(atNanos: clock.now), visibleDuration: 3) == 1)
         // Still waiting beneath the sheet 15 seconds later without expiring.
         clock.advance(seconds: 15)
         let stillWaiting = frame(harness, flag)
         #expect(stillWaiting.lines.contains { $0.stripped.contains("UnderSheetToast") })
-        #expect(entry(id, in: service) != nil)
+        let waiting = try #require(entry(id, in: service))
+        #expect(waiting.age(atNanos: clock.now) == NotificationTiming.fadeInDuration)
     }
 }
