@@ -3,8 +3,8 @@
 //
 //  Styled `TextEditor` copy/cut HTML export over OSC 5522 (`text/html`):
 //  serialises `AttributedString` runs, links and syntax-highlighter runs over
-//  the copied span or rectangular block using the same inline CSS conventions as
-//  `ScreenSelection+RichText`.
+//  the copied span or rectangular block, spelled as a screen selection's copy is
+//  (`RichTextHTML`, in `ScreenSelection+RichText.swift`).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -104,12 +104,10 @@ extension TextEditorHandler {
                 styledRuns: styledRuns(ofLine: segment.line),
                 linkRuns: linkRuns(ofLine: segment.line))
         }
-        let html = "<pre style=\"font-family: ui-monospace, Menlo, monospace\">" + rows.joined(separator: "\n") + "</pre>"
-        return [ClipboardRepresentation(type: "text/html", text: html)]
+        return [ClipboardRepresentation(type: "text/html", text: RichTextHTML.document(rows: rows))]
     }
 
-    /// Formats one line slice into HTML `<span>` / `<a>` runs matching
-    /// `ScreenSelection+RichText`'s CSS conventions.
+    /// Formats one line slice into HTML `<span>` / `<a>` runs (`RichTextHTML`).
     private func htmlRow(
         line: TextCharacters,
         characters range: Range<Int>,
@@ -146,71 +144,26 @@ extension TextEditorHandler {
         var column = range.lowerBound
         while column < range.upperBound {
             let currentStyle = style(at: column)
-            var text = Self.htmlEscaped(line[column])
+            var text = RichTextHTML.escaped(line[column])
             column += 1
             while column < range.upperBound, style(at: column) == currentStyle {
-                text += Self.htmlEscaped(line[column])
+                text += RichTextHTML.escaped(line[column])
                 column += 1
             }
-            let css = Self.css(
-                foreground: currentStyle.foreground,
-                background: currentStyle.background,
-                decoration: currentStyle.decoration)
+            let decoration = currentStyle.decoration
+            let css = RichTextHTML.css(
+                foreground: currentStyle.foreground.flatMap(\.rgbComponents).map(RichTextHTML.hex),
+                background: currentStyle.background.flatMap(\.rgbComponents).map(RichTextHTML.hex),
+                isBold: decoration.isBold, isDim: decoration.isDim, isItalic: decoration.isItalic,
+                isUnderlined: decoration.underline != nil, isStruckThrough: decoration.strikethrough != nil)
             if let url = currentStyle.link {
-                let href = Self.htmlAttributeEscaped(url.absoluteString)
+                let href = RichTextHTML.attributeEscaped(url.absoluteString)
                 let styleAttr = css.isEmpty ? "" : " style=\"\(css)\""
                 out += "<a href=\"\(href)\"\(styleAttr)>\(text)</a>"
             } else if !css.isEmpty {
                 out += "<span style=\"\(css)\">\(text)</span>"
             } else {
                 out += text
-            }
-        }
-        return out
-    }
-
-    /// Formats inline CSS declarations for an editor run, matching
-    /// `ScreenSelection+RichText`.
-    private static func css(foreground: Color?, background: Color?, decoration: CellDecoration) -> String {
-        var declarations: [String] = []
-        if let hex = foreground.flatMap(hex) { declarations.append("color: \(hex)") }
-        if let hex = background.flatMap(hex) { declarations.append("background-color: \(hex)") }
-        if decoration.isBold { declarations.append("font-weight: bold") }
-        if decoration.isDim { declarations.append("opacity: 0.6") }
-        if decoration.isItalic { declarations.append("font-style: italic") }
-        let lines = [
-            decoration.underline != nil ? "underline" : nil,
-            decoration.strikethrough != nil ? "line-through" : nil,
-        ].compactMap { $0 }
-        if !lines.isEmpty { declarations.append("text-decoration: " + lines.joined(separator: " ")) }
-        return declarations.joined(separator: "; ")
-    }
-
-    private static func hex(_ colour: Color) -> String? {
-        colour.rgbComponents.map { rgb in
-            "#" + [rgb.red, rgb.green, rgb.blue].map { $0.digits(width: 2, radix: 16, uppercase: false) }.joined()
-        }
-    }
-
-    private static func htmlEscaped(_ character: Character) -> String {
-        switch character {
-        case "<": "&lt;"
-        case ">": "&gt;"
-        case "&": "&amp;"
-        default: String(character)
-        }
-    }
-
-    private static func htmlAttributeEscaped(_ string: String) -> String {
-        var out = ""
-        out.reserveCapacity(string.count)
-        for character in string {
-            switch character {
-            case "<": out += "&lt;"
-            case ">": out += "&gt;"
-            case "&": out += "&amp;"
-            case "\"": out += "&quot;"
-            default: out.append(character)
             }
         }
         return out

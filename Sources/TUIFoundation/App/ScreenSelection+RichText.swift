@@ -3,7 +3,8 @@
 //
 //  A screen selection with its styling, as HTML: the colours, weight and
 //  decoration the cells were drawn with, for a copy to carry beside its text
-//  where the terminal takes more than text (OSC 5522).
+//  where the terminal takes more than text (OSC 5522). The HTML's spelling
+//  (`RichTextHTML`) is shared with a styled `TextEditor`'s copy.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -68,7 +69,7 @@ extension ScreenSelection {
             while taken.last?.character == " " { taken.removeLast() }
             rows.append(htmlRow(taken))
         }
-        return "<pre style=\"font-family: ui-monospace, Menlo, monospace\">" + rows.joined(separator: "\n") + "</pre>"
+        return RichTextHTML.document(rows: rows)
     }
 
     /// One row's cells as runs of `<span>`s, plain text where a run is drawn
@@ -80,7 +81,7 @@ extension ScreenSelection {
             let style = cells[index].style
             var run = ""
             while index < cells.count, cells[index].style == style {
-                run += escaped(cells[index].character)
+                run += RichTextHTML.escaped(cells[index].character)
                 index += 1
             }
             let css = self.css(style)
@@ -98,15 +99,9 @@ extension ScreenSelection {
             // page's own colours, which CSS names.
             (foreground, background) = (background ?? "Canvas", foreground ?? "CanvasText")
         }
-        var declarations: [String] = []
-        if let foreground { declarations.append("color: \(foreground)") }
-        if let background { declarations.append("background-color: \(background)") }
-        if style.isOn(1) { declarations.append("font-weight: bold") }
-        if style.isOn(2) { declarations.append("opacity: 0.6") }
-        if style.isOn(3) { declarations.append("font-style: italic") }
-        let lines = [style.isOn(4) ? "underline" : nil, style.isOn(9) ? "line-through" : nil].compactMap { $0 }
-        if !lines.isEmpty { declarations.append("text-decoration: " + lines.joined(separator: " ")) }
-        return declarations.joined(separator: "; ")
+        return RichTextHTML.css(
+            foreground: foreground, background: background, isBold: style.isOn(1), isDim: style.isOn(2),
+            isItalic: style.isOn(3), isUnderlined: style.isOn(4), isStruckThrough: style.isOn(9))
     }
 
     /// An SGR colour as `#rrggbb`: a named or low indexed one as the terminal
@@ -132,16 +127,66 @@ extension ScreenSelection {
             rgb = (UInt8(clamping: red), UInt8(clamping: green), UInt8(clamping: blue))
         }
         // swiftlint:enable framework_colour_literal
-        return rgb.map { rgb in "#" + [rgb.red, rgb.green, rgb.blue].map { $0.digits(width: 2, radix: 16, uppercase: false) }.joined() }
+        return rgb.map(RichTextHTML.hex)
+    }
+}
+
+// MARK: - The HTML
+
+/// How a copy's styling is spelled as HTML, for a screen selection and a styled
+/// `TextEditor` alike: a `<pre>` of rows, each run drawn alike one `<span>` (or
+/// `<a>`) stating its colours, weight and decoration as inline CSS.
+package enum RichTextHTML {
+    /// `rows`, already HTML, as the one `<pre>` a copy carries.
+    package static func document(rows: [String]) -> String {
+        "<pre style=\"font-family: ui-monospace, Menlo, monospace\">" + rows.joined(separator: "\n") + "</pre>"
+    }
+
+    /// The CSS declarations of a run: empty where it is drawn in the
+    /// terminal's defaults, so a paste takes the destination's.
+    package static func css(
+        foreground: String?, background: String?, isBold: Bool, isDim: Bool, isItalic: Bool,
+        isUnderlined: Bool, isStruckThrough: Bool
+    ) -> String {
+        var declarations: [String] = []
+        if let foreground { declarations.append("color: \(foreground)") }
+        if let background { declarations.append("background-color: \(background)") }
+        if isBold { declarations.append("font-weight: bold") }
+        if isDim { declarations.append("opacity: 0.6") }
+        if isItalic { declarations.append("font-style: italic") }
+        let lines = [isUnderlined ? "underline" : nil, isStruckThrough ? "line-through" : nil].compactMap { $0 }
+        if !lines.isEmpty { declarations.append("text-decoration: " + lines.joined(separator: " ")) }
+        return declarations.joined(separator: "; ")
+    }
+
+    /// A colour as `#rrggbb`.
+    package static func hex(_ rgb: (red: UInt8, green: UInt8, blue: UInt8)) -> String {
+        "#" + [rgb.red, rgb.green, rgb.blue].map { $0.digits(width: 2, radix: 16, uppercase: false) }.joined()
     }
 
     /// `character` safe inside HTML text.
-    private static func escaped(_ character: Character) -> String {
+    package static func escaped(_ character: Character) -> String {
         switch character {
         case "<": "&lt;"
         case ">": "&gt;"
         case "&": "&amp;"
         default: String(character)
         }
+    }
+
+    /// `string` safe inside a double-quoted HTML attribute.
+    package static func attributeEscaped(_ string: String) -> String {
+        var out = ""
+        out.reserveCapacity(string.count)
+        for character in string {
+            switch character {
+            case "<": out += "&lt;"
+            case ">": out += "&gt;"
+            case "&": out += "&amp;"
+            case "\"": out += "&quot;"
+            default: out.append(character)
+            }
+        }
+        return out
     }
 }
