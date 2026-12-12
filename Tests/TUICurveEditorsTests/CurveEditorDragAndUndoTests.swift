@@ -304,4 +304,91 @@ struct CurveEditorDragAndUndoTests {
                 == ToneCurveEditorPanel.column(forTone: 0.8),
             "Undo overwrote stop 1's position")
     }
+
+    /// The column of the first cell of the slider on the row captioned `caption`.
+    private func sliderX(captioned caption: String, row: Int, in frame: FrameBuffer) -> Int? {
+        let line = frame.lines[row].stripped
+        guard let range = line.range(of: caption) else { return nil }
+        return line.distance(from: line.startIndex, to: range.upperBound) + 4
+    }
+
+    /// Clicks the ▶ button, which selects the next stop or point.
+    private func selectNext(_ harness: Harness, in frame: FrameBuffer, render: () -> FrameBuffer) {
+        guard let row = frame.lines.firstIndex(where: { $0.stripped.contains("▶") }),
+              let range = frame.lines[row].stripped.range(of: "▶")
+        else {
+            Issue.record("No ▶ button found")
+            return
+        }
+        let line = frame.lines[row].stripped
+        harness.click(x: line.distance(from: line.startIndex, to: range.lowerBound), y: row, render: render)
+    }
+
+    @Test("Undoing a ToneCurveEditorPanel stop moved past a neighbour puts back that stop, not the neighbour")
+    func toneCurveUndoAfterReorderRestoresTheMovedStop() throws {
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        let original = [
+            ToneStop(at: 0.0, to: .rgb(0, 0, 0)),
+            ToneStop(at: 0.3, to: .rgb(128, 128, 128)),
+            ToneStop(at: 0.8, to: .rgb(255, 255, 255)),
+        ]
+        let box = StopsBox(original)
+        let harness = Harness(width: 90, height: 50, undoManager: manager)
+        func view() -> some View {
+            ToneCurveEditorPanel(
+                "Tone",
+                stops: Binding(get: { box.value }, set: { box.value = $0 }),
+                isPresented: .constant(true))
+        }
+
+        harness.frame(view())
+        let frame = harness.frame(view())
+        selectNext(harness, in: frame) { harness.frame(view()) }
+        let row = try #require(frame.lines.firstIndex { $0.stripped.contains("Position") })
+        let x = try #require(sliderX(captioned: "Position", row: row, in: frame))
+        harness.click(x: x, y: row) { harness.frame(view()) }
+        // The grey stop goes to the far end, past the white one.
+        harness.press(KeyEvent(key: .end))
+        harness.frame(view())
+        #expect(box.value.last?.to == .rgb(128, 128, 128), "\(box.value)")
+
+        while manager.canUndo {
+            manager.undo()
+            harness.frame(view())
+        }
+        #expect(box.value == original)
+    }
+
+    @Test("Undoing a ChannelCurveEditorPanel point moved past a neighbour puts back that point, not the neighbour")
+    func channelCurveUndoAfterReorderRestoresTheMovedPoint() throws {
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        let original = ASCIIToneCurve.Channels(
+            red: ASCIIToneCurve.Ramp([(0, 0), (0.3, 0.5), (0.8, 0.9)]), green: .identity, blue: .identity)
+        let box = ChannelsBox(original)
+        let harness = Harness(width: 90, height: 40, undoManager: manager)
+        func view() -> some View {
+            ChannelCurveEditorPanel(
+                "Curves",
+                channels: Binding(get: { box.value }, set: { box.value = $0 }),
+                isPresented: .constant(true))
+        }
+
+        harness.frame(view())
+        let frame = harness.frame(view())
+        let outRow = try #require(frame.lines.firstIndex { $0.stripped.contains("out") })
+        let x = try #require(sliderX(captioned: "in", row: outRow - 1, in: frame))
+        harness.click(x: x, y: outRow - 1) { harness.frame(view()) }
+        // The first point goes to the far end, past the other two.
+        harness.press(KeyEvent(key: .end))
+        harness.frame(view())
+        #expect(box.value.red.points.last?.output == 0, "\(box.value.red.points)")
+
+        while manager.canUndo {
+            manager.undo()
+            harness.frame(view())
+        }
+        #expect(box.value == original, "\(box.value.red.points)")
+    }
 }

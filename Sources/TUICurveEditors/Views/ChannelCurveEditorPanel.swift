@@ -509,29 +509,47 @@ public struct ChannelCurveEditorPanel {
 
     /// The selected point's input, which re-sorts the ramp as it moves — so the
     /// selection follows the POINT past its neighbours rather than staying in
-    /// the slot the point left. Captures the target channel and point index so
-    /// undo after switching tabs or points restores the edited point.
+    /// the slot the point left. Captures the target channel and point, and
+    /// finds the point again at each read and write
+    /// (``index(of:afterMovesIn:)``), so undo after switching tabs or points,
+    /// or after the point passed a neighbour, restores the edited point.
     @MainActor private var inputBinding: Binding<Double> {
         let targetChannel = channel
         let targetIndex = clampedSelection
+        let points = ramp.points
+        guard points.indices.contains(targetIndex) else { return .constant(0) }
+        let target = points[targetIndex]
         return Binding(
             get: {
                 let points = ramp(for: targetChannel).points
-                guard points.indices.contains(targetIndex) else { return 0 }
-                return points[targetIndex].input
+                return Self.index(of: target, afterMovesIn: points).map { points[$0].input } ?? 0
             },
             set: { newInput in
                 var points = ramp(for: targetChannel).points
-                guard points.indices.contains(targetIndex) else { return }
-                let moved = ASCIIToneCurve.Ramp.Point(
-                    input: newInput, output: points[targetIndex].output)
-                points[targetIndex] = moved
+                guard let index = Self.index(of: target, afterMovesIn: points) else { return }
+                let moved = ASCIIToneCurve.Ramp.Point(input: newInput, output: target.output)
+                points[index] = moved
                 let updated = ASCIIToneCurve.Ramp(points)
                 write(updated, to: targetChannel)
                 if channel == targetChannel {
-                    selectedPoint = Self.index(of: moved, in: updated.points) ?? targetIndex
+                    selectedPoint = Self.index(of: moved, in: updated.points) ?? index
                 }
             })
+    }
+
+    /// Where `point` is in `points` now that it may have moved: of the points
+    /// at its output, which a move along the input leaves alone, the one
+    /// nearest its input.
+    ///
+    /// A binding is written through frames after it was made: an undo puts a
+    /// whole run of moves back through the binding the run began with. The
+    /// ramp re-sorts as a point moves, so an index remembered from then may be
+    /// another point's by now.
+    static func index(
+        of point: ASCIIToneCurve.Ramp.Point, afterMovesIn points: [ASCIIToneCurve.Ramp.Point]
+    ) -> Int? {
+        points.indices.filter { points[$0].output == point.output }
+            .min { abs(points[$0].input - point.input) < abs(points[$1].input - point.input) }
     }
 
     @MainActor private var outputBinding: Binding<Double> {

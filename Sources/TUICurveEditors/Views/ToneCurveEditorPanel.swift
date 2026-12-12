@@ -493,30 +493,47 @@ public struct ToneCurveEditorPanel {
 
     /// The selected stop's position, which re-sorts the list as it moves — so
     /// the selection follows the STOP past its neighbours rather than staying
-    /// in the slot the stop left. Captures the target stop index so undo after
-    /// selecting another stop restores the edited stop.
+    /// in the slot the stop left. Captures the target stop, and finds it
+    /// again at each read and write (``index(of:afterMovesIn:)``), so undo
+    /// after selecting another stop, or after the stop passed a neighbour,
+    /// restores the edited stop.
     @MainActor private var positionBinding: Binding<Double> {
+        let list = ordered
         let targetIndex = clampedSelection
+        guard list.indices.contains(targetIndex) else { return .constant(0) }
+        let target = list[targetIndex]
         return Binding(
             get: {
                 let list = ordered
-                guard list.indices.contains(targetIndex) else { return 0 }
-                return Self.position(of: list[targetIndex])
+                return Self.index(of: target, afterMovesIn: list).map { Self.position(of: list[$0]) } ?? 0
             },
             set: { newPosition in
                 var list = ordered
-                guard list.indices.contains(targetIndex) else { return }
-                let moved = ASCIIToneCurve.Stop(at: newPosition, to: list[targetIndex].to)
-                list[targetIndex] = moved
+                guard let index = Self.index(of: target, afterMovesIn: list) else { return }
+                let moved = ASCIIToneCurve.Stop(at: newPosition, to: target.to)
+                list[index] = moved
                 let sorted = Self.sorted(list)
                 stops.wrappedValue = sorted
                 // Identity by position AND colour: two stops of the same colour
                 // at the same tone are indistinguishable, and either answer is
                 // then correct.
-                if selectedStop == targetIndex {
-                    selectedStop = sorted.firstIndex(of: moved) ?? targetIndex
+                if selectedStop == index {
+                    selectedStop = sorted.firstIndex(of: moved) ?? index
                 }
             })
+    }
+
+    /// Where `stop` is in `list` now that it may have moved: of the stops of
+    /// its colour, which a move leaves alone, the one nearest its tone.
+    ///
+    /// A binding is written through frames after it was made: an undo puts a
+    /// whole run of moves back through the binding the run began with. The
+    /// list re-sorts as a stop moves, so an index remembered from then may be
+    /// another stop's by now.
+    @MainActor static func index(of stop: ASCIIToneCurve.Stop, afterMovesIn list: [ASCIIToneCurve.Stop]) -> Int? {
+        let tone = position(of: stop)
+        return list.indices.filter { list[$0].to == stop.to }
+            .min { abs(position(of: list[$0]) - tone) < abs(position(of: list[$1]) - tone) }
     }
 
     // MARK: Internals
