@@ -168,21 +168,13 @@ private struct _DefaultToolbarItemCore: View, Renderable, Layoutable {
     }
 
     /// Merges the offering subtree's `environment` with the bar's live channels
-    /// from `barContext`, mirroring `ToolbarBar.entryContext(_:)`.
+    /// from `barContext` (`_ToolbarEntryView.withBarChannels(_:from:)`), and its
+    /// mouse dispatcher and animation scheduler too.
     private func offeringContext(from offering: EnvironmentValues, barContext: RenderContext) -> RenderContext {
-        var environment = offering
         let bar = barContext.environment
-        environment.activeFocusSectionID = bar.activeFocusSectionID
-        if !environment.drawsBackdrop {
-            environment.focusManager = bar.focusManager
-            environment.keyEventDispatcher = bar.keyEventDispatcher
-            environment.keyboardShortcutRegistry = bar.keyboardShortcutRegistry
-            environment.animationScheduler = bar.animationScheduler
-            environment.drawsBackdrop = bar.drawsBackdrop
-        }
+        var environment = _ToolbarEntryView.withBarChannels(offering, from: bar)
+        if !offering.drawsBackdrop { environment.animationScheduler = bar.animationScheduler }
         environment.mouseEventDispatcher = bar.mouseEventDispatcher
-        environment.volatileReadTracker = bar.volatileReadTracker
-        environment.drawsToolbarItem = true
         var merged = barContext.withEnvironment(environment)
         merged.environmentApplicationDepth = 0
         return merged

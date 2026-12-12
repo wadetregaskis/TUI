@@ -158,20 +158,11 @@ private struct _ToolbarCustomizationItemPreview: View, Renderable, Layoutable {
     var body: Never { fatalError("_ToolbarCustomizationItemPreview renders via Renderable") }
 
     private func mergedContext(_ context: RenderContext) -> RenderContext {
-        var environment = toolbarEnvironment
         let panel = context.environment
-        environment.activeFocusSectionID = panel.activeFocusSectionID
-        if !environment.drawsBackdrop {
-            environment.focusManager = panel.focusManager
-            environment.keyEventDispatcher = panel.keyEventDispatcher
-            environment.keyboardShortcutRegistry = panel.keyboardShortcutRegistry
-            environment.drawsBackdrop = panel.drawsBackdrop
-        }
+        var environment = _ToolbarEntryView.withBarChannels(toolbarEnvironment, from: panel)
         environment.mouseEventDispatcher = panel.mouseEventDispatcher
-        environment.volatileReadTracker = panel.volatileReadTracker
         environment.isEnabled = false
         environment.isFocusSuppressed = true
-        environment.drawsToolbarItem = true
         labelStyle?.apply(to: &environment)
         var merged = context.withEnvironment(environment)
         merged.environmentApplicationDepth = 0

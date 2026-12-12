@@ -220,23 +220,13 @@ struct _ToolbarEntryView: View, Renderable, Layoutable {
     /// bar's own channels put back — unless the declaration was a backdrop's,
     /// whose throwaway channels stay.
     private func entryContext(_ context: RenderContext) -> RenderContext {
-        var environment = entry.environment
         let bar = context.environment
-        environment.activeFocusSectionID = bar.activeFocusSectionID
-        if !environment.drawsBackdrop {
-            environment.focusManager = bar.focusManager
-            environment.keyEventDispatcher = bar.keyEventDispatcher
-            environment.keyboardShortcutRegistry = bar.keyboardShortcutRegistry
-            environment.drawsBackdrop = bar.drawsBackdrop
-        }
-        environment.volatileReadTracker = bar.volatileReadTracker
+        var environment = Self.withBarChannels(entry.environment, from: bar)
         // The window's toolbar label style, over the declaring view's label
         // style — the bar is where the label is drawn — and under any the item
         // states itself. Not a presentation's rows: a sheet's buttons are not
         // the window's toolbar.
         if !bar.presentationHostsToolbar { environment.toolbarLabelStyle?.apply(to: &environment) }
-        // Where `.toolbarItemHidden(_:)` hides a view.
-        environment.drawsToolbarItem = true
         if let titleSlot { environment.toolbarTitleSlot = titleSlot }
         var entryContext = context.withEnvironment(environment)
         entryContext.identity = entry.identity
@@ -251,6 +241,30 @@ struct _ToolbarEntryView: View, Renderable, Layoutable {
         // identity, so no other slot is at its depths to tell apart.
         entryContext.environmentApplicationDepth = 0
         return entryContext
+    }
+
+    /// `environment`, a declaring view's, with the bar's live channels from
+    /// `bar` put back: the active focus section and the volatile-read tracker
+    /// always, and the focus manager, key dispatcher and shortcut registry
+    /// unless the declaration was a backdrop's, whose throwaway channels stay.
+    /// Marked as drawn in a toolbar, where `.toolbarItemHidden(_:)` hides a
+    /// view.
+    ///
+    /// What every view a bar draws from another subtree's environment starts
+    /// from: its items here, a `DefaultToolbarItem`'s search field, and the
+    /// customisation panel's previews.
+    static func withBarChannels(_ environment: EnvironmentValues, from bar: EnvironmentValues) -> EnvironmentValues {
+        var environment = environment
+        environment.activeFocusSectionID = bar.activeFocusSectionID
+        if !environment.drawsBackdrop {
+            environment.focusManager = bar.focusManager
+            environment.keyEventDispatcher = bar.keyEventDispatcher
+            environment.keyboardShortcutRegistry = bar.keyboardShortcutRegistry
+            environment.drawsBackdrop = bar.drawsBackdrop
+        }
+        environment.volatileReadTracker = bar.volatileReadTracker
+        environment.drawsToolbarItem = true
+        return environment
     }
 }
 
