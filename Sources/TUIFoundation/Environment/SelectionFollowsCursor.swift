@@ -52,9 +52,10 @@ extension View {
     /// that row alone, as a plain arrow does on macOS; Shift with an arrow
     /// still extends the selection from its anchor, and Space and Ctrl-A still
     /// build one: Space toggles the cursor's row. With a single selection,
-    /// Space selects the cursor's row but never empties the selection, as on
-    /// macOS: on the selected row it does nothing. A click and the pointer are
-    /// unchanged.
+    /// Space and Return select the cursor's row but never empty the
+    /// selection, as on macOS: on the selected row they leave it selected,
+    /// though Return still presses the row's button or follows its link. A
+    /// click and the pointer are unchanged.
     ///
     /// The nearest setting wins, so `.selectionFollowsCursor(false)` keeps one
     /// list's cursor apart inside a subtree that follows.

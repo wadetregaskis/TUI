@@ -216,6 +216,13 @@ A-FIRSTKEY-3 on a multiple selection, with
 `spaceClearKeepsTheCursorWithoutTheModifier` beside it and
 `spaceKeepsASingleSelection` for the new case.
 
+Return was found the same day to empty it the same way: with no primary action
+on the row, Return chooses it (`chooseFocusedRow()`), which toggles its
+selection, then presses the row's only button. The ruling's reason is that no
+key empties such a list, so Return now keeps the selection too, and still
+presses the button or follows the link
+(`SelectionFollowsCursorTests.returnKeepsTheSelection`).
+
 ### The plan
 
 | Stage | What | Estimate | Tests that encode today's behaviour |

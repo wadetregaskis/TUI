@@ -33,7 +33,7 @@ extension ItemListHandler {
         if key == .space {
             // Taken, so it reaches nothing else, as on macOS, where Space in
             // a single-selection list does nothing.
-            if spaceKeepsSelection { return }
+            if keysKeepSelection { return }
             toggleFocusedRow()
         } else {
             chooseFocusedRow()
@@ -44,16 +44,19 @@ extension ItemListHandler {
     // it wants a selection always. The owner ruled it so on 2026-12-12
     // (SPACE-UNDER-FOLLOW (b)); A-FIRSTKEY-3 (Space clears, the cursor stays
     // placed and drawn) still holds for a multiple selection and for a list
-    // without the modifier.
-    /// Whether Space leaves the focused row as it is: under
-    /// `.selectionFollowsCursor()`, a single selection's selected row. A
+    // without the modifier. Return keeps it too, since the ruling's reason is
+    // that no key empties such a list (the coordinator, 2026-12-12).
+    /// Whether Space and Return leave the focused row's selection as it is:
+    /// under `.selectionFollowsCursor()`, a single selection's selected row. A
     /// single-selection list on macOS can't be emptied from the keyboard, and a
-    /// list whose keys select as they move is that list. A multiple selection
-    /// keeps Space's toggle, the keyboard's stand-in for a Command-click, and a
-    /// row the selection is not on (the pointer moved the cursor there) is
-    /// still selected by it. Not in the column of a collapsed split view, where
-    /// Space chooses the row and goes to the next column.
-    private var spaceKeepsSelection: Bool {
+    /// list whose keys select as they move is that list. Return still does
+    /// what else it does on the row (``chooseFocusedRow()``). A multiple
+    /// selection keeps the keys' toggle, the keyboard's stand-in for a
+    /// Command-click, and a row the selection is not on (the pointer moved the
+    /// cursor there) is still selected by them. Not in the column of a
+    /// collapsed split view, where the keys choose the row and go to the next
+    /// column.
+    private var keysKeepSelection: Bool {
         selectionFollowsCursor && selectionMode == .single && compactColumnAdvance == nil
             && isSelected(at: focusedIndex)
     }
@@ -73,13 +76,15 @@ extension ItemListHandler {
     /// what Space does (``toggleFocusedRow()``), except on a selected row
     /// whose `NavigationLink` the list follows. There it follows the link
     /// again and leaves the row selected, where toggling would clear the
-    /// selection and follow nothing.
+    /// selection and follow nothing. Under `.selectionFollowsCursor()` a
+    /// single selection's selected row stays selected too
+    /// (``keysKeepSelection``).
     ///
     /// SwiftUI keeps a stack's list row selected over the push and the pop,
     /// and Return on it pushes again. Were Return to toggle here, the row the
     /// user came back to would be the one row in the list Return could not
     /// follow: the second Return would clear it. Space still clears it, the
-    /// list's way back to nothing selected.
+    /// list's way back to nothing selected, except under the modifier.
     ///
     /// Where choosing the row followed no link, and the row's only focusable
     /// control is a `Button` (the row's content, or one beside text and
@@ -97,6 +102,10 @@ extension ItemListHandler {
         if followsLinkAgain(at: index) {
             anchorOnSelection(at: index)
             followed = followRowLink(at: index)
+        } else if keysKeepSelection {
+            // The selection stays, and the row's button is still pressed.
+            anchorOnSelection(at: index)
+            followed = false
         } else {
             followed = toggleFocusedRow()
         }

@@ -237,8 +237,9 @@ Every key that moves the cursor then selects the row it lands on: the arrows,
 Home and End, the paging keys, type select, and a tree's Left onto a branch's
 parent. With a `Set` selection such a key selects that row alone; Shift with an
 arrow, extend mode and ⌃A still build a larger selection, and Space still
-toggles the cursor's row. With a single selection, Space on the selected row
-does nothing, so Space never empties it, as no key does on macOS.
+toggles the cursor's row. With a single selection, Space and Return on the
+selected row leave it selected, as on macOS, where no key empties such a list.
+Return still presses the row's button, or follows its link.
 
 It is an environment value, so it reaches every list, table, radio group and
 segmented picker below it, and `.selectionFollowsCursor(false)` keeps one

@@ -35,6 +35,7 @@ private struct Node: Identifiable, Hashable, Sendable {
 private final class Selection {
     var single: String?
     var multiple: Set<String> = []
+    var pressed: [String] = []
 }
 
 @MainActor
@@ -161,7 +162,7 @@ struct SelectionFollowsCursorTests {
         #expect(selection.single == "alpha")
     }
 
-    @Test("Without the modifier, Space on the selected row still empties the selection")
+    @Test("Without the modifier, Space and Return on the selected row still empty the selection")
     func defaultSpaceEmpties() {
         let selection = Selection()
         let app = list(selection, follows: nil)
@@ -169,6 +170,41 @@ struct SelectionFollowsCursorTests {
         #expect(selection.single == "alpha")
         app.press(.space)
         #expect(selection.single == nil)
+        app.press(.enter)
+        #expect(selection.single == "alpha")
+        app.press(.enter)
+        #expect(selection.single == nil)
+    }
+
+    @Test("Return on the selected row leaves it selected, and still presses the row's button")
+    func returnKeepsTheSelection() {
+        let selection = Selection()
+        let app = TestApp(width: 40, height: 12) {
+            List(selection: Binding(get: { selection.single }, set: { selection.single = $0 })) {
+                ForEach(rows) { row in
+                    Button(row.id) { selection.pressed.append(row.id) }
+                }
+            }
+            .selectionFollowsCursor()
+        }
+        // The list of buttons has the focus from the start.
+        app.press(.down, times: 2)
+        #expect(selection.single == "bravo")
+        app.press(.enter)
+        #expect(selection.single == "bravo")
+        #expect(selection.pressed == ["bravo"])
+        app.press(.enter)
+        #expect(selection.single == "bravo")
+        #expect(selection.pressed == ["bravo", "bravo"])
+    }
+
+    @Test("A table's Return on the selected row leaves it selected")
+    func tableReturnKeepsTheSelection() {
+        let selection = Selection()
+        let app = table(selection)
+        app.press(.down)
+        app.press(.enter)
+        #expect(selection.single == "alpha")
     }
 
     @Test("A multiple selection becomes the cursor's row alone; Space and Shift still build one")
