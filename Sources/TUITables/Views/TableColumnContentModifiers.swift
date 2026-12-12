@@ -126,6 +126,49 @@ extension TableColumnContent {
     }
 }
 
+// MARK: - Compact priority
+
+extension TableColumnContent {
+    // Owner ruling COMPACT-TABLE-1 (Q8 (b)), 2026-12-09: a compact table keeps
+    // its header and as many columns as fit, the sort column first and then by
+    // an app's priority. TUI's own: SwiftUI's compact table shows its first
+    // column alone, so it has no priority to set. A distinct name, so it
+    // shadows nothing: `View.layoutPriority(_:)` is a view's.
+    /// Sets how readily a table keeps the column in a horizontally compact
+    /// size class, where it has no room for all of its columns.
+    ///
+    /// A compact table always keeps its first column, and its header. Beside
+    /// them it keeps as many columns as fit: first the column the rows are
+    /// sorted by, then the columns of the highest priority, and among equal
+    /// priorities the earlier ones. Every column's priority is 0 unless you
+    /// set it, so a table that sets none keeps its columns from the left.
+    ///
+    /// ```swift
+    /// Table(planets) {
+    ///     TableColumn("Name", value: \.name)
+    ///     TableColumn("Type", value: \.type)
+    ///     TableColumn("Moons", value: \.moonCount)
+    ///         .compactPriority(1)  // kept before Type
+    /// }
+    /// ```
+    ///
+    /// The kept columns stay in their order. In a regular size class, and in
+    /// a compact one wide enough for every column, the priority does nothing.
+    ///
+    /// Applied to several columns — a `Group`, a ``TableColumnForEach`` — it
+    /// sets the priority of each of them that does not set its own.
+    ///
+    /// - Parameter priority: How readily the column is kept: the higher, the
+    ///   sooner.
+    public func compactPriority(
+        _ priority: Double
+    ) -> some TableColumnContent<TableRowValue, TableColumnSortComparator> {
+        _ModifiedTableColumnContent(base: self) { column in
+            if column.compactPriority == nil { column.compactPriority = priority }
+        }
+    }
+}
+
 // MARK: - Type select
 
 extension TableColumnContent {

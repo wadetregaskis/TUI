@@ -223,16 +223,13 @@ public struct Table<Value: Identifiable>: View {
     /// for a tree, which draws its sections' rows without their headers.
     var sectionHeaders: [_TableSectionHeader] = []
 
-    /// In a compact class the table shows its first column alone
-    /// (``shownColumns(compact:)``).
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-
     public var body: some View {
         _TableCore(
             data: data,
-            // Read here, at the body, so a change to the customization or the
-            // size class shows on the next frame.
-            columns: shownColumns(compact: horizontalSizeClass == .compact),
+            // Read here, at the body, so a change to the customization shows
+            // on the next frame. A compact table too narrow for them keeps
+            // fewer when it is drawn (`compactlyFitted`).
+            columns: shownColumns,
             singleSelection: singleSelection,
             multiSelection: multiSelection,
             sortModel: sortModel,
@@ -713,6 +710,11 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// them squeezed, and does not ask again.
     var squeezesColumns = false
 
+    /// Set on the copy ``compactlyFitted(_:)`` makes of a compact table whose
+    /// columns overflow: it holds the columns kept, and does not fit them
+    /// again.
+    var fitsCompactly = false
+
     /// Set on the copy a pulled table draws its band with
     /// (``renderPulled(context:)``): the first row the band holds, which the
     /// table draws from, with no indicators of its own, whatever it last
@@ -949,13 +951,14 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         sections != nil || columns.contains { $0.lineLimit > 1 }
     }
 
-    // Decisions B3: a compact-class table hides its headers, as SwiftUI's does.
+    // Owner ruling COMPACT-TABLE-1 (Q8 (b)), 2026-12-09: a compact table keeps
+    // its header, where SwiftUI's on iPhone hides it (decisions B3).
     /// The lines the column header takes: one, or none under
-    /// `.tableColumnHeaders(.hidden)` and in a horizontally compact size
-    /// class, where SwiftUI's table "automatically hides headers and all
-    /// columns after the first".
+    /// `.tableColumnHeaders(.hidden)`. A horizontally compact table keeps it,
+    /// where SwiftUI's on iPhone hides it: its headers say which columns it
+    /// kept (``compactlyFitted(_:)``), and are how the order is chosen.
     private func headerLines(_ environment: EnvironmentValues) -> Int {
-        environment.tableColumnHeadersVisibility == .hidden || environment.horizontalSizeClass == .compact ? 0 : 1
+        environment.tableColumnHeadersVisibility == .hidden ? 0 : 1
     }
 
     /// The cells the table's border takes on each side: one under a bordered
@@ -1125,6 +1128,10 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         }
         if let height = proposal.height {
             measureContext.availableHeight = height
+        }
+        // Compact, the columns it keeps at this width, measured as drawn.
+        if let fitted = compactlyFitted(measureContext) {
+            return fitted.measuredSizeThatFits(proposal: proposal, context: context)
         }
         // Pulled (``renderPulled(context:)``), its rows' height, held: measured
         // at that, its rows all fit, and it draws no bar of its own.
@@ -1578,11 +1585,12 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         var context = RowSelectionIndicator.resolvingForTable(context)
         Self.claimCellText(in: &context)
         if let style = customStyle(context.environment) {
-            return style.makeBuffer(
-                configuration: TableStyleConfiguration(table: AnyView(self)), context: context)
+            return style.makeBuffer(configuration: TableStyleConfiguration(table: AnyView(self)), context: context)
         }
         if let prepared = prepared(context) { return prepared.renderToBuffer(context: context) }
         context = Self.placingScrollIndicators(context, focusID: focusID)
+        // Compact, the columns it keeps at this width.
+        if let fitted = compactlyFitted(context) { return fitted.drawn(context: context) }
         // Where the columns do not fit, the window of them is drawn in this.
         let unsurfacedContext = context
         // `.tableStyle(.surface)`: everything below is drawn on the table's own
@@ -5585,6 +5593,55 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return (squeezed, context)
     }
 
+    // Owner ruling COMPACT-TABLE-1 (Q8 (b)), 2026-12-09, generalising the
+    // file panel's fit (IF1-FIX): where SwiftUI's compact table on iPhone
+    // shows its first column alone, TUI's keeps as many as fit.
+    /// This table as a horizontally compact size class draws it, `nil` in a
+    /// regular one and on the copy this makes: the first column, which keeps
+    /// the room ``TableColumnFit/firstRoom(of:minimum:)`` gives it, and
+    /// beside it as many of the others at their minimum widths as fit, the
+    /// sort column first, then by their priority, then from the left
+    /// (``TableColumnFit``) — the first column alone, across the table, where
+    /// not even one other fits. A first column wider than its room is cut to
+    /// it before any other gives way. Asked before the columns are laid out,
+    /// so a first column of a flexible width never takes less than its room:
+    /// a name in four cells, `fil…`, tells no row from another.
+    ///
+    /// The width is the one the rows have beside a vertical scrollbar, where
+    /// one may show, so the columns kept fit whether or not it does. A table
+    /// whose kept columns still do not fit scrolls sideways, as a regular one
+    /// does.
+    private func compactlyFitted(_ context: RenderContext) -> Self? {
+        let environment = context.environment
+        guard environment.horizontalSizeClass == .compact, !fitsCompactly, horizontalWindow == nil, columns.count > 1
+        else { return nil }
+        let gutter = selectionGutter(environment)
+        let barPossible =
+            pulledOffset == nil && !data.isEmpty && environment.verticalScrollIndicators(overflowing: true).bar
+        let width = columnsWidth(context.availableWidth, environment, showsBar: barPossible)
+        let minimums = minimumColumnWidths(columnsWidth: width, gutter: gutter, context: context)
+        let firstRoom = TableColumnFit.firstRoom(of: columns[0].effectiveWidth, minimum: minimums[0])
+        let room = width - gutter
+        let kept = TableColumnFit.kept(
+            widths: minimums, firstRoom: firstRoom, priorities: columns.map { $0.compactPriority ?? 0 },
+            sortColumn: primarySortColumnIndex, spacing: columnSpacing, room: room)
+        var table = self
+        table.fitsCompactly = true
+        table.columns = kept.map { columns[$0] }
+        if kept.count == 1 {
+            // Alone, across the table's whole width.
+            table.columns[0].width = .flexible(min: nil, ideal: nil, max: nil)
+            table.columns[0].resizedWidth = nil
+        } else if case .flexible(_, let ideal, let maximum) = columns[0].effectiveWidth {
+            table.columns[0].width = .flexible(min: firstRoom, ideal: ideal, max: maximum)
+        } else if kept.dropFirst().reduce(minimums[0], { $0 + columnSpacing + minimums[$1] }) > room {
+            // Too wide for the others beside it: cut to its room.
+            table.columns[0].width = .flexible(min: firstRoom, ideal: nil, max: nil)
+            table.columns[0].resizedWidth = nil
+        }
+        return table
+    }
+
     // Decisions TABLE-HSCROLL.
     /// This table as it draws when its columns do not fit beside one another
     /// — the window of them on screen (``horizontalWindow``) — and the context
@@ -8556,6 +8613,10 @@ extension _TableCore {
         var context = RowSelectionIndicator.resolvingForTable(context)
         Self.claimCellText(in: &context)
         context = Self.placingScrollIndicators(context, focusID: focusID)
+        // A compact table draws whole, the columns it keeps fitted first
+        // (`compactlyFitted`), as one that scrolls sideways does.
+        guard context.environment.horizontalSizeClass != .compact || fitsCompactly || columns.count < 2
+        else { return nil }
         let gutter = selectionGutter(context.environment)
         let inner = innerWidth(context.availableWidth, context.environment, showsBar: false)
         let columnsWidth = max(1, inner - context.environment.rowScrollbarSpacing(showsBar: false))

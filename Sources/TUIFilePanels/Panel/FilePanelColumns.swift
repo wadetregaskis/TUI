@@ -38,16 +38,10 @@ enum FilePanelColumns {
 
     /// How many of the columns beside the name — Size, Date Modified, Kind,
     /// in that order — a table `width` cells wide shows, each where the name
-    /// keeps ``nameRoom`` cells beside it and the ones before it.
+    /// keeps ``nameRoom`` cells beside it and the ones before it: a compact
+    /// table's fit (`TableColumnFit`), which the panel's is the model of.
     static func shown(inWidth width: Int) -> Int {
-        var used = inset + nameRoom
-        var count = 0
-        for columnWidth in besideName {
-            used += spacing + columnWidth
-            guard used <= width else { break }
-            count += 1
-        }
-        return count
+        TableColumnFit.count(of: besideName, beside: nameRoom, spacing: spacing, in: width - inset)
     }
 
     /// The fewest cells a table needs to show the name at ``nameRoom`` and

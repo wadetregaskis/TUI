@@ -42,6 +42,11 @@ struct _TableColumnSpec<Value> {
     /// What a user may not do to this column; `nil` when nothing stated it.
     var disabledCustomizationBehavior: TableColumnCustomizationBehavior?
 
+    /// How readily a horizontally compact table keeps this column when it
+    /// cannot keep them all (``TableColumnContent/compactPriority(_:)``);
+    /// `nil` when nothing stated it, which is 0.
+    var compactPriority: Double?
+
     /// The column's place among the table's columns as built, before any is
     /// hidden or moved. A condition before the column moves it, so what a
     /// table keeps for the column itself — its cells' identity, its `.fit`

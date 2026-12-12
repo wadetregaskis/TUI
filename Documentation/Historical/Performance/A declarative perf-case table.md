@@ -850,7 +850,7 @@ measures: what broke a case's class is filed below as a finding and named in `Ca
 |---|---|
 | `Presentations.swift` | `sheet-present`, `sheet-search`, `sheet-item-switch`, `sheet-item-walk` (W17's kept items, a walk past the 16), `popover-values`, `alert-list`, `alert-table`, `sheet-tiny`, `sheet-tiny-compact` (a cover, in compact size classes) |
 | `Navigation.swift` | `tabs-kinds` (a list, a wrapped table, the value controls and a grid as tabs), `tabs-lists`, `nsplit-resize`, `nsplit-collapse` (under 21 cells, into a stack), `nsplit-three` |
-| `Narrow.swift` | `list-tiny`, `table-narrow`, `table-narrow-compact` (its first column alone), `table-fit-tiny`, `split-tiny`, `form-narrow`, `chat-tiny`, `editor-tiny` (40x12 and 20x6) |
+| `Narrow.swift` | `list-tiny`, `table-narrow`, `table-narrow-compact` (its first column alone; since COMPACT-TABLE-1, 2026-12-09, the columns that fit), `table-fit-tiny`, `split-tiny`, `form-narrow`, `chat-tiny`, `editor-tiny` (40x12 and 20x6) |
 | `Controls.swift` | `grid-scroll`, `grid-edit`, `form-grouped-tab`, `form-columns-tab`, `focus-tab-200`, `focus-tab-scaling`, `values-stepper`, `values-slider`, `values-date`, `form-slider`, `menu-walk` |
 | `Pointer.swift` | `table-hover`, `split-hover`, `outline-hover`, `tabs-hover` (focus follows the pointer) |
 | `Storms.swift` | `resize-storm` (a list beside tabs of a table and a grid), `nsplit-storm`, `nsplit-storm-compact` (a stack throughout), `dashboard-storm` (the `dashboard` scenario, adopted) |

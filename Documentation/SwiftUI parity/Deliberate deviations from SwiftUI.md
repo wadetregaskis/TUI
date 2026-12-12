@@ -978,11 +978,19 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   layout's compact branch runs in a small terminal, and TUI's own views adapt
   as they do to a written `.compact`: a split view collapses into a stack, a
   popover becomes a sheet, a short terminal's sheet a full-screen cover, a
-  table shows its first column, a tab view's bar becomes its one-row strip.
-  A file panel's table is the exception: it fits its columns to its width
-  itself, Kind giving way first, so it stays regular across and keeps its
-  headers, which choose its order (IF1-FIX, 2026-12-08: at 64 columns a compact
-  one drew the names alone, with room for Size and Date Modified).
+  tab view's bar becomes its one-row strip. A compact table is the exception
+  (COMPACT-TABLE-1): where SwiftUI's on iPhone shows its first column alone
+  and no header, TUI's keeps its header and as many columns as fit. The first
+  column always stays, keeping 20 cells (or its stated ideal) before a column
+  beside it gives way, and is cut to that before any other is dropped; beside
+  it the others at their minimum widths, the sort column first, then by
+  `TableColumnContent.compactPriority(_:)` (TUI's own; SwiftUI has no column
+  priority), then from the left; alone only where not even two columns fit
+  (`TableColumnFit`, `_TableCore.compactlyFitted(_:)`, `TableCompactTests`).
+  It generalises the file panel's fit (IF1-FIX, 2026-12-08: at 64 columns a
+  compact panel drew the names alone, with room for Size and Date Modified),
+  whose count is now `TableColumnFit`'s; the panel still fits its own columns
+  and stays regular across, so Kind gives way first whatever the sort.
   The classes follow a resize. What an app
   writes wins: `.environment(\.horizontalSizeClass, …)` on a view, or on its
   scene. The run loop publishes them at the root of each frame's environment,
@@ -997,7 +1005,9 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   (`\.terminalWidth`, `\.terminalHeight`), so it is the size an app can count
   on: one smaller in either direction is compact in it.
 - **Decided:** the owner, 2026-12-07 (the iOS list, question 3), superseding
-  B3's "change no default". **Owner** (2026-12-07).
+  B3's "change no default". **Owner** (2026-12-07). The compact table:
+  COMPACT-TABLE-1, the owner, 2026-12-09 (Q8 (b)), superseding B3's first
+  column alone. **Owner** (2026-12-09).
 
 ---
 
@@ -3551,7 +3561,7 @@ on. Each waits on the work, or on the ruling, its State names.
 
 | Difference | Where | State |
 |---|---|---|
-| Size classes, `\.displayScale`, `\.dynamicTypeSize` and `\.isLuminanceReduced` are settable; the size classes are read by `.viewAligned`, and a `.compact` — written, or since 2026-12-07 a small terminal's ([E6](#e6-the-size-classes-follow-the-terminals-size)) — makes a popover a sheet (a tab's too, since 2026-10-24), collapses a `NavigationSplitView` (A21; one collapses too, whatever the class, where its width has no room for its columns side by side, the size class left as it is), shows a `Table`'s first column alone and a `.sidebarAdaptable` tab view's strip (a `.bordered` or `.grouped` one's too, under `tabBarMinimizeBehavior`'s `.automatic`, since 2026-10-24), while nothing reads the other three. On macOS SwiftUI's own text ignores the last three too (measured), so this is a planned extension past macOS, not a difference from it | [B3](<../Historical/Layout and geometry/Safe areas, size classes and layout direction.md#b3-size-classes-are-settable-and-nothing-tui-draws-reads-them>) | Owner 2026-10-12: follow a written `.compact` where possible (popover to sheet, split-view collapse, compact `Table` and sidebar tab view); keep the defaults. All four shipped 2026-10-13. The defaults follow the terminal's size since the owner's ruling of 2026-12-07 ([E6](#e6-the-size-classes-follow-the-terminals-size)). The collapse where the width has no room: owner 2026-11-15, [SPLIT-STACK](<../Historical/Presentation and windows/Compact size classes - popovers, split views and the tab popover.md#split-stack-a-split-view-too-narrow-for-its-columns-stack-or-hide>) (a), keep the stack, as SwiftUI's split collapses at compact width; a terminal can't widen its window to bring a hidden sidebar back |
+| Size classes, `\.displayScale`, `\.dynamicTypeSize` and `\.isLuminanceReduced` are settable; the size classes are read by `.viewAligned`, and a `.compact` — written, or since 2026-12-07 a small terminal's ([E6](#e6-the-size-classes-follow-the-terminals-size)) — makes a popover a sheet (a tab's too, since 2026-10-24), collapses a `NavigationSplitView` (A21; one collapses too, whatever the class, where its width has no room for its columns side by side, the size class left as it is), shows a `Table`'s first column alone (since 2026-12-09 its header and as many columns as fit, COMPACT-TABLE-1 in [E6](#e6-the-size-classes-follow-the-terminals-size)) and a `.sidebarAdaptable` tab view's strip (a `.bordered` or `.grouped` one's too, under `tabBarMinimizeBehavior`'s `.automatic`, since 2026-10-24), while nothing reads the other three. On macOS SwiftUI's own text ignores the last three too (measured), so this is a planned extension past macOS, not a difference from it | [B3](<../Historical/Layout and geometry/Safe areas, size classes and layout direction.md#b3-size-classes-are-settable-and-nothing-tui-draws-reads-them>) | Owner 2026-10-12: follow a written `.compact` where possible (popover to sheet, split-view collapse, compact `Table` and sidebar tab view); keep the defaults. All four shipped 2026-10-13. The defaults follow the terminal's size since the owner's ruling of 2026-12-07 ([E6](#e6-the-size-classes-follow-the-terminals-size)). The collapse where the width has no room: owner 2026-11-15, [SPLIT-STACK](<../Historical/Presentation and windows/Compact size classes - popovers, split views and the tab popover.md#split-stack-a-split-view-too-narrow-for-its-columns-stack-or-hide>) (a), keep the stack, as SwiftUI's split collapses at compact width; a terminal can't widen its window to bring a hidden sidebar back |
 | A lazy stack finds the row a `@FocusState` or `.defaultFocus` names, built or not, where SwiftUI's does not (I13) | [I13](#i13-a-lazy-stack-focuses-a-row-it-has-not-built-when-a-focusstate-or-defaultfocus-names-it) | Owner 2026-12-07: APPROVED; a deliberate deviation now, not slated to change |
 | `ScrollViewProxy.scrollTo` finds a `.id(_:)` written inside a lazy stack's or a `List`'s `ForEach` row, where SwiftUI's does nothing (R18) | [R18](#r18-scrollto-finds-a-tag-inside-a-lazy-stacks-or-a-lists-row) | Owner 2026-12-08: APPROVED (SCROLLTO-TAG-IN-ROW a); a deliberate deviation now, not slated to change |
 | `KeyboardShortcut.Localization` does not mirror under right-to-left | [B8](<../Historical/Input, keys and gestures/How keys are named - shortcut symbols and spellings.md#b8-keyboardshortcutlocalization-is-recorded-and-every-strategy-behaves-as-custom>) | Owner 2026-10-12: mirror once right-to-left lands |

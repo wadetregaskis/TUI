@@ -269,6 +269,7 @@ TableColumnContent.TableRowValue | associatedtype TableRowValue = Self.TableColu
 TableColumnContent._appendColumns(_:to:) | @MainActor static func _appendColumns(_ content: Self, to columns: inout _TableColumnList<Self.TableRowValue>)
 TableColumnContent._appendColumns(_:to:) | @MainActor static func _appendColumns(_ content: Self, to columns: inout _TableColumnList<Self.TableRowValue>)
 TableColumnContent.alignment(_:) | @MainActor func alignment(_ alignment: TableColumnAlignment) -> some TableColumnContent<Self.TableRowValue, Self.TableColumnSortComparator>
+TableColumnContent.compactPriority(_:) | @MainActor func compactPriority(_ priority: Double) -> some TableColumnContent<Self.TableRowValue, Self.TableColumnSortComparator>
 TableColumnContent.customizationID(_:) | @MainActor func customizationID(_ id: String) -> some TableColumnContent<Self.TableRowValue, Self.TableColumnSortComparator>
 TableColumnContent.defaultVisibility(_:) | @MainActor func defaultVisibility(_ visibility: Visibility) -> some TableColumnContent<Self.TableRowValue, Self.TableColumnSortComparator>
 TableColumnContent.disabledCustomizationBehavior(_:) | @MainActor func disabledCustomizationBehavior(_ behavior: TableColumnCustomizationBehavior) -> some TableColumnContent<Self.TableRowValue, Self.TableColumnSortComparator>

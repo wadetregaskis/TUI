@@ -188,6 +188,16 @@ only a compact class, so a terminal of 80 × 24 or more costs nothing, and a
 resize that crosses neither threshold changes nothing in the environment.
 Recorded as deviation E6.
 
+**Superseded 2026-12-09, the compact table** (COMPACT-TABLE-1, Q8 (b)). Once
+every terminal under 80 columns was compact, the first column alone cost a
+table columns it had room for. The owner ruled that a compact table keeps its
+header and as many columns as fit: the sort column first, then a priority an
+app sets (`TableColumnContent.compactPriority(_:)`, TUI's own), then from the
+left; the first column cut to its room (20 cells, or its stated ideal) before
+any other is dropped, and alone only where not even two columns fit. It
+generalises the file panel's fit (IF1-FIX), whose count it shares
+(`TableColumnFit`). Recorded under deviation E6.
+
 ### B6. `safeAreaInset` puts the bar beside the view; there is no safe area
 
 *`View.safeAreaInset(edge:alignment:spacing:content:)` (both edge types),

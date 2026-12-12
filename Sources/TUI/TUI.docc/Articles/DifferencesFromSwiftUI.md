@@ -33,7 +33,7 @@ What isn't here:
 ### The size classes follow the terminal
 
 - **In SwiftUI:** on the Mac, ``EnvironmentValues/horizontalSizeClass`` and ``EnvironmentValues/verticalSizeClass`` are always `.regular`. On the iPhone they're `.compact` across, and `.compact` in height when it's on its side.
-- **In TUI:** the horizontal class is `.compact` in a terminal narrower than 80 columns, and the vertical class in one shorter than 24 rows; otherwise both are `.regular`. They change as the terminal is resized. TUI's own views adapt as they do on the iPhone: a split view collapses into a stack, a popover becomes a sheet, a table shows its first column, and a tab view's bar becomes a strip.
+- **In TUI:** the horizontal class is `.compact` in a terminal narrower than 80 columns, and the vertical class in one shorter than 24 rows; otherwise both are `.regular`. They change as the terminal is resized. TUI's own views adapt as they do on the iPhone: a split view collapses into a stack, a popover becomes a sheet, and a tab view's bar becomes a strip. A table is the exception: where the iPhone's shows its first column alone and no header, TUI's keeps its header and as many columns as fit, the sort column first (see ``TableColumnContent/compactPriority(_:)``).
 - **Why:** a small terminal, such as a split pane, has no more room than a phone, and an app written for the iPhone first already has a layout for that. 80 × 24 is the size a terminal opens at.
 - **When porting:** nothing, if your app adapts to a compact class already. To keep the full layout however small the terminal, set the class yourself, as `.environment(\.horizontalSizeClass, .regular)` on the view or its scene: what you set wins.
 

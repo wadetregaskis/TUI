@@ -708,11 +708,42 @@ nothing about follows its default visibility.
 ### In a Compact Size Class
 
 Where `\.horizontalSizeClass` is `.compact` — in a terminal narrower than 80
-columns, or where an app writes it — a table shows its first column alone,
-across its whole width, and no header line, as SwiftUI's table does on iPhone.
-The first column is the first the customization shows.
-To say more in the room it has, read the size class and put more in that
-column, as SwiftUI's documentation suggests:
+columns, or where an app writes it — a table keeps its header and as many
+columns as fit. The first column always stays, and keeps 20 cells, or its
+ideal width where it states one, before a column beside it gives way. Beside
+it, the table keeps the other columns at their minimum widths in this order:
+
+1. The column the rows are sorted by.
+2. The columns with the highest priority, set with
+   ``TableColumnContent/compactPriority(_:)``.
+3. The columns further left.
+
+The kept columns stay in their order. A first column wider than its room is cut
+to it before any other column gives way. With no room for even one column
+beside it, the first column stays alone, across the table's whole width. The
+first column is the first the customization shows.
+
+```swift
+Table(files, sortOrder: $sortOrder) {
+    TableColumn("Name", value: \.name)
+    TableColumn("Kind", value: \.kind)
+        .width(10)
+    TableColumn("Size", value: \.size)
+        .width(8)
+        .compactPriority(1)  // kept before Kind
+    TableColumn("Modified", value: \.modified)
+        .width(16)
+}
+```
+
+In a 60-column terminal this table keeps Name, Kind and Size. Sorted by
+Modified, it keeps Name, Size and Modified.
+
+This is not SwiftUI's way: on iPhone, a table shows its first column alone and
+no header. A terminal is often wider than a phone, so TUI keeps what fits (see
+<doc:DifferencesFromSwiftUI>). To say more in a column the table keeps, read
+the size class and put more in that column, as SwiftUI's documentation
+suggests:
 
 ```swift
 @Environment(\.horizontalSizeClass) private var horizontalSizeClass

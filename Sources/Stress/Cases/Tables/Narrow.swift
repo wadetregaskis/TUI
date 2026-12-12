@@ -12,10 +12,10 @@
 extension CaseTables {
     // list-tiny: a windowed list scrolled and walked in 20x6.
     // table-narrow / table-fit-tiny: a wrapped table in 40x12, and `.fit` columns in 20x6 that cannot all fit.
-    //   Regular classes, so their columns are drawn: those terminals are compact, and a compact table draws its first
-    //   column alone.
-    // table-narrow-compact: the wrapped table in 40x12 in compact classes, as that terminal gives them: its first
-    //   column alone, across the width, with no header line.
+    //   Regular classes, so their columns are drawn: those terminals are compact, and a compact table keeps only the
+    //   columns that fit beside a first column of 20 cells.
+    // table-narrow-compact: the wrapped table in 40x12 in compact classes, as that terminal gives them: its header and
+    //   the columns that fit beside the first (COMPACT-TABLE-1).
     // split-tiny: a split view of a list and a table in 20x6, then widened. Regular classes, for the table's columns.
     // form-narrow: a form of a toggle per row in 40x12, walked by Tab and scrolled: a form is a list on macOS, so
     //   its work should be O(window).
