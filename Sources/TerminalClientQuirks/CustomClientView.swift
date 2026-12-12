@@ -276,11 +276,7 @@ struct CustomClientView: View {
         let name = "tuikit-terminal-quirks.txt"
         let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent(name)
         do {
-            #if canImport(WASILibc)
-                try Data(report.utf8).write(to: url)
-            #else
-                try Data(report.utf8).write(to: url, options: .atomic)
-            #endif
+            try Data(report.utf8).writeAtomicallyWherePossible(to: url)
             savedTo = url.path
             saveError = nil
         } catch {
