@@ -1185,6 +1185,7 @@ Tools/
 ├── Smoke/                Drives the Example and Stress apps through a PTY: walks
 │                         every page (crashes only reachable interactively) and
 │                         probes the suspend / fg resume round trip
+├── Stress/               Runs Stress's selfcheck and count check as N shards at once
 └── TerminalProbes/       Reproducible terminal-behaviour probes backing
                           Documentation/Terminals/Terminal compatibility survey.md
 

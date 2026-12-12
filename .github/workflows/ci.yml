@@ -687,9 +687,16 @@ jobs:
         # standing net for a memo serving a stale picture — which is wrong
         # pixels and no error otherwise, and which nothing else here would
         # notice. Costs one extra render per scenario.
+        #
+        # As one process a shard (`--shard I/N`) on each of the runner's three
+        # cores, from the binary the Build step made: one process plays one
+        # case at a time on one core. The script fails unless every shard
+        # passes and their cases add up to the whole selfcheck's. On the
+        # development machine a shard peaked at 1.0 GB of two and 0.6 GB of
+        # four (three unmeasured), inside the runner's 7 GB.
         env:
           TUI_VERIFY_RENDER_MEMO: "1"
-        run: $SWIFT run Stress --selfcheck
+        run: Tools/Stress/selfcheck-sharded.sh "$(sysctl -n hw.ncpu)" selfcheck
 
       - name: Perf cases — work counts match the recorded ones
         # Every case in Sources/Stress/Cases/Tables/, played twice and at its
@@ -699,7 +706,8 @@ jobs:
         # printed as IMPROVED. It pins its own language, locale, colour depth
         # and TUI_ variables, so no env here. The gate runs it too. Design:
         # Documentation/Historical/Performance/A declarative perf-case table.md.
-        run: $SWIFT run Stress --check-counts
+        # Sharded as the selfcheck is.
+        run: Tools/Stress/selfcheck-sharded.sh "$(sysctl -n hw.ncpu)" check-counts
 
       - name: Smoke — drive both apps in a real PTY (${{ matrix.smoke }})
         run: ./Tools/Smoke/ci-pty-smoke.sh ${{ matrix.smoke }}
@@ -1039,10 +1047,11 @@ jobs:
       - name: Test
         run: python3 Tools/ParallelTest/parallel_test.py -j 4 --no-build --full-failing-logs
 
+      # Sharded as on macOS, one process on each of the runner's four cores.
       - name: Smoke — headless render of every scenario
         env:
           TUI_VERIFY_RENDER_MEMO: "1"
-        run: swift run Stress --selfcheck
+        run: Tools/Stress/selfcheck-sharded.sh "$(nproc)" selfcheck
 
       # The macOS job's step says what it checks. The same recorded file: no
       # count of a case depends on the platform as far as its code goes (the
@@ -1050,7 +1059,7 @@ jobs:
       # does differ here gets an `@linux` line, which a failure prints ready
       # to paste.
       - name: Perf cases — work counts match the recorded ones
-        run: swift run Stress --check-counts
+        run: Tools/Stress/selfcheck-sharded.sh "$(nproc)" check-counts
 
       - name: Smoke — drive both apps in a real PTY (${{ matrix.smoke }})
         run: ./Tools/Smoke/ci-pty-smoke.sh ${{ matrix.smoke }}

@@ -33,6 +33,10 @@ swift run Stress --selfcheck
 # (see "Perf cases" below); TUI_RECORD_PERF_COUNTS=1 re-records them.
 swift run Stress --check-counts
 
+# Both, each as N processes at once (`--shard I/N`), N defaulting to
+# min(6, cores / 2): about five times as fast on the development machine.
+Tools/Stress/selfcheck-sharded.sh [N] [selfcheck] [check-counts]
+
 # Headless benchmark of one scenario (no PTY — see "Profiling" below).
 swift run -c release Stress -- --bench --scenario fanout --iterations 2000 --cold
 
