@@ -23,11 +23,12 @@ import Foundation
 /// ``View/linkUnderline(_:)``.
 ///
 /// A right-click on the link — or Shift+F10 while it holds the focus — opens
-/// its context menu: Show Link, which raises the popover, Copy Link, Copy
-/// Label where the words it shows are not its address, and Copy as Markdown;
-/// a right-click on the destination's popover offers Copy Link. A link that
-/// writes its URL on the row has the same menu less Show Link, on a
-/// right-click. ``View/linkActivation(_:)`` makes
+/// its context menu: Open Link, where the system opener is on, which hands
+/// the destination to the environment's ``OpenURLAction``; Show Link, which
+/// raises the popover; Copy Link; Copy Label where the words it shows are not
+/// its address; and Copy as Markdown. A right-click on the destination's
+/// popover offers Copy Link. A link that writes its URL on the row has the
+/// same menu less Show Link, on a right-click. ``View/linkActivation(_:)`` makes
 /// activating a link copy its destination instead. TUI-specific: SwiftUI's
 /// `Link` has none, but a Mac's text view offers Copy Link on a
 /// link in it, and a terminal's user has no browser's address bar to copy
@@ -504,9 +505,9 @@ private struct _Link<Label: View>: View {
         return AnyView(
             ContextMenuModifier(
                 content: control,
-                // Show Link raises the popover and opens nothing: "Open" is
-                // kept for opening the destination in the browser of the
-                // machine the terminal is on, which nothing yet can.
+                // Show Link raises the popover and opens nothing; Open Link,
+                // offered where the system opener is on
+                // (`TerminalURLOpening.isEnabled`), opens the destination.
                 menuItems: LinkContextMenu(
                     destination: destination, label: labelText, clipboard: clipboard,
                     show: { showing.wrappedValue = true }),

@@ -174,9 +174,11 @@ nonisolated package struct HelpModifier<Content: View>: View {
         //
         // Identified by the view's identity, as `TooltipState.leaving`
         // identifies a candidate: handler ids are per-frame, and the resolved
-        // candidate's id belongs to the frame that published it. By the text
-        // only for the focus slot, which is published with no owner
-        // (`TooltipState.publishedBy`). Identified by the text alone until
+        // candidate's id belongs to the frame that published it. The focus
+        // slot names its owner too, the `help(_:)` the focused control's help
+        // came from, so a help outside a `.focusable()` view and one inside it
+        // each attach only their own; by the text only where a candidate names
+        // no owner (`TooltipState.publishedBy`). Identified by the text alone until
         // 2026-11-22, every view with the hovered one's help drew a panel: one
         // down every row of a list whose rows' buttons share their help
         // (hunt 11-20, REST-11).

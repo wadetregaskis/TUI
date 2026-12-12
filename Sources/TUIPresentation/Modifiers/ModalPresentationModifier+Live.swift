@@ -300,14 +300,20 @@ private let dismissedSheetDockKind = EffectJournal.Kind("dismissedSheetDock")
     // Escape is the page's while the focus is on it: owner Q6.
     /// Makes the live sheet a pane beside the page for this frame: its focus
     /// section registered, and activated on ENTRY only; the quit key stopped
-    /// if its content asked; and — unless its content forbade interactive
-    /// dismissal — Escape bound to dismissing it, on the status bar (an item
-    /// of its section, which shows while the focus is there) and as a key
+    /// if its content asked; and Escape bound, on the status bar (an item of
+    /// its section, which shows while the focus is there) and as a key
     /// handler that hears Escape only while the focus is in its pane: with
     /// the focus on the page, Escape is the page's.
     ///
-    /// - Returns: The ESC item's registration, or `nil` when none was
-    ///   published.
+    /// Escape dismisses the sheet, or presses the content's cancel button
+    /// where it drew one (``DismissalGate/escape(isRepeat:_:)``). Where
+    /// interactive dismissal is forbidden, by the presenter or the content,
+    /// Escape is still bound: it presses the cancel button if there is one,
+    /// and otherwise is taken and does nothing, so it never falls through to
+    /// the page behind the sheet.
+    ///
+    /// - Returns: The ESC item's registration, or `nil` where the app has no
+    ///   status bar.
     private func joinThePage(_ presented: LiveSheet.Presented, modal: Modal, context: RenderContext) -> Int? {
         let sectionID = presented.sectionID
         // Per-frame registrations, as the modal branch's (`takeKeyboard`).

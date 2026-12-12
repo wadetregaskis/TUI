@@ -10,8 +10,8 @@ B-PARITYMISC-5, LOCALE-B, A-APPSTATE-1 (in
 Keys are looked up language by language, through the languages the user
 prefers, up to the first TUI ships (A14, decided 2026-10-05). The root
 `\.locale` is the user's locale; a `\.locale` override re-reads a `Text`'s
-key when drawn (LOCALE-B, 2026-10-18), though a `Button`'s title, read when
-made, does not yet.
+key when drawn (LOCALE-B, 2026-10-18), and since 2026-12-10 a `Button`'s
+title and TUI's own chrome words too.
 
 ## The record
 
@@ -103,3 +103,17 @@ prompt). Each would resolve at draw from the environment's language: about a
 day, most of it the string-titled controls. An A/B of the shipped half is
 owed (Text-heavy scenarios: the `Text` grew a word, and a keyed `Text` pays
 an intern lookup when it is made).
+
+**The fuller version shipped** on 2026-12-10 (91f14da26 to 660abef4d, 24
+commits). A title kept as a string keeps where its words came from
+(`LocalizedTextSource`) and reads its key again at draw where the subtree's
+`\.locale` names another language (`relocalizedWords(in:)`); an eager caller
+keeps the pair as `_LocalizedPlainText`. That reaches `Button`'s and
+`ColorPicker`'s keyed titles (Markdown-styled ones included), `TableColumn`
+headers, `Tab` titles, `RadioButtonItem` labels, `Card` and `Panel` titles,
+`.help(_:)`, list titles and empty placeholders, text-field placeholders and
+the editors' panel titles. TUI's own chrome words follow too: the text
+editing menu, role-only buttons, alert and dialog chrome, the status bar's
+hints, the Back button, the find bar, the file panels and `.searchable`'s
+prompt. What is left is `LocalizedStringKey.localized`, a `String` read when
+it is asked for, which has no draw to read it again at.

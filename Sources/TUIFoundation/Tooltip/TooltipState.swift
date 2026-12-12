@@ -112,8 +112,10 @@ public final class TooltipState {
     /// `text`.
     ///
     /// By the OWNER where both sides name one, and by the text only where
-    /// one does not: the focus slot is published with no owner, and so are
-    /// candidates a caller makes without one. Compared on the text first,
+    /// one does not: a candidate a caller makes without one. The focus slot
+    /// names the `help(_:)` the focused control's help came from
+    /// (`EnvironmentValues.helpOwner`, `FocusStopHelp.owner`), so siblings
+    /// whose help reads alike are told apart there too. Compared on the text first,
     /// a child with its container's help found the
     /// container's candidate as the pointer entered it and took that over,
     /// so leaving the child for the container's padding took the
@@ -669,9 +671,9 @@ public final class TooltipState {
     /// Where the panel for `text`, of the view `owner` names, comes in the
     /// order the panels of ``TooltipTrigger/always`` are placed: 0 for the
     /// view under the pointer, 1 for the focused one, 2 for the rest, which go
-    /// in reading order. The pointer's candidate is found by its owner first
-    /// (`publishedBy(_:_:owner:text:)`); the focus slot, which has none, by
-    /// the text.
+    /// in reading order. Each slot's candidate is found by its owner where
+    /// it names one, and by the text where it does not
+    /// (`publishedBy(_:_:owner:text:)`).
     ///
     /// The slots are consulted with no delay and no help key: the panel is up
     /// already, and the rank only decides who keeps it when the page is too
@@ -734,9 +736,10 @@ public final class TooltipState {
     /// holds for that view alone. Asked against the state's deadline, every
     /// view with help that drew while any one tooltip waited asked for a wake
     /// of its own at the same instant, and declared a render side effect that
-    /// kept every memo above it from storing the frame. The pointer's candidate is found by its owner
-    /// (`publishedBy(_:_:owner:text:)`), the focus slot's, which has none,
-    /// by its text.
+    /// kept every memo above it from storing the frame. The pointer's
+    /// candidate and the focus slot's are each found by their owner where
+    /// they name one, and by the text where they do not
+    /// (`publishedBy(_:_:owner:text:)`).
     package func pendingDeadlineNanos(nowNanos: Int64, owner: String, text: String) -> Int64? {
         guard let deadline = pendingDeadlineNanos(nowNanos: nowNanos) else { return nil }
         if let pointer = pointerCandidate {
