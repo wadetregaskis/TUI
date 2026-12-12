@@ -22,16 +22,16 @@ import TUIView
 struct TimerProgressLocaleTests {
     @Test("ProgressView timerInterval default label respects subtree locale")
     func timerProgressRespectsLocale() {
-        let now = Date()
+        // The frame's date, fixed: 1 h 2 min 3 s left, whenever the test runs.
+        let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
         let start = now.addingTimeInterval(-100)
         let end = now.addingTimeInterval(3_723)
         let view = ProgressView(timerInterval: start...end, countsDown: true)
             .environment(\.locale, Locale(identifier: "fi_FI"))
         let context = makeBareRenderContext(width: 30, height: 4)
+        context.renderCache?.frameDate = now
         let lines = renderToBuffer(view, context: context).lines.map(\.stripped)
         let joined = lines.joined(separator: "\n")
-        #expect(
-            joined.contains("1.02.03") || joined.contains("1.02.02"),
-            "Finnish locale uses '.' clock separators: \(joined)")
+        #expect(joined.contains("1.02.03"), "Finnish locale uses '.' clock separators: \(joined)")
     }
 }
