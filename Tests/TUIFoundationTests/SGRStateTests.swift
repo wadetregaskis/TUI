@@ -266,6 +266,26 @@ struct SGRStateTests {
         assertDeltaEquivalent(from: ["\u{1B}[0;1;38;5;9m"], to: ["\u{1B}[0;38;5;9m"], "bold off")
     }
 
+    @Test("Clearing an attribute directly ends what its off code ends, and keeps the rest")
+    func directAttributeOff() {
+        func state(_ sequence: String) -> SGRState {
+            var state = SGRState()
+            state.apply(sequence)
+            return state
+        }
+        // SGR 25 ends rapid blink (6) as well as blink (5).
+        var blinking = state("\u{1B}[5;6m")
+        blinking.setAttribute(5, enabled: false)
+        #expect(blinking == SGRState())
+        // Bold and faint share 22, yet clearing one keeps the other.
+        var bold = state("\u{1B}[1;2m")
+        bold.setAttribute(2, enabled: false)
+        #expect(bold == state("\u{1B}[1m"))
+        var faint = state("\u{1B}[1;2m")
+        faint.setAttribute(1, enabled: false)
+        #expect(faint == state("\u{1B}[2m"))
+    }
+
     /// In a row the writer has yet to finish, a reset has the field around the row
     /// put back after it, and `ESC[49m` is the terminal's own: two fields. A change
     /// that leaves no field where there was one is spelled from a reset there, even

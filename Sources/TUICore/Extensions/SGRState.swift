@@ -340,12 +340,16 @@ package struct SGRState: Sendable, Equatable {
     /// formatting or parsing an escape sequence. Setting or clearing underline
     /// (`4`) resets `underlineShape` to a plain single line, matching SGR `4`
     /// and `24`.
+    ///
+    /// Clearing ends what the attribute's off code (`20 + code`) ends: blink's,
+    /// SGR 25, ends rapid blink (`6`) too. Bold and faint share theirs (22),
+    /// yet clearing faint here keeps bold, as clearing bold (21) keeps faint.
     package mutating func setAttribute(_ code: Int, enabled: Bool) {
         let bit = Self.bit(code)
         if enabled {
             attributes |= bit
         } else {
-            attributes &= ~bit
+            attributes &= ~(code == 2 ? bit : bit | Self.attributesOff(by: 20 + code))
         }
         if code == 4 { underlineShape = 0 }
     }
