@@ -93,6 +93,12 @@ struct ScrollTransactionTests {
         #expect(transaction.scrollTargetAnchor == .zero, "zero is a point, not none")
         transaction.scrollTargetAnchor = nil
         #expect(transaction.scrollTargetAnchor == nil)
+        // The "no anchor" mark is a hundredth byte's lowest value, so a point
+        // far off the left keeps clear of it rather than reading as none.
+        transaction.scrollTargetAnchor = UnitPoint(x: -2, y: -2)
+        #expect(transaction.scrollTargetAnchor == UnitPoint(x: -1.27, y: -1.27))
+        transaction.scrollTargetAnchor = UnitPoint(x: 2, y: 2)
+        #expect(transaction.scrollTargetAnchor == UnitPoint(x: 1.27, y: 1.27))
         // A Binding carries a transaction inline; the anchor costs two bytes.
         #expect(MemoryLayout<Transaction>.size == 84)
         #expect(interiorPadding(of: Transaction.self).isEmpty)
