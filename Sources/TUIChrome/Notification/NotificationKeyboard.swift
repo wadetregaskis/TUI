@@ -1,9 +1,9 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  NotificationKeyboard.swift
 //
-//  How the keyboard reaches a toast's buttons: F6 to the newest toast with
-//  one and on to the older ones, Escape to dismiss the toast holding the
-//  focus, and Tab as for any passive section.
+//  How the keyboard reaches a toast: F6 to the newest and on to the older
+//  ones, Escape to dismiss the toast holding the focus, and Tab as for any
+//  passive section.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -13,34 +13,38 @@ import TUIFoundation
 
 // MARK: - Notification Keyboard
 
-/// The keyboard's route to the buttons on toasts — there is always one, as
-/// for every pointer interaction in TUI.
+/// The keyboard's route to toasts — there is always one, as for every pointer
+/// interaction in TUI: the focus holds a toast as the pointer resting on it
+/// does, and reaches its buttons.
 ///
-/// The buttons of every toast drawn are one PASSIVE focus section
-/// (``sectionID``), as the window's toolbars are: Tab reaches it after the
-/// page, and it never takes the keyboard by itself, so a toast arriving never
-/// moves the focus out from under the person typing.
+/// The focus stops of every toast drawn — its buttons, or the toast itself
+/// where it has none — are one PASSIVE focus section (``sectionID``), as the
+/// window's toolbars are: Tab reaches it after the page, and it never takes
+/// the keyboard by itself, so a toast arriving never moves the focus out from
+/// under the person typing.
 ///
 /// - **F6** — the key browsers and Windows use to move between a page and its
-///   notification bar — moves the focus to the newest toast with a button;
-///   again, to the next older one; past the oldest, back to the section it
-///   came from (``FocusManager/deactivateSection(id:)``). Registered first, so
-///   asked last: an app's own F6 handler wins. The status bar names it while a
-///   toast with a button is drawn and the focus is elsewhere. It reaches a
+///   notification bar — moves the focus to the newest toast; again, to the
+///   next older one; past the oldest, back to the section it came from
+///   (``FocusManager/deactivateSection(id:)``). Registered first, so asked
+///   last: an app's own F6 handler wins. The status bar names it while a
+///   toast is drawn and the focus is elsewhere. It reaches a
 ///   toast nothing covers while a sheet, an alert or a dialog holds the
 ///   keyboard too (``NotificationLayer``) — it hears through the surface's
 ///   grab — but not while a menu is open, which takes every key.
-/// - **Escape**, while a toast's button has the focus, dismisses that toast and
+/// - **Escape**, while a toast has the focus, dismisses that toast and
 ///   moves the focus on to the next older one, or back where it came from: a
 ///   status bar item of the section, so the bar says so. Over a presented
-///   surface, Escape is the surface's — it closes it — unless a toast's button
-///   has the focus.
+///   surface, Escape is the surface's — it closes it — unless a toast has the
+///   focus.
 @MainActor
 enum NotificationKeyboard {
-    /// The focus section every toast's buttons register in.
+    /// The focus section every toast's stops register in.
     static let sectionID = "notifications"
 
-    /// The focus ID of the button at `index` on the toast of `id`.
+    /// The focus ID of the button at `index` on the toast of `id`: at 0, the
+    /// toast itself for one with no buttons, so it is where F6 lands on
+    /// either kind.
     static func focusID(_ id: NotificationID, button index: Int) -> String {
         prefix(id) + String(index)
     }
@@ -50,14 +54,15 @@ enum NotificationKeyboard {
         "notification-\(id.rawValue.uuidString)-"
     }
 
-    /// The toast among `toasts` whose button has the focus, if one has.
+    /// The toast among `toasts` the focus is on — on the toast, or one of its
+    /// buttons — if it is on one.
     static func focused(among toasts: [NotificationID], focusManager: FocusManager?) -> NotificationID? {
         guard let focused = focusManager?.currentFocusedID else { return nil }
         return toasts.first { focused.hasPrefix(prefix($0)) }
     }
 
     /// Registers, for this walk, the keys that reach `toasts` — the toasts
-    /// drawn with buttons, newest first — and what the status bar says of
+    /// drawn, newest first — and what the status bar says of
     /// them. Nothing where there are none, or nothing to register with.
     static func register(toasts: [NotificationID], service: NotificationService, context: RenderContext) {
         let environment = context.environment

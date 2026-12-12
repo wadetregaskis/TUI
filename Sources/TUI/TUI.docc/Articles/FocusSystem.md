@@ -30,9 +30,11 @@ not to a button above the scroll view, while Right from a row of a vertical one
 goes to the button beside it. Tab is unchanged, and the arrows still stay inside the active focus
 section.
 
-F6 moves the focus to the newest toast that has a button, again to the next
-older one, and past the oldest back where it came from; Tab also reaches the
-toasts' buttons after the page. A toast never takes the focus by itself. See
+F6 moves the focus to the newest toast, again to the next older one, and past
+the oldest back where it came from; Tab also reaches the toasts after the page.
+On a toast with buttons the focus lands on the first; a toast without any is a
+stop in its own right. A toast never moves the focus to itself, and it waits
+while it has the focus. See
 <doc:Presentation#Notifications>.
 
 Inside a `NavigationSplitView`, Arrow Left and Right move focus to the

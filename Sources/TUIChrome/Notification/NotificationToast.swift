@@ -45,7 +45,8 @@ struct NotificationToast: View {
     /// still drawn, and still take a click, for the fade-out that follows.
     let choose: @MainActor (_ action: @escaping @MainActor @Sendable () -> Void) -> Void
 
-    /// Called when the pointer enters or leaves the toast's box.
+    /// Called when the pointer enters or leaves the toast's box, which holds
+    /// it while the pointer is over it.
     var onHover: (@MainActor (Bool) -> Void)?
 
     @Environment(\.stringLanguage) private var stringLanguage
@@ -85,6 +86,7 @@ struct NotificationToast: View {
             }
         }
         .frame(width: max(1, width - Self.chromeWidth), alignment: .leading)
+        .modifier(StopWithoutButtons(id: entry.id, isStop: !Self.hasButtons(entry)))
         // The framework's chrome keeps the blank cell inside its line that an
         // app's `.border()` no longer draws (the owner, 2026-11-17).
         .bordered(style: nil, colour: AnimatedColor(entry.style.colour), width: 1, insetsContent: true)
@@ -110,5 +112,23 @@ struct NotificationToast: View {
         guard entry.actions.isEmpty, entry.staysUntilDismissed else { return entry.actions }
         let close = LocalizationService.shared.string(for: LocalizationKey.Button.close, in: language)
         return [NotificationAction(verbatim: close, role: .close) {}]
+    }
+}
+
+/// A toast with no buttons as a focus stop of its own, so F6 reaches it, and
+/// holds it, as it does a toast with buttons; one with buttons is reached by
+/// them, and is left as it is. A click doesn't focus it: the pointer holds it
+/// by resting there.
+private struct StopWithoutButtons: ViewModifier {
+    let id: NotificationID
+    let isStop: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isStop {
+            content.focusable(id: NotificationKeyboard.focusID(id, button: 0), interactions: .activate)
+        } else {
+            content
+        }
     }
 }

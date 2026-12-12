@@ -192,7 +192,7 @@ TUI adds these items of its own:
 | `↩` | *(what claimed it)* | None — informational | Yes, while something claims the key |
 | Undo's key | undo | Undo the last step | Yes, while there is a step to undo |
 | Redo's key | redo | Redo the step undone | Yes, while there is a step to redo |
-| `F6` | notification | Move the focus to a toast's buttons | Yes, while a toast with buttons is up and the focus is elsewhere |
+| `F6` | notification | Move the focus to a toast | Yes, while a toast is up and the focus is elsewhere |
 
 These appear on the right side of the status bar, drawn `⌃Q quit`, `A appearance` and `T theme` (see One-letter keys). Appearance, theme, Escape and Return are controlled by ``View/statusBarSystemItems(theme:appearance:returnKey:escapeKey:)``. Undo and redo are controlled by ``StatusBarState/showUndoItems``, and ``StatusBarState/showSystemItems`` removes every item in the table, quit included.
 

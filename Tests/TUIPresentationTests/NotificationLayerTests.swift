@@ -235,15 +235,35 @@ struct NotificationLayerTests {
     @Test("A covered entry's clock stops, runs on from there, and a dismissal starts it again")
     func entryClock() {
         let entry = NotificationEntry(message: "m", duration: 3, postedAtNanos: 1_000_000_000)
-        let covered = entry.covered(atNanos: 2_000_000_000)
+        let covered = entry.holding(.covered, atNanos: 2_000_000_000, allowsFadeIn: false)
         #expect(covered.age(atNanos: 9_000_000_000) == 1)
         #expect(covered.expiresAtNanos == .max)
-        let uncovered = covered.uncovered(atNanos: 9_000_000_000)
+        let uncovered = covered.releasing(.covered, atNanos: 9_000_000_000)
         #expect(uncovered.age(atNanos: 10_000_000_000) == 2)
         #expect(uncovered.expiresAtNanos == entry.expiresAtNanos + 7_000_000_000)
         let dismissed = covered.dismissed(atNanos: 9_000_000_000)
         #expect(!dismissed.isCovered)
-        #expect(dismissed.covered(atNanos: 9_500_000_000).isCovered == false, "a dismissed toast is never covered")
+        #expect(dismissed.holding(.covered, atNanos: 9_500_000_000, allowsFadeIn: false).isCovered == false, "a dismissed toast is never covered")
+    }
+
+    @Test("Each hold stops the clock, and it runs on only once the last has gone, with the time it had left")
+    func entryHolds() {
+        // Posted at 1 s, faded in by 1.2 s, three seconds to show.
+        let entry = NotificationEntry(message: "m", duration: 3, postedAtNanos: 1_000_000_000)
+        let hovered = entry.holding(.hovered, atNanos: 2_000_000_000)
+        let both = hovered.holding(.focused, atNanos: 3_000_000_000)
+        let focusOnly = both.releasing(.hovered, atNanos: 4_000_000_000)
+        #expect(focusOnly.expiresAtNanos == .max, "the focus still holds it")
+        #expect(focusOnly.age(atNanos: 9_000_000_000) == 1)
+        let free = focusOnly.releasing(.focused, atNanos: 9_000_000_000)
+        #expect(free.holds.isEmpty)
+        #expect(free.age(atNanos: 10_000_000_000) == 2, "it runs on from where it stopped")
+        #expect(free.duration == 3, "a toast with time to spare keeps the time it had")
+        // Covering it lets go of the pointer and the focus, which cannot reach it there.
+        #expect(both.holding(.covered, atNanos: 5_000_000_000, allowsFadeIn: false).holds == .covered)
+        // Taken with under a second to go, it is given two.
+        let late = entry.holding(.hovered, atNanos: 4_000_000_000)
+        #expect(abs(late.duration - (2.8 + NotificationEntry.heldVisible)) < 1e-9)
     }
 
     @Test("A toast posted in the same instant a sheet opens still finishes fading in beneath the sheet and then waits")

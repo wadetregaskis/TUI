@@ -20,12 +20,12 @@ import TUIFoundation
 /// ```
 ///
 /// The buttons sit on the toast's last row, in the order given. The keyboard
-/// reaches them as it reaches every toast's: **F6** moves the focus to the
-/// newest toast with a button, F6 again to the next older one, and past the
-/// oldest back where it was; Tab reaches them too, after the page. Return
-/// chooses the focused button, Escape dismisses its toast. The status bar
-/// names F6 while a toast has a button. A toast's buttons answer a click as
-/// well, and its fade waits while one of them has the focus.
+/// reaches them as it reaches every toast: **F6** moves the focus to the
+/// newest toast, on its first button, F6 again to the next older one, and past
+/// the oldest back where it was; Tab reaches them too, after the page. Return
+/// chooses the focused button, Escape dismisses its toast. A toast's buttons
+/// answer a click as well, and its time stands still while one of them has the
+/// focus.
 ///
 /// The action runs on the main actor, at the moment of the choice. It is
 /// `@Sendable` because a post may come from any thread.

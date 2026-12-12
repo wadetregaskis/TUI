@@ -342,8 +342,8 @@ extension NotificationService {
                 let entry = state.entries[index]
                 state.entries[index] =
                     covered.contains(entry.id)
-                    ? entry.covered(atNanos: now, allowsFadeIn: allowingFadeIn.contains(entry.id))
-                    : entry.uncovered(atNanos: now)
+                    ? entry.holding(.covered, atNanos: now, allowsFadeIn: allowingFadeIn.contains(entry.id))
+                    : entry.releasing(.covered, atNanos: now)
             }
         }
     }
@@ -432,27 +432,32 @@ extension NotificationService {
         dismiss { $0.placement == placement }
     }
 
-    /// Holds the notification `id` names visible at `now`, as long as a
-    /// button on it has the focus (``NotificationEntry/held(atNanos:)``).
-    func keepVisible(_ id: NotificationID, atNanos now: UInt64) {
+    /// Notes which notification the focus is on at `now` — on its toast, or
+    /// on one of its buttons — or that it is on none: that one is held, its
+    /// clock stopped, and every other one the focus held is let go, its clock
+    /// running again (``NotificationEntry/holding(_:atNanos:allowsFadeIn:)``).
+    /// Each frame the toasts are drawn.
+    func setFocused(_ id: NotificationID?, atNanos now: UInt64) {
         storage.state.withLock { state in
-            guard let index = state.entries.firstIndex(where: { $0.id == id }) else { return }
-            state.entries[index] = state.entries[index].held(atNanos: now)
+            for index in state.entries.indices {
+                let entry = state.entries[index]
+                state.entries[index] =
+                    entry.id == id ? entry.holding(.focused, atNanos: now) : entry.releasing(.focused, atNanos: now)
+            }
         }
     }
 
-    /// Marks whether the pointer is hovering the notification `id` names,
-    /// pausing its auto-dismiss timer while hovered and waking its displays
-    /// when a hover rescues a fading toast or releases one.
+    /// Notes that the pointer has come to rest over the toast of `id`, or left
+    /// it: it holds the toast as the focus does, and its displays draw a frame
+    /// where that changes what they show.
     func setHovered(_ id: NotificationID, _ isHovered: Bool) {
         let now = nowNanos()
         let displays = storage.state.withLock { state -> [RenderCache.Link]? in
             guard let index = state.entries.firstIndex(where: { $0.id == id }) else { return nil }
             let before = state.entries[index]
-            let after = before.hovered(isHovered, atNanos: now)
+            let after = isHovered ? before.holding(.hovered, atNanos: now) : before.releasing(.hovered, atNanos: now)
             state.entries[index] = after
-            let changed = before.isHovered != after.isHovered || before.duration != after.duration
-            return changed ? state.displays : nil
+            return before.holds != after.holds ? state.displays : nil
         }
         for link in displays ?? [] { link.requestFrame() }
     }

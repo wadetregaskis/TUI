@@ -46,16 +46,17 @@ struct NotificationEntry: Identifiable, Sendable {
     /// Whether it is drawn above or below what is presented over the window.
     let layer: NotificationLayer
 
+    /// What holds it on screen now, its clock stopped: nothing for one whose
+    /// clock runs.
+    private(set) var holds: NotificationHold = []
+
     /// Whether it is covered now — under a presentation, waiting for its
     /// window, or waiting off screen for room.
-    private(set) var isCovered = false
+    var isCovered: Bool { holds.contains(.covered) }
 
-    /// Whether the pointer is resting over its toast, holding it on screen.
-    private(set) var isHovered = false
-
-    /// The reading at which its clock stops while covered or hovered: `now` for
-    /// an off-screen toast or one already faded in, and ``fadeInEndNanos`` for
-    /// an on-screen toast paused mid-fade-in so it finishes appearing first.
+    /// The reading at which its clock stops while held: `now` for an
+    /// off-screen toast or one already faded in, and ``fadeInEndNanos`` for an
+    /// on-screen toast held mid-fade-in, so it finishes appearing first.
     private(set) var pausedSinceNanos: UInt64?
 
     /// How long its clock was stopped before ``pausedSinceNanos``, all told.
@@ -122,8 +123,8 @@ struct NotificationEntry: Identifiable, Sendable {
     }
 
     /// Whether its clock is currently standing still at `now`: false before
-    /// ``pausedSinceNanos``, while an on-screen covered or hovered toast is
-    /// still finishing its fade-in.
+    /// ``pausedSinceNanos``, while an on-screen held toast is still finishing
+    /// its fade-in.
     func isClockStopped(atNanos now: UInt64) -> Bool {
         guard let since = pausedSinceNanos else { return false }
         return now >= since
@@ -150,57 +151,49 @@ struct NotificationEntry: Identifiable, Sendable {
         return flushed
     }
 
-    /// This notification, covered at `now`: its clock stops, until
-    /// ``uncovered(atNanos:)`` — immediately when off screen (`allowsFadeIn`
-    /// false), or as soon as its fade-in finishes when drawn beneath a
-    /// presentation (`allowsFadeIn` true). One dismissed — going, whatever
-    /// covers it — is unchanged.
-    func covered(atNanos now: UInt64, allowsFadeIn: Bool = false) -> Self {
+    /// How long a toast stays visible after the pointer or the focus lets go
+    /// of it, at the least, in seconds: one taken near or during its fade-out
+    /// is put back to full strength with this long to go, so it doesn't vanish
+    /// the moment it is let go.
+    static let heldVisible: TimeInterval = 2
+
+    /// This notification, held by `hold` at `now`: its clock stops, until
+    /// ``releasing(_:atNanos:)`` lets go of the last hold, and then runs on
+    /// from where it stopped.
+    ///
+    /// It stops at once for a toast covered off screen (`allowsFadeIn` false),
+    /// and as soon as its fade-in finishes for one drawn (`allowsFadeIn` true),
+    /// so it finishes appearing first. Covering it lets go of the pointer and
+    /// the focus, which cannot reach it there, and a covered toast takes
+    /// neither. The pointer or the focus taking a toast with less than half
+    /// of ``heldVisible`` to go gives it ``heldVisible``. One dismissed — going,
+    /// whatever holds it — is unchanged.
+    func holding(_ hold: NotificationHold, atNanos now: UInt64, allowsFadeIn: Bool = true) -> Self {
         guard !isDismissed else { return self }
-        var covered = flushingPause(atNanos: now)
-        covered.isCovered = true
-        covered.isHovered = false
-        covered.pausedSinceNanos = allowsFadeIn ? max(now, covered.fadeInEndNanos) : now
-        return covered
-    }
-
-    /// This notification, no longer covered at `now`: its clock runs again
-    /// from where it stopped unless the pointer still holds it. One not
-    /// covered is unchanged.
-    func uncovered(atNanos now: UInt64) -> Self {
-        guard isCovered else { return self }
-        var uncovered = flushingPause(atNanos: now)
-        uncovered.isCovered = false
-        if !uncovered.isHovered { uncovered.pausedSinceNanos = nil }
-        return uncovered
-    }
-
-    /// How long a hovered toast stays visible at the least after the pointer
-    /// leaves it, in seconds, so rescuing a toast near or in its fade-out does
-    /// not vanish the instant the pointer crosses its border.
-    static let hoverReleaseGrace: TimeInterval = 1.0
-
-    /// This notification with its pointer-hover state set to `hovering` at
-    /// `now`: while hovered, its visible countdown pauses (after finishing any
-    /// fade-in) and any toast already near or in its fade-out is restored to
-    /// full opacity with ``hoverReleaseGrace`` remaining.
-    func hovered(_ hovering: Bool, atNanos now: UInt64) -> Self {
-        if hovering {
-            guard !isDismissed, !isCovered, !isHovered else { return self }
-            var hovered = flushingPause(atNanos: now)
-            let visibleSoFar = max(0, hovered.age(atNanos: now) - NotificationTiming.fadeInDuration)
-            if hovered.duration - visibleSoFar < Self.hoverReleaseGrace {
-                hovered.duration = max(hovered.duration, visibleSoFar + Self.hoverReleaseGrace)
+        var held = flushingPause(atNanos: now)
+        if hold == .covered {
+            held.holds = .covered
+        } else {
+            guard !holds.contains(hold), !isCovered else { return self }
+            let visibleSoFar = max(0, held.age(atNanos: now) - NotificationTiming.fadeInDuration)
+            if held.duration - visibleSoFar < Self.heldVisible / 2 {
+                held.duration = visibleSoFar + Self.heldVisible
             }
-            hovered.isHovered = true
-            hovered.pausedSinceNanos = max(now, hovered.fadeInEndNanos)
-            return hovered
+            held.holds.insert(hold)
         }
-        guard isHovered else { return self }
-        var unhovered = flushingPause(atNanos: now)
-        unhovered.isHovered = false
-        if !unhovered.isCovered { unhovered.pausedSinceNanos = nil }
-        return unhovered
+        held.pausedSinceNanos = allowsFadeIn ? max(now, held.fadeInEndNanos) : now
+        return held
+    }
+
+    /// This notification, no longer held by `hold` at `now`: its clock runs
+    /// again from where it stopped, unless something else still holds it. One
+    /// `hold` doesn't hold is unchanged.
+    func releasing(_ hold: NotificationHold, atNanos now: UInt64) -> Self {
+        guard holds.contains(hold) else { return self }
+        var released = flushingPause(atNanos: now)
+        released.holds.remove(hold)
+        if released.holds.isEmpty { released.pausedSinceNanos = nil }
+        return released
     }
 
     /// This notification as `owner`'s: for one whose owner has gone — a
@@ -218,31 +211,13 @@ struct NotificationEntry: Identifiable, Sendable {
     /// dismissed while it fades in. One already fading out, or gone, is
     /// unchanged.
     func dismissed(atNanos now: UInt64) -> Self {
-        // Its clock runs again: it is going, whatever covers or hovers it.
+        // Its clock runs again: it is going, whatever holds it.
         var dismissed = flushingPause(atNanos: now)
-        dismissed.isCovered = false
-        dismissed.isHovered = false
+        dismissed.holds = []
         dismissed.pausedSinceNanos = nil
         dismissed.duration = min(duration, max(0, dismissed.age(atNanos: now) - NotificationTiming.fadeInDuration))
         dismissed.isDismissed = true
         return dismissed
-    }
-
-    /// How long a toast whose button has the focus stays visible after the
-    /// focus leaves it, at the least, in seconds.
-    static let heldVisible: TimeInterval = 2
-
-    /// This notification, held visible at `now` because a button on it has
-    /// the focus: its visible stretch runs at least ``heldVisible`` past
-    /// `now`, extended a stretch at a time — so a held toast changes its
-    /// timing about once every ``heldVisible`` seconds, not every frame. One
-    /// dismissed is unchanged.
-    func held(atNanos now: UInt64) -> Self {
-        let visibleSoFar = age(atNanos: now) - NotificationTiming.fadeInDuration
-        guard !isDismissed, duration - visibleSoFar < Self.heldVisible / 2 else { return self }
-        var held = self
-        held.duration = max(duration, visibleSoFar + Self.heldVisible)
-        return held
     }
 
     /// The service clock's reading at which this notification has finished
@@ -253,4 +228,22 @@ struct NotificationEntry: Identifiable, Sendable {
         let lifetime = NotificationTiming.fadeInDuration + duration + NotificationTiming.fadeOutDuration
         return postedAtNanos &+ pausedNanos &+ UInt64(clamping: AnimationClock.nanoseconds(lifetime))
     }
+}
+
+// MARK: - Notification Hold
+
+/// What holds a toast on screen, its clock stopped: one or more at once, and
+/// its clock runs again when the last lets go.
+struct NotificationHold: OptionSet, Sendable {
+    let rawValue: UInt8
+
+    /// Covered: under a presentation, waiting for its window, or waiting off
+    /// screen for room.
+    static let covered = Self(rawValue: 1 << 0)
+
+    /// The pointer resting over it.
+    static let hovered = Self(rawValue: 1 << 1)
+
+    /// The focus on it, or on one of its buttons.
+    static let focused = Self(rawValue: 1 << 2)
 }

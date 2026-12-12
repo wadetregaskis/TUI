@@ -586,12 +586,17 @@ NotificationService.current.post(
     actions: [NotificationAction("Undo") { restore(files) }])
 ```
 
-The keyboard always reaches them. **F6** moves the focus to the newest toast
-with a button, F6 again to the next older one, and past the oldest back where
-it was; Tab reaches them too, after the page. Return chooses the focused
-button and Escape dismisses its toast. The status bar names F6 while a toast
-has a button. A toast doesn't fade while its button has the focus, and one
-posted with `duration: nil` and no actions gets a Close button.
+The keyboard always reaches them. **F6** moves the focus to the newest toast,
+to its first button if it has any, F6 again to the next older one, and past
+the oldest back where it was; Tab reaches them too, after the page. Return
+chooses the focused button and Escape dismisses the focused toast. The status
+bar names F6 while a toast is up. One posted with `duration: nil` and no
+actions gets a Close button.
+
+A toast waits while you read it. While the pointer rests on it, or the focus is
+on it, its time stands still, and once both have left it, it carries on where it
+stopped. One caught as it begins to fade comes back, with a couple of seconds
+to go.
 
 A ``NotificationLayer`` says whether a toast is drawn above the sheets, alerts
 and dialogs presented over the window (`.abovePresentations`), or below them

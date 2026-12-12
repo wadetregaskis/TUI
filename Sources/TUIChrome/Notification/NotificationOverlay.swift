@@ -134,12 +134,10 @@ enum NotificationOverlay {
             service.setCovered(
                 covered.union(waiting), allowingFadeIn: drawnHere.subtracting(waiting), atNanos: now)
         }
-        // The keys that reach the buttons drawn, newest first: those of the
-        // toasts nothing covers, which a presented surface does not stop.
-        let reachable = shown.filter {
-            !$0.isDismissed && !covered.contains($0.id) && NotificationToast.hasButtons($0)
-        }
-        .sorted { $0.postedAtNanos > $1.postedAtNanos }.map(\.id)
+        // The keys that reach the toasts drawn, newest first: those nothing
+        // covers, which a presented surface does not stop.
+        let reachable = shown.filter { !$0.isDismissed && !covered.contains($0.id) }
+            .sorted { $0.postedAtNanos > $1.postedAtNanos }.map(\.id)
         NotificationKeyboard.register(toasts: reachable, service: service, context: context)
         return layers
     }
@@ -201,22 +199,21 @@ enum NotificationOverlay {
     private struct ToastContext {
         /// The service the toasts are the notifications of.
         let service: NotificationService
-        /// The context a toast nothing covers is drawn in: its buttons in the
-        /// toasts' focus section.
+        /// The context a toast nothing covers is drawn in: its focus stops — its
+        /// buttons, or the toast itself — in the toasts' focus section.
         let context: RenderContext
         /// The context a covered toast is drawn in: isolated, so its buttons
         /// are inert, as the page's are under a sheet.
         let coveredContext: RenderContext
         /// The frame's instant, on the service's clock.
         let now: UInt64
-        /// The notifications to draw, the one whose button has the focus held
-        /// visible.
+        /// The notifications to draw, the one the focus is on held.
         let entries: [NotificationEntry]
         /// The ones covered this frame.
         let covered: Set<NotificationID>
-        /// The toasts nothing covers with buttons, newest first, for the focus
-        /// to move on among when one is chosen.
-        let withButtons: [NotificationID]
+        /// The toasts nothing covers, newest first, for the focus to move on
+        /// among when one is chosen.
+        let reachable: [NotificationID]
 
         init(
             service: NotificationService, context: RenderContext, now: UInt64, entries: [NotificationEntry],
@@ -226,30 +223,27 @@ enum NotificationOverlay {
             self.now = now
             self.covered = covered
             let focusManager = context.environment.focusManager
-            let withButtons = entries.filter { !covered.contains($0.id) && NotificationToast.hasButtons($0) }
+            let reachable = entries.filter { !covered.contains($0.id) }
                 .sorted { $0.postedAtNanos > $1.postedAtNanos }.map(\.id)
-            self.withButtons = withButtons
-            // A toast whose button has the focus waits: its fade starts no
-            // sooner than a moment after the focus leaves it.
-            if let held = NotificationKeyboard.focused(among: withButtons, focusManager: focusManager) {
-                service.keepVisible(held, atNanos: now)
-                let drawnHere = Set(entries.map(\.id))
-                self.entries = service.activeEntries().filter { drawnHere.contains($0.id) }
-            } else {
-                self.entries = entries
-            }
+            self.reachable = reachable
+            // The toast the focus is on is held, as one under the pointer is:
+            // its clock waits until the focus leaves it.
+            service.setFocused(
+                NotificationKeyboard.focused(among: reachable, focusManager: focusManager), atNanos: now)
+            let drawnHere = Set(entries.map(\.id))
+            self.entries = service.activeEntries().filter { drawnHere.contains($0.id) }
             // Made only where something is covered: isolating makes the
             // throwaway focus manager and dispatcher a backdrop draws into.
             coveredContext = covered.isEmpty ? context : context.isolatedForBackground()
             var drawing = context
-            if !withButtons.isEmpty {
+            if !reachable.isEmpty {
                 // Passive, as the toolbars' are: Tab reaches it after the page,
                 // and it never takes the keyboard by itself.
                 let section = NotificationKeyboard.sectionID
                 focusManager?.registerPassiveSection(id: section)
                 drawing.environment.activeFocusSectionID = section
                 if overPresentation {
-                    // Over a sheet, an alert or a dialog, the buttons are as
+                    // Over a sheet, an alert or a dialog, the toasts are as
                     // modal as it is: Tab stays among them, the window's bars
                     // stay inert while they have the focus, and the surface's
                     // presenter leaves the focus with them rather than taking
@@ -277,17 +271,17 @@ enum NotificationOverlay {
         /// at the click, rather than by drawing a dismissed toast's buttons
         /// disabled, which would change how its fade looks.
         func choose(_ id: NotificationID) -> @MainActor (@escaping @MainActor @Sendable () -> Void) -> Void {
-            let (service, withButtons) = (service, withButtons)
+            let (service, reachable) = (service, reachable)
             let focusManager = context.environment.focusManager
             return { [weak focusManager] action in
                 guard service.isUndismissed(id) else { return }
                 action()
                 service.dismiss(id)
-                if let focusManager { NotificationKeyboard.moveOn(after: id, among: withButtons, focusManager: focusManager) }
+                if let focusManager { NotificationKeyboard.moveOn(after: id, among: reachable, focusManager: focusManager) }
             }
         }
 
-        /// Holds the toast of `id` on screen while the pointer rests over it.
+        /// Holds the toast of `id` while the pointer rests over it.
         func hover(_ id: NotificationID) -> @MainActor (Bool) -> Void {
             let service = service
             return { isHovered in service.setHovered(id, isHovered) }

@@ -87,6 +87,14 @@ extension View {
     nonisolated public func focusable(_ isFocusable: Bool = true, interactions: FocusInteractions) -> some View {
         FocusableModifier(content: self, isFocusable: isFocusable, interactions: interactions)
     }
+
+    /// Marks this view as a focus stop registered as `id`, with the given
+    /// interactions: for the framework's own chrome, which moves the focus to
+    /// the stop by its id, as a notification toast with no buttons is reached
+    /// from F6.
+    nonisolated package func focusable(id: String, interactions: FocusInteractions) -> some View {
+        FocusableModifier(content: self, isFocusable: true, interactions: interactions, explicitFocusID: id)
+    }
 }
 
 /// `StateStorage` property indices for ``FocusableModifier`` (a static index on
@@ -106,6 +114,8 @@ nonisolated struct FocusableModifier<Content: View>: View {
     let content: Content
     let isFocusable: Bool
     let interactions: FocusInteractions
+    /// The id it registers under, or `nil` for one made from its identity.
+    var explicitFocusID: String?
 
     @MainActor var body: Never {
         fatalError("FocusableModifier renders via Renderable")
@@ -291,7 +301,7 @@ nonisolated struct FocusableModifier<Content: View>: View {
 
         let id = FocusRegistration.persistFocusID(
             context: context,
-            explicitFocusID: nil,
+            explicitFocusID: explicitFocusID,
             defaultPrefix: "focusable",
             propertyIndex: FocusableStateIndex.focusID)
 
@@ -362,7 +372,8 @@ nonisolated struct FocusableModifier<Content: View>: View {
 /// stop, and it keeps its place, as SwiftUI's form keeps a modified row.
 @MainActor extension FocusableModifier: FormRowRewrapping {
     func rewrappingFormRow<V: View>(_ row: V) -> any View {
-        FocusableModifier<V>(content: row, isFocusable: isFocusable, interactions: interactions)
+        FocusableModifier<V>(
+            content: row, isFocusable: isFocusable, interactions: interactions, explicitFocusID: explicitFocusID)
     }
 }
 
