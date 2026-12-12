@@ -198,6 +198,28 @@ struct TabViewPageStyleTests {
         #expect(app.screen.contains("|"), "\(app.screen.text)")
     }
 
+    @Test("A focused tab view's dots over a narrow page stay within its width, and the width keeps them")
+    func focusDotsOverANarrowPageStayWithinTheTabView() {
+        let app = TestApp(width: 40, height: 6) {
+            HStack(spacing: 0) {
+                TabView(selection: .constant(0)) {
+                    Tab("One", value: 0) { Text("A") }
+                    Tab("Two", value: 1) { Text("B") }
+                    Tab("Three", value: 2) { Text("C") }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                Text("XYZ")
+            }
+        }
+        app.press(.tab)
+        #expect(app.focusedID != nil, "a keyboard could not reach the pages")
+        // The pages are one cell wide, yet the tab view keeps the cells its
+        // dots take when the focus shows them, so they are drawn whole and
+        // over nothing beside it.
+        #expect(app.screen.contains("● ○ ○"), "\(app.screen.text)")
+        #expect(app.screen.contains("XYZ"), "\(app.screen.text)")
+    }
+
     @Test("A narrow frame with many pages keeps the selected dot on screen")
     func manyPagesInNarrowFrameKeepSelectedDotOnScreen() {
         let pages = Pages()

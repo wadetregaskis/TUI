@@ -621,7 +621,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         let contentHeight = tallestContentHeight(
             insets: insets, available: ctx.availableWidth, context: ctx)
         let indexHeight = pageIndexHeight(ctx)
-        let indexWidth = indexHeight > 0 ? min(max(0, ctx.availableWidth), pageIndexChipWidth) : 0
+        let indexWidth = pageIndexWidth(ctx)
         let panelWidth = max(widest, rows.map(compactRowWidth).max() ?? 0, indexWidth)
         return ViewSize(
             width: panelWidth, height: stripChrome(rows, bordered: false) + contentHeight + indexHeight,
@@ -988,7 +988,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
             : []
         // Pages give up a row beneath them to their dots, where they are shown.
         let indexHeight = pageIndexHeight(context)
-        let indexWidth = indexHeight > 0 ? min(max(0, context.availableWidth), pageIndexChipWidth) : 0
+        let indexWidth = pageIndexWidth(context)
         let panelWidth = max(widest, rows.map(compactRowWidth).max() ?? 0, indexWidth)
 
         // Render the content at the full panel width (so a ViewThatFits editor

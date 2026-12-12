@@ -89,11 +89,25 @@ extension _TabViewCore {
         on buffer: inout FrameBuffer, selectedIndex: Int, width: Int, palette: any Palette, context: RenderContext
     ) {
         guard buffer.height > 0 else { return }
-        let chipWidth = min(max(1, context.availableWidth), pageIndexChipWidth)
+        // The panel's width, not the space offered: the tab view measured to
+        // it (``pageIndexWidth(_:)``), and dots past it would draw over what
+        // stands beside.
+        let chipWidth = min(width, pageIndexChipWidth)
         let chip = pageIndexRow(
             selectedIndex: selectedIndex, isFocused: true, width: chipWidth, palette: palette,
             context: context)
         buffer.composite(with: chip, at: (x: max(0, (width - chip.width) / 2), y: buffer.height - 1))
+    }
+
+    /// The cells the panel keeps across for the dots, where they may be drawn:
+    /// beneath the pages where they are shown, and over the page's bottom row
+    /// where they are hidden and the tab view can take the focus as a stop of
+    /// its own (``overlayFocusedPageIndex(on:selectedIndex:width:palette:context:)``).
+    /// Kept whether or not the focus is there, so the tab view's width never
+    /// changes as it comes and goes.
+    func pageIndexWidth(_ context: RenderContext) -> Int {
+        guard let style = pageStyle(context), style.showsIndex(pages: tabs.count) || tabs.count > 1 else { return 0 }
+        return min(max(0, context.availableWidth), pageIndexChipWidth)
     }
 
     /// The cells the row of dots takes between its ends, the caps included:
