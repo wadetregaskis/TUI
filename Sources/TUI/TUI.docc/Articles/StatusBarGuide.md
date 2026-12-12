@@ -220,7 +220,7 @@ A sheet's Escape is the sheet's. Items its content declares with `.statusBarItem
 
 ### Overriding `⌃Q quit`
 
-A user-defined status bar item with the quit key's shortcut overrides the built-in quit binding for that view context:
+A user-defined status bar item named by the quit key, with an action, takes the quit key for that view context:
 
 ```swift
 EditorView()
@@ -231,7 +231,9 @@ EditorView()
     }
 ```
 
-This works because status bar items with actions are handled before the default quit binding. The built-in `⌃Q quit` system item is also removed from the display when a user item uses the same shortcut string.
+This works because status bar items with actions are handled before the default quit binding. The item takes the built-in `⌃Q quit` item's place in the bar, and every key press the quit key quits on runs its action instead. It's named by the quit key as the bar draws it, so an app that moves the quit key (below) names its item with `statusBar.quitShortcut.shortcutSymbol`: under ``QuitShortcut/q`` an item named `"q"` takes both `q` and Shift-Q, as the quit does, and an item named `Shortcut.quit` is an item for ⌃Q, which no longer quits.
+
+The item replaces the quit key only, and only while its view context holds the bar: the menu bar's Quit still quits, and so does ⌃Q while a sheet is up. To ask before quitting rather than replace the quit, put `dismissalConfirmationDialog` on the app's top-level content, which asks for every one of them.
 
 ### Changing the global quit shortcut
 

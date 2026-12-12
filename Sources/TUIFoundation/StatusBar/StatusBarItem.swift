@@ -462,8 +462,10 @@ extension StatusBarItem {
 extension StatusBarItem {
     /// Whether an item could match `event` at all: a bare key, or one with
     /// Shift. The shortcut vocabulary spells no Control or Option chord
-    /// (``matches(_:)``), so no item takes one, and a question asked only
-    /// about such chords — the user's quit key's — need not gather the items
+    /// (``matches(_:)``), so no item takes one by itself — the app's quit
+    /// key's is taken for an item named by it, by the status bar
+    /// (`StatusBarState.overridesQuit(_:)`) — and a question asked only about
+    /// such chords — the user's quit key's — need not gather the items
     /// (`StatusBarState.takesAny(of:)`).
     static func mayMatch(_ event: KeyEvent) -> Bool {
         !event.ctrl && !event.alt

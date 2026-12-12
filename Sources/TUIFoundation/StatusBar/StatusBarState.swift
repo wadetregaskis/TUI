@@ -733,11 +733,14 @@ extension StatusBarState {
     /// Asked only about the quit key's Control chords, it does not gather
     /// the items at all: only a ``StatusBarItem`` runs (``item(taking:among:)``),
     /// and none takes a Control or Option chord
-    /// (``StatusBarItem/mayMatch(_:)``). Gathering them — sets, sorts and
-    /// filters of every item — after every frame cost each app something for
-    /// an answer that could only be no.
+    /// (``StatusBarItem/mayMatch(_:)``) but the app's quit key's, for an item
+    /// named by it. Gathering them — sets, sorts and filters of every item —
+    /// after every frame cost each app something for an answer that could
+    /// only be no.
     package func takesAny(of events: [KeyEvent]) -> Bool {
-        guard !itemActionsSuppressed, events.contains(where: StatusBarItem.mayMatch) else { return false }
+        guard !itemActionsSuppressed,
+            events.contains(where: { StatusBarItem.mayMatch($0) || quitShortcut.matches($0) })
+        else { return false }
         let items = currentItems
         return events.contains { item(taking: $0, among: items) != nil }
     }
@@ -756,8 +759,11 @@ extension StatusBarState {
         // the user what ESC does *right now*; here we make the behaviour
         // match.
         let escapeIsClaimedByModal = escapeLabelOverride != nil && event.key == .escape
+        // An item named by the quit key takes every event the quit key does
+        // (`overridesQuit(_:)`), as it takes the quit item's place on the bar.
+        let isQuitKey = quitShortcut.matches(event)
 
-        for item in items ?? currentItems where item.matches(event) {
+        for item in items ?? currentItems where item.matches(event) || isQuitKey && overridesQuit(item) {
             // Any item matching an Escape event IS an Escape binding —
             // whatever its display string. This used to compare the display
             // glyph (`item.shortcut == "⎋"`), so an item spelled differently
@@ -771,6 +777,21 @@ extension StatusBarState {
             }
         }
         return nil
+    }
+
+    // Broken from 2026-10-31, when ⌃Q became the default quit key, until
+    // 2026-12-12: an item spelled `Shortcut.quit` took the bar's place for the
+    // quit and none of its key, which no item could match.
+    /// Whether `item` is named by the quit key: the app's own action in its
+    /// place, at layer 1, ahead of the quit at layer 4. Named by the key as it
+    /// is drawn, as the bar matches an item to the quit item it replaces
+    /// (``currentItems``), so that the item drawn for the key is the one that
+    /// takes it; and taking every event the key quits on, so that no form of
+    /// the key — Shift-Q under ``QuitShortcut/q`` — still quits past it. An
+    /// item that only names a key bound elsewhere does not take it.
+    private func overridesQuit(_ item: any StatusBarItemProtocol) -> Bool {
+        guard let item = item as? StatusBarItem, item.matchesKeys else { return false }
+        return item.shortcut == quitShortcut.shortcutSymbol
     }
 }
 

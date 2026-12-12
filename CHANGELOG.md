@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A status-bar item named by the quit key takes the quit key again, whichever key that is.** `StatusBarItem(shortcut: Shortcut.quit, label: "close") { … }` replaced the bar's `⌃Q quit` but not the key, which went on quitting the app, since ⌃Q became the default quit key: no item could match a Control chord. Now an item with an action whose `shortcut` is the quit key's symbol (`statusBar.quitShortcut.shortcutSymbol`) runs on every key press the quit key quits on, Shift-Q too under `QuitShortcut.q`, which used to quit past an item named `"q"`. No other item takes a Control chord. To ask before quitting rather than replace the quit, `dismissalConfirmationDialog` on the app's top-level content still asks for the quit key, the menu bar's Quit and a click on the bar's quit item alike.
+
 **Pressing Escape in a `.searchable` query field after filtering all focusable results away now yields focus so the restored results take focus on the re-render instead of leaving focus trapped in the search field.**
 
 **Active keyboard carries (`Ctrl+R`) are now preserved when a view switches mouse reporting off (`DragAndDropSession.cancelForLostMouseReporting`), while pointer-driven drags and reorders still cancel cleanly.**

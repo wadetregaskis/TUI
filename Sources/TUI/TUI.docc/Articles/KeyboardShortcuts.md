@@ -429,7 +429,7 @@ says.
 
 ### Overriding the quit key in a local view context
 
-A user-defined status bar item with the quit key's shortcut and an action intercepts the key before the default quit binding runs:
+A user-defined status bar item named by the quit key, with an action, intercepts the key before the default quit binding runs:
 
 ```swift
 EditorView()
@@ -440,7 +440,7 @@ EditorView()
     }
 ```
 
-This is the correct way to repurpose ⌃Q for a specific screen, dialog, or focus section. The matching item takes the key first, so the built-in quit never runs.
+This is the correct way to repurpose ⌃Q for a specific screen, dialog, or focus section. The matching item takes every press the quit key quits on, so the built-in quit never runs. An app that moves the quit key names the item with `statusBar.quitShortcut.shortcutSymbol`. To ask before quitting instead, use `dismissalConfirmationDialog` on the top-level content; see <doc:StatusBarGuide>.
 
 ## Focus Navigation
 
