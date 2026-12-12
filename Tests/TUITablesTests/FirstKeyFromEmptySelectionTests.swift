@@ -335,13 +335,51 @@ struct FirstKeyFromEmptySelectionTests {
 
     /// A-FIRSTKEY-3: Space clearing the selection is the user's own act, and
     /// leaves the cursor where it is, drawn, for the next arrow to go on from.
-    @Test("After Space clears the selection the cursor is drawn on its row, and Down goes on from it")
+    /// It still holds for a multiple selection under the modifier, and for any
+    /// list without it; a single selection under the modifier is no longer
+    /// emptied by Space at all (SPACE-UNDER-FOLLOW (b), owner, 2026-12-12).
+    @Test("After Space clears a multiple selection the cursor is drawn on its row, and Down goes on from it")
     func spaceClearKeepsTheCursor() {
+        let selected = Selected()
+        let app = TestApp(width: 40, height: 12) {
+            Table(rows, selection: Binding(get: { selected.multiple }, set: { selected.multiple = $0 })) {
+                TableColumn("Name", value: \Row.name)
+            }
+            .selectionFollowsCursor()
+                .inRegularSizeClasses()
+        }
+        app.press(.tab)
+        app.press(.down, times: 3)
+        #expect(selected.multiple == [2])
+        app.press(.space)
+        #expect(selected.multiple.isEmpty)
+        #expect(distinctRows(app, among: firstNames) == ["c-2-"], "\(app.screen)")
+        app.press(.down)
+        #expect(selected.multiple == [3])
+    }
+
+    @Test("Without the modifier, after Space clears the selection the cursor is drawn on its row, and goes on from it")
+    func spaceClearKeepsTheCursorWithoutTheModifier() {
+        let selected = Selected()
+        selected.single = 2
+        let app = table(selected, follows: false)
+        app.press(.space)
+        #expect(selected.single == nil)
+        #expect(distinctRows(app, among: firstNames) == ["c-2-"], "\(app.screen)")
+        app.press(.down)
+        app.press(.space)
+        #expect(selected.single == 3)
+    }
+
+    /// As on macOS, where a single-selection list can't be emptied from the
+    /// keyboard.
+    @Test("Under the modifier, Space on a single selection's row keeps it, and the cursor stays on it")
+    func spaceKeepsASingleSelection() {
         let selected = Selected()
         let app = table(selected)
         app.press(.down, times: 3)
         app.press(.space)
-        #expect(selected.single == nil)
+        #expect(selected.single == 2)
         #expect(distinctRows(app, among: firstNames) == ["c-2-"], "\(app.screen)")
         app.press(.down)
         #expect(selected.single == 3)
@@ -360,6 +398,18 @@ struct FirstKeyFromEmptySelectionTests {
         #expect(distinctRows(app, among: firstNames) == ["c-2-"], "\(app.screen)")
         app.press(.down)
         #expect(selected.single == 3)
+    }
+
+    /// Space selects a row the selection is not on, then keeps it.
+    @Test("Space selects the row the pointer parked the cursor on, and a second Space keeps it")
+    func spaceOnAPointerParkedCursor() throws {
+        let selected = Selected()
+        let app = TestApp(PointerApp(selected: selected, rows: rows), width: 40, height: 12)
+        try app.hover(over: "c-2-")
+        app.press(.space)
+        #expect(selected.single == 2)
+        app.press(.space)
+        #expect(selected.single == 2)
     }
 
     /// The same on the first row, where the cursor stood, unplaced, already.

@@ -237,11 +237,14 @@ Every key that moves the cursor then selects the row it lands on: the arrows,
 Home and End, the paging keys, type select, and a tree's Left onto a branch's
 parent. With a `Set` selection such a key selects that row alone; Shift with an
 arrow, extend mode and ⌃A still build a larger selection, and Space still
-toggles the cursor's row. It is an environment value, so it reaches every list,
-table, radio group and segmented picker below it, and `.selectionFollowsCursor(false)`
-keeps one control's cursor apart inside it. In the column of a collapsed split
-view the keys still only move the cursor, since choosing a row there goes to the
-next column.
+toggles the cursor's row. With a single selection, Space on the selected row
+does nothing, so Space never empties it, as no key does on macOS.
+
+It is an environment value, so it reaches every list, table, radio group and
+segmented picker below it, and `.selectionFollowsCursor(false)` keeps one
+control's cursor apart inside it. In the column of a collapsed split view the
+keys still only move the cursor, since choosing a row there goes to the next
+column.
 
 The other way round, a selection the app writes — a Find selecting a match, a
 Duplicate selecting the copy — moves the cursor onto the selected row, with the

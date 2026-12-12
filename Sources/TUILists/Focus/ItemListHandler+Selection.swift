@@ -30,7 +30,32 @@ extension ItemListHandler {
             primaryAction(id)
             return
         }
-        if key == .space { toggleFocusedRow() } else { chooseFocusedRow() }
+        if key == .space {
+            // Taken, so it reaches nothing else, as on macOS, where Space in
+            // a single-selection list does nothing.
+            if spaceKeepsSelection { return }
+            toggleFocusedRow()
+        } else {
+            chooseFocusedRow()
+        }
+    }
+
+    // Asked for by tuitop (G4, 2026-12-09): a master list with details beside
+    // it wants a selection always. The owner ruled it so on 2026-12-12
+    // (SPACE-UNDER-FOLLOW (b)); A-FIRSTKEY-3 (Space clears, the cursor stays
+    // placed and drawn) still holds for a multiple selection and for a list
+    // without the modifier.
+    /// Whether Space leaves the focused row as it is: under
+    /// `.selectionFollowsCursor()`, a single selection's selected row. A
+    /// single-selection list on macOS can't be emptied from the keyboard, and a
+    /// list whose keys select as they move is that list. A multiple selection
+    /// keeps Space's toggle, the keyboard's stand-in for a Command-click, and a
+    /// row the selection is not on (the pointer moved the cursor there) is
+    /// still selected by it. Not in the column of a collapsed split view, where
+    /// Space chooses the row and goes to the next column.
+    private var spaceKeepsSelection: Bool {
+        selectionFollowsCursor && selectionMode == .single && compactColumnAdvance == nil
+            && isSelected(at: focusedIndex)
     }
 
     // Link rows: measured in `Tools/SwiftUIProbes/NavigationLink as a list

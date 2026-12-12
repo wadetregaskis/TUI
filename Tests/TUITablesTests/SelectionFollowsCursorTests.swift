@@ -125,8 +125,8 @@ struct SelectionFollowsCursorTests {
         #expect(selection.single == "delta")
     }
 
-    @Test("A table's arrows select, and Space still toggles the cursor's row")
-    func tableMovementSelectsAndSpaceToggles() {
+    @Test("A table's arrows select, and Space on the selected row leaves it selected")
+    func tableMovementSelectsAndSpaceKeeps() {
         let selection = Selection()
         let app = table(selection)
         // From nothing selected the first Down selects the first row, as on
@@ -135,12 +135,40 @@ struct SelectionFollowsCursorTests {
         #expect(selection.single == "alpha")
         app.press(.down)
         #expect(selection.single == "bravo")
-        // Space clearing it is the user's own act: the cursor stays placed,
-        // and the next Down goes on from it (A-FIRSTKEY-3).
+        // A single selection can't be emptied from the keyboard, as on macOS
+        // (tuitop's G4, 2026-12-09; SPACE-UNDER-FOLLOW (b), owner, 2026-12-12).
+        app.press(.space)
+        #expect(selection.single == "bravo")
+        app.press(.down)
+        #expect(selection.single == "charlie")
+    }
+
+    @Test("A list's Space on the selected row leaves it selected; after the app's clear it selects nothing")
+    func listSpaceKeepsTheSelection() {
+        let selection = Selection()
+        let app = list(selection, follows: true)
+        app.press(.down)
+        app.press(.down)
+        #expect(selection.single == "bravo")
+        app.press(.space)
+        #expect(selection.single == "bravo")
+        // The app's clear forgets the position, as on macOS: Space has no row
+        // to act on, and Down selects the first.
+        selection.single = nil
         app.press(.space)
         #expect(selection.single == nil)
         app.press(.down)
-        #expect(selection.single == "charlie")
+        #expect(selection.single == "alpha")
+    }
+
+    @Test("Without the modifier, Space on the selected row still empties the selection")
+    func defaultSpaceEmpties() {
+        let selection = Selection()
+        let app = list(selection, follows: nil)
+        app.press(.space)
+        #expect(selection.single == "alpha")
+        app.press(.space)
+        #expect(selection.single == nil)
     }
 
     @Test("A multiple selection becomes the cursor's row alone; Space and Shift still build one")
@@ -170,6 +198,31 @@ struct SelectionFollowsCursorTests {
         #expect(selection.multiple.count == rows.count)
         app.press(.down)
         #expect(selection.multiple == ["delta"])
+        // Space keeps its toggle here, the keyboard's Command-click.
+        app.press(.space)
+        #expect(selection.multiple.isEmpty)
+    }
+
+    @Test("An outline's Space on the selected row leaves it selected, a branch's and a leaf's")
+    func outlineSpaceKeepsTheSelection() {
+        let selection = Selection()
+        let tree = [Node(id: "root", children: [Node(id: "leaf")]), Node(id: "other")]
+        let app = TestApp(width: 40, height: 12) {
+            List(tree, children: \.children, selection: Binding(get: { selection.single }, set: { selection.single = $0 })) {
+                Text($0.id)
+            }
+            .selectionFollowsCursor()
+        }
+        app.press(.tab)
+        app.press(.down)
+        #expect(selection.single == "root")
+        app.press(.space)
+        #expect(selection.single == "root")
+        app.press(.right)  // opens root; the cursor stays on it
+        app.press(.down)
+        #expect(selection.single == "leaf")
+        app.press(.space)
+        #expect(selection.single == "leaf")
     }
 
     @Test("A tree table's Left onto the parent selects the parent")

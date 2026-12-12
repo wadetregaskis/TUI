@@ -51,8 +51,10 @@ extension View {
     /// onto a branch's parent. With a multiple selection, such a key selects
     /// that row alone, as a plain arrow does on macOS; Shift with an arrow
     /// still extends the selection from its anchor, and Space and Ctrl-A still
-    /// build one. Space toggles the cursor's row either way. A click and the
-    /// pointer are unchanged.
+    /// build one: Space toggles the cursor's row. With a single selection,
+    /// Space selects the cursor's row but never empties the selection, as on
+    /// macOS: on the selected row it does nothing. A click and the pointer are
+    /// unchanged.
     ///
     /// The nearest setting wins, so `.selectionFollowsCursor(false)` keeps one
     /// list's cursor apart inside a subtree that follows.

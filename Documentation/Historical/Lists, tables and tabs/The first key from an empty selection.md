@@ -200,6 +200,22 @@ selection (the owner's HE-LISTESC: it keeps it and goes on, as macOS's does);
 the user's own clears in a multiple selection are ⌃⇧A and ⌃A on a selection
 of every row, and they keep the cursor as Escape's did.
 
+**Narrowed (owner, 2026-12-12, SPACE-UNDER-FOLLOW (b)).** A-FIRSTKEY-3 no
+longer covers a single selection under `.selectionFollowsCursor()`: there
+Space on the selected row does nothing, so it never empties the selection. On
+a Mac a single-selection list can't be emptied from the keyboard, and a list
+whose keys select as they move is that list. tuitop's master list, with the
+details beside it, had to swallow Space to keep a selection (its G4,
+2026-12-09). A-FIRSTKEY-3 still holds for a multiple selection under the
+modifier, where Space is the keyboard's ⌘-click, and for every list without
+it. Space on a row the selection is not on (one the pointer parked the cursor
+on) still selects it. `SelectionFollowsCursorTests.tableMovementSelectsAndSpaceToggles`
+became `tableMovementSelectsAndSpaceKeeps`, and
+`FirstKeyFromEmptySelectionTests.spaceClearKeepsTheCursor` now pins
+A-FIRSTKEY-3 on a multiple selection, with
+`spaceClearKeepsTheCursorWithoutTheModifier` beside it and
+`spaceKeepsASingleSelection` for the new case.
+
 ### The plan
 
 | Stage | What | Estimate | Tests that encode today's behaviour |
@@ -259,7 +275,7 @@ flag off, the cursor is on no row (`cursorIsUnplaced`):
 | A typed letter | selects the first row it names, the first row's own letter included | the same |
 | Home, End, Page Up, Page Down | select the first row, the last, a page below the first row, the first (V8) | scroll only |
 | The app empties the selection | the cursor is on no row again: the next Down selects the first row | the same |
-| Space, ⌃A or ⌃⇧A empties it (Escape until 2026-12-05, HE-LISTESC) | the cursor stays, drawn, and the next Down goes on from it (A-FIRSTKEY-3) | no Space toggle, ⌃A toggle or ⌃⇧A |
+| Space, ⌃A or ⌃⇧A empties it (Escape until 2026-12-05, HE-LISTESC; Space a multiple selection only since 2026-12-12, SPACE-UNDER-FOLLOW) | the cursor stays, drawn, and the next Down goes on from it (A-FIRSTKEY-3) | no Space toggle, ⌃A toggle or ⌃⇧A |
 | The pointer parks the cursor | placed, drawn, the next Down goes on from it (A-FIRSTKEY-2) | no such cursor |
 | The list takes the focus | no row is drawn as the cursor's, and nothing is scrolled to | the same |
 

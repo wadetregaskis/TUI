@@ -20,6 +20,12 @@ through every other at once, and redraws the views that read the key through any
 suites already did. So a store made in a view's body, afresh each frame, no longer reads the file before the last
 frame's store has saved a write to it, and no longer shows the old value.
 
+**Under `.selectionFollowsCursor()`, Space no longer empties a single selection.** On a Mac a single-selection list
+can't be emptied from the keyboard, and in a list whose keys select as they move, Space now keeps it: Space on
+the selected row does nothing. Space on another row, one the pointer moved the cursor to, still selects it, and a
+multiple selection keeps Space's toggle. A master list with details beside it no longer needs to swallow Space to
+keep a selection. Lists without the modifier are unchanged.
+
 **A split view's dividers, and an inspector's, stay where they were left from one launch to the next.** When the
 reader moves the divider of an `HSplitView`, a `VSplitView` or an inspector, the sizes are kept in the window's scene
 storage, beside your app's `@SceneStorage` values, and the next launch puts them back, scaled to the terminal's size

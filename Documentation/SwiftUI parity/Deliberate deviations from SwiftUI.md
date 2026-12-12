@@ -2826,8 +2826,11 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   tab view chooses a tab on Return, where a macOS sidebar selects as the cursor
   moves. `.selectionFollowsCursor()` (TUI's) gives macOS's behaviour where an
   app wants it: a key that moves the cursor of a list, table, radio group or
-  segmented picker below it selects what it lands on. The other way round
-  matches: a selection the app writes, or starts with, moves the cursor onto
+  segmented picker below it selects what it lands on. Under it, Space on a
+  single selection's selected row does nothing, so, as on macOS, the keyboard
+  can't empty a single selection; a multiple selection keeps Space's toggle
+  (the owner, 2026-12-12, SPACE-UNDER-FOLLOW (b), narrowing A-FIRSTKEY-3).
+  The other way round matches: a selection the app writes, or starts with, moves the cursor onto
   it (a `Set`'s first selected row, unless the cursor is on one already), with
   the modifier and without it, so the next arrow goes on from there.
 - **Why:** not recorded at first. Space toggling at the cursor is how the keyboard
