@@ -135,6 +135,29 @@ struct ModifiedKeyTests {
         #expect(heard.log.isEmpty, "a field without onSubmit let the chord through to the default button")
     }
 
+    /// As SwiftUI's vertical field does: ⌥↩ a newline, ⌃↩ a line separator
+    /// (U+2028), and ⇧↩ submits, as Return does.
+    @Test("A vertical field takes a line break from Option- and Ctrl-Return")
+    func verticalFieldBreaksTheLine() {
+        let heard = Heard()
+        let app = TestApp(width: 40, height: 8) {
+            VStack {
+                TextField("Notes", text: heard.textBinding, axis: .vertical)
+                    .onSubmit { heard.log.append("submit") }
+                Button("OK") { heard.log.append("default") }.keyboardShortcut(.defaultAction)
+            }
+        }
+        app.type("a")
+        app.press(KeyEvent(key: .enter, alt: true))
+        app.type("b")
+        app.press(KeyEvent(key: .enter, ctrl: true))
+        app.type("c")
+        #expect(heard.text == "a\nb\u{2028}c")
+        #expect(heard.log.isEmpty, "neither submitted nor pressed the default button")
+        app.press(KeyEvent(key: .enter, shift: true))
+        #expect(heard.log == ["submit"])
+    }
+
     @Test("A handler that asks for Ctrl-Return still gets it")
     func claimedChordStillArrives() {
         let heard = Heard()

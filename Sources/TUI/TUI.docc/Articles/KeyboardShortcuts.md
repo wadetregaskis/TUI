@@ -911,9 +911,10 @@ handler, a `.keyboardShortcut` with those modifiers, or a control that binds
 it, such as a field's ⌥← or a list's ⌃R. The focus system claims ⌃⇥ and
 ⌃⇧⇥, which move the focus as on a Mac. Nothing takes a chord for the plain
 key.
-So ⌃↩ and ⌥↩ press no default button and submit no field, ⌃Space toggles no
-switch, ⌥↓ moves no focus, and ⌥⎋ closes no sheet. A Mac app's default button
-and fields treat ⌃↩, ⌥↩ and ⌘↩ the same way.
+So ⌃↩ and ⌥↩ press no default button and submit no field (a vertical field
+puts in a line break for them, as on a Mac), ⌃Space toggles no
+switch, ⌥↓ moves no focus, and ⌥⎋ closes no sheet. On a Mac, too, ⌃↩, ⌥↩
+and ⌘↩ press no default button and submit no field.
 
 ```swift
 Button("Send") { send() }
