@@ -177,11 +177,23 @@ final class _DialogKeyStop: PersistedFocusable, FocusDrawnOnlyAtItself {
         }
     }
 
-    /// Whether `buffer` draws a box round itself: its bottom-right corner is a
-    /// border cell. A `Dialog`, a `Panel` or a `.border()` does; plain content
-    /// laid on the sheet does not.
+    /// Whether `buffer` draws a box round itself: its bottom-right cell is a
+    /// border's corner, under a border's wall. A `Dialog`, a `Panel` or a
+    /// `.border()` does; plain content laid on the sheet does not, even where
+    /// its last row ends in a rule or a full bar, as a divider's or a progress
+    /// bar's does.
     static func isBoxed(_ buffer: FrameBuffer) -> Bool {
-        buffer.lines.last?.stripped.last.map(isBorderCell) ?? false
+        let lines = buffer.lines
+        guard lines.count >= 2, let corner = lines[lines.count - 1].stripped.last,
+            let wall = lines[lines.count - 2].stripped.last
+        else { return false }
+        return isBorderCell(corner) && !runsStraight(corner) && isBorderCell(wall)
+    }
+
+    /// Whether `cell` is a Box Drawing line that runs straight on, where a
+    /// corner turns: a rule's, never a box's corner.
+    private static func runsStraight(_ cell: Character) -> Bool {
+        "─━│┃┄┅┆┇┈┉┊┋╌╍╎╏═║╴╵╶╷╸╹╺╻╼╽╾╿".contains(cell)
     }
 
     /// Whether `cell` is a box's: a Box Drawing glyph, or the full block a

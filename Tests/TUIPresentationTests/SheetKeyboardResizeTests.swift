@@ -324,6 +324,17 @@ struct SheetKeyboardResizeTests {
         #expect(DialogDrag.isBorderCell("█") && DialogDrag.isBorderCell("─"), "a block border's, a line border's")
     }
 
+    @Test("Content is a box by its corner, not by a rule or a bar that ends its last row")
+    func boxedByItsCorner() {
+        #expect(DialogDrag.isBoxed(FrameBuffer(lines: ["┌──┐", "│ab│", "└──┘"])))
+        #expect(DialogDrag.isBoxed(FrameBuffer(lines: ["╭──╮", "╰──╯"])))
+        #expect(DialogDrag.isBoxed(FrameBuffer(lines: ["████", "█ab█", "████"])), "a block border's")
+        // A divider under text, and a full bar under text, draw no box.
+        #expect(!DialogDrag.isBoxed(FrameBuffer(lines: ["text", "────"])))
+        #expect(!DialogDrag.isBoxed(FrameBuffer(lines: ["text", "████"])))
+        #expect(!DialogDrag.isBoxed(FrameBuffer(lines: ["text"])))
+    }
+
     @Test("The status bar names the focused stop's keys")
     func statusBarHint() {
         let harness = harness()
