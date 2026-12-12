@@ -483,10 +483,6 @@ package final class WindowChromeState {
     /// one drawn.
     package var searchFieldOffer: SearchFieldOffer? { _searchFieldOffer }
 
-    /// The field, with its scopes, that a claimed `searchable` handed over this
-    /// walk for the search item to draw: the first one drawn.
-    package var searchField: AnyView? { _searchFieldOffer?.field }
-
     /// ``searchFieldOffer``'s storage.
     private var _searchFieldOffer: SearchFieldOffer?
 

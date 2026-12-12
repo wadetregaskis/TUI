@@ -51,12 +51,6 @@ public struct ButtonRole: Equatable, Sendable {
         default: .done
         }
     }
-
-    /// The title a button with this role and no label of its own shows — see
-    /// ``Button/init(role:action:)`` — in the framework's own words, localized.
-    var defaultTitle: String {
-        LocalizationService.shared.string(for: defaultTitleKey)
-    }
 }
 
 /// The default label to use for a button: the title its role implies.
