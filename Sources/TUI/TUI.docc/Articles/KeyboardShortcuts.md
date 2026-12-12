@@ -902,6 +902,36 @@ The terminal encodes modifiers differently from GUI frameworks:
 - **Shift**: Only auto-detected for uppercase letters. The terminal does not send distinct shift codes for most keys.
 - **⌘**: Never sent in the legacy encodings. Under the kitty keyboard protocol a ⌘ chord the terminal does not keep for itself arrives as the protocol's Super modifier, and reaches only `onKeyPress` handlers and the shortcuts that ask for a real ⌘ (``View/keyboardShortcutsMatchCommand(_:)``), never anything that matches a bare key: ⌘K types nothing into a field.
 
+### A modified key does only what asks for it
+
+A key held with Control or ⌘, or with Option on a key that types nothing, is a
+chord. It does only what something asks for by that chord: an `onKeyPress`
+handler, a `.keyboardShortcut` with those modifiers, or a control that binds
+it, such as a field's ⌥← or a list's ⌃R. Nothing takes it for the plain key.
+So ⌃↩ and ⌥↩ press no default button and submit no field, ⌃Space toggles no
+switch, ⌃⇥ moves no focus, and ⌥⎋ closes no sheet. A Mac app's default button
+and fields treat ⌃↩, ⌥↩ and ⌘↩ the same way.
+
+```swift
+Button("Send") { send() }
+    .keyboardShortcut(.return, modifiers: .control)   // ⌃↩ sends
+Button("OK") { save() }
+    .keyboardShortcut(.defaultAction)                 // ↩ saves; ⌃↩ never does
+```
+
+Some keys are not chords:
+
+- **Shift**, and **Option on Space or a character**, still type. Where the
+  terminal reports the text a key typed, the field gets that text: ⇧Space is a
+  zero-width non-joiner on a Persian layout, and ⌥Space a no-break space on
+  many. Where it reports none, the key types itself.
+- **Caps Lock** and the numeric keypad are states, not modifiers: Return with
+  Caps Lock on is Return.
+- **⌃M, ⌃J, ⌃H, ⌃I and ⌃[** are what a terminal's legacy encoding sends for
+  Return, newline, Backspace, Tab and Escape, and they still act as those
+  keys. A terminal that sends a plain Return for ⌃↩ sends Return, and TUI
+  can't tell the difference.
+
 ## Key Symbols
 
 Every key TUI names on screen — a menu row's shortcut column, the status
@@ -957,7 +987,7 @@ var body: some View {
 
 You rarely need the details of this section. They matter when two things want the same key.
 
-TUI uses a layered event dispatch system. When a key is pressed, it passes through up to five main layers. The first layer that consumes the event wins: remaining layers are skipped. Layer 0 (text input) and Layer 3 (focus system) are mutually exclusive: when a text input element is focused, Layer 0 runs and Layer 3 is skipped. The one key Layer 0 does not offer the focused text control is an Emacs editing chord your own `.keyboardShortcut` is on; see <doc:KeyboardShortcuts#Your-Shortcuts-and-the-Editing-Chords>.
+TUI uses a layered event dispatch system. When a key is pressed, it passes through up to five main layers. The first layer that consumes the event wins: remaining layers are skipped. Layer 0 (text input) and Layer 3 (focus system) are mutually exclusive: when a text input element is focused, Layer 0 runs and Layer 3 is skipped. The one key Layer 0 does not offer the focused text control is an Emacs editing chord your own `.keyboardShortcut` is on; see <doc:KeyboardShortcuts#Your-Shortcuts-and-the-Editing-Chords>. A chord goes through the same layers, but only what binds it by its chord takes it; see <doc:KeyboardShortcuts#A-modified-key-does-only-what-asks-for-it>.
 
 Before any of them comes the **focus path**: SwiftUI's `onKeyPress` handlers on the views that contain the focused control, asked outermost first. They come even before a focused text input, as they do in SwiftUI, which is safe only because they are focus-gated; see <doc:KeyboardShortcuts#Responding-to-Key-Presses>.
 

@@ -595,6 +595,8 @@ public protocol Focusable: AnyObject {
 
 A default extension provides sensible defaults for `canBeFocused` (`true`), `onFocusReceived()`, and `onFocusLost()` (both no-ops). Only `focusID` and `handleKeyEvent(_:)` must be implemented.
 
+Your `handleKeyEvent(_:)` is handed every key, chords included. Check the event's modifiers, and return `false` for a chord your view doesn't bind, so that ⌃↩ is not taken for Return. TUI's own controls do the same (<doc:KeyboardShortcuts#A-modified-key-does-only-what-asks-for-it>).
+
 ### Using FocusReference
 
 ``FocusReference`` is the imperative API for checking and requesting focus inside a view by id (the declarative `@FocusState` property wrapper is the SwiftUI-style alternative):
@@ -624,7 +626,7 @@ The focus system handles a key in Layer 3 of the key event pipeline (<doc:Keyboa
 2. Layer 0: text input, when `focusManager.hasTextInputFocus` — mutually exclusive with Layer 3
 3. Layer 1 (status bar) gets first chance at everything else. A presented alert or modal publishes its own `⎋ dismiss` item here, which is what stops a page's `⎋ back` from firing underneath it
 4. Layer 2: `KeyEventDispatcher` dispatches `.onKeyEvent` handlers (deepest view first); then an open pop-up menu's type select is asked (Layer 2.5), the menu holding the keyboard without the focus
-5. Layer 3: `FocusManager` delegates to the focused view's `handleKeyEvent(_:)`, then handles ⇥/⇧⇥ and arrow key fallback; an arrow an app `.keyboardShortcut` is on, bare or with any modifier, goes on to Layer 3.5 instead
+5. Layer 3: `FocusManager` delegates to the focused view's `handleKeyEvent(_:)`, then handles ⇥/⇧⇥ and arrow key fallback, never for a chord such as ⌃⇥ or ⌥↓; an arrow an app `.keyboardShortcut` is on, bare or with any modifier, goes on to Layer 3.5 instead
 6. Layer 3.5: the app's `.keyboardShortcut`s, `.defaultAction` (Return) and `.cancelAction` (Escape) among them — so a default button fires only once the focused control has let the key through
 7. Layer 4 (default bindings) handles quit, theme cycling, etc.
 

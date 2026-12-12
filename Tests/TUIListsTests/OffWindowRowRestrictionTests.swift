@@ -142,8 +142,8 @@ struct OffWindowRowRestrictionTests {
         try fixture.wheel(down: 6, view)
         #expect(handler.drawnOffset > 0, "row 0 is out of the window (offset \(handler.drawnOffset))")
 
-        // The chord itself is refused; the key then goes on to the cursor
-        // keys, as it does on a pinned row on screen.
+        // The chord itself is refused, and the key goes no further: a chord is
+        // never the plain Down (MODKEY-1).
         #expect(handler.nudgeFocusedRow(by: 1) == false, "the move chord is refused")
         _ = handler.handleKeyEvent(KeyEvent(key: .down, ctrl: true))
         #expect(fixture.moves.isEmpty, "\(fixture.moves.map { (Array($0.0), $0.1) })")

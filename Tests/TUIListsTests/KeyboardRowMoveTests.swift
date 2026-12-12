@@ -303,16 +303,16 @@ struct KeyboardRowMoveTests {
         #expect(rows.items == ["a", "b", "c", "d", "e"], "nor below the last")
     }
 
-    /// Without `onMove` there is nothing to reorder, so the chord goes on to
-    /// mean what the plain arrow means — it moves the cursor, exactly as it did
-    /// before this feature existed.
-    @Test("A list with no onMove moves nothing")
+    /// Without `onMove` there is nothing to reorder, and the chord is not the
+    /// plain arrow either: it does nothing, and goes on for something else to
+    /// take (MODKEY-1).
+    @Test("A list with no onMove moves nothing, not even the cursor")
     func nudgeNeedsOnMove() {
         let rows = RowBox()
         let handler = makeHandler(rows, reorderable: false)
-        #expect(press(handler, .down, ctrl: true))
+        #expect(!press(handler, .down, ctrl: true))
         #expect(rows.items == ["a", "b", "c", "d", "e"])
-        #expect(handler.focusedIndex == 1, "the cursor moved, the rows did not")
+        #expect(handler.focusedIndex == 0, "neither the cursor nor the rows moved")
     }
 
     /// Mid-move the same chords move the SLOT, so the two ways of reordering do

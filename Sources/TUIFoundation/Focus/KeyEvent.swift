@@ -24,6 +24,9 @@ package final class KeyEventDispatcher {
         /// Whether it is asked while a section holds the keyboard as well
         /// (``insertHandler(at:sectionID:hearsThroughGrab:_:)``).
         var hearsThroughGrab = false
+        /// Whether it is asked for a key held with a command modifier
+        /// (``addHandler(sectionID:hearsCommandChords:_:)``).
+        var hearsCommandChords = false
         let handler: (KeyEvent) -> Bool
     }
 
@@ -94,9 +97,17 @@ extension KeyEventDispatcher {
     ///     `context.environment.activeFocusSectionID`. A handler outside any
     ///     section passes `nil` and is silenced whenever some section holds the
     ///     keyboard.
+    ///   - hearsCommandChords: Whether it is asked for a key held with a
+    ///     command modifier (`KeyEvent.holdsCommandModifier`: ⌃↩, ⌥⎋, ⌃Space)
+    ///     as well: for a handler that matches such a chord by its modifiers
+    ///     (⌃R, ⌃C) or hears every key (an app's `onKeyEvent`). One that acts
+    ///     on a plain key — Escape closing a sheet, Return choosing a menu's
+    ///     row — is not, so it never takes a chord for the plain key.
     ///   - handler: A closure that returns true if the key was handled.
-    package func addHandler(sectionID: String? = nil, _ handler: @escaping (KeyEvent) -> Bool) {
-        handlers.append(Entry(sectionID: sectionID, handler: handler))
+    package func addHandler(
+        sectionID: String? = nil, hearsCommandChords: Bool = false, _ handler: @escaping (KeyEvent) -> Bool
+    ) {
+        handlers.append(Entry(sectionID: sectionID, hearsCommandChords: hearsCommandChords, handler: handler))
     }
 
     /// Registers a key handler at `position` in the registration order, rather
@@ -324,7 +335,8 @@ extension KeyEventDispatcher {
         return false
     }
 
-    /// Dispatches a key event to handlers.
+    /// Dispatches a key event to handlers: for a key held with a command
+    /// modifier, only those that hear chords.
     ///
     /// - Parameter event: The key event to dispatch.
     /// - Returns: True if any handler consumed the event.
@@ -332,8 +344,9 @@ extension KeyEventDispatcher {
     package func dispatch(_ event: KeyEvent) -> Bool {
         // Process in reverse order (most recent handlers first) — and, while a
         // surface holds the keyboard, only the handlers registered inside it.
+        let chorded = event.holdsCommandModifier
         for entry in handlers.reversed()
-        where hears(sectionID: entry.sectionID) || entry.hearsThroughGrab {
+        where (hears(sectionID: entry.sectionID) || entry.hearsThroughGrab) && (!chorded || entry.hearsCommandChords) {
             if entry.handler(event) { return true }
         }
         return false

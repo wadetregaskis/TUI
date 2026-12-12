@@ -41,7 +41,9 @@ extension _MenuBarCore {
         for event: KeyEvent, highlighted: Int, mnemonics: [Character?]
     ) -> BarModeAction {
         let count = mnemonics.count
-        guard count > 0, !isMenuBarKey(event) else { return .leave }
+        // A chord leaves, as any key the mode has no use for does: ⌃← is no
+        // Left (MODKEY-1).
+        guard count > 0, !isMenuBarKey(event), !event.holdsCommandModifier else { return .leave }
         switch event.key {
         case .left: return .highlight((highlighted - 1 + count) % count)
         case .right: return .highlight((highlighted + 1) % count)
@@ -83,7 +85,11 @@ extension _MenuBarCore {
                 .presenting(context.identity))
         let mnemonics = titles.mnemonics
         let keysAfterFrame = context.environment.keysAfterFrame
-        context.environment.keyEventDispatcher?.addHandler(sectionID: sectionID) { [weak state] event in
+        // Every key, chords included: a chord leaves the mode as any other
+        // key does, and a Control one is pressed again.
+        context.environment.keyEventDispatcher?.addHandler(
+            sectionID: sectionID, hearsCommandChords: true
+        ) { [weak state] event in
             guard let state, let highlighted = state.highlightedTitle, event.phase != .release else { return false }
             switch Self.barModeAction(for: event, highlighted: highlighted, mnemonics: mnemonics) {
             case .highlight(let index): state.highlight(index)

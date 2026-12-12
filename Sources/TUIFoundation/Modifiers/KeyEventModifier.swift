@@ -81,7 +81,9 @@ enum KeyEventRegistrar {
         keys: Set<Key>?, handler: @escaping (KeyEvent) -> Bool, sectionID: String?,
         context: RenderContext
     ) {
-        context.environment.keyEventDispatcher!.addHandler(sectionID: sectionID) { event in
+        // The app's handler hears every key it names, chords included: its
+        // own code says what a modifier does.
+        context.environment.keyEventDispatcher!.addHandler(sectionID: sectionID, hearsCommandChords: true) { event in
             if let keys, !keys.contains(event.key) { return false }
             return handler(event)
         }

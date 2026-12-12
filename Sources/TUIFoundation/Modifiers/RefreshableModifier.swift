@@ -365,7 +365,7 @@ enum RefreshRegistrar {
     @MainActor
     static func register(action: RefreshAction, sectionID: String?, context: RenderContext) {
         let focusManager = context.environment.focusManager
-        context.environment.keyEventDispatcher?.addHandler(sectionID: sectionID) { event in
+        context.environment.keyEventDispatcher?.addHandler(sectionID: sectionID, hearsCommandChords: true) { event in
             guard event.ctrl, case .character(let character) = event.key,
                 character.lowercased() == "r"
             else { return false }

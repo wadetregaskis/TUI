@@ -102,7 +102,7 @@ struct InputHandlerQuitKeyTests {
         #expect(shortcut.probe.fired == ["⌃\\"] && shortcut.probe.quits == 0, "a .keyboardShortcut takes it")
 
         let handler = makeFixture()
-        handler.dispatcher.addHandler { event in
+        handler.dispatcher.addHandler(hearsCommandChords: true) { event in
             handler.probe.fired.append("onKeyEvent")
             return event.key == .character("\\")
         }
@@ -166,7 +166,7 @@ struct InputHandlerQuitKeyTests {
     func catchAllHearsTheByteOnce() {
         let fixture = makeFixture(aliasing: .all)
         let heard = Heard()
-        fixture.dispatcher.addHandler { event in
+        fixture.dispatcher.addHandler(hearsCommandChords: true) { event in
             heard.events.append(event)
             return false
         }
@@ -176,7 +176,7 @@ struct InputHandlerQuitKeyTests {
         #expect(fixture.probe.fired == ["⌃4"] && fixture.probe.quits == 0, "and ⌘4 fires")
 
         let shifted = makeFixture(aliasing: .all)
-        shifted.dispatcher.addHandler { event in
+        shifted.dispatcher.addHandler(hearsCommandChords: true) { event in
             guard event.shift, event.ctrl, event.key == .character("\\") else { return false }
             shifted.probe.fired.append("⌃⇧\\")
             return true

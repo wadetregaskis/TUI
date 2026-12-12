@@ -44,7 +44,7 @@
 ///     triggerKeys: [.enter]  // Only Enter, not Space
 /// )
 /// ```
-package final class ActionHandler: Focusable {
+package final class ActionHandler: CommandChordScreening {
     /// The unique identifier for this focusable element.
     package let focusID: String
 

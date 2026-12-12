@@ -191,7 +191,8 @@ struct InputHandlerTests {
     @Test("A view that consumes Ctrl-Z pre-empts the suspend")
     func consumedCtrlZDoesNotSuspend() {
         let fixture = makeFixture()
-        fixture.dispatcher.addHandler { event in
+        // As an app's `onKeyEvent` registers, hearing chords.
+        fixture.dispatcher.addHandler(hearsCommandChords: true) { event in
             event.ctrl && event.key == .character("z")
         }
 

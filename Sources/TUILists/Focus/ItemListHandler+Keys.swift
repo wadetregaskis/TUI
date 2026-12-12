@@ -15,6 +15,24 @@ import TUIFoundation
 // MARK: - Key Event Handling
 
 extension ItemListHandler {
+    // MODKEY-1 (owner, 2026-12-09).
+    /// The chords a list binds: its row shortcuts (``RowShortcuts``: ⌃R to
+    /// pick a row up, ⌥↑ to move it, ⌃A to select all), and in a tree ⌥→ and
+    /// ⌥←, which open and close a branch with everything under it. No other
+    /// key held with a command modifier reaches the list, so ⌃↓ does not move
+    /// the cursor and ⌃Space does not choose a row.
+    @MainActor
+    package func takesCommandChord(_ event: KeyEvent) -> Bool {
+        shortcuts.action(for: event) != nil || isTreeChord(event)
+    }
+
+    /// Whether `event` is ⌥→ or ⌥←, which in a tree open or close a branch
+    /// with everything under it.
+    private func isTreeChord(_ event: KeyEvent) -> Bool {
+        guard outlineActivation != nil, event.alt, !event.ctrl, !event.command else { return false }
+        return event.key == .left || event.key == .right
+    }
+
     @MainActor
     package func handleKeyEvent(_ event: KeyEvent) -> Bool {
         guard itemCount > 0 else { return false }
@@ -62,6 +80,11 @@ extension ItemListHandler {
         if selectionMode == .multi, let handled = handleMultiSelectionKey(event) {
             return handled
         }
+
+        // A row shortcut the keys above could not carry out (⌃↓ on a row that
+        // cannot move) goes no further: a chord is never the plain key, so it
+        // does not move the cursor instead (MODKEY-1).
+        if event.holdsCommandModifier, !isTreeChord(event) { return false }
 
         // The plain cursor keys, in their own function: not a tidying split but
         // the one this file can afford, since the six of them are half this

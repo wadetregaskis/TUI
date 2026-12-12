@@ -160,7 +160,9 @@ package enum TransferKeys {
         func register(sectionID: String?, context: RenderContext) {
             let focusManager = context.environment.focusManager
             let (trigger, focusIDs, perform) = (trigger, focusIDs, perform)
-            context.environment.keyEventDispatcher?.addHandler(sectionID: sectionID) { [weak focusManager] event in
+            context.environment.keyEventDispatcher?.addHandler(
+                sectionID: sectionID, hearsCommandChords: true
+            ) { [weak focusManager] event in
                 guard KeyboardShortcut.trigger(for: event) == trigger, let focusManager,
                     let focused = focusIDs.first(where: { focusManager.isFocused(id: $0) })
                 else { return false }
@@ -180,7 +182,9 @@ package enum TransferKeys {
         func register(sectionID: String?, context: RenderContext) {
             let focusManager = context.environment.focusManager
             let (key, chord, focusIDs, clipboard, perform) = (key, chord, focusIDs, clipboard, perform)
-            context.environment.keyEventDispatcher?.addHandler(sectionID: sectionID) { [weak focusManager] event in
+            context.environment.keyEventDispatcher?.addHandler(
+                sectionID: sectionID, hearsCommandChords: true
+            ) { [weak focusManager] event in
                 guard let focusManager, focusIDs.contains(where: { focusManager.isFocused(id: $0) }) else {
                     return false
                 }

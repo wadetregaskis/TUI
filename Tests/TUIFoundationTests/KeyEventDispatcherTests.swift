@@ -91,4 +91,25 @@ struct KeyEventDispatcherTests {
         let consumed = dispatcher.dispatch(KeyEvent(key: .enter))
         #expect(consumed == false)
     }
+
+    @Test("A handler that acts on plain keys never hears a chord; one that hears chords does")
+    func chordsReachOnlyChordHandlers() {
+        let dispatcher = KeyEventDispatcher()
+        nonisolated(unsafe) var chords = 0
+        nonisolated(unsafe) var plain = 0
+        dispatcher.addHandler(hearsCommandChords: true) { _ in
+            unsafe chords += 1
+            return false
+        }
+        dispatcher.addHandler { event in
+            unsafe plain += 1
+            return event.key == .escape
+        }
+        #expect(!dispatcher.dispatch(KeyEvent(key: .escape, alt: true)), "Option-Escape closes nothing")
+        #expect(!dispatcher.dispatch(KeyEvent(key: .enter, ctrl: true)))
+        unsafe #expect(chords == 2)
+        unsafe #expect(plain == 0)
+        #expect(dispatcher.dispatch(KeyEvent(key: .escape, shift: true)), "Shift is no command modifier")
+        unsafe #expect(plain == 1)
+    }
 }

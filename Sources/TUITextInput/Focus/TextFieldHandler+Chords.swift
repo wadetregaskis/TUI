@@ -241,3 +241,24 @@ extension TextFieldHandler {
         deleteRange(start..<cursorPosition)
     }
 }
+
+// MARK: - Chords the Field Is Offered
+
+extension TextFieldHandler {
+    // MODKEY-1 (owner, 2026-12-09).
+    /// Whether the field takes `event`, a key held with Control, or with
+    /// Option on a key that types nothing: a letter's chord, which
+    /// ``TextFieldChord`` reads and an unbound one of which the field lets go;
+    /// ⌥← and ⌥→, ⌥⌫ and ⌥⌦, the word's motions and deletions; and in a
+    /// vertical field ⌃↩ and ⌥↩, a line break and a newline. Never another,
+    /// which a field would take for the plain key: ⌃Space typed a space, and
+    /// ⌃↩ submitted a field on one line.
+    func takesCommandChord(_ event: KeyEvent) -> Bool {
+        switch event.key {
+        case .character: !event.command
+        case .enter: wrapWidth != nil
+        case .left, .right, .backspace, .delete: event.alt && !event.ctrl
+        default: false
+        }
+    }
+}

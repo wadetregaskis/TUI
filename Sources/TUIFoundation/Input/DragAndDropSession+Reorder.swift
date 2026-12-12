@@ -284,7 +284,9 @@ extension DragAndDropSession {
     /// ``ItemListHandler/handleDragScrollKey(_:)``. Declines too once the drag
     /// has been let go, its drop held for a frame (``hasLetGo``).
     package func handleDragNavigator(_ event: KeyEvent) -> Bool {
-        guard active != nil || autoScrollArmed, !hasLetGo, let zone = zoneUnderCursor() else { return false }
+        // A chord is no navigator: ⌃Page Down is not Page Down (MODKEY-1).
+        guard active != nil || autoScrollArmed, !hasLetGo, !event.holdsCommandModifier, let zone = zoneUnderCursor()
+        else { return false }
         let target = zone.vertical
         let step = event.shift ? max(1, zone.shiftStep) : 1
         // One screenful of the view under the pointer, in its own stepping

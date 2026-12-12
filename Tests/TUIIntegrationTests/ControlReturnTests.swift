@@ -4,8 +4,9 @@
 //  Ctrl-Return as itself, which only a terminal speaking the kitty keyboard
 //  protocol sends, offered as macOS layers it (owner ruling B63-KITTY,
 //  2026-10-26): to the app's handlers and shortcuts, then as the context-menu
-//  key, then to a vertical field as a line separator (U+2028), and else as
-//  Return. A legacy terminal sends a plain CR, which is Return.
+//  key, then to a vertical field as a line separator (U+2028). Else it does
+//  nothing: it is not Return (owner ruling MODKEY-1, 2026-12-09). A legacy
+//  terminal sends a plain CR, which is Return.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -58,7 +59,7 @@ struct ControlReturnTests {
         #expect(heard.log == ["send"])
     }
 
-    @Test("A vertical field puts in a line separator; one on one line submits")
+    @Test("A vertical field puts in a line separator; one on one line doesn't submit")
     func fields() {
         let heard = Heard()
         let app = TestApp(width: 40, height: 8) {
@@ -75,7 +76,7 @@ struct ControlReturnTests {
                 .onSubmit { line.log.append("submit") }
         }
         other.press(controlReturn)
-        #expect(line.log == ["submit"])
+        #expect(line.log.isEmpty)
     }
 
     /// `.contextMenu` makes its content a focus stop of its own, which holds
@@ -94,14 +95,14 @@ struct ControlReturnTests {
         #expect(heard.text.isEmpty, "the field took the chord as well")
     }
 
-    @Test("With nothing else to take it, it is Return")
-    func fallsBackToReturn() {
+    @Test("With nothing else to take it, it does nothing: it is not Return")
+    func isNotReturn() {
         let heard = Heard()
         let app = TestApp(width: 40, height: 8) {
             Button("Target") { heard.log.append("pressed") }
         }
-        app.press(controlReturn)
-        #expect(heard.log == ["pressed"])
+        #expect(!app.press(controlReturn))
+        #expect(heard.log.isEmpty)
     }
 
     @Test("A legacy terminal's plain Return is not Ctrl-Return")

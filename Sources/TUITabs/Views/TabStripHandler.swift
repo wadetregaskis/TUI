@@ -115,4 +115,11 @@ final class TabStripHandler: PersistedFocusable, AutomaticFocusDeclining {
                 && menuOpeners.pickUp(selection.wrappedValue)
         }
     }
+
+    // MODKEY-1 (owner, 2026-12-09).
+    /// The one chord the strip binds: the pick-up chord, which carries the
+    /// selected tab.
+    func takesCommandChord(_ event: KeyEvent) -> Bool {
+        KeyboardShortcut.trigger(for: event) == DragAndDropSession.carryChord.trigger
+    }
 }

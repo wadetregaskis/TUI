@@ -37,10 +37,11 @@ extension KeyEvent {
     /// whichever encoding brought it: Shift-Return is Return with Shift,
     /// Ctrl-Q the `q` with Control, Ctrl-Shift-A an `A` with both. What the
     /// input chain does with a chord nothing binds is what it does under
-    /// that protocol: Ctrl-Return goes round as Return, and Ctrl-H, I, J, M
-    /// and [ as the keys their bytes are (``legacyControlEquivalent``);
-    /// Shift-Return and Shift-Space reach every handler that reads the key
-    /// and not its modifiers as Return and Space.
+    /// that protocol: Ctrl-Return does nothing, being no Return
+    /// (``holdsCommandModifier``), Ctrl-H, I, J, M and [ go round as the keys
+    /// their bytes are (``legacyControlEquivalent``), and Shift-Return and
+    /// Shift-Space reach every handler that reads the key and not its
+    /// modifiers as Return and Space.
     ///
     /// A code point the protocol keeps for its keys that type nothing (the
     /// Basic Multilingual Plane's private-use area) is no character here, and

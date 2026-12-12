@@ -150,7 +150,7 @@ final class SplitViewToggleState {
 
 /// Drives the ▶ edge column: Return or Space brings the nearest hidden column
 /// back, as a click on it does.
-final class _SplitEdgeHandler: Focusable {
+final class _SplitEdgeHandler: CommandChordScreening {
     let focusID: String
     var canBeFocused = true
 

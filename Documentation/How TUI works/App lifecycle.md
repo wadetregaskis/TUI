@@ -154,6 +154,18 @@ everything above it, the loop included, is unchanged:
 
 When the terminal delivers a key event, the `InputHandler` dispatches it through five layers, after the focus path below, plus four refinements: an ESC pre-route before Layer 1 when an open drop-down has claimed Escape, the mid-drag Layer 0.5, an open menu's type select (Layer 2.5), and a semantic-shortcut stage — Layer 3.5 — between Layers 3 and 4. Layer 0 and Layer 3 are mutually exclusive based on `focusManager.hasTextInputFocus`:
 
+### Chords: a modified key does only what claims it
+
+A key held with Control or ⌘, or with Option on a key that types nothing (`KeyEvent.holdsCommandModifier`), never does
+the plain key's action where nothing claims it: the owner's ruling MODKEY-1 (2026-12-09). It goes down the same
+layers, but three of them screen it. The focus system offers it to one of TUI's own controls (`CommandChordScreening`,
+which every `PersistedFocusable` is) only where the control takes the chord (`takesCommandChord(_:)`), and moves no
+focus and scrolls no page for it. The key dispatcher (Layer 2) asks only the handlers registered with
+`hearsCommandChords`: an app's `onKeyEvent`, `.refreshable`'s ⌃R, the copy and paste chords and the menu bar's mode.
+The drag carry and the drag navigators let it go by. An app's own `Focusable`, the focus path's `onKeyPress` handlers
+and the keyboard shortcuts match the chord as they always did. A ⌘ chord still takes its own short route
+(`dispatchCommandChord(_:)`), and ⌃↩ its layered one, which no longer ends as Return.
+
 ### The Focus Path: SwiftUI's onKeyPress
 
 Before any layer, the `onKeyPress` handlers on the views that contain the focused control are asked, outermost first, until one answers `.handled` — SwiftUI's order. Being focus-gated, they may come before even a focused text input. Skipped while an open drop-down grabs the keyboard or a drag is in flight.

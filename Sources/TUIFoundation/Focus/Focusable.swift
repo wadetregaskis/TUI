@@ -90,9 +90,46 @@ extension Focusable {
 /// exclusivity check in each conformer's `focusID` witnesses, the getter the
 /// ring reads every frame included (CONTRIBUTING.md, "Crossing a module
 /// boundary"). A method writes the property inside the conformer's own module.
-package protocol PersistedFocusable: Focusable {
+///
+/// Every persisted handler is one of TUI's own controls, so it screens the
+/// keys held with a command modifier (``CommandChordScreening``).
+package protocol PersistedFocusable: CommandChordScreening {
     /// Answers to `focusID` from now on: the id the control declares this frame.
     func repoint(focusID: String)
+}
+
+// Owner's ruling MODKEY-1 (2026-12-09).
+/// One of TUI's own controls, which is offered a key held with a command
+/// modifier (`KeyEvent.holdsCommandModifier`: ⌃↩, ⌥←, ⌃Space) only where it
+/// takes that chord.
+///
+/// The rule is that such a key does only what something claims by its chord,
+/// never the plain key's action. Most controls match a key by its key alone,
+/// so a button pressed for Return pressed for ⌃↩ too. Screening the chord here,
+/// before ``Focusable/handleKeyEvent(_:)``, holds the rule for every such
+/// control at once; a control that binds chords (a text field's ⌥←, a list's
+/// ⌥↑ moving a row) says which (``takesCommandChord(_:)``).
+///
+/// A `Focusable` of an app's own is not screened: it is handed every key,
+/// as before, and its own code says which chords it takes.
+package protocol CommandChordScreening: Focusable {
+    /// Whether the control takes `event`, a key held with a command modifier.
+    /// `false` by default.
+    @MainActor func takesCommandChord(_ event: KeyEvent) -> Bool
+}
+
+extension CommandChordScreening {
+    @MainActor package func takesCommandChord(_ event: KeyEvent) -> Bool { false }
+}
+
+extension Focusable {
+    /// Whether this control is offered `event`: every key but one held with a
+    /// command modifier that a ``CommandChordScreening`` control does not
+    /// take.
+    @MainActor func isOffered(_ event: KeyEvent) -> Bool {
+        guard event.holdsCommandModifier, let screening = self as? any CommandChordScreening else { return true }
+        return screening.takesCommandChord(event)
+    }
 }
 
 /// A control whose focus shows only in what it draws ITSELF, never in the

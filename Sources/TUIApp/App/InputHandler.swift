@@ -74,6 +74,11 @@ import TUIView
 /// A ⌘ chord, which only the kitty keyboard protocol delivers, takes none of
 /// this: it reaches the focus path's `onKeyPress` handlers and the app's
 /// shortcuts, and nothing that matches a bare key (`dispatchCommandChord(_:)`).
+/// A key held with Control, or with Option on a key that types nothing, goes
+/// down the whole chain, but only what binds it by its chord takes it: the
+/// focused control only where it takes the chord (`CommandChordScreening`),
+/// a view handler only where it hears chords, and the focus system never
+/// moves for one. So ⌃↩ presses no default button.
 internal struct InputHandler {
     /// The status bar state for item-level event handling.
     let statusBar: StatusBarState
@@ -320,7 +325,10 @@ extension InputHandler {
     }
 
     // Owner's ruling B63-KITTY (2026-10-26): Ctrl-Return is layered as macOS
-    // layers it.
+    // layers it. Its last step, Return where nothing took it, went with the
+    // owner's ruling MODKEY-1 (2026-12-09): a recognised Ctrl-Return is not
+    // Return, as macOS's is not (Tools/SwiftUIProbes/Modified Return and the
+    // default button (MODKEY-1)/).
     /// Ctrl-Return, which arrives as itself only where the terminal speaks the
     /// kitty keyboard protocol — every legacy encoding sends a plain CR, which
     /// is Return and never comes here — offered as macOS layers it:
@@ -336,9 +344,11 @@ extension InputHandler {
     ///    line break comes first;
     /// 3. to the focused control as itself, where a vertical text field reads
     ///    it as a line separator (U+2028), the text system's
-    ///    `insertLineBreak:`;
-    /// 4. and, nothing having taken it, as the Return the legacy encodings
-    ///    would have sent.
+    ///    `insertLineBreak:`, and a text editor breaks the line.
+    ///
+    /// Nothing having taken it, it does nothing: it is not the Return the
+    /// legacy encodings would have sent, so it presses no default button and
+    /// submits no field, as on macOS.
     ///
     /// On macOS the terminal itself may keep the chord for its own contextual
     /// menu, and then it never arrives: nothing relies on it alone.
@@ -362,8 +372,7 @@ extension InputHandler {
         {
             return true
         }
-        if dispatchPress(event) { return true }
-        return dispatchPress(KeyEvent(key: .enter, alt: event.alt, phase: event.phase))
+        return dispatchPress(event)
     }
 
     // Decisions D1K, B-D1K-1: a ⌘ chord is kept from every bare-key layer here.

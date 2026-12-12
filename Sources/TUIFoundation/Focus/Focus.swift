@@ -1134,7 +1134,9 @@ extension FocusManager {
         noteInputToFocusedControl()
         // And it is the keyboard's now: what the key opens comes back to it.
         clickFocusOrigin = nil
-        guard focused.handleKeyEvent(event) else { return false }
+        // A chord the control does not bind never reaches it, to be taken for
+        // the plain key (MODKEY-1).
+        guard focused.isOffered(event), focused.handleKeyEvent(event) else { return false }
         // Bump the interaction generation so any surrounding ScrollView
         // re-renders this frame and snaps the viewport back to the focused
         // control (Phase 2 of "follow the focused control").
@@ -1159,6 +1161,11 @@ extension FocusManager {
     /// included. SwiftUI has no
     /// arrow focus fallback for a shortcut to lose the key to, so a
     /// `.keyboardShortcut(.rightArrow)` must not lose it here either.
+    ///
+    /// A key held with a command modifier (`KeyEvent.holdsCommandModifier`)
+    /// reaches the focused control only where the control takes that chord
+    /// (``CommandChordScreening``), and `commands`, and nothing else: the
+    /// focus never moves for it, and no page scrolls.
     ///
     /// - Parameters:
     ///   - event: The key event to dispatch.
@@ -1194,6 +1201,11 @@ extension FocusManager {
         }
 
         if let commands, commands(event) { return true }
+
+        // What follows is the focus system's own use of the plain keys, which
+        // a key held with a command modifier never has (MODKEY-1): ⌃⇥ does not
+        // move the focus, nor ⌥↓, nor ⌃Page Down scroll.
+        guard !event.holdsCommandModifier else { return false }
 
         // A Page Up/Down or Home/End the focused element didn't consume scrolls
         // the enclosing scroll container — so the page scrolls even while a

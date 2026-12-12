@@ -217,7 +217,7 @@ final class SplitViewWidths {
 /// arrow keys always step from the real current width. A consumed key /
 /// mouse event makes the run loop repaint, so no explicit render request is
 /// needed here (same model as ``ItemListHandler``).
-final class _SplitDividerHandler: Focusable {
+final class _SplitDividerHandler: CommandChordScreening {
     /// The id of the divider's focus section. Named by the column the divider
     /// resizes, as the handler is stored, so the two cannot disagree: hiding the
     /// sidebar moves the content column's divider from the second gap to the

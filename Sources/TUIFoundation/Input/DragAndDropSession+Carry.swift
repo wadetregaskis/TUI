@@ -155,10 +155,7 @@ extension DragAndDropSession {
             carry = nil
             return nil
         }
-        if KeyboardShortcut.trigger(for: event) == Self.carryChord.trigger {
-            endCarry(dropping: false)
-            return true
-        }
+        if event.holdsCommandModifier { return handleCarryChord(event) }
         switch event.key {
         case .tab:
             moveCarry(by: event.shift ? -1 : 1)
@@ -182,8 +179,18 @@ extension DragAndDropSession {
             // is over, so a destination out of sight can be reached.
             return nil
         default:
-            return event.ctrl || event.alt || event.command ? nil : true
+            return event.alt ? nil : true
         }
+        return true
+    }
+
+    // MODKEY-1 (owner, 2026-12-09): a chord is never taken for its plain key.
+    /// A key held with a command modifier while a carry lasts: the pick-up
+    /// chord puts the drag back, and any other goes on its way, so ⌃↩ drops
+    /// nothing and the app's quit key still quits.
+    private func handleCarryChord(_ event: KeyEvent) -> Bool? {
+        guard KeyboardShortcut.trigger(for: event) == Self.carryChord.trigger else { return nil }
+        endCarry(dropping: false)
         return true
     }
 
