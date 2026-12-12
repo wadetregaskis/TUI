@@ -1102,6 +1102,12 @@ let package = Package(
                 "TUIView",
             ]
         ),
+        // The Stress harness's own logic, as `ExampleTests` is the Example's: `@testable import Stress`, on
+        // the same platforms and for the same reason (`--selfcheck --shard`'s slices partition the cases).
+        .testTarget(
+            name: "StressTests",
+            dependencies: [.target(name: "Stress", condition: .when(platforms: [.macOS, .linux, .windows]))]
+        ),
         // `TUITesting`'s own tests, written as a client's are: `import TUITesting` and the modules the
         // views come from, with no `@testable`, so a thing a client cannot do fails to compile here.
         .testTarget(

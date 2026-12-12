@@ -14,6 +14,7 @@
 //    (no flags)     interactive — a menu of scenarios (needs a terminal)
 //    --selfcheck    render every scenario once headlessly; non-zero exit on empty
 //                   [--full-length] play every session 150 steps resized every 37 (perf cases, bigtext-open)
+//                   [--shard I/N]   only the Ith of N interleaved slices of the cases (Shard.swift)
 //    --bench        timed render loop of one scenario (no PTY; for xctrace --launch)
 //    --state-access what one @State read and write costs, on and off the main actor
 //
@@ -80,8 +81,9 @@ let usageText = """
     Stress — a performance stress harness for TUI.
 
     Interactive:  Stress
-    Self-check:   Stress --selfcheck [--scale N] [--full-length]
+    Self-check:   Stress --selfcheck [--scale N] [--full-length] [--shard I/N]
                   (--full-length: every session 150 steps resized every 37, the perf cases and bigtext-open too)
+                  (--shard I/N: only the Ith of N slices of the cases; Tools/Stress/selfcheck-sharded.sh runs all N)
     Benchmark:    Stress --bench --scenario <id> [--variant V] [--iterations N] [--cols C] [--rows R] [--cold] [--stripes automatic|enabled|disabled]
                   [--frame-checksums]  (each frame's checksum, for Tools/Profiling/frame_parity.py)
                   [--cache-sizes N]  (every cache's entry count, every N frames)
@@ -105,6 +107,25 @@ let usageText = """
 if let name = config.unknownStripes {
     print("stripes: '\(name)' names no behaviour; give automatic, enabled or disabled")
     exit(1)
+}
+
+// `--shard I/N` slices the selfcheck's cases (Shard.swift).
+// Given as anything but I/N, or to any other mode, it stops the run, as a
+// stripes value does, rather than be ignored: a shard that ran everything
+// would pass the sharded script's totals check N times over.
+let shard: Shard?
+if rawArgs.contains("--shard") {
+    guard let text = flagValue("--shard"), let parsed = Shard(text) else {
+        print("shard: \(Shard.usage)")
+        exit(1)
+    }
+    guard rawArgs.contains("--selfcheck") else {
+        print("shard: --shard slices --selfcheck, and this run is not one")
+        exit(1)
+    }
+    shard = parsed
+} else {
+    shard = nil
 }
 
 if rawArgs.contains("--help") || rawArgs.contains("-h") {
@@ -192,7 +213,7 @@ if rawArgs.contains("--help") || rawArgs.contains("-h") {
 } else if rawArgs.contains("--selfcheck") {
     refuseStripes(in: "selfcheck")
     let fullLength = rawArgs.contains("--full-length")
-    let failures = await MainActor.run { Headless.selfcheck(config, fullLength: fullLength) }
+    let failures = await MainActor.run { Headless.selfcheck(config, fullLength: fullLength, shard: shard) }
     exit(failures == 0 ? 0 : 1)
 } else if rawArgs.contains("--bench") {
     // A bench draws no terminal, so nothing answers whether it draws hairlines:

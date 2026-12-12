@@ -279,14 +279,16 @@ enum Headless {
     /// Renders every scenario (and every variant) once at a fixed size; prints
     /// dimensions. Returns the number that produced an empty buffer (a failure).
     /// `fullLength` plays the perf cases' sessions and `bigtext-open` as long
-    /// as every other (``selfcheckPlay(of:fullLength:)``).
+    /// as every other (``selfcheckPlay(of:fullLength:)``); `shard`, only its
+    /// share of the scenarios and sessions (``selfcheckPlan(_:shard:)``).
     @MainActor
-    static func selfcheck(_ config: StressConfig, fullLength: Bool = false) -> Int {
+    static func selfcheck(_ config: StressConfig, fullLength: Bool = false, shard: Shard? = nil) -> Int {
         let clock = StressClock()
         var failures = 0
-        let cases = selfcheckCases(config)
+        let plan = selfcheckPlan(config, shard: shard)
+        let cases = plan.cases
         let valueHashPlans = ValueHashPlans.tui()
-        print("selfcheck — scale \(config.scale) seed \(config.seed) @ 120x40")
+        print("selfcheck — scale \(config.scale) seed \(config.seed) @ 120x40" + (shard.map { ", shard \($0.label)" } ?? ""))
         for scenario in cases {
             let channels = HeadlessInputChannels()
             let context = makeContext(cols: 120, rows: 40, channels: channels, valueHashPlans: valueHashPlans)
@@ -369,7 +371,7 @@ enum Headless {
         // draws what it should, frame after frame, and not only at rest.
         var sessionOptions = SessionRunner.Options()
         sessionOptions.verify = true
-        for session in Sessions.all {
+        for session in plan.sessions {
             (sessionOptions.steps, sessionOptions.resizeEvery) = selfcheckPlay(of: session, fullLength: fullLength)
             let report = SessionRunner.run(session, config: config, options: sessionOptions.sized(for: session))
             let ok = report.passed
@@ -389,11 +391,7 @@ enum Headless {
             for stale in report.staleSizes.prefix(3) { print("      STALE SIZE: " + stale) }
             for line in report.walkDepths { print("      DEPTH: " + line) }
         }
-        print(
-            failures == 0
-                ? "selfcheck: all \(cases.count) cases rendered (\(Scenarios.all.count) scenarios), "
-                    + "and every session verified (\(Sessions.all.count))"
-                : "selfcheck: \(failures) FAILED")
+        print(selfcheckSummary(plan, shard: shard, failures: failures))
         return failures
     }
 

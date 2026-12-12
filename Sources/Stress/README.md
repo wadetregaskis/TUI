@@ -335,6 +335,13 @@ session it plays only as far as its script's last phase and its first resize
 resized every 3 (see its row under "Sessions: a UI in use, over time").
 `--selfcheck --full-length` plays every session 150 steps resized every 37.
 
+`--selfcheck --shard I/N` plays only the Ith of N slices of its cases: the
+scenarios and their variants, then the sessions, as one list, of which a shard
+takes every Nth from its own place. Interleaved, so each shard gets its share
+of the sessions, which cost far more than a render. Its last line is
+`selfcheck shard I/N of T cases: S cases, all passed` (or `…, F FAILED`), and
+the N shards' S add up to T.
+
 The oracle was checked the way a test is: with the kept all-rows width's
 challenge disabled (the fix of `65d3015f`), `--session editor --steps 1500
 --verify` reports 75 of 1,500 frames different from the twin's, the first at

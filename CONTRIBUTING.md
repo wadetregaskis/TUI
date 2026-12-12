@@ -830,7 +830,8 @@ When you change what is saved:
 - `Tests/ExampleTests` holds tests of the Example app's own views
   (`@testable import Example`), for when a test must drive what the app
   ships rather than a copy of its shape: a copy goes on passing after the
-  app's view is changed back.
+  app's view is changed back. `Tests/StressTests` does the same for the
+  Stress harness's own logic (`@testable import Stress`).
 - A new environment variable goes in the table in `Sources/TUIEnvironmentDocs`, or in
   the internal list if nobody using TUI would set it. A test fails until it does: see
   [Environment variables for developing TUI](Documentation/Environment%20variables%20for%20developing%20TUI.md).
@@ -1165,7 +1166,8 @@ Tests/                    ~11,600 tests across ~1,560 suites in ~1,360 files, a 
 ├── TUIStylingTests/   anything above them. Each target imports only what it
 ├── TUIViewTests/      depends on: Tools/validate-test-boundaries.sh enforces it
 ├── TUIImageTests/
-└── ExampleTests/         The Example app's own views, driven whole (@testable import Example)
+├── ExampleTests/         The Example app's own views, driven whole (@testable import Example)
+└── StressTests/          The Stress harness's own logic (@testable import Stress)
 
 Tools/
 ├── BuildDocs/            Builds the DocC reference as ONE archive covering every
