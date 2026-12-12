@@ -30,7 +30,10 @@ public struct SegmentedPickerStyle: PickerStyle, Equatable, Sendable {
 /// A picker style that presents the options as a row of compact elements.
 ///
 /// Drawn and keyed as the segmented style is, with the selected option marked
-/// as ``View/paletteSelectionEffect(_:)`` says.
+/// as ``View/paletteSelectionEffect(_:)`` says. In a menu, the options are one
+/// row of the menu, side by side, with no title: Left and Right move along it,
+/// and Return or a click picks an option. The selected one is drawn in the
+/// accent.
 public struct PalettePickerStyle: PickerStyle, Equatable, Sendable {
     /// Creates a palette picker style.
     public init() {}

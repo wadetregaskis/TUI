@@ -162,6 +162,11 @@ named by its controls' titles, joined by a slash: `ControlGroup { Button("Cut") 
 "Cut / Copy" submenu, where it had no title. A button whose label is an image alone adds nothing. In another style an
 unlabelled group's submenu has no title, as before.
 
+**A `.palette` `Picker` in a pop-up menu is one row of its options side by side, as a palette `ControlGroup` is.** It
+was a submenu titled by its label. Left and Right move along the row, Return or a click picks the option, and Up and
+Down leave the row. The selected option is drawn in the accent, as macOS tints it, and not checked;
+`.paletteSelectionEffect(.custom)` leaves it unmarked.
+
 **A split or pop-up `Menu` inside an `.equatable()` view opens and closes on a click.**
 
 **Bitmap slicing, pixel-byte estimates and terminal-graphics scaling guard non-finite and overflowing bounds cleanly.**

@@ -5,8 +5,10 @@
 //  menu's rows, as SwiftUI's is (measured on macOS 15.8,
 //  `Tools/SwiftUIProbes/Menu items and alert buttons/pickers.out`): a submenu
 //  titled by its label, the selected option checked — or, `.inline`, its label
-//  over its options in the menu itself. It drew its own collapsed drop-down on
-//  a line of the menu that the menu's arrows walked past.
+//  over its options in the menu itself, or, `.palette`, one row of its options
+//  side by side, the selected one in the accent (`Tools/SwiftUIProbes/Control
+//  groups in menus/groups.out`). It drew its own collapsed drop-down on a line
+//  of the menu that the menu's arrows walked past.
 //
 //  Here rather than beside the menus' own tests because it takes both modules.
 //
@@ -32,6 +34,7 @@ private final class Sorting {
 private struct PickerMenuApp: App {
     var sorting = Sorting()
     var inline = false
+    var palette = false
     var disabled = false
 
     var body: some Scene {
@@ -40,6 +43,8 @@ private struct PickerMenuApp: App {
                 Button("Reload") {}
                 if inline {
                     picker.pickerStyle(.inline)
+                } else if palette {
+                    picker.pickerStyle(.palette)
                 } else {
                     picker
                 }
@@ -54,6 +59,24 @@ private struct PickerMenuApp: App {
             Text("Date").tag("Date")
         }
         .disabled(disabled)
+    }
+}
+
+/// A palette picker whose selection effect is `.custom`.
+private struct CustomPaletteApp: App {
+    var body: some Scene {
+        WindowGroup {
+            Menu("View") {
+                Button("Reload") {}
+                Picker("Sort", selection: .constant("Name")) {
+                    Text("Name").tag("Name")
+                    Text("Date").tag("Date")
+                }
+                .pickerStyle(.palette)
+                .paletteSelectionEffect(.custom)
+                Button("Close") {}
+            }
+        }
     }
 }
 
@@ -214,6 +237,63 @@ struct PickerInMenuTests {
         driver.key(.down)
         driver.key(.enter)
         #expect(sorting.key == "Date", "the arrows reached the options: \(sorting.key)")
+    }
+
+    @Test("A palette picker is one row of its options, with no title, the selected one in the accent")
+    func paletteLayout() throws {
+        let driver = Driver(PickerMenuApp(palette: true))
+        driver.key(.enter)
+        let lines = driver.menuLines
+        #expect(lines.count == 3, "Reload, the row and Close: \(lines)")
+        let row = try #require(lines.dropFirst().first, "\(driver.text)")
+        #expect(row.hasPrefix("Name") && row.hasSuffix("Date"), "the options side by side: \(row)")
+        #expect(!driver.shows("Sort") && !driver.shows("▸") && !driver.shows("✓"), "no title, submenu or check:\n\(driver.text)")
+        let name = try #require(driver.app.screen.style(of: "Name"), "\(driver.text)")
+        let date = try #require(driver.app.screen.style(of: "Date"), "\(driver.text)")
+        #expect(name.foreground != date.foreground, "the selected option is marked: \(name) \(date)")
+    }
+
+    @Test("A palette picker's custom selection effect leaves its options unmarked")
+    func paletteCustomEffect() throws {
+        let driver = Driver(PickerMenuApp(palette: true))
+        driver.key(.enter)
+        let marked = try #require(driver.app.screen.style(of: "Name"), "\(driver.text)")
+        let unmarked = try #require(driver.app.screen.style(of: "Date"), "\(driver.text)")
+        let custom = Driver(CustomPaletteApp())
+        custom.key(.enter)
+        #expect(custom.app.screen.style(of: "Name") == unmarked, "\(custom.text)")
+        #expect(custom.app.screen.style(of: "Name") != marked, "\(custom.text)")
+    }
+
+    @Test(
+        "Left and Right move along a palette picker's row, Return picks, and Up and Down leave it",
+        arguments: [
+            ([Key.down, .right], "Date", true), ([Key.down, .right, .left], "Name", true),
+            ([Key.down, .right, .down], "Name", false), ([Key.down, .right, .up], "Name", false),
+        ])
+    func paletteKeys(keys: [Key], chosen: String, picks: Bool) {
+        // Started on the other option, so a pick shows; and, for the keys that
+        // leave the row from Date, on Name, so a highlight left on Date shows.
+        let start = picks && chosen == "Name" ? "Date" : "Name"
+        let sorting = Sorting()
+        sorting.key = start
+        let driver = Driver(PickerMenuApp(sorting: sorting, palette: true))
+        driver.key(.enter)
+        for key in keys { driver.key(key) }
+        driver.key(.enter)
+        // Leaving the row, Return chose Reload or Close, which change nothing.
+        #expect(sorting.key == (picks ? chosen : start), "\(keys): \(sorting.key)")
+        #expect(!driver.shows("Reload"), "the menu closed: \(driver.text)")
+    }
+
+    @Test("A click on a palette picker's option picks it")
+    func paletteClick() throws {
+        let sorting = Sorting()
+        let driver = Driver(PickerMenuApp(sorting: sorting, palette: true))
+        driver.key(.enter)
+        try driver.app.click("Date")
+        driver.frame()
+        #expect(sorting.key == "Date", "\(sorting.key)")
     }
 
     // An inline picker is set off as a `Section` is — the separators SwiftUI

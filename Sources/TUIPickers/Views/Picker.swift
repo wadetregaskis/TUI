@@ -166,7 +166,9 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
     }
 
     // Pop-up menu form measured: `Tools/SwiftUIProbes/Menu items and alert
-    // buttons/pickers.out`. A radio group shows its selection there: deviation W16.
+    // buttons/pickers.out`, and a palette's row, which that probe could not see,
+    // `Tools/SwiftUIProbes/Control groups in menus/groups.out`. A radio group
+    // shows its selection there: deviation W16.
     /// The label sits to the LEFT of the control, on the same line, and an
     /// empty label reserves nothing at all — SwiftUI parity, measured on macOS
     /// by hosting real `Picker`s in an `NSHostingView` and capturing the drawn
@@ -192,7 +194,8 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
     /// its options as the menu's rows, as SwiftUI's is (measured on macOS 15.8): a
     /// submenu titled by its label, the selected option checked — or, as an
     /// `.inline` picker, its label as the title of a section of its options in
-    /// the menu itself. A radio-group picker draws inline too, its selected
+    /// the menu itself, or, as a `.palette` picker, one row of its options side
+    /// by side with no title, the selected one in the accent. A radio-group picker draws inline too, its selected
     /// option checked. macOS has no menu form for one: it draws the label and
     /// an empty row as disabled items, then the options enabled and none
     /// checked, which shows no selection.
@@ -202,9 +205,11 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
         if inPopUpMenu {
             let rows = _PickerMenuRows(
                 entries: hasNoSources ? [] : entries, selection: selection, isMixed: isMixed,
-                isDisabled: isDisabled || hasNoSources)
+                isDisabled: isDisabled || hasNoSources, isPalette: style is PalettePickerStyle)
             if Self.isMenuSection(style) {
                 _PickerInlineMenuSection(label: label, rows: rows)
+            } else if style is PalettePickerStyle {
+                rows
             } else {
                 _MenuSubmenuRow(label: label, items: rows)
             }

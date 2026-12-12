@@ -2,7 +2,7 @@
 //  MenuPaletteRow.swift
 //
 //  A row of a pop-up menu holding several choices side by side: what macOS
-//  makes of a `.palette` control group in a menu. Measured on macOS 15.8,
+//  makes of a `.palette` control group or picker in a menu. Measured on macOS 15.8,
 //  `Tools/SwiftUIProbes/Control groups in menus/groups.out`: one inline row,
 //  a cell per button, with no title of its own.
 //
@@ -22,7 +22,8 @@ import TUICore
 // MARK: - The row
 
 /// A row of a pop-up menu whose buttons sit side by side, each one a choice of
-/// its own — a `.palette` control group's buttons, in a menu.
+/// its own — a `.palette` control group's buttons, or a `.palette` picker's
+/// options, in a menu.
 ///
 /// Outside a pop-up column (``EnvironmentValues/isInPopUpMenu``) this is not
 /// drawn; the view that makes it draws itself instead.
@@ -30,7 +31,8 @@ nonisolated package struct _MenuPaletteRow<Content: View>: View, Renderable, Lay
     let content: Content
 
     /// The memberwise initializer, spelled out because the synthesized one is
-    /// internal and TUIMenus makes these, for a `ControlGroup`.
+    /// internal and TUIMenus makes these, for a `ControlGroup`, and
+    /// TUIPickers, for a `Picker`.
     package init(content: Content) {
         self.content = content
     }
