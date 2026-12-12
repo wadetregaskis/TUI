@@ -184,19 +184,45 @@ extension String {
         return trimHeadSegments(segments, after: firstSpace + 1)
     }
 
-    /// Returns `s` with any unshielded trailing spaces removed.
+    /// Returns `s` with its trailing spaces removed, looking past the escapes
+    /// after them up to a reset.
     ///
-    /// Only raw trailing `" "` characters at the very end are stripped; a styled
-    /// blank followed by its closing escape (`\e[0m`) is intentionally kept so
-    /// the escape shields the blank (as `_ListCore.ellipsis(following:)` requires).
+    /// A blank a reset (`\e[0m`) closes is kept: the reset shields it, as
+    /// `_ListCore.ellipsis(following:)` requires. Any other escape after a
+    /// space, such as a hyperlink's close or the colour the next word opens
+    /// with, stays, and the space before it goes.
     private static func droppingTrailingSpaces(_ s: String) -> String {
-        var end = s.endIndex
-        while end > s.startIndex {
-            let previous = s.index(before: end)
-            guard s[previous] == " " else { break }
-            end = previous
+        if !s.unicodeScalars.contains(where: { $0.value == 0x1B }) {
+            var end = s.endIndex
+            while end > s.startIndex {
+                let previous = s.index(before: end)
+                guard s[previous] == " " else { break }
+                end = previous
+            }
+            return String(s[s.startIndex..<end])
         }
-        return String(s[s.startIndex..<end])
+        let segments = s.ansiSegments()
+        var trailing = segments.count
+        walk: while trailing > 0 {
+            switch segments[trailing - 1] {
+            case .visible(" "): break
+            // Not a colour: an escape sequence of the line (`ANSISegment.ansi`).
+            case .ansi(let seq, let isSGR) where !(isSGR && Self.isSGRReset(seq)):  // swiftlint:disable:this framework_colour_literal
+                break
+            default: break walk
+            }
+            trailing -= 1
+        }
+        guard segments[trailing...].contains(where: isVisibleSpace) else { return s }
+        var out = ""
+        for (index, segment) in segments.enumerated() where index < trailing || !isVisibleSpace(segment) {
+            switch segment {
+            case .visible(let ch): out.append(ch)
+            // Not a colour: `ANSISegment.ansi`.
+            case .ansi(let seq, _): out += seq  // swiftlint:disable:this framework_colour_literal
+            }
+        }
+        return out
     }
 
     /// Returns `s` with any leading spaces removed.

@@ -51,6 +51,10 @@ struct StringTruncationANSITests {
 
         #expect("\u{1B}[31mHello world\u{1B}[0m".truncatedToWidth(7, mode: .tail).stripped == "Hello…")
         #expect("\u{1B}[31mHello \u{1B}[32mworld\u{1B}[0m".truncatedToWidth(7, mode: .tail, atWordBoundary: true).stripped == "Hello…")
+        // A mid-word cut drops a space with an escape after it that resets nothing.
+        let link = TerminalHyperlink(destination: "https://example.com")
+        #expect("Hello world".hyperlinked(to: link).truncatedToWidth(7, mode: .tail).stripped == "Hello…")
+        #expect("\u{1B}[31mHello \u{1B}[32mworld\u{1B}[0m".truncatedToWidth(7, mode: .tail).stripped == "Hello…")
         #expect("\u{1B}[31mHello\u{1B}[0m \u{1B}[32mworld\u{1B}[0m".truncatedToWidth(7, mode: .head).stripped == "…world")
     }
 

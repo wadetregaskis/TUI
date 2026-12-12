@@ -52,7 +52,7 @@ extension String {
     /// — and `Int(_:)` per element — for every sequence, which made asking a
     /// 100-cell styled line whether it left anything open cost 16.6 µs, more
     /// than twice what segmenting the line cost in the first place.
-    static func isSGRReset(_ sequence: String) -> Bool {
+    package static func isSGRReset(_ sequence: String) -> Bool {
         // `ESC [ <params> m`: skip the two-byte introducer and the terminator.
         // Every parameter has to be zero, and a parameter is zero exactly when
         // every digit of it is `0` — so the whole test is "nothing but `0` and
