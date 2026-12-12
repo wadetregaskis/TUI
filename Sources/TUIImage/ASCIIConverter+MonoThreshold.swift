@@ -130,6 +130,22 @@ extension ASCIIConverter {
     /// the noise down the middle and render it as speckle.
     static let minimumSeparableSpread = 16
 
+    /// Measures the automatic Otsu ink/paper split for `adjusted`, keeping the
+    /// split anchored to `unadjusted` (after `toneCurve` and `posterize`, but
+    /// before `adjustments`) whenever `adjustments` is non-identity so shifting
+    /// exposure or black point moves tones across the split rather than scaling
+    /// the split in lockstep and cancelling the adjustment out.
+    func automaticMonoThreshold(from unadjusted: RGBAImage, adjusted: RGBAImage) -> Double {
+        guard !adjustments.isIdentity else {
+            return Self.monoInkThreshold(for: adjusted)
+        }
+        var baseline = unadjusted
+        if let toneCurve, !toneCurve.isIdentity {
+            baseline.mapPixels(toneCurve.apply(to:))
+        }
+        return Self.monoInkThreshold(for: posterized(baseline))
+    }
+
     // The Example's bouncing ball described below is the 80 × 40 one it had before
     // 2026-11-11; its flashing ground was the owner's report (2026-11-10, item 23).
     /// The ink threshold an animation's frames share: Otsu's split of all of
@@ -152,31 +168,17 @@ extension ASCIIConverter {
     ///
     /// ## What it is measured on
     ///
-    /// Each frame's tones as the converters read them: after the adjustments,
+    /// Each frame's tones as the converters measure their own split: after
     /// the tone curve and the posterize, which move tones, and so where the
-    /// split falls. Not after the resampling and the edge lift, which depend on
-    /// the box a frame is drawn in and move only the pixels at an edge, so one
-    /// measure serves every box, the glyphs' and the pixels' alike. A long or
-    /// large animation is measured at a smaller size, up to
+    /// split falls, but before the adjustments, so that an exposure or a black
+    /// point moves tones across the split rather than the split with them
+    /// (``automaticMonoThreshold(from:adjusted:)``). Not after the resampling
+    /// and the edge lift, which depend on the box a frame is drawn in and move
+    /// only the pixels at an edge, so one measure serves every box, the
+    /// glyphs' and the pixels' alike. A long or large animation is measured at a smaller size, up to
     /// ``sharedThresholdPixelBudget`` pixels in all: a histogram needs no more.
     ///
     /// - Parameter frames: Every frame of the animation, composited.
-    /// Measures the automatic Otsu ink/paper split for `adjusted`, keeping the
-    /// split anchored to `unadjusted` (after `toneCurve` and `posterize`, but
-    /// before `adjustments`) whenever `adjustments` is non-identity so shifting
-    /// exposure or black point moves tones across the split rather than scaling
-    /// the split in lockstep and cancelling the adjustment out.
-    func automaticMonoThreshold(from unadjusted: RGBAImage, adjusted: RGBAImage) -> Double {
-        guard !adjustments.isIdentity else {
-            return Self.monoInkThreshold(for: adjusted)
-        }
-        var baseline = unadjusted
-        if let toneCurve, !toneCurve.isIdentity {
-            baseline.mapPixels(toneCurve.apply(to:))
-        }
-        return Self.monoInkThreshold(for: posterized(baseline))
-    }
-
     package func sharedInkThreshold(of frames: [RGBAImage]) -> Double {
         let pixelCount = frames.reduce(0) { $0 + $1.width * $1.height }
         let scale = min(1, (Double(Self.sharedThresholdPixelBudget) / Double(max(1, pixelCount))).squareRoot())

@@ -437,6 +437,13 @@ enum IndeterminateRenderer {
         return gradient.stops.allSatisfy { $0.color.isOpaque }
     }
 
+    /// Clamps any non-finite phase to `0` and wraps out-of-range finite phases into `0..<1`.
+    private static func normalizedPhase(_ raw: Double) -> Double {
+        guard raw.isFinite else { return 0 }
+        let remainder = raw.truncatingRemainder(dividingBy: 1)
+        return remainder < 0 ? remainder + 1 : remainder
+    }
+
     /// A monotonically-advancing signal in `0..<1`, completing one pass every
     /// `period` seconds.
     ///
@@ -445,13 +452,6 @@ enum IndeterminateRenderer {
     /// in the animation is now a pure function, so the caller can build every
     /// frame at once and leave them as an ``AnimatedCellRun`` instead of asking
     /// to be re-rendered thirty times a second.
-    /// Clamps any non-finite phase to `0` and wraps out-of-range finite phases into `0..<1`.
-    private static func normalizedPhase(_ raw: Double) -> Double {
-        guard raw.isFinite else { return 0 }
-        let remainder = raw.truncatingRemainder(dividingBy: 1)
-        return remainder < 0 ? remainder + 1 : remainder
-    }
-
     private static func phase(elapsed: Double, period: Double) -> Double {
         let period = usablePeriod(period)
         guard elapsed.isFinite else { return 0 }

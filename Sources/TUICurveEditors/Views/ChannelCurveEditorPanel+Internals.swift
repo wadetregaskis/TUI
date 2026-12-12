@@ -35,15 +35,6 @@ extension ChannelCurveEditorPanel {
         min(100, max(0, Int(clamping: (value * 100).rounded())))
     }
 
-    /// `points` with one added beside the point at `index`, at the value the
-    /// ramp already has where it lands — so adding one changes nothing until
-    /// you move it, and a curve can be refined rather than restarted.
-    ///
-    /// Halfway to the next point where there is room, and halfway back to the
-    /// previous one where there is not, for the reason
-    /// ``ToneCurveEditorPanel/adding(to:after:)`` gives: the last point is
-    /// almost always at the far end, and "+" there must not stack a second one
-    /// on top of it.
     private static func sameValue(_ lhs: Double, _ rhs: Double) -> Bool {
         lhs == rhs || (lhs.isNaN && rhs.isNaN)
     }
@@ -54,6 +45,15 @@ extension ChannelCurveEditorPanel {
         points.firstIndex { sameValue($0.input, point.input) && sameValue($0.output, point.output) }
     }
 
+    /// `points` with one added beside the point at `index`, at the value the
+    /// ramp already has where it lands — so adding one changes nothing until
+    /// you move it, and a curve can be refined rather than restarted.
+    ///
+    /// Halfway to the next point where there is room, and halfway back to the
+    /// previous one where there is not, for the reason
+    /// ``ToneCurveEditorPanel/adding(to:after:)`` gives: the last point is
+    /// almost always at the far end, and "+" there must not stack a second one
+    /// on top of it.
     @MainActor static func adding(to points: [ASCIIToneCurve.Ramp.Point], after index: Int) -> (
         points: [ASCIIToneCurve.Ramp.Point], index: Int
     ) {
