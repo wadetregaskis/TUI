@@ -1574,6 +1574,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // In a navigation stack's covered root, no rows, their state, the
         // scroll position and the selection kept for the pop (A-NAVHIDDEN-1 (b)).
         if context.drawsNoLazyRows() { return FrameBuffer() }
+        // Compact, the columns it keeps at this width, once prepared: pulled
+        // or drawn whole, it draws those.
+        if isPrepared, let fitted = compactlyFittedToDraw(context) { return fitted.renderToBuffer(context: context) }
         // Pulled, a band of its lines (`renderPulled(context:)`), once prepared.
         let buffer = isPrepared
             ? renderPulled(context: context) ?? drawn(context: context)
@@ -1589,8 +1592,6 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         }
         if let prepared = prepared(context) { return prepared.renderToBuffer(context: context) }
         context = Self.placingScrollIndicators(context, focusID: focusID)
-        // Compact, the columns it keeps at this width.
-        if let fitted = compactlyFitted(context) { return fitted.drawn(context: context) }
         // Where the columns do not fit, the window of them is drawn in this.
         let unsurfacedContext = context
         // `.tableStyle(.surface)`: everything below is drawn on the table's own
@@ -5642,6 +5643,19 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return table
     }
 
+    /// ``compactlyFitted(_:)`` in the context `context` is drawn in, as
+    /// ``drawn(context:)`` resolves it: before a pulled table's band is cut
+    /// (``renderPulled(context:)``), which then draws the columns kept, as
+    /// its measure measured them. `nil` under a custom style, which draws
+    /// through its body.
+    private func compactlyFittedToDraw(_ context: RenderContext) -> Self? {
+        guard context.environment.horizontalSizeClass == .compact, !fitsCompactly, columns.count > 1 else { return nil }
+        var context = RowSelectionIndicator.resolvingForTable(context)
+        Self.claimCellText(in: &context)
+        guard customStyle(context.environment) == nil else { return nil }
+        return compactlyFitted(Self.placingScrollIndicators(context, focusID: focusID))
+    }
+
     // Decisions TABLE-HSCROLL.
     /// This table as it draws when its columns do not fit beside one another
     /// — the window of them on screen (``horizontalWindow``) — and the context
@@ -8613,10 +8627,6 @@ extension _TableCore {
         var context = RowSelectionIndicator.resolvingForTable(context)
         Self.claimCellText(in: &context)
         context = Self.placingScrollIndicators(context, focusID: focusID)
-        // A compact table draws whole, the columns it keeps fitted first
-        // (`compactlyFitted`), as one that scrolls sideways does.
-        guard context.environment.horizontalSizeClass != .compact || fitsCompactly || columns.count < 2
-        else { return nil }
         let gutter = selectionGutter(context.environment)
         let inner = innerWidth(context.availableWidth, context.environment, showsBar: false)
         let columnsWidth = max(1, inner - context.environment.rowScrollbarSpacing(showsBar: false))
