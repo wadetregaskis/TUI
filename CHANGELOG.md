@@ -157,6 +157,11 @@ from the keyboard on a list's highlighted row, or a focusable view, that holds t
 
 **A `ControlGroup` in a pop-up menu draws as macOS draws one there: a `.palette` group as one row of its buttons side by side, showing their icons where they have them, which Left and Right move along and Up and Down leave; every other style as a submenu its label opens. An empty `ControlGroup` draws nothing.**
 
+**An unlabelled `ControlGroup` in a pop-up menu titles its submenu as macOS does.** In the default style its submenu is
+named by its controls' titles, joined by a slash: `ControlGroup { Button("Cut") {…}; Button("Copy") {…} }` is a
+"Cut / Copy" submenu, where it had no title. A button whose label is an image alone adds nothing. In another style an
+unlabelled group's submenu has no title, as before.
+
 **A split or pop-up `Menu` inside an `.equatable()` view opens and closes on a click.**
 
 **Bitmap slicing, pixel-byte estimates and terminal-graphics scaling guard non-finite and overflowing bounds cleanly.**

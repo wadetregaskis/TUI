@@ -31,7 +31,9 @@ import TUIFoundation
 /// In a pop-up menu, a group draws as it does in a Mac's menus. A `.palette`
 /// group is one row of its controls side by side: the Left and Right arrows
 /// move along it, and Up and Down leave it. Every other style is a submenu
-/// that the group's label opens.
+/// that the group's label opens. With no label, a group in the default style
+/// titles its submenu with its controls' titles joined by " / ", such as
+/// "Cut / Copy"; in another style, its submenu has no title.
 nonisolated public struct ControlGroup<Content: View>: View {
     let content: Content
 
@@ -238,21 +240,44 @@ private struct _ControlStrip: View {
 /// A group of the segmented styles, which in a pop-up menu draws as macOS
 /// draws it there: `.palette` as one row of its controls side by side, with no
 /// title, and `.automatic` and `.navigation` as a submenu that the group's
-/// label opens, as `.menu` does.
+/// label opens, as `.menu` does. An unlabelled `.automatic` group's submenu is
+/// titled by its controls' titles, joined by " / "; an unlabelled
+/// `.navigation` one's has no title, as macOS draws both.
 private struct _SegmentedControlGroup: View {
+    /// Which of the segmented styles the group is drawn in.
+    enum Kind {
+        case automatic, navigation, palette
+    }
+
     let configuration: ControlGroupStyleConfiguration
-    let isPalette: Bool
+    let kind: Kind
 
     @Environment(\.isInPopUpMenu) private var isInPopUpMenu
 
     @ViewBuilder var body: some View {
         if !isInPopUpMenu {
             _ControlStrip(content: configuration.content)
-        } else if isPalette {
+        } else if kind == .palette {
             _MenuPaletteRow(content: configuration.content)
+        } else if kind == .automatic, configuration.isUnlabelled {
+            Menu {
+                configuration.content
+            } label: {
+                _MenuItemTitlesLabel(content: configuration.content)
+            }
         } else {
             MenuControlGroupStyle().makeBody(configuration: configuration)
         }
+    }
+}
+
+extension ControlGroupStyleConfiguration {
+    /// Whether the group was built with no label: its label an `EmptyView`,
+    /// however many times erased on the way here.
+    @MainActor fileprivate var isUnlabelled: Bool {
+        var current: any View = label
+        while let erased = current as? AnyView { current = erased.erasedView }
+        return current is EmptyView
     }
 }
 
@@ -263,10 +288,11 @@ extension _SegmentedControlGroup: ResolvesOwnEnvironment {
 }
 
 /// The default control group style: the controls as one segmented face, as a
-/// segmented control. In a menu, a submenu that the group's label opens.
+/// segmented control. In a menu, a submenu that the group's label opens, or,
+/// for a group with no label, titled by its controls' titles: "Cut / Copy".
 nonisolated public struct AutomaticControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
     @MainActor public func makeBody(configuration: Configuration) -> some View {
-        _SegmentedControlGroup(configuration: configuration, isPalette: false)
+        _SegmentedControlGroup(configuration: configuration, kind: .automatic)
     }
 }
 
@@ -304,7 +330,7 @@ nonisolated public struct NavigationControlGroupStyle: ControlGroupStyle, Equata
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
-        _SegmentedControlGroup(configuration: configuration, isPalette: false)
+        _SegmentedControlGroup(configuration: configuration, kind: .navigation)
     }
 }
 
@@ -316,7 +342,7 @@ nonisolated public struct PaletteControlGroupStyle: ControlGroupStyle, Equatable
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
-        _SegmentedControlGroup(configuration: configuration, isPalette: true)
+        _SegmentedControlGroup(configuration: configuration, kind: .palette)
     }
 }
 

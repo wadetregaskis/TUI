@@ -4,7 +4,8 @@
 //  A ControlGroup in a pop-up menu draws as macOS draws one there (measured on
 //  macOS 15.8, `Tools/SwiftUIProbes/Control groups in menus/groups.out`): a
 //  `.palette` group as one row of its buttons side by side, and every other
-//  style as a submenu its label opens. And an empty group outside a menu
+//  style as a submenu its label opens — an unlabelled default one titled by
+//  its buttons' titles, joined by " / ". And an empty group outside a menu
 //  draws nothing.
 //
 //  Created by Wade Tregaskis
@@ -111,6 +112,70 @@ struct ControlGroupInMenuTests {
         app.press(.down)
         app.press(.enter)
         #expect(log.items == ["second"], "\(style)")
+    }
+
+    /// A menu holding one unlabelled group, drawn in `style` (`nil` for the
+    /// default), of `buttons`.
+    private func unlabelledMenu(
+        _ log: MenuActionLog, style: String? = nil, @ViewBuilder buttons: () -> some View
+    ) -> TestApp {
+        let group = ControlGroup(content: buttons)
+        return TestApp(width: 40, height: 16) {
+            Menu("Edit") {
+                Button("Before") { log.items.append("before") }
+                switch style {
+                case "automatic": group.controlGroupStyle(.automatic)
+                case "navigation": group.controlGroupStyle(.navigation)
+                case "menu": group.controlGroupStyle(.menu)
+                default: group
+                }
+            }
+        }
+    }
+
+    @Test("An unlabelled group in a menu is a submenu titled by its buttons' titles, joined by a slash")
+    func unlabelledTitle() throws {
+        let log = MenuActionLog()
+        let app = unlabelledMenu(log) {
+            Button("Cut") { log.items.append("cut") }
+            Button("Copy") { log.items.append("copy") }
+        }
+        try app.click("Edit")
+        let row = try #require(app.screen.lines.first { $0.contains("Cut / Copy") }, "\(app.screen.text)")
+        #expect(row.contains("▸"), "a submenu's row: \(row)")
+        app.press(.down)
+        app.press(.down)
+        app.press(.right)
+        app.press(.down)
+        app.press(.enter)
+        #expect(log.items == ["copy"], "its submenu holds the buttons:\n\(app.screen.text)")
+    }
+
+    @Test(
+        "An unlabelled group's title skips a button with no words, and an icon's title counts",
+        arguments: ["default", "automatic"])
+    func unlabelledTitleSkipsImages(style: String) throws {
+        let app = unlabelledMenu(MenuActionLog(), style: style) {
+            Button("Cut") {}
+            Button {} label: { Image(systemName: "heart") }
+            Button("Paste", systemImage: "doc.on.clipboard") {}
+            Button("Hidden", systemImage: "star") {}.labelStyle(.iconOnly)
+        }
+        try app.click("Edit")
+        let row = try #require(app.screen.lines.first { $0.contains("Cut / Paste") }, "\(app.screen.text)")
+        #expect(!row.contains("Paste /") && !row.contains("/ /"), "nothing joined for the others: \(row)")
+        #expect(!app.screen.contains("Hidden"), "an icon-only label has no title:\n\(app.screen.text)")
+    }
+
+    @Test("An unlabelled group in another style has an untitled submenu", arguments: ["navigation", "menu"])
+    func unlabelledOtherStyles(style: String) throws {
+        let app = unlabelledMenu(MenuActionLog(), style: style) {
+            Button("Cut") {}
+            Button("Copy") {}
+        }
+        try app.click("Edit")
+        #expect(!app.screen.contains("Cut"), "no title of the buttons':\n\(app.screen.text)")
+        #expect(app.screen.contains("▸"), "still a submenu:\n\(app.screen.text)")
     }
 
     @Test("A palette's buttons show only their icons where they have them")
