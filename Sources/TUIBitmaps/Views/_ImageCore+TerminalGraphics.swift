@@ -306,6 +306,35 @@ extension _ImageCore {
         return (pixelOverflow || byteOverflow) ? Int.max : pixelBytes
     }
 
+    // The aspect rule is the owner's PICTURE-ASPECT (2026-10-28). The softness
+    // was measured in Ghostty on 2026-10-28: edge sharpness down 12-22%
+    // scaling down from 2x, 1.25x and 1.1x, the smallest the softest.
+    /// `base`, with the pixel size it sends changed to what this view has
+    /// already sent of the picture wherever that draws the box as well.
+    ///
+    /// A picture whose box changes (a frame animating it, a zoom growing it,
+    /// a window dragged) was once sent again at every new size: half a
+    /// megabyte a frame for a photo growing into a screen, the frames a third
+    /// of a second apart and the photo jumping in already large. What this
+    /// view has already sent is kept wherever it has enough pixels for the box
+    /// (the store answers with a placement, the terminal fitting it). Where it
+    /// has too few, because the picture grew, it is sent once at twice what
+    /// the box wants, so a growth costs a send or two, not one a frame.
+    ///
+    /// Kept only where the kept pixels draw the box as a fresh send would
+    /// (``drawsAlike(_:_:in:)``). The terminal fits pixels to a box with their
+    /// aspect kept, so pixels of the picture's own aspect (`.fit`) draw every
+    /// box alike, and pixels cropped or stretched to one box's aspect draw
+    /// another's with bars.
+    ///
+    /// And kept only while the box moves. A picture at rest is drawn from
+    /// pixels sent for its exact box, since a terminal's own scaling is
+    /// visibly softer. Once the box has held still for
+    /// ``PictureSettle/delayNanos``, kept pixels of another size are sent
+    /// again at the box's own: the picture keeps its aspect, so all that
+    /// changes is that it sharpens. Only a picture holding pixels of another
+    /// size asks whether it has settled; one at its exact size has nothing to
+    /// settle, and pays nothing.
     private static func settledSignature(
         _ base: TerminalImageSignature, rawImage: RGBAImage, fit: PixelFit, token: String, viewToken: String,
         wanted: (width: Int, height: Int), store: TerminalImageStore, context: RenderContext

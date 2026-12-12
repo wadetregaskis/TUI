@@ -80,6 +80,23 @@ enum TextFieldMouseHandler {
             caretOffset: index(at:))
     }
 
+    /// What a vertical field's rows answer about a mouse event, where a field
+    /// on one line has nothing to say.
+    struct VerticalCallbacks {
+        /// The offset the event's cell is as a selection's end (a drag's start
+        /// and head, a Shift-click's end) and the row it is on, where that
+        /// differs from the caret's: a wrapped row's first character under
+        /// `.upstream`, where no caret is drawn, and which a head there is read
+        /// on (``TextFieldHandler/placeSelectionHead(at:onRow:)``).
+        let selectionEnd: (MouseEvent) -> (offset: Int, row: Int)
+        /// The cell an Option-drag's rectangular block selection reads at the
+        /// event, or `nil` where it is off the field's rows.
+        let blockPoint: (MouseEvent) -> CellPoint?
+        /// Scrolls the field by a number of rows, down for a positive one,
+        /// answering whether it moved.
+        let wheel: (Int) -> Bool
+    }
+
     /// Registers the field's mouse region on `buffer`, placing the caret where
     /// `caretOffset` says a press or a drag landed — the one step a vertical
     /// field's rows answer differently from a single line's.
@@ -89,22 +106,9 @@ enum TextFieldMouseHandler {
     ///     toggles the suggestions menu instead of moving the caret.
     ///   - caretOffset: The character offset a press or drag at the event's
     ///     buffer-local cell puts the caret at.
-    ///   - selectionEnd: The offset the event's cell is as a selection's
-    ///     end — a drag's start and head, a Shift-click's end — and the row it
-    ///     is on, where that differs from the caret's: a vertical field's
-    ///     wrapped row's first character under `.upstream`, where no caret is
-    ///     drawn, and which a head there is read on
-    ///     (``TextFieldHandler/placeSelectionHead(at:onRow:)``). `nil` for a
-    ///     field on one line, whose two are the same.
-    ///   - wheel: Scrolls the field by a number of rows, down for a positive
-    ///     one, answering whether it moved; `nil` for a field on one line,
-    ///     which leaves the wheel to the views around it.
-    struct VerticalCallbacks {
-        let selectionEnd: (MouseEvent) -> (offset: Int, row: Int)
-        let blockPoint: (MouseEvent) -> CellPoint?
-        let wheel: (Int) -> Bool
-    }
-
+    ///   - vertical: A vertical field's answers (``VerticalCallbacks``). `nil`
+    ///     for a field on one line, whose selection end is its caret's place,
+    ///     and which leaves the wheel to the views around it.
     @MainActor
     static func register(
         buffer: inout FrameBuffer,
@@ -211,6 +215,9 @@ enum TextFieldMouseHandler {
         }
     }
 
+    /// A left press that is not a Ctrl-click: focuses the field, then opens
+    /// the suggestions, starts a block selection, extends the selection,
+    /// selects a word or paragraph, or puts the caret down. Always claims it.
     @MainActor
     private static func handleLeftPress(
         _ event: MouseEvent,
@@ -223,11 +230,24 @@ enum TextFieldMouseHandler {
     ) -> Bool {
         focus.manager?.focus(id: focus.id)
         handler.isWheelScrolled = false
+        // Every press starts afresh: a drag after one that sets no anchor of
+        // its own (on the `▾`, a Shift-click) anchors at the caret, never at
+        // an earlier press's cell.
         handler.pressAnchor = nil
         if isDisclosure(event) {
+            // The `▾` disclosure: toggle the suggestions menu; the caret stays
+            // where it was.
             handler.toggleSuggestionsOpen()
             if handler.suggestionsActive {
+                // Opened, so the drag and release that follow belong to the
+                // menu, not to the field. Click-and-hold, drag down the
+                // suggestions, release on one to choose it.
                 focus.dispatcher?.handOffGesture()
+                // Open as the menu draws, focus and all
+                // (`TextFieldSuggestions.prepare`): a field the press could not
+                // focus, out of the focus ring, draws no menu, and one taken
+                // for drawn had the rest of the gesture hit-tested live
+                // beneath it.
                 focus.dispatcher?.pressOpenedPopup(
                     MouseEventDispatcher.OpenedPopup(
                         isOpen: {
@@ -240,17 +260,30 @@ enum TextFieldMouseHandler {
         }
         handler.multiClickRun = nil
         handler.block = nil
+        // A caret a click puts down is on the row clicked
+        // (`TextFieldHandler.caretLean`).
         handler.caretLean = .downstream
         if event.meta, let point = vertical?.blockPoint(event) {
+            // Option-press on a vertical field's rows: a rectangular block
+            // selection starts here, as the editor's does.
             handler.cursorPosition = caretOffset(event)
             handler.rowEdgeHead = nil
             handler.beginBlock(at: point, shift: event.shift)
         } else if event.shift {
+            // Shift-click: keep the anchor, extend to the clicked column.
             handler.startOrExtendSelection()
             placeHead(event)
         } else if let granularity = TextSelectionGranularity(clickCount: event.clickCount) {
+            // A double-click selects the word clicked, a triple-click the
+            // paragraph; a drag after either extends by them.
             handler.selectRun(granularity, around: vertical?.selectionEnd(event).offset ?? caretOffset(event))
         } else {
+            // Plain click: caret to the column and drop any selection. Don't
+            // anchor here: a drag anchors on its first .dragged event, and
+            // anchoring on the press would leave a collapsed anchor that a
+            // later arrow key turns into a phantom selection. The drag anchors
+            // where the press landed as a selection's end, where that is not
+            // the caret's place.
             handler.cursorPosition = caretOffset(event)
             handler.rowEdgeHead = nil
             handler.clearSelection()
