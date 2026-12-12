@@ -44,12 +44,14 @@ public final class JSONFileStorage: StorageBackend {
 
     /// The file the store reads and writes: `settings.json` in
     /// `appConfigDirectory()` for a store made with ``init()``.
-    public var fileURL: URL { backing.fileURL }
+    public let fileURL: URL
 
     /// Creates a JSON file storage with default location.
     public init() {
         let configDir = appConfigDirectory()
-        self.backing = Self.files.store(at: configDir.appendingPathComponent("settings.json")) {
+        let fileURL = configDir.appendingPathComponent("settings.json")
+        self.fileURL = fileURL
+        self.backing = Self.files.store(at: fileURL) {
             // Only for a backing about to be made: a live one's folder is
             // there. A failure here is not fatal — the write may still succeed
             // if the directory already exists — but it is the usual first sign
@@ -67,6 +69,7 @@ public final class JSONFileStorage: StorageBackend {
 
     /// Creates a JSON file storage with a custom file URL.
     public init(fileURL: URL) {
+        self.fileURL = fileURL
         self.backing = Self.files.store(at: fileURL)
     }
 
@@ -74,6 +77,7 @@ public final class JSONFileStorage: StorageBackend {
     /// stores of `table`: a test's, standing for another process's store
     /// over the same file.
     init(fileURL: URL, table: JSONFileStorageTable) {
+        self.fileURL = fileURL
         self.backing = table.store(at: fileURL)
     }
 
@@ -82,6 +86,7 @@ public final class JSONFileStorage: StorageBackend {
         /// live store over its file: a test's, which it can hold, to know no
         /// save has run.
         init(fileURL: URL, saveQueue: DispatchQueue) {
+            self.fileURL = fileURL
             self.backing = Self.files.store(
                 at: fileURL, making: { JSONFileBacking(fileURL: $0, saveQueue: saveQueue) })
         }
