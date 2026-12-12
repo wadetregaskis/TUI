@@ -3509,6 +3509,36 @@ still runs.
 - **Decided:** [A-NAVHIDDEN-1](<../Historical/Performance/The root under a pushed screen (NAV-HIDDEN).md#a-navhidden-1-draw-no-rows-of-a-covered-roots-lazy-containers>).
   **Owner** (2026-11-30).
 
+### F6. A split view's and an inspector's sizes are kept from one launch to the next
+
+- **SwiftUI (measured, macOS 15.8.3 with Xcode 26.3's SDK, 2026-12-09):** an
+  `HSplitView`, a `VSplitView`, a `NavigationSplitView` and an inspector keep
+  the sizes the reader gives them only while the app runs. Each is a plain
+  `NSSplitView` with no autosave name; neither it nor its controller encodes
+  any restorable state; nothing goes to the user defaults, and the next launch
+  starts every split where the first one started
+  (`Tools/SwiftUIProbes/Split view sizes across launches (SPLIT-SIZES)/splitsizes.swift`,
+  `splitsizes.out`). What SwiftUI's own scene restoration keeps in a bundled
+  app with window restoration on was not reachable from the probe, and is not
+  measured.
+- **TUI:** where the reader moves the divider of an `HSplitView`, a
+  `VSplitView` or an inspector, the sizes are kept in the window's scene
+  storage, beside the app's `@SceneStorage` values, under a key of the split's
+  identity, and the next launch puts them back, scaled to the terminal's size
+  then. A split nobody resized starts afresh. Only a running app (or a
+  `TestApp`) keeps them; a bare render reads and writes no store. An app turns
+  it off with TUI's `.splitViewRestoresSizes(false)`, for one split or for
+  every split in a subtree, and then nothing is read or written
+  (`SplitPaneRestoration`, `View.splitViewRestoresSizes(_:)`,
+  `SplitViewRestorationTests`). A `NavigationSplitView`'s column widths are
+  not kept.
+- **Why:** a terminal app is launched afresh far more often than a Mac
+  window is reopened, and many Mac apps keep their splits with
+  `NSSplitView`'s autosave. An app that wants SwiftUI's behaviour turns it
+  off.
+- **Decided:** the owner's ruling SPLIT-RESTORE-1, 2026-12-09, on the open
+  questions of 2026-12-07 (Q11). **Owner** (2026-12-09).
+
 ## Slated to change
 
 Known differences that are not meant to stay, and open ones nobody has ruled

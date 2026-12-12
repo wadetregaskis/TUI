@@ -67,6 +67,13 @@ What isn't here:
 - **Why:** an editor shown for the selected row is about that row. Sharing one state carried a half-typed draft from one row's editor into the next.
 - **When porting:** for one state shared by every item, keep it in the view that presents the sheet, and pass it in.
 
+### Split views remember their sizes from one launch to the next
+
+- **In SwiftUI:** an `HSplitView`, a `VSplitView` or an inspector keeps the sizes the person gives it only while the app runs. The next launch starts afresh.
+- **In TUI:** where the person moves the divider, the sizes are kept in the window's scene storage, beside your `@SceneStorage` values, and the next launch puts them back, scaled to the terminal's size then. A split nobody has resized starts afresh each time.
+- **Why:** a terminal app is launched far more often than a Mac window is reopened, and many Mac apps keep their splits the same way.
+- **When porting:** nothing to change. For SwiftUI's behaviour, write ``View/splitViewRestoresSizes(_:)`` with `false` on a split view, or on a view that holds several.
+
 ## Keyboard and Focus
 
 ### ⌘ shortcuts answer to Control

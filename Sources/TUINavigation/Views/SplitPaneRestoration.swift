@@ -11,6 +11,9 @@ import TUICore
 import TUIFoundation
 
 // Measured: `Tools/SwiftUIProbes/Split view sizes across launches (SPLIT-SIZES)/`.
+// A deliberate deviation from SwiftUI: the owner's ruling SPLIT-RESTORE-1,
+// 2026-12-09 (F6 in Documentation/SwiftUI parity/Deliberate deviations from
+// SwiftUI.md). Turned off with `View.splitViewRestoresSizes(false)`.
 /// Where a split keeps the sizes the reader chose (``SplitPaneSizes/chosen``)
 /// across launches: in the scene storage of the window it is drawn in, as an
 /// `@SceneStorage` property of the app's would keep a value, under a key of

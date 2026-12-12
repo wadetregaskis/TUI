@@ -34,6 +34,10 @@ import TUIFoundation
 /// ``View/splitViewRestoresSizes(_:)`` with `false` makes every launch start
 /// afresh.
 ///
+/// > Note: **Differs from SwiftUI**: SwiftUI keeps a split view's sizes only
+/// > while the app runs; TUI keeps them from one launch to the next (see
+/// > <doc:DifferencesFromSwiftUI>).
+///
 /// A divider is a rule a cell wide. Beside a pane that draws a box — a
 /// `Panel`, a `.border()`, a `GroupBox` with no label — the box's edge is
 /// the divider instead, and the pane has the cell: the edge is dragged and
