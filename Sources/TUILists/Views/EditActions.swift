@@ -198,13 +198,9 @@ package enum RowEditUndo {
         guard positions != Array(0..<before.count) else { return }
         data.wrappedValue.move(fromOffsets: source, toOffset: destination)
         if RowEditCancelFlag.active {
-            if let mark = liveDragMark {
-                MainActor.assumeIsolated {}
-                let forget = unsafe unsafeBitCast(
-                    forgetMark as @MainActor (TextUndoMark) -> Void,
-                    to: ((TextUndoMark) -> Void).self)
-                forget(mark)
-            }
+            // The mark is `Sendable`, so the main actor's call needs no cast
+            // (`record(restoring:to:)` says why its own does).
+            if let mark = liveDragMark { MainActor.assumeIsolated { forgetMark(mark) } }
             return
         }
         record(restoring: data, to: before)
@@ -223,6 +219,19 @@ package enum RowEditUndo {
 
     private static func record<Value>(restoring binding: Binding<Value>, to old: Value) {
         guard manager != nil else { return }
+        // The main actor's call, made from this nonisolated code without a
+        // closure. The empty `MainActor.assumeIsolated {}` is only the check:
+        // it traps off the main actor, where a row edit's action never runs.
+        // The cast then drops `@MainActor` from `registerIfNeeded`'s type,
+        // which is no part of a synchronous function's representation, so it
+        // is called here directly.
+        //
+        // Not `MainActor.assumeIsolated { registerIfNeeded(binding, old, …) }`:
+        // the binding and the value are not `Sendable`, and region isolation
+        // rejects sending them into the main actor's closure ("sending
+        // 'binding' risks causing data races", Swift 6.2 to 6.4). Nor
+        // `assumedMainActorHandler` (MainActorClosureValues.swift), which casts
+        // the other way, adding the attribute to a closure value an API keeps.
         MainActor.assumeIsolated {}
         let register = unsafe unsafeBitCast(
             registerIfNeeded as @MainActor (Binding<Value>, Value, TextUndoMark?) -> Void,
