@@ -10,7 +10,7 @@
         "N1"
         "N2"
     "Palette" ▸
-        (presentationStyle 1)
+        (presentationStyle 1, selectionMode 0, selected [])
         "P1"
         "P2"
     "CompactMenu" ▸
@@ -23,7 +23,7 @@
         "I1"
         "I2"
     "PaletteIcons" ▸
-        (presentationStyle 1)
+        (presentationStyle 1, selectionMode 0, selected [])
         "Q1" (image)
         "Q2" (image)
     "Empty" ▸
@@ -31,45 +31,170 @@
         "U1"
         "U2"
     "" ▸
-        (presentationStyle 1)
+        (presentationStyle 1, selectionMode 0, selected [])
         "V1"
         "V2"
     "PalettePicker" ▸
-        (presentationStyle 1)
-        "K1"
+        (presentationStyle 1, selectionMode 0, selected ["K1"])
+        "K1" (on)
         "K2"
+    "PaletteSecond" ▸
+        (presentationStyle 1, selectionMode 0, selected ["J2"])
+        "J1"
+        "J2" (on)
+        "J3"
+    "PaletteIconPicker" ▸
+        (presentationStyle 1, selectionMode 0, selected ["H1"])
+        "H1" (image) (on)
+        "H2" (image)
+    "PaletteCustom" ▸
+        (presentationStyle 1, selectionMode 0, selected ["F1"])
+        "F1" (on)
+        "F2"
+    "PaletteFill" ▸
+        (presentationStyle 1, selectionMode 0, selected ["G1"])
+        "G1" (on)
+        "G2"
+    "PaletteCustomText" ▸
+        (presentationStyle 1, selectionMode 0, selected ["E1"])
+        "E1" (on)
+        "E2"
+    "" ▸
+        "" (image)
+        "" (image)
+    "W1 / W2" ▸
+        "W1"
+        "W2"
+    "" ▸
+        "" (image)
+        "" (image)
+    "Y1" ▸
+        "Y1"
+        "" (image)
+    "Z1 / Z2 / Z3" ▸
+        "Z1"
+        "Z2"
+        "Z3"
+    "UA1 / UA2" ▸
+        "UA1"
+        "UA2"
+    "" ▸
+        "UN1"
+        "UN2"
+    "" ▸
+        "UC1"
+        "UC2"
+    "" ▸
+        "UM1"
+        "UM2"
+    "T1 / T2" ▸
+        "T1"
+        "T2" (on)
+    "S1 / S3" ▸
+        "S1"
+        "S3"
     "After"
 == menu bar, drawn
-  window NSPopupMenuWindow size (148.0, 354.0)
+  window NSPopupMenuWindow size (173.0, 751.0)
     row h 22 NSContextMenuItemView ["Before"]
     row h 22 NSContextMenuItemView ["Default", "￼"]
     row h 22 NSContextMenuItemView ["Automatic", "￼"]
     row h 22 NSContextMenuItemView ["Navigation", "￼"]
     row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
     row h 22 NSContextMenuItemView ["CompactMenu", "￼"]
     row h 22 NSContextMenuItemView ["MenuStyle", "￼"]
     row h 22 NSContextMenuItemView ["Icons", "￼"]
     row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(favorite) .._NSImageViewSimpleImageView ink 0.13 mean 0.00 0.00 0.00
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(love) .._NSImageViewSimpleImageView ink 0.11 mean 0.00 0.00 0.00
     row h 22 NSContextMenuItemView ["Empty", "￼"]
     row h 22 NSContextMenuItemView ["U1 / U2", "￼"]
     row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
     row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(NSMenuCheckmark) .._NSImageViewSimpleImageView ink 0.07 mean 0.00 0.57 1.00
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+    row h 31 NSInlineMenuItemView [] palette cells 3 at x [0, 31, 63] y [0, 0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+      cell w 32 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(NSMenuCheckmark) .._NSImageViewSimpleImageView ink 0.07 mean 0.00 0.57 1.00
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(favorite) .._NSImageViewSimpleImageView ink 0.13 mean 0.00 0.57 1.00
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(love) .._NSImageViewSimpleImageView ink 0.11 mean 0.00 0.00 0.00
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(favorite) .._NSImageViewSimpleImageView ink 0.13 mean 0.00 0.57 1.00
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(love) .._NSImageViewSimpleImageView ink 0.11 mean 0.00 0.00 0.00
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(favorite) .._NSImageViewSimpleImageView ink 0.18 mean 0.00 0.57 1.00
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(love) .._NSImageViewSimpleImageView ink 0.11 mean 0.00 0.00 0.00
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+    row h 22 NSContextMenuItemView ["￼"]
+    row h 22 NSContextMenuItemView ["W1 / W2", "￼"]
+    row h 22 NSContextMenuItemView ["￼"]
+    row h 22 NSContextMenuItemView ["Y1", "￼"]
+    row h 22 NSContextMenuItemView ["Z1 / Z2 / Z3", "￼"]
+    row h 22 NSContextMenuItemView ["UA1 / UA2", "￼"]
+    row h 22 NSContextMenuItemView ["￼"]
+    row h 22 NSContextMenuItemView ["￼"]
+    row h 22 NSContextMenuItemView ["￼"]
+    row h 22 NSContextMenuItemView ["T1 / T2", "￼"]
+    row h 22 NSContextMenuItemView ["S1 / S3", "￼"]
     row h 22 NSContextMenuItemView ["After"]
 == pop-up Menu, drawn
-  window NSPopupMenuWindow size (203.0, 354.0)
+  window NSPopupMenuWindow size (203.0, 751.0)
     row h 22 NSContextMenuItemView ["Before"]
     row h 22 NSContextMenuItemView ["Default", "￼"]
     row h 22 NSContextMenuItemView ["Automatic", "￼"]
     row h 22 NSContextMenuItemView ["Navigation", "￼"]
     row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
     row h 22 NSContextMenuItemView ["CompactMenu", "￼"]
     row h 22 NSContextMenuItemView ["MenuStyle", "￼"]
     row h 22 NSContextMenuItemView ["Icons", "￼"]
     row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(favorite) .._NSImageViewSimpleImageView ink 0.13 mean 0.00 0.00 0.00
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(love) .._NSImageViewSimpleImageView ink 0.11 mean 0.00 0.00 0.00
     row h 22 NSContextMenuItemView ["Empty", "￼"]
     row h 22 NSContextMenuItemView ["U1 / U2", "￼"]
     row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
     row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(NSMenuCheckmark) .._NSImageViewSimpleImageView ink 0.07 mean 0.00 0.57 1.00
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+    row h 31 NSInlineMenuItemView [] palette cells 3 at x [0, 31, 63] y [0, 0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+      cell w 32 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(NSMenuCheckmark) .._NSImageViewSimpleImageView ink 0.07 mean 0.00 0.57 1.00
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(favorite) .._NSImageViewSimpleImageView ink 0.13 mean 0.00 0.57 1.00
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(love) .._NSImageViewSimpleImageView ink 0.11 mean 0.00 0.00 0.00
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(favorite) .._NSImageViewSimpleImageView ink 0.13 mean 0.00 0.57 1.00
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(love) .._NSImageViewSimpleImageView ink 0.11 mean 0.00 0.00 0.00
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(favorite) .._NSImageViewSimpleImageView ink 0.18 mean 0.00 0.57 1.00
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView(love) .._NSImageViewSimpleImageView ink 0.11 mean 0.00 0.00 0.00
+    row h 31 NSInlineMenuItemView [] palette cells 2 at x [0, 31] y [0, 0]
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+      cell w 31 h 31 ax AXUnknown title "" views NSPaletteMenuItemView .NSRootMenuWindowBackgroundView[hidden] .NSImageView .._NSImageViewSimpleImageView .NSImageView .._NSImageViewSimpleImageView ink 0.00 mean -
+    row h 22 NSContextMenuItemView ["￼"]
+    row h 22 NSContextMenuItemView ["W1 / W2", "￼"]
+    row h 22 NSContextMenuItemView ["￼"]
+    row h 22 NSContextMenuItemView ["Y1", "￼"]
+    row h 22 NSContextMenuItemView ["Z1 / Z2 / Z3", "￼"]
+    row h 22 NSContextMenuItemView ["UA1 / UA2", "￼"]
+    row h 22 NSContextMenuItemView ["￼"]
+    row h 22 NSContextMenuItemView ["￼"]
+    row h 22 NSContextMenuItemView ["￼"]
+    row h 22 NSContextMenuItemView ["T1 / T2", "￼"]
+    row h 22 NSContextMenuItemView ["S1 / S3", "￼"]
     row h 22 NSContextMenuItemView ["After"]
   NSMenu items
     ----
@@ -84,7 +209,7 @@
         "N1"
         "N2"
     "Palette" ▸
-        (presentationStyle 1)
+        (presentationStyle 1, selectionMode 0, selected [])
         "P1"
         "P2"
     "CompactMenu" ▸
@@ -97,7 +222,7 @@
         "I1"
         "I2"
     "PaletteIcons" ▸
-        (presentationStyle 1)
+        (presentationStyle 1, selectionMode 0, selected [])
         "Q1" (image)
         "Q2" (image)
     "Empty" ▸
@@ -105,11 +230,66 @@
         "U1"
         "U2"
     "" ▸
-        (presentationStyle 1)
+        (presentationStyle 1, selectionMode 0, selected [])
         "V1"
         "V2"
     "PalettePicker" ▸
-        (presentationStyle 1)
-        "K1"
+        (presentationStyle 1, selectionMode 0, selected ["K1"])
+        "K1" (on)
         "K2"
+    "PaletteSecond" ▸
+        (presentationStyle 1, selectionMode 0, selected ["J2"])
+        "J1"
+        "J2" (on)
+        "J3"
+    "PaletteIconPicker" ▸
+        (presentationStyle 1, selectionMode 0, selected ["H1"])
+        "H1" (image) (on)
+        "H2" (image)
+    "PaletteCustom" ▸
+        (presentationStyle 1, selectionMode 0, selected ["F1"])
+        "F1" (on)
+        "F2"
+    "PaletteFill" ▸
+        (presentationStyle 1, selectionMode 0, selected ["G1"])
+        "G1" (on)
+        "G2"
+    "PaletteCustomText" ▸
+        (presentationStyle 1, selectionMode 0, selected ["E1"])
+        "E1" (on)
+        "E2"
+    "" ▸
+        "" (image)
+        "" (image)
+    "W1 / W2" ▸
+        "W1"
+        "W2"
+    "" ▸
+        "" (image)
+        "" (image)
+    "Y1" ▸
+        "Y1"
+        "" (image)
+    "Z1 / Z2 / Z3" ▸
+        "Z1"
+        "Z2"
+        "Z3"
+    "UA1 / UA2" ▸
+        "UA1"
+        "UA2"
+    "" ▸
+        "UN1"
+        "UN2"
+    "" ▸
+        "UC1"
+        "UC2"
+    "" ▸
+        "UM1"
+        "UM2"
+    "T1 / T2" ▸
+        "T1"
+        "T2" (on)
+    "S1 / S3" ▸
+        "S1"
+        "S3"
     "After"

@@ -29,6 +29,8 @@ func dump(_ menu: NSMenu, indent: String = "") {
         var line = indent + "\"" + item.title + "\""
         if item.image != nil { line += " (image)" }
         if !item.isEnabled { line += " (disabled)" }
+        if item.state == .on { line += " (on)" }
+        if item.state == .mixed { line += " (mixed)" }
         if item.isHidden { line += " (hidden)" }
         if #available(macOS 14.0, *), item.isSectionHeader { line += " (sectionHeader)" }
         if item.indentationLevel > 0 { line += " (indent \(item.indentationLevel))" }
@@ -37,7 +39,7 @@ func dump(_ menu: NSMenu, indent: String = "") {
         if let view = item.view { describe(view, indent: indent + "    ") }
         if let sub = item.submenu, indent.count < 12 {
             if #available(macOS 14.0, *), sub.presentationStyle != .regular {
-                print(indent + "    (presentationStyle \(sub.presentationStyle.rawValue))")
+                print(indent + "    (presentationStyle \(sub.presentationStyle.rawValue), selectionMode \(sub.selectionMode.rawValue), selected \(sub.selectedItems.map(\.title)))")
             }
             dump(sub, indent: indent + "    ")
         }
@@ -71,6 +73,46 @@ struct Contents: View {
         ControlGroup { Button("V1") {}; Button("V2") {} }.controlGroupStyle(.palette)
         Picker("PalettePicker", selection: .constant(1)) { Text("K1").tag(1); Text("K2").tag(2) }
             .pickerStyle(.palette)
+        // Which of a palette picker's cells shows the selection, and how: the
+        // second selected here, and one with icons.
+        Picker("PaletteSecond", selection: .constant(2)) { Text("J1").tag(1); Text("J2").tag(2); Text("J3").tag(3) }
+            .pickerStyle(.palette)
+        Picker("PaletteIconPicker", selection: .constant(1)) {
+            Label("H1", systemImage: "star").tag(1)
+            Label("H2", systemImage: "heart").tag(2)
+        }
+        .pickerStyle(.palette)
+        Picker("PaletteCustom", selection: .constant(1)) {
+            Label("F1", systemImage: "star").tag(1)
+            Label("F2", systemImage: "heart").tag(2)
+        }
+        .pickerStyle(.palette)
+        .paletteSelectionEffect(.custom)
+        Picker("PaletteFill", selection: .constant(1)) {
+            Label("G1", systemImage: "star").tag(1)
+            Label("G2", systemImage: "heart").tag(2)
+        }
+        .pickerStyle(.palette)
+        .paletteSelectionEffect(.symbolVariant(.fill))
+        Picker("PaletteCustomText", selection: .constant(1)) { Text("E1").tag(1); Text("E2").tag(2) }
+            .pickerStyle(.palette)
+            .paletteSelectionEffect(.custom)
+        // An unlabelled group's title: of each style, of image-only buttons,
+        // of buttons with icons and titles, of a mix, and of three.
+        ControlGroup { Button {} label: { Image(systemName: "star") }; Button {} label: { Image(systemName: "heart") } }
+        ControlGroup { Button("W1", systemImage: "star") {}; Button("W2", systemImage: "heart") {} }
+        ControlGroup {
+            Button("X1", systemImage: "star") {}.labelStyle(.iconOnly)
+            Button("X2", systemImage: "heart") {}.labelStyle(.iconOnly)
+        }
+        ControlGroup { Button("Y1") {}; Button {} label: { Image(systemName: "heart") } }
+        ControlGroup { Button("Z1") {}; Button("Z2") {}; Button("Z3") {} }
+        ControlGroup { Button("UA1") {}; Button("UA2") {} }.controlGroupStyle(.automatic)
+        ControlGroup { Button("UN1") {}; Button("UN2") {} }.controlGroupStyle(.navigation)
+        ControlGroup { Button("UC1") {}; Button("UC2") {} }.controlGroupStyle(.compactMenu)
+        ControlGroup { Button("UM1") {}; Button("UM2") {} }.controlGroupStyle(.menu)
+        ControlGroup { Button("T1") {}; Toggle("T2", isOn: .constant(true)) }
+        ControlGroup { Button { } label: { Text("S1"); Text("S2") }; Button("S3") {} }
         Button("After") {}
     }
 }
@@ -156,7 +198,7 @@ func findPopUpButton(_ view: NSView) -> NSButton? {
     RunLoop.main.add(timer, forMode: .eventTracking)
 }
 
-func rows(_ view: NSView) {
+@MainActor func rows(_ view: NSView) {
     if let row = view as? NSTableRowView {
         let item = row.subviews.first
         var texts: [String] = []
@@ -172,7 +214,53 @@ func rows(_ view: NSView) {
             line += " palette cells \(cells.count) at x \(cells.map { Int($0.frame.minX) }) y \(cells.map { Int($0.frame.minY) })"
         }
         print(line)
+        for cell in cells { describeCell(cell) }
         return
     }
     view.subviews.forEach(rows)
+}
+
+/// A palette cell's views, its accessibility and its pixels: what tells a
+/// selected cell from the others.
+@MainActor func describeCell(_ cell: NSView) {
+    var line = "      cell w \(Int(cell.frame.width)) h \(Int(cell.frame.height))"
+    line += " ax \(cell.accessibilityRole()?.rawValue ?? "-")"
+    line += " title \"\(cell.accessibilityTitle() ?? cell.accessibilityLabel() ?? "")\""
+    if let value = cell.accessibilityValue() { line += " value \(value)" }
+    if cell.isAccessibilitySelected() { line += " selected" }
+    var views: [String] = []
+    func walk(_ view: NSView, depth: Int) {
+        guard depth < 6 else { return }
+        var name = "\(type(of: view))"
+        if let image = view as? NSImageView, let picture = image.image {
+            name += "(\(picture.accessibilityDescription ?? picture.name() ?? "image"))"
+        }
+        if view.isHidden { name += "[hidden]" }
+        if view.alphaValue < 1 { name += "[alpha \(view.alphaValue)]" }
+        if let layer = view.layer, let colour = layer.backgroundColor, colour.alpha > 0 { name += "[bg]" }
+        if let layer = view.layer, layer.borderWidth > 0 { name += "[border \(layer.borderWidth)]" }
+        views.append(String(repeating: ".", count: depth) + name)
+        view.subviews.forEach { walk($0, depth: depth + 1) }
+    }
+    walk(cell, depth: 0)
+    line += " views " + views.joined(separator: " ")
+    // Ink: the share of the cell's pixels that are not clear, and the mean
+    // colour of those — a selected cell drawn on a fill shows as more ink.
+    if let rep = cell.bitmapImageRepForCachingDisplay(in: cell.bounds) {
+        cell.cacheDisplay(in: cell.bounds, to: rep)
+        var inked = 0
+        var red = 0.0, green = 0.0, blue = 0.0
+        for y in 0..<rep.pixelsHigh {
+            for x in 0..<rep.pixelsWide {
+                guard let colour = rep.colorAt(x: x, y: y), colour.alphaComponent > 0.05 else { continue }
+                inked += 1
+                let rgb = colour.usingColorSpace(.sRGB) ?? colour
+                red += rgb.redComponent; green += rgb.greenComponent; blue += rgb.blueComponent
+            }
+        }
+        let total = max(1, rep.pixelsWide * rep.pixelsHigh)
+        let mean = inked == 0 ? "-" : String(format: "%.2f %.2f %.2f", red / Double(inked), green / Double(inked), blue / Double(inked))
+        line += String(format: " ink %.2f", Double(inked) / Double(total)) + " mean " + mean
+    }
+    print(line)
 }

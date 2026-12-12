@@ -902,7 +902,8 @@ messages cite that path), and what cites it.
   same way (`inline.swift`, `inline.out`); and which separators AppKit DRAWS, from the height of the menu window of
   plain `NSMenu`s popped up with leading, trailing and doubled separators (`shown.swift`, `shown.out`).
 - **Answers:** a `Picker` of the menu, segmented or palette style is a submenu titled by its label, its options
-  items with the selected one checked; an `.inline` one is its label as a section header over its options,
+  items with the selected one checked (a palette's submenu AppKit draws inline, as one row: `Control groups in
+  menus`); an `.inline` one is its label as a section header over its options,
   between separators; a nested `Menu` is a submenu whatever its style, and a disabled one is a submenu of
   disabled items. An alert keeps `.disabled` and the key equivalent (`.defaultAction` is Return, `.cancelAction`
   Escape) and shows none of `.help`, `.tint` and `.foregroundStyle`. SwiftUI builds an `.inline` picker as it
@@ -927,20 +928,43 @@ messages cite that path), and what cites it.
 - **Asks:** how SwiftUI draws a `ControlGroup` in a menu, in each style (the default, `.automatic`, `.navigation`,
   `.palette`, `.compactMenu`, `.menu`), with and without a label, with buttons that have icons and buttons that do
   not, empty, and beside a `.palette` `Picker` — in a menu bar's menu (a `CommandMenu`) and in a pop-up `Menu` in a
-  window. It reads the `NSMenu` items SwiftUI made, then pops each menu up and, while it tracks, reads the rows its
-  menu window drew: each row's height, its view's class, its text, and the palette cells side by side in it
-  (`groups.swift`, `groups.out`). No click and no screen capture: the pop-up `Menu`'s button is sent
-  `performClick`.
+  window. It reads the `NSMenu` items SwiftUI made (their titles, images and on state, and a palette submenu's
+  selection mode and selected items), then pops each menu up and, while it tracks, reads the rows its menu window
+  drew: each row's height, its view's class, its text, and the palette cells side by side in it — each cell's views,
+  the images in them, and its pixels drawn off screen with `cacheDisplay(in:to:)`: the share that has ink, and that
+  ink's mean colour (`groups.swift`, `groups.out`). No click and no screen capture: the pop-up `Menu`'s button is
+  sent `performClick`. Added later: an unlabelled group of every style, of image-only buttons, of buttons with an
+  icon and a title, of `.iconOnly` ones, of a mix, of three, of a button and a toggle, and of a button whose label is
+  two `Text`s; and `.palette` pickers with the second option selected, with icons, and under
+  `.paletteSelectionEffect(.custom)` and `.symbolVariant(.fill)`.
 - **Answers:** the same in both hosts. A `.palette` group is a submenu item whose submenu has the palette
   presentation style, which AppKit draws inline: one row, 31 points tall, a cell per button side by side, and no
   text, so neither the group's label nor a button's title is drawn as text. Every other style, the default
-  included, is a submenu item titled by the group's label, as `.menu` is; with no label, its title is the
-  buttons' titles joined by " / " (`U1 / U2`). An empty group is a submenu item with no items. A `.palette`
-  `Picker` is drawn as the palette group is, inline; `pickers.out` in `Menu items and alert buttons`, which reads
-  only the items, records it as a submenu.
+  included, is a submenu item titled by the group's label, as `.menu` is. An empty group is a submenu item with no
+  items.
+  - **An unlabelled group's title:** in the default style and `.automatic`, its controls' titles joined by " / "
+    (`U1 / U2`, `Z1 / Z2 / Z3`). A control's title is the first text of its label (`S1` of `Text("S1"); Text("S2")`),
+    a toggle's included (`T1 / T2`); a button whose label is an image alone adds nothing (`Y1` of `Y1` and an image),
+    a `Label` with an icon adds its title (`W1 / W2`), and one drawn `.iconOnly` adds nothing — its item's title is
+    empty too. With no titles at all, the submenu's title is empty. In `.navigation`, `.compactMenu` and `.menu`, an
+    unlabelled group's submenu has an empty title whatever its controls.
+  - **A `.palette` `Picker`** is drawn as the palette group is, inline, with no title. Its submenu's selection mode
+    is `.automatic`, its `selectedItems` the selected option, whose item is on. The selected cell is marked in the
+    accent (the mean ink `0.00 0.57 1.00`, macOS's blue): a cell with an icon draws it in the accent, the others in
+    the label colour; a cell with no icon draws a checkmark (`NSMenuCheckmark`) in the accent where it is selected
+    and nothing where it is not. `.symbolVariant(.fill)` draws the selected icon filled (more ink), in the accent.
+    `.custom` drops the checkmark of a cell with no icon, so a text-only palette shows no selection, while AppKit
+    still tints a selected icon.
+  - `pickers.out` in `Menu items and alert buttons`, which reads only the items, records a `.palette` picker as a
+    submenu: so are its items, but AppKit draws that submenu inline.
+- **TUI:** a `.palette` group's or picker's cells draw their labels' text where they have no icon, where macOS
+  draws none; a palette picker's selected cell is drawn in the accent, with no checkmark, and `.custom` marks none.
 - **Ran:** macOS 15.8.3, 2026-12-12, with Xcode 26.3's `swiftc` against the macOS 26.2 SDK.
-- **Cited by:** `Sources/TUIMenus/Views/ControlGroup.swift`, `Sources/TUIFoundation/Rendering/MenuPaletteRow.swift`;
-  `Tests/TUIMenusTests/ControlGroupInMenuTests.swift`.
+- **Cited by:** `Sources/TUIMenus/Views/ControlGroup.swift`, `Sources/TUIFoundation/Rendering/MenuPaletteRow.swift`,
+  `Sources/TUIFoundation/Rendering/MenuItemTitles.swift`, `Sources/TUIPickers/Views/PickerMenuRows.swift`,
+  `Sources/TUIPickers/Views/Picker.swift`; `Tests/TUIMenusTests/ControlGroupInMenuTests.swift`,
+  `Tests/TUIIntegrationTests/PickerInMenuTests.swift`;
+  `Documentation/SwiftUI parity/SwiftUI compatibility guide.md` (Containers, `ControlGroup`; menus).
 
 ### Blend modes
 
