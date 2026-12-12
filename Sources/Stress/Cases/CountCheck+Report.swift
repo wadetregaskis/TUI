@@ -71,11 +71,25 @@ extension CountCheck {
 
         /// Prints what the run found, and the last line the gate reads; the
         /// exit status.
-        func finish(cases: Int, lines: Int, path: String) -> Int32 {
+        ///
+        /// A shard's last line, which the sharding script
+        /// reads, names the shard, `shard`'s whole, and the cases it played,
+        /// then the verdict, and does not start `check-counts:`, so no
+        /// shard's line passes for the whole's.
+        func finish(cases: Int, lines: Int, path: String, shard: (Shard, whole: Int)? = nil) -> Int32 {
             for failure in failures { print(failure) }
             for improvement in improvements { print(improvement) }
             for issue in known { print(issue) }
             let improved = improvements.isEmpty ? "" : "; \(improvements.count) counts improved, re-record to keep them"
+            if let shard {
+                let verdict =
+                    failures.isEmpty
+                    ? "all match \(path) (\(lines) lines\(improved))"
+                    : "FAILED — \(failures.count) problems in \(failedCases.count) "
+                        + "(\(failedCases.sorted().joined(separator: ", ")))\(improved)"
+                print("check-counts shard \(shard.0.label) of \(shard.whole) cases: \(cases) cases, \(verdict)")
+                return failures.isEmpty ? 0 : 1
+            }
             guard failures.isEmpty else {
                 print(
                     "check-counts: FAILED — \(failures.count) problems in \(failedCases.count) of \(cases) cases "
@@ -87,7 +101,7 @@ extension CountCheck {
         }
 
         /// The case a recorded key belongs to: the key up to its first `@`.
-        private static func caseID(of key: String) -> String {
+        static func caseID(of key: String) -> String {
             String(key.prefix { $0 != "@" })
         }
 

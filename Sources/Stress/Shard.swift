@@ -1,8 +1,8 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  Shard.swift
 //
-//  `--shard I/N`: one of N slices of `--selfcheck`'s cases, so N processes
-//  can run the whole in about 1/N of the time.
+//  `--shard I/N`: one of N slices of `--selfcheck`'s or `--check-counts`'s
+//  cases, so N processes can run the whole in about 1/N of the time.
 //
 //  Created by Wade Tregaskis
 //  License: MIT

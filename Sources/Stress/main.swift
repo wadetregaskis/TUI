@@ -36,7 +36,7 @@
 //    --bench --scenario session/<id> ...         a session as a benchmark
 //
 //  Perf cases (one line each in Cases/Tables/ — see Cases/CaseTable.swift):
-//    --check-counts [--case a,b] [--counts-file F] [--show]  play every case, compare its counts with
+//    --check-counts [--case a,b] [--counts-file F] [--show] [--shard I/N]  play every case, compare its counts with
 //                                                     Cases/RecordedCounts.txt; TUI_RECORD_PERF_COUNTS=1 re-records
 //    --cases [--timed] [--tags a,b]              list them (all, the timed sweep's, or those with any of the tags)
 //    --session case:<id>                         a case's script, looped (Cases/CaseSession.swift)
@@ -93,7 +93,7 @@ let usageText = """
     Session:      Stress --session <id> [--steps N] [--verify] [--resize-every N] [--cols C] [--rows R] [--show]
                                 [--show-steps A-B] [--trace] [--census] [--cache-sizes N]
                   (and Stress --bench --scenario session/<id>, which ab_bench.py can A/B)
-    Counts:       Stress --check-counts [--case a,b] [--counts-file F] [--show]
+    Counts:       Stress --check-counts [--case a,b] [--counts-file F] [--show] [--shard I/N]
                   (TUI_RECORD_PERF_COUNTS=1 writes the counts instead of comparing them)
     Cases:        Stress --cases [--timed] [--tags a,b]
                   (a case's script is the session case:<id>; its page at rest, --scenario cases --variant <id>)
@@ -109,7 +109,7 @@ if let name = config.unknownStripes {
     exit(1)
 }
 
-// `--shard I/N` slices the selfcheck's cases (Shard.swift).
+// `--shard I/N` slices the selfcheck's and check-counts' cases (Shard.swift).
 // Given as anything but I/N, or to any other mode, it stops the run, as a
 // stripes value does, rather than be ignored: a shard that ran everything
 // would pass the sharded script's totals check N times over.
@@ -119,8 +119,8 @@ if rawArgs.contains("--shard") {
         print("shard: \(Shard.usage)")
         exit(1)
     }
-    guard rawArgs.contains("--selfcheck") else {
-        print("shard: --shard slices --selfcheck, and this run is not one")
+    guard rawArgs.contains("--selfcheck") || rawArgs.contains("--check-counts") else {
+        print("shard: --shard slices --selfcheck or --check-counts, and this run is neither")
         exit(1)
     }
     shard = parsed
@@ -204,6 +204,7 @@ if rawArgs.contains("--help") || rawArgs.contains("-h") {
     options.path = flagValue("--counts-file") ?? options.path
     options.records = ProcessInfo.processInfo.environment[CountCheck.recordVariable] == "1"
     options.shows = rawArgs.contains("--show")
+    options.shard = shard
     let code = await MainActor.run { CountCheck.run(options) }
     exit(code)
 } else if rawArgs.contains("--state-access") {

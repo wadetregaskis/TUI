@@ -76,6 +76,8 @@ enum CountCheck {
         /// Print each case's last frame, styling stripped: what the script
         /// did, for the person writing a case.
         var shows = false
+        /// Only this slice of the cases (``Shard``), when there is one.
+        var shard: Shard?
     }
 
     // Measured 2026-11-28 on d791cb02a, 15 runs of each; the gate failure was
@@ -127,12 +129,17 @@ enum CountCheck {
             print("check-counts: the case tables have mistakes:\n\(errors)")
             return 1
         }
+        if options.records, options.shard != nil {
+            print("check-counts: --shard checks a slice of the cases, and a recording needs them all: record without it")
+            return 1
+        }
         let unknown = options.only.subtracting(cases.map(\.id))
         guard unknown.isEmpty else {
             print("check-counts: no case \(unknown.sorted().joined(separator: ", ")). Known: \(cases.map(\.id).joined(separator: ", "))")
             return 1
         }
-        let chosen = options.only.isEmpty ? cases : cases.filter { options.only.contains($0.id) }
+        let named = options.only.isEmpty ? cases : cases.filter { options.only.contains($0.id) }
+        let chosen = options.shard.map { $0.members(of: named) } ?? named
         var report = Report()
         var produced: [RecordedLine] = []
         for perfCase in chosen {
@@ -152,9 +159,24 @@ enum CountCheck {
             print("check-counts: \(options.path) has mistakes:\n\(errors)")
             return 1
         case .success(let recorded):
-            compare(produced, with: recorded, checkingStale: options.only.isEmpty, into: &report)
+            compare(
+                produced, with: recorded, checkingStale: options.only.isEmpty,
+                owning: owner(of: named, in: options.shard), into: &report)
         }
-        return report.finish(cases: chosen.count, lines: produced.count, path: options.path)
+        return report.finish(
+            cases: chosen.count, lines: produced.count, path: options.path,
+            shard: options.shard.map { ($0, named.count) })
+    }
+
+    /// Which recorded lines a run answers for when it checks for stale ones:
+    /// every one without a shard; with one, those of the cases it plays,
+    /// and the first shard also those of no case, so that the shards between
+    /// them check every line once.
+    private static func owner(of cases: [PerfCase], in shard: Shard?) -> (String) -> Bool {
+        guard let shard else { return { _ in true } }
+        let places = Dictionary(
+            cases.enumerated().map { ($0.element.id, $0.offset) }, uniquingKeysWith: { first, _ in first })
+        return { id in places[id].map(shard.contains) ?? (shard.index == 1) }
     }
 
     /// Plays `perfCase` twice at its n and once at its scaling rerun's,
@@ -235,9 +257,11 @@ enum CountCheck {
 
     /// Compares each produced line with the recorded one for this platform:
     /// its `@linux` line on Linux where there is one, else the shared one.
+    /// With `checkingStale`, a recorded line that nothing played fails, if
+    /// its case is one `owns` (by its id) answers for.
     static func compare(
         _ produced: [RecordedLine], with recorded: [String: RecordedLine], checkingStale: Bool,
-        into report: inout Report
+        owning owns: (String) -> Bool = { _ in true }, into report: inout Report
     ) {
         let suffix = RecordedCounts.platformSuffix
         for line in produced {
@@ -250,7 +274,8 @@ enum CountCheck {
         }
         guard checkingStale else { return }
         let played = Set(produced.map { RecordedCounts.id($0.key, $0.phase) })
-        for (id, line) in recorded where !played.contains(id.replacingOccurrences(of: "@linux", with: "")) {
+        for (id, line) in recorded
+        where !played.contains(id.replacingOccurrences(of: "@linux", with: "")) && owns(Report.caseID(of: line.key)) {
             report.fail(line, "recorded, but no case plays it: re-record to drop it")
         }
     }

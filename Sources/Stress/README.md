@@ -681,6 +681,12 @@ its step and `#2`, `#3`, … (`key:right#2`).
   the two commands a person needs next: `again:` (the `--case` run) and
   `re-record:`. The last line is `check-counts: all N cases match … (M lines)`,
   or `check-counts: FAILED — …`; the gate passes only on the first.
+- **`--shard I/N` plays a slice**: the Ith of N, every Nth case of the
+  tables from its own place, as `--selfcheck --shard` does. Its last line is
+  `check-counts shard I/N of T cases: S cases, all match …` (or
+  `…, FAILED — …`), and the N shards' S add up to T. A recorded line that no
+  case plays fails in its case's shard, or in the first when it names no
+  case. A recording takes every case, so it refuses a shard.
 - **The environment is pinned** for the whole process before anything reads
   it, so a count does not depend on how the check was started: every `TUI_`
   variable but `TUI_RECORD_PERF_COUNTS` is unset, and so are `NO_COLOR`,
