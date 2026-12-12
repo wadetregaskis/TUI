@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Every `JSONFileStorage` over one file shares what it holds while any of them is alive.** A write through one is read
+through every other at once, and redraws the views that read the key through any of them, as `UserDefaultsStorage`
+suites already did. So a store made in a view's body, afresh each frame, no longer reads the file before the last
+frame's store has saved a write to it, and no longer shows the old value.
+
 **A split view's dividers, and an inspector's, stay where they were left from one launch to the next.** When the
 reader moves the divider of an `HSplitView`, a `VSplitView` or an inspector, the sizes are kept in the window's scene
 storage, beside your app's `@SceneStorage` values, and the next launch puts them back, scaled to the terminal's size

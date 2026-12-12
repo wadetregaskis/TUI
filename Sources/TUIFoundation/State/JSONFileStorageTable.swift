@@ -11,12 +11,15 @@ import Synchronization
 /// One ``JSONFileBacking`` for each file, held weakly, handed to every store
 /// that asks for that file.
 ///
-/// What `UserDefaultsStorage` stands on where a suite is a JSON file of TUI's
-/// own (Linux, WebAssembly and Windows; `UserDefaultsStorage.suiteFiles`).
+/// What every ``JSONFileStorage`` stands on (`JSONFileStorage.files`), and
+/// `UserDefaultsStorage` where a suite is a JSON file of TUI's own (Linux,
+/// WebAssembly and Windows).
 /// `@AppStorage("theme", store: UserDefaultsStorage(suiteName: "prefs"))`
 /// makes a store with every view, and each one used to load the file and keep
 /// a copy of its own: a write through one reached another only when that one
 /// loaded the file again, its readers heard nothing, and the two saves raced.
+/// A `JSONFileStorage(fileURL:)` made in a view's body did the same, and the
+/// next frame's store loaded the file before the last one's save had landed.
 /// Through this table every store over one file
 /// stands on one backing — one copy of the file, one save queue, one
 /// ``StoredKey`` for each key, one scene-state store — so a write through any
@@ -50,7 +53,7 @@ final class JSONFileStorageTable: Sendable {
     /// Each file's backing, by its key (``key(of:)``).
     private let held = Mutex<[String: Held]>([:])
 
-    /// An empty table: a test's, or `UserDefaultsStorage.suiteFiles`.
+    /// An empty table: a test's, or `JSONFileStorage.files`.
     init() {}
 
     /// The backing for `fileURL`: the one every live store over that file
@@ -67,10 +70,18 @@ final class JSONFileStorageTable: Sendable {
     ///   - prepare: What to do before a backing is made, such as making its
     ///     folder; not run when one is found.
     func store(at fileURL: URL, preparing prepare: () -> Void = {}) -> JSONFileBacking {
+        store(at: fileURL, preparing: prepare, making: JSONFileBacking.init(fileURL:))
+    }
+
+    /// ``store(at:preparing:)``, making a backing, where none is alive, with
+    /// `make`: a test's, to make one that saves on a queue it holds.
+    func store(
+        at fileURL: URL, preparing prepare: () -> Void = {}, making make: (URL) -> JSONFileBacking
+    ) -> JSONFileBacking {
         let key = Self.key(of: fileURL)
         if let found = held.withLock({ $0[key]?.store }) { return found }
         prepare()
-        let made = JSONFileBacking(fileURL: fileURL)
+        let made = make(fileURL)
         return held.withLock { held in
             if let found = held[key]?.store { return found }
             held = held.filter { $0.value.store != nil }

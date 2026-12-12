@@ -191,7 +191,7 @@ struct JSONFileStorageTests {
             writer.synchronize()  // force a synchronous flush to disk
         }
 
-        let reader = JSONFileStorage(fileURL: url)
+        let reader = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())  // the file
         #expect(reader.value(forKey: "greeting") == "hello")
         #expect(reader.value(forKey: "answer") == 42)
         let profile: Profile? = reader.value(forKey: "profile")
@@ -209,15 +209,17 @@ struct JSONFileStorageTests {
             .appendingPathComponent("tuikit-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
 
+        // Another process's store: in this one, two stores over a file share
+        // one backing.
         let first = JSONFileStorage(fileURL: url)
-        let second = JSONFileStorage(fileURL: url)  // loaded before first writes
+        let second = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())  // loaded before first writes
 
         first.setValue("from-first", forKey: "alpha")
         first.synchronize()
         second.setValue("from-second", forKey: "beta")
         second.synchronize()
 
-        let reader = JSONFileStorage(fileURL: url)
+        let reader = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())  // the file, not `first`
         #expect(reader.value(forKey: "alpha") == "from-first", "the sibling's key was clobbered")
         #expect(reader.value(forKey: "beta") == "from-second")
     }
@@ -233,7 +235,7 @@ struct JSONFileStorageTests {
         defer { try? FileManager.default.removeItem(at: url) }
 
         let first = JSONFileStorage(fileURL: url)
-        let second = JSONFileStorage(fileURL: url)
+        let second = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())  // another process's
         first.setValue(1, forKey: "x")
         first.synchronize()
         second.setValue(2, forKey: "x")
@@ -241,7 +243,7 @@ struct JSONFileStorageTests {
         first.setValue(1, forKey: "y")
         first.synchronize()
 
-        let reader = JSONFileStorage(fileURL: url)
+        let reader = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())  // the file, not `first`
         #expect(reader.value(forKey: "x") == 2, "the first instance's stale x overwrote the second's newer one")
         #expect(reader.value(forKey: "y") == 1)
     }
@@ -284,7 +286,7 @@ struct JSONFileStorageTests {
             writer.synchronize()
         }
 
-        let reader = JSONFileStorage(fileURL: url)
+        let reader = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())  // the file
         #expect(reader.value(forKey: "counter") == 50)
     }
 
@@ -306,7 +308,7 @@ struct JSONFileStorageTests {
                 writer.setValue(7, forKey: "counter")
                 writer.setValue("kept", forKey: "name")
             }
-            let reader = JSONFileStorage(fileURL: url)
+            let reader = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())  // the file
             #expect(reader.value(forKey: "counter") == 7)
             #expect(reader.value(forKey: "name") == "kept")
         }

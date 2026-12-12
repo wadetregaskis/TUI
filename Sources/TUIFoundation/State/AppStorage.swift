@@ -16,9 +16,31 @@ import TUICore
 /// app-specific configuration directory (see `appConfigDirectory()`):
 /// `~/Library/Application Support/[appName]/settings.json` on macOS, or
 /// `$XDG_CONFIG_HOME/[appName]/settings.json` (else `~/.config/...`) elsewhere.
+///
+/// Any number of stores may stand over one file, such as one made afresh each
+/// time a view's body runs. While any of them is alive they share what they
+/// hold: a write through one is read through every other at once, and redraws
+/// the views that read the key through any of them.
 public final class JSONFileStorage: StorageBackend {
-    /// What the store reads and writes through.
+    /// What the store reads and writes through: the one every live store over
+    /// its file shares (``files``).
     let backing: JSONFileBacking
+
+    // Process-wide by the owner's grant under "No Singletons", O-05 (a),
+    // 2026-11-21, for suites' files; widened to every JSON file by the owner
+    // on 2026-12-12 (JSON-STORE-SHARE). A store made in a view's body each
+    // frame loaded the file before an earlier store's save of a write had
+    // landed, so it read the old value and never heard the write.
+    /// The backing of each file a store stands over, shared by every store
+    /// over it and held weakly (``JSONFileStorageTable``): the stores made
+    /// with this type's initialisers, and on Linux, WebAssembly and Windows a
+    /// ``UserDefaultsStorage``'s.
+    ///
+    /// Process-wide: it is keyed by the file alone, so stores over one file
+    /// share it because they are one store's worth of state, whoever made
+    /// them, and two apps in one process sharing a file is the point; and it
+    /// holds nothing a store does not, so a backing goes with its last store.
+    static let files = JSONFileStorageTable()
 
     /// The file the store reads and writes: `settings.json` in
     /// `appConfigDirectory()` for a store made with ``init()``.
@@ -27,32 +49,41 @@ public final class JSONFileStorage: StorageBackend {
     /// Creates a JSON file storage with default location.
     public init() {
         let configDir = appConfigDirectory()
-
-        // Create directory if needed. A failure here is not fatal — the write
-        // may still succeed if the directory already exists — but it is the
-        // usual first sign that the config path is unwritable, so it is
-        // reported rather than dropped.
-        do {
-            try FileManager.default.createDirectory(at: configDir, withIntermediateDirectories: true)
-        } catch {
-            StorageDiagnostics.report(
-                StorageFailure(
-                    operation: .createDirectory, path: configDir.path, underlying: error))
+        self.backing = Self.files.store(at: configDir.appendingPathComponent("settings.json")) {
+            // Only for a backing about to be made: a live one's folder is
+            // there. A failure here is not fatal — the write may still succeed
+            // if the directory already exists — but it is the usual first sign
+            // that the config path is unwritable, so it is reported rather
+            // than dropped.
+            do {
+                try FileManager.default.createDirectory(at: configDir, withIntermediateDirectories: true)
+            } catch {
+                StorageDiagnostics.report(
+                    StorageFailure(
+                        operation: .createDirectory, path: configDir.path, underlying: error))
+            }
         }
-
-        self.backing = JSONFileBacking(fileURL: configDir.appendingPathComponent("settings.json"))
     }
 
     /// Creates a JSON file storage with a custom file URL.
     public init(fileURL: URL) {
-        self.backing = JSONFileBacking(fileURL: fileURL)
+        self.backing = Self.files.store(at: fileURL)
+    }
+
+    /// A store over `fileURL` that shares a backing only with the other
+    /// stores of `table`: a test's, standing for another process's store
+    /// over the same file.
+    init(fileURL: URL, table: JSONFileStorageTable) {
+        self.backing = table.store(at: fileURL)
     }
 
     #if !canImport(WASILibc)
-        /// A store at `fileURL` that saves on `saveQueue`: a test's, which it
-        /// can hold, to know no save has run.
+        /// A store at `fileURL` that saves on `saveQueue` if it is the first
+        /// live store over its file: a test's, which it can hold, to know no
+        /// save has run.
         init(fileURL: URL, saveQueue: DispatchQueue) {
-            self.backing = JSONFileBacking(fileURL: fileURL, saveQueue: saveQueue)
+            self.backing = Self.files.store(
+                at: fileURL, making: { JSONFileBacking(fileURL: $0, saveQueue: saveQueue) })
         }
     #endif
 

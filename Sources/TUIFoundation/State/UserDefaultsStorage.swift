@@ -482,24 +482,12 @@ import TUICore
     ///
     /// Any number of these may stand over one suite — one made afresh each
     /// time a view is, as `@AppStorage(_:store:)` makes it — and they share
-    /// one backing while any of them is alive (`suiteFiles`): a write
+    /// one backing while any of them is alive (`JSONFileStorage.files`): a write
     /// through any one of them is read through every other at once, and
     /// redraws the views that read the key through any other.
     public final class UserDefaultsStorage: StorageBackend {
         /// The underlying file storage, shared by every store over its file.
         private let storage: JSONFileBacking
-
-        // Process-wide by the owner's grant under "No Singletons", O-05 (a),
-        // 2026-11-21.
-        /// The backing of each suite's file, shared by every store over it
-        /// and held weakly (``JSONFileStorageTable``).
-        ///
-        /// Process-wide: it is keyed by the file alone, so stores over one file
-        /// share it because they are one store's worth of state, whoever made
-        /// them, and two apps in one process sharing a suite's file is the
-        /// point; and it holds nothing a store does not, so a backing goes
-        /// with its last store.
-        static let suiteFiles = JSONFileStorageTable()
 
         /// The suite name (nil for standard defaults).
         private let suiteName: String?
@@ -513,7 +501,7 @@ import TUICore
         /// Creates a UserDefaults-compatible storage with a custom suite.
         ///
         /// Each suite gets its own JSON file, and every store over one suite
-        /// shares its backing (`suiteFiles`).
+        /// shares its backing (`JSONFileStorage.files`).
         public init(suiteName: String?) {
             self.suiteName = suiteName
             self.storage = Self.createStorage(suiteName: suiteName)
@@ -627,7 +615,7 @@ import TUICore
 
     extension UserDefaultsStorage {
         /// The backing of `suiteName`'s file: the one every live store over it
-        /// shares, or a new one (`suiteFiles`).
+        /// shares, or a new one (`JSONFileStorage.files`).
         fileprivate static func createStorage(suiteName: String?) -> JSONFileBacking {
             let appDir = appConfigDirectory()
 
@@ -640,7 +628,7 @@ import TUICore
             }
 
             let fileURL = appDir.appendingPathComponent(filename)
-            return suiteFiles.store(at: fileURL) {
+            return JSONFileStorage.files.store(at: fileURL) {
                 // Only for a backing about to be made: a live one's folder is
                 // there.
                 do {

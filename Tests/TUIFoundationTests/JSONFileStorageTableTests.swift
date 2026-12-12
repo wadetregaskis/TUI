@@ -1,15 +1,18 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  JSONFileStorageTableTests.swift
 //
-//  The table every `UserDefaultsStorage` over one suite's file shares its
-//  backing through, on Linux, WebAssembly and Windows. That arm is not
-//  compiled on Apple platforms, so these test the table itself, on a table of
-//  their own: it is the whole of what the arm adds (bug hunt FENV-2, H-41).
+//  The table every `JSONFileStorage` over one file shares its backing
+//  through, and every `UserDefaultsStorage` over one suite's file on Linux,
+//  WebAssembly and Windows. That arm is not compiled on Apple platforms, so
+//  most of these test the table itself, on a table of their own: it is the
+//  whole of what the arm adds (bug hunt FENV-2, H-41). The last few test
+//  `JSONFileStorage`'s own, the process's (JSON-STORE-SHARE, 2026-12-12).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
 
 import Foundation
+import Observation
 import Testing
 
 @testable import TUIFoundation
@@ -105,6 +108,92 @@ struct JSONFileStorageTableTests {
             withExtendedLifetime(kept) {
                 #expect(table.entryCount == 1, "entries for files no store is over were kept")
             }
+        }
+    }
+
+    // MARK: - JSONFileStorage's own
+
+    #if !canImport(WASILibc)  // A queue to hold, which wasip1 does not have.
+        /// tuitop's redraw bug (G5): a store made in a view's body each frame.
+        /// A write went through one frame's store and was saved in the
+        /// background; the next frame's store loaded the file before the save
+        /// landed, read the old value, and never heard the write. The first
+        /// store's queue is held here, so no save has run.
+        @Test("A store made after a write over the same file reads it at once, before it is saved")
+        func freshStoreReadsAnUnsavedWrite() {
+            Self.withDirectory { directory in
+                let file = directory.appendingPathComponent("settings.json")
+                let queue = DispatchQueue(label: "JSONFileStorageTableTests.held")
+                queue.suspend()
+                let first = JSONFileStorage(fileURL: file, saveQueue: queue)
+                first.setValue("dark", forKey: "theme")
+
+                let next = JSONFileStorage(fileURL: file)
+                #expect(next.value(forKey: "theme") == Optional("dark"), "the next frame's store read the file, not the write")
+
+                // Saved before the folder goes, so no failed save is reported.
+                queue.resume()
+                first.synchronize()
+            }
+        }
+    #endif
+
+    @Test("A view that read a key through one store hears a write through another over the same file")
+    func readersHearAnotherStoresWrites() {
+        Self.withDirectory { directory in
+            let file = directory.appendingPathComponent("settings.json")
+            let reader = JSONFileStorage(fileURL: file)
+            final class Heard: @unchecked Sendable { var times = 0 }
+            let heard = Heard()
+            withObservationTracking {
+                let _: String? = reader.value(forKey: "theme")
+            } onChange: {
+                heard.times += 1
+            }
+
+            let writer = JSONFileStorage(fileURL: file)
+            writer.setValue("dark", forKey: "theme")
+            writer.synchronize()
+            #expect(heard.times == 1, "the reader's view was not told of the write")
+            #expect(reader.value(forKey: "theme") == Optional("dark"))
+        }
+    }
+
+    @Test("Stores over two files keep a backing each")
+    func storesOverTwoFilesStaySeparate() {
+        Self.withDirectory { directory in
+            let one = JSONFileStorage(fileURL: directory.appendingPathComponent("one.json"))
+            let other = JSONFileStorage(fileURL: directory.appendingPathComponent("other.json"))
+            defer { [one, other].forEach { $0.synchronize() } }
+
+            #expect(one.backing !== other.backing, "two files shared a backing")
+            one.setValue(1, forKey: "count")
+            #expect(other.value(forKey: "count") == Int?.none, "a write to one file was read from another")
+        }
+    }
+
+    @Test("A store's backing goes with the last store over its file")
+    func storesBackingFreedWithTheLast() {
+        Self.withDirectory { directory in
+            let file = directory.appendingPathComponent("settings.json")
+            weak var backing: JSONFileBacking?
+            // In a function of its own, so both stores are let go at its end
+            // rather than at their last use.
+            func useAndLetGo() {
+                let first = JSONFileStorage(fileURL: file)
+                let second = JSONFileStorage(fileURL: file)
+                backing = first.backing
+                #expect(first.backing === second.backing, "two stores over one file had a backing each")
+                second.setValue(3, forKey: "count")
+                // Past the queued save, which holds the backing while it runs.
+                first.synchronize()
+            }
+            useAndLetGo()
+            #expect(backing == nil, "the process's table kept the backing alive after its last store went")
+
+            let next = JSONFileStorage(fileURL: file)
+            defer { next.synchronize() }
+            #expect(next.value(forKey: "count") == Optional(3), "the freed backing's write was lost")
         }
     }
 }
