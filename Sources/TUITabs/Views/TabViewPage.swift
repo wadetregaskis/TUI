@@ -222,6 +222,14 @@ extension _TabViewCore {
         return buffer
     }
 
+    /// The two ends the focused strip's arrows breathe between: the accent,
+    /// raised to the label contrast floor against `ground`, then dimmed
+    /// toward it.
+    ///
+    /// Not `Palette.accentPulse(over:)`, which breathes the accent as it is.
+    /// The arrows are there so focus stands out on a low-contrast theme, so
+    /// their bright end is lifted to a label's contrast first, where an accent
+    /// too close to the ground would leave them as faint as the dots.
     private static func pageArrowEnds(palette: any Palette, ground: Color) -> (dim: Color, bright: Color) {
         let bright = palette.accent.resolve(with: palette)
             .spendingAlpha(over: ground)
