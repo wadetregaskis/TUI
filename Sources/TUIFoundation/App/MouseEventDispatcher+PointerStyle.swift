@@ -74,13 +74,19 @@ extension MouseEventDispatcher {
     ///
     /// The caller passes its content's regions before it appends its own.
     /// Recorded for a value memo beside the registration it follows.
+    ///
+    /// Filed only where the content holds a shape to read, unless `always`: a
+    /// region that hears no events — a gesture's, a hover observer's — is
+    /// passed over as the control under the pointer, and shows its own shape
+    /// only as a see-through wrapper.
     @MainActor
     package func fileSeeThroughPointerShapes(
-        for id: HitTestRegion.HandlerID, over contentRegions: [HitTestRegion], in context: RenderContext
+        for id: HitTestRegion.HandlerID, over contentRegions: [HitTestRegion], in context: RenderContext,
+        always: Bool = false
     ) {
         guard !context.isMeasuring else { return }
         let enclosed = pointerShapeRegions(among: contentRegions)
-        guard !enclosed.isEmpty else { return }
+        guard always || !enclosed.isEmpty else { return }
         fileSeeThroughWrapper(id, enclosing: enclosed)
         context.environment.volatileReadTracker?.recordReplayableEffect()
         guard let journal = context.recordingEffectJournal else { return }

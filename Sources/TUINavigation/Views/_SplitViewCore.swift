@@ -16,15 +16,28 @@ import TUIFoundation
 /// identity with nothing that holds `@State`.
 enum SplitPaneStateIndex {
     static let sizes = 0
+    /// What each pane's drawing last said it draws along its edge
+    /// (``DividerEdge``), for the divider beside it.
+    static let paneEdges = 1
     static let dividerFocusIDBase = 1_000
     static let dividerHandlerBase = 2_000
+    /// The recognizers of the drag on a header row a divider is drawn as,
+    /// at a base offset by the divider's index.
+    static let headerGestureBase = 3_000
 }
 
 // MARK: - Core
 
 /// Lays the children along `axis` with a divider between each pair, at the
 /// sizes ``SplitPaneSizes`` holds: a rule a cell wide, or, beside a pane that
-/// draws a box, the box's edge (``SplitDividerJoin``).
+/// draws a box, the box's edge, or, above a pane that starts with a header
+/// row, that row (``SplitDividerJoin``).
+///
+/// What a pane draws along its edge is what its drawing says
+/// (``FrameBuffer/dividerEdge(width:)``), wherever in the pane's views
+/// the box or the header row is drawn: the split lays the panes out as the
+/// last drawing of them said, and where this one says otherwise, keeps what it
+/// says, which walks the frame again.
 struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
     let axis: Axis
 
@@ -66,7 +79,11 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
         let paneProposal =
             fitsContent && axis == .vertical ? ProposedViewSize(width: proposal.width, height: nil) : .unspecified
         let natural = children.map { $0.measure(proposal: paneProposal, context: context) }
-        let dividers = SplitDividerJoin.joins(of: children).reduce(0) { $0 + $1.cells }
+        let reported = context.stateStorage?.existingStorage(for: paneEdgesKey(context)) as StateBox<[DividerEdge?]>?
+        let dividers = SplitDividerJoin.joins(
+            of: paneEdges(children, reported: reported?.value ?? []), along: axis,
+            hiding: hidingDivider(children.count, edgeToggle(context))
+        ).reduce(0) { $0 + $1.cells }
         let along = natural.reduce(0) { $0 + extent(of: $1) } + dividers
         let across = natural.map { crossExtent(of: $0) }.max() ?? 0
         return ViewSize(
@@ -113,7 +130,16 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
         }
         let axis = axis
         let bounds = children.map { SplitPaneBounds.of($0.wrappedView, along: axis) }
-        let joins = SplitDividerJoin.joins(of: children)
+        // The toggle of the pane at one end, an inspector's, and the divider
+        // beside that pane; the split's panes are no inspector's.
+        let edgeToggle = self.edgeToggle(context)
+        let hidingDivider = self.hidingDivider(children.count, edgeToggle)
+        var paneContext = context
+        paneContext.environment.edgePaneToggle = nil
+        let reported: StateBox<[DividerEdge?]> = stateStorage.storage(for: paneEdgesKey(context), default: [])
+        let joins = SplitDividerJoin.joins(
+            of: paneEdges(children, reported: reported.value), along: axis, hiding: hidingDivider)
+        var edgesDrawn: [DividerEdge?] = []
         panes.sizes = resolvedSizes(
             panes, children: children, bounds: bounds, total: total,
             dividerCells: joins.reduce(0) { $0 + $1.cells }, across: across, context: context)
@@ -121,28 +147,24 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
         panes.bounds = bounds
 
         let composite = CompositeEnvironment(context.environment)
-        // The toggle of the pane at one end, an inspector's, and the divider
-        // beside that pane; the split's panes are no inspector's.
-        let edgeToggle = context.environment.edgePaneToggle.flatMap { toggle in
-            Self.axis(across: toggle.edge) == axis ? toggle : nil
-        }
-        let hidingDivider = edgeToggle.map { toggle in
-            toggle.edge == .leading || toggle.edge == .top ? 0 : children.count - 2
-        }
-        var paneContext = context
-        paneContext.environment.edgePaneToggle = nil
         var result = FrameBuffer(emptyWithWidth: width, height: height)
         // The dividers drawn over a box's edge, drawn once every pane is.
         var edges: [(mark: SplitDividerMark, at: Int, before: [Character?], after: [Character?])] = []
+        // A divider drawn as the header row of the pane after it.
+        var header: SplitDividerMark?
         var offset = 0
         for (index, child) in children.enumerated() {
             let size = panes.sizes[index]
-            let buffer = child.render(
-                width: axis == .horizontal ? size : across, height: axis == .horizontal ? across : size,
-                context: paneContext)
+            let paneWidth = axis == .horizontal ? size : across
+            let paneHeight = axis == .horizontal ? across : size
+            var buffer = child.render(width: paneWidth, height: paneHeight, context: paneContext)
+            edgesDrawn.append(buffer.dividerEdge(width: paneWidth))
             if index > 0, joins[index - 1].usesPaneAfter {
                 edges[edges.count - 1].after = SplitEdgeLine.edge(
                     of: buffer, leading: true, across: axis, extent: size, length: across)
+            }
+            if let mark = header.take() {
+                drawHeaderDivider(mark, index: index - 1, over: &buffer, length: across, context: context)
             }
             result.compositeCarryingClaimsOverNothing(
                 with: buffer, at: position(offset), in: composite)
@@ -154,6 +176,10 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
                 index: index, panes: panes, length: across,
                 hides: index == hidingDivider ? edgeToggle : nil, context: context)
             let join = joins[index]
+            if join == .headerAfter {
+                header = mark
+                continue
+            }
             guard join != .rule else {
                 result.compositeCarryingClaimsOverNothing(
                     with: dividerBuffer(mark, length: across), at: position(offset), in: composite)
@@ -172,7 +198,45 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
                 edge.mark, line: SplitEdgeLine(across: axis, before: edge.before, after: edge.after), at: edge.at,
                 into: &result, environment: context.environment)
         }
+        keep(edgesDrawn, in: reported, context: context)
         return result.clamped(toWidth: width, height: height)
+    }
+
+    /// Where what each pane last drew along its edge is kept.
+    private func paneEdgesKey(_ context: RenderContext) -> StateStorage.StateKey {
+        StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.paneEdges)
+    }
+
+    /// What each of `children` draws along its edge: a box where one is
+    /// promised round it (``drawsBox(_:throughSingleContentWrappers:)``), else
+    /// what its last drawing said, `reported`.
+    private func paneEdges(_ children: [ChildView], reported: [DividerEdge?]) -> [DividerEdge?] {
+        children.indices.map { index in
+            drawsBox(children[index].wrappedView, throughSingleContentWrappers: true)
+                ? .box : reported.indices.contains(index) ? reported[index] : nil
+        }
+    }
+
+    /// Keeps `drawn`, what each pane's drawing just said it draws along its
+    /// edge, in `reported`, where it differs from what the panes were laid
+    /// out for: once the walk is done, as a geometry report is, so the frame
+    /// is walked again with the dividers as the panes are drawn.
+    private func keep(_ drawn: [DividerEdge?], in reported: StateBox<[DividerEdge?]>, context: RenderContext) {
+        guard !context.isMeasuring, drawn != reported.value, let storage = context.stateStorage else { return }
+        storage.effectStage.perform(as: .geometry) { reported.value = drawn }
+    }
+
+    /// The toggle of the pane at the split's end, an inspector's, where
+    /// `context` holds one for a pane along this split's axis.
+    private func edgeToggle(_ context: RenderContext) -> PanelToggle? {
+        context.environment.edgePaneToggle.flatMap { toggle in
+            Self.axis(across: toggle.edge) == axis ? toggle : nil
+        }
+    }
+
+    /// The divider beside the pane `toggle` hides, of `count` panes' dividers.
+    private func hidingDivider(_ count: Int, _ toggle: PanelToggle?) -> Int? {
+        toggle.map { toggle in toggle.edge == .leading || toggle.edge == .top ? 0 : count - 2 }
     }
 
     // MARK: Geometry

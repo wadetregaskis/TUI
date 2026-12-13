@@ -27,6 +27,8 @@ struct SplitDividerMark {
     let marker: (cell: Int, glyph: String)?
     /// Whether it carries a grip at its middle.
     let grip: Bool
+    /// Its focus stop, which a drag on a header row it is drawn as moves.
+    let handler: _SplitPaneDividerHandler
 }
 
 extension _SplitViewCore {
@@ -68,7 +70,7 @@ extension _SplitViewCore {
             focusID: focusID, handlerID: registerPointer(handler: handler, focusID: focusID, context: context),
             showsFocus: showsFocus, colour: showsFocus ? palette.accent : palette.border,
             marker: hides.flatMap { toggle in handler.arrowCell.map { cell in (cell: cell, glyph: toggle.arrow) } },
-            grip: context.environment.splitViewDividerGrip != .hidden)
+            grip: context.environment.splitViewDividerGrip != .hidden, handler: handler)
     }
 
     /// The pointer's handling of the divider: a press focuses it, a drag

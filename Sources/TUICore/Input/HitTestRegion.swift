@@ -270,6 +270,18 @@ extension HitTestRegion {
         /// bit. It names no handler and is no target.
         package static let clickPassage = Self(geometryMarkerBit - 3)
 
+        /// The id of a header row a split view's divider above it can be
+        /// (`FrameBuffer.markDividerEdge(_:)`), filed by the region alone:
+        /// the row's cells. Four below the geometry bit. It names no handler
+        /// and is no target.
+        package static let headerRowMark = Self(geometryMarkerBit - 4)
+
+        /// The id of a box whose edges a split view's divider beside it can be
+        /// (`FrameBuffer.markDividerEdge(_:)`), filed by the region alone: the
+        /// box's cells. Five below the geometry bit. It names no handler and
+        /// is no target.
+        package static let boxMark = Self(geometryMarkerBit - 5)
+
         /// The bit that makes an id a click shield's (``clickShield(over:)``):
         /// one the handler mint, counting up from zero, never reaches, and
         /// below the ids above, which all have the bit beneath the geometry
@@ -307,10 +319,17 @@ extension HitTestRegion {
     /// (``HandlerID/clickPassage``) rather than a hit-test target.
     package var isClickPassage: Bool { handlerID == .clickPassage }
 
+    /// Whether this region marks what a split view's divider can be drawn as
+    /// (``HandlerID/headerRowMark``, ``HandlerID/boxMark``) rather than a
+    /// hit-test target.
+    package var isDividerEdgeMark: Bool { handlerID == .headerRowMark || handlerID == .boxMark }
+
     /// Whether this region names no handler at all — a geometry marker, a
-    /// text's frame, a click shield or a click passage — so the mouse
-    /// dispatcher offers it no event.
-    package var namesNoHandler: Bool { isGeometryMarker || isTextFrame || isClickShield || isClickPassage }
+    /// text's frame, a click shield, a click passage or a divider's edge mark
+    /// — so the mouse dispatcher offers it no event.
+    package var namesNoHandler: Bool {
+        isGeometryMarker || isTextFrame || isClickShield || isClickPassage || isDividerEdgeMark
+    }
 
     /// Whether this region is a control's, one a click can land on: a region
     /// naming a handler, other than a bordered box's interior

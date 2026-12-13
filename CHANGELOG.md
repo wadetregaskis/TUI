@@ -15,6 +15,15 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A split view's divider above a table costs no row.** In a `VSplitView`, the divider above a bordered `Table` is
+drawn into the table's top border, as it already was into a `Panel`'s or a `.border()`'s, and the divider above an
+inset or surface table is the table's header row: drag the header up or down to move the divider. A click on a
+column's title still sorts by it, and a drag along the header still moves or resizes a column, as the drag only takes
+the divider when it goes up or down before it goes sideways. The divider is still a focus stop, the header lighting
+while it holds the focus, and the arrows still move it. Beside an `HSplitView`'s divider, or an inspector's, a
+bordered table's side is the divider in the same way. The table can sit inside views of your own, so long as nothing
+in the pane is drawn above it.
+
 **`scrollTo` in a long `List` or `LazyVStack` is faster.** In a `List` with no selection, `proxy.scrollTo(_:anchor:)`
 read each row's id off the row it made for it, so a scroll to the 9,000th of 10,000 rows made 9,000 rows first. It now
 reads the ids off the `ForEach`'s data, and the scroll takes about a quarter of the time it did. And a key no row's id

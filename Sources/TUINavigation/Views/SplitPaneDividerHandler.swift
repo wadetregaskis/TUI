@@ -7,6 +7,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import TUICore
 import TUIFoundation
 
@@ -43,6 +44,11 @@ final class _SplitPaneDividerHandler: PersistedFocusable {
     /// click on it.
     var press: (cell: Int, moved: Bool)?
 
+    /// Where a drag on the header row the divider is drawn as was pressed, in
+    /// the row's cells, and the sizes it moves from; `nil` when none is under
+    /// way.
+    var headerDrag: (start: CGPoint, sizes: [Int])?
+
     init(focusID: String, axis: Axis, index: Int, panes: SplitPaneSizes) {
         self.focusID = focusID
         self.axis = axis
@@ -62,6 +68,18 @@ final class _SplitPaneDividerHandler: PersistedFocusable {
         case nil: return false
         }
         return true
+    }
+
+    /// Follows a drag on the header row the divider is drawn as: moves the
+    /// divider as far as the pointer has moved along the axis since the press,
+    /// calling `began` on the drag's first report.
+    func dragHeader(_ value: DragGesture.Value, began: () -> Void) {
+        if headerDrag?.start != value.startLocation {
+            headerDrag = (value.startLocation, panes.sizes)
+            began()
+        }
+        let delta = axis == .vertical ? value.translation.height : value.translation.width
+        move(by: Int(cells: Double(delta)), from: headerDrag?.sizes)
     }
 
     /// Moves the divider `delta` cells from where it is — or from where it was
