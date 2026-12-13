@@ -4847,16 +4847,25 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let copies = copies(context.environment)
         let box = columnMenuBox(context)
         let onOpen = context.environment.menuOpenAction
+        // A compact table's keys pick among the columns it kept
+        // (``compactlyFitted(_:)``): the customization still shows those that
+        // gave way, and a key that picked one moved or widened a column no one
+        // could see.
+        let kept = fitsCompactly ? Set(allColumns.map(\.columnKey)) : nil
+        func shown() -> [_TableColumnSpec<Value>] {
+            let shown = binding.wrappedValue.shownColumns(declaredColumns)
+            guard let kept else { return shown }
+            return shown.filter { kept.contains($0.columnKey) }
+        }
         return TableColumnEditing(
             // What the keys pick: the identified columns, those without an
             // identifier that may be resized (decisions B-D4T-7), and every
             // column where the table offers Copy from its header menu.
             currentColumns: {
-                binding.wrappedValue.shownColumns(declaredColumns)
-                    .filter { $0.customizationID != nil || $0.isResizable || copies }.map(\.columnKey)
+                shown().filter { $0.customizationID != nil || $0.isResizable || copies }.map(\.columnKey)
             },
             move: { id, delta in
-                let ids = binding.wrappedValue.shownColumns(declaredColumns).compactMap(\.customizationID)
+                let ids = shown().compactMap(\.customizationID)
                 guard let position = ids.firstIndex(of: id), ids.indices.contains(position + delta),
                     declaredColumns.first(where: { $0.customizationID == id })?.allows(.reorder) == true,
                     declaredColumns.first(where: { $0.customizationID == ids[position + delta] })?

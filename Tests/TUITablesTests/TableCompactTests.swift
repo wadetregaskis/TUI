@@ -16,6 +16,7 @@ import Testing
 
 @testable import TUIFoundation
 @testable import TUITables
+import TUITesting
 @testable import TUITestSupport
 
 @MainActor
@@ -120,6 +121,35 @@ struct TableCompactTests {
         #expect(headers(drawn) == ["Name"], "\(drawn)")
         #expect(!drawn.contains { $0.contains("Rocky") }, "\(drawn)")
         #expect(drawn.contains { $0.contains("Mercury the swift") }, "\(drawn)")
+    }
+
+    @Test("The column keys pick among the columns kept, not the ones that gave way")
+    func columnKeysPickKeptColumns() {
+        @MainActor final class Customized {
+            var columns = TableColumnCustomization<Planet>()
+        }
+        let customized = Customized()
+        let customization = Binding(get: { customized.columns }, set: { customized.columns = $0 })
+        let app = TestApp(width: 40, height: 8) {
+            Table(Self.planets, columnCustomization: customization) {
+                TableColumn("Name", value: \Planet.name).customizationID("name")
+                TableColumn("Type", value: \Planet.type).width(8).customizationID("type")
+                TableColumn("Moons", value: \Planet.moons).width(8).customizationID("moons")
+                TableColumn("Orbit", value: \Planet.orbit).width(10).customizationID("orbit")
+            }
+            .environment(\.horizontalSizeClass, .compact)
+        }
+        #expect(headers(app.screen.lines) == ["Name", "Type"], "\(app.screen.text)")
+        // Ctrl-K picks Name, and Right goes no further than Type, the last
+        // column drawn: Moons and Orbit gave way, and a key that picked one
+        // would move or widen a column no one can see. `<` moves Type before
+        // Name.
+        app.press(KeyEvent(key: .character("k"), ctrl: true))
+        app.press(.right, times: 3)
+        app.press(.character("<"))
+        app.press(.escape)
+        // Type is now the first column, so which others fit beside it may change.
+        #expect(headers(app.screen.lines).prefix(2) == ["Type", "Name"], "\(app.screen.text)")
     }
 
     @Test("The Tables article's example keeps the columns it says it keeps")
