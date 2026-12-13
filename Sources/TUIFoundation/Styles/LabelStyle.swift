@@ -79,10 +79,10 @@ public struct LabelStyleConfiguration {
 ///   here the question must be answerable.
 @preconcurrency @MainActor
 public protocol LabelStyle {
-    /// A view that represents the body of a label.
+    /// The type of view this style draws a label as.
     associatedtype Body: View
 
-    /// Creates a view that represents the body of a label.
+    /// Draws one label in this style.
     ///
     /// - Parameter configuration: The title and icon being styled.
     /// - Returns: A view describing the label's appearance.
@@ -322,7 +322,7 @@ extension EnvironmentValues {
 // MARK: - Modifier
 
 extension View {
-    /// Sets the style for labels within this view.
+    /// Gives every label inside this view the style you pass.
     ///
     /// ```swift
     /// VStack {

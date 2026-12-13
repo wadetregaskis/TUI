@@ -9,16 +9,16 @@
 
 // MARK: - Configuration
 
-/// The properties of a disclosure group instance.
+/// What a ``DisclosureGroupStyle`` is given to draw one disclosure group with.
 public struct DisclosureGroupStyleConfiguration {
-    /// A type-erased label of a disclosure group.
+    /// The group's label, type-erased, for a style to place.
     nonisolated public struct Label: View {
         let content: AnyView
 
         @MainActor public var body: some View { content }
     }
 
-    /// A type-erased content of a disclosure group, built only when a style
+    /// The group's content, type-erased, built only when a style
     /// places it — a style that shows it only while expanded builds nothing for
     /// a collapsed group, as the automatic style does.
     nonisolated public struct Content: View {
@@ -33,15 +33,15 @@ public struct DisclosureGroupStyleConfiguration {
     /// The content of the disclosure group.
     public let content: Content
 
-    /// A binding to a Boolean that indicates whether the disclosure group is
-    /// expanded.
+    /// Whether the group is open, showing its content. A style sets it to open
+    /// or close the group.
     @Binding public var isExpanded: Bool
 }
 
 // MARK: - Protocol
 
-/// A type that specifies the appearance and interaction of disclosure groups
-/// within a view hierarchy.
+/// A way of drawing disclosure groups, and of opening and closing them,
+/// which you can give every group in a part of your interface at once.
 ///
 /// ```swift
 /// struct ArrowDisclosureStyle: DisclosureGroupStyle {
@@ -59,16 +59,16 @@ public struct DisclosureGroupStyleConfiguration {
 /// ```
 @preconcurrency @MainActor
 public protocol DisclosureGroupStyle {
-    /// A view that represents the body of a disclosure group.
+    /// The type of view this style draws a disclosure group as.
     associatedtype Body: View
 
-    /// Creates a view that represents the body of a disclosure group.
+    /// Draws one disclosure group in this style.
     ///
-    /// - Parameter configuration: The properties of the instance being created.
+    /// - Parameter configuration: The group's label, content and open state.
     @MainActor @ViewBuilder
     func makeBody(configuration: Configuration) -> Body
 
-    /// The properties of a disclosure group instance.
+    /// What the style is given to draw a group with.
     typealias Configuration = DisclosureGroupStyleConfiguration
 }
 
@@ -146,8 +146,8 @@ nonisolated public struct AutomaticDisclosureGroupStyle: DisclosureGroupStyle, E
 }
 
 extension DisclosureGroupStyle where Self == AutomaticDisclosureGroupStyle {
-    /// A disclosure group style that resolves its appearance automatically
-    /// based on the current context.
+    /// The style a disclosure group gets when none is chosen: a triangle
+    /// beside the label, with the content indented under it.
     public static var automatic: AutomaticDisclosureGroupStyle { AutomaticDisclosureGroupStyle() }
 }
 
@@ -166,7 +166,7 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets the style for disclosure groups within this view.
+    /// Gives every disclosure group inside this view the style you pass.
     ///
     /// - Parameter style: The style to apply.
     /// - Returns: A view whose disclosure groups use `style`.

@@ -19,12 +19,11 @@ public struct ButtonSizing: Sendable, Hashable {
     /// The default button sizing behaviour: a button fits its label.
     public static var automatic: Self { Self(kind: .automatic) }
 
-    /// Sizes a button along its primary axis to fit its inner content,
-    /// compressing if necessary.
+    /// Makes a button as wide as its label, and narrower when there isn't
+    /// room for that.
     public static var fitted: Self { Self(kind: .fitted) }
 
-    /// Sizes a button flexibly along its primary axis, filling its available
-    /// space.
+    /// Widens a button to the width it is offered.
     ///
     /// A button drawn with a face — `.bordered`, `.borderedProminent` and the
     /// other built-in styles with caps — widens its face to the width it is

@@ -128,10 +128,10 @@ public struct MenuStyleConfiguration {
 ///   here the question must be answerable.
 @preconcurrency @MainActor
 public protocol MenuStyle {
-    /// A view that represents the body of a menu.
+    /// The type of view this style draws a menu as.
     associatedtype Body: View
 
-    /// Creates a view that represents the body of a menu.
+    /// Draws one menu in this style.
     ///
     /// - Parameter configuration: The label and items of the menu being styled.
     /// - Returns: A view describing the menu's appearance.

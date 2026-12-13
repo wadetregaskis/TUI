@@ -69,7 +69,7 @@ public protocol FormStyle {
     /// A view representing the form's body.
     associatedtype Body: View = EmptyView
 
-    /// Creates a view that represents the body of a form.
+    /// Draws one form in this style.
     ///
     /// - Parameter configuration: The form's content.
     @MainActor @ViewBuilder
@@ -85,10 +85,10 @@ public protocol FormStyle {
 /// active style's ``FormStyle/makeBody(configuration:)``. Mirrors SwiftUI's
 /// `FormStyleConfiguration`.
 public struct FormStyleConfiguration {
-    /// A type-erased content of a form.
+    /// The form's content, type-erased.
     public typealias Content = AnyView
 
-    /// A view that is the content of the form.
+    /// The rows and sections the form holds, for the style to lay out.
     public let content: Content
 
     // `Form` is TUIForms' since module split step C6, TUITextInput's from step

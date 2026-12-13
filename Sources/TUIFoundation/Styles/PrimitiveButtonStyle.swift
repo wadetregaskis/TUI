@@ -15,13 +15,14 @@
 
 /// The properties of a button, as a ``PrimitiveButtonStyle`` sees them.
 public struct PrimitiveButtonStyleConfiguration {
-    /// A type-erased label of a button.
+    /// The button's label, type-erased.
     public typealias Label = ButtonStyleConfiguration.Label
 
-    /// An optional semantic role describing the button.
+    /// What kind of button this is, such as destructive or cancel, or `nil`
+    /// for an ordinary one.
     public let role: ButtonRole?
 
-    /// A view that describes the effect of calling the button's action.
+    /// The button's label: the view that says what pressing it will do.
     public let label: Label
 
     /// The button's action, as it runs when activated — including closing the
@@ -56,8 +57,8 @@ public struct PrimitiveButtonStyleConfiguration {
 
 // MARK: - The protocol
 
-/// A type that applies custom interaction behavior and a custom appearance to
-/// all buttons within a view hierarchy.
+/// A button style that decides both how buttons look and how they are
+/// operated, for every button in a part of your interface at once.
 ///
 /// Where a ``ButtonStyle`` decides only how a button looks, a primitive style
 /// decides how it is operated too: its body IS the button, and calls the
@@ -82,10 +83,10 @@ public struct PrimitiveButtonStyleConfiguration {
 /// ``Button/focusID(_:)`` and, as a pop-up menu's trigger, opening on the press.
 @preconcurrency @MainActor
 public protocol PrimitiveButtonStyle {
-    /// A view that represents the body of a button.
+    /// The type of view this style makes a button as.
     associatedtype Body: View
 
-    /// Creates a view that represents the body of a button.
+    /// Makes one button in this style: how it looks, and how it is operated.
     ///
     /// - Parameter configuration: The properties of the button.
     @MainActor @ViewBuilder
@@ -219,8 +220,8 @@ extension PrimitiveButtonStyle {
 // MARK: - Applying one
 
 extension View {
-    /// Sets the style for buttons within this view to a button style with a
-    /// custom appearance and custom interaction behavior.
+    /// Gives every button inside this view a style that decides both how it
+    /// looks and how it is operated.
     ///
     /// ```swift
     /// Button("Sign In") { signIn() }

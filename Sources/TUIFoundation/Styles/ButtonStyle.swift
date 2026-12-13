@@ -116,11 +116,10 @@ public struct ButtonStyleConfiguration {
 
 // MARK: - ButtonStyle
 
-/// A type that applies a custom appearance to all buttons within a view
-/// hierarchy.
+/// A look for buttons, which you can give every button in a part of your
+/// interface at once.
 ///
-/// To configure the button style for a view, apply the
-/// ``View/buttonStyle(_:)-59pbq`` modifier:
+/// Pick one with the ``View/buttonStyle(_:)-59pbq`` modifier:
 ///
 /// ```swift
 /// Button("Save") { save() }
@@ -204,10 +203,10 @@ public struct ButtonStyleConfiguration {
 ///   procedural effects.
 @preconcurrency @MainActor
 public protocol ButtonStyle {
-    /// A view that represents the body of a button.
+    /// The type of view this style draws a button as.
     associatedtype Body: View
 
-    /// Creates a view that represents the body of a button.
+    /// Draws one button in this style.
     ///
     /// - Parameter configuration: The properties of the button being styled.
     /// - Returns: A view describing the button's appearance.
@@ -279,7 +278,7 @@ extension ButtonStyle {
 // `Theme` name one. Two TUI-specific appearances, `.destructive` and
 // `.success`, are `ButtonStyle`s only.
 
-/// The default button style, based on the button's context: here, the
+/// The button style a button gets when none is chosen: here, the
 /// bracketed, accent-tinted button — what ``BorderedButtonStyle`` draws, as on
 /// macOS.
 ///
@@ -290,8 +289,7 @@ nonisolated public struct DefaultButtonStyle: BuiltInButtonStyle, Equatable, Sen
 
     var appearance: any ButtonStyle { _AppearanceButtonStyle(appearance: .default) }
 
-    /// Creates a view that represents the body of a button: the button, drawn
-    /// with this style.
+    /// Draws the button in this style.
     ///
     /// - Parameter configuration: The properties of the button.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -299,8 +297,8 @@ nonisolated public struct DefaultButtonStyle: BuiltInButtonStyle, Equatable, Sen
     }
 }
 
-/// A button style that applies standard border artwork based on the button's
-/// context: the half-block caps around an accent-tinted face, `▐ Label ▌`.
+/// A button style that draws a face around the label: half-block caps around
+/// an accent-tinted face, `▐ Label ▌`.
 ///
 /// Access this style with ``PrimitiveButtonStyle/bordered``.
 nonisolated public struct BorderedButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
@@ -309,8 +307,7 @@ nonisolated public struct BorderedButtonStyle: BuiltInButtonStyle, Equatable, Se
 
     var appearance: any ButtonStyle { _AppearanceButtonStyle(appearance: .default) }
 
-    /// Creates a view that represents the body of a button: the button, drawn
-    /// with this style.
+    /// Draws the button in this style.
     ///
     /// - Parameter configuration: The properties of the button.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -318,8 +315,8 @@ nonisolated public struct BorderedButtonStyle: BuiltInButtonStyle, Equatable, Se
     }
 }
 
-/// A button style that applies standard border prominent artwork: the bordered
-/// button, bold and in the accent colour.
+/// A button style for the button that matters most: the bordered button,
+/// bold and in the accent colour.
 ///
 /// Access this style with ``PrimitiveButtonStyle/borderedProminent``.
 nonisolated public struct BorderedProminentButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
@@ -328,8 +325,7 @@ nonisolated public struct BorderedProminentButtonStyle: BuiltInButtonStyle, Equa
 
     var appearance: any ButtonStyle { _AppearanceButtonStyle(appearance: .primary) }
 
-    /// Creates a view that represents the body of a button: the button, drawn
-    /// with this style.
+    /// Draws the button in this style.
     ///
     /// - Parameter configuration: The properties of the button.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -337,8 +333,8 @@ nonisolated public struct BorderedProminentButtonStyle: BuiltInButtonStyle, Equa
     }
 }
 
-/// A button style that doesn't apply a border: the label alone, in the accent
-/// colour, behind the plain button's focus marker.
+/// A button style with no face around the label: the label alone, in the
+/// accent colour, behind the plain button's focus marker.
 ///
 /// Access this style with ``PrimitiveButtonStyle/borderless``.
 nonisolated public struct BorderlessButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
@@ -347,8 +343,7 @@ nonisolated public struct BorderlessButtonStyle: BuiltInButtonStyle, Equatable, 
 
     var appearance: any ButtonStyle { _AppearanceButtonStyle(appearance: .borderless) }
 
-    /// Creates a view that represents the body of a button: the button, drawn
-    /// with this style.
+    /// Draws the button in this style.
     ///
     /// - Parameter configuration: The properties of the button.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -356,9 +351,8 @@ nonisolated public struct BorderlessButtonStyle: BuiltInButtonStyle, Equatable, 
     }
 }
 
-/// A button style that doesn't style or decorate its content while idle, but
-/// may apply a visual effect to indicate the pressed, focused, or enabled state
-/// of the button: here, a focus marker in front of the label.
+/// A button style that leaves the label as it is, and only marks a change of
+/// state: here, a focus marker in front of the label.
 ///
 /// Access this style with ``PrimitiveButtonStyle/plain``.
 nonisolated public struct PlainButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
@@ -367,8 +361,7 @@ nonisolated public struct PlainButtonStyle: BuiltInButtonStyle, Equatable, Senda
 
     var appearance: any ButtonStyle { _AppearanceButtonStyle(appearance: .plain) }
 
-    /// Creates a view that represents the body of a button: the button, drawn
-    /// with this style.
+    /// Draws the button in this style.
     ///
     /// - Parameter configuration: The properties of the button.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -376,9 +369,9 @@ nonisolated public struct PlainButtonStyle: BuiltInButtonStyle, Equatable, Senda
     }
 }
 
-/// A button style for buttons that emulate links: the label in the accent
-/// colour, underlined as ``Link``'s is, with the focus shown in the words rather
-/// than in front of them.
+/// A button style that makes a button look like a link: the label in the
+/// accent colour, underlined as ``Link``'s is, with the focus shown in the
+/// words rather than in front of them.
 ///
 /// Access this style with ``PrimitiveButtonStyle/link``.
 nonisolated public struct LinkButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
@@ -387,8 +380,7 @@ nonisolated public struct LinkButtonStyle: BuiltInButtonStyle, Equatable, Sendab
 
     var appearance: any ButtonStyle { _AppearanceButtonStyle(appearance: .link) }
 
-    /// Creates a view that represents the body of a button: the button, drawn
-    /// with this style.
+    /// Draws the button in this style.
     ///
     /// - Parameter configuration: The properties of the button.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -408,8 +400,7 @@ nonisolated public struct AccessoryBarButtonStyle: BuiltInButtonStyle, Equatable
 
     var appearance: any ButtonStyle { _AppearanceButtonStyle(appearance: .plain) }
 
-    /// Creates a view that represents the body of a button: the button, drawn
-    /// with this style.
+    /// Draws the button in this style.
     ///
     /// - Parameter configuration: The properties of the button.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -426,8 +417,7 @@ nonisolated public struct AccessoryBarActionButtonStyle: BuiltInButtonStyle, Equ
 
     var appearance: any ButtonStyle { _AppearanceButtonStyle(appearance: .default) }
 
-    /// Creates a view that represents the body of a button: the button, drawn
-    /// with this style.
+    /// Draws the button in this style.
     ///
     /// - Parameter configuration: The properties of the button.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -467,42 +457,41 @@ nonisolated public struct SuccessButtonStyle: ButtonStyle, Equatable, Sendable {
 // through `ButtonStyle`, to the appearance the primitive style installs.
 
 extension PrimitiveButtonStyle where Self == DefaultButtonStyle {
-    /// The default button style, based on the button's context.
+    /// The style a button gets when none is chosen: the bordered button.
     public static var automatic: DefaultButtonStyle { DefaultButtonStyle() }
 }
 
 extension PrimitiveButtonStyle where Self == BorderedButtonStyle {
-    /// A button style that applies standard border artwork based on the
-    /// button's context.
+    /// A button with a face: half-block caps around an accent-tinted label.
     public static var bordered: BorderedButtonStyle { BorderedButtonStyle() }
 }
 
 extension PrimitiveButtonStyle where Self == BorderedProminentButtonStyle {
-    /// A button style that applies standard border prominent artwork based on
-    /// the button's context.
+    /// The bordered button, bold and in the accent colour, for the button
+    /// that matters most.
     public static var borderedProminent: BorderedProminentButtonStyle {
         BorderedProminentButtonStyle()
     }
 }
 
 extension PrimitiveButtonStyle where Self == BorderlessButtonStyle {
-    /// A button style that doesn't apply a border.
+    /// A button with no face: its label alone, in the accent colour.
     public static var borderless: BorderlessButtonStyle { BorderlessButtonStyle() }
 }
 
 extension PrimitiveButtonStyle where Self == PlainButtonStyle {
-    /// A button style that doesn't style or decorate its content while idle.
+    /// A button that leaves its label as it is, marking only its focus.
     public static var plain: PlainButtonStyle { PlainButtonStyle() }
 }
 
 extension PrimitiveButtonStyle where Self == LinkButtonStyle {
-    /// A button style for buttons that emulate links.
+    /// A button that looks like a link: an underlined label in the accent
+    /// colour.
     public static var link: LinkButtonStyle { LinkButtonStyle() }
 }
 
 extension PrimitiveButtonStyle where Self == AccessoryBarButtonStyle {
-    /// A button style that is typically used in the context of an accessory
-    /// toolbar.
+    /// A button style for the buttons of an accessory bar.
     public static var accessoryBar: AccessoryBarButtonStyle { AccessoryBarButtonStyle() }
 }
 

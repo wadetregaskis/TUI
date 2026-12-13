@@ -7,8 +7,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-/// A button style that applies glass border artwork based on the button's
-/// context — mirrors SwiftUI's `GlassButtonStyle`.
+/// A button style that seats a bordered button on glass — mirrors SwiftUI's
+/// `GlassButtonStyle`.
 ///
 /// The bordered button of the appearance and border shape in force — its
 /// caps, its box at the larger control sizes — on a glass in the button's
@@ -50,8 +50,7 @@ nonisolated public struct GlassButtonStyle: PrimitiveButtonStyle, Equatable, Sen
         self.glass = glass
     }
 
-    /// Creates a view that represents the body of a button: the button, drawn
-    /// with the glass appearance, on its glass.
+    /// Draws the button with the glass appearance, on its glass.
     ///
     /// - Parameter configuration: The properties of the button.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -62,8 +61,8 @@ nonisolated public struct GlassButtonStyle: PrimitiveButtonStyle, Equatable, Sen
     }
 }
 
-/// A button style that applies prominent glass border artwork based on the
-/// button's context — mirrors SwiftUI's `GlassProminentButtonStyle`.
+/// A button style for the glass button that matters most — mirrors SwiftUI's
+/// `GlassProminentButtonStyle`.
 ///
 /// The glass button on glass tinted the accent, its label bold in the
 /// palette's foreground — the prominent button of the glass family, as
@@ -78,8 +77,8 @@ nonisolated public struct GlassProminentButtonStyle: PrimitiveButtonStyle, Equat
     /// The accent-tinted glass the button sits on.
     private var glass: Glass { .regular.tint(.palette.accent) }
 
-    /// Creates a view that represents the body of a button: the button, drawn
-    /// with the prominent glass appearance, on accent-tinted glass.
+    /// Draws the button with the prominent glass appearance, on accent-tinted
+    /// glass.
     ///
     /// - Parameter configuration: The properties of the button.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -91,15 +90,14 @@ nonisolated public struct GlassProminentButtonStyle: PrimitiveButtonStyle, Equat
 }
 
 extension PrimitiveButtonStyle where Self == GlassButtonStyle {
-    /// A button style that applies glass border artwork based on the button's
-    /// context.
+    /// A bordered button seated on glass.
     ///
-    /// To apply this style to a button, or to a view that contains buttons,
-    /// use the `buttonStyle(_:)` modifier.
+    /// Give it to one button, or to a view holding several, with the
+    /// `buttonStyle(_:)` modifier.
     public static var glass: GlassButtonStyle { GlassButtonStyle() }
 
-    /// A button style that applies a configurable glass border artwork based
-    /// on the button's context.
+    /// A bordered button seated on the glass you choose, such as clear glass
+    /// or a tinted one.
     ///
     /// ```swift
     /// Button("Button") {}
@@ -114,11 +112,11 @@ extension PrimitiveButtonStyle where Self == GlassButtonStyle {
 }
 
 extension PrimitiveButtonStyle where Self == GlassProminentButtonStyle {
-    /// A button style that applies prominent glass border artwork based on the
-    /// button's context.
+    /// A glass button on accent-tinted glass, with its label in bold, for the
+    /// button that matters most.
     ///
-    /// To apply this style to a button, or to a view that contains buttons,
-    /// use the `buttonStyle(_:)` modifier.
+    /// Give it to one button, or to a view holding several, with the
+    /// `buttonStyle(_:)` modifier.
     public static var glassProminent: GlassProminentButtonStyle { GlassProminentButtonStyle() }
 }
 

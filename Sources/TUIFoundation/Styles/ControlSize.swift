@@ -42,20 +42,19 @@
 /// .controlSize(.small)
 /// ```
 public enum ControlSize: CaseIterable, Sendable, Hashable {
-    /// A control version that is minimally sized.
+    /// The smallest size of all.
     case mini
 
-    /// A control version that is proportionally smaller size for space-constrained views.
+    /// A size down from the usual, for where room is short.
     case small
 
-    /// A control version that is the default size.
+    /// The usual size, and the default.
     case regular
 
-    /// A control version that is prominently sized.
+    /// A size up from the usual, to make a control stand out.
     case large
 
-    /// A control version that is substantially sized. The largest control
-    /// size.
+    /// The largest size of all.
     case extraLarge
 }
 

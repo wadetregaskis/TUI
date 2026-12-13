@@ -6,10 +6,10 @@
 
 // MARK: - NavigationSplitViewStyle
 
-/// A type that specifies the appearance and interaction of navigation split
-/// views within a view hierarchy.
+/// How a navigation split view shares the width between its columns, and what
+/// it draws around them.
 ///
-/// To configure the navigation split view style for a view hierarchy, use the
+/// Choose one for every split view inside a view with the
 /// ``View/navigationSplitViewStyle(_:)`` modifier.
 ///
 /// ## Built-in Styles
@@ -57,13 +57,13 @@
 ///   values, so here the question must be answerable.
 @preconcurrency @MainActor
 public protocol NavigationSplitViewStyle {
-    /// A view that represents the body of a navigation split view.
+    /// The type of view this style draws a navigation split view as.
     associatedtype Body: View
 
-    /// The properties of a navigation split view instance.
+    /// What the style is given to draw one split view with.
     typealias Configuration = NavigationSplitViewStyleConfiguration
 
-    /// Creates a view that represents the body of a navigation split view.
+    /// Draws one navigation split view in this style.
     ///
     /// SwiftUI's requirement, and the way to write a style that changes what
     /// surrounds a split rather than how its columns are sized: draw a
@@ -126,9 +126,9 @@ extension NavigationSplitViewStyle {
 
 // MARK: - Configuration
 
-/// The properties of a navigation split view instance. Mirrors SwiftUI's
-/// `NavigationSplitViewStyleConfiguration`, which has no public members
-/// either: a style draws it through a built-in style's
+/// What a ``NavigationSplitViewStyle`` is given to draw one split view with.
+/// Mirrors SwiftUI's `NavigationSplitViewStyleConfiguration`, which has no
+/// public members either: a style draws it through a built-in style's
 /// `makeBody(configuration:)`.
 public struct NavigationSplitViewStyleConfiguration {
     /// The split's columns, which read the style they are laid out by from the
@@ -155,8 +155,7 @@ package protocol BuiltInNavigationSplitViewStyle {}
 
 // MARK: - AutomaticNavigationSplitViewStyle
 
-/// A navigation split style that resolves its appearance automatically based
-/// on the current context.
+/// The style a navigation split view gets when none is chosen.
 ///
 /// In TUI this resolves to a sensible, detail-favoured default: the leading
 /// column(s) take a modest share and the detail column gets the larger

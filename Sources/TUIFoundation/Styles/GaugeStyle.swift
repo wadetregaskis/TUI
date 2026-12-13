@@ -124,19 +124,19 @@ public protocol GaugeStyle {
 ///   ``LabelStyleConfiguration``'s are: a style body places them the same way
 ///   either way, and source that names one compiles.
 public struct GaugeStyleConfiguration {
-    /// A type-erased label of a gauge, describing its purpose.
+    /// The gauge's label, which says what it measures, type-erased.
     public typealias Label = AnyView
 
-    /// A type-erased label describing the current value of a gauge.
+    /// The label that shows the gauge's value, type-erased.
     public typealias CurrentValueLabel = AnyView
 
-    /// A type-erased label describing the minimum value of a gauge.
+    /// The label for the low end of the gauge's range, type-erased.
     public typealias MinimumValueLabel = AnyView
 
-    /// A type-erased label describing the maximum value of a gauge.
+    /// The label for the high end of the gauge's range, type-erased.
     public typealias MaximumValueLabel = AnyView
 
-    /// A type-erased label describing a marked value of a gauge.
+    /// The label for a value marked on the gauge, type-erased.
     public typealias MarkedValueLabel = AnyView
 
     /// The current value of the gauge, normalized to `0.0...1.0`.
