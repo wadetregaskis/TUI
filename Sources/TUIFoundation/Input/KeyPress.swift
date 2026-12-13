@@ -41,7 +41,8 @@ import TUICore
 ///   and Option; and Control-Shift-A arrives as Control-A, because the control
 ///   byte has no case.
 public struct KeyPress: Sendable, CustomDebugStringConvertible {
-    /// The phase of the key-press event (`.down`, `.repeat`, or `.up`).
+    /// Whether the key went down, repeated while held, or came up: `.down`,
+    /// `.repeat` or `.up`.
     ///
     /// Always ``Phases/down`` from a terminal in its legacy encodings, where
     /// repeats arrive as presses and releases never arrive; see the type's
@@ -139,7 +140,7 @@ extension KeyPress {
         /// elsewhere a handler for it never runs.
         public static let up = Self(rawValue: 1 << 2)
 
-        /// A value that matches all key press phases.
+        /// Every phase at once: down, repeat and up.
         public static let all = Self(rawValue: .max)
 
         /// `.down`, `[.down, .repeat]`, `.all` — SwiftUI's spelling.

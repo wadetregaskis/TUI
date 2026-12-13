@@ -7,11 +7,10 @@
 import TUITerminalHost
 
 // Terminal compatibility survey, "Pointer shapes (OSC 22)".
-/// A style describing the appearance of the pointer (also called a cursor)
-/// when it's hovered over a view — SwiftUI's `PointerStyle`.
+/// The shape the mouse pointer takes while it is over a view — SwiftUI's
+/// `PointerStyle`.
 ///
-/// Use the ``View/pointerStyle(_:)`` view modifier to set a view's pointer
-/// style.
+/// Give a view one with ``View/pointerStyle(_:)``.
 ///
 /// ## Where the pointer changes
 ///
@@ -34,58 +33,55 @@ public struct PointerStyle: Hashable, Sendable {
         self.shape = shape
     }
 
-    /// The pointer style that uses the default platform appearance: the arrow.
+    /// The terminal's ordinary pointer: the arrow.
     ///
     /// Set it explicitly to override another style further out.
     public static let `default` = Self(shape: .arrow)
 
-    /// The pointer style appropriate for selecting or inserting text in a
-    /// horizontal layout: the I-beam.
+    /// The I-beam, for text that runs across the screen and can be selected
+    /// or typed into.
     public static let horizontalText = Self(shape: .text)
 
-    /// The pointer style appropriate for selecting or inserting text in a
-    /// vertical layout: the vertical I-beam.
+    /// The I-beam turned on its side, for text that runs down the screen.
     public static let verticalText = Self(shape: .verticalText)
 
-    /// The pointer style appropriate for content that opens a URL link to a
-    /// webpage, document, or other item when clicked: a pointing hand.
+    /// A pointing hand, for something a click opens: a web address, a file,
+    /// another page.
     public static let link = Self(shape: .link)
 
-    /// The pointer style appropriate to indicate that dragging to reposition
-    /// content within specific bounds, such as panning a large image, is
-    /// possible: an open hand.
+    /// An open hand, saying the content under it can be dragged around inside
+    /// its frame — a large picture, a map.
     public static let grabIdle = Self(shape: .grab)
 
-    /// The pointer style appropriate for actively dragging to reposition
-    /// content within specific bounds: a closed hand.
+    /// A closed hand, while such a drag is under way.
     public static let grabActive = Self(shape: .grabbing)
 
-    /// The pointer style appropriate for precise rectangular selection, such
-    /// as selecting a portion of an image or multiple lines of text: a
-    /// crosshair.
+    /// A crosshair, for picking out a rectangle exactly: part of a picture,
+    /// a block of cells.
     public static let rectSelection = Self(shape: .crosshair)
 
-    /// The pointer style appropriate to indicate that the content can be
-    /// zoomed in: a magnifying glass with a plus symbol.
+    /// A magnifying glass with a plus, where a click would enlarge the
+    /// content.
     public static let zoomIn = Self(shape: .zoomIn)
 
-    /// The pointer style appropriate to indicate that the content can be
-    /// zoomed out: a magnifying glass with a minus symbol.
+    /// A magnifying glass with a minus, where a click would shrink the
+    /// content.
     public static let zoomOut = Self(shape: .zoomOut)
 
-    /// The pointer style for resizing a column, or vertical division, in
-    /// either direction.
+    /// A left-and-right arrow, for a column edge or a vertical divider that
+    /// may be dragged either way.
     public static let columnResize = Self(shape: .columnResize)
 
-    /// The pointer style for resizing a row, or horizontal division, in
-    /// either direction.
+    /// An up-and-down arrow, for a row edge or a horizontal divider that may
+    /// be dragged either way.
     public static let rowResize = Self(shape: .rowResize)
 
-    /// The pointer style for resizing a column, or vertical division.
+    /// An arrow for a column edge or vertical divider, pointing only the ways
+    /// it may be dragged.
     ///
-    /// - Parameter directions: The horizontal directions in which a column can
-    ///   be resized. Both, or none, is `.columnResize`.
-    /// - Returns: A pointer style for resizing a column.
+    /// - Parameter directions: Which ways, leading or trailing, the column may
+    ///   be dragged. Both, or none, is `.columnResize`.
+    /// - Returns: The arrow for those directions.
     public static func columnResize(directions: HorizontalDirection.Set) -> Self {
         switch directions {
         case .leading: Self(shape: .columnResizeLeft)
@@ -94,11 +90,12 @@ public struct PointerStyle: Hashable, Sendable {
         }
     }
 
-    /// The pointer style for resizing a row, or horizontal division.
+    /// An arrow for a row edge or horizontal divider, pointing only the ways
+    /// it may be dragged.
     ///
-    /// - Parameter directions: The vertical directions in which a row can be
-    ///   resized. Both, or none, is `.rowResize`.
-    /// - Returns: A pointer style for resizing a row.
+    /// - Parameter directions: Which ways, up or down, the row may be dragged.
+    ///   Both, or none, is `.rowResize`.
+    /// - Returns: The arrow for those directions.
     public static func rowResize(directions: VerticalDirection.Set) -> Self {
         switch directions {
         case .up: Self(shape: .rowResizeUp)
@@ -107,17 +104,15 @@ public struct PointerStyle: Hashable, Sendable {
         }
     }
 
-    /// The pointer style for resizing a rectangular frame from a specific edge
-    /// or corner.
+    /// An arrow for dragging one edge or corner of a rectangular frame.
     ///
     /// An arrow pointing away from the frame where it may only grow, toward it
     /// where it may only shrink, and both ways where it may do either.
     ///
     /// - Parameters:
-    ///   - position: The position along the perimeter of the frame (its edges
-    ///     and corners) from which it's resized.
-    ///   - directions: The directions in which the frame can be resized.
-    /// - Returns: A pointer style for resizing a frame.
+    ///   - position: The edge or corner being dragged.
+    ///   - directions: Whether the drag may grow the frame, shrink it, or both.
+    /// - Returns: The arrow for that edge or corner and those directions.
     public static func frameResize(
         position: FrameResizePosition, directions: FrameResizeDirection.Set = .all
     ) -> Self {

@@ -122,7 +122,7 @@ public struct ResetFocusAction {
 }
 
 extension EnvironmentValues {
-    /// An action that requests the focus system to reevaluate default focus.
+    /// Call this to send the focus back to a scope's default control.
     /// Mirrors SwiftUI's `\.resetFocus`.
     ///
     /// See ``ResetFocusAction``.

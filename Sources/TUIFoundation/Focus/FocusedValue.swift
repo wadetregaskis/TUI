@@ -79,8 +79,8 @@ final class FocusedValueReader {
 
 // MARK: - @FocusedValue
 
-/// A property wrapper for observing values from the focused view or one of
-/// its ancestors. Mirrors SwiftUI's `@FocusedValue`.
+/// Reads a value published by the view that has the focus, or by a view that
+/// contains it. Mirrors SwiftUI's `@FocusedValue`.
 ///
 /// ```swift
 /// struct NoteDetail: View {
@@ -119,9 +119,9 @@ public struct FocusedValue<Value>: DynamicProperty {
     private var reader = FocusedValueReader()
     private let read: (FocusedValues) -> Value?
 
-    /// A new property wrapper for the given key path.
+    /// Reads the focused value stored at `keyPath`.
     ///
-    /// - Parameter keyPath: The key path for the focus value to read.
+    /// - Parameter keyPath: Where in ``FocusedValues`` the value lives.
     public init(_ keyPath: KeyPath<FocusedValues, Value?>) {
         read = { $0[keyPath: keyPath] }
     }
@@ -134,8 +134,8 @@ public struct FocusedValue<Value>: DynamicProperty {
         read = { $0[FocusedObjectKey<Value>.self] }
     }
 
-    /// The value for the focus key given the current scope and state of the
-    /// focused view hierarchy, or `nil` where none is published.
+    /// What the views around the focus publish for this key right now, or
+    /// `nil` where none of them publishes one.
     public var wrappedValue: Value? {
         read(reader.table)
     }
@@ -161,9 +161,8 @@ extension FocusedValue: PlaceResolvedReader {
 
 // MARK: - @FocusedBinding
 
-/// A property wrapper for observing and automatically unwrapping state
-/// bindings from the focused view or one of its ancestors. Mirrors SwiftUI's
-/// `@FocusedBinding`.
+/// Reads and writes the value behind a binding published by the focused view,
+/// or by a view that contains it. Mirrors SwiftUI's `@FocusedBinding`.
 ///
 /// ```swift
 /// struct Inspector: View {
@@ -185,9 +184,9 @@ public struct FocusedBinding<Value>: DynamicProperty {
     private var reader = FocusedValueReader()
     private let keyPath: KeyPath<FocusedValues, Binding<Value>?>
 
-    /// A new property wrapper for the given key path.
+    /// Reads the binding published at `keyPath`.
     ///
-    /// - Parameter keyPath: The key path for the focus value to read.
+    /// - Parameter keyPath: Where in ``FocusedValues`` the binding lives.
     public init(_ keyPath: KeyPath<FocusedValues, Binding<Value>?>) {
         self.keyPath = keyPath
     }
@@ -197,8 +196,8 @@ public struct FocusedBinding<Value>: DynamicProperty {
         reader.table[keyPath: keyPath]
     }
 
-    /// The unwrapped value for the focus key given the current scope and state
-    /// of the focused view hierarchy.
+    /// The current value of the binding the focus's views publish, or `nil`
+    /// where none of them publishes one.
     public var wrappedValue: Value? {
         get { binding?.wrappedValue }
         nonmutating set {
@@ -207,10 +206,10 @@ public struct FocusedBinding<Value>: DynamicProperty {
         }
     }
 
-    /// A binding to the optional value.
+    /// A binding to `wrappedValue`, for handing to a control.
     ///
-    /// The unwrapped value is `nil` when no focused view hierarchy has
-    /// published a corresponding binding.
+    /// It reads `nil` while nothing around the focus publishes a binding for
+    /// this key, and writing to it then does nothing.
     public var projectedValue: Binding<Value?> {
         Binding(get: { wrappedValue }, set: { wrappedValue = $0 })
     }

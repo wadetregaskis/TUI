@@ -34,7 +34,7 @@ public enum FrameResizePosition: Int8, CaseIterable, Hashable, Sendable {
 
 // MARK: - FrameResizeDirection
 
-/// The direction in which a rectangular frame can be resized.
+/// Which way a resize may take a frame: in, to shrink it, or out, to grow it.
 public enum FrameResizeDirection: Int8, CaseIterable, Hashable, Sendable {
     /// Inwards, to be smaller.
     case inward

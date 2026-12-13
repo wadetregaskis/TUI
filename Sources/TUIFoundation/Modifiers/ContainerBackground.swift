@@ -38,7 +38,8 @@ package struct ContainerBackgroundKey: PreferenceKey {
 }
 
 extension View {
-    /// Sets the container background of the enclosing container using a view.
+    /// Gives the container this view sits in — the window, say — a view to
+    /// draw as its background.
     ///
     /// ```swift
     /// ContentView()

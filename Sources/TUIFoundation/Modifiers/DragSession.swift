@@ -36,17 +36,18 @@ public struct DragSession: Identifiable {
         public var debugDescription: String { "DragSession.ID(\(raw))" }
     }
 
-    /// The phase of the current drag session.
+    /// Where a drag has got to, from its first moment to the hand-over of
+    /// its items.
     public enum Phase: Hashable, Sendable, CustomStringConvertible {
-        /// The drag session is about to begin.
+        /// The drag is starting and has not moved yet.
         case initial
-        /// The drag has moved to a new location.
+        /// The drag is under way, and the pointer has just moved.
         case active
         /// The drag has ended, with the operation it ended in: `.cancel` for a
         /// drag that nothing took.
         case ended(DropOperation)
-        /// Dragged items have been transferred. You can remove temporary
-        /// items, perform any cleanup if needed.
+        /// The items have reached the destination. Now is the time to tidy
+        /// up — to remove any stand-ins made for the drag, say.
         case dataTransferCompleted
 
         /// `.ended(.move)`.
@@ -71,7 +72,7 @@ public struct DragSession: Identifiable {
     /// as SwiftUI's is, measured in the source view's own cells.
     public var location: CGPoint
 
-    /// The index of the dragged item under the cursor.
+    /// Which of the dragged items is under the pointer, counted from 0.
     public let draggedItemIndex: Int
 
     /// The identifiers of the dragged items, in the drag's order.
@@ -120,18 +121,18 @@ public struct DropSession: Identifiable, CustomDebugStringConvertible {
         public var description: String { "DropSession.ID(\(raw))" }
     }
 
-    /// The phase of the current drop session.
+    /// Where a drag has got to, as the destination under it sees it.
     public enum Phase: Hashable, Sendable, CustomStringConvertible {
-        /// The drop session is entering the drop destination.
+        /// The pointer has just come over the destination.
         case entering
-        /// The drop session is active inside the drop destination.
+        /// The pointer is moving over the destination.
         case active
-        /// The drop session has exited the drop destination.
+        /// The pointer has just left the destination.
         case exiting
         /// The drop has ended, with the operation it ended in.
         case ended(DropOperation)
-        /// Dragged items have been transferred. You can remove temporary
-        /// items, perform any cleanup if needed.
+        /// The items have reached the destination. Now is the time to tidy
+        /// up after the drop.
         case dataTransferCompleted
 
         /// `.ended(.copy)`.

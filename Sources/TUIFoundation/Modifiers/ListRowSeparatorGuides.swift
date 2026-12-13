@@ -116,14 +116,13 @@ private enum ListRowSeparatorTrailingID: AlignmentID {
 }
 
 extension HorizontalAlignment {
-    /// A guide marking the leading edge of a `List` row separator.
+    /// Where the rule under a `List` row begins.
     ///
-    /// Use this guide to align the leading end of the bottom `List` row
-    /// separator with any other horizontal guide of a view that is part of
-    /// the cell content. The rule starts where the row's content puts it — set
-    /// on the row's view, or carried up by a stack from one of its children,
-    /// as any explicit guide is — and at the content's leading edge where
-    /// nothing sets it.
+    /// Set it on a view in the row to start the rule in line with that view:
+    /// under a name rather than its icon, say. The rule starts where the row's
+    /// content puts it — set on the row's view, or carried up by a stack from
+    /// one of its children, as any explicit guide is — and at the content's
+    /// leading edge where nothing sets it.
     ///
     /// ```swift
     /// List {
@@ -140,12 +139,10 @@ extension HorizontalAlignment {
     /// ```
     public static let listRowSeparatorLeading = Self(ListRowSeparatorLeadingID.self)
 
-    /// A guide marking the trailing edge of a `List` row separator.
+    /// Where the rule under a `List` row ends.
     ///
-    /// Use this guide to align the trailing end of the bottom `List` row
-    /// separator with any other horizontal guide of a view that is part of
-    /// the cell content. The rule stops at the row's trailing edge where
-    /// nothing sets it.
+    /// Set it on a view in the row to stop the rule in line with that view.
+    /// The rule stops at the row's trailing edge where nothing sets it.
     public static let listRowSeparatorTrailing = Self(ListRowSeparatorTrailingID.self)
 }
 

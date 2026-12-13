@@ -11,7 +11,7 @@
 // MARK: - Drag Configuration
 
 // Owner ruling B-BITEMS1-1.
-/// The behavior of the drag, proposed by the dragging source — SwiftUI's
+/// What a drag's source lets a drop do with the items — SwiftUI's
 /// `DragConfiguration`.
 ///
 /// Applied with ``View/dragConfiguration(_:)``.
@@ -19,22 +19,20 @@
 /// counts. A macOS 26 API, written from its documentation: nothing about it
 /// could be measured on macOS 15.8.
 public struct DragConfiguration: CustomDebugStringConvertible, Sendable {
-    /// Describes the drag operations suggested to destinations within the
-    /// app.
+    /// What a drop inside this app may do with the items.
     ///
-    /// To create a default configuration, initialize it without parameters:
-    /// on macOS, drag-to-copy.
+    /// Made with no arguments, it allows a copy and nothing else, as on macOS.
     public struct OperationsWithinApp: Sendable {
         let allowCopy: Bool
         let allowMove: Bool
         let allowDelete: Bool
 
-        /// A Boolean value indicating if the drag operation supports creating
-        /// aliases to the dropped items.
+        /// Whether a drop may make an alias — a link back to the items —
+        /// rather than take the items themselves.
         public var allowAlias = false
 
-        /// Creates a value that describes the operations allowed for drags
-        /// that end within the application.
+        /// Lists what a drop that lands inside the app may do: copy, move or
+        /// delete the items.
         public init(allowCopy: Bool = true, allowMove: Bool = false, allowDelete: Bool = false) {
             self.allowCopy = allowCopy
             self.allowMove = allowMove
@@ -48,7 +46,7 @@ public struct DragConfiguration: CustomDebugStringConvertible, Sendable {
         }
     }
 
-    /// Describes the suggested drag operations to other applications.
+    /// What a drop in another app may do with the items.
     ///
     /// Recorded: a terminal app's drags never leave it, so these are never
     /// offered to anything.
@@ -57,12 +55,12 @@ public struct DragConfiguration: CustomDebugStringConvertible, Sendable {
         let allowMove: Bool
         let allowDelete: Bool
 
-        /// A Boolean value indicating if the drag operation supports creating
-        /// aliases to the dropped items.
+        /// Whether a drop may make an alias — a link back to the items —
+        /// rather than take the items themselves.
         public var allowAlias = false
 
-        /// Creates a value that describes the operations allowed for drags to
-        /// other applications.
+        /// Lists what a drop that lands in another app may do: copy, move or
+        /// delete the items.
         public init(allowCopy: Bool = true, allowMove: Bool = false, allowDelete: Bool = false) {
             self.allowCopy = allowCopy
             self.allowMove = allowMove
@@ -76,16 +74,14 @@ public struct DragConfiguration: CustomDebugStringConvertible, Sendable {
         }
     }
 
-    /// The operations suggested by the drag source for drags within the
-    /// application.
+    /// What the source lets a drop inside this app do.
     public var operationsWithinApp: OperationsWithinApp
 
-    /// The operations suggested by the drag source for drags to other
-    /// applications.
+    /// What the source lets a drop in another app do.
     public var operationsOutsideApp: OperationsOutsideApp
 
-    /// Creates a default drag configuration with operation `.copy` support
-    /// for drags within the application and to other applications.
+    /// Makes a configuration from the two lists. Left out, each allows a copy
+    /// and nothing more.
     public init(
         operationsWithinApp: OperationsWithinApp = .init(),
         operationsOutsideApp: OperationsOutsideApp = .init()
@@ -102,8 +98,8 @@ public struct DragConfiguration: CustomDebugStringConvertible, Sendable {
             operationsOutsideApp: OperationsOutsideApp(allowMove: allowMove))
     }
 
-    /// Creates a drag configuration that can support drag-to-move and
-    /// drag-to-delete in addition to drag-to-copy.
+    /// Makes a configuration that always allows a copy, and a move or a
+    /// delete as you say, both inside the app and outside it.
     public init(allowMove: Bool, allowDelete: Bool) {
         self.init(
             operationsWithinApp: OperationsWithinApp(allowMove: allowMove, allowDelete: allowDelete),
@@ -131,26 +127,24 @@ public struct DragConfiguration: CustomDebugStringConvertible, Sendable {
 // MARK: - Drop Configuration
 
 // Decisions A53: `dropConfiguration(_:)` is an open question.
-/// Describes the behavior of the drop — SwiftUI's `DropConfiguration`, the
-/// operation a drop destination chooses.
+/// What a drop destination decides to do with a drag — SwiftUI's
+/// `DropConfiguration`.
 ///
 /// The value exists; the `dropConfiguration(_:)` modifier that asks a
 /// destination for one is an open question. A macOS 26
 /// API, written from its documentation.
 public struct DropConfiguration {
-    /// The drop operation that the drop chooses to perform.
+    /// What the destination will do with the items: copy, move, and so on.
     public let operation: DropOperation
 
-    /// Specifies the number of items that the drop side wants to accept, or
-    /// `nil` for all of them. On macOS, the number is displayed as a cursor
-    /// badge.
+    /// How many of the dragged items the destination will take, or `nil` to
+    /// take every one. SwiftUI on macOS badges the pointer with it; nothing
+    /// in TUI reads it.
     public var acceptedItemCount: Int?
 
-    /// Creates a configuration value with the operation chosen by the drop
-    /// destination.
+    /// Records the destination's choice of operation.
     ///
-    /// - Parameter operation: The drop operation that the drop destination
-    ///   chooses to perform on the drop.
+    /// - Parameter operation: What the destination will do with the items.
     public init(operation: DropOperation) {
         self.operation = operation
     }
@@ -159,9 +153,9 @@ public struct DropConfiguration {
 // MARK: - Previews Formation
 
 // Decisions A53: the formation modifiers are an open question.
-/// Describes the way the dragged previews are visually composed — SwiftUI's
-/// `DragDropPreviewsFormation`. Both drag sources and drop destinations can
-/// specify their desired preview formation.
+/// How the previews of several dragged items are arranged on screen —
+/// SwiftUI's `DragDropPreviewsFormation`. A source and a destination may each
+/// ask for one.
 ///
 /// The value exists; the `dragPreviewsFormation(_:)` and
 /// `dropPreviewsFormation(_:)` modifiers that apply one are an open question,
@@ -170,20 +164,21 @@ public struct DragDropPreviewsFormation: Hashable, Sendable, CustomStringConvert
     /// Which formation this is.
     private let name: String
 
-    /// System-determined composition.
+    /// Whatever arrangement the system picks.
     public static let `default` = Self(name: "default")
 
-    /// Drag images are laid out vertically, non-overlapping, and the left
-    /// edges are aligned.
+    /// One preview under another, with their leading edges lined up and none
+    /// overlapping.
     public static let list = Self(name: "list")
 
-    /// Drag images maintain their set positions relative to each other.
+    /// Each preview keeps where it was relative to the others when the drag
+    /// began.
     public static let none = Self(name: "none")
 
-    /// Drag images are placed on top of each other with random rotations.
+    /// The previews heaped up, each turned to a random angle.
     public static let pile = Self(name: "pile")
 
-    /// Drag images are laid out overlapping diagonally.
+    /// The previews overlapping, each a step down and across from the last.
     public static let stack = Self(name: "stack")
 
     /// `.stack`.

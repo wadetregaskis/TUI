@@ -16,7 +16,7 @@ import TUIView
 
 extension View {
     // Refusal review P3: `.contentShape(Rectangle())` changes nothing.
-    /// Defines the content shape for hit testing.
+    /// Narrows where this view takes the pointer to a shape.
     ///
     /// The shape fills the view's frame, and the view takes the pointer only
     /// on the cells the shape covers at least half of — the ½ rule a clip
@@ -47,9 +47,9 @@ extension View {
     /// members, and their tags, z-indices, priorities and guides.
     ///
     /// - Parameters:
-    ///   - shape: The hit testing shape for the view.
+    ///   - shape: The outline whose cells take the pointer.
     ///   - eoFill: Whether the shape is read with the even-odd rule.
-    /// - Returns: A view that uses the given shape for hit testing.
+    /// - Returns: The view, answering the pointer only inside `shape`.
     nonisolated public func contentShape<S: Shape>(_ shape: S, eoFill: Bool = false) -> some View {
         _ContentShapeView(content: self, kinds: .interaction, shape: shape, eoFill: eoFill)
     }
@@ -71,10 +71,11 @@ extension View {
     /// ```
     ///
     /// - Parameters:
-    ///   - kind: The kinds to apply to this content shape.
+    ///   - kind: What the shape is for: the hit area, the drag preview, or
+    ///     both.
     ///   - shape: The shape to use.
     ///   - eoFill: Whether the shape is read with the even-odd rule.
-    /// - Returns: A view that uses the given shape for the specified kinds.
+    /// - Returns: The view, with `shape` in force for each kind in `kind`.
     nonisolated public func contentShape<S: Shape>(_ kind: ContentShapeKinds, _ shape: S, eoFill: Bool = false) -> some View {
         _ContentShapeView(content: self, kinds: kind, shape: shape, eoFill: eoFill)
     }

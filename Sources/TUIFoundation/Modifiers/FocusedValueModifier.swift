@@ -14,8 +14,8 @@ import TUIView
 // MARK: - Modifiers
 
 extension View {
-    /// Modifies this view by injecting a value that you provide for use by
-    /// other views whose state depends on the focused view hierarchy.
+    /// Publishes a value for ``FocusedValue`` readers to see while the focus
+    /// is in this view.
     ///
     /// Mirrors SwiftUI's `focusedValue(_:_:)`. A ``FocusedValue`` reader sees
     /// the value while the focus is on this view or anywhere inside it.
@@ -26,10 +26,9 @@ extension View {
     /// ```
     ///
     /// - Parameters:
-    ///   - keyPath: The key path to associate `value` with when adding it to
-    ///     the existing table of exported focus values.
-    ///   - value: The focus value to export.
-    /// - Returns: A modified representation of this view.
+    ///   - keyPath: The key in ``FocusedValues`` to publish `value` under.
+    ///   - value: What readers of that key see.
+    /// - Returns: The view, publishing `value`.
     nonisolated public func focusedValue<Value>(
         _ keyPath: WritableKeyPath<FocusedValues, Value?>, _ value: Value
     ) -> some View {
@@ -38,19 +37,18 @@ extension View {
             isScene: false)
     }
 
-    /// Creates a new view that exposes the provided value to other views
-    /// whose state depends on the focused view hierarchy.
+    /// Publishes a value that may be missing for ``FocusedValue`` readers to
+    /// see while the focus is in this view.
     ///
     /// Mirrors SwiftUI's `focusedValue(_:_:)`. Pass `nil` when no value is
     /// currently available: a reader then sees what an enclosing view
     /// publishes, if anything.
     ///
     /// - Parameters:
-    ///   - keyPath: The key path to associate `value` with when adding it to
-    ///     the existing table of exported focus values.
-    ///   - value: The focus value to export, or `nil` if no value is currently
-    ///     available.
-    /// - Returns: A modified representation of this view.
+    ///   - keyPath: The key in ``FocusedValues`` to publish `value` under.
+    ///   - value: What readers of that key see, or `nil` to publish nothing
+    ///     for now.
+    /// - Returns: The view, publishing `value`.
     nonisolated public func focusedValue<Value>(
         _ keyPath: WritableKeyPath<FocusedValues, Value?>, _ value: Value?
     ) -> some View {
@@ -59,29 +57,29 @@ extension View {
             isScene: false)
     }
 
-    /// Sets the focused value for the given object type.
+    /// Publishes an `@Observable` object, keyed by its type, while the focus
+    /// is in this view.
     ///
     /// Mirrors SwiftUI's `focusedValue(_:)`. Read it with
     /// `@FocusedValue(Model.self)`.
     ///
     /// - Parameter object: The `@Observable` object to publish, or `nil`.
-    /// - Returns: A modified representation of this view.
+    /// - Returns: The view, publishing `object`.
     nonisolated public func focusedValue<T>(_ object: T?) -> some View where T: AnyObject, T: Observable {
         _FocusedValueModifier(content: self, publishing: ObjectPublishing(object: object), isScene: false)
     }
 
-    /// Modifies this view by injecting a value that you provide for use by
-    /// other views whose state depends on the focused scene.
+    /// Publishes a value for ``FocusedValue`` readers to see wherever the
+    /// focus is, not only inside this view.
     ///
     /// Mirrors SwiftUI's `focusedSceneValue(_:_:)`. A ``FocusedValue`` reader
     /// sees the value wherever the focus is — a terminal app is one scene —
     /// unless a view on the focus's path publishes the same key, which wins.
     ///
     /// - Parameters:
-    ///   - keyPath: The key path to associate `value` with when adding it to
-    ///     the existing table of published focus values.
-    ///   - value: The focus value to publish.
-    /// - Returns: A modified representation of this view.
+    ///   - keyPath: The key in ``FocusedValues`` to publish `value` under.
+    ///   - value: What readers of that key see.
+    /// - Returns: The view, publishing `value` to the whole app.
     nonisolated public func focusedSceneValue<T>(
         _ keyPath: WritableKeyPath<FocusedValues, T?>, _ value: T
     ) -> some View {
@@ -90,17 +88,16 @@ extension View {
             isScene: true)
     }
 
-    /// Creates a new view that exposes the provided value to other views
-    /// whose state depends on the active scene.
+    /// Publishes a value that may be missing for ``FocusedValue`` readers to
+    /// see wherever the focus is.
     ///
     /// Mirrors SwiftUI's `focusedSceneValue(_:_:)`.
     ///
     /// - Parameters:
-    ///   - keyPath: The key path to associate `value` with when adding it to
-    ///     the existing table of published focus values.
-    ///   - value: The focus value to publish, or `nil` if no value is
-    ///     currently available.
-    /// - Returns: A modified representation of this view.
+    ///   - keyPath: The key in ``FocusedValues`` to publish `value` under.
+    ///   - value: What readers of that key see, or `nil` to publish nothing
+    ///     for now.
+    /// - Returns: The view, publishing `value` to the whole app.
     nonisolated public func focusedSceneValue<T>(
         _ keyPath: WritableKeyPath<FocusedValues, T?>, _ value: T?
     ) -> some View {
@@ -115,7 +112,7 @@ extension View {
     /// `@FocusedValue(Model.self)`.
     ///
     /// - Parameter object: The `@Observable` object to publish, or `nil`.
-    /// - Returns: A modified representation of this view.
+    /// - Returns: The view, publishing `object`.
     nonisolated public func focusedSceneValue<T>(_ object: T?) -> some View where T: AnyObject, T: Observable {
         _FocusedValueModifier(content: self, publishing: ObjectPublishing(object: object), isScene: true)
     }

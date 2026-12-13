@@ -84,8 +84,8 @@ extension EnvironmentValues {
 // MARK: - The modifier
 
 extension View {
-    /// Sets the container shape to use for any container relative shape
-    /// within this view.
+    /// Names the shape this view is, so the ``ContainerRelativeShape``s inside
+    /// it can follow its outline.
     ///
     /// A ``ContainerRelativeShape`` inside is drawn as `shape`, inset by how
     /// far its frame lies inside this view's — so a rounded card's inner

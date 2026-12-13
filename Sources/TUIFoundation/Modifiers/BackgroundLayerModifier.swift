@@ -50,7 +50,7 @@ nonisolated struct BackgroundLayerModifier<Base: View, Background: View>: View {
 }
 
 extension View {
-    /// Layers the views that you specify behind this view.
+    /// Draws the views you build behind this one.
     ///
     /// ```swift
     /// Text("Hello")

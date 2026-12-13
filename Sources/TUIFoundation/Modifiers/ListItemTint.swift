@@ -10,7 +10,7 @@ import TUICore
 import TUIStyling
 import TUIView
 
-/// A tint effect configuration that you can apply to content in a list.
+/// The colour a list draws its rows' icons in.
 ///
 /// Use one of these with ``View/listItemTint(_:)-(ListItemTint?)``. The
 /// containing list applies the tint as its style says: a ``SidebarListStyle``
@@ -26,25 +26,25 @@ public struct ListItemTint: Equatable, Sendable {
 
     private let kind: Kind
 
-    /// An explicit tint color.
+    /// Always this colour.
     ///
-    /// - Parameter tint: The color to use to tint the content.
+    /// - Parameter tint: The colour for the icons.
     public static func fixed(_ tint: Color) -> Self {
         Self(kind: .fixed(tint))
     }
 
-    /// An explicit tint color that the system can override, like when the
-    /// system has a custom user accent color on macOS.
+    /// This colour, unless the system would rather use its own — on macOS,
+    /// the accent colour the user picked.
     ///
     /// A terminal has no system accent of its own to override it with, so it
     /// draws as ``fixed(_:)`` does.
     ///
-    /// - Parameter tint: The color to use to tint the content.
+    /// - Parameter tint: The colour for the icons.
     public static func preferred(_ tint: Color) -> Self {
         Self(kind: .preferred(tint))
     }
 
-    /// A standard grayscale tint effect: the palette's secondary foreground.
+    /// No colour at all: the icons take the palette's secondary foreground.
     public static let monochrome = Self(kind: .monochrome)
 
     /// The colour this tint draws in, against `palette`.
