@@ -538,9 +538,10 @@ not again while the focus stays put and the rows' data is the same; rows whose d
 through again after each key, and on no frame without one. The rows looked at keep no state, run no `onAppear` and
 leave nothing behind, so the frames after the key are as quick as any other. A frame that changes nothing asks none
 of the rows beside the focused one either, where it used to ask up to 64 each way. Tab past 99,999 rows of text takes
-up to 0.6 s in a release build, whether or not the rows' data is `Equatable`. The two screens of rows passed last on
-the way to the new focus, and the screen past it, are drawn once more and kept while the focus stays there, so
-scrolling a screen either way from where it landed draws almost nothing new when the rows' data is `Equatable`. The
+up to 0.6 s in a release build, whether or not the rows' data is `Equatable`. In a stack whose rows are all one
+height, the two screens of rows passed last on the way to the new focus, and the screen past it, are drawn once more
+and kept while the focus stays there, so scrolling a screen either way from where it landed draws almost nothing new
+when the rows' data is `Equatable`. A row with a control in it is not kept, and is drawn when it comes on screen. The
 rows beside the focused one, where Tab and Shift-Tab go next, are no longer drawn afresh on every frame to see whether
 they still hold a control, nor again when the focus comes back on screen: a still frame in a stack of buttons draws
 the focused row alone.
