@@ -32,11 +32,17 @@ extension _ListCore {
     /// `AnyView` noted `AnyView`, and whichever walk came first in a pass
     /// changed the type the other had left, which cleared the list's kept
     /// widest row.
+    ///
+    /// And with no table's row background receiver: a list in a table's cell
+    /// draws its own rows' `.listRowBackground(_:)` (``ListRowBackgroundReceiver``),
+    /// on every walk, as the container is published on every walk.
     static func publishingRowsContainer(
         _ rowContext: RenderContext, width: Int, listHeight: Int, noting: Bool
     ) -> RenderContext {
         let borderOverhead = rowContext.environment.listStyle.showsBorder ? 2 : 0
-        return rowContext.publishingContainerSize(
+        var published = rowContext.publishingContainerSize(
             CellSize(width: width, height: max(0, listHeight - borderOverhead)), noting: noting)
+        published.environment.drawingItsOwnRowBackgrounds()
+        return published
     }
 }

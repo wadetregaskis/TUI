@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A table row can have a background of its own.** `.listRowBackground(_:)` with a colour, on a `Table` cell's view, now
+fills the cell's whole row: the selection mark's column, every cell and the gaps between the columns, over the stripe
+and under a selected or focused row's highlight. Before, it filled the cell alone, and on a selected row it hid the
+selection. A table can now tint its rows by what they hold, a heat map down a column of figures, say. SwiftUI's table on
+the Mac ignores the modifier.
+
 **A split view's divider above a table costs no row.** In a `VSplitView`, the divider above a bordered `Table` is
 drawn into the table's top border, as it already was into a `Panel`'s or a `.border()`'s, and the divider above an
 inset or surface table is the table's header row: drag the header up or down to move the divider. A click on a

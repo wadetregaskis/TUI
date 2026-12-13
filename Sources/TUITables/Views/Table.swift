@@ -2418,10 +2418,14 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         cells.reserveCapacity(columns.count)
         var height = 1
         var payload = _TableRowPayload()
+        // See `rowCells`: made for the row's first view cell.
+        var report: ListRowBackgroundReport?
         for (index, (column, width)) in zip(columns, columnWidths).enumerated() {
             let wrapped: [String]
             if case .view = column.cell, !context.isMeasuring {
-                let buffer = viewCell(column, for: item, width: width, context: context)
+                let rowReport = report ?? ListRowBackgroundReport()
+                report = rowReport
+                let buffer = viewCell(column, for: item, width: width, context: context, report: rowReport)
                 wrapped = Self.cellLines(buffer, limit: column.lineLimit)
                     .split(separator: "\n", omittingEmptySubsequences: false)
                     .prefix(column.lineLimit).map(String.init)
@@ -2434,7 +2438,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             height = max(height, wrapped.count)
             cells.append(wrapped)
         }
-        return MultiLineRowLayout(cells: cells, height: height, payload: payload)
+        return MultiLineRowLayout(cells: cells, height: height, payload: payload, rowBackground: report?.color)
     }
 
     /// One cell's lines on a multi-line row: a string wrapped into its column
@@ -3028,6 +3032,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let spacing = asciiSpaces(columnSpacing)
         let visual = rowVisualState(
             isFocused: isFocused, isSelected: isSelected,
+            rowBackground: layout.rowBackground,
             stripe: paint.stripe,
             context: context, palette: palette)
         // See `renderRow`: one step of the ramp per ROW, so every line of a
@@ -6378,8 +6383,13 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// from their glyphs, a view cell's among them, all at once
     /// (`_TableContentView`), so a cell's views cast none of their own — one
     /// shadow a glyph, as a text column's has.
+    ///
+    /// And `.listRowBackground(_:)` taken from the cell to the row
+    /// (``ListRowBackgroundReceiver``): into `report` for a cell of a row
+    /// being drawn, and nowhere for one measured, but never drawn in the cell.
     private func cellContext(
-        _ column: _TableColumnSpec<Value>, for item: Value, width: Int, context: RenderContext
+        _ column: _TableColumnSpec<Value>, for item: Value, width: Int, context: RenderContext,
+        report: ListRowBackgroundReport? = nil
     ) -> RenderContext {
         var cellContext =
             rowContext(of: item, context: context)
@@ -6387,6 +6397,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             .withAvailableSize(width: max(1, width), height: column.lineLimit)
         cellContext.environment.lineLimit = .lines(column.lineLimit)
         cellContext.environment.truncationMode = column.truncationMode
+        cellContext.environment.listRowBackgroundReceiver = report.map { .collecting($0) } ?? .ignoring
         if cellContext.carriesGeometryOrigin { cellContext.geometryOrigin = nil }
         Self.castingNoShadows(&cellContext)
         RowContextMenuHost.yieldSecondaryClicks(in: &cellContext.environment, rowsIdentifiedBy: Value.ID.self)
@@ -7287,6 +7298,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             handler?.tableRowMemo.keep(both, for: item.id)
             return drawn
         }
+        /// The colour the row's cells asked for with `.listRowBackground(_:)`
+        /// (``ListRowBackgroundReceiver``), filled in as they run.
+        var rowBackground: Color?
         func compose(_ cells: [String]) -> DrawnSingleLineRow {
             // Composed from scratch, which for a `Table` without a memo is
             // every drawn row of every frame — the asymmetry with `List`, whose
@@ -7294,7 +7308,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             // ``RenderCache/RowWork``.
             context.renderCache?.rowWork.rendered &+= 1
             let row = renderRowUncached(
-                cells: cells, item: item, paint: paint, columnWidths: columnWidths,
+                cells: cells, item: item, paint: paint.withBackground(rowBackground), columnWidths: columnWidths,
                 isFocused: isFocused, isSelected: isSelected, isReturningHome: isReturningHome,
                 context: context, palette: palette)
             // A row walking home draws a blank, and a blank has nothing to click.
@@ -7317,7 +7331,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             let cellContext = isFocused && isSelected ? Self.raised(context) : context
             return compose(
                 rowCells(
-                    for: item, columnWidths: columnWidths, context: cellContext, payload: &payload))
+                    for: item, columnWidths: columnWidths, context: cellContext, payload: &payload,
+                    rowBackground: &rowBackground))
         }
         let kept = handler.tableRowMemo.entry(for: item.id)
         let rowBox = Self.rowsSignature(of: item)
@@ -7346,8 +7361,14 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // nothing can skip it — but what they produced settles the question
         // outright, for any row type and any column.
         let cells = rowCells(
-            for: item, columnWidths: columnWidths, context: context, payload: &payload)
-        if let kept,
+            for: item, columnWidths: columnWidths, context: context, payload: &payload,
+            rowBackground: &rowBackground)
+        // A row its cells give a background is neither served nor kept: the
+        // kept line's cells do not say the colour it was drawn on. Such a row
+        // reports the colour as a replayable effect, which keeps it from the
+        // memo below where a tracker counts (`cacheUnsafeCount`), but not where
+        // none is installed.
+        if let kept, rowBackground == nil,
             kept.answers(cells: cells, isSelected: isSelected, isDimmed: isDimmed),
             let atThisParity = atParity(kept, isStriped: isStriped)
         {
@@ -7369,7 +7390,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // A row that BREATHES is one frame of a cycle, and a row that consulted
         // a per-frame value said so — neither may be kept, by the rule every
         // other memo in the framework states as "never a time-varying subtree".
-        guard result.pulseFrames == nil, tracker?.cacheUnsafeCount ?? 0 == unsafeBefore else {
+        guard result.pulseFrames == nil, rowBackground == nil, tracker?.cacheUnsafeCount ?? 0 == unsafeBefore
+        else {
             return result
         }
         handler.tableRowMemo.keep(
@@ -7397,10 +7419,13 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // The check compares lines; what the cells registered is the served
         // row's, already.
         var unused = _TableRowPayload()
+        var rowBackground: Color?
+        let cells = rowCells(
+            for: item, columnWidths: columnWidths, context: context, payload: &unused,
+            rowBackground: &rowBackground)
         let fresh = renderRowUncached(
-            cells: rowCells(
-                for: item, columnWidths: columnWidths, context: context, payload: &unused),
-            item: item, paint: paint, columnWidths: columnWidths, isFocused: isFocused,
+            cells: cells, item: item, paint: paint.withBackground(rowBackground), columnWidths: columnWidths,
+            isFocused: isFocused,
             isSelected: isSelected, isReturningHome: false, context: context, palette: palette)
         guard fresh.line != servedLine else { return }
         cache.noteRenderMemoMismatch(
@@ -7418,14 +7443,18 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// — it is the row's text.
     ///
     /// A view cell drawn under a live context leaves what its controls
-    /// registered in `payload`, placed in the row — see ``_TableRowPayload``.
+    /// registered in `payload`, placed in the row — see ``_TableRowPayload``
+    /// — and the colour it asks the row for in `rowBackground`
+    /// (``ListRowBackgroundReceiver``).
     private func rowCells(
         for item: Value, columnWidths: [Int], context: RenderContext,
-        payload: inout _TableRowPayload
+        payload: inout _TableRowPayload, rowBackground: inout Color?
     ) -> [String] {
         let count = min(columns.count, columnWidths.count)
         var cells: [String] = []
         cells.reserveCapacity(count)
+        // Made for the row's first view cell, so a row of text columns makes none.
+        var report: ListRowBackgroundReport?
         for index in 0..<count {
             let column = columns[index]
             guard case .view = column.cell, !context.isMeasuring else {
@@ -7433,23 +7462,31 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     cellValue(column, for: item, width: columnWidths[index], context: context))
                 continue
             }
-            let buffer = viewCell(column, for: item, width: columnWidths[index], context: context)
+            let rowReport = report ?? ListRowBackgroundReport()
+            report = rowReport
+            let buffer = viewCell(
+                column, for: item, width: columnWidths[index], context: context, report: rowReport)
             cells.append(Self.cellLines(buffer, limit: column.lineLimit))
             absorbPayload(
                 of: buffer, column: index, columnWidths: columnWidths, context: context,
                 into: &payload)
         }
+        rowBackground = report?.color
         return cells
     }
 
     /// A view cell's buffer, counted as ``cellValue(_:for:width:context:)``
     /// counts it — the one place a view cell is rendered.
+    ///
+    /// The colour the cell asks its row for, with `.listRowBackground(_:)`,
+    /// goes into `report`.
     private func viewCell(
-        _ column: _TableColumnSpec<Value>, for item: Value, width: Int, context: RenderContext
+        _ column: _TableColumnSpec<Value>, for item: Value, width: Int, context: RenderContext,
+        report: ListRowBackgroundReport
     ) -> FrameBuffer {
         guard case .view(let render) = column.cell else { return FrameBuffer() }
         context.renderCache?.rowWork.cellValues &+= 1
-        return render(item, cellContext(column, for: item, width: width, context: context))
+        return render(item, cellContext(column, for: item, width: width, context: context, report: report))
     }
 
     /// Places a drawn view cell's payload in its row: at the column's start,
@@ -7493,6 +7530,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let visualState = rowVisualState(
             isFocused: isFocused,
             isSelected: isSelected,
+            rowBackground: paint.background,
             stripe: paint.stripe,
             context: context,
             palette: palette
@@ -7731,6 +7769,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         /// The row's whole height: its section headers' lines and its cells'.
         var height: Int
         var payload = _TableRowPayload()
+        /// The colour the row's cells asked for with `.listRowBackground(_:)`,
+        /// or `nil` for none (``ListRowBackgroundReceiver``).
+        var rowBackground: Color?
         /// The lines of the section headers drawn above the row.
         var above: [String] = []
         /// The lines of the section headers drawn below it — the last row's.
@@ -7873,11 +7914,23 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
 
         /// - Parameter frameStripe: What this frame's striped rows wear, or `nil`
         ///   where nothing stripes — see `frameStripe(context:palette:)`.
+        /// The colour the row's own cells asked for with `.listRowBackground(_:)`
+        /// (``ListRowBackgroundReceiver``), or `nil` for none: known once the
+        /// cells have run, so set by ``withBackground(_:)``.
+        private(set) var background: Color?
+
         init(row: Int, ramp: RampSampler?, stripe frameStripe: Color?, width: Int) {
             self.row = row
             self.ramp = ramp
             self.width = width
             self.stripe = row.isMultiple(of: 2) ? nil : frameStripe
+        }
+
+        /// This paint with the row's own colour, `background`.
+        func withBackground(_ background: Color?) -> Self {
+            var painted = self
+            painted.background = background
+            return painted
         }
     }
 
@@ -7938,9 +7991,13 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return ramp.colour(row: row).resolve(with: palette)
     }
 
+    /// - Parameter rowBackground: The colour the row's cells asked for with
+    ///   `.listRowBackground(_:)` (``ListRowBackgroundReceiver``): under the
+    ///   selection and the focus, and over the stripe.
     private func rowVisualState(
         isFocused: Bool,
         isSelected: Bool,
+        rowBackground: Color?,
         stripe: Color?,
         context: RenderContext,
         palette: any Palette
@@ -7973,6 +8030,10 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 // at all. `unfocusedSelectionVisibility(.hidden)` suppresses it, as it
                 // does the List's.
                 .tint(palette.selectedRowFill())
+            } else if let rowBackground {
+                // The row's own colour, from its cells, across the whole row as
+                // the stripe is, and in its place.
+                .fixed(rowBackground)
             } else if let stripe {
                 // Every other row, under `.alternatingRowBackgrounds()` — the
                 // tint a striped `List` draws, from the same place

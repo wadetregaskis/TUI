@@ -360,6 +360,8 @@ struct EnvironmentStampTests {
             "a per-walk channel: a grouped form's walk notes the loops it passes into it, and nothing is drawn from it",
         "InheritedTabViewSidebarAccessoriesKey":
             "a nested sidebar that draws from it records an unkeyed read, so nothing that drew it is stored",
+        "ListRowBackgroundReceiverKey":
+            "a per-walk channel: a table cell reports its row's colour into the one in force, journalled and replayed; any receiver draws the cell alike",
         "HasAppContextMenuKey":
             "only gates whether built-in fallback context menus (Image's Copy Image) register a mouse handler; nothing is drawn from it",
     ]

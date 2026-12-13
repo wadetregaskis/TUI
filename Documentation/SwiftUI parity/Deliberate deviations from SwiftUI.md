@@ -3087,6 +3087,35 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **Decided:** owner ruling (2026-12-10).
 - **Decided:** Owner (2026-12-10).
 
+### V14. `.listRowBackground(_:)` on a table cell fills the cell's row
+
+- **SwiftUI (measured, macOS 15.8.3, Xcode 26.3's SDK, 2026-12-13):** a `Table`
+  ignores `.listRowBackground(Color.red)` on a cell's view: the row keeps its
+  stripe, unselected or selected. `TableRowContent` has no background modifier
+  at all (the macOS 26.2 SDK's interface), and `TableRow(x).listRowBackground(…)`
+  does not compile. A cell's `.background(Color.red)` fills only the cell's
+  content rectangle, inset from the cell's edges, and is drawn over a selected
+  row's highlight. A `List` row's `.listRowBackground` fills the row's width and
+  is drawn over the selection too, grey or accent
+  (`Tools/SwiftUIProbes/Table row backgrounds (TABLE-ROW-BG)/`). iOS not
+  measured (no simulator runtime on the development Mac).
+- **TUI:** the colour form, on any cell's view, fills the cell's whole row — the
+  selection gutter, every cell and the gaps between the columns — over the
+  stripe and under the selection and focus highlights, so a selected row reads
+  as selected. (TUI's `List` still draws a row's colour over its selection
+  inside the row's content, as SwiftUI's does.) The first column's wins where
+  several cells give one. The view form
+  (`listRowBackground(_:)` with a view) still draws behind its cell alone
+  (`ListRowBackgroundReceiver`, `Table.rowVisualState`;
+  `Tests/TUITablesTests/TableRowBackgroundTests.swift`).
+- **Why:** a SwiftUI program that writes it gains only the tint it asked for, and
+  an app has no other way to tint a table row (am's feedback, item 6): a cell's
+  background leaves the gaps and the gutter in the stripe and hides the
+  selection.
+- **Decided:** lane TABLE-ROW-BG (2026-12-13), under the owner's rule that TUI
+  need not copy a SwiftUI limitation no SwiftUI program would misbehave without.
+  **Lane.**
+
 ---
 
 ## Presentation and window chrome

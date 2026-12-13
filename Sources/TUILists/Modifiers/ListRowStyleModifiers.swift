@@ -179,6 +179,9 @@ extension View {
     /// in SwiftUI: the selection is feedback about what the user is doing, and
     /// has to win over decoration.
     ///
+    /// In a `Table`, give a cell's view a colour, as in
+    /// `.listRowBackground(Color.red)`: the table fills the whole row with it.
+    ///
     /// - Parameter view: The view to place behind the row, or `nil` for none.
     /// - Returns: A row backed by `view`.
     nonisolated public func listRowBackground<V: View>(_ view: V?) -> some View {
@@ -192,6 +195,11 @@ extension View {
     /// palette is a table of them, and cells are painted with them, not
     /// composed of them). This overload keeps that call site compiling and
     /// meaning the same thing, the way `background(_:)` already does.
+    ///
+    /// On a `Table` cell's view, the colour fills the cell's whole row, from
+    /// its selection mark across every column and the gaps between them, and
+    /// a selected or focused row still shows its highlight. Where several
+    /// cells of a row give one, the first column's wins.
     ///
     /// - Parameter color: The colour to fill the row with, or `nil` for none.
     /// - Returns: A row filled with `color`.
@@ -216,8 +224,12 @@ nonisolated struct _ListRowColorView<Content: View>: View {
         // Resolved against the palette in force, as `.background(_:)`'s colour
         // is: `.listRowBackground(.palette.info)` named a role, which reached
         // the emitter unresolved and trapped there.
-        guard let color = color?.resolve(with: context.environment.palette), !foreground.isEmpty
-        else { return foreground }
+        let resolved = color?.resolve(with: context.environment.palette)
+        // In a table's cell the colour is the ROW's, which the table paints
+        // (``ListRowBackgroundReceiver``). After the content, so an inner
+        // statement reports first and wins, as its fill does in a list.
+        if ListRowBackgroundReporter.reportsToTableRow(resolved, context: context) { return foreground }
+        guard let color = resolved, !foreground.isEmpty else { return foreground }
         // The fill spans the ROW — the full width offered, not the width the
         // text happens to take. A fill that stopped at the last character
         // would read as a highlight around the words, which is the opposite of

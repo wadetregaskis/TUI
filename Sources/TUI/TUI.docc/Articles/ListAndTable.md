@@ -613,6 +613,26 @@ row however far the content has scrolled; a list does not.
 inside it: `.enabled` stripes a list too, `.disabled` leaves a table plain. A
 focused or selected row keeps its own highlight.
 
+### A Row's Own Background
+
+`.listRowBackground(_:)` with a colour, on a cell's view, fills that cell's
+whole row: the selection mark's column, every cell and the gaps between them.
+It is drawn over the stripe, and a selected or focused row still shows its own
+highlight. A table can tint its rows by what they hold:
+
+```swift
+Table(processes, selection: $selection) {
+    TableColumn("Name") { process in
+        Text(process.name)
+            .listRowBackground(process.isBusy ? Color.red : nil)
+    }
+    TableColumn("CPU", value: \.cpuText)
+}
+```
+
+Where several cells of one row give a colour, the first column's wins. A
+SwiftUI table on the Mac ignores the modifier; TUI's draws the colour.
+
 ### Section Headers Stay in View
 
 Scrolled into a section, a list draws that section's header over its first
