@@ -13,11 +13,12 @@ import TUIFoundation
 
 // MARK: - TableColumnContent
 
-/// A type used to represent columns within a table.
+/// What a table's columns are written in: a single column, or columns built
+/// from others.
 ///
-/// This type provides the body content of the column, as well as the types of
-/// the column's row values and the comparator used to sort rows. Factor column
-/// content into separate properties or types the way SwiftUI does:
+/// It names the type of the rows and the comparator its columns sort with, and
+/// builds its columns in ``tableColumnBody``. Move columns out into
+/// properties or types of their own as you would in SwiftUI:
 ///
 /// ```swift
 /// var body: some View {
@@ -44,17 +45,17 @@ import TUIFoundation
 ///   the columns it returns.
 @preconcurrency @MainActor
 public protocol TableColumnContent<TableRowValue, TableColumnSortComparator>: _TableRowValued {
-    /// The type of value of rows presented by this column content.
+    /// The type of the rows these columns show.
     associatedtype TableRowValue = TableColumnBody.TableRowValue
 
-    /// The type of sort comparator associated with this table column content.
+    /// The comparator these columns sort with, or `Never` if they cannot.
     associatedtype TableColumnSortComparator: SortComparator =
         TableColumnBody.TableColumnSortComparator
 
-    /// The type of content representing the body of this table column content.
+    /// The type of ``tableColumnBody``.
     associatedtype TableColumnBody: TableColumnContent
 
-    /// The composition of content that comprise the table column content.
+    /// The columns this content is made of.
     var tableColumnBody: TableColumnBody { get }
 
     /// Appends `content`'s columns to `columns`, in order.
@@ -223,7 +224,7 @@ extension Group: TableColumnContent where Content: TableColumnContent {
     /// Never called: a group hands its columns to the table directly.
     public var tableColumnBody: Never { fatalError("Group renders its columns directly") }
 
-    /// Creates a group of table columns.
+    /// Gathers several columns into one piece of content.
     ///
     /// Use it to apply a column modifier to several columns at once, or to
     /// return several columns from one branch.
@@ -288,8 +289,8 @@ where
 
 // MARK: - TupleTableColumnContent
 
-/// A type of table column content that creates table columns created by a
-/// Swift tuple of table columns.
+/// The columns of several statements of a column closure, side by side, in
+/// order.
 ///
 /// You don't use this type directly: ``TableColumnBuilder`` builds it from the
 /// statements of a column closure.

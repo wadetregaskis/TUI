@@ -10,12 +10,11 @@ import TUIFoundation
 
 // MARK: - TableColumnForEach
 
-/// A structure that computes columns on demand from an underlying collection of
-/// identified data.
+/// Columns built from a collection, with one or more for each element.
 ///
-/// Use `TableColumnForEach` to create columns based on a `RandomAccessCollection`
-/// of some data type. Either the collection's elements must conform to
-/// `Identifiable` or you need to provide an `id` parameter.
+/// Use it when the columns themselves depend on your data, such as a column
+/// for each channel of a recording. The elements must be `Identifiable`, or
+/// you name the property that identifies them with `id:`.
 ///
 /// ```swift
 /// Table(track.samples) {
@@ -41,23 +40,22 @@ where RowValue == Content.TableRowValue, Sort == Content.TableColumnSortComparat
     public typealias TableColumnSortComparator = Sort
     public typealias TableColumnBody = Never
 
-    /// The collection of underlying identified data.
+    /// The elements the columns are built from.
     public var data: Data
 
-    /// A function to create content on demand using the underlying data.
+    /// Builds an element's columns.
     public var content: (Data.Element) -> Content
 
     /// The identity of each element: the columns an element builds are that
     /// element's for as long as its identity is.
     let elementID: (Data.Element) -> ID
 
-    /// Creates an instance that uniquely identifies and creates table columns
-    /// across updates based on the identity of the underlying data.
+    /// Builds columns for each element of `data`, keeping each element's
+    /// columns tied to its `id`.
     ///
     /// - Parameters:
-    ///   - data: The identified data that the columns are computed from.
-    ///   - content: The table column builder that creates the columns for
-    ///     each element.
+    ///   - data: The elements to build columns for.
+    ///   - content: Builds an element's columns.
     public init(
         _ data: Data,
         @TableColumnBuilder<RowValue, Sort> content: @escaping (Data.Element) -> Content
@@ -67,15 +65,13 @@ where RowValue == Content.TableRowValue, Sort == Content.TableColumnSortComparat
         self.elementID = { $0.id }
     }
 
-    /// Creates an instance that uniquely identifies and creates table columns
-    /// across updates based on the provided key path to the underlying data's
-    /// identifier.
+    /// Builds columns for each element of `data`, keeping each element's
+    /// columns tied to the property `id` names.
     ///
     /// - Parameters:
-    ///   - data: The data that the columns are computed from.
-    ///   - id: The key path to the provided data's identifier.
-    ///   - content: The table column builder that creates the columns for
-    ///     each element.
+    ///   - data: The elements to build columns for.
+    ///   - id: The key path to the property that identifies each element.
+    ///   - content: Builds an element's columns.
     public init(
         _ data: Data, id: KeyPath<Data.Element, ID>,
         @TableColumnBuilder<RowValue, Sort> content: @escaping (Data.Element) -> Content
@@ -85,16 +81,12 @@ where RowValue == Content.TableRowValue, Sort == Content.TableColumnSortComparat
         self.elementID = { $0[keyPath: id] }
     }
 
-    /// Creates an instance that computes table columns over a given constant
-    /// range.
-    ///
-    /// The instance only reads the initial value of the provided data and
-    /// doesn't need to identify columns across updates.
+    /// Builds columns for each integer in a range, each integer identifying
+    /// its own columns.
     ///
     /// - Parameters:
-    ///   - data: A constant range.
-    ///   - content: The table column builder that creates the columns for
-    ///     each index.
+    ///   - data: The integers to build columns for.
+    ///   - content: Builds an integer's columns.
     public init(
         _ data: Range<Int>,
         @TableColumnBuilder<RowValue, Sort> content: @escaping (Int) -> Content

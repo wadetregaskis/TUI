@@ -65,7 +65,7 @@ extension TableColumn where Label == Text {
     ///
     /// - Parameters:
     ///   - titleKey: The column's localized title key.
-    ///   - value: The path to the property associated with the column.
+    ///   - value: The key path to the string each cell shows.
     public init(_ titleKey: LocalizedStringKey, value: KeyPath<RowValue, String>) where Content == Text {
         let resolved = titleKey.resolvedLocalizedTitle
         self.init(resolved.plain, value: value)
@@ -79,7 +79,7 @@ extension TableColumn where Label == Text {
     ///
     /// - Parameters:
     ///   - title: The column's title.
-    ///   - value: The path to the property associated with the column.
+    ///   - value: The key path to the string each cell shows.
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, value: KeyPath<RowValue, String>) where Content == Text {
         self.init(
@@ -92,7 +92,7 @@ extension TableColumn where Label == Text {
     ///
     /// - Parameters:
     ///   - text: The column's label.
-    ///   - value: The path to the property associated with the column.
+    ///   - value: The key path to the string each cell shows.
     public init(_ text: Text, value: KeyPath<RowValue, String>) where Content == Text {
         self.init(text.content, value: value)
         liveTitle = text.liveWords

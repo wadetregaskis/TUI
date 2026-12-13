@@ -10,11 +10,12 @@ import TUIFoundation
 
 // MARK: - Table Column Builder
 
-/// A result builder that creates table column content from closures.
+/// The result builder that turns the statements of a column closure into a
+/// table's columns.
 ///
-/// The `buildBlock` methods in this type create ``TableColumnContent``
-/// instances based on the number and types of sources provided as parameters.
-/// Don't use this type directly; the `columns` parameter of every ``Table``
+/// Its `buildBlock` methods join the statements' ``TableColumnContent`` into
+/// one, with an overload for each number of statements up to ten. You don't
+/// call it yourself; the `columns` parameter of every ``Table``
 /// initializer is annotated with it, and so are properties that factor columns
 /// out of a table:
 ///
@@ -39,16 +40,14 @@ import TUIFoundation
 @MainActor
 @resultBuilder
 public struct TableColumnBuilder<RowValue: Identifiable, Sort: SortComparator> {
-    /// Creates a sortable table column expression whose value and sort types
-    /// match those of the builder.
+    /// Accepts a column whose row and comparator types are the builder's.
     public static func buildExpression<Content: View, Label: View>(
         _ column: TableColumn<RowValue, Sort, Content, Label>
     ) -> TableColumn<RowValue, Sort, Content, Label> {
         column
     }
 
-    /// Creates a table column expression that cannot sort, whose value type
-    /// matches that of the builder.
+    /// Accepts a column that cannot sort, whose row type is the builder's.
     @_disfavoredOverload
     public static func buildExpression<Content: View, Label: View>(
         _ column: TableColumn<RowValue, Never, Content, Label>
@@ -56,28 +55,27 @@ public struct TableColumnBuilder<RowValue: Identifiable, Sort: SortComparator> {
         column
     }
 
-    /// Creates a sortable table column expression whose value and sort types
-    /// match those of the builder.
+    /// Accepts a column whose row and comparator types are the builder's.
     public static func buildExpression<Column: TableColumnContent>(_ column: Column) -> Column
     where RowValue == Column.TableRowValue, Sort == Column.TableColumnSortComparator {
         column
     }
 
-    /// Creates a table column expression that cannot sort, whose value type
-    /// matches that of the builder.
+    /// Accepts a column that cannot sort, whose row type is the builder's.
     @_disfavoredOverload
     public static func buildExpression<Column: TableColumnContent>(_ column: Column) -> Column
     where RowValue == Column.TableRowValue, Column.TableColumnSortComparator == Never {
         column
     }
 
-    /// Creates a single, sortable column result.
+    /// Passes a lone statement's sortable columns through unchanged.
     public static func buildBlock<Column: TableColumnContent>(_ column: Column) -> Column
     where RowValue == Column.TableRowValue, Sort == Column.TableColumnSortComparator {
         column
     }
 
-    /// Creates a single, unsortable column result.
+    /// Passes a lone statement's columns, which cannot sort, through
+    /// unchanged.
     @_disfavoredOverload
     public static func buildBlock<Column: TableColumnContent>(_ column: Column) -> Column
     where RowValue == Column.TableRowValue, Column.TableColumnSortComparator == Never {
@@ -97,8 +95,7 @@ public struct TableColumnBuilder<RowValue: Identifiable, Sort: SortComparator> {
         content
     }
 
-    /// Creates a column result for the first of two column content
-    /// alternatives: the `if` branch of an `if`/`else`.
+    /// Takes the `if` branch of an `if`/`else` whose columns sort.
     public static func buildEither<T: TableColumnContent, F: TableColumnContent>(
         first: T
     ) -> _ConditionalContent<T, F>
@@ -122,8 +119,7 @@ public struct TableColumnBuilder<RowValue: Identifiable, Sort: SortComparator> {
         .trueContent(first)
     }
 
-    /// Creates a column result for the second of two column content
-    /// alternatives: the `else` branch of an `if`/`else`.
+    /// Takes the `else` branch of an `if`/`else` whose columns sort.
     public static func buildEither<T: TableColumnContent, F: TableColumnContent>(
         second: F
     ) -> _ConditionalContent<T, F>

@@ -10,7 +10,8 @@ import TUIFoundation
 // MARK: - TableColumnCustomization
 
 // Decisions B-D4T-7: every column of every macOS table resizes (measured).
-/// A representation of the state of the columns in a table.
+/// What the user has done to a table's columns: hidden, shown, moved or
+/// resized them.
 ///
 /// Bind a table to one with a `columnCustomization:` initializer, and give the
 /// columns that may be customized a ``TableColumnContent/customizationID(_:)``.
@@ -65,15 +66,15 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
     /// entry is as wide as its declaration makes it.
     private var widths: [String: Int] = [:]
 
-    /// Creates an empty table column customization.
+    /// Makes a customisation that records no changes.
     ///
     /// An empty customization changes no column: each is visible or hidden as
     /// its `defaultVisibility(_:)` says, in the order it was declared.
     public init() {}
 
-    /// The visibility of the column identified by its identifier.
+    /// Whether the column named `id` was shown or hidden.
     ///
-    /// Explicit identifiers can be associated with a column using
+    /// A column takes its name from
     /// ``TableColumnContent/customizationID(_:)``.
     ///
     /// Reads `.automatic` for a column nothing has set, whatever its default
@@ -83,8 +84,8 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
         set { visibilities[id] = newValue == .automatic ? nil : newValue }
     }
 
-    /// Resets the column order back to the default, preserving the
-    /// customized visibility.
+    /// Puts the columns back in the order they were declared in, and leaves
+    /// which are shown as it is.
     public mutating func resetOrder() {
         order = nil
     }
@@ -229,7 +230,7 @@ private enum VisibilityCoding {
 
 // MARK: - TableColumnCustomizationBehavior
 
-/// A set of customization behaviors of a column that a user can perform.
+/// The ways a user can customise a column, as a set.
 ///
 /// ``TableColumnContent/disabledCustomizationBehavior(_:)`` takes one: the
 /// behaviors a user may not perform on that column. It never stops the app
@@ -245,21 +246,21 @@ public struct TableColumnCustomizationBehavior: SetAlgebra, Sendable {
         self.bits = bits & 0b111
     }
 
-    /// Creates an empty set of behaviors.
+    /// Makes an empty set.
     public init() {
         bits = 0
     }
 
-    /// All customization behaviors.
+    /// Every way of customising a column.
     public static var all: Self { Self(bits: 0b111) }
 
-    /// The ability to reorder a column.
+    /// Moving the column to another place.
     public static let reorder = Self(bits: 0b001)
 
-    /// The ability to resize a column.
+    /// Making the column wider or narrower.
     public static let resize = Self(bits: 0b010)
 
-    /// The ability to change the visibility of a column.
+    /// Hiding or showing the column.
     public static let visibility = Self(bits: 0b100)
 
     public func contains(_ member: Self) -> Bool {
@@ -319,16 +320,16 @@ public struct TableColumnCustomizationBehavior: SetAlgebra, Sendable {
 // MARK: - Persisting it
 
 extension SceneStorage {
-    /// Creates a property that can save and restore table column state.
+    /// Makes a property that keeps a table's column customisation.
     ///
-    /// Table column state is typically not bound from a table directly to
-    /// `SceneStorage`, but instead indirecting through `State` to prevent
-    /// redundant encode and decodes when writing to it.
+    /// Bind the table to a `State` copy rather than to this property itself,
+    /// and copy it across when it changes: every write to this property
+    /// encodes the whole customisation again.
     ///
     /// - Parameters:
-    ///   - wrappedValue: The default value if table column state is not
-    ///     available for the given key.
-    ///   - key: A key used to save and restore the value.
+    ///   - wrappedValue: The customisation to use while none is saved under
+    ///     `key`.
+    ///   - key: The name the customisation is saved under.
     public init<RowValue>(
         wrappedValue: Value = TableColumnCustomization<RowValue>(), _ key: String
     ) where Value == TableColumnCustomization<RowValue> {
@@ -341,12 +342,12 @@ extension SceneStorage {
 
 #if canImport(Darwin)
     extension AppStorage {
-        /// Creates a property that can save and restore table column state.
+        /// Makes a property that keeps a table's column customisation.
         ///
         /// - Parameters:
-        ///   - wrappedValue: The default value if table column state is not
-        ///     available for the given key.
-        ///   - key: A key used to save and restore the value.
+        ///   - wrappedValue: The customisation to use while none is saved under
+        ///     `key`.
+        ///   - key: The name the customisation is saved under.
         ///   - store: The user defaults store to save it in, or `nil` for the
         ///     store the view's environment names (`defaultAppStorage(_:)`).
         public init<RowValue>(
@@ -357,12 +358,12 @@ extension SceneStorage {
     }
 #else
     extension AppStorage {
-        /// Creates a property that can save and restore table column state.
+        /// Makes a property that keeps a table's column customisation.
         ///
         /// - Parameters:
-        ///   - wrappedValue: The default value if table column state is not
-        ///     available for the given key.
-        ///   - key: A key used to save and restore the value.
+        ///   - wrappedValue: The customisation to use while none is saved under
+        ///     `key`.
+        ///   - key: The name the customisation is saved under.
         public init<RowValue>(
             wrappedValue: Value = TableColumnCustomization<RowValue>(), _ key: String
         ) where Value == TableColumnCustomization<RowValue> {

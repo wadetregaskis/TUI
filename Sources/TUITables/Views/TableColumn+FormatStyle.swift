@@ -24,7 +24,7 @@ extension TableColumn where Sort == Never, Label == Text {
     ///
     /// - Parameters:
     ///   - titleKey: The column's localized title key.
-    ///   - value: The path to the property associated with the column.
+    ///   - value: The key path to the property each cell formats and shows.
     ///   - format: A format style that converts the property into a `String`.
     public init<F: FormatStyle>(
         _ titleKey: LocalizedStringKey,
@@ -43,7 +43,7 @@ extension TableColumn where Sort == Never, Label == Text {
     ///
     /// - Parameters:
     ///   - title: The column's title.
-    ///   - value: The path to the property associated with the column.
+    ///   - value: The key path to the property each cell formats and shows.
     ///   - format: A format style that converts the property into a `String`.
     @_disfavoredOverload
     public init<S: StringProtocol, F: FormatStyle>(
@@ -65,7 +65,7 @@ extension TableColumn where Sort == Never, Label == Text {
     ///
     /// - Parameters:
     ///   - text: The column's label.
-    ///   - value: The path to the property associated with the column.
+    ///   - value: The key path to the property each cell formats and shows.
     ///   - format: A format style that converts the property into a `String`.
     public init<F: FormatStyle>(
         _ text: Text,

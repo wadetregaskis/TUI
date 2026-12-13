@@ -10,10 +10,9 @@ import TUIFoundation
 
 // MARK: - TableColumnAlignment
 
-/// Describes the alignment of the content of a table column.
+/// Where a table column places its header and its cells across its width.
 ///
-/// The alignment of a column applies to both its header label and the default
-/// alignment of its content for each row:
+/// The header's title and each row's cell take the same alignment:
 ///
 /// ```swift
 /// TableColumn("Price") { Text($0.price, format: .number) }
@@ -30,22 +29,22 @@ public struct TableColumnAlignment: Hashable, Sendable {
 
     let kind: Kind
 
-    /// The default column alignment. This is equivalent to `leading`.
+    /// The default: the same as `leading`.
     public static var automatic: Self { Self(kind: .automatic) }
 
-    /// Leading column alignment.
+    /// Against the column's leading edge.
     public static var leading: Self { Self(kind: .leading) }
 
-    /// Center column alignment.
+    /// Centred in the column.
     public static var center: Self { Self(kind: .center) }
 
-    /// Trailing column alignment.
+    /// Against the column's trailing edge.
     public static var trailing: Self { Self(kind: .trailing) }
 
-    /// Column alignment appropriate for numeric content.
+    /// The alignment for a column of numbers.
     ///
-    /// Use it when a column shows mostly numbers, so that the values are easy
-    /// to scan and compare. It aligns trailing.
+    /// Use it for a column that is mostly numbers, so that their last digits
+    /// line up and they are quick to compare. It aligns trailing.
     ///
     /// SwiftUI documents it as following the current locale's numbering
     /// system — trailing for a left-to-right one, leading for a right-to-left
@@ -53,8 +52,8 @@ public struct TableColumnAlignment: Hashable, Sendable {
     /// trailing (see `numeric(_:)`), and so does this.
     public static var numeric: Self { Self(kind: .numeric(nil)) }
 
-    /// Column alignment appropriate for numeric content in the given
-    /// numbering system. It aligns trailing: SwiftUI on macOS 26.2 aligned
+    /// The alignment for a column of numbers written in
+    /// `numberingSystem`. It aligns trailing: SwiftUI on macOS 26.2 aligned
     /// `latn`, `arab`, `arabext` and `hebr` numbers trailing alike.
     ///
     /// - Parameter numberingSystem: The numbering system the column's numbers

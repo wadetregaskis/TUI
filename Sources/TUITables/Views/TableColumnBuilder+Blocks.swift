@@ -17,7 +17,8 @@ import TUIFoundation
 // MARK: - Blocks of two to ten columns
 
 extension TableColumnBuilder {
-    /// Creates a sortable column result from two sources.
+    /// Puts the columns of two statements side by side, in order, for a
+    /// table that sorts.
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent
     >(
@@ -32,7 +33,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates an unsortable column result from two sources.
+    /// Puts the columns of two statements side by side, in order, when none
+    /// of them can sort.
     @_disfavoredOverload
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent
@@ -49,7 +51,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates a sortable column result from three sources.
+    /// Puts the columns of three statements side by side, in order, for a
+    /// table that sorts.
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent
     >(
@@ -66,7 +69,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates an unsortable column result from three sources.
+    /// Puts the columns of three statements side by side, in order, when none
+    /// of them can sort.
     @_disfavoredOverload
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent
@@ -85,7 +89,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates a sortable column result from four sources.
+    /// Puts the columns of four statements side by side, in order, for a
+    /// table that sorts.
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,
         C3: TableColumnContent
@@ -104,7 +109,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates an unsortable column result from four sources.
+    /// Puts the columns of four statements side by side, in order, when none
+    /// of them can sort.
     @_disfavoredOverload
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,
@@ -126,7 +132,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates a sortable column result from five sources.
+    /// Puts the columns of five statements side by side, in order, for a
+    /// table that sorts.
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,
         C3: TableColumnContent, C4: TableColumnContent
@@ -147,7 +154,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates an unsortable column result from five sources.
+    /// Puts the columns of five statements side by side, in order, when none
+    /// of them can sort.
     @_disfavoredOverload
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,
@@ -171,7 +179,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates a sortable column result from six sources.
+    /// Puts the columns of six statements side by side, in order, for a
+    /// table that sorts.
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,
         C3: TableColumnContent, C4: TableColumnContent, C5: TableColumnContent
@@ -194,7 +203,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates an unsortable column result from six sources.
+    /// Puts the columns of six statements side by side, in order, when none
+    /// of them can sort.
     @_disfavoredOverload
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,
@@ -221,7 +231,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates a sortable column result from seven sources.
+    /// Puts the columns of seven statements side by side, in order, for a
+    /// table that sorts.
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,
         C3: TableColumnContent, C4: TableColumnContent, C5: TableColumnContent,
@@ -247,7 +258,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates an unsortable column result from seven sources.
+    /// Puts the columns of seven statements side by side, in order, when none
+    /// of them can sort.
     @_disfavoredOverload
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,
@@ -277,7 +289,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates a sortable column result from eight sources.
+    /// Puts the columns of eight statements side by side, in order, for a
+    /// table that sorts.
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,
         C3: TableColumnContent, C4: TableColumnContent, C5: TableColumnContent,
@@ -304,7 +317,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates an unsortable column result from eight sources.
+    /// Puts the columns of eight statements side by side, in order, when none
+    /// of them can sort.
     @_disfavoredOverload
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,
@@ -336,7 +350,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates a sortable column result from nine sources.
+    /// Puts the columns of nine statements side by side, in order, for a
+    /// table that sorts.
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,
         C3: TableColumnContent, C4: TableColumnContent, C5: TableColumnContent,
@@ -365,7 +380,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates an unsortable column result from nine sources.
+    /// Puts the columns of nine statements side by side, in order, when none
+    /// of them can sort.
     @_disfavoredOverload
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,
@@ -399,7 +415,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates a sortable column result from ten sources.
+    /// Puts the columns of ten statements side by side, in order, for a
+    /// table that sorts.
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,
         C3: TableColumnContent, C4: TableColumnContent, C5: TableColumnContent,
@@ -430,7 +447,8 @@ extension TableColumnBuilder {
         }
     }
 
-    /// Creates an unsortable column result from ten sources.
+    /// Puts the columns of ten statements side by side, in order, when none
+    /// of them can sort.
     @_disfavoredOverload
     public static func buildBlock<
         C0: TableColumnContent, C1: TableColumnContent, C2: TableColumnContent,

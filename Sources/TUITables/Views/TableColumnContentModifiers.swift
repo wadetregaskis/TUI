@@ -47,13 +47,12 @@ nonisolated struct _ModifiedTableColumnContent<Base: TableColumnContent>: TableC
 // MARK: - Alignment
 
 extension TableColumnContent {
-    /// Sets the alignment of the column, applying to both its column header
-    /// label and the row view content for that column.
+    /// Sets where the column's header and its cells sit across its width.
     ///
     /// Applied to several columns — a `Group`, a ``TableColumnForEach`` — it
     /// aligns each of them that does not say otherwise itself.
     ///
-    /// - Parameter alignment: The alignment to apply to the column.
+    /// - Parameter alignment: Where the header and cells sit.
     public func alignment(
         _ alignment: TableColumnAlignment
     ) -> some TableColumnContent<TableRowValue, TableColumnSortComparator> {
@@ -68,16 +67,15 @@ extension TableColumnContent {
 // MARK: - Customization
 
 extension TableColumnContent {
-    /// Sets the identifier to be associated with a column when persisting its
-    /// state with ``TableColumnCustomization``.
+    /// Names the column, so that a ``TableColumnCustomization`` can record
+    /// what the user does to it.
     ///
-    /// This is required to allow user customization of a specific table
-    /// column, in addition to the table as a whole being provided a binding to
-    /// a `TableColumnCustomization`. The identifier needs to be stable,
-    /// including across app version updates, since it is used to persist the
-    /// customization.
+    /// The user can move or hide only a column that has one, and only in a
+    /// table bound to a `TableColumnCustomization`. Saved customisations are
+    /// keyed by it, so keep it the same from one version of your app to the
+    /// next.
     ///
-    /// - Parameter id: The identifier to associate with a column.
+    /// - Parameter id: A name for the column that never changes.
     public func customizationID(
         _ id: String
     ) -> some TableColumnContent<TableRowValue, TableColumnSortComparator> {
@@ -86,13 +84,13 @@ extension TableColumnContent {
         }
     }
 
-    /// Sets the default visibility of a table column.
+    /// Sets whether the column shows until the user says otherwise.
     ///
     /// A `.hidden` column is not shown unless the table is also bound to a
     /// ``TableColumnCustomization`` that makes it visible — measured in
     /// SwiftUI, it is hidden whether or not the table has such a binding.
     ///
-    /// - Parameter visibility: The default visibility to apply to columns.
+    /// - Parameter visibility: Whether the columns show to begin with.
     public func defaultVisibility(
         _ visibility: Visibility
     ) -> some TableColumnContent<TableRowValue, TableColumnSortComparator> {
@@ -101,7 +99,7 @@ extension TableColumnContent {
         }
     }
 
-    /// Sets the disabled customization behavior for a table column.
+    /// Stops the user customising the column in the ways given.
     ///
     /// A table lets the user resize its columns — dragging the gap after a
     /// header, Ctrl-K's `-` and `+` — bound to a ``TableColumnCustomization``
@@ -113,8 +111,8 @@ extension TableColumnContent {
     /// `.visibility` disables its row in the column menu. It never stops the
     /// app changing a customization itself, in SwiftUI or here.
     ///
-    /// - Parameter behavior: The behavior to disable, or `.all` to not allow
-    ///   any customization.
+    /// - Parameter behavior: What the user may no longer do to the column, or
+    ///   `.all` for all of it.
     public func disabledCustomizationBehavior(
         _ behavior: TableColumnCustomizationBehavior
     ) -> some TableColumnContent<TableRowValue, TableColumnSortComparator> {

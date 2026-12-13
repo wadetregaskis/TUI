@@ -12,12 +12,11 @@ import TUIFoundation
 
 // MARK: - Table Column
 
-/// A column that displays a view for each row in a table.
+/// One column of a ``Table``: a header, and a cell in every row.
 ///
-/// You create a column with a label, content view, and optional key path. The
-/// table calls the content view builder with the value for each row in the
-/// table. The column uses a key path to map to a property of each row value,
-/// which sortable tables use to reflect the current sort order.
+/// Give a column a title and either a closure that builds each cell from its
+/// row, or a key path to the property it shows. A key path to a property is
+/// also what lets a table that sorts order its rows by the column.
 ///
 /// ```swift
 /// Table(people, selection: $selection, sortOrder: $sortOrder) {
@@ -266,7 +265,7 @@ extension TableColumn where Sort == Never, Label == Text {
     ///
     /// - Parameters:
     ///   - titleKey: The column's localized title key.
-    ///   - content: The view content to display for each row in a table.
+    ///   - content: Builds a cell's view from the cell's row.
     public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: @escaping (RowValue) -> Content) {
         let resolved = titleKey.resolvedLocalizedTitle
         self.init(
@@ -281,7 +280,7 @@ extension TableColumn where Sort == Never, Label == Text {
     ///
     /// - Parameters:
     ///   - title: The column's title.
-    ///   - content: The view content to display for each row in a table.
+    ///   - content: Builds a cell's view from the cell's row.
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, @ViewBuilder content: @escaping (RowValue) -> Content) {
         self.init(
@@ -295,7 +294,7 @@ extension TableColumn where Sort == Never, Label == Text {
     ///
     /// - Parameters:
     ///   - text: The column's label.
-    ///   - content: The view content to display for each row in a table.
+    ///   - content: Builds a cell's view from the cell's row.
     public init(_ text: Text, @ViewBuilder content: @escaping (RowValue) -> Content) {
         self.init(
             title: text.content, cell: .content(content), namesAProperty: false,
@@ -304,14 +303,14 @@ extension TableColumn where Sort == Never, Label == Text {
         titleSource = text.localization
     }
 
-    /// Creates an unsortable column that displays a string property.
+    /// Makes a column that shows a string property and cannot sort by it.
     ///
     /// A string **literal** binds here, so the header is a lookup key — see
     /// ``LocalizedStringKey``. Only the header: the cells come from the data.
     ///
     /// - Parameters:
     ///   - titleKey: The column's localized title key.
-    ///   - value: The path to the property associated with the column.
+    ///   - value: The key path to the string each cell shows.
     public init(_ titleKey: LocalizedStringKey, value: KeyPath<RowValue, String>) where Content == Text {
         let resolved = titleKey.resolvedLocalizedTitle
         self.init(resolved.plain, value: value)
@@ -320,12 +319,12 @@ extension TableColumn where Sort == Never, Label == Text {
         titleSource = resolved.source
     }
 
-    /// Creates an unsortable column that displays a string property, with a
-    /// title displayed as written.
+    /// Makes a column that shows a string property and cannot sort by it,
+    /// with a title displayed as written.
     ///
     /// - Parameters:
     ///   - title: The column's title.
-    ///   - value: The path to the property associated with the column.
+    ///   - value: The key path to the string each cell shows.
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, value: KeyPath<RowValue, String>) where Content == Text {
         self.init(
@@ -333,12 +332,12 @@ extension TableColumn where Sort == Never, Label == Text {
             valueKeyPath: value, sortComparator: nil)
     }
 
-    /// Creates an unsortable column that displays a string property, with a
-    /// text label.
+    /// Makes a column that shows a string property and cannot sort by it,
+    /// with a text label.
     ///
     /// - Parameters:
     ///   - text: The column's label.
-    ///   - value: The path to the property associated with the column.
+    ///   - value: The key path to the string each cell shows.
     public init(_ text: Text, value: KeyPath<RowValue, String>) where Content == Text {
         self.init(text.content, value: value)
         liveTitle = text.liveWords
@@ -355,7 +354,7 @@ extension TableColumn where RowValue == Sort.Compared, Label == Text {
     ///   - titleKey: The column's localized title key.
     ///   - comparator: The prototype sort comparator a click on the header
     ///     puts at the head of the table's sort order.
-    ///   - content: The view content to display for each row in a table.
+    ///   - content: Builds a cell's view from the cell's row.
     public init(
         _ titleKey: LocalizedStringKey, sortUsing comparator: Sort,
         @ViewBuilder content: @escaping (RowValue) -> Content
@@ -373,7 +372,7 @@ extension TableColumn where RowValue == Sort.Compared, Label == Text {
     /// - Parameters:
     ///   - title: The column's title.
     ///   - comparator: The prototype sort comparator.
-    ///   - content: The view content to display for each row in a table.
+    ///   - content: Builds a cell's view from the cell's row.
     @_disfavoredOverload
     public init<S: StringProtocol>(
         _ title: S, sortUsing comparator: Sort,
@@ -390,7 +389,7 @@ extension TableColumn where RowValue == Sort.Compared, Label == Text {
     /// - Parameters:
     ///   - text: The column's label.
     ///   - comparator: The prototype sort comparator.
-    ///   - content: The view content to display for each row in a table.
+    ///   - content: Builds a cell's view from the cell's row.
     public init(
         _ text: Text, sortUsing comparator: Sort,
         @ViewBuilder content: @escaping (RowValue) -> Content
@@ -440,7 +439,7 @@ extension String.StandardComparator {
 }
 
 extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
-    /// Creates a sortable column that displays a string property.
+    /// Makes a column that shows a string property and sorts by it.
     ///
     /// The overload a `String` key path takes in a table with a `sortOrder`;
     /// in a table without one, the `init(_:value:)` that cannot sort takes
@@ -448,7 +447,8 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     ///
     /// - Parameters:
     ///   - titleKey: The column's localized title key.
-    ///   - value: The path to the property associated with the column.
+    ///   - value: The key path to the string each cell shows and the column
+    ///     sorts by.
     ///   - comparator: The comparator the property's values are ordered by.
     public init(
         _ titleKey: LocalizedStringKey, value: KeyPath<RowValue, String>,
@@ -461,12 +461,13 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
         titleSource = resolved.source
     }
 
-    /// Creates a sortable column that displays a string property, with a
+    /// Makes a column that shows a string property and sorts by it, with a
     /// title displayed as written.
     ///
     /// - Parameters:
     ///   - title: The column's title.
-    ///   - value: The path to the property associated with the column.
+    ///   - value: The key path to the string each cell shows and the column
+    ///     sorts by.
     ///   - comparator: The comparator the property's values are ordered by.
     @_disfavoredOverload
     public init<S: StringProtocol>(
@@ -478,12 +479,13 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
             valueKeyPath: value, sortComparator: KeyPathComparator(Self.sendable(value), comparator: comparator))
     }
 
-    /// Creates a sortable column that displays a string property, with a text
-    /// label.
+    /// Makes a column that shows a string property and sorts by it, with a
+    /// text label.
     ///
     /// - Parameters:
     ///   - text: The column's label.
-    ///   - value: The path to the property associated with the column.
+    ///   - value: The key path to the string each cell shows and the column
+    ///     sorts by.
     ///   - comparator: The comparator the property's values are ordered by.
     public init(
         _ text: Text, value: KeyPath<RowValue, String>,
@@ -501,7 +503,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     ///   - titleKey: The column's localized title key.
     ///   - value: The path to the property the column sorts by.
     ///   - comparator: The comparator the property's values are ordered by.
-    ///   - content: The view content to display for each row in a table.
+    ///   - content: Builds a cell's view from the cell's row.
     public init<V, C: SortComparator>(
         _ titleKey: LocalizedStringKey, value: KeyPath<RowValue, V>, comparator: C,
         @ViewBuilder content: @escaping (RowValue) -> Content
@@ -520,7 +522,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     ///   - title: The column's title.
     ///   - value: The path to the property the column sorts by.
     ///   - comparator: The comparator the property's values are ordered by.
-    ///   - content: The view content to display for each row in a table.
+    ///   - content: Builds a cell's view from the cell's row.
     @_disfavoredOverload
     public init<S: StringProtocol, V, C: SortComparator>(
         _ title: S, value: KeyPath<RowValue, V>, comparator: C,
@@ -538,7 +540,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     ///   - text: The column's label.
     ///   - value: The path to the property the column sorts by.
     ///   - comparator: The comparator the property's values are ordered by.
-    ///   - content: The view content to display for each row in a table.
+    ///   - content: Builds a cell's view from the cell's row.
     public init<V, C: SortComparator>(
         _ text: Text, value: KeyPath<RowValue, V>, comparator: C,
         @ViewBuilder content: @escaping (RowValue) -> Content
@@ -562,7 +564,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     /// - Parameters:
     ///   - titleKey: The column's localized title key.
     ///   - value: The path to the property the column sorts by.
-    ///   - content: The view content to display for each row in a table.
+    ///   - content: Builds a cell's view from the cell's row.
     public init<V: Comparable>(
         _ titleKey: LocalizedStringKey, value: KeyPath<RowValue, V>,
         @ViewBuilder content: @escaping (RowValue) -> Content
@@ -580,7 +582,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     /// - Parameters:
     ///   - title: The column's title.
     ///   - value: The path to the property the column sorts by.
-    ///   - content: The view content to display for each row in a table.
+    ///   - content: Builds a cell's view from the cell's row.
     @_disfavoredOverload
     public init<S: StringProtocol, V: Comparable>(
         _ title: S, value: KeyPath<RowValue, V>,
@@ -597,7 +599,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     /// - Parameters:
     ///   - text: The column's label.
     ///   - value: The path to the property the column sorts by.
-    ///   - content: The view content to display for each row in a table.
+    ///   - content: Builds a cell's view from the cell's row.
     public init<V: Comparable>(
         _ text: Text, value: KeyPath<RowValue, V>,
         @ViewBuilder content: @escaping (RowValue) -> Content
@@ -611,15 +613,15 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
 // MARK: - Modifiers
 
 extension TableColumn {
-    /// Creates a fixed width table column.
+    /// Gives the column a fixed width.
     ///
     /// SwiftUI's `width(_:)`, in cells rather than points. Columns are not
     /// resized by the user here, so a fixed column differs from the others
     /// only in being given exactly this width.
     ///
-    /// - Parameter width: A fixed width for the resulting column. If `width`
-    ///   is `nil`, the resulting column has no change in sizing.
-    /// - Returns: A modified column with the specified width.
+    /// - Parameter width: The column's width in cells, or `nil` to leave its
+    ///   sizing as it was.
+    /// - Returns: The column, at that width.
     public func width(_ width: Int? = nil) -> TableColumn {
         guard let width else { return self }
         var copy = self
@@ -627,7 +629,7 @@ extension TableColumn {
         return copy
     }
 
-    /// Creates a column bounded by the provided constraints.
+    /// Keeps the column's width within bounds, starting from an ideal.
     ///
     /// SwiftUI's `width(min:ideal:max:)`, in cells. The column starts at its
     /// ideal width and takes an even share of whatever the columns leave, but
@@ -637,10 +639,10 @@ extension TableColumn {
     /// constraint out, for no change to it.
     ///
     /// - Parameters:
-    ///   - min: The minimum width of the column.
+    ///   - min: The narrowest the column may be.
     ///   - ideal: The width the column starts from.
-    ///   - max: The maximum width of the column.
-    /// - Returns: A modified column with the specified constraints.
+    ///   - max: The widest the column may be.
+    /// - Returns: The column, within those bounds.
     public func width(min: Int? = nil, ideal: Int? = nil, max: Int? = nil) -> TableColumn {
         var copy = self
         let current: (min: Int?, ideal: Int?, max: Int?) =
