@@ -13,17 +13,6 @@ list-hover                  open                1      2       88      100    0 
 list-hover                  hover:+1            20     20      440     9      440     100     0       0       5132
 list-hover@10n              open                1      2       88      100    0       196     0       176     5595
 list-hover@10n              hover:+1            20     20      440     9      440     100     0       0       5132
-# list-search, sheet-search and tabs-lists: 660abef4d re-recorded their misses 1 to 3 higher, in the
-# phases that draw an empty search field's prompt (type:ab, which fills the field, did not move). The
-# cause is 7256a0c5b, not 660abef4d. Since 7256a0c5b the prompt is measured and drawn in a context built
-# from the field's environment, so it can be read in the field's locale. That environment carries the
-# render cache, so the prompt's measure is now looked up in the measure memo, and the first lookup in a
-# pass is a miss. The bare context used before had no cache, so it was never counted. The measure itself
-# ran before too; the lookup and the store are the only new work. Found by recording the counts at
-# 315a3c4d4 (the old ones) and 7256a0c5b (the new ones); clearing `env.renderCache` in
-# `TextFieldContentRenderer.promptContext` brings the old counts back. Every move is under the 1%
-# tolerance misses get, which is why `--check-counts` passed at 7256a0c5b, apart from list-search key:tab
-# (78 to 79), where 1% rounds to nothing. A re-record drops this note; `git log -p` keeps it.
 list-search                 open                1      2       84      96     0       232     0       315     5558
 list-search                 key:tab             1      1       21      24     0       58      0       79      1172
 list-search                 type:ab             1      2       42      42     0       122     0       184     3037
@@ -400,12 +389,12 @@ table-narrow                key:down            5      5       0       19     0 
 table-narrow@10n            open                1      2       0       28     0       28      505     8       2107
 table-narrow@10n            wheel:+5            10     10      0       38     0       70      1300    20      6368
 table-narrow@10n            key:down            5      5       0       19     0       35      370     10      2504
-table-narrow-compact        open                1      2       0       47     9       28      40      8       2095
-table-narrow-compact        wheel:+5            10     10      0       108    0       70      100     20      7647
-table-narrow-compact        key:down            5      5       0       19     35      35      50      10      1414
-table-narrow-compact@10n    open                1      2       0       47     9       28      40      8       2095
-table-narrow-compact@10n    wheel:+5            10     10      0       108    0       70      100     20      7511
-table-narrow-compact@10n    key:down            5      5       0       19     35      35      50      10      1379
+table-narrow-compact        open                1      2       0       44     8       28      108     8       2117
+table-narrow-compact        wheel:+5            10     10      0       98     0       70      270     20      7286
+table-narrow-compact        key:down            5      5       0       18     31      35      135     10      1394
+table-narrow-compact@10n    open                1      2       0       44     8       28      108     8       2117
+table-narrow-compact@10n    wheel:+5            10     10      0       98     0       70      270     20      7218
+table-narrow-compact@10n    key:down            5      5       0       18     31      35      135     10      1359
 table-fit-tiny              open                1      2       0       25     1       28      12037   8       884
 table-fit-tiny              wheel:+5            5      5       0       18     0       35      20      10      544
 table-fit-tiny@10n          open                1      2       0       25     1       28      120037  8       884
@@ -416,15 +405,6 @@ split-tiny                  resize:40x12        1      1       65      77     0 
 split-tiny@10n              open                1      2       67      101    6       195     22      445     1217
 split-tiny@10n              wheel:+5            5      5       5       29     5       65      15      10      855
 split-tiny@10n              resize:40x12        1      1       65      77     0       143     27      380     2811
-# form-narrow, form-grouped-tab, form-slider and form-grouped-long: a781ed584 re-recorded their bodies 6-45%
-# and misses 9-32% higher, for the ideal-width probe a grouped form's scroll view asks each frame to fit its
-# content. The probe measured the content in a context of its own, one row past the viewport, so the render's
-# measures at the same width (contentOverflowsCanvas, contentExtents) missed every row it had measured. Asked
-# in the render's canvas at the natural-extent rung, it is served to them: every phase but form-grouped-long's
-# open is now within -2 to +7% of the bodies before a781ed584 and +3 to +10% of the misses. What stays is the
-# probe's top (the views that answer an unstated width), and at form-grouped-long's open the box width read
-# from every row as the grouped row it draws: two bodies and six to nine misses a row, once per data. A
-# re-record drops this note; `git log -p` keeps it.
 form-narrow                 open                1      2       0       30     0       1422    0       6596    2162
 form-narrow                 key:tab             8      8       0       25     30      2392    0       11770   2476
 form-narrow                 wheel:+5            5      5       0       0      25      1270    0       6410    693
