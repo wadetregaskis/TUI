@@ -14,7 +14,7 @@ import TUIFoundation
     import UniformTypeIdentifiers
 #endif
 
-/// An action in the environment that presents a new document.
+/// Starts a new document, from a view inside a ``DocumentGroup``.
 ///
 /// SwiftUI's opens a window. Here there is one document at a time, so it
 /// replaces the one open, after asking about any unsaved changes
@@ -24,9 +24,9 @@ public struct NewDocumentAction: Sendable, Equatable {
     /// The document scene this acts on, if there is one.
     let session: DocumentSession?
 
-    /// Presents a new document window with preset contents.
+    /// Starts a new, unsaved document with the contents you give it.
     ///
-    /// - Parameter newDocument: The new document.
+    /// - Parameter newDocument: The new document's contents.
     @preconcurrency
     @MainActor
     public func callAsFunction<D: FileDocument>(_ newDocument: @autoclosure @escaping @Sendable () -> D) {
@@ -34,7 +34,7 @@ public struct NewDocumentAction: Sendable, Equatable {
         session.new { store.replaceDocument(with: newDocument()) }
     }
 
-    /// Presents a new reference document window with preset contents.
+    /// Starts a new, unsaved reference document that `newDocument` makes.
     ///
     /// - Parameter newDocument: Makes the new document.
     @preconcurrency
@@ -44,7 +44,7 @@ public struct NewDocumentAction: Sendable, Equatable {
         session.new { store.replaceDocument(with: newDocument()) }
     }
 
-    /// Presents a new document of the given content type, from the
+    /// Starts a new document of the given content type, from the
     /// `newDocument` the group was declared with: what it saves as, unless the
     /// save panel is told otherwise.
     ///
@@ -60,7 +60,8 @@ public struct NewDocumentAction: Sendable, Equatable {
     }
 }
 
-/// An action in the environment that presents an existing document.
+/// Opens a document that is saved in a file, from a view inside a
+/// ``DocumentGroup``.
 ///
 /// SwiftUI's opens a window. Here there is one document at a time, so it
 /// replaces the one open, after asking about any unsaved changes
@@ -101,13 +102,13 @@ private struct OpenDocumentKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// An action in the environment that presents a new document.
+    /// Starts a new document in the app's ``DocumentGroup``.
     public internal(set) var newDocument: NewDocumentAction {
         get { self[NewDocumentKey.self] }
         set { self[NewDocumentKey.self] = newValue }
     }
 
-    /// An action in the environment that presents an existing document.
+    /// Opens a saved document in the app's ``DocumentGroup``.
     public internal(set) var openDocument: OpenDocumentAction {
         get { self[OpenDocumentKey.self] }
         set { self[OpenDocumentKey.self] = newValue }

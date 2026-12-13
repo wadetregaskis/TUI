@@ -13,7 +13,7 @@ import TUICommands
 import TUIFilePanels
 import TUIFoundation
 
-/// A scene that enables support for opening, creating, and saving documents.
+/// A scene for an app that makes, opens and saves documents.
 ///
 /// SwiftUI's scene, with its signatures, for a ``FileDocument`` (a value) or a
 /// ``ReferenceFileDocument`` (an object), as an editor or a viewer:
@@ -120,12 +120,12 @@ extension DocumentGroup: Scene {
 // MARK: - FileDocument
 
 extension DocumentGroup where Document: FileDocument {
-    /// Creates a document group for creating and editing file documents.
+    /// Makes a document group that creates and edits value-type documents.
     ///
     /// - Parameters:
-    ///   - newDocument: The initial document used when the user creates a new
-    ///     document, called once for each.
-    ///   - editor: The editing UI for the provided document.
+    ///   - newDocument: The contents a new document starts with, worked out
+    ///     afresh for each one.
+    ///   - editor: Builds the editor for the open document.
     @preconcurrency
     nonisolated public init(
         newDocument: @autoclosure @escaping @Sendable () -> Document,
@@ -136,15 +136,15 @@ extension DocumentGroup where Document: FileDocument {
         self.isViewer = false
     }
 
-    /// Creates a document group capable of viewing file documents.
+    /// Makes a document group that opens value-type documents to read, not
+    /// to change.
     ///
-    /// Use this method to create a document group that can view files of a
-    /// specific type, whose configuration's `isEditable` is `false` and whose
-    /// binding ignores writes. The File menu has only Open….
+    /// Its configuration's `isEditable` is `false` and its binding ignores
+    /// writes. The File menu has only Open….
     ///
     /// - Parameters:
-    ///   - documentType: The type of document this scene can view.
-    ///   - viewer: The viewing UI for the provided document.
+    ///   - documentType: The type of document to open.
+    ///   - viewer: Builds the viewer for the open document.
     nonisolated public init(
         viewing documentType: Document.Type,
         @ViewBuilder viewer: @escaping (FileDocumentConfiguration<Document>) -> Content
@@ -158,12 +158,13 @@ extension DocumentGroup where Document: FileDocument {
 // MARK: - ReferenceFileDocument
 
 extension DocumentGroup where Document: ReferenceFileDocument {
-    /// Creates a document group for creating and editing reference documents.
+    /// Makes a document group that creates and edits reference-type
+    /// documents.
     ///
     /// - Parameters:
-    ///   - newDocument: The initial document used when the user creates a new
-    ///     document, called once for each.
-    ///   - editor: The editing UI for the provided document.
+    ///   - newDocument: Makes the object a new document starts as, called once
+    ///     for each.
+    ///   - editor: Builds the editor for the open document.
     @preconcurrency
     nonisolated public init(
         newDocument: @escaping @Sendable () -> Document,
@@ -174,11 +175,12 @@ extension DocumentGroup where Document: ReferenceFileDocument {
         self.isViewer = false
     }
 
-    /// Creates a document group capable of viewing reference documents.
+    /// Makes a document group that opens reference-type documents to read,
+    /// not to change.
     ///
     /// - Parameters:
-    ///   - documentType: The type of document this scene can view.
-    ///   - viewer: The viewing UI for the provided document.
+    ///   - documentType: The type of document to open.
+    ///   - viewer: Builds the viewer for the open document.
     nonisolated public init(
         viewing documentType: Document.Type,
         @ViewBuilder viewer: @escaping (ReferenceFileDocumentConfiguration<Document>) -> Content

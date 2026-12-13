@@ -11,16 +11,18 @@ import TUICore
 
 // MARK: - The keyframes
 
-/// A keyframe that uses simple linear interpolation.
+/// A keyframe that moves straight to its value, at the pace its timing curve
+/// sets.
 nonisolated public struct LinearKeyframe<Value: Animatable>: KeyframeTrackContent {
     private let keyframe: Keyframe<Value>
 
-    /// Creates a new keyframe using the given value and timestamp.
+    /// Makes a keyframe that reaches `to` after `duration` seconds.
     ///
     /// - Parameters:
-    ///   - to: The value of the keyframe.
-    ///   - duration: The duration of the segment defined by this keyframe.
-    ///   - timingCurve: A unit curve that controls the speed of interpolation.
+    ///   - to: The value the keyframe ends at.
+    ///   - duration: How long, in seconds, the keyframe takes to get there.
+    ///   - timingCurve: How the pace changes along the way; the default keeps
+    ///     it steady.
     public init(_ to: Value, duration: TimeInterval, timingCurve: UnitCurve = .linear) {
         keyframe = Keyframe(target: to, duration: duration, kind: .linear(timingCurve))
     }
@@ -34,33 +36,27 @@ nonisolated public struct LinearKeyframe<Value: Animatable>: KeyframeTrackConten
     }
 }
 
-/// A keyframe that uses a cubic curve to smoothly interpolate between values.
+/// A keyframe that curves smoothly to its value.
 ///
-/// If you don't specify a start or end velocity, a curve that maintains
-/// smooth motion between keyframes is computed. Adjacent cubic keyframes
-/// result in a Catmull-Rom spline.
+/// Leave out its velocities and they are worked out so that the motion has no
+/// sudden changes of speed: a run of cubic keyframes traces a Catmull–Rom
+/// spline through their values.
 ///
-/// If a cubic keyframe follows a different type of keyframe, such as a linear
-/// keyframe, the end velocity of the segment defined by the previous keyframe
-/// will be used as the starting velocity.
-///
-/// Likewise, if a cubic keyframe is followed by a different type of keyframe,
-/// the initial velocity of the next segment is used as the end velocity of the
-/// segment defined by this keyframe.
+/// After a keyframe of another kind, such as a linear one, a cubic keyframe
+/// starts at the speed that keyframe finished at. Before one, it finishes at
+/// the speed the next keyframe starts at.
 nonisolated public struct CubicKeyframe<Value: Animatable>: KeyframeTrackContent {
     private let keyframe: Keyframe<Value>
 
-    /// Creates a new keyframe using the given value and timestamp.
+    /// Makes a keyframe that curves to `to` over `duration` seconds.
     ///
     /// - Parameters:
-    ///   - to: The value of the keyframe.
-    ///   - duration: The duration of the segment defined by this keyframe.
-    ///   - startVelocity: The velocity of the value at the beginning of the
-    ///     segment, or `nil` to automatically compute the velocity to maintain
-    ///     smooth motion.
-    ///   - endVelocity: The velocity of the value at the end of the segment, or
-    ///     `nil` to automatically compute the velocity to maintain smooth
-    ///     motion.
+    ///   - to: The value the keyframe ends at.
+    ///   - duration: How long, in seconds, the keyframe takes to get there.
+    ///   - startVelocity: How fast the value is changing as the keyframe
+    ///     begins, or `nil` to choose a speed that keeps the motion smooth.
+    ///   - endVelocity: How fast the value is changing as the keyframe ends,
+    ///     or `nil` to choose a speed that keeps the motion smooth.
     public init(
         _ to: Value, duration: TimeInterval, startVelocity: Value? = nil, endVelocity: Value? = nil
     ) {
@@ -78,21 +74,21 @@ nonisolated public struct CubicKeyframe<Value: Animatable>: KeyframeTrackContent
     }
 }
 
-/// A keyframe that uses a spring function to interpolate to the given value.
+/// A keyframe that springs towards its value.
 nonisolated public struct SpringKeyframe<Value: Animatable>: KeyframeTrackContent {
     private let keyframe: Keyframe<Value>
 
-    /// Creates a new keyframe using the given value and timestamp.
+    /// Makes a keyframe that springs towards `to`.
     ///
     /// - Parameters:
-    ///   - to: The value of the keyframe.
-    ///   - duration: The duration of the segment defined by this keyframe, or
-    ///     nil to use the settling duration of the spring.
-    ///   - spring: The spring that defines the shape of the segment before
-    ///     this keyframe.
-    ///   - startVelocity: The velocity of the value at the start of the
-    ///     segment, or `nil` to automatically compute the velocity to maintain
-    ///     smooth motion.
+    ///   - to: The value the spring pulls towards.
+    ///   - duration: How long, in seconds, the keyframe runs, or `nil` to run
+    ///     until the spring has all but come to rest. Cut short, it hands on
+    ///     the value it had reached.
+    ///   - spring: The spring that sets how the value moves.
+    ///   - startVelocity: How fast the value is changing as the keyframe
+    ///     begins, or `nil` to carry on at the speed the keyframe before it
+    ///     finished at.
     public init(
         _ to: Value, duration: TimeInterval? = nil, spring: Spring = Spring(),
         startVelocity: Value? = nil
@@ -110,14 +106,13 @@ nonisolated public struct SpringKeyframe<Value: Animatable>: KeyframeTrackConten
     }
 }
 
-/// A keyframe that immediately moves to the given value without
-/// interpolating.
+/// A keyframe that jumps straight to its value, taking no time.
 nonisolated public struct MoveKeyframe<Value: Animatable>: KeyframeTrackContent {
     private let keyframe: Keyframe<Value>
 
-    /// Creates a new keyframe using the given value.
+    /// Makes a keyframe that jumps to `to`.
     ///
-    /// - Parameter to: The value of the keyframe.
+    /// - Parameter to: The value to jump to.
     public init(_ to: Value) {
         keyframe = Keyframe(target: to, duration: 0, kind: .move)
     }
@@ -172,8 +167,8 @@ struct _EmptyKeyframeTrackContent<Value: Animatable>: KeyframeTrackContent {
 
 // MARK: - The builders
 
-/// The builder that creates keyframe track content from the keyframes that you
-/// define within a closure.
+/// The result builder that turns the keyframes written in a closure into one
+/// track's content.
 @resultBuilder
 public struct KeyframeTrackContentBuilder<Value: Animatable> {
     /// A keyframe, or other track content, as written.
@@ -220,7 +215,8 @@ public struct KeyframeTrackContentBuilder<Value: Animatable> {
 }
 
 extension KeyframeTrackContentBuilder {
-    /// A conditional result from the result builder.
+    /// Track content from an `if`/`else`: the keyframes of whichever branch
+    /// was taken.
     nonisolated public struct Conditional<ConditionalValue, First, Second>: KeyframeTrackContent
     where
         ConditionalValue == First.Value, First: KeyframeTrackContent, Second: KeyframeTrackContent,
@@ -249,7 +245,8 @@ extension KeyframeTrackContentBuilder {
     }
 }
 
-/// A builder that combines keyframe content values into a single value.
+/// The result builder that turns the keyframes or tracks written in a
+/// closure into one set of keyframes.
 ///
 /// It takes either keyframes, which become one track over the whole value, or
 /// tracks (``KeyframeTrack``) — one per property.

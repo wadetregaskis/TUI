@@ -8,8 +8,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-/// An interface for a stored variable that updates an external property of a
-/// view.
+/// A stored property of a view that the framework brings up to date before
+/// the view's `body` runs.
 ///
 /// Conform a property wrapper to it and the `@State`, `@Environment` and other
 /// dynamic properties it holds behave as they would on the view itself: the
@@ -62,7 +62,7 @@
 /// view's drawn holding it.
 /// SwiftUI installs nothing inside a class (measured on macOS 15).
 public protocol DynamicProperty {
-    /// Updates the underlying value of the stored value.
+    /// Brings the property's own stored values up to date.
     ///
     /// Called before the view's `body` is evaluated. The default does nothing.
     mutating func update()

@@ -10,8 +10,7 @@
 
 import TUICore
 
-/// A placeholder used to construct an inline modifier, transition, or other
-/// helper type.
+/// A stand-in for the view a transition or similar helper is applied to.
 ///
 /// You don't use this type directly. Instead TUI creates it on your behalf:
 /// it is the `content` a `Transition`'s `body(content:phase:)` receives, and the

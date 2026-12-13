@@ -14,8 +14,8 @@ import TUICore
 
 // MARK: - ViewModifier
 
-/// A modifier that you apply to a view or another view modifier, producing a
-/// different version of the original value.
+/// A reusable change you can make to any view, or combine with other
+/// modifiers.
 ///
 /// Adopt it to make a reusable composition that applies to any view:
 ///
@@ -44,12 +44,12 @@ import TUICore
 /// frame between the two values, as an animatable view's is.
 @preconcurrency @MainActor
 public protocol ViewModifier {
-    /// The type of view representing the body.
+    /// The type of view ``body(content:)`` returns.
     associatedtype Body: View
 
-    /// Gets the current body of the caller.
+    /// Builds the view the modifier makes of its content.
     ///
-    /// - Parameter content: A proxy for the view the modifier is applied to.
+    /// - Parameter content: Stands for the view the modifier is applied to.
     @ViewBuilder
     func body(content: Content) -> Body
 
@@ -119,8 +119,8 @@ extension ViewModifier {
         nil
     }
 
-    /// Returns a new modifier that is the result of concatenating `self` with
-    /// `modifier`: applying it is applying `self`, then `modifier` around that.
+    /// Joins this modifier and `modifier` into one: applying it applies this
+    /// modifier, then `modifier` around that.
     ///
     /// - Parameter modifier: The modifier to apply after this one.
     /// - Returns: The two, as one modifier.
@@ -173,19 +173,17 @@ nonisolated public struct _ViewModifier_Content<Modifier: ViewModifier>: View {
 /// It is a ``View`` when its content is a view and its modifier a
 /// ``ViewModifier``, and itself a ``ViewModifier`` when both halves are.
 public struct ModifiedContent<Content, Modifier> {
-    /// The content that the modifier transforms into a new view or new view
-    /// modifier.
+    /// The view, or modifier, the modifier is applied to.
     public var content: Content
 
-    /// The view modifier.
+    /// The modifier applied to `content`.
     public var modifier: Modifier
 
-    /// A structure that the defines the content and modifier needed to produce
-    /// a new view or view modifier.
+    /// Pairs some content with the modifier applied to it.
     ///
     /// - Parameters:
-    ///   - content: The content that the modifier changes.
-    ///   - modifier: The modifier to apply to the content.
+    ///   - content: The view, or modifier, to modify.
+    ///   - modifier: The modifier applied to `content`.
     public init(content: Content, modifier: Modifier) {
         self.content = content
         self.modifier = modifier
@@ -338,9 +336,9 @@ nonisolated public struct EmptyModifier: ViewModifier, Sendable {
 // MARK: - Applying a modifier
 
 extension View {
-    /// Applies a modifier to a view and returns a new view.
+    /// Applies `modifier` to this view.
     ///
-    /// - Parameter modifier: The modifier to apply to this view.
+    /// - Parameter modifier: The modifier to apply.
     /// - Returns: This view with the modifier applied.
     nonisolated public func modifier<T: ViewModifier>(_ modifier: T) -> ModifiedContent<Self, T> {
         ModifiedContent(content: self, modifier: modifier)
@@ -349,8 +347,8 @@ extension View {
 
 // MARK: - EnvironmentalModifier
 
-/// A modifier that must resolve to a concrete modifier in an environment before
-/// use.
+/// A modifier that picks the modifier to apply from the environment where
+/// it is applied.
 ///
 /// Where it is applied, ``resolve(in:)`` is handed the environment in force
 /// there, and the modifier it returns is applied to the content in its place.
@@ -363,10 +361,11 @@ extension View {
 /// }
 /// ```
 public protocol EnvironmentalModifier: ViewModifier where Body == Never {
-    /// The type of modifier to use after being resolved.
+    /// The type of modifier ``resolve(in:)`` returns.
     associatedtype ResolvedModifier: ViewModifier
 
-    /// Resolve to a concrete modifier in the given `environment`.
+    /// Chooses the modifier to apply, given the `environment` in force where
+    /// this one is applied.
     ///
     /// - Parameter environment: The environment where the modifier is applied.
     /// - Returns: The modifier to apply there.

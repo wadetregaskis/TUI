@@ -12,8 +12,9 @@ import TUICore
 
 extension Binding {
     // Measured 2026-10-18 (SwiftUI traps). Deliberate deviations S7.
-    /// Creates a binding by projecting the base value to a hashable value —
-    /// mirrors SwiftUI's `Binding(_:)` with an `AnyHashable` value.
+    /// Makes a binding that reads and writes `base`'s value as an
+    /// `AnyHashable`, as SwiftUI's `Binding(_:)` with an `AnyHashable` value
+    /// does.
     ///
     /// A read wraps `base`'s value in `AnyHashable`; a write unwraps it and
     /// writes it to `base`, under `base`'s transaction where it has one.
@@ -24,7 +25,7 @@ extension Binding {
     /// `SoftTrap` — a debug build stops there too — and a release build drops
     /// the write, leaving `base` as it was.
     ///
-    /// - Parameter base: A `Hashable` value to project to an `AnyHashable` value.
+    /// - Parameter base: The binding to a `Hashable` value to wrap.
     public init<V: Hashable>(_ base: Binding<V>) where Value == AnyHashable {
         self.init(
             get: { AnyHashable(base.wrappedValue) },

@@ -22,8 +22,8 @@
     // so importing this module never changes what an app already drew.
 
     extension Color {
-        /// Creates a color from a color set that you indicate by name —
-        /// mirrors SwiftUI's `init(_:bundle:)`.
+        /// Looks up a colour set by name in an asset catalogue — mirrors
+        /// SwiftUI's `init(_:bundle:)`.
         ///
         /// As TUI's own `init(_:bundle:)`, which reads the uncompiled
         /// catalogue `swift build` copies into a resource bundle, and then, for
@@ -35,18 +35,16 @@
         /// reads where nothing has set a palette, chosen when it is made.
         ///
         /// - Parameters:
-        ///   - name: The name of the color resource to look for.
-        ///   - bundle: The bundle in which to search for the color resource.
-        ///     If you don't indicate a bundle, the initializer looks in your
-        ///     app's main bundle by default.
+        ///   - name: The colour set's name.
+        ///   - bundle: Where to look, or `nil` for the app's main bundle.
         public init(_ name: String, bundle: Bundle? = nil) {
             self = Self.catalogColor(named: name, in: bundle) ?? CompiledCatalog.color(named: name, in: bundle ?? .main) ?? .clear
         }
     }
 
     extension Image {
-        /// Creates a labeled image that you can use as content for controls —
-        /// mirrors SwiftUI's `init(_:bundle:)`.
+        /// Loads an image by name from an asset catalogue — mirrors SwiftUI's
+        /// `init(_:bundle:)`.
         ///
         /// As TUI's own `init(_:bundle:)` — an uncompiled catalogue, then a
         /// plain resource file — and then, for a name that has neither, the
@@ -55,34 +53,33 @@
         /// image's size in points, as SwiftUI's is.
         ///
         /// - Parameters:
-        ///   - name: The name of the image resource.
+        ///   - name: The image's name in the catalogue.
         ///   - bundle: The bundle to search, or `nil` for the main bundle.
         public init(_ name: String, bundle: Bundle? = nil) {
             self = Image(compiledCatalogNamed: name, bundle: bundle)
         }
 
-        /// Creates a labeled image that you can use as content for controls,
-        /// with the specified label — mirrors SwiftUI's
-        /// `init(_:bundle:label:)`.
+        /// Loads an image by name from an asset catalogue, with a label in words
+        /// — mirrors SwiftUI's `init(_:bundle:label:)`.
         ///
         /// Found as `init(_:bundle:)` finds it. `label` is accepted for the
         /// accessibility a terminal does not have.
         ///
         /// - Parameters:
-        ///   - name: The name of the image resource.
+        ///   - name: The image's name in the catalogue.
         ///   - bundle: The bundle to search, or `nil` for the main bundle.
-        ///   - label: The label associated with the image.
+        ///   - label: What the image shows, in words.
         public init(_ name: String, bundle: Bundle? = nil, label: Text) {
             self = Image(compiledCatalogNamed: name, bundle: bundle)
         }
 
-        /// Creates an unlabeled, decorative image — mirrors SwiftUI's
-        /// `init(decorative:bundle:)`.
+        /// Loads an image by name from an asset catalogue, for decoration only —
+        /// mirrors SwiftUI's `init(decorative:bundle:)`.
         ///
         /// Found as `init(_:bundle:)` finds it.
         ///
         /// - Parameters:
-        ///   - name: The name of the image resource.
+        ///   - name: The image's name in the catalogue.
         ///   - bundle: The bundle to search, or `nil` for the main bundle.
         public init(decorative name: String, bundle: Bundle? = nil) {
             self = Image(compiledCatalogNamed: name, bundle: bundle)

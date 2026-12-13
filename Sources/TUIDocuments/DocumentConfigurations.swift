@@ -13,20 +13,19 @@ import TUIFoundation
 
 // MARK: - FileDocumentConfiguration
 
-/// The properties of an open file document.
+/// An open value-type document, with its file and whether it can be changed.
 ///
-/// You receive an instance of this structure when you create a
-/// ``DocumentGroup`` with a value-type document. Use it to access the document
-/// in your viewer or editor.
+/// A ``DocumentGroup`` of value-type documents hands one to its editor or
+/// viewer, which reads and changes the document through it.
 public struct FileDocumentConfiguration<Document: FileDocument> {
-    /// The current document model.
+    /// The document, as it stands.
     ///
     /// Setting a new value marks the document as having changes for later
     /// saving and to prompt before they are lost. In a viewer, or for a file
     /// that cannot be written, it is ignored.
     @Binding public var document: Document
 
-    /// The URL of the open file document, or `nil` for one never saved.
+    /// Where the document is saved, or `nil` if it has never been saved.
     public var fileURL: URL?
 
     /// Whether the document can be changed: `false` in a viewer and for a file
@@ -43,21 +42,22 @@ public struct FileDocumentConfiguration<Document: FileDocument> {
 
 // MARK: - ReferenceFileDocumentConfiguration
 
-/// The properties of an open reference file document.
+/// An open reference-type document, with its file and whether it can be
+/// changed.
 ///
-/// You receive an instance of this structure when you create a
-/// ``DocumentGroup`` with a reference-type document.
+/// A ``DocumentGroup`` of reference-type documents hands one to its editor or
+/// viewer.
 @MainActor
 @preconcurrency
 public struct ReferenceFileDocumentConfiguration<Document: ReferenceFileDocument> {
-    /// The current document model.
+    /// The document object.
     ///
     /// `$document` makes a binding to one of its properties
     /// (`file.$document.text`), which ignores writes where ``isEditable`` is
     /// `false`.
     @ReferenceFileDocumentObject public var document: Document
 
-    /// The URL of the open file document, or `nil` for one never saved.
+    /// Where the document is saved, or `nil` if it has never been saved.
     public var fileURL: URL?
 
     /// Whether the document can be changed: `false` in a viewer and for a file
@@ -113,10 +113,10 @@ public struct ReferenceFileDocumentObject<ObjectType: AnyObject> {
 
 /// The properties of an open document, whichever kind it is.
 public struct DocumentConfiguration: Sendable, Equatable {
-    /// A Boolean value that indicates whether you can edit the document.
+    /// Whether the document can be changed.
     public let isEditable: Bool
 
-    /// The URL of the open document, or `nil` for one never saved.
+    /// Where the document is saved, or `nil` if it has never been saved.
     public let fileURL: URL?
 }
 

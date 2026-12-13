@@ -13,15 +13,16 @@ import TUICore
 
 // MARK: - Keyframes
 
-/// A type that defines changes to a value over time.
+/// A description of how a value moves over time, built from tracks of
+/// keyframes.
 public protocol Keyframes<Value> {
-    /// The type of value animated by this keyframes type.
+    /// The type of the value the keyframes move.
     associatedtype Value = Body.Value
 
-    /// The type of keyframes representing the body of this type.
+    /// The type of `body`.
     associatedtype Body: Keyframes
 
-    /// The composition of content that comprise the keyframes.
+    /// The tracks and keyframes these keyframes are made of.
     @KeyframesBuilder<Value> var body: Body { get }
 
     /// Adds this content's tracks to `resolved`. Not to be implemented by
@@ -94,29 +95,27 @@ struct _EmptyKeyframes<Value>: Keyframes {
 
 // MARK: - Tracks
 
-/// A sequence of keyframes animating a single property of a root type.
+/// A run of keyframes that moves one property of a value, or the whole value.
 nonisolated public struct KeyframeTrack<Root, Value, Content>: Keyframes
 where Value == Content.Value, Content: KeyframeTrackContent {
     private let keyPath: WritableKeyPath<Root, Value>
     private let content: Content
 
-    /// Creates an instance that animates the entire value from the root of
-    /// the key path.
+    /// Makes a track that moves the whole value.
     ///
-    /// - Parameter content: A keyframe collection builder closure containing
-    ///   the keyframes that control the interpolation curve.
+    /// - Parameter content: The keyframes the value passes through, in
+    ///   order.
     public init(@KeyframeTrackContentBuilder<Root> content: () -> Content) where Root == Value {
         self.keyPath = \Root.self
         self.content = content()
     }
 
-    /// Creates an instance that animates the property of the root value at the
-    /// given key path.
+    /// Makes a track that moves the property at `keyPath`, leaving the rest
+    /// of the value alone.
     ///
     /// - Parameters:
     ///   - keyPath: The property to animate.
-    ///   - content: A keyframe collection builder closure containing the
-    ///     keyframes that control the interpolation curve.
+    ///   - content: The keyframes the property passes through, in order.
     public init(
         _ keyPath: WritableKeyPath<Root, Value>,
         @KeyframeTrackContentBuilder<Value> content: () -> Content
@@ -125,7 +124,7 @@ where Value == Content.Value, Content: KeyframeTrackContent {
         self.content = content()
     }
 
-    /// The type of keyframes representing the body of this type.
+    /// A track has no body: it resolves itself.
     public typealias Body = Never
 
     /// Never called: a track resolves itself. (The explicit `return` keeps
@@ -150,8 +149,7 @@ where Value == Content.Value, Content: KeyframeTrackContent {
 
 // MARK: - Track content
 
-/// A group of keyframes that define an interpolation curve of an animatable
-/// value.
+/// Keyframes that, in order, trace the path one animatable value takes.
 public protocol KeyframeTrackContent<Value> {
     /// The animatable value the keyframes move.
     associatedtype Value: Animatable = Body.Value
@@ -159,7 +157,7 @@ public protocol KeyframeTrackContent<Value> {
     /// The type of the content's body.
     associatedtype Body: KeyframeTrackContent
 
-    /// The composition of content that comprise the keyframe track.
+    /// The keyframes this content is made of.
     @KeyframeTrackContentBuilder<Value> var body: Body { get }
 
     /// Adds this content's keyframes to `resolved`. Not to be implemented by
@@ -196,13 +194,13 @@ struct Keyframe<Value: Animatable> {
 
 // MARK: - The timeline
 
-/// A description of how a value changes over time, modeled using keyframes.
+/// A value's whole path over time, set out by keyframes, that you can read
+/// at any moment.
 ///
-/// Unlike other animations (using ``Animation``), keyframes don't interpolate
-/// between from and to values that state changes provide. Instead, keyframes
-/// fully define the path that a value takes over time using the tracks that
-/// make up their body. They have a set duration, and you can scrub and
-/// evaluate them for any time within the duration:
+/// An ``Animation`` moves a value between the two ends a change of state gives
+/// it. Keyframes don't: their tracks say where the value is at every moment,
+/// from start to finish. A timeline lasts a fixed time, and you can ask it
+/// for the value at any point along it:
 ///
 /// ```swift
 /// let keyframes = KeyframeTimeline(initialValue: 0.0) {
@@ -212,9 +210,9 @@ struct Keyframe<Value: Animatable> {
 /// let value = keyframes.value(time: 0.45)
 /// ```
 ///
-/// Multiple nested tracks update the initial value in the order that they are
-/// declared, each starting from the initial value. If several change the same
-/// property, the value from the last one is used.
+/// Each track starts from the initial value and writes its part of it, in
+/// the order the tracks are written. Where two move the same property, the
+/// later one wins.
 ///
 /// The curves are SwiftUI's (measured): adjacent cubic keyframes form a
 /// Catmull–Rom spline, a cubic keyframe takes its starting velocity from a
@@ -226,8 +224,8 @@ public struct KeyframeTimeline<Value> {
     private let initialValue: Value
     private let resolved: _ResolvedKeyframes<Value>
 
-    /// Creates a new instance using the initial value and content that you
-    /// provide.
+    /// Makes a timeline that starts at `initialValue` and moves as `content`
+    /// says.
     public init(initialValue: Value, @KeyframesBuilder<Value> content: () -> some Keyframes<Value>) {
         self.initialValue = initialValue
         var resolved = _ResolvedKeyframes<Value>()
@@ -235,18 +233,18 @@ public struct KeyframeTimeline<Value> {
         self.resolved = resolved
     }
 
-    /// The duration of the content in seconds.
+    /// How long the timeline lasts, in seconds: as long as its longest track.
     public var duration: TimeInterval { resolved.duration }
 
-    /// Returns the interpolated value at the given time.
+    /// The value `time` seconds after the start.
     public func value(time: Double) -> Value {
         var value = initialValue
         for track in resolved.tracks { track.apply(&value, time) }
         return value
     }
 
-    /// Returns the interpolated value at the given progress in the range zero
-    /// to one.
+    /// The value `progress` of the way through, where 0 is the start and 1
+    /// the end.
     public func value(progress: Double) -> Value {
         value(time: progress * duration)
     }
