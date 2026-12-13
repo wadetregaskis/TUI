@@ -715,6 +715,12 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// again.
     var fitsCompactly = false
 
+    /// Every column the table shows, on the copy ``compactlyFitted(_:)``
+    /// makes, where ``columns`` holds the ones kept; `nil` on any other. What
+    /// Copy and Copy As copy: a narrow terminal keeps fewer columns on screen,
+    /// not on the clipboard.
+    var uncompactedColumns: [_TableColumnSpec<Value>]?
+
     /// Set on the copy a pulled table draws its band with
     /// (``renderPulled(context:)``): the first row the band holds, which the
     /// table draws from, with no indicators of its own, whatever it last
@@ -3362,12 +3368,13 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     }
 
     /// The rows at `indices` as Copy puts them: every column the table shows,
-    /// in its order, whether or not it is on screen, each cell's text read
-    /// as a measure reads it, so that nothing registers.
+    /// in its order, whether or not it is on screen — scrolled out of sight,
+    /// or given way in a compact table — each cell's text read as a measure
+    /// reads it, so that nothing registers.
     private func copyText(rows indices: [Int], context: RenderContext) -> _TableCopyText {
         let probe = Self.probing(context)
         let width = max(1, context.availableWidth)
-        let columns = allColumns
+        let columns = uncompactedColumns ?? allColumns
         return _TableCopyText(
             columns: columns.map { _TableCopyText.Column(title: $0.title, alignment: $0.alignment) },
             rows: indices.map { index in
@@ -5637,6 +5644,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             sortColumn: primarySortColumnIndex, spacing: columnSpacing, room: room)
         var table = self
         table.fitsCompactly = true
+        table.uncompactedColumns = columns
         table.columns = kept.map { columns[$0] }
         if kept.count == 1 {
             // Alone, across the table's whole width.

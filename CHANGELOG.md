@@ -19,7 +19,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 class, such as a terminal narrower than 80 columns, a `Table` showed its first column alone and no header, as SwiftUI's
 does on iPhone. Now it keeps as many columns as fit beside a first column of 20 cells: the column the rows are sorted
 by first, then by the new `TableColumnContent.compactPriority(_:)`, then from the left. A first column wider than 20
-cells is cut before any other gives way, and it stays alone only where not even one more column fits. An app that set
+cells is cut before any other gives way, and it stays alone only where not even one more column fits. Sorting from
+the keyboard picks among the columns kept, and Copy and Copy As still copy every column. An app that set
 `.environment(\.horizontalSizeClass, .regular)` on a table to keep its columns may not need to any more.
 
 **Every `JSONFileStorage` over one file shares what it holds while any of them is alive.** A write through one is read

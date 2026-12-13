@@ -6,7 +6,7 @@
 //  from the left, the first column cut to its room before any other gives way,
 //  and alone only where not even one other fits (owner ruling COMPACT-TABLE-1,
 //  2026-12-09). SwiftUI's on iPhone shows its first column alone, with no
-//  header (decisions B3).
+//  header (decisions B3). Copy still copies every column.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -150,6 +150,32 @@ struct TableCompactTests {
         app.press(.escape)
         // Type is now the first column, so which others fit beside it may change.
         #expect(headers(app.screen.lines).prefix(2) == ["Type", "Name"], "\(app.screen.text)")
+    }
+
+    @Test("Copy copies every column the table shows, not only the ones kept; Ctrl-S sorts among the kept ones")
+    func copyEveryColumn() {
+        @MainActor final class Sorted {
+            var order: [KeyPathComparator<Planet>] = []
+        }
+        let sorted = Sorted()
+        let sortOrder = Binding(get: { sorted.order }, set: { sorted.order = $0 })
+        let app = TestApp(width: 40, height: 8) {
+            Table(Self.planets, selection: .constant(Set([1])), sortOrder: sortOrder) {
+                TableColumn("Name", value: \Planet.name)
+                TableColumn("Type", value: \Planet.type).width(8)
+                TableColumn("Moons", value: \Planet.moons).width(8)
+                TableColumn("Orbit", value: \Planet.orbit).width(10)
+            }
+            .tableCopyCommands(.visible)
+            .environment(\.horizontalSizeClass, .compact)
+        }
+        #expect(headers(app.screen.lines) == ["Name", "Type"], "\(app.screen.text)")
+        app.press(KeyEvent(key: .character("c"), ctrl: true))
+        #expect(app.clipboard == "Name\tType\tMoons\tOrbit\nEarth\tRocky\tLuna\t365 days")
+        // Name, Type, then Name again: Moons gave way, so the chord passes it by.
+        app.press(KeyEvent(key: .character("s"), ctrl: true), times: 3)
+        #expect(sorted.order.first?.keyPath == \Planet.name, "\(sorted.order.map(\.keyPath))")
+        #expect(headers(app.screen.lines) == ["Name", "Type"], "\(app.screen.text)")
     }
 
     @Test("The Tables article's example keeps the columns it says it keeps")

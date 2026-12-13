@@ -739,6 +739,11 @@ Table(files, sortOrder: $sortOrder) {
 In a 60-column terminal this table keeps Name, Kind and Size. Sorted by
 Modified, it keeps Name, Size and Modified.
 
+You sort by what you see: <kbd>Ctrl</kbd>+<kbd>S</kbd> and the column keys
+choose among the columns kept. Copy and Copy As still copy every column the
+table shows, including those that gave way, so a narrow terminal loses none of
+the data.
+
 This is not SwiftUI's way: on iPhone, a table shows its first column alone and
 no header. A terminal is often wider than a phone, so TUI keeps what fits (see
 <doc:DifferencesFromSwiftUI>). To say more in a column the table keeps, read
@@ -1005,7 +1010,7 @@ act on copies every row.
 
 The text has a line of the columns' titles first, then a line for each row.
 It holds every column the table shows, in the order shown, including any
-scrolled out of sight, and none that's hidden. Each cell is copied in full,
+scrolled out of sight or left out of a compact table, and none that's hidden. Each cell is copied in full,
 not cut to fit: a key path's value, or a `Text`'s words. A cell that is some
 other view copies the text it draws.
 

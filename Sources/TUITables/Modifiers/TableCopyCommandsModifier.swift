@@ -52,7 +52,8 @@ extension View {
     /// copies them all.
     ///
     /// The text holds the columns the table shows, in the order it shows them,
-    /// and starts with a line of their titles. Each cell is the text it
+    /// and starts with a line of their titles. That includes any a compact
+    /// table leaves out to fit a narrow terminal. Each cell is the text it
     /// shows, in full rather than cut to fit its column: a key path's value,
     /// or a `Text`'s words. A cell that is some other view gives the text it
     /// draws.
