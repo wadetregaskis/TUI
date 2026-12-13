@@ -215,8 +215,14 @@ struct WalkWindow {
                     ?? uniformRowPlacement(
                         walkWindowContext(context), width: width, pitch: pitch, totalHeight: totalHeight)
                 placement = place
-                _ = place(ordinal, rowWidth).withOffViewportFrameDemand {
-                    uniformRowSlot(child, extent: extent, width: width, viewportHeight: viewportHeight, context: $0)
+                // Under a tracker of its own, as the ring's probe is: this
+                // drawing is not the stack's, and its scratch focus manager's
+                // registrations, which keep a control's row unstored, must not
+                // keep the memos above the stack from storing what it drew.
+                _ = place(ordinal, rowWidth).withOffViewportFrameDemand { offViewport in
+                    offViewport.withVolatileReadTracker(VolatileReadTracker()) {
+                        uniformRowSlot(child, extent: extent, width: width, viewportHeight: viewportHeight, context: $0)
+                    }
                 }
             },
             context: context)

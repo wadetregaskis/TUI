@@ -256,10 +256,23 @@ extension RenderContext {
     /// off-band focused row): preserves its real `LifecycleManager`, focus
     /// registration, `@State`, and row-memo environment stamps while discarding
     /// timeline wakes and pulse demands.
+    ///
+    /// The row's buffer is part of the stack's, so it keeps the pass's
+    /// volatile-read tracker, as `.hidden()` does: every memo above it must
+    /// see what the row did, or one stores a picture it cannot serve. Only the
+    /// frames its reads ask for are taken back (`discardReads(_:)`), and its
+    /// wakes go to a scheduler of its own. Not a tracker of its own, which hid
+    /// all of it: a focused button in the margin, which can never be stored,
+    /// was stored inside the page around it, without its focus registration,
+    /// and the next frame served the page, so the focus dropped to the next
+    /// button and the status bar lost the button's Return item.
     package func withOffViewportFrameDemand<Result>(_ body: (RenderContext) -> Result) -> Result {
         var copy = self
         copy.environment.animationScheduler = AnimationScheduler()
-        return copy.withVolatileReadTracker(VolatileReadTracker(), body)
+        guard let tracker = environment.volatileReadTracker else { return body(copy) }
+        let demandBefore = tracker.demandingReads
+        defer { tracker.discardReads(tracker.demandingReads - demandBefore) }
+        return body(copy)
     }
 
     /// Renders a far-off row drawn solely for the focus ring (`ringOnly` /
