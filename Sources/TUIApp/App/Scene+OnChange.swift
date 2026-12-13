@@ -12,7 +12,7 @@ import TUIFoundation
 import TUIView
 
 extension Scene {
-    /// Adds an action to perform when the given value changes — mirrors
+    /// Runs an action when a value the scene was built with changes — mirrors
     /// SwiftUI's `Scene.onChange(of:initial:_:)`.
     ///
     /// The value is the scene's, not a window's: it is compared once a frame,
@@ -22,30 +22,32 @@ extension Scene {
     /// frame, when the scene first appears, and not again as windows open.
     ///
     /// - Parameters:
-    ///   - value: The value to check against when determining whether to run
-    ///     the closure.
-    ///   - initial: Whether the action should be run when the scene first
-    ///     renders.
-    ///   - action: A closure to run when the value changes.
-    /// - Returns: A scene that triggers an action in response to a change.
+    ///   - value: The value to watch. Each frame it is compared with the last
+    ///     frame's.
+    ///   - initial: Whether to run the action on the app's first frame as well,
+    ///     when the scene first appears.
+    ///   - action: What to do once the value has changed, given the old value
+    ///     and then the new.
+    /// - Returns: This scene, watching `value`.
     public func onChange<V: Equatable>(
         of value: V, initial: Bool = false, _ action: @escaping (V, V) -> Void
     ) -> some Scene {
         _OnChangeScene(content: self, value: value, initial: initial, action: action)
     }
 
-    /// Adds an action to perform when the given value changes, without its old
-    /// and new values — mirrors SwiftUI's `Scene.onChange(of:initial:_:)`.
+    /// Runs an action when a value the scene was built with changes, without
+    /// passing it the old and new values — mirrors SwiftUI's
+    /// `Scene.onChange(of:initial:_:)`.
     ///
     /// Compared once a frame for the scene, as the form above is.
     ///
     /// - Parameters:
-    ///   - value: The value to check against when determining whether to run
-    ///     the closure.
-    ///   - initial: Whether the action should be run when the scene first
-    ///     renders.
-    ///   - action: A closure to run when the value changes.
-    /// - Returns: A scene that triggers an action in response to a change.
+    ///   - value: The value to watch. Each frame it is compared with the last
+    ///     frame's.
+    ///   - initial: Whether to run the action on the app's first frame as well,
+    ///     when the scene first appears.
+    ///   - action: What to do once the value has changed.
+    /// - Returns: This scene, watching `value`.
     public func onChange<V: Equatable>(
         of value: V, initial: Bool = false, _ action: @escaping () -> Void
     ) -> some Scene {

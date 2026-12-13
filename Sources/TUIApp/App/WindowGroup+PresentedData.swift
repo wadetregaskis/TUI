@@ -14,8 +14,8 @@ import TUIFoundation
 // default value. Each is one line onto `init(title:id:content:)`.
 
 extension WindowGroup {
-    /// Creates a data-presenting window group — mirrors SwiftUI's
-    /// `init(for:content:)`.
+    /// Makes a window group whose windows each present a value — mirrors
+    /// SwiftUI's `init(for:content:)`.
     ///
     /// Each window presents a value of `type`: the one
     /// ``EnvironmentValues/openWindow`` opened it with
@@ -24,23 +24,23 @@ extension WindowGroup {
     /// to the front.
     ///
     /// - Parameters:
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     public init<D, C>(for type: D.Type, @ViewBuilder content: @escaping (Binding<D?>) -> C)
     where Content == PresentedWindowContent<D, C>, D: Decodable & Encodable & Hashable, C: View {
         self.init(title: nil, id: nil, content: PresentedWindowContent(present: content, defaultValue: nil))
     }
 
-    /// Creates a data-presenting window group with a default value — mirrors
-    /// SwiftUI's `init(for:content:defaultValue:)`.
+    /// Makes a window group whose windows each present a value, falling back
+    /// to a default — mirrors SwiftUI's `init(for:content:defaultValue:)`.
     ///
     /// A window opened with no value presents `defaultValue()`.
     ///
     /// - Parameters:
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     ///   - defaultValue: A closure that returns the value a window opened with
     ///     none presents.
     public init<D, C>(
@@ -50,27 +50,31 @@ extension WindowGroup {
         self.init(title: nil, id: nil, content: .defaulting(content, to: defaultValue))
     }
 
-    /// Creates a data-presenting window group with an identifier — mirrors
-    /// SwiftUI's `init(id:for:content:)`.
+    /// Makes an untitled window group, with the identifier that opens its
+    /// windows, whose windows each present a value — mirrors SwiftUI's
+    /// `init(id:for:content:)`.
     ///
     /// - Parameters:
-    ///   - id: A string that uniquely identifies the window group.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - id: The name ``EnvironmentValues/openWindow`` opens the group's
+    ///     windows by. Give each scene its own.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     public init<D, C>(id: String, for type: D.Type, @ViewBuilder content: @escaping (Binding<D?>) -> C)
     where Content == PresentedWindowContent<D, C>, D: Decodable & Encodable & Hashable, C: View {
         self.init(title: nil, id: id, content: PresentedWindowContent(present: content, defaultValue: nil))
     }
 
-    /// Creates a data-presenting window group with an identifier and a default
-    /// value — mirrors SwiftUI's `init(id:for:content:defaultValue:)`.
+    /// Makes an untitled window group, with the identifier that opens its
+    /// windows, whose windows each present a value or a default — mirrors
+    /// SwiftUI's `init(id:for:content:defaultValue:)`.
     ///
     /// - Parameters:
-    ///   - id: A string that uniquely identifies the window group.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - id: The name ``EnvironmentValues/openWindow`` opens the group's
+    ///     windows by. Give each scene its own.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     ///   - defaultValue: A closure that returns the value a window opened with
     ///     none presents.
     public init<D, C>(
@@ -84,55 +88,57 @@ extension WindowGroup {
 // MARK: - Titled
 
 extension WindowGroup {
-    /// Creates a data-presenting window group with a text view title — mirrors
-    /// SwiftUI's `init(_:for:content:)`.
+    /// Makes a window group from a ``Text`` title, whose windows each present a
+    /// value — mirrors SwiftUI's `init(_:for:content:)`.
     ///
     /// - Parameters:
     ///   - title: The ``Text`` title of the group's windows.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     public init<D, C>(_ title: Text, for type: D.Type, @ViewBuilder content: @escaping (Binding<D?>) -> C)
     where Content == PresentedWindowContent<D, C>, D: Decodable & Encodable & Hashable, C: View {
         self.init(title: title, id: nil, content: PresentedWindowContent(present: content, defaultValue: nil))
     }
 
-    /// Creates a data-presenting window group with a localized title —
-    /// mirrors SwiftUI's `init(_:for:content:)`.
+    /// Makes a window group from a localised title, whose windows each present
+    /// a value — mirrors SwiftUI's `init(_:for:content:)`.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the localized title of the group's windows.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     public init<D, C>(
         _ titleKey: LocalizedStringKey, for type: D.Type, @ViewBuilder content: @escaping (Binding<D?>) -> C
     ) where Content == PresentedWindowContent<D, C>, D: Decodable & Encodable & Hashable, C: View {
         self.init(title: Text(titleKey), id: nil, content: PresentedWindowContent(present: content, defaultValue: nil))
     }
 
-    /// Creates a data-presenting window group with a title string — mirrors
-    /// SwiftUI's `init(_:for:content:)`, disfavoured so a literal is a key.
+    /// Makes a window group from a title string, whose windows each present a
+    /// value — mirrors SwiftUI's `init(_:for:content:)`, disfavoured so a
+    /// literal is a key.
     ///
     /// - Parameters:
     ///   - title: The title of the group's windows, shown as written.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     @_disfavoredOverload
     public init<S, D, C>(_ title: S, for type: D.Type, @ViewBuilder content: @escaping (Binding<D?>) -> C)
     where Content == PresentedWindowContent<D, C>, S: StringProtocol, D: Decodable & Encodable & Hashable, C: View {
         self.init(title: Text(title), id: nil, content: PresentedWindowContent(present: content, defaultValue: nil))
     }
 
-    /// Creates a data-presenting window group with a text view title and a
-    /// default value — mirrors SwiftUI's `init(_:for:content:defaultValue:)`.
+    /// Makes a window group from a ``Text`` title, whose windows each present a
+    /// value or a default — mirrors SwiftUI's
+    /// `init(_:for:content:defaultValue:)`.
     ///
     /// - Parameters:
     ///   - title: The ``Text`` title of the group's windows.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     ///   - defaultValue: A closure that returns the value a window opened with
     ///     none presents.
     public init<D, C>(
@@ -142,14 +148,15 @@ extension WindowGroup {
         self.init(title: title, id: nil, content: .defaulting(content, to: defaultValue))
     }
 
-    /// Creates a data-presenting window group with a localized title and a
-    /// default value — mirrors SwiftUI's `init(_:for:content:defaultValue:)`.
+    /// Makes a window group from a localised title, whose windows each present
+    /// a value or a default — mirrors SwiftUI's
+    /// `init(_:for:content:defaultValue:)`.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the localized title of the group's windows.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     ///   - defaultValue: A closure that returns the value a window opened with
     ///     none presents.
     public init<D, C>(
@@ -159,15 +166,15 @@ extension WindowGroup {
         self.init(title: Text(titleKey), id: nil, content: .defaulting(content, to: defaultValue))
     }
 
-    /// Creates a data-presenting window group with a title string and a
-    /// default value — mirrors SwiftUI's `init(_:for:content:defaultValue:)`,
-    /// disfavoured so a literal is a key.
+    /// Makes a window group from a title string, whose windows each present a
+    /// value or a default — mirrors SwiftUI's
+    /// `init(_:for:content:defaultValue:)`, disfavoured so a literal is a key.
     ///
     /// - Parameters:
     ///   - title: The title of the group's windows, shown as written.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     ///   - defaultValue: A closure that returns the value a window opened with
     ///     none presents.
     @_disfavoredOverload
@@ -182,30 +189,34 @@ extension WindowGroup {
 // MARK: - Titled, With an Identifier
 
 extension WindowGroup {
-    /// Creates a data-presenting window group with a text view title and an
-    /// identifier — mirrors SwiftUI's `init(_:id:for:content:)`.
+    /// Makes a window group from a ``Text`` title and the identifier that opens
+    /// its windows, which each present a value — mirrors SwiftUI's
+    /// `init(_:id:for:content:)`.
     ///
     /// - Parameters:
     ///   - title: The ``Text`` title of the group's windows.
-    ///   - id: A string that uniquely identifies the window group.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - id: The name ``EnvironmentValues/openWindow`` opens the group's
+    ///     windows by. Give each scene its own.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     public init<D, C>(
         _ title: Text, id: String, for type: D.Type, @ViewBuilder content: @escaping (Binding<D?>) -> C
     ) where Content == PresentedWindowContent<D, C>, D: Decodable & Encodable & Hashable, C: View {
         self.init(title: title, id: id, content: PresentedWindowContent(present: content, defaultValue: nil))
     }
 
-    /// Creates a data-presenting window group with a localized title and an
-    /// identifier — mirrors SwiftUI's `init(_:id:for:content:)`.
+    /// Makes a window group from a localised title and the identifier that
+    /// opens its windows, which each present a value — mirrors SwiftUI's
+    /// `init(_:id:for:content:)`.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the localized title of the group's windows.
-    ///   - id: A string that uniquely identifies the window group.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - id: The name ``EnvironmentValues/openWindow`` opens the group's
+    ///     windows by. Give each scene its own.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     public init<D, C>(
         _ titleKey: LocalizedStringKey, id: String, for type: D.Type,
         @ViewBuilder content: @escaping (Binding<D?>) -> C
@@ -213,16 +224,17 @@ extension WindowGroup {
         self.init(title: Text(titleKey), id: id, content: PresentedWindowContent(present: content, defaultValue: nil))
     }
 
-    /// Creates a data-presenting window group with a title string and an
-    /// identifier — mirrors SwiftUI's `init(_:id:for:content:)`, disfavoured
-    /// so a literal is a key.
+    /// Makes a window group from a title string and the identifier that opens
+    /// its windows, which each present a value — mirrors SwiftUI's
+    /// `init(_:id:for:content:)`, disfavoured so a literal is a key.
     ///
     /// - Parameters:
     ///   - title: The title of the group's windows, shown as written.
-    ///   - id: A string that uniquely identifies the window group.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - id: The name ``EnvironmentValues/openWindow`` opens the group's
+    ///     windows by. Give each scene its own.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     @_disfavoredOverload
     public init<S, D, C>(
         _ title: S, id: String, for type: D.Type, @ViewBuilder content: @escaping (Binding<D?>) -> C
@@ -230,16 +242,17 @@ extension WindowGroup {
         self.init(title: Text(title), id: id, content: PresentedWindowContent(present: content, defaultValue: nil))
     }
 
-    /// Creates a data-presenting window group with a text view title, an
-    /// identifier and a default value — mirrors SwiftUI's
+    /// Makes a window group from a ``Text`` title and the identifier that opens
+    /// its windows, which each present a value or a default — mirrors SwiftUI's
     /// `init(_:id:for:content:defaultValue:)`.
     ///
     /// - Parameters:
     ///   - title: The ``Text`` title of the group's windows.
-    ///   - id: A string that uniquely identifies the window group.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - id: The name ``EnvironmentValues/openWindow`` opens the group's
+    ///     windows by. Give each scene its own.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     ///   - defaultValue: A closure that returns the value a window opened with
     ///     none presents.
     public init<D, C>(
@@ -249,16 +262,17 @@ extension WindowGroup {
         self.init(title: title, id: id, content: .defaulting(content, to: defaultValue))
     }
 
-    /// Creates a data-presenting window group with a localized title, an
-    /// identifier and a default value — mirrors SwiftUI's
-    /// `init(_:id:for:content:defaultValue:)`.
+    /// Makes a window group from a localised title and the identifier that
+    /// opens its windows, which each present a value or a default — mirrors
+    /// SwiftUI's `init(_:id:for:content:defaultValue:)`.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the localized title of the group's windows.
-    ///   - id: A string that uniquely identifies the window group.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - id: The name ``EnvironmentValues/openWindow`` opens the group's
+    ///     windows by. Give each scene its own.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     ///   - defaultValue: A closure that returns the value a window opened with
     ///     none presents.
     public init<D, C>(
@@ -268,17 +282,18 @@ extension WindowGroup {
         self.init(title: Text(titleKey), id: id, content: .defaulting(content, to: defaultValue))
     }
 
-    /// Creates a data-presenting window group with a title string, an
-    /// identifier and a default value — mirrors SwiftUI's
+    /// Makes a window group from a title string and the identifier that opens
+    /// its windows, which each present a value or a default — mirrors SwiftUI's
     /// `init(_:id:for:content:defaultValue:)`, disfavoured so a literal is a
     /// key.
     ///
     /// - Parameters:
     ///   - title: The title of the group's windows, shown as written.
-    ///   - id: A string that uniquely identifies the window group.
-    ///   - type: The type of presented data this window group accepts.
-    ///   - content: A closure that creates the content for each instance of the
-    ///     group, from a binding to the value it presents.
+    ///   - id: The name ``EnvironmentValues/openWindow`` opens the group's
+    ///     windows by. Give each scene its own.
+    ///   - type: The type of value each of the group's windows presents.
+    ///   - content: Builds the views of each window the group opens, from a
+    ///     binding to the value that window presents.
     ///   - defaultValue: A closure that returns the value a window opened with
     ///     none presents.
     @_disfavoredOverload

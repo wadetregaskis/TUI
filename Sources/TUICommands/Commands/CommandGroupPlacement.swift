@@ -12,15 +12,15 @@ import TUIFoundation
 // MARK: - Command Group Placement
 
 // Probe: `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`.
-/// The standard locations that you can place new command groups relative to —
-/// mirrors SwiftUI's `CommandGroupPlacement`.
+/// The standard groups of the standard menus, which a ``CommandGroup`` adds to
+/// or replaces — mirrors SwiftUI's `CommandGroupPlacement`.
 ///
-/// The names of these placements aren't visible in the user interface, but
-/// each belongs to one of the standard menus, as on macOS (measured on macOS
-/// 15.8 with SwiftUI's own main menu read back): the app's menu, File, Edit,
-/// Format, View, Window and Help. A menu shows its groups in the order below, each set off from the
-/// next by a separator, and a standard menu with nothing in any of its groups
-/// is not drawn.
+/// No menu shows a placement's name. Each belongs to one of the standard
+/// menus, as on macOS (measured on macOS 15.8 with SwiftUI's own main menu
+/// read back): the app's menu, File, Edit, Format, View, Window and Help. A
+/// menu shows its groups in the order below, each set off from the next by a
+/// separator, and a standard menu with nothing in any of its groups is not
+/// drawn.
 ///
 /// What each group holds before an app changes it is TUI's: the commands a
 /// terminal app has — About and Quit in the app's menu, Undo, Redo, Cut, Copy
@@ -66,31 +66,32 @@ public struct CommandGroupPlacement: Hashable, Sendable {
         self.group = group
     }
 
-    /// Placement for commands that provide information about the app, the
-    /// terms of the user's license agreement, and so on.
+    /// The group for commands that tell people about the app itself, such as
+    /// its version or its licence.
     ///
     /// By default, this group includes "About" the app, an alert with the
     /// app's name and, where it is bundled with one, its version.
     public static let appInfo = Self(.appInfo)
 
-    /// Placement for commands that expose app settings and preferences.
+    /// The group for commands that open the app's settings.
     ///
     /// By default, this group includes "Settings…" (⌘, unless the scene's
     /// `.keyboardShortcut` says otherwise), which presents the app's
     /// `Settings` scene, where the app declares one.
     public static let appSettings = Self(.appSettings)
 
-    /// Placement for commands that expose services other apps provide.
+    /// The group for commands that other apps offer this one, which macOS calls
+    /// Services.
     ///
     /// Empty by default: a terminal app has no Services menu.
     public static let systemServices = Self(.systemServices)
 
-    /// Placement for commands that control the visibility of running apps.
+    /// The group for commands that hide and show apps.
     ///
     /// Empty by default: hiding apps is the terminal's business.
     public static let appVisibility = Self(.appVisibility)
 
-    /// Placement for commands that result in app termination.
+    /// The group for commands that quit the app.
     ///
     /// By default, this group includes "Quit" the app, which quits as the
     /// app's quit key does (`StatusBarState.quitShortcut`, `q` unless the app
@@ -98,13 +99,12 @@ public struct CommandGroupPlacement: Hashable, Sendable {
     /// would, whatever has the focus.
     public static let appTermination = Self(.appTermination)
 
-    /// Placement for commands that create and open different kinds of
-    /// documents.
+    /// The group for commands that make new documents or open existing ones.
     ///
     /// Empty by default.
     public static let newItem = Self(.newItem)
 
-    /// Placement for commands that save open documents and close windows.
+    /// The group for commands that save documents and close windows.
     ///
     /// By default, for an app that can have more than one window open, this
     /// group includes "Close" (⌘W), closing the window in front, and "Close
@@ -113,18 +113,18 @@ public struct CommandGroupPlacement: Hashable, Sendable {
     /// word rubout.
     public static let saveItem = Self(.saveItem)
 
-    /// Placement for commands that relate to importing and exporting data
-    /// using formats that the app doesn't natively support.
+    /// The group for commands that bring data in from, or send it out to,
+    /// formats other than the app's own.
     ///
     /// Empty by default.
     public static let importExport = Self(.importExport)
 
-    /// Placement for commands related to printing app content.
+    /// The group for commands that print what the app shows.
     ///
     /// Empty by default.
     public static let printItem = Self(.printItem)
 
-    /// Placement for commands that control the Undo Manager.
+    /// The group for commands that undo and redo changes.
     ///
     /// By default, this group includes Undo and Redo, on the app's
     /// `UndoManager`, titled with the step's action name, each disabled with
@@ -132,8 +132,8 @@ public struct CommandGroupPlacement: Hashable, Sendable {
     /// (`Scene.undoShortcuts(_:)`).
     public static let undoRedo = Self(.undoRedo)
 
-    /// Placement for commands that interact with the Clipboard and manipulate
-    /// content that is currently selected in the app's view hierarchy.
+    /// The group for commands that cut, copy and paste the focused view's
+    /// selection.
     ///
     /// By default, this group includes Cut, Copy and Paste, which press ⌘X,
     /// ⌘C and ⌘V — through the scene's `commandKey` — once the menu has closed:
@@ -141,18 +141,18 @@ public struct CommandGroupPlacement: Hashable, Sendable {
     /// and paste, a view's `onCopyCommand`).
     public static let pasteboard = Self(.pasteboard)
 
-    /// Placement for commands that manipulate and transform text selections.
+    /// The group for commands that change selected text, or search for text.
     ///
     /// Empty by default; ``TextEditingCommands`` adds Find… and Find Next.
     public static let textEditing = Self(.textEditing)
 
-    /// Placement for commands that manipulate and transform the styles
-    /// applied to text selections.
+    /// The group for commands that restyle selected text, such as making it
+    /// bold.
     ///
     /// Empty by default.
     public static let textFormatting = Self(.textFormatting)
 
-    /// Placement for commands that manipulate the toolbar.
+    /// The group for commands that work on the toolbar.
     ///
     /// By default, while the page shows a customizable toolbar
     /// (`toolbar(id:content:)`), this group includes "Customise Toolbar…",
@@ -162,14 +162,14 @@ public struct CommandGroupPlacement: Hashable, Sendable {
     /// one.
     public static let toolbar = Self(.toolbar)
 
-    /// Placement for commands that control the app's sidebar and full-screen
-    /// modes.
+    /// The group for commands that show or hide the sidebar, or switch
+    /// full-screen mode on or off.
     ///
     /// Empty by default; ``SidebarCommands`` adds Show Sidebar and
     /// ``InspectorCommands`` Show Inspector.
     public static let sidebar = Self(.sidebar)
 
-    /// Placement for commands that adapt how the app is drawn and worked to
+    /// The group for commands that adapt how the app is drawn and worked to
     /// the person using it — TUI-specific, with no SwiftUI counterpart: a
     /// SwiftUI app takes these from the system's settings.
     ///
@@ -187,35 +187,35 @@ public struct CommandGroupPlacement: Hashable, Sendable {
     /// .accessibility) {}` takes them away, as it does any group's.
     public static let accessibility = Self(.accessibility)
 
-    /// Placement for commands that control the size of the window.
+    /// The group for commands that resize the window.
     ///
     /// Empty by default: the terminal sizes its window.
     public static let windowSize = Self(.windowSize)
 
-    /// Placement for commands that arrange all of an app's windows.
+    /// The group for commands that lay out all of the app's windows at once.
     ///
     /// By default, for an app that can have more than one window open, this
     /// group includes "Close Window", which closes the window in front when
     /// another is open behind it; empty for an app of one window.
     public static let windowArrangement = Self(.windowArrangement)
 
-    /// Placement for commands that describe and reveal the app's open windows.
+    /// The group that lists the open windows, so one can be brought to the
+    /// front.
     ///
     /// By default, for an app that can have more than one window open, this
     /// group lists the open windows, the one in front checked; choosing one
     /// brings it to the front. Empty for an app of one window.
     public static let windowList = Self(.windowList)
 
-    /// Placement for commands that describe and reveal any windows that the
-    /// app defines.
+    /// The group that lists the single windows the app declares, so one can be
+    /// opened or brought to the front.
     ///
     /// By default, for an app that can have more than one window open, this
     /// group lists its `Window` scenes; choosing one opens it, or brings its
     /// window to the front.
     public static let singleWindowList = Self(.singleWindowList)
 
-    /// Placement for commands that present documentation and helpful
-    /// information to people.
+    /// The group for commands that offer help and documentation.
     ///
     /// Empty by default.
     public static let help = Self(.help)

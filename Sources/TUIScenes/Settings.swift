@@ -13,8 +13,8 @@ import TUIFoundation
 
 // Refusal review O9, ruled (b); the owner's panel, 2026-11-08: the settings
 // panel is a sheet over the window in front.
-/// A scene that presents an interface for viewing and modifying an app's
-/// settings — mirrors SwiftUI's `Settings`.
+/// The scene for the app's own settings, shown as the first tabs of the
+/// settings panel — mirrors SwiftUI's `Settings`.
 ///
 /// ```swift
 /// @main
@@ -46,10 +46,11 @@ public struct Settings<Content: View>: Scene {
     /// The settings' content.
     let content: Content
 
-    /// Creates a scene that presents an interface for viewing and modifying an
-    /// app's preferences — mirrors SwiftUI's `init(content:)`.
+    /// Makes the scene that holds the app's own settings — mirrors SwiftUI's
+    /// `init(content:)`.
     ///
-    /// - Parameter content: A view that represents the content of the scene.
+    /// - Parameter content: The settings views: a `TabView` for several tabs,
+    ///   or any other view for one.
     public init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }

@@ -16,8 +16,8 @@ enum CommandGroupPosition {
 }
 
 // Probe: `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`.
-/// Groups of controls that you can add to existing command menus — mirrors
-/// SwiftUI's `CommandGroup`.
+/// Menu items added to one of the menu bar's standard menus, or put in place
+/// of some of its items — mirrors SwiftUI's `CommandGroup`.
 ///
 /// A group goes into one of the standard groups of the standard menus
 /// (``CommandGroupPlacement``): before what the group holds, after it, or in
@@ -42,8 +42,7 @@ public struct CommandGroup<Content: View>: Commands {
     /// The views.
     let content: Content
 
-    /// A value describing the addition of the given views to the beginning of
-    /// the indicated group.
+    /// Adds views at the start of one of the standard groups.
     ///
     /// - Parameters:
     ///   - group: The group to add to.
@@ -54,8 +53,7 @@ public struct CommandGroup<Content: View>: Commands {
         self.content = addition()
     }
 
-    /// A value describing the addition of the given views to the end of the
-    /// indicated group.
+    /// Adds views at the end of one of the standard groups.
     ///
     /// - Parameters:
     ///   - group: The group to add to.
@@ -66,8 +64,7 @@ public struct CommandGroup<Content: View>: Commands {
         self.content = addition()
     }
 
-    /// A value describing the complete replacement of the contents of the
-    /// indicated group with the given views.
+    /// Puts views in place of everything one of the standard groups holds.
     ///
     /// - Parameters:
     ///   - group: The group to replace.

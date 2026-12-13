@@ -11,8 +11,8 @@ import TUIFoundation
 // MARK: - Window
 
 // Refusal review O9, ruled (b): secondary scenes are full-surface covers.
-/// A scene that presents its content in a single, unique window — mirrors
-/// SwiftUI's `Window`.
+/// A scene with exactly one window, which the app opens by its identifier —
+/// mirrors SwiftUI's `Window`.
 ///
 /// ```swift
 /// @main
@@ -40,36 +40,39 @@ public struct Window<Content: View>: Scene {
     /// root palette, the same rendering.
     let group: WindowGroup<Content>
 
-    /// Creates a window with a title and an identifier — mirrors SwiftUI's
-    /// `init(_:id:content:)`.
+    /// Makes the window from a ``Text`` title, the identifier that opens it and
+    /// its content — mirrors SwiftUI's `init(_:id:content:)`.
     ///
     /// - Parameters:
-    ///   - title: The ``Text`` title of the window.
-    ///   - id: A unique string identifier that you can use to open the window.
-    ///   - content: The view content to display in the window.
+    ///   - title: The window's title, as ``Text``.
+    ///   - id: The name ``EnvironmentValues/openWindow`` opens the window by.
+    ///     Give each scene its own.
+    ///   - content: The views the window shows.
     public init(_ title: Text, id: String, @ViewBuilder content: () -> Content) {
         group = WindowGroup(title: title, id: id, content: content())
     }
 
-    /// Creates a window with a localized title and an identifier — mirrors
-    /// SwiftUI's `init(_:id:content:)`.
+    /// Makes the window from a localised title, the identifier that opens it
+    /// and its content — mirrors SwiftUI's `init(_:id:content:)`.
     ///
     /// - Parameters:
-    ///   - titleKey: The key for the localized title of the window.
-    ///   - id: A unique string identifier that you can use to open the window.
-    ///   - content: The view content to display in the window.
+    ///   - titleKey: The key under which the window's title is localised.
+    ///   - id: The name ``EnvironmentValues/openWindow`` opens the window by.
+    ///     Give each scene its own.
+    ///   - content: The views the window shows.
     public init(_ titleKey: LocalizedStringKey, id: String, @ViewBuilder content: () -> Content) {
         group = WindowGroup(title: Text(titleKey), id: id, content: content())
     }
 
-    /// Creates a window with a title string and an identifier — mirrors
-    /// SwiftUI's `init(_:id:content:)`, disfavoured so a string literal is a
-    /// localized key.
+    /// Makes the window from a title string, the identifier that opens it and
+    /// its content — mirrors SwiftUI's `init(_:id:content:)`, disfavoured so a
+    /// string literal is a localised key.
     ///
     /// - Parameters:
     ///   - title: The title of the window, shown as written.
-    ///   - id: A unique string identifier that you can use to open the window.
-    ///   - content: The view content to display in the window.
+    ///   - id: The name ``EnvironmentValues/openWindow`` opens the window by.
+    ///     Give each scene its own.
+    ///   - content: The views the window shows.
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, id: String, @ViewBuilder content: () -> Content) {
         group = WindowGroup(title: Text(title), id: id, content: content())

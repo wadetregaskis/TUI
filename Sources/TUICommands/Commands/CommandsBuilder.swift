@@ -12,28 +12,27 @@ import TUIFoundation
 // longest signatures have ten parameters by design.
 // swiftlint:disable function_parameter_count
 
-/// Constructs command sets from multi-expression closures — mirrors SwiftUI's
+/// The result builder that commands are written in — mirrors SwiftUI's
 /// `CommandsBuilder`.
 ///
-/// You don't use this type directly; `Scene.commands(content:)`'s `content`
+/// You rarely name this type yourself; `Scene.commands(content:)`'s `content`
 /// parameter is annotated with it, and so is a ``Commands/body-swift.property``.
 /// An `if` and an `if`/`else` compose commands, as in SwiftUI; past ten, wrap
 /// some in a `Group`.
 @MainActor
 @resultBuilder
 public struct CommandsBuilder {
-    /// Builds an expression within the builder.
+    /// Takes one command written in the closure as it is.
     public static func buildExpression<Content: Commands>(_ content: Content) -> Content {
         content
     }
 
-    /// Builds an empty command set from a block containing no statements.
+    /// Makes no commands, for a closure with nothing in it.
     public static func buildBlock() -> EmptyCommands {
         EmptyCommands()
     }
 
-    /// Passes a single command group written as a child group through
-    /// unmodified.
+    /// Passes a closure's only command through as it is.
     ///
     /// Typed as the commands themselves rather than SwiftUI's `some Commands`,
     /// as ``ViewBuilder``'s is, so a primitive's `body: Never` — whose
@@ -42,29 +41,30 @@ public struct CommandsBuilder {
         content
     }
 
-    /// Produces an optional command group for an `if` with no `else`.
+    /// Wraps the commands of an `if` that has no `else`: `nil` while its
+    /// condition is false.
     public static func buildIf<Content: Commands>(_ content: Content?) -> Content? {
         content
     }
 
-    /// Produces content for a conditional statement in a multi-statement
-    /// closure, when the condition is true.
+    /// Wraps the commands of an `if`'s first branch, taken when its condition
+    /// is true.
     public static func buildEither<TrueContent: Commands, FalseContent: Commands>(
         first: TrueContent
     ) -> _ConditionalContent<TrueContent, FalseContent> {
         .trueContent(first)
     }
 
-    /// Produces content for a conditional statement in a multi-statement
-    /// closure, when the condition is false.
+    /// Wraps the commands of an `if`'s `else` branch, taken when its condition
+    /// is false.
     public static func buildEither<TrueContent: Commands, FalseContent: Commands>(
         second: FalseContent
     ) -> _ConditionalContent<TrueContent, FalseContent> {
         .falseContent(second)
     }
 
-    /// Processes commands for a conditional compiler-control statement that
-    /// performs an availability check.
+    /// Hides the type of the commands inside an `if #available`, so the
+    /// builder's result doesn't name types an older system lacks.
     public static func buildLimitedAvailability(_ content: any Commands) -> some Commands {
         _AnyCommands(content)
     }

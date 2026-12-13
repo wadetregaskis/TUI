@@ -12,7 +12,7 @@ import TUIFoundation
 // MARK: - Public Modifiers
 
 extension Scene {
-    /// Adds commands to the scene — mirrors SwiftUI's
+    /// Declares menu-bar commands for this scene — mirrors SwiftUI's
     /// `Scene.commands(content:)`.
     ///
     /// A scene that declares commands has a menu bar, on the window's top row:
@@ -40,14 +40,15 @@ extension Scene {
     ///
     /// Commands written on several modifiers add up, the innermost first.
     ///
-    /// - Parameter content: A ``CommandsBuilder`` that creates the commands.
-    /// - Returns: A scene that adds the commands.
+    /// - Parameter content: A ``CommandsBuilder`` closure that builds the
+    ///   commands to add.
+    /// - Returns: This scene, with the commands added.
     public func commands<Content: Commands>(@CommandsBuilder content: () -> Content) -> some Scene {
         _SceneCommandsModifier(content: self, commands: content(), closes: false)
     }
 
     // Probe: `Tools/SwiftUIProbes/The menu bar (O13)/menus.swift`.
-    /// Removes all commands defined by the modified scene — mirrors SwiftUI's
+    /// Takes away every command this scene declares — mirrors SwiftUI's
     /// `Scene.commandsRemoved()`.
     ///
     /// The commands written on the scene inside this modifier no longer
@@ -59,21 +60,22 @@ extension Scene {
     /// `.commands { A }.commandsRemoved()` left no menu of A's or of the app's, and `.commandsRemoved().commands
     /// { A }` left A's alone). With nothing left, the scene has no menu bar.
     ///
-    /// - Returns: A scene that excludes any commands defined by its children.
+    /// - Returns: This scene, without the commands declared inside this
+    ///   modifier or its own.
     public func commandsRemoved() -> some Scene {
         _SceneCommandsModifier(content: self, commands: nil, closes: true)
     }
 
-    /// Replaces all commands defined by the modified scene with the commands
-    /// from the builder — mirrors SwiftUI's `Scene.commandsReplaced(content:)`.
+    /// Puts new commands in place of every command this scene declares —
+    /// mirrors SwiftUI's `Scene.commandsReplaced(content:)`.
     ///
     /// What ``commandsRemoved()`` takes away, these replace: the commands
     /// written inside this modifier and the scene's own.
     ///
-    /// - Parameter content: A ``CommandsBuilder`` whose output will be used to
-    ///   replace the commands normally provided by the modified scene.
-    /// - Returns: A scene that replaces any commands defined by its children
-    ///   with alternative content.
+    /// - Parameter content: A ``CommandsBuilder`` closure that builds the
+    ///   commands to use instead.
+    /// - Returns: This scene, with the new commands in place of the ones
+    ///   declared inside this modifier and its own.
     public func commandsReplaced<Content: Commands>(@CommandsBuilder content: () -> Content) -> some Scene {
         _SceneCommandsModifier(content: self, commands: content(), closes: true)
     }

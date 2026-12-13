@@ -11,8 +11,8 @@ import TUIFoundation
 
 // MARK: - Commands
 
-/// Conforming types represent a group of related commands that can be exposed
-/// to the user via the main menu — mirrors SwiftUI's `Commands`.
+/// A set of related commands, which the menu bar shows in its menus — mirrors
+/// SwiftUI's `Commands`.
 ///
 /// You declare commands on a scene with `Scene.commands(content:)`, in a
 /// ``CommandsBuilder`` closure: ``CommandMenu``s, which add menus of their own
@@ -42,11 +42,10 @@ import TUIFoundation
 @MainActor
 @preconcurrency
 public protocol Commands {
-    /// The type of commands that represents the body of this command
-    /// hierarchy.
+    /// The type of the commands that `body` returns.
     associatedtype Body: Commands
 
-    /// The contents of the command hierarchy.
+    /// The commands that these commands are made of.
     @CommandsBuilder var body: Body { get }
 }
 

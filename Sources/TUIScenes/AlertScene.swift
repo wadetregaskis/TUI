@@ -11,8 +11,8 @@ import TUIApp
 import TUIFoundation
 import TUIPresentation
 
-/// A scene that renders itself as a standalone alert dialog — mirrors
-/// SwiftUI's `AlertScene`.
+/// An alert that is a scene of its own, rather than one a view presents —
+/// mirrors SwiftUI's `AlertScene`.
 ///
 /// ```swift
 /// @main
@@ -79,16 +79,15 @@ extension AlertScene: OverlayScene {
 // MARK: - Title and Actions
 
 extension AlertScene where Message == EmptyView {
-    /// Creates an alert scene with a title and a set of actions — mirrors
-    /// SwiftUI's `init(_:isPresented:actions:)`.
+    /// Makes an alert scene from a localised title and the alert's buttons —
+    /// mirrors SwiftUI's `init(_:isPresented:actions:)`.
     ///
     /// - Parameters:
-    ///   - titleKey: The key for the localized string that is the title of the
-    ///     alert.
-    ///   - isPresented: A binding to a Boolean value that determines whether to
-    ///     present the alert. When the person chooses one of the alert's
-    ///     actions, it is set to `false` and the alert is dismissed.
-    ///   - actions: A view builder returning the actions for the dialog.
+    ///   - titleKey: The key under which the alert's title is localised.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///     Choosing any of the alert's actions sets it to `false`, which
+    ///     dismisses the alert.
+    ///   - actions: Builds the alert's buttons.
     public init(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions) {
         let resolved = titleKey.resolvedLocalizedTitle
         self.init(
@@ -96,15 +95,14 @@ extension AlertScene where Message == EmptyView {
             actions: actions(), message: nil)
     }
 
-    /// Creates an alert scene with a title string and a set of actions —
+    /// Makes an alert scene from a title string and the alert's buttons —
     /// mirrors SwiftUI's `init(_:isPresented:actions:)`, disfavoured so a
     /// literal is a localized key.
     ///
     /// - Parameters:
-    ///   - title: A text string used as the title of the alert.
-    ///   - isPresented: A binding to a Boolean value that determines whether to
-    ///     present the alert.
-    ///   - actions: A view builder returning the actions for the dialog.
+    ///   - title: The alert's title, shown as written.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - actions: Builds the alert's buttons.
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions) {
         self.init(
@@ -112,14 +110,13 @@ extension AlertScene where Message == EmptyView {
             actions: actions(), message: nil)
     }
 
-    /// Creates an alert scene with a text view title and a set of actions —
+    /// Makes an alert scene from a `Text` title and the alert's buttons —
     /// mirrors SwiftUI's `init(_:isPresented:actions:)`.
     ///
     /// - Parameters:
-    ///   - title: The title of the alert.
-    ///   - isPresented: A binding to a Boolean value that determines whether to
-    ///     present the alert.
-    ///   - actions: A view builder returning the actions for the dialog.
+    ///   - title: The alert's title, as `Text`.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - actions: Builds the alert's buttons.
     public init(_ title: Text, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions) {
         self.init(
             title: title.content, titleSource: title.localization, isPresented: isPresented,
@@ -130,16 +127,14 @@ extension AlertScene where Message == EmptyView {
 // MARK: - Title, Actions and Message
 
 extension AlertScene {
-    /// Creates an alert scene with a title, a set of actions, and a message —
-    /// mirrors SwiftUI's `init(_:isPresented:actions:message:)`.
+    /// Makes an alert scene from a localised title, the alert's buttons and its
+    /// message — mirrors SwiftUI's `init(_:isPresented:actions:message:)`.
     ///
     /// - Parameters:
-    ///   - titleKey: The key for the localized string that is the title of the
-    ///     alert.
-    ///   - isPresented: A binding to a Boolean value that determines whether to
-    ///     present the alert.
-    ///   - actions: A view builder returning the actions for the dialog.
-    ///   - message: A view builder returning the message for the dialog.
+    ///   - titleKey: The key under which the alert's title is localised.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - actions: Builds the alert's buttons.
+    ///   - message: Builds the alert's message.
     public init(
         _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions,
         @ViewBuilder message: () -> Message
@@ -150,16 +145,15 @@ extension AlertScene {
             actions: actions(), message: message())
     }
 
-    /// Creates an alert scene with a title string, a set of actions, and a
+    /// Makes an alert scene from a title string, the alert's buttons and its
     /// message — mirrors SwiftUI's `init(_:isPresented:actions:message:)`,
     /// disfavoured so a literal is a localized key.
     ///
     /// - Parameters:
-    ///   - title: A text string used as the title of the alert.
-    ///   - isPresented: A binding to a Boolean value that determines whether to
-    ///     present the alert.
-    ///   - actions: A view builder returning the actions for the dialog.
-    ///   - message: A view builder returning the message for the dialog.
+    ///   - title: The alert's title, shown as written.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - actions: Builds the alert's buttons.
+    ///   - message: Builds the alert's message.
     @_disfavoredOverload
     public init<S: StringProtocol>(
         _ title: S, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions,
@@ -170,15 +164,14 @@ extension AlertScene {
             actions: actions(), message: message())
     }
 
-    /// Creates an alert scene with a text view title, a set of actions, and a
+    /// Makes an alert scene from a `Text` title, the alert's buttons and its
     /// message — mirrors SwiftUI's `init(_:isPresented:actions:message:)`.
     ///
     /// - Parameters:
-    ///   - title: The title of the alert.
-    ///   - isPresented: A binding to a Boolean value that determines whether to
-    ///     present the alert.
-    ///   - actions: A view builder returning the actions for the dialog.
-    ///   - message: A view builder returning the message for the dialog.
+    ///   - title: The alert's title, as `Text`.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - actions: Builds the alert's buttons.
+    ///   - message: Builds the alert's message.
     public init(
         _ title: Text, isPresented: Binding<Bool>, @ViewBuilder actions: () -> Actions,
         @ViewBuilder message: () -> Message
@@ -192,16 +185,16 @@ extension AlertScene {
 // MARK: - Presenting Data
 
 extension AlertScene where Message == EmptyView {
-    /// Creates an alert scene using the given data to produce its actions —
-    /// mirrors SwiftUI's `init(_:isPresented:presenting:actions:)`. With
+    /// Makes an alert scene from a localised title, whose buttons are built from
+    /// a value — mirrors SwiftUI's `init(_:isPresented:presenting:actions:)`. With
     /// `data` `nil`, nothing is presented.
     ///
     /// - Parameters:
-    ///   - titleKey: The title of the alert.
-    ///   - isPresented: A binding to a Boolean value that determines whether to
-    ///     present the alert.
-    ///   - data: A source of truth passed to the alert to populate its actions.
-    ///   - actions: A view builder returning the actions for the dialog.
+    ///   - titleKey: The key under which the alert's title is localised.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - data: The value the buttons are built from. While it is `nil`,
+    ///     nothing is presented.
+    ///   - actions: Builds the alert's buttons.
     public init<T>(
         _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, presenting data: T?,
         @ViewBuilder actions: (T) -> Actions
@@ -213,17 +206,17 @@ extension AlertScene where Message == EmptyView {
             actions: data.map(actions), message: nil)
     }
 
-    /// Creates an alert scene with a title string, using the given data to
-    /// produce its actions — mirrors SwiftUI's
+    /// Makes an alert scene from a title string, whose buttons are built from a
+    /// value — mirrors SwiftUI's
     /// `init(_:isPresented:presenting:actions:)`, disfavoured so a literal is a
     /// localized key.
     ///
     /// - Parameters:
-    ///   - title: The title of the alert.
-    ///   - isPresented: A binding to a Boolean value that determines whether to
-    ///     present the alert.
-    ///   - data: A source of truth passed to the alert to populate its actions.
-    ///   - actions: A view builder returning the actions for the dialog.
+    ///   - title: The alert's title, as `Text`.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - data: The value the buttons are built from. While it is `nil`,
+    ///     nothing is presented.
+    ///   - actions: Builds the alert's buttons.
     @_disfavoredOverload
     public init<S: StringProtocol, T>(
         _ title: S, isPresented: Binding<Bool>, presenting data: T?, @ViewBuilder actions: (T) -> Actions
@@ -234,16 +227,16 @@ extension AlertScene where Message == EmptyView {
             actions: data.map(actions), message: nil)
     }
 
-    /// Creates an alert scene with a text view title, using the given data to
-    /// produce its actions — mirrors SwiftUI's
+    /// Makes an alert scene from a `Text` title, whose buttons are built from
+    /// a value — mirrors SwiftUI's
     /// `init(_:isPresented:presenting:actions:)`.
     ///
     /// - Parameters:
-    ///   - title: The title of the alert.
-    ///   - isPresented: A binding to a Boolean value that determines whether to
-    ///     present the alert.
-    ///   - data: A source of truth passed to the alert to populate its actions.
-    ///   - actions: A view builder returning the actions for the dialog.
+    ///   - title: The alert's title, as `Text`.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - data: The value the buttons are built from. While it is `nil`,
+    ///     nothing is presented.
+    ///   - actions: Builds the alert's buttons.
     public init<T>(
         _ title: Text, isPresented: Binding<Bool>, presenting data: T?, @ViewBuilder actions: (T) -> Actions
     ) {
@@ -255,20 +248,18 @@ extension AlertScene where Message == EmptyView {
 }
 
 extension AlertScene {
-    /// Creates an alert scene using the given data to produce its actions and
-    /// message — mirrors SwiftUI's
+    /// Makes an alert scene from a localised title, whose buttons and message
+    /// are built from a value — mirrors SwiftUI's
     /// `init(_:isPresented:presenting:actions:message:)`. With `data` `nil`,
     /// nothing is presented.
     ///
     /// - Parameters:
-    ///   - titleKey: The key for the localized string that is the title of the
-    ///     alert.
-    ///   - isPresented: A binding to a Boolean value that determines whether to
-    ///     present the alert.
-    ///   - data: A source of truth passed to the alert to populate its actions
-    ///     and message.
-    ///   - actions: A view builder returning the actions for the dialog.
-    ///   - message: A view builder returning the message for the dialog.
+    ///   - titleKey: The key under which the alert's title is localised.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - data: The value the buttons and message are built from. While it is
+    ///     `nil`, nothing is presented.
+    ///   - actions: Builds the alert's buttons.
+    ///   - message: Builds the alert's message.
     public init<T>(
         _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, presenting data: T?,
         @ViewBuilder actions: (T) -> Actions, @ViewBuilder message: (T) -> Message
@@ -280,19 +271,18 @@ extension AlertScene {
             actions: data.map(actions), message: data.map(message))
     }
 
-    /// Creates an alert scene with a title string, using the given data to
-    /// produce its actions and message — mirrors SwiftUI's
+    /// Makes an alert scene from a title string, whose buttons and message are
+    /// built from a value — mirrors SwiftUI's
     /// `init(_:isPresented:presenting:actions:message:)`, disfavoured so a
     /// literal is a localized key.
     ///
     /// - Parameters:
-    ///   - title: A text string used as the title of the alert.
-    ///   - isPresented: A binding to a Boolean value that determines whether to
-    ///     present the alert.
-    ///   - data: A source of truth passed to the alert to populate its actions
-    ///     and message.
-    ///   - actions: A view builder returning the actions for the dialog.
-    ///   - message: A view builder returning the message for the dialog.
+    ///   - title: The alert's title, shown as written.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - data: The value the buttons and message are built from. While it is
+    ///     `nil`, nothing is presented.
+    ///   - actions: Builds the alert's buttons.
+    ///   - message: Builds the alert's message.
     @_disfavoredOverload
     public init<S: StringProtocol, T>(
         _ title: S, isPresented: Binding<Bool>, presenting data: T?, @ViewBuilder actions: (T) -> Actions,
@@ -304,18 +294,17 @@ extension AlertScene {
             actions: data.map(actions), message: data.map(message))
     }
 
-    /// Creates an alert scene with a text view title, using the given data to
-    /// produce its actions and message — mirrors SwiftUI's
+    /// Makes an alert scene from a `Text` title, whose buttons and message are
+    /// built from a value — mirrors SwiftUI's
     /// `init(_:isPresented:presenting:actions:message:)`.
     ///
     /// - Parameters:
-    ///   - title: The title of the alert.
-    ///   - isPresented: A binding to a Boolean value that determines whether to
-    ///     present the alert.
-    ///   - data: A source of truth passed to the alert to populate its actions
-    ///     and message.
-    ///   - actions: A view builder returning the actions for the dialog.
-    ///   - message: A view builder returning the message for the dialog.
+    ///   - title: The alert's title, as `Text`.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - data: The value the buttons and message are built from. While it is
+    ///     `nil`, nothing is presented.
+    ///   - actions: Builds the alert's buttons.
+    ///   - message: Builds the alert's message.
     public init<T>(
         _ title: Text, isPresented: Binding<Bool>, presenting data: T?, @ViewBuilder actions: (T) -> Actions,
         @ViewBuilder message: (T) -> Message

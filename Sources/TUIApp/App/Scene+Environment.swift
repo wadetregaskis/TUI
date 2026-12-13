@@ -17,15 +17,14 @@ import TUIView
 // MARK: - Public Modifiers
 
 extension Scene {
-    /// Sets the environment value of the specified key path to the given value
-    /// for everything this scene draws — mirrors SwiftUI's
-    /// `Scene.environment(_:_:)`.
+    /// Writes one environment value for everything this scene draws: its
+    /// windows' content, and the app header and status bar around it — mirrors
+    /// SwiftUI's `Scene.environment(_:_:)`.
     ///
     /// - Parameters:
-    ///   - keyPath: A key path that indicates the property of the
-    ///     ``EnvironmentValues`` structure to update.
-    ///   - value: The new value to set for the item specified by `keyPath`.
-    /// - Returns: A scene that has the given value set in its environment.
+    ///   - keyPath: The ``EnvironmentValues`` property to set.
+    ///   - value: The value to give it.
+    /// - Returns: This scene, with `value` in its environment.
     public func environment<V>(_ keyPath: WritableKeyPath<EnvironmentValues, V>, _ value: V) -> some Scene {
         _EnvironmentScene(content: self, keyPath: keyPath) { $0[keyPath: keyPath] = value }
     }
@@ -36,15 +35,15 @@ extension Scene {
     /// Descendants, the status bar's items among them, read it with
     /// `@Environment(MyModel.self)`. `nil` removes one placed further out.
     ///
-    /// - Parameter object: The object to set for this object's type in the
-    ///   environment, or `nil` to clear an object of this type.
-    /// - Returns: A scene that has the given object set in its environment.
+    /// - Parameter object: The object to place, found again by its type, or
+    ///   `nil` to remove an object of type `T` placed further out.
+    /// - Returns: This scene, with `object` in its environment.
     public func environment<T: AnyObject & Observable>(_ object: T?) -> some Scene {
         _EnvironmentScene(content: self) { $0[observable: T.self] = object }
     }
 
-    /// Transforms the environment value of the specified key path with the
-    /// given function — mirrors SwiftUI's `Scene.transformEnvironment(_:transform:)`.
+    /// Changes an inherited environment value in place, for everything this
+    /// scene draws — mirrors SwiftUI's `Scene.transformEnvironment(_:transform:)`.
     ///
     /// - Parameters:
     ///   - keyPath: The key path of the value to transform.
@@ -59,15 +58,16 @@ extension Scene {
     }
 
     #if canImport(Darwin)
-        /// The default store used by ``AppStorage`` contained within the scene
-        /// and its views — mirrors SwiftUI's `Scene.defaultAppStorage(_:)`.
+        /// Sets the store that ``AppStorage`` properties in this scene's views
+        /// use when they name none — mirrors SwiftUI's
+        /// `Scene.defaultAppStorage(_:)`.
         ///
         /// An `@AppStorage` that names no store reads and writes the one set
         /// nearest above it: a view's `defaultAppStorage(_:)` outweighs the
         /// scene's.
         ///
-        /// - Parameter store: The user defaults to use as the default store
-        ///   for `AppStorage`.
+        /// - Parameter store: The `UserDefaults` that `@AppStorage` reads and
+        ///   writes when it names no store of its own.
         /// - Returns: A scene whose `@AppStorage` properties use `store`.
         public func defaultAppStorage(_ store: UserDefaults) -> some Scene {
             let value = DefaultAppStorage(store)
@@ -75,9 +75,9 @@ extension Scene {
         }
     #endif
 
-    /// The default store used by ``AppStorage`` contained within the scene
-    /// and its views: a TUI ``StorageBackend``, the form available on
-    /// every platform.
+    /// Sets the store that ``AppStorage`` properties in this scene's views use
+    /// when they name none, given as a TUI ``StorageBackend``: the form
+    /// available on every platform.
     ///
     /// The store is flushed when the app quits, as ``StorageDefaults/backend``
     /// is.
