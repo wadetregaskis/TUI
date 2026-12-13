@@ -12,26 +12,26 @@ import TUICore
 
 // MARK: - SpringLoadingBehavior
 
-/// The options for controlling the spring loading behavior of views.
+/// Whether a control a drag pauses over springs open — activates — while the
+/// drag goes on.
 ///
-/// Use values of this type with the ``View/springLoadingBehavior(_:)``
-/// modifier, and with ``TabContent/springLoadingBehavior(_:)`` on a tab.
+/// Pass one to ``View/springLoadingBehavior(_:)``, or to
+/// ``TabContent/springLoadingBehavior(_:)`` on a tab.
 public struct SpringLoadingBehavior: Hashable, Sendable {
     private enum Kind: Hashable, Sendable { case automatic, enabled, disabled }
     private let kind: Kind
 
-    /// The automatic spring loading behavior.
+    /// Each kind of view does what it does by default.
     ///
-    /// This defers to default component behavior for spring loading: a tab
-    /// spring-loads, and a button does not — measured on macOS 15.8, where an
+    /// A tab spring-loads, and a button does not — measured on macOS 15.8, where an
     /// `.automatic` button, link, navigation link and disclosure group are not
     /// spring-loaded and the same views under `.enabled` are.
     public static let automatic = Self(kind: .automatic)
 
-    /// Spring loaded interactions will be enabled for applicable views.
+    /// Every view that can spring-load does.
     public static let enabled = Self(kind: .enabled)
 
-    /// Spring loaded interactions will be disabled for applicable views.
+    /// No view spring-loads, not even a tab.
     public static let disabled = Self(kind: .disabled)
 
     /// Whether a view that spring-loads by default when `byDefault` says so
@@ -50,13 +50,12 @@ private struct SpringLoadingBehaviorKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The behavior of spring loaded interactions for the views associated
-    /// with this environment — set with ``View/springLoadingBehavior(_:)``.
+    /// Whether the views here spring-load — set with
+    /// ``View/springLoadingBehavior(_:)``.
     ///
-    /// A value of `enabled` means that a view should support spring loaded
-    /// interactions if it is able, and `disabled` means it should not. A value
-    /// of `automatic` means that a view should follow its default behavior: a
-    /// ``TabView``'s tabs spring-load, and a ``Button`` does not.
+    /// Under `enabled`, every view that can spring-load does; under
+    /// `disabled`, none does. Under `automatic`, each does what it does by
+    /// default: a ``TabView``'s tabs spring-load, and a ``Button`` does not.
     public internal(set) var springLoadingBehavior: SpringLoadingBehavior {
         get { self[SpringLoadingBehaviorKey.self] }
         set { self[SpringLoadingBehaviorKey.self] = newValue }
@@ -66,14 +65,13 @@ extension EnvironmentValues {
 // MARK: - The modifier
 
 extension View {
-    /// Sets the spring loading behavior for this view.
+    /// Turns spring loading on or off for the controls in this view.
     ///
-    /// Spring loading refers to a view being activated during a drag and drop
-    /// interaction: while a drag is in flight, holding the pointer still over a
-    /// spring-loaded view for the spring-loading delay activates it, as a click would,
-    /// and the drag carries on. This is commonly used with views that have a
-    /// navigation or presentation effect, allowing the destination to be
-    /// revealed without letting go of the drag:
+    /// A control that spring-loads acts on a pause in a drag: hold the pointer
+    /// still over it for the spring-loading delay and it activates, as a click
+    /// would, while the drag carries on. It suits a control that opens or
+    /// shows something — a folder list, another tab — so the drag can reach a
+    /// destination that was hidden when it began:
     ///
     /// ```swift
     /// Button {
@@ -103,9 +101,9 @@ extension View {
     /// the focus and Return or Space still activates the focused control, so a
     /// keyboard reaches whatever a pause would.
     ///
-    /// Unlike `disabled(_:)`, this modifier overrides the value set by an
-    /// ancestor view rather than being unioned with it. For example, the below
-    /// button would allow spring loading:
+    /// The innermost setting wins. `disabled(_:)` adds up, so one `true`
+    /// further out disables everything inside; this one does not, so the
+    /// button here spring-loads despite the `.disabled` around it:
     ///
     /// ```swift
     /// HStack {
@@ -121,8 +119,8 @@ extension View {
     /// .springLoadingBehavior(.disabled)
     /// ```
     ///
-    /// - Parameter behavior: Whether spring loading is enabled or not. If
-    ///   unspecified, the default behavior is `.automatic`.
+    /// - Parameter behavior: On, off, or each view's default. Where no view
+    ///   sets one, it is `.automatic`.
     /// - Returns: A view whose spring-loading views follow `behavior`.
     nonisolated public func springLoadingBehavior(_ behavior: SpringLoadingBehavior) -> some View {
         environment(\.springLoadingBehavior, behavior)

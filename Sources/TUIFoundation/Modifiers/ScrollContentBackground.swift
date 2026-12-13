@@ -29,8 +29,8 @@ extension EnvironmentValues {
 // MARK: - Modifier
 
 extension View {
-    /// Specifies the visibility of the background for scrollable views within
-    /// this view. Matches SwiftUI's modifier of the same name.
+    /// Says whether the scrolling views inside this one draw a background of
+    /// their own. Matches SwiftUI's modifier of the same name.
     ///
     /// The scrollable views are ``ScrollView``, ``List``, ``Table``, ``Form``
     /// and ``TextEditor``. None of them draws a background of its own here —

@@ -13,16 +13,16 @@ import TUICore
 import TUIView
 
 extension View {
-    /// Applies the given transaction mutation function to all animations used
-    /// within the `body` closure.
+    /// Adjusts the transaction for a few modifiers only, leaving this view's
+    /// own contents under the transaction they already had.
     ///
-    /// Any modifiers applied to the content of `body` will be applied to this
-    /// view, and the changes to the transaction performed in the `transform`
-    /// will only affect the modifiers defined in the `body`.
+    /// `body` is handed a stand-in for this view; the modifiers you write on
+    /// it wrap this view as usual. `transform` edits the transaction those
+    /// modifiers see, and nothing else does: the view inside them is
+    /// untouched.
     ///
-    /// The following code animates the opacity changing with a faster
-    /// animation, while the contents of `MyView` are animated with the implicit
-    /// transaction:
+    /// Here the fade runs at double speed, while whatever `MyView` animates
+    /// inside keeps the pace it was given:
     ///
     /// ```swift
     /// MyView(isActive: isActive)
@@ -48,16 +48,15 @@ extension View {
         return _ScopedTransactionView(content: built, scope: scope, transform: transform)
     }
 
-    /// Applies the given animation to all animatable values within the `body`
-    /// closure.
+    /// Animates a few modifiers only, leaving this view's own contents to
+    /// animate as they already would.
     ///
-    /// Any modifiers applied to the content of `body` will be applied to this
-    /// view, and the `animation` will only be used on the modifiers defined in
-    /// the `body`.
+    /// `body` is handed a stand-in for this view; the modifiers you write on
+    /// it wrap this view as usual, and `animation` drives them and nothing
+    /// else.
     ///
-    /// The following code animates the opacity changing with an easeInOut
-    /// animation, while the contents of `MyView` are animated with the implicit
-    /// transaction's animation:
+    /// Here the fade eases in and out, while whatever `MyView` animates inside
+    /// keeps the animation it was given:
     ///
     /// ```swift
     /// MyView(isActive: isActive)
@@ -77,7 +76,7 @@ extension View {
 }
 
 extension View where Self: Equatable {
-    /// Applies the given animation to this view when this view changes.
+    /// Animates this view each time its value changes.
     ///
     /// ```swift
     /// Gauge(level: level).animation(.easeInOut)
@@ -87,18 +86,17 @@ extension View where Self: Equatable {
     /// frames it differs from the last one, as ``View/animation(_:value:)``
     /// with the view as its value.
     ///
-    /// - Parameter animation: The animation to apply. If `animation` is `nil`,
-    ///   the view doesn't animate.
-    /// - Returns: A view that applies `animation` to this view whenever it
-    ///   changes.
+    /// - Parameter animation: How to animate a change, or `nil` for no
+    ///   animation at all.
+    /// - Returns: The view, animating its changes with `animation`.
     nonisolated public func animation(_ animation: Animation?) -> some View {
         self.animation(animation, value: self)
     }
 }
 
 extension ViewModifier {
-    /// Returns a new version of the modifier that will apply the transaction
-    /// mutation function `transform` to all transactions within the modifier.
+    /// Makes a copy of this modifier whose own work runs under a transaction
+    /// that `transform` has adjusted.
     ///
     /// The view the modifier is applied to keeps the transaction it had, as in
     /// ``View/transaction(_:body:)``.
@@ -106,8 +104,10 @@ extension ViewModifier {
         _PushPopTransactionModifier(base: self, transform: transform)
     }
 
-    /// Returns a new version of the modifier that will apply `animation` to all
-    /// animatable values within the modifier.
+    /// Makes a copy of this modifier whose own changes animate with
+    /// `animation`.
+    ///
+    /// The view the modifier is applied to keeps the animation it had.
     nonisolated public func animation(_ animation: Animation?) -> some ViewModifier {
         transaction { $0.applying(animation) }
     }

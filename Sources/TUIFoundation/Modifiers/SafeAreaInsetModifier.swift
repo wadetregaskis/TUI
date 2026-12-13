@@ -148,7 +148,7 @@ nonisolated struct SafeAreaInsetModifier<Base: View, Inset: View>: View {
 }
 
 extension View {
-    /// Shows the specified content above or below the modified view.
+    /// Puts a bar of your own along the top or bottom of this view.
     ///
     /// ```swift
     /// MessageList()
@@ -180,7 +180,7 @@ extension View {
             alignment: Alignment(horizontal: alignment, vertical: .center), spacing: spacing ?? 0)
     }
 
-    /// Shows the specified content beside the modified view.
+    /// Puts a bar of your own down the leading or trailing side of this view.
     ///
     /// The horizontal twin of ``safeAreaInset(edge:alignment:spacing:content:)-(VerticalEdge,_,_,_)``:
     /// the view is inset by the bar's width, and the bar is offered the full
@@ -203,7 +203,7 @@ extension View {
             alignment: Alignment(horizontal: .center, vertical: alignment), spacing: spacing ?? 0)
     }
 
-    /// Shows the specified content as a bar above or below the modified view.
+    /// Puts a bar along the top or bottom of this view, much as an inset does.
     ///
     /// SwiftUI's `safeAreaBar` is ``safeAreaInset(edge:alignment:spacing:content:)-(VerticalEdge,_,_,_)``
     /// that also extends the scroll edge effects
@@ -224,7 +224,7 @@ extension View {
         safeAreaInset(edge: edge, alignment: alignment, spacing: spacing, content: content)
     }
 
-    /// Shows the specified content as a bar beside the modified view — the
+    /// Puts a bar down the leading or trailing side of this view — the
     /// horizontal twin of ``safeAreaBar(edge:alignment:spacing:content:)-(VerticalEdge,_,_,_)``.
     ///
     /// - Parameters:

@@ -10,7 +10,7 @@
 // MARK: - A shape behind, a shape over
 
 extension View {
-    /// Sets the view's background to a shape filled with a style.
+    /// Draws a shape, filled with a style, behind this view.
     ///
     /// The shape fills this view's frame and is drawn behind it, as
     /// ``View/background(alignment:content:)`` draws any view: a cell this view
@@ -36,8 +36,8 @@ extension View {
         _ShapeBackground(content: self, shape: shape, style: style, fillStyle: fillStyle)
     }
 
-    /// Sets the view's background to a shape filled with the background
-    /// style — the one ``View/backgroundStyle(_:)-(S)`` sets, the palette's
+    /// Draws a shape, filled with the background style, behind this view —
+    /// the style ``View/backgroundStyle(_:)-(S)`` sets, the palette's
     /// background where none is set.
     ///
     /// - Parameters:

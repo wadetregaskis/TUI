@@ -92,7 +92,7 @@ nonisolated struct PointerStyleModifier<Content: View>: View {
 // MARK: - View Extension
 
 extension View {
-    /// Sets the pointer style to display when the pointer is over the view.
+    /// Changes the mouse pointer's shape while it is over this view.
     ///
     /// ```swift
     /// ImageCanvasView()
@@ -114,8 +114,9 @@ extension View {
     /// ``PointerStyle``. While a style is on screen, the terminal is asked to
     /// report the pointer's every move, as `.onHover` asks.
     ///
-    /// - Parameter style: The pointer style to use.
-    /// - Returns: A view that changes the style of the pointer when hovered.
+    /// - Parameter style: The shape to show, or `nil` for none of this view's
+    ///   own.
+    /// - Returns: The view, changing the pointer while it is over it.
     nonisolated public func pointerStyle(_ style: PointerStyle?) -> some View {
         PointerStyleModifier(content: self, style: style)
     }

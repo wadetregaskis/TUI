@@ -9,12 +9,11 @@ import TUIView
 // MARK: - onModifierKeysChanged
 
 extension View {
-    /// Performs an action whenever the user presses or releases a hardware
-    /// modifier key.
+    /// Runs an action each time a modifier key — Shift, Control, Option and
+    /// the like — goes down or comes up.
     ///
-    /// If a mask is provided, updates will only occur when they involve a
-    /// change in one of the keys included in the mask. The default mask
-    /// includes all modifier keys.
+    /// Give a `mask` to hear about only some of the keys: a change to a key
+    /// outside it runs nothing. Left out, the mask takes in every modifier.
     ///
     /// ```swift
     /// ContentView()
@@ -40,15 +39,14 @@ extension View {
     /// the state.
     ///
     /// - Parameters:
-    ///   - mask: A set of modifier keys controlling which keys to observe for
-    ///     changes. The default mask includes all keys.
+    ///   - mask: The modifier keys to watch. Every one, unless you say
+    ///     otherwise.
     ///   - initial: Whether the action runs with the state of the masked keys
     ///     when the view appears. If `false`, it waits for the state to
     ///     actually change.
-    ///   - action: A closure to receive updates when modifier key press state
-    ///     changes. The closure receives the old and new values as input.
-    /// - Returns: A modified view that updates when hardware modifier keys
-    ///   change.
+    ///   - action: Called with the keys held before the change and the keys
+    ///     held after it, each narrowed to `mask`.
+    /// - Returns: The view, running `action` as the watched keys change.
     nonisolated public func onModifierKeysChanged(
         mask: EventModifiers = .all, initial: Bool = true,
         _ action: @escaping (EventModifiers, EventModifiers) -> Void

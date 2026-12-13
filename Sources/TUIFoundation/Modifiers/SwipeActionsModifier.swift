@@ -11,7 +11,7 @@ import TUICore
 import TUIView
 
 extension View {
-    /// Adds custom swipe actions to a row in a list.
+    /// Gives a list row buttons that slide out from one of its edges.
     ///
     /// Write it on a row of a `List`. The actions are buttons, revealed at
     /// `edge` of the row and drawn over it: a destructive one in red, the rest

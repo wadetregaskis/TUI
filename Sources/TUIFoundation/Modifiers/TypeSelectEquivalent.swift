@@ -177,8 +177,8 @@ package func typeSelectText(ofLabelledRow row: any View, context: RenderContext)
 }
 
 extension View {
-    /// Sets an explicit type select equivalent text in a collection, such as
-    /// a list or table.
+    /// Names the text that typing matches to find this row in a list or
+    /// table.
     ///
     /// With a list or table focused, typing a few characters moves its cursor
     /// to the first row, after the cursor, whose text starts with them —

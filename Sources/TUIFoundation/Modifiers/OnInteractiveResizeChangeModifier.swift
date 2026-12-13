@@ -10,9 +10,8 @@ import TUIView
 // MARK: - onInteractiveResizeChange
 
 extension View {
-    /// Adds an action to perform when the enclosing window is being
-    /// interactively resized. Matches SwiftUI's
-    /// `onInteractiveResizeChange(_:)`.
+    /// Runs an action as someone starts resizing the terminal window, and
+    /// again as they stop. Matches SwiftUI's `onInteractiveResizeChange(_:)`.
     ///
     /// Use it to throttle expensive drawing while the terminal is being
     /// resized, which is exactly what a terminal app pays for on every resize:
@@ -43,8 +42,8 @@ extension View {
     /// during a burst hears no `false`, as its other actions stop when it
     /// goes; undo what `true` did in `.onDisappear` if it must be undone.
     ///
-    /// - Parameter action: A closure to run when the state of the window's
-    ///   interactive resize changes.
+    /// - Parameter action: Called with `true` as a resize begins and `false`
+    ///   as it ends.
     nonisolated public func onInteractiveResizeChange(_ action: @escaping (Bool) -> Void) -> some View {
         OnInteractiveResizeChangeModifier(content: self, action: action)
     }

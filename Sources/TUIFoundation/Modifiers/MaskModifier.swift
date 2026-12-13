@@ -11,7 +11,7 @@ import TUICore
 import TUIView
 
 extension View {
-    /// Masks this view using the alpha channel of the given view.
+    /// Shows this view only where another view, the mask, draws.
     ///
     /// The mask is laid out in this view's frame by `alignment`, as an overlay
     /// is, and a cell of this view is kept where the mask draws and cleared,

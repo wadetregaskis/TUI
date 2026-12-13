@@ -9,8 +9,8 @@ import TUIView
 // MARK: - modifierKeyAlternate
 
 extension View {
-    /// Builds a view to use in place of the modified view when the user
-    /// presses the modifier key(s) indicated by the given set.
+    /// Swaps this view for another while particular modifier keys — Option,
+    /// say — are held down.
     ///
     /// ```swift
     /// Button("Go Forward") { forward() }
@@ -47,12 +47,11 @@ extension View {
     /// of its own: write one on it with ``View/keyboardShortcut(_:modifiers:)``.
     ///
     /// - Parameters:
-    ///   - modifiers: The modifier keys to associate with the alternate view.
-    ///     While all these keys are held, the alternate replaces the modified
-    ///     view.
-    ///   - alternate: A view builder for the modified view's alternate.
-    /// - Returns: A modified view with an alternate view to use while specific
-    ///   modifier keys are held down.
+    ///   - modifiers: The keys that bring the alternate on. While all of them
+    ///     are held, the alternate replaces the modified view.
+    ///   - alternate: Builds the view to show while the keys are held.
+    /// - Returns: The view, giving way to `alternate` while `modifiers` are
+    ///   held.
     nonisolated public func modifierKeyAlternate<V: View>(
         _ modifiers: EventModifiers, @ViewBuilder _ alternate: () -> V
     ) -> some View {
