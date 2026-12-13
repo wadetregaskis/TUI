@@ -21,8 +21,8 @@ nonisolated private func collectiveBinding(_ bindings: [Binding<Bool>]) -> Bindi
 }
 
 extension Toggle {
-    /// Creates a toggle representing a collection of values with a custom
-    /// label.
+    /// Makes one toggle that switches many values together, with a label you
+    /// build.
     ///
     /// ```swift
     /// Toggle(sources: $alarms, isOn: \.isOn) {

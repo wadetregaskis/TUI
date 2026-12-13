@@ -89,7 +89,7 @@ public struct ScrollTargetBehaviorContext {
     /// a `containerRelativeFrame` in the content sizes against.
     public let containerSize: CellSize
 
-    /// The axes in which the scrollable view is scrollable.
+    /// The directions the scroll view can scroll in.
     public let axes: Axis.Set
 
     /// The scroll view's environment.
@@ -233,7 +233,8 @@ public protocol ScrollTargetBehavior {
     /// The context in which a scroll target behaviour updates its target.
     typealias TargetContext = ScrollTargetBehaviorContext
 
-    /// Updates the proposed target that a scrollable view should scroll to.
+    /// Moves where a scroll will come to rest, if the behaviour wants it
+    /// somewhere else.
     ///
     /// Called when a scroll gesture ends, with where it would end. Change
     /// `target` to have the view come to rest somewhere else.

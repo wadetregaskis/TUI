@@ -9,16 +9,15 @@
 
 import Foundation
 
-/// The size dependent variant preference allows the text to take the
-/// available space into account when choosing the variant to display —
-/// mirrors SwiftUI's `SizeDependentTextVariant`.
+/// A preference that lets a text pick, of the spellings it has, one that fits
+/// the room it is given — mirrors SwiftUI's `SizeDependentTextVariant`.
 ///
 /// Made only through ``TextVariantPreference/sizeDependent``, as SwiftUI's is.
 public struct SizeDependentTextVariant: TextVariantPreference, Sendable {}
 
 extension TextVariantPreference where Self == SizeDependentTextVariant {
-    /// The size dependent preference allows the text to take the available
-    /// space into account when choosing the size variant to display.
+    /// Lets a text shorten itself to fit: it shows the longest of its
+    /// spellings that the room it is given can hold.
     ///
     /// Of the spellings a text can give, it chooses the widest that fits the
     /// space it is offered without cutting a word or running past its line

@@ -278,7 +278,7 @@ extension Section where Parent: View, Content: View, Footer: View, Footer == Emp
     /// - Parameters:
     ///   - isExpanded: A binding to whether the section's content is shown.
     ///   - content: The section's content.
-    ///   - header: A view to use as the section's header.
+    ///   - header: Builds the header, drawn above the content.
     public init(
         isExpanded: Binding<Bool>, @ViewBuilder content: () -> Content, @ViewBuilder header: () -> Parent
     ) {

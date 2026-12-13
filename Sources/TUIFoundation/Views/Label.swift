@@ -51,11 +51,12 @@ public struct Label<Title: View, Icon: View> {
     /// initialiser made it.
     let iconIsVisible: Bool
 
-    /// Creates a label with a custom title and icon.
+    /// Makes a label from any two views: one for the words, one for the
+    /// picture beside them.
     ///
     /// - Parameters:
-    ///   - title: A view builder producing the title.
-    ///   - icon: A view builder producing the icon.
+    ///   - title: Builds the title.
+    ///   - icon: Builds the icon, drawn before the title.
     public init(@ViewBuilder title: () -> Title, @ViewBuilder icon: () -> Icon) {
         self.title = title()
         self.icon = icon()
@@ -104,7 +105,7 @@ extension Label: View {}
 // MARK: - From a configuration
 
 extension Label where Title == LabelStyleConfiguration.Title, Icon == LabelStyleConfiguration.Icon {
-    /// Creates a label representing the configuration of a style.
+    /// Makes a label from the configuration a label style is handed.
     ///
     /// Use it inside a ``LabelStyle``'s ``LabelStyle/makeBody(configuration:)``
     /// to draw the label as the style outside the custom one would, and add to

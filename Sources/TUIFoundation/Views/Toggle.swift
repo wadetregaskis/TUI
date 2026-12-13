@@ -73,9 +73,10 @@ public protocol ToggleStyle {
     /// A view representing the toggle's appearance.
     associatedtype Body: View = EmptyView
 
-    /// Creates a view that represents the body of a toggle.
+    /// Builds what a toggle in this style looks like.
     ///
-    /// - Parameter configuration: The properties of the toggle being styled.
+    /// - Parameter configuration: The toggle's label and state, and the
+    ///   binding that flips it.
     @MainActor @ViewBuilder
     func makeBody(configuration: Configuration) -> Body
 
@@ -114,7 +115,7 @@ public struct ToggleStyleConfiguration {
     /// A type-erased label of a toggle.
     public typealias Label = AnyView
 
-    /// A view that describes the effect of switching the toggle between states.
+    /// The toggle's label, saying what turning it on or off does.
     public let label: Label
 
     /// Whether the toggle is currently on — and, through `$isOn`, a binding to
@@ -183,7 +184,7 @@ nonisolated public struct DefaultToggleStyle: ToggleStyle, Equatable, Sendable {
     }
 }
 
-/// A toggle style that displays a checkbox followed by its label.
+/// The toggle drawn as a box, ticked or not, with its label beside it.
 ///
 /// ```
 /// □ Label     (OFF)
@@ -205,7 +206,7 @@ nonisolated public struct CheckboxToggleStyle: ToggleStyle, Equatable, Sendable 
     }
 }
 
-/// A toggle style that displays the toggle as a two-position switch.
+/// The toggle drawn as a switch whose knob sits at one end or the other.
 ///
 /// In TUI this renders a coloured track with a two-cell knob on the side the
 /// switch points to — left for off, right for on — over a distinct background
@@ -236,8 +237,8 @@ nonisolated public struct SwitchToggleStyle: ToggleStyle, Equatable, Sendable {
     }
 }
 
-/// A toggle style that displays as a button with its label as the title: the
-/// bracketed button, drawn bold and in the accent colour while the toggle is on.
+/// The toggle drawn as a button showing its label, which stays lit while the
+/// toggle is on: the bracketed button, drawn bold and in the accent colour.
 nonisolated public struct ButtonToggleStyle: ToggleStyle, Equatable, Sendable {
     /// Creates a button toggle style.
     public init() {}
@@ -260,7 +261,7 @@ nonisolated public struct ButtonToggleStyle: ToggleStyle, Equatable, Sendable {
 // MARK: - ToggleStyle Static Extensions
 
 extension ToggleStyle where Self == ButtonToggleStyle {
-    /// A toggle style that displays as a button with its label as the title.
+    /// Draws a toggle as a button showing its label, lit while it is on.
     public static var button: ButtonToggleStyle { ButtonToggleStyle() }
 }
 
@@ -270,12 +271,12 @@ extension ToggleStyle where Self == DefaultToggleStyle {
 }
 
 extension ToggleStyle where Self == CheckboxToggleStyle {
-    /// A toggle style that displays a checkbox followed by its label.
+    /// Draws a toggle as a box, ticked or not, with its label beside it.
     public static var checkbox: CheckboxToggleStyle { CheckboxToggleStyle() }
 }
 
 extension ToggleStyle where Self == SwitchToggleStyle {
-    /// A toggle style that displays a leading label and a trailing switch.
+    /// Draws a toggle as a switch whose knob moves from one end to the other.
     ///
     /// > Note: In TUI this draws a coloured track with a two-cell knob, not
     /// > a checkbox.
@@ -339,7 +340,7 @@ extension View {
 
 // MARK: - Toggle
 
-/// A control that toggles between on and off states.
+/// A control with two states, on and off, that a press or a click flips.
 ///
 /// You create a toggle by providing an `isOn` binding and a label:
 ///
@@ -439,7 +440,7 @@ nonisolated public struct Toggle<Label: View>: View {
 // MARK: - Toggle Initializer (Configuration)
 
 extension Toggle where Label == ToggleStyleConfiguration.Label {
-    /// Creates a toggle based on a toggle style configuration.
+    /// Makes a toggle from the configuration a toggle style is handed.
     ///
     /// Use it inside a ``ToggleStyle``'s ``ToggleStyle/makeBody(configuration:)``
     /// to draw the toggle the style was applied over — the style in force
@@ -458,7 +459,7 @@ extension Toggle where Label == ToggleStyleConfiguration.Label {
     /// focused or not — and takes no focus, keys or click of its own: those
     /// belong to the toggle whose style this is, which is still one control.
     ///
-    /// - Parameter configuration: The properties of the toggle being styled.
+    /// - Parameter configuration: The configuration the style was handed.
     public init(_ configuration: ToggleStyleConfiguration) {
         self.isOn = configuration.$isOn
         self.label = configuration.label
@@ -521,8 +522,8 @@ extension Toggle {
     /// Creates a toggle with a custom label.
     ///
     /// - Parameters:
-    ///   - isOn: A binding to the toggle's boolean state.
-    ///   - label: A view that describes the purpose of the toggle.
+    ///   - isOn: A binding to whether the toggle is on.
+    ///   - label: Builds the label, saying what the toggle turns on and off.
     public init(
         isOn: Binding<Bool>,
         @ViewBuilder label: () -> Label

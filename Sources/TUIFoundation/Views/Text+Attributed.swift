@@ -60,8 +60,8 @@ import Foundation
     /// states: `.bold(false)` leaves a bold run bold. The result is one text,
     /// as a concatenation is: it wraps, truncates and measures as a whole.
     ///
-    /// - Parameter attributedContent: An attributed string to style and
-    ///   display, in accordance with its attributes.
+    /// - Parameter attributedContent: The string to show, each run drawn
+    ///   with the attributes it carries.
     ///
     /// - Note: `@_disfavoredOverload`, as SwiftUI declares it: an
     ///   `AttributedString` is expressible by a string literal too, so without

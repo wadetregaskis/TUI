@@ -9,7 +9,7 @@ import TUIView
 
 // MARK: - Subview
 
-/// An opaque value representing a subview of another view.
+/// One member of another view, handed to you to place as you like.
 ///
 /// You get one from ``Group/init(subviews:transform:)`` or
 /// ``ForEach/init(subviews:content:)``. A subview is a proxy for the resolved
@@ -125,16 +125,17 @@ nonisolated public struct Subview: View, @MainActor Identifiable {
 }
 
 @MainActor extension Subview {
-    /// Options on how all subviews should be sized when in a container.
+    /// Whether a container gives its subviews one size between them or lets
+    /// each take its own.
     ///
     /// Not about how one view measures alone: it describes the sizing of a
     /// group of subviews together, and only a container acts on it. Nothing in
     /// SwiftUI's own API takes one yet, and nothing here does either.
     public enum ContainerSizingOptions: Hashable, Sendable {
-        /// Subviews will share the same size.
+        /// Every subview gets the same size along `axis`.
         case uniform(axis: Axis.Set)
 
-        /// Subviews will be sized individually.
+        /// Each subview gets the size it asks for.
         case variable
     }
 }

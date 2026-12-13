@@ -32,8 +32,8 @@ extension EnvironmentValues {
 
 extension View {
     // Decisions-D2S B-D2S-4: a List draws the row past each edge of its window.
-    /// Sets whether a scroll view clips its content to its bounds. Matches
-    /// SwiftUI's modifier of the same name.
+    /// Lets a scroll view draw its content past its own edges, or keeps it
+    /// inside them. Matches SwiftUI's modifier of the same name.
     ///
     /// By default a ``ScrollView`` draws only what is inside its viewport.
     /// Disabled, it also draws the content that runs past it — above and below,

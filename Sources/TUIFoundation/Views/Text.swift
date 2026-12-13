@@ -174,11 +174,10 @@ nonisolated public struct Text: View, Equatable, Sendable {
     /// registers a dictionary.
     ///
     /// - Parameters:
-    ///   - key: The key for a string in the table identified by `tableName`.
-    ///   - tableName: The name of the string table to search. If `nil`, use
-    ///     the table in the `Localizable.strings` file.
-    ///   - bundle: The bundle containing the strings file. If `nil`, use the
-    ///     main bundle.
+    ///   - key: The key to look up in `tableName`.
+    ///   - tableName: Which `.strings` table to look in, or `nil` for
+    ///     `Localizable.strings`.
+    ///   - bundle: Where the table lives, or `nil` for the main bundle.
     ///   - comment: Contextual information about this key-value pair, for a
     ///     translator; not read.
     public init(

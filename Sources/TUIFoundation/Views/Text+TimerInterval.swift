@@ -33,13 +33,14 @@ extension Text {
     /// reaching 10:00", and that is what it does (measured on macOS 15).
     ///
     /// - Parameters:
-    ///   - timerInterval: The interval between where to run the timer.
-    ///   - pauseTime: If present, the date at which to pause the timer. The
-    ///     default is `nil`, which never pauses.
-    ///   - countsDown: Whether to count up or down. The default is `true`.
-    ///   - showsHours: Whether to include an hours component if there are more
-    ///     than 60 minutes left on the timer (otherwise the minutes run on:
-    ///     `119:30`). The default is `true`.
+    ///   - timerInterval: When the timer starts and when it finishes.
+    ///   - pauseTime: A moment at which the timer stops moving, or `nil`, the
+    ///     default, to let it run to the end.
+    ///   - countsDown: `true`, the default, to show the time left; `false` to
+    ///     show the time gone.
+    ///   - showsHours: `true`, the default, to show hours once the reading
+    ///     passes an hour; `false` to let the minutes run on instead
+    ///     (`119:30`).
     public init(
         timerInterval: ClosedRange<Date>, pauseTime: Date? = nil, countsDown: Bool = true,
         showsHours: Bool = true

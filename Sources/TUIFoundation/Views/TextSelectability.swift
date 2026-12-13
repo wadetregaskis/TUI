@@ -46,7 +46,7 @@ extension TextSelectability where Self == DisabledTextSelectability {
 // MARK: - The modifier
 
 extension View {
-    /// Controls whether people can select text within this view.
+    /// Says whether the text in this view can be selected and copied.
     ///
     /// A terminal app's text is selected by TUI's own selection of what is
     /// drawn (see <doc:SelectingText>): a drag that no

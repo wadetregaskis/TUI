@@ -52,7 +52,7 @@ extension SettingsLink {
     /// Creates a settings link with a custom label — mirrors SwiftUI's
     /// `init(label:)`.
     ///
-    /// - Parameter label: A view to use as the label for this settings link.
+    /// - Parameter label: Builds what the link shows in place of "Settings…".
     public init(@ViewBuilder label: () -> Label) {
         self.label = label()
     }

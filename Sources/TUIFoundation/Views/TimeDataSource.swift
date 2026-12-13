@@ -44,14 +44,15 @@ public struct TimeDataSource<Value>: Sendable {
 }
 
 extension TimeDataSource where Value == Date {
-    /// A time data source that produces `Date.now`.
+    /// The time now, read afresh each time the source is read.
     public static var currentDate: TimeDataSource<Date> {
         TimeDataSource(kind: .currentDate, read: { $0 }, instant: { $0 }, risesWithTime: true)
     }
 }
 
 extension TimeDataSource where Value == Range<Date> {
-    /// A time data source that produces `min(date, Date.now)..<date`.
+    /// The time left until `date`: the range from now, or from `date` once it
+    /// has passed, up to `date` — `min(date, Date.now)..<date`.
     ///
     /// - Parameter date: The end of the range.
     public static func dateRange(endingAt date: Date) -> TimeDataSource<Range<Date>> {
@@ -61,7 +62,8 @@ extension TimeDataSource where Value == Range<Date> {
             risesWithTime: false)
     }
 
-    /// A time data source that produces `date..<max(date, Date.now)`.
+    /// The time gone since `date`: the range from `date` up to now, or empty
+    /// while `date` is still ahead — `date..<max(date, Date.now)`.
     ///
     /// - Parameter date: The start of the range.
     public static func dateRange(startingAt date: Date) -> TimeDataSource<Range<Date>> {

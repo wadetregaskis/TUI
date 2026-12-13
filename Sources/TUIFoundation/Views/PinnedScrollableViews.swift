@@ -8,7 +8,8 @@ import TUICore
 
 // MARK: - Pinned Scrollable Views
 
-/// A set of view types that may be pinned to the bounds of a scroll view.
+/// Which parts of a lazy stack's sections stay put at a scroll view's edge
+/// while the rest scrolls.
 ///
 /// Mirrors SwiftUI's `PinnedScrollableViews`, and is handed to a lazy stack's
 /// `pinnedViews:` the same way:
@@ -45,10 +46,10 @@ public struct PinnedScrollableViews: OptionSet, Sendable {
         self.rawValue = rawValue
     }
 
-    /// The header view of each `Section` will be pinned.
+    /// Pin each `Section`'s header.
     public static let sectionHeaders = Self(rawValue: 1 << 0)
 
-    /// The footer view of each `Section` will be pinned.
+    /// Pin each `Section`'s footer.
     public static let sectionFooters = Self(rawValue: 1 << 1)
 }
 

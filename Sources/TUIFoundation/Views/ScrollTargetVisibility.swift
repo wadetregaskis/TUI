@@ -12,12 +12,12 @@ import TUICore
 
 extension View {
     // Deliberate deviation R6: rows reported without the mark.
-    /// Adds an action to be called with information about what views would
-    /// be considered visible.
+    /// Tells you which of a scroll view's rows are on screen, each time that
+    /// changes.
     ///
-    /// Use this modifier along with the modifier ``View/scrollTargetLayout(isEnabled:)``
-    /// to be informed when the views in the targeted scroll view have crossed
-    /// the provided threshold to be considered on or off screen.
+    /// Pair it with ``View/scrollTargetLayout(isEnabled:)`` on the scroll
+    /// view's stack, and set `threshold` to say how much of a row must show
+    /// before it counts:
     ///
     /// ```swift
     /// ScrollView {

@@ -10,10 +10,10 @@
 
 // MARK: - The action
 
-/// An action that activates a standard rename interaction.
+/// What renaming means in this part of the app, read from the environment.
 ///
-/// Use the ``View/renameAction(_:)-(()->Void)`` modifier to configure the
-/// rename action in the environment; a ``RenameButton`` performs it.
+/// Provide it with ``View/renameAction(_:)-(()->Void)``; a ``RenameButton``
+/// calls it.
 ///
 /// Not `Sendable`, as SwiftUI's is explicitly not, and it holds the caller's
 /// closure as SwiftUI's signature takes it. Not `Equatable` — a closure has no
@@ -24,7 +24,7 @@ public struct RenameAction {
     /// What a rename does.
     let action: () -> Void
 
-    /// Triggers the standard rename action provided through the environment.
+    /// Starts a rename, by running the closure the environment was given.
     @MainActor
     public func callAsFunction() {
         action()
@@ -36,8 +36,8 @@ private struct RenameActionKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// An action that activates the standard rename interaction, or `nil`
-    /// where no ``View/renameAction(_:)-(()->Void)`` has set one.
+    /// What renaming means here, or `nil` where no
+    /// ``View/renameAction(_:)-(()->Void)`` has said.
     public var rename: RenameAction? {
         self[RenameActionKey.self]
     }
@@ -51,7 +51,7 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets a closure to run for the rename action.
+    /// Says what renaming does for the views inside this one.
     ///
     /// ```swift
     /// TextField("Name", text: $item.name)
@@ -60,14 +60,14 @@ extension View {
     ///     .renameAction { isFocused = true }
     /// ```
     ///
-    /// - Parameter action: The closure to run when the rename button is
-    ///   activated.
+    /// - Parameter action: What to run when a rename button inside is
+    ///   pressed or clicked.
     /// - Returns: A view whose rename buttons perform `action`.
     nonisolated public func renameAction(_ action: @escaping () -> Void) -> some View {
         environment(\.renameAction, RenameAction(action: action))
     }
 
-    /// Sets the rename action in the environment to move the focus to the
+    /// Makes renaming, for the views inside this one, move the focus to the
     /// field `isFocused` is bound to.
     ///
     /// - Parameter isFocused: The focus state the rename sets to `true`.
@@ -79,9 +79,9 @@ extension View {
 
 // MARK: - The button
 
-/// A button that triggers a standard rename action.
+/// A Rename button, which starts whatever rename the environment describes.
 ///
-/// A rename button receives its action from the environment — set it with
+/// It finds its action in the environment — set it with
 /// ``View/renameAction(_:)-(()->Void)`` — and is disabled where none was set.
 ///
 /// ```swift
