@@ -15,7 +15,7 @@ import TUIView
 // MARK: - Modifiers
 
 extension View {
-    /// Inserts an inspector at the applied position in the view hierarchy.
+    /// Shows an inspector beside this view while `isPresented` is true.
     /// Mirrors SwiftUI's `inspector(isPresented:content:)`.
     ///
     /// ```swift

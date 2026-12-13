@@ -483,12 +483,11 @@ private enum AlertWait {
 
 /// A dialog's actions with the button SwiftUI adds when the app gave none.
 ///
-/// An alert: "If no actions are present, the system includes a standard
-/// \"OK\" action." A confirmation dialog: "Dialogs include a standard dismiss
-/// action by default. If you provide a button with a role of
-/// ``ButtonRole/cancel``, that button takes the place of the default dismiss
-/// action." Each does nothing but close the dialog, as every one of a
-/// dialog's buttons closes it after its action.
+/// An alert given no actions gets an OK button. A confirmation dialog always
+/// gets a button that dismisses it, unless one of its own has the
+/// ``ButtonRole/cancel`` role, which then does that job instead. Either added
+/// button does nothing but close the dialog, as every one of a dialog's
+/// buttons closes it after its action.
 struct _ImplicitDialogActions<A: View>: View, ButtonProvider {
     let actions: A
     /// A confirmation dialog, which gets a Cancel, rather than an alert,

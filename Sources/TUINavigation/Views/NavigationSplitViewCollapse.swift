@@ -16,15 +16,14 @@ import TUIView
 // MARK: - preferredCompactColumn
 
 extension NavigationSplitView where Content == EmptyView {
-    /// Creates a two-column navigation split view that enables programmatic
-    /// control over which column appears on top when the view collapses into
-    /// a single column in a compact size class.
+    /// Creates a two-column navigation split view, and says which column is
+    /// on top when a narrow terminal folds it into one column.
     ///
     /// - Parameters:
-    ///   - preferredCompactColumn: A binding to state that controls which
-    ///     column appears on top when the view collapses.
-    ///   - sidebar: The view to show in the leading column.
-    ///   - detail: The view to show in the detail area.
+    ///   - preferredCompactColumn: The column on top once folded into one;
+    ///     written back as the reader goes back and forth.
+    ///   - sidebar: The first column, usually a list to choose from.
+    ///   - detail: The last column, showing what was chosen.
     public init(
         preferredCompactColumn: Binding<NavigationSplitViewColumn>,
         @ViewBuilder sidebar: () -> Sidebar,
@@ -38,16 +37,16 @@ extension NavigationSplitView where Content == EmptyView {
         self.preferredCompactColumn = preferredCompactColumn
     }
 
-    /// Creates a two-column navigation split view that enables programmatic
-    /// control of the sidebar's visibility in a regular size class and which
-    /// column appears on top when the view collapses in a compact one.
+    /// Creates a two-column navigation split view, and says whether the
+    /// sidebar shows when there is room and which column is on top when a
+    /// narrow terminal folds it into one.
     ///
     /// - Parameters:
-    ///   - columnVisibility: A binding to state that controls the visibility of the sidebar.
-    ///   - preferredCompactColumn: A binding to state that controls which
-    ///     column appears on top when the view collapses.
-    ///   - sidebar: The view to show in the leading column.
-    ///   - detail: The view to show in the detail area.
+    ///   - columnVisibility: Whether the sidebar is showing; written back when the reader hides or shows it.
+    ///   - preferredCompactColumn: The column on top once folded into one;
+    ///     written back as the reader goes back and forth.
+    ///   - sidebar: The first column, usually a list to choose from.
+    ///   - detail: The last column, showing what was chosen.
     public init(
         columnVisibility: Binding<NavigationSplitViewVisibility>,
         preferredCompactColumn: Binding<NavigationSplitViewColumn>,
@@ -64,16 +63,15 @@ extension NavigationSplitView where Content == EmptyView {
 }
 
 extension NavigationSplitView {
-    /// Creates a three-column navigation split view that enables programmatic
-    /// control over which column appears on top when the view collapses into
-    /// a single column in a compact size class.
+    /// Creates a three-column navigation split view, and says which column is
+    /// on top when a narrow terminal folds it into one column.
     ///
     /// - Parameters:
-    ///   - preferredCompactColumn: A binding to state that controls which
-    ///     column appears on top when the view collapses.
-    ///   - sidebar: The view to show in the leading column.
-    ///   - content: The view to show in the middle column.
-    ///   - detail: The view to show in the detail area.
+    ///   - preferredCompactColumn: The column on top once folded into one;
+    ///     written back as the reader goes back and forth.
+    ///   - sidebar: The first column, usually a list to choose from.
+    ///   - content: The middle column, showing what the sidebar chose.
+    ///   - detail: The last column, showing what was chosen.
     public init(
         preferredCompactColumn: Binding<NavigationSplitViewColumn>,
         @ViewBuilder sidebar: () -> Sidebar,
@@ -88,17 +86,17 @@ extension NavigationSplitView {
         self.preferredCompactColumn = preferredCompactColumn
     }
 
-    /// Creates a three-column navigation split view that enables programmatic
-    /// control of the leading columns' visibility in a regular size class and
-    /// which column appears on top when the view collapses in a compact one.
+    /// Creates a three-column navigation split view, and says which leading
+    /// columns show when there is room and which column is on top when a
+    /// narrow terminal folds it into one.
     ///
     /// - Parameters:
-    ///   - columnVisibility: A binding to state that controls the visibility of leading columns.
-    ///   - preferredCompactColumn: A binding to state that controls which
-    ///     column appears on top when the view collapses.
-    ///   - sidebar: The view to show in the leading column.
-    ///   - content: The view to show in the middle column.
-    ///   - detail: The view to show in the detail area.
+    ///   - columnVisibility: Which leading columns are showing; written back when the reader changes them.
+    ///   - preferredCompactColumn: The column on top once folded into one;
+    ///     written back as the reader goes back and forth.
+    ///   - sidebar: The first column, usually a list to choose from.
+    ///   - content: The middle column, showing what the sidebar chose.
+    ///   - detail: The last column, showing what was chosen.
     public init(
         columnVisibility: Binding<NavigationSplitViewVisibility>,
         preferredCompactColumn: Binding<NavigationSplitViewColumn>,

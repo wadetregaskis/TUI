@@ -11,7 +11,7 @@ import TUICore
 import TUIFoundation
 import TUIView
 
-/// A type that defines the transition to use when navigating to a view.
+/// How a pushed screen arrives, and how it leaves when popped.
 /// Mirrors SwiftUI's `NavigationTransition`.
 ///
 /// ``automatic`` is the transition a ``NavigationStack`` makes: the screen is
@@ -24,24 +24,22 @@ public protocol NavigationTransition {}
 /// The default navigation transition. Mirrors SwiftUI's
 /// `AutomaticNavigationTransition`.
 public struct AutomaticNavigationTransition: NavigationTransition {
-    /// A style that automatically chooses the appropriate transition for the
-    /// current context: the one ``NavigationStack`` makes.
+    /// The transition a ``NavigationStack`` makes when you don't choose one.
     public static var automatic: Self { Self() }
 }
 
 extension NavigationTransition where Self == AutomaticNavigationTransition {
-    /// A style that automatically chooses the appropriate presentation
-    /// transition for the current context.
+    /// The transition a ``NavigationStack`` makes when you don't choose one:
+    /// the screen is replaced at once.
     public static var automatic: AutomaticNavigationTransition { AutomaticNavigationTransition() }
 }
 
 // The zoom as a reveal: refusal review O4.
-/// A navigation transition that zooms the appearing view from a given source
-/// view. Mirrors SwiftUI's `ZoomNavigationTransition` (iOS 18; SwiftUI marks it
-/// unavailable on macOS, where nothing zooms).
+/// A navigation transition that grows the pushed screen out of the view it
+/// was opened from. Mirrors SwiftUI's `ZoomNavigationTransition` (iOS 18;
+/// SwiftUI marks it unavailable on macOS, where nothing zooms).
 ///
-/// Indicate the source view using the ``View/matchedTransitionSource(id:in:)``
-/// modifier.
+/// Mark the view it grows from with ``View/matchedTransitionSource(id:in:)``.
 ///
 /// ## In a terminal
 ///
@@ -69,18 +67,13 @@ public struct ZoomNavigationTransition: NavigationTransition {
 extension ZoomNavigationTransition: Sendable {}
 
 extension NavigationTransition where Self == ZoomNavigationTransition {
-    /// A navigation transition that zooms the appearing view from a given
-    /// source view.
-    ///
-    /// Indicate the source view using the
-    /// ``View/matchedTransitionSource(id:in:)`` modifier.
+    /// A transition that grows the pushed screen out of the view marked with
+    /// ``View/matchedTransitionSource(id:in:)`` and the same `sourceID`.
     ///
     /// - Parameters:
-    ///   - sourceID: The identifier you provide to a corresponding
-    ///     `matchedTransitionSource` modifier.
-    ///   - namespace: The namespace where you define the `id`. You can create
-    ///     new namespaces by adding the ``Namespace`` attribute to a ``View``
-    ///     type, then reading its value in the view's body method.
+    ///   - sourceID: The id the source view was marked with.
+    ///   - namespace: The namespace `sourceID` belongs to: a ``Namespace``
+    ///     property of a view, read in its body.
     /// - Returns: A zoom navigation transition.
     public static func zoom(sourceID: some Hashable, in namespace: Namespace.ID) -> ZoomNavigationTransition {
         ZoomNavigationTransition(source: MatchedTransitionSourceID.key(sourceID, in: namespace))
@@ -88,7 +81,7 @@ extension NavigationTransition where Self == ZoomNavigationTransition {
 }
 
 extension View {
-    /// Sets the navigation transition style for this view. Mirrors SwiftUI's
+    /// Chooses how this pushed screen arrives and leaves. Mirrors SwiftUI's
     /// `navigationTransition(_:)`.
     ///
     /// Written on the view a ``NavigationStack`` pushes — inside

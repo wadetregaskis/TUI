@@ -11,8 +11,8 @@
 import TUICore
 import TUIFoundation
 
-/// A layout container that arranges its children in a horizontal line and
-/// allows the user to resize them using dividers placed between them.
+/// Lays its children out side by side, with a divider between each pair that
+/// the reader can move to resize them.
 ///
 /// ```swift
 /// HSplitView {

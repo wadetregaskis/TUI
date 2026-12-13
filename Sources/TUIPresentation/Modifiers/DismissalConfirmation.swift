@@ -14,8 +14,8 @@ import TUIView
 // MARK: - Modifiers
 
 extension View {
-    /// Presents a confirmation dialog when a dismiss action has been
-    /// triggered. Mirrors SwiftUI's
+    /// Asks for confirmation before the presentation this view is in, or the
+    /// app, is dismissed. Mirrors SwiftUI's
     /// `dismissalConfirmationDialog(_:shouldPresent:actions:message:)`.
     ///
     /// Apply it to the content of a sheet, cover or popover — or to an app's
@@ -68,8 +68,8 @@ extension View {
             shouldPresent: shouldPresent, actions: actions(), message: message())
     }
 
-    /// Presents a confirmation dialog, titled as written, when a dismiss
-    /// action has been triggered.
+    /// Asks for confirmation before a dismissal, in a dialog whose title is
+    /// shown as written.
     ///
     /// - Parameters:
     ///   - title: The dialog's title.
@@ -86,8 +86,8 @@ extension View {
             actions: actions(), message: message())
     }
 
-    /// Presents a confirmation dialog, with a `Text` title, when a dismiss
-    /// action has been triggered.
+    /// Asks for confirmation before a dismissal, in a dialog with a `Text`
+    /// title.
     ///
     /// The title is drawn as plain text, as every dialog title here is.
     ///
@@ -105,8 +105,8 @@ extension View {
             shouldPresent: shouldPresent, actions: actions(), message: message())
     }
 
-    /// Presents a confirmation dialog with no message when a dismiss action
-    /// has been triggered. Mirrors SwiftUI's
+    /// Asks for confirmation before a dismissal, in a dialog with no message.
+    /// Mirrors SwiftUI's
     /// `dismissalConfirmationDialog(_:shouldPresent:actions:)`.
     ///
     /// - Parameters:
@@ -121,8 +121,8 @@ extension View {
             shouldPresent: shouldPresent, actions: actions(), message: nil)
     }
 
-    /// Presents a confirmation dialog, titled as written and with no message,
-    /// when a dismiss action has been triggered.
+    /// Asks for confirmation before a dismissal, in a dialog with no message
+    /// whose title is shown as written.
     ///
     /// - Parameters:
     ///   - title: The dialog's title.
@@ -137,8 +137,8 @@ extension View {
             actions: actions(), message: nil)
     }
 
-    /// Presents a confirmation dialog, with a `Text` title and no message,
-    /// when a dismiss action has been triggered.
+    /// Asks for confirmation before a dismissal, in a dialog with a `Text`
+    /// title and no message.
     ///
     /// - Parameters:
     ///   - title: The dialog's title.

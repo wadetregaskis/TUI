@@ -156,7 +156,7 @@ public struct PresentationDetent: Hashable, Sendable {
 
 // MARK: - CustomPresentationDetent
 
-/// The definition of a custom detent with a calculated height. Mirrors
+/// A detent of the app's own, whose height a type works out. Mirrors
 /// SwiftUI's `CustomPresentationDetent`.
 ///
 /// ```swift
@@ -358,8 +358,8 @@ nonisolated struct _PresentationDetentsView<Content: View>: View, PresentationDe
 // MARK: - Modifier
 
 extension View {
-    /// Sets the available detents for the enclosing sheet. Matches SwiftUI's
-    /// signature.
+    /// Sets the heights the sheet this content is in can rest at. Matches
+    /// SwiftUI's signature.
     ///
     /// Apply it to the sheet's **content**, as its outermost modifier:
     ///
@@ -379,15 +379,15 @@ extension View {
         _PresentationDetentsView(content: self, detents: detents, detentSelection: nil)
     }
 
-    /// Sets the available detents and binds the one in use. Matches SwiftUI's
-    /// signature.
+    /// Sets the heights the sheet this content is in can rest at, and binds the
+    /// one it rests at. Matches SwiftUI's signature.
     ///
     /// The binding is the detent the sheet rests at: the grabber writes it as
     /// the reader moves the sheet, and setting it moves the sheet.
     ///
     /// - Parameters:
     ///   - detents: The heights the sheet may rest at.
-    ///   - selection: The detent currently in use.
+    ///   - selection: The detent the sheet rests at.
     nonisolated public func presentationDetents(
         _ detents: Set<PresentationDetent>,
         selection: Binding<PresentationDetent>

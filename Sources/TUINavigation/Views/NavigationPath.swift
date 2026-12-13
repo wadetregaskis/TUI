@@ -9,7 +9,7 @@ import TUIFoundation
 
 // MARK: - NavigationPath
 
-/// A type-erased list of data representing the content of a navigation stack.
+/// The values a navigation stack has pushed, of whatever types, in order.
 /// Matches SwiftUI's type of the same name.
 ///
 /// Use a `NavigationPath` when the screens a ``NavigationStack`` can push are

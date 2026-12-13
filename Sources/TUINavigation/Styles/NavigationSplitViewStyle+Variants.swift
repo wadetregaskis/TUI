@@ -38,8 +38,8 @@ struct _NavigationSplitViewStyleHost<Columns: View>: View {
 
 // MARK: - BalancedNavigationSplitViewStyle
 
-/// A navigation split style that reduces the size of the detail content to
-/// make room when showing the leading column or columns.
+/// A split view style that narrows the detail column to fit the leading
+/// columns beside it.
 ///
 /// This style distributes space so the sidebar and detail are *comparable* in
 /// width (the detail shrinks to make room for the leading columns), rather than
@@ -63,11 +63,10 @@ nonisolated public struct BalancedNavigationSplitViewStyle: NavigationSplitViewS
 
 // MARK: - ProminentDetailNavigationSplitViewStyle
 
-/// A navigation split style that attempts to maintain the size of the detail
-/// content when hiding or showing the leading columns.
+/// A split view style that keeps the detail column wide, whether or not the
+/// leading columns are showing.
 ///
-/// This style gives more space to the detail column, making leading columns
-/// narrower.
+/// The leading columns get a narrow share, and the detail the rest.
 ///
 /// Use the ``NavigationSplitViewStyle/prominentDetail`` static property to
 /// access this style.
@@ -153,24 +152,23 @@ extension NavigationSplitViewStyle where Self == SizeToFitFromLeftNavigationSpli
 }
 
 extension NavigationSplitViewStyle where Self == AutomaticNavigationSplitViewStyle {
-    /// A navigation split style that resolves its appearance automatically
-    /// based on the current context.
+    /// The split view style TUI picks when you don't choose one.
     public static var automatic: Self {
         Self()
     }
 }
 
 extension NavigationSplitViewStyle where Self == BalancedNavigationSplitViewStyle {
-    /// A navigation split style that reduces the size of the detail content
-    /// to make room when showing the leading column or columns.
+    /// A split view style that narrows the detail column to fit the leading
+    /// columns beside it.
     public static var balanced: Self {
         Self()
     }
 }
 
 extension NavigationSplitViewStyle where Self == ProminentDetailNavigationSplitViewStyle {
-    /// A navigation split style that attempts to maintain the size of the
-    /// detail content when hiding or showing the leading columns.
+    /// A split view style that keeps the detail column wide, whether or not
+    /// the leading columns are showing.
     public static var prominentDetail: Self {
         Self()
     }
@@ -179,10 +177,11 @@ extension NavigationSplitViewStyle where Self == ProminentDetailNavigationSplitV
 // MARK: - View Extension
 
 extension View {
-    /// Sets the style for navigation split views within this view.
+    /// Chooses how every navigation split view inside this view shares its
+    /// width between its columns.
     ///
-    /// Use this modifier to specify how columns in a ``NavigationSplitView``
-    /// should be sized and displayed.
+    /// The style decides how wide each column of a ``NavigationSplitView``
+    /// starts, in cells, and how they are drawn.
     ///
     /// ```swift
     /// NavigationSplitView {

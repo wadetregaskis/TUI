@@ -8,11 +8,11 @@ import TUIFoundation
 
 // MARK: - NavigationSplitViewVisibility
 
-/// The visibility of the leading columns in a navigation split view.
+/// Which of a navigation split view's leading columns are showing.
 ///
-/// Use a value of this type to control the visibility of the columns of a
-/// ``NavigationSplitView``. Create a ``State`` property with a value of this
-/// type, and pass a ``Binding`` to that state to the appropriate initializer.
+/// Keep one of these in a ``State`` property and hand a ``Binding`` to it to a
+/// ``NavigationSplitView``: the split view shows the columns it names, and
+/// writes back when the reader hides or shows a column.
 ///
 /// ## Example
 ///
@@ -36,7 +36,7 @@ public struct NavigationSplitViewVisibility: Equatable, Hashable, Sendable, Coda
     /// The raw value representing the visibility state.
     private let rawValue: Int
 
-    /// Use the default leading column visibility for the current context.
+    /// Lets the split view decide which leading columns to show.
     ///
     /// In TUI, this resolves to ``all`` since terminal width is typically
     /// sufficient to display all columns.
@@ -44,7 +44,7 @@ public struct NavigationSplitViewVisibility: Equatable, Hashable, Sendable, Coda
         Self(rawValue: 0)
     }
 
-    /// Show all columns of a navigation split view.
+    /// Every column showing.
     ///
     /// For a two-column split view, this shows sidebar and detail.
     /// For a three-column split view, this shows sidebar, content, and detail.
@@ -52,9 +52,8 @@ public struct NavigationSplitViewVisibility: Equatable, Hashable, Sendable, Coda
         Self(rawValue: 1)
     }
 
-    /// Show the content column and detail area of a three-column navigation
-    /// split view, or the sidebar column and detail area of a two-column
-    /// navigation split view.
+    /// The last two columns showing: content and detail when there are three
+    /// columns, sidebar and detail when there are two.
     ///
     /// For a two-column navigation split view, `doubleColumn` is equivalent
     /// to ``all``.
@@ -62,7 +61,7 @@ public struct NavigationSplitViewVisibility: Equatable, Hashable, Sendable, Coda
         Self(rawValue: 2)
     }
 
-    /// Hide the leading columns, showing only the detail area.
+    /// Only the detail column showing; every leading column is hidden.
     ///
     /// For a two-column split view, this hides the sidebar.
     /// For a three-column split view, this hides both sidebar and content.

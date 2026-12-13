@@ -21,7 +21,7 @@ import TUIView
 // MARK: - PresentationBackgroundInteraction
 
 // Decisions A19: a live page beside a docked sheet.
-/// The kinds of interaction available to views behind a presentation. Mirrors
+/// Whether the page behind a presentation stays live while it is up. Mirrors
 /// SwiftUI's `PresentationBackgroundInteraction`.
 ///
 /// A terminal has no room to draw a live page UNDER a sheet — whatever the
@@ -39,13 +39,13 @@ public struct PresentationBackgroundInteraction: Sendable {
 
     let kind: Kind
 
-    /// The default background interaction for the presentation: none.
+    /// Lets the presentation decide. Here the page behind it is inert.
     public static var automatic: Self { Self(kind: .automatic) }
 
-    /// People can't interact with the view behind a presentation.
+    /// The page behind the presentation is inert: no key or click reaches it.
     public static var disabled: Self { Self(kind: .disabled) }
 
-    /// People can interact with the view behind a presentation.
+    /// The page behind the presentation stays live.
     ///
     /// A sheet with detents docks at the bottom of the content area, and the
     /// page is laid out in the rows above it, live: the focus moves between
@@ -54,15 +54,15 @@ public struct PresentationBackgroundInteraction: Sendable {
     /// page, as an undetented sheet covers the page on a phone.
     public static var enabled: Self { Self(kind: .enabled(upThrough: nil)) }
 
-    /// People can interact with the view behind a presentation up through a
-    /// specified detent.
+    /// The page behind the presentation stays live while the sheet rests at
+    /// `detent` or a smaller one.
     ///
-    /// At detents larger than the one you specify, the sheet is a modal again:
+    /// Taller than that, the sheet is a modal again:
     /// the page behind it is dimmed and inert, and the sheet takes the focus.
     /// Compared by height, in the rows the detents come to in this terminal.
     ///
-    /// - Parameter detent: The largest detent at which people can interact
-    ///   with the view behind the presentation.
+    /// - Parameter detent: The tallest detent at which the page behind the
+    ///   sheet stays live.
     public static func enabled(upThrough detent: PresentationDetent) -> Self {
         Self(kind: .enabled(upThrough: detent))
     }
@@ -95,8 +95,8 @@ public struct PresentationBackgroundInteraction: Sendable {
 
 // MARK: - PresentationContentInteraction
 
-/// A behavior that you can use to influence how a presentation responds to
-/// swipe gestures. Mirrors SwiftUI's `PresentationContentInteraction`.
+/// What a swipe over a presentation does: scroll its content, or resize it.
+/// Mirrors SwiftUI's `PresentationContentInteraction`.
 ///
 /// A terminal's swipe is the wheel. What it does over a detented sheet that
 /// has a grabber (``View/presentationDragIndicator(_:)``) — scroll the content,
@@ -109,8 +109,8 @@ public struct PresentationContentInteraction: Equatable, Sendable {
 
     let kind: Kind
 
-    /// The default swipe behavior for the presentation: its content scrolls,
-    /// and the wheel never resizes it.
+    /// Lets the presentation decide. Here its content scrolls, and the wheel
+    /// never resizes it.
     ///
     /// SwiftUI's default on iOS grows a resizable sheet before its content
     /// scrolls. Here the wheel stays the content's, as it is everywhere else
@@ -118,10 +118,9 @@ public struct PresentationContentInteraction: Equatable, Sendable {
     /// ``resizes`` for iOS's order.
     public static var automatic: Self { Self(kind: .automatic) }
 
-    /// A behavior that prioritizes scrolling the content of a presentation
-    /// when swiping, rather than resizing the presentation: the wheel scrolls
-    /// the content, and moves the sheet to its next detent only where the
-    /// content can scroll no further that way — or has nothing to scroll.
+    /// Scrolling comes before resizing: the wheel scrolls the content, and
+    /// moves the sheet to its next detent only where the content can scroll no
+    /// further that way — or has nothing to scroll.
     ///
     /// Content that scrolls passes the wheel on as any nested scroller does:
     /// it holds the ticks that reach its end for
@@ -132,10 +131,9 @@ public struct PresentationContentInteraction: Equatable, Sendable {
     /// moves it at once.
     public static var scrolls: Self { Self(kind: .scrolls) }
 
-    /// A behavior that prioritizes resizing a presentation when swiping,
-    /// rather than scrolling the content of the presentation: the wheel
-    /// pulled down grows the sheet to its next larger detent, and the content
-    /// scrolls only once the sheet is at its largest. Pushed up, the wheel
+    /// Resizing comes before scrolling: the wheel pulled down grows the sheet
+    /// to its next larger detent, and the content scrolls only once the sheet
+    /// is at its largest. Pushed up, the wheel
     /// scrolls the content back first, and shrinks the sheet once the content
     /// is at its top, as a swipe down does on a phone — once the content's
     /// scroller passes the wheel on, after its ``View/scrollChainingDelay(_:)``,
@@ -146,8 +144,8 @@ public struct PresentationContentInteraction: Equatable, Sendable {
 // MARK: - Modifiers
 
 extension View {
-    /// Controls whether people can interact with the view behind a
-    /// presentation. Mirrors SwiftUI's `presentationBackgroundInteraction(_:)`.
+    /// Sets whether the page behind a sheet stays live while the sheet is up.
+    /// Mirrors SwiftUI's `presentationBackgroundInteraction(_:)`.
     ///
     /// Apply it to the sheet's **content**, with its detents. With
     /// ``PresentationBackgroundInteraction/enabled`` the sheet docks at the
@@ -167,16 +165,16 @@ extension View {
     /// it with. A cover has nothing behind it and a popover is already beside
     /// a live page; both ignore it.
     ///
-    /// - Parameter interaction: How people can interact with the view behind
-    ///   the presentation.
+    /// - Parameter interaction: Whether the page behind stays live, and up to
+    ///   which detent.
     nonisolated public func presentationBackgroundInteraction(
         _ interaction: PresentationBackgroundInteraction
     ) -> some View {
         _PresentationBackgroundInteractionView(content: self, backgroundInteraction: interaction)
     }
 
-    /// Configures the behavior of swipe gestures on a presentation. Mirrors
-    /// SwiftUI's `presentationContentInteraction(_:)`.
+    /// Sets what a swipe, which in a terminal is the wheel, does over a sheet.
+    /// Mirrors SwiftUI's `presentationContentInteraction(_:)`.
     ///
     /// Apply it to the sheet's **content**, with its detents. A terminal's
     /// swipe is the wheel, and this decides what the wheel does over a
@@ -194,7 +192,7 @@ extension View {
     /// with no grabber — one detent, or the indicator hidden — has nothing to
     /// resize: its content scrolls.
     ///
-    /// - Parameter behavior: The requested behavior.
+    /// - Parameter behavior: What the wheel does over the sheet.
     nonisolated public func presentationContentInteraction(_ behavior: PresentationContentInteraction) -> some View {
         _PresentationContentInteractionView(content: self, contentInteraction: behavior)
     }

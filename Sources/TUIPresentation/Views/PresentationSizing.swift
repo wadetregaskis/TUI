@@ -13,8 +13,8 @@ import TUIView
 
 // MARK: - The protocol
 
-/// A type that defines the size of the presentation content and how the
-/// presentation size adjusts to its content's size changing.
+/// How big a sheet is: the size its content is offered, and how the sheet
+/// follows its content as that changes size.
 ///
 /// A sheet's content is proposed the size its sizing returns, and the sheet
 /// adopts it: its outermost box — a ``Dialog``, ``Panel``, ``Card`` or
@@ -32,12 +32,12 @@ import TUIView
 /// proposal; a detented sheet of it is laid on blank cells of its detent's
 /// height, so it is as tall as the detent.
 ///
-/// You don't need to define your own version of this protocol. The system
-/// sizings ``PresentationSizing/form``, ``PresentationSizing/page`` and
-/// ``PresentationSizing/fitted`` adapt to the terminal's size; to define your
-/// own, first consider ``PresentationSizing/sticky(horizontal:vertical:)`` and
-/// ``PresentationSizing/fitted(horizontal:vertical:)``. A sizing of your own
-/// proposes a size in cells:
+/// You will rarely need a sizing of your own. The built-in sizings
+/// ``PresentationSizing/form``, ``PresentationSizing/page`` and
+/// ``PresentationSizing/fitted`` adapt to the terminal's size, and
+/// ``PresentationSizing/sticky(horizontal:vertical:)`` and
+/// ``PresentationSizing/fitted(horizontal:vertical:)`` adjust any of them, so
+/// try those first. A sizing of your own proposes a size in cells:
 ///
 /// ```swift
 /// struct SquareSizing: PresentationSizing {
@@ -53,18 +53,17 @@ public protocol PresentationSizing {
     ///
     /// - Parameters:
     ///   - root: The presentation's content, to measure.
-    ///   - context: Contextual information about the presentation.
+    ///   - context: What the presentation is shown in.
     /// - Returns: The proposal, in cells; `nil` on an axis fits the content.
     func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize
 }
 
-/// A proxy to a view provided to the presentation with a defined presentation
-/// size.
+/// Stands in for a presentation's content, so that a sizing can measure it.
 public struct PresentationSizingRoot {
     /// Measures the presentation's content.
     let measure: (ProposedViewSize) -> ViewSize
 
-    /// Asks the subview for its size.
+    /// Measures the content at a proposed size.
     ///
     /// - Parameter proposal: The size proposed, in cells.
     /// - Returns: The size of the presentation's content view given
@@ -75,10 +74,10 @@ public struct PresentationSizingRoot {
     }
 }
 
-/// Contextual information about a presentation.
+/// What a sizing is told about the presentation it sizes.
 ///
-/// The properties of a `PresentationSizingContext` can influence what size is
-/// proposed to a presentation. It has no public members, as SwiftUI's has none.
+/// It has no public members, as SwiftUI's has none; the built-in sizings read
+/// from it the space the presentation is shown in.
 public struct PresentationSizingContext {
     /// The area the presentation is shown in: the terminal's width by the
     /// content area's height.
@@ -87,7 +86,7 @@ public struct PresentationSizingContext {
 
 // MARK: - The system sizings
 
-/// The default presentation sizing: today's sheet, as big as its content.
+/// The sizing a sheet has unless it asks for another: as big as its content.
 ///
 /// macOS 15.8 resolves `.automatic` to `.form.fitted(horizontal: false,
 /// vertical: true)` (measured: a filling sheet 470 points wide by its
@@ -99,16 +98,16 @@ public struct AutomaticPresentationSizing: PresentationSizing {
     }
 }
 
-/// A presentation sizing dictated by the ideal size of the content.
+/// A sizing that makes the sheet its content's ideal size.
 public struct FittedPresentationSizing: PresentationSizing {
     public func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
         .unspecified
     }
 }
 
-/// A presentation sizing appropriate for forms, and slightly less wide than
-/// `.page`: 64 columns by 25 rows, or the terminal's own width or the content
-/// area's height where they are less — about the 470-by-400-point sheet macOS
+/// A sizing that suits forms, a little narrower than `.page`: 64 columns by
+/// 25 rows, or the terminal's own width or the content area's height where
+/// they are less — about the 470-by-400-point sheet macOS
 /// 15.8 proposes for `.form` (measured).
 public struct FormPresentationSizing: PresentationSizing {
     /// The columns a form sheet is proposed.
@@ -122,9 +121,9 @@ public struct FormPresentationSizing: PresentationSizing {
     }
 }
 
-/// A presentation sizing roughly the size of a page of paper, appropriate for
-/// informational or compositional content: 96 columns, or the terminal's
-/// width where it is less, by the content area's height.
+/// A sizing for reading or writing, about as wide as a page of paper: 96
+/// columns, or the terminal's width where it is less, by the content area's
+/// height.
 public struct PagePresentationSizing: PresentationSizing {
     /// The columns a page sheet is proposed.
     static let width = 96
@@ -135,23 +134,22 @@ public struct PagePresentationSizing: PresentationSizing {
 }
 
 extension PresentationSizing where Self == AutomaticPresentationSizing {
-    /// The default presentation sizing: the sheet fits its content.
+    /// The sizing a sheet has unless it asks for another: it fits its content.
     public static var automatic: AutomaticPresentationSizing { AutomaticPresentationSizing() }
 }
 
 extension PresentationSizing where Self == FittedPresentationSizing {
-    /// The presentation sizing is dictated by the ideal size of the content.
+    /// The sheet is its content's ideal size.
     public static var fitted: FittedPresentationSizing { FittedPresentationSizing() }
 }
 
 extension PresentationSizing where Self == FormPresentationSizing {
-    /// The size is appropriate for forms and slightly less wide than `.page`.
+    /// A size that suits forms, a little narrower than `.page`.
     public static var form: FormPresentationSizing { FormPresentationSizing() }
 }
 
 extension PresentationSizing where Self == PagePresentationSizing {
-    /// The size is roughly the size of a page of paper, appropriate for
-    /// informational or compositional content.
+    /// A size for reading or writing, about as wide as a page of paper.
     public static var page: PagePresentationSizing { PagePresentationSizing() }
 }
 
@@ -213,22 +211,21 @@ struct _KeepingPresentationSizing<Base: PresentationSizing>: PresentationSizing,
 }
 
 extension PresentationSizing {
-    /// Modifies self to fit the content in the specified dimensions: the
-    /// presentation is as big as its content there, whatever self proposes.
+    /// Makes the presentation fit its content along the axes you choose: there
+    /// it is as big as its content, whatever this sizing proposes.
     ///
     /// - Parameters:
     ///   - horizontal: Whether to fit the content's width.
     ///   - vertical: Whether to fit the content's height.
-    /// - Returns: A modified version of self.
+    /// - Returns: This sizing, fitting its content along those axes.
     public func fitted(horizontal: Bool, vertical: Bool) -> some PresentationSizing {
         _FittingPresentationSizing(base: self, horizontal: horizontal, vertical: vertical)
     }
 
-    /// Modifies self to be sticky in the specified dimensions — growing, but
-    /// not shrinking.
+    /// Makes the presentation grow but never shrink along the axes you choose.
     ///
-    /// The presentation keeps the largest size it has had in a sticky
-    /// dimension for as long as it is presented; presented again, it starts
+    /// The presentation keeps the largest size it has had along a sticky
+    /// axis for as long as it is presented; presented again, it starts
     /// over.
     ///
     /// ```swift
@@ -240,10 +237,10 @@ extension PresentationSizing {
     /// ```
     ///
     /// - Parameters:
-    ///   - horizontal: Whether to maintain the largest size horizontally.
-    ///   - vertical: Whether to maintain the largest size vertically.
-    /// - Returns: A modified version of self sticking to the dimensions
-    ///   specified.
+    ///   - horizontal: Whether to keep the widest the presentation has been.
+    ///   - vertical: Whether to keep the tallest the presentation has been.
+    /// - Returns: This sizing, holding on to its largest size along those
+    ///   axes.
     public func sticky(horizontal: Bool = false, vertical: Bool = false) -> some PresentationSizing {
         _KeepingPresentationSizing(base: self, horizontal: horizontal, vertical: vertical)
     }
@@ -300,7 +297,7 @@ nonisolated struct _PresentationSizingView<Content: View>: View, PresentationSiz
 @MainActor extension _PresentationSizingView: DrawsContentUnchanged {}
 
 extension View {
-    /// Sets the sizing of the containing presentation.
+    /// Sets how big the presentation this content is in should be.
     ///
     /// Apply it to a sheet's **content**: the content is proposed the size
     /// `sizing` returns, and the sheet adopts it — its outermost box takes the
@@ -318,7 +315,7 @@ extension View {
     /// and wins over the sizing's. A full-screen cover is the content area and
     /// takes no sizing.
     ///
-    /// - Parameter sizing: The sizing of the presentation.
+    /// - Parameter sizing: How to size the presentation.
     /// - Returns: A view whose presentation takes `sizing`.
     nonisolated public func presentationSizing(_ sizing: some PresentationSizing) -> some View {
         _PresentationSizingView(content: self, sizing: sizing)

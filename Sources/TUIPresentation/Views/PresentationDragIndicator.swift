@@ -15,8 +15,8 @@ import TUIView
 // MARK: - Modifier
 
 extension View {
-    /// Sets the visibility of the drag indicator on top of a sheet. Mirrors
-    /// SwiftUI's `presentationDragIndicator(_:)`.
+    /// Shows or hides the grabber along a sheet's top edge. Mirrors SwiftUI's
+    /// `presentationDragIndicator(_:)`.
     ///
     /// Apply it to the sheet's **content**, with its detents:
     ///
@@ -56,7 +56,7 @@ extension View {
     /// once. A popover and a full-screen cover have no detents, and the
     /// indicator does nothing there, as on macOS.
     ///
-    /// - Parameter visibility: The preferred visibility of the drag indicator.
+    /// - Parameter visibility: Whether the sheet should show its grabber.
     nonisolated public func presentationDragIndicator(_ visibility: Visibility) -> some View {
         _PresentationDragIndicatorView(content: self, dragIndicatorVisibility: visibility)
     }

@@ -47,8 +47,7 @@ struct _MatchedTransitionSourceShadow: Sendable {
     }
 }
 
-/// A configuration that defines the appearance of a matched transition
-/// source.
+/// How a zoom transition's source looks as the zoom grows out of it.
 ///
 /// Made by the configuration modifiers, starting from the
 /// ``EmptyMatchedTransitionSourceConfiguration`` the closure of
@@ -64,7 +63,7 @@ public protocol MatchedTransitionSourceConfiguration: Sendable {
     func _update(configuration: inout _ResolvedMatchedTransitionSourceConfiguration)
 }
 
-/// An unstyled matched transition source configuration.
+/// A transition source configuration that sets nothing: where styling starts.
 public struct EmptyMatchedTransitionSourceConfiguration: MatchedTransitionSourceConfiguration {
     /// Sets nothing.
     public func _update(configuration: inout _ResolvedMatchedTransitionSourceConfiguration) {}
@@ -110,8 +109,7 @@ struct _ShadowMatchedTransitionSourceConfiguration<Base: MatchedTransitionSource
 }
 
 extension MatchedTransitionSourceConfiguration {
-    /// Applies the specified shape as to the matched transition source,
-    /// clipping its content.
+    /// Rounds the corners of the rectangle a zoom grows from this source.
     ///
     /// The zoom's rectangle is cut to the shape as it grows from the source —
     /// a cell kept where the shape covers at least half of it, as
@@ -121,14 +119,14 @@ extension MatchedTransitionSourceConfiguration {
     /// as every shape's are: a radius of 2 is two columns, and a row's worth
     /// of the cell aspect down (``EnvironmentValues/imageCellAspect``).
     ///
-    /// - Parameter shape: The shape to use as a mask.
+    /// - Parameter shape: The shape to cut the rectangle to.
     /// - Returns: The configuration, with the clip shape set.
     public func clipShape(_ shape: RoundedRectangle) -> some MatchedTransitionSourceConfiguration {
         _ClipShapeMatchedTransitionSourceConfiguration(base: self, shape: shape)
     }
 
     // Whole-cell shadows: `Deliberate deviations from SwiftUI.md`, C10.
-    /// Applies the specified shadow effect to the matched transition source.
+    /// Casts a shadow from the rectangle a zoom grows from this source.
     ///
     /// The zoom's rectangle — its clip shape, where it has one — casts a drop
     /// shadow onto the screen it grows over, in whole cells as
@@ -152,16 +150,12 @@ extension MatchedTransitionSourceConfiguration {
             base: self, shadow: _MatchedTransitionSourceShadow(color: color, radius: max(0, radius), x: x, y: y))
     }
 
-    /// Specifies a color that will be drawn behind the content within the
-    /// matched transition source.
+    /// Fills the rectangle a zoom grows from this source with a colour.
     ///
-    /// During a zoom transition, the background color fills the interpolated
-    /// shape as it grows from the matched transition source: here, the cells
-    /// of the revealed rectangle that the screen's own content leaves without a
-    /// background of their own.
+    /// The colour shows in the cells of the growing rectangle that the
+    /// revealed screen leaves without a background of their own.
     ///
-    /// - Parameter style: The color to apply behind the content within the
-    ///   matched transition source.
+    /// - Parameter style: The colour behind the revealed screen.
     /// - Returns: The configuration, with the background set.
     public func background(_ style: Color) -> some MatchedTransitionSourceConfiguration {
         _BackgroundMatchedTransitionSourceConfiguration(base: self, color: style)
@@ -171,15 +165,14 @@ extension MatchedTransitionSourceConfiguration {
 // MARK: - The Modifiers
 
 extension View {
-    /// Identifies this view as the source of a navigation transition, such as
-    /// a zoom transition.
+    /// Marks this view as the place a zoom transition grows from and shrinks
+    /// back into.
     ///
     /// - Parameters:
-    ///   - id: The identifier, often derived from the identifier of the data
-    ///     being displayed by the view.
-    ///   - namespace: The namespace in which defines the `id`. New namespaces
-    ///     are created by adding an ``Namespace`` variable to a ``View`` type
-    ///     and reading its value in the view's body method.
+    ///   - id: A value naming this source, usually the id of the item the view
+    ///     shows. The zoom names the same value.
+    ///   - namespace: The namespace `id` belongs to: a ``Namespace`` property
+    ///     of a view, read in its body.
     /// - Returns: A view that a zoom transition with the same `id` and
     ///   `namespace` grows from.
     nonisolated public func matchedTransitionSource(id: some Hashable, in namespace: Namespace.ID) -> some View {
@@ -188,13 +181,12 @@ extension View {
             configuration: _ResolvedMatchedTransitionSourceConfiguration(), content: self)
     }
 
-    /// Identifies this view as the source of a navigation transition, such as
-    /// a zoom transition.
+    /// Marks this view as the place a zoom transition grows from, styled by
+    /// `configuration`.
     ///
-    /// The appearance of the source can be configured using the
-    /// `configuration` trailing closure. Any modifiers applied will be
-    /// smoothly interpolated when a zoom transition originates from this
-    /// matched transition source.
+    /// The closure styles the rectangle the zoom grows from this view: its
+    /// background, corners and shadow. The corners and shadow fade from the
+    /// source's to none as the rectangle fills the stack.
     ///
     /// ```swift
     /// MyView()
@@ -205,13 +197,12 @@ extension View {
     /// ```
     ///
     /// - Parameters:
-    ///   - id: The identifier, often derived from the identifier of the data
-    ///     being displayed by the view.
-    ///   - namespace: The namespace in which defines the `id`. New namespaces
-    ///     are created by adding an ``Namespace`` variable to a ``View`` type
-    ///     and reading its value in the view's body method.
-    ///   - configuration: A closure that you can use to apply styling to the
-    ///     source.
+    ///   - id: A value naming this source, usually the id of the item the view
+    ///     shows. The zoom names the same value.
+    ///   - namespace: The namespace `id` belongs to: a ``Namespace`` property
+    ///     of a view, read in its body.
+    ///   - configuration: Styles the source, starting from a configuration
+    ///     that sets nothing.
     /// - Returns: A view that a zoom transition with the same `id` and
     ///   `namespace` grows from.
     nonisolated public func matchedTransitionSource(

@@ -9,12 +9,12 @@ import TUIFoundation
 
 // MARK: - NavigationSplitView
 
-/// A view that presents views in two or three columns, where selections in
-/// leading columns control presentations in subsequent columns.
+/// Two or three columns side by side, where what the reader picks in one
+/// column decides what the next one shows.
 ///
-/// You create a navigation split view with two or three columns, and typically
-/// use it as the root view in a ``Scene``. People choose one or more items in
-/// a leading column to display details about those items in subsequent columns.
+/// It is usually the outermost view of a ``Scene``. The sidebar on the left
+/// lists things to choose from; choosing one shows it, or what it holds, in
+/// the column to its right.
 ///
 /// ## Two-Column Layout
 ///
@@ -195,8 +195,8 @@ extension NavigationSplitView where Content == EmptyView {
     /// Creates a two-column navigation split view.
     ///
     /// - Parameters:
-    ///   - sidebar: The view to show in the leading column.
-    ///   - detail: The view to show in the detail area.
+    ///   - sidebar: The first column, usually a list to choose from.
+    ///   - detail: The last column, showing what was chosen.
     public init(
         @ViewBuilder sidebar: () -> Sidebar,
         @ViewBuilder detail: () -> Detail
@@ -212,9 +212,9 @@ extension NavigationSplitView where Content == EmptyView {
     /// Creates a two-column navigation split view with programmatic visibility control.
     ///
     /// - Parameters:
-    ///   - columnVisibility: A binding to state that controls the visibility of the sidebar.
-    ///   - sidebar: The view to show in the leading column.
-    ///   - detail: The view to show in the detail area.
+    ///   - columnVisibility: Whether the sidebar is showing; written back when the reader hides or shows it.
+    ///   - sidebar: The first column, usually a list to choose from.
+    ///   - detail: The last column, showing what was chosen.
     public init(
         columnVisibility: Binding<NavigationSplitViewVisibility>,
         @ViewBuilder sidebar: () -> Sidebar,
@@ -235,9 +235,9 @@ extension NavigationSplitView {
     /// Creates a three-column navigation split view.
     ///
     /// - Parameters:
-    ///   - sidebar: The view to show in the leading column.
-    ///   - content: The view to show in the middle column.
-    ///   - detail: The view to show in the detail area.
+    ///   - sidebar: The first column, usually a list to choose from.
+    ///   - content: The middle column, showing what the sidebar chose.
+    ///   - detail: The last column, showing what was chosen.
     public init(
         @ViewBuilder sidebar: () -> Sidebar,
         @ViewBuilder content: () -> Content,
@@ -254,10 +254,10 @@ extension NavigationSplitView {
     /// Creates a three-column navigation split view with programmatic visibility control.
     ///
     /// - Parameters:
-    ///   - columnVisibility: A binding to state that controls the visibility of leading columns.
-    ///   - sidebar: The view to show in the leading column.
-    ///   - content: The view to show in the middle column.
-    ///   - detail: The view to show in the detail area.
+    ///   - columnVisibility: Which leading columns are showing; written back when the reader changes them.
+    ///   - sidebar: The first column, usually a list to choose from.
+    ///   - content: The middle column, showing what the sidebar chose.
+    ///   - detail: The last column, showing what was chosen.
     public init(
         columnVisibility: Binding<NavigationSplitViewVisibility>,
         @ViewBuilder sidebar: () -> Sidebar,

@@ -9,8 +9,8 @@
 import TUICore
 import TUIFoundation
 
-/// A layout container that arranges its children in a vertical line and allows
-/// the user to resize them using dividers placed between them.
+/// Stacks its children top to bottom, with a divider between each pair that
+/// the reader can move to resize them.
 ///
 /// The vertical twin of ``HSplitView``: Up and Down move a divider, and a
 /// pane's `.frame(minHeight:idealHeight:maxHeight:)` bounds it. Its sizes

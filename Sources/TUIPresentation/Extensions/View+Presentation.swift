@@ -9,7 +9,7 @@ import TUIFoundation
 // MARK: - Alert Presentation
 
 extension View {
-    /// Presents an alert when a binding to a Boolean value is true.
+    /// Shows an alert over this view for as long as `isPresented` is `true`.
     ///
     /// This modifier mirrors SwiftUI's `.alert(isPresented:)` pattern. When
     /// `isPresented` is `true`, the base content is dimmed and the alert is
@@ -44,11 +44,11 @@ extension View {
     ///
     /// - Parameters:
     ///   - titleKey: The key for the alert title.
-    ///   - isPresented: A binding to a Boolean value that determines whether
-    ///     to present the alert.
-    ///   - actions: A ViewBuilder returning the alert action buttons.
-    ///   - message: A ViewBuilder returning the alert message content.
-    /// - Returns: A view that presents an alert conditionally.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - actions: Builds the alert's buttons.
+    ///   - message: Builds the alert's message.
+    /// - Returns: This view, with the alert over it while `isPresented` is
+    ///   `true`.
     nonisolated public func alert<Actions: View, Message: View>(
         _ titleKey: LocalizedStringKey,
         isPresented: Binding<Bool>,
@@ -67,11 +67,11 @@ extension View {
     ///
     /// - Parameters:
     ///   - title: The alert title.
-    ///   - isPresented: A binding to a Boolean value that determines whether
-    ///     to present the alert.
-    ///   - actions: A ViewBuilder returning the alert action buttons.
-    ///   - message: A ViewBuilder returning the alert message content.
-    /// - Returns: A view that presents an alert conditionally.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - actions: Builds the alert's buttons.
+    ///   - message: Builds the alert's message.
+    /// - Returns: This view, with the alert over it while `isPresented` is
+    ///   `true`.
     @_disfavoredOverload
     nonisolated public func alert<S: StringProtocol, Actions: View, Message: View>(
         _ title: S,
@@ -95,10 +95,10 @@ extension View {
     ///
     /// - Parameters:
     ///   - titleKey: The key for the alert title.
-    ///   - isPresented: A binding to a Boolean value that determines whether
-    ///     to present the alert.
-    ///   - actions: A ViewBuilder returning the alert action buttons.
-    /// - Returns: A view that presents an alert conditionally.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - actions: Builds the alert's buttons.
+    /// - Returns: This view, with the alert over it while `isPresented` is
+    ///   `true`.
     nonisolated public func alert<Actions: View>(
         _ titleKey: LocalizedStringKey,
         isPresented: Binding<Bool>,
@@ -116,10 +116,10 @@ extension View {
     ///
     /// - Parameters:
     ///   - title: The alert title.
-    ///   - isPresented: A binding to a Boolean value that determines whether
-    ///     to present the alert.
-    ///   - actions: A ViewBuilder returning the alert action buttons.
-    /// - Returns: A view that presents an alert conditionally.
+    ///   - isPresented: A binding that keeps the alert up while it is `true`.
+    ///   - actions: Builds the alert's buttons.
+    /// - Returns: This view, with the alert over it while `isPresented` is
+    ///   `true`.
     @_disfavoredOverload
     nonisolated public func alert<S: StringProtocol, Actions: View>(
         _ title: S,
@@ -230,7 +230,7 @@ extension View {
 // MARK: - Modal Presentation
 
 extension View {
-    /// Presents a modal overlay when a binding to a Boolean value is true.
+    /// Shows content in a modal overlay for as long as `isPresented` is `true`.
     ///
     /// This modifier dims the base content and displays the provided content
     /// centered on top when `isPresented` is `true`. Use this for custom modal
@@ -254,8 +254,7 @@ extension View {
     /// ```
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to a Boolean value that determines whether
-    ///     to present the modal.
+    ///   - isPresented: A binding that keeps the modal up while it is `true`.
     ///   - onDismiss: A closure run after the modal is dismissed, or `nil` for
     ///     no callback.
     ///   - content: A ViewBuilder returning the modal content, called only
@@ -320,7 +319,7 @@ extension View {
             postsDockWhileDismissed: !isAboutAnItem, onDismiss: onDismiss)
     }
 
-    /// Presents content modally when a binding to a Boolean value is true.
+    /// Shows content in a sheet for as long as `isPresented` is `true`.
     ///
     /// A SwiftUI-compatible spelling of ``modal(isPresented:onDismiss:content:)``:
     /// the terminal presents the content as a centred overlay that dims the
@@ -334,8 +333,7 @@ extension View {
     /// content's ``View/presentationCompactAdaptation(_:)`` asks.
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to a Boolean value that determines whether
-    ///     to present the sheet.
+    ///   - isPresented: A binding that keeps the sheet up while it is `true`.
     ///   - onDismiss: An optional closure run when the sheet is dismissed.
     ///   - content: A ViewBuilder returning the sheet content, called only
     ///     while the sheet is presented, each time it is drawn.

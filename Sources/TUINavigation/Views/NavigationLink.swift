@@ -444,7 +444,7 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Configures whether navigation links show a disclosure indicator.
+    /// Chooses whether navigation links draw an arrow after their labels.
     /// Mirrors SwiftUI's `navigationLinkIndicatorVisibility(_:)`.
     ///
     /// Applied to a list or a stack, it reaches every link inside; applied to

@@ -15,7 +15,7 @@ import TUIView
 
 // MARK: - DialogSeverity
 
-/// The severity of an alert or confirmation dialog. Mirrors SwiftUI's
+/// How serious an alert or confirmation dialog is. Mirrors SwiftUI's
 /// `DialogSeverity`.
 ///
 /// Use it to say that people need to take extra care with a dialog — when an
@@ -39,17 +39,15 @@ public struct DialogSeverity: Equatable, Sendable {
 
     private let kind: Kind
 
-    /// The default dialog severity. Alerts that present an error use
-    /// ``critical`` and all others use ``standard``.
+    /// Lets the dialog decide: an alert about an error is ``critical``, and
+    /// every other dialog is ``standard``.
     public static let automatic = Self(kind: .automatic)
 
-    /// A severity that indicates the dialog is being displayed for the purpose
-    /// of presenting information to the user.
+    /// An ordinary dialog, there to inform or to ask.
     public static let standard = Self(kind: .standard)
 
-    /// A severity that indicates extra attention should be given to the
-    /// dialog, for example when unexpected data loss may occur as a result of
-    /// the action taken.
+    /// A dialog that people should read with care, such as one whose action
+    /// could lose data they don't expect to lose.
     public static let critical = Self(kind: .critical)
 }
 
