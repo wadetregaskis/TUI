@@ -12,7 +12,7 @@ import TUIView
 @MainActor
 extension Group {
     // Where the members differ from SwiftUI's: decisions D1S.
-    /// Constructs a group from the subviews of the given view.
+    /// Makes a group whose content is built from another view's members.
     ///
     /// Use this initializer to build a container of your own: `transform`
     /// receives `view`'s members as a ``SubviewsCollection`` and builds the
@@ -61,9 +61,8 @@ extension Group {
     /// `transform` builds are the stack's children.
     ///
     /// - Parameters:
-    ///   - view: The view to get the subviews of.
-    ///   - transform: A closure that constructs a view from the collection of
-    ///     subviews.
+    ///   - view: The view whose members `transform` is handed.
+    ///   - transform: Builds the group's content from those members.
     public init<Base: View, Result: View>(
         subviews view: Base,
         @ViewBuilder transform: @escaping (SubviewsCollection) -> Result
@@ -74,7 +73,7 @@ extension Group {
 
 // MARK: - Group Elements Of Content
 
-/// Transforms the subviews of a given view into a resulting content view.
+/// The content of a group built from another view's members.
 ///
 /// You don't use this type directly: ``Group/init(subviews:transform:)``
 /// creates it.

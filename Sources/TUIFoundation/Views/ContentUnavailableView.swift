@@ -184,11 +184,9 @@ where
 {
     /// A content unavailable view for empty search results.
     ///
-    /// Inside a `searchable` modifier, it names the query
-    /// — "No Results for "zzz"" — as SwiftUI's does: "A `ContentUnavailableView`
-    /// initialized with this static member is expected to be contained within a
-    /// searchable view hierarchy. Such a configuration enables the search query
-    /// to be parsed into the view's description." Elsewhere, or with the query
+    /// Put it inside a `searchable` modifier's content: there it reads the
+    /// query from the search field and names it in its description — "No
+    /// Results for "zzz"" — as SwiftUI's does. Elsewhere, or with the query
     /// empty, it says "No Results".
     public static var search: Self {
         Self(

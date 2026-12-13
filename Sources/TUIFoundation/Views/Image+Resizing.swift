@@ -8,24 +8,23 @@
 //  License: MIT
 
 @MainActor extension Image {
-    /// The modes that SwiftUI uses to resize an image to fit within its
-    /// containing view — mirrors SwiftUI's `Image.ResizingMode`.
+    /// How a resizable image covers a frame bigger or smaller than itself,
+    /// as SwiftUI's `Image.ResizingMode` chooses.
     public enum ResizingMode: Sendable, Hashable {
-        /// A mode to repeat the image at its original size, as many times as
-        /// necessary to fill the available space.
+        /// Lay copies of the image side by side, each at its original size,
+        /// until the frame is covered.
         ///
         /// The original size is the image's size in points over a cell's, where
         /// the terminal's cell size is known, as an image that is not resizable
         /// is drawn; elsewhere it is the size the whole image fits its frame at.
         case tile
 
-        /// A mode to enlarge or reduce the size of an image so that it fills
-        /// the available space.
+        /// Scale one copy of the image up or down to cover the frame.
         case stretch
     }
 
-    /// Sets the mode by which SwiftUI resizes an image to fit its space —
-    /// mirrors SwiftUI's `resizable(capInsets:resizingMode:)`.
+    /// Lets this image grow or shrink to its frame, as SwiftUI's
+    /// `resizable(capInsets:resizingMode:)` does.
     ///
     /// A resizable image fills its frame, its aspect not kept, unless a
     /// content mode around it — ``View/scaledToFit()``,

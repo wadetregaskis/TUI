@@ -80,19 +80,19 @@
         return copy
     }
 
-    /// Indicates whether SwiftUI renders an image as-is, or by using a
-    /// different mode — mirrors SwiftUI's `Image.TemplateRenderingMode`.
+    /// Whether an image keeps its own colours or is drawn as a shape in the
+    /// foreground colour, as SwiftUI's `Image.TemplateRenderingMode` chooses.
     public enum TemplateRenderingMode: Sendable, Hashable {
-        /// A mode that renders all non-transparent pixels as the foreground
-        /// color.
+        /// Draw the image as a silhouette: every pixel that isn't fully
+        /// transparent takes the foreground colour.
         case template
 
-        /// A mode that renders pixels of bitmap images as-is.
+        /// Draw a raster image's pixels in their own colours.
         case original
     }
 
-    /// Indicates whether SwiftUI renders an image as-is, or by using a
-    /// different mode — mirrors SwiftUI's `renderingMode(_:)`.
+    /// Chooses whether this image keeps its own colours or takes the
+    /// foreground colour, as SwiftUI's `renderingMode(_:)` does.
     ///
     /// `.template` draws a raster image's pixels in the foreground style (or
     /// the palette's foreground), each at its own alpha, so an icon takes the

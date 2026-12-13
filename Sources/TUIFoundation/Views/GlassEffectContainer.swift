@@ -58,8 +58,8 @@ nonisolated public struct GlassEffectContainer<Content: View>: View {
     /// The views whose glass is drawn together.
     let content: Content
 
-    /// Creates a glass effect container with the provided spacing, extracting
-    /// glass shapes from the provided content.
+    /// Makes a container that gathers the glass shapes in `content` and draws
+    /// those within `spacing` cells of each other as one.
     ///
     /// - Parameters:
     ///   - spacing: How close, in cells, two glass shapes come before they are

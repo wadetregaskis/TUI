@@ -37,16 +37,16 @@ import TUIView
 /// app that asks for the macros builds swift-syntax; without it the key is
 /// written out by hand, as above.
 public protocol ContainerValueKey {
-    /// The type of value produced by the container value.
+    /// The type this key stores.
     associatedtype Value
 
-    /// The default value of the container value.
+    /// What a container reads for this key when no view has set it.
     static var defaultValue: Value { get }
 }
 
 // MARK: - Container Values
 
-/// A collection of container values associated with a given view.
+/// The values a view leaves for the container around it to read.
 ///
 /// Container values are set on a view with ``View/containerValue(_:_:)``, and
 /// tags with ``View/tag(_:includeOptional:)``. Like preferences, they are read
@@ -79,7 +79,8 @@ public struct ContainerValues {
     /// No values and no tags: what a view that sets none reports.
     init() {}
 
-    /// Accesses the particular container value associated with a custom key.
+    /// Reads or writes the value stored under a key of your own, or the key's
+    /// default when nothing has been stored.
     ///
     /// - Parameter key: The key's type.
     public subscript<Key: ContainerValueKey>(key: Key.Type) -> Key.Value {
@@ -103,9 +104,8 @@ public struct ContainerValues {
     /// `.tag(_:)` wins, and any explicit tag beats the one a `ForEach` row gets
     /// from its element's `id`.
     ///
-    /// - Parameter type: The type to get the tag value for.
-    /// - Returns: The tag value for the given type if the subview has one,
-    ///   otherwise `nil`.
+    /// - Parameter type: The type of tag wanted.
+    /// - Returns: The tag that answers for `type`, or `nil` when there is none.
     public func tag<V: Hashable>(for type: V.Type) -> V? {
         for tag in tags.reversed() {
             if let value = resolveTag(tag.value, includeOptional: tag.includeOptional, as: V.self) {
@@ -115,11 +115,11 @@ public struct ContainerValues {
         return nil
     }
 
-    /// Returns true if the container values contain a tag matching a given
-    /// value.
+    /// Whether the tag in force for `V` equals `tag`.
     ///
-    /// - Parameter tag: The tag value to check for.
-    /// - Returns: If the container values has a tag matching the given value.
+    /// - Parameter tag: The value to compare with.
+    /// - Returns: `true` when the tag that answers for the type of `tag` is
+    ///   equal to it; `false` when it differs or there is none.
     public func hasTag<V: Hashable>(_ tag: V) -> Bool {
         self.tag(for: V.self) == tag
     }
@@ -158,14 +158,15 @@ nonisolated struct _ContainerValueView<Content: View>: View {
 }
 
 extension View {
-    /// Sets a particular container value of a view.
+    /// Leaves a value on this view for the container around it to read.
     ///
-    /// Use this modifier to set one of the writable properties of the
-    /// ``ContainerValues`` structure, including custom values that you create.
-    /// The value is read by the container closest around this view — through
+    /// The key path names a property of ``ContainerValues``: one TUI declares,
+    /// or one of your own made with a ``ContainerValueKey``. The value is read
+    /// by the container closest around this view — through
     /// ``Subview/containerValues``, ``LayoutSubview/containerValues`` or
     /// ``SectionConfiguration/containerValues`` — and by nothing further out,
-    /// even a container with only this one view in it. A key path into a property of a value sets just that part:
+    /// even a container with only this one view in it. A key path into a
+    /// property of a value sets just that part:
     ///
     /// ```swift
     /// Text("B")
@@ -174,10 +175,10 @@ extension View {
     /// ```
     ///
     /// - Parameters:
-    ///   - keyPath: A key path that indicates the property of the
-    ///     ``ContainerValues`` structure to update.
-    ///   - value: The new value to set for the item specified by `keyPath`.
-    /// - Returns: A view that has the given value set in its container values.
+    ///   - keyPath: Which property of ``ContainerValues`` to write, or which
+    ///     part of one.
+    ///   - value: What to store there.
+    /// - Returns: This view, carrying the value for its container.
     nonisolated public func containerValue<V>(
         _ keyPath: WritableKeyPath<ContainerValues, V>, _ value: V
     ) -> some View {

@@ -14,11 +14,11 @@
 
 // MARK: - Coordinate Space
 
-/// A resolved coordinate space created by the coordinate space protocol.
+/// The space a ``CoordinateSpaceProtocol`` value stands for, once resolved.
 ///
-/// You don't typically use `CoordinateSpace` directly. Instead, use the static
-/// properties and functions of ``CoordinateSpaceProtocol`` such as `.global`,
-/// `.local`, and `.named(_:)`.
+/// An app rarely names this type. It writes `.global`, `.local` or
+/// `.named(_:)` where a ``CoordinateSpaceProtocol`` is wanted, and TUI turns
+/// that into one of these cases.
 ///
 /// Not `Sendable`, as SwiftUI's is not: a name is any `Hashable`, held as an
 /// `AnyHashable`, and nothing says the value inside is safe to share.
@@ -52,13 +52,13 @@ extension CoordinateSpace {
 
 // MARK: - Coordinate Space Protocol
 
-/// A frame of reference within the layout system.
+/// A space to measure a view's position in: an origin cell and the columns
+/// and rows counted from it.
 ///
-/// All geometric properties of a view, including size, position, and
-/// transform, are defined within the local coordinate space of the view's
-/// parent. These values can be converted into other coordinate spaces by
-/// passing types conforming to this protocol into functions such as
-/// `GeometryProxy.frame(in:)`.
+/// A view's size and position start out relative to its parent. Pass a value
+/// of a conforming type to a function such as `GeometryProxy.frame(in:)` to
+/// have them given relative to some other place instead: the screen, a view
+/// you named, or the nearest scroll view.
 public protocol CoordinateSpaceProtocol {
     /// The resolved coordinate space.
     var coordinateSpace: CoordinateSpace { get }
@@ -83,11 +83,11 @@ public struct GlobalCoordinateSpace: CoordinateSpaceProtocol, Sendable {
     public var coordinateSpace: CoordinateSpace { .global }
 }
 
-/// A named coordinate space.
+/// A coordinate space picked out by a name.
 ///
-/// Use the ``View/coordinateSpace(_:)`` modifier to assign a name to the local
-/// coordinate space of a parent view. Child views can then refer to that
-/// coordinate space using `.named(_:)`.
+/// Give a view's space a name with ``View/coordinateSpace(_:)``; any view
+/// inside it can then measure itself against that view by passing
+/// `.named(_:)` with the same name.
 public struct NamedCoordinateSpace: CoordinateSpaceProtocol, Equatable {
     /// The name the space resolves to: the one given, or the scroll view's.
     let name: AnyHashable
@@ -109,30 +109,29 @@ struct ScrollViewSpaceName: Hashable, Sendable {
 }
 
 extension CoordinateSpaceProtocol where Self == LocalCoordinateSpace {
-    /// The local coordinate space of the current view.
+    /// The asking view's own space, with `(0, 0)` at its top-left cell.
     public static var local: LocalCoordinateSpace { LocalCoordinateSpace() }
 }
 
 extension CoordinateSpaceProtocol where Self == GlobalCoordinateSpace {
-    /// The global coordinate space at the root of the view hierarchy.
+    /// The whole screen's space, with `(0, 0)` at the terminal's top-left cell.
     public static var global: GlobalCoordinateSpace { GlobalCoordinateSpace() }
 }
 
 extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
-    /// Creates a named coordinate space using the given value.
+    /// The space of the view around this one that took `name`.
     ///
-    /// Use the ``View/coordinateSpace(_:)`` modifier to assign a name to the
-    /// local coordinate space of a parent view. Child views can then refer to
-    /// that coordinate space using `.named(_:)`.
+    /// A view takes a name with ``View/coordinateSpace(_:)``. Pass the same
+    /// name here, from any view inside it, to measure against it.
     ///
-    /// - Parameter name: A unique value that identifies the coordinate space.
-    /// - Returns: A named coordinate space identified by the given value.
+    /// - Parameter name: The name, which no other space in scope should share.
+    /// - Returns: The space that answers to `name`.
     public static func named(_ name: some Hashable) -> NamedCoordinateSpace {
         NamedCoordinateSpace(name: AnyHashable(name))
     }
 
-    /// The named coordinate space that is added by the system for the
-    /// innermost containing scroll view.
+    /// The space of the nearest scroll view around the asking view, which TUI
+    /// names for you.
     ///
     /// The scroll view's viewport: content moves through it as it scrolls. A
     /// view in no scroll view is answered in the global space, as SwiftUI's is.
@@ -140,9 +139,8 @@ extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
         NamedCoordinateSpace(name: AnyHashable(ScrollViewSpaceName(axis: nil)))
     }
 
-    /// The named coordinate space that is added by the system for the
-    /// innermost containing scroll view that allows scrolling along the
-    /// provided axis.
+    /// The space of the nearest scroll view around the asking view that
+    /// scrolls along `axis`, which TUI names for you.
     ///
     /// - Parameter axis: The axis the scroll view must scroll along.
     /// - Returns: That scroll view's space.

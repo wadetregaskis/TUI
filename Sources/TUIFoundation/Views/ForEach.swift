@@ -84,7 +84,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// only ``idKeyPath`` says; see ``elementID(of:)``.
     @usableFromInline let directID: ((Data.Element) -> ID)?
 
-    /// A function to create content on demand using the underlying data.
+    /// Builds the view for one element, called as each row is needed.
     public var content: (Data.Element) -> Content
 
     /// The `.onMove(perform:)` row-reorder action, if attached: `(source

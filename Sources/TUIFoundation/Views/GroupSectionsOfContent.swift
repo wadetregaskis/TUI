@@ -14,7 +14,7 @@ import TUIView
 
 @MainActor
 extension Group {
-    /// Constructs a group from the sections of the given view.
+    /// Makes a group whose content is built from another view's sections.
     ///
     /// `transform` receives `view`'s sections as a ``SectionCollection``: each
     /// ``Section`` among its members is one, and the members between them form
@@ -32,9 +32,8 @@ extension Group {
     /// ```
     ///
     /// - Parameters:
-    ///   - view: The view to extract the sections of.
-    ///   - transform: A closure that constructs a view from the collection of
-    ///     sections.
+    ///   - view: The view whose sections `transform` is handed.
+    ///   - transform: Builds the group's content from those sections.
     public init<Base: View, Result: View>(
         sections view: Base,
         @ViewBuilder transform: @escaping (SectionCollection) -> Result
@@ -45,7 +44,7 @@ extension Group {
 
 // MARK: - Group Sections Of Content
 
-/// Transforms the sections of a given view into a resulting content view.
+/// The content of a group built from another view's sections.
 ///
 /// You don't use this type directly: ``Group/init(sections:transform:)``
 /// creates it.

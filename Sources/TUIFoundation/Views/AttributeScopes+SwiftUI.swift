@@ -52,19 +52,19 @@ extension AttributeScopes {
     /// > — is ambiguous there, and an attribute only SwiftUI has, such as
     /// > `kern`, compiles and then fails to link. Linux and Windows have neither problem.
     public struct SwiftUIAttributes: AttributeScope {
-        /// A property for accessing a font attribute.
+        /// The font a run asks for.
         public let font: FontAttribute
 
-        /// A property for accessing a foreground color attribute.
+        /// The colour a run's characters are drawn in.
         public let foregroundColor: ForegroundColorAttribute
 
-        /// A property for accessing a background color attribute.
+        /// The colour that fills the cells behind a run.
         public let backgroundColor: BackgroundColorAttribute
 
-        /// A property for accessing a strikethrough style attribute.
+        /// The line struck through a run, if any.
         public let strikethroughStyle: StrikethroughStyleAttribute
 
-        /// A property for accessing an underline style attribute.
+        /// The line drawn under a run, if any.
         public let underlineStyle: UnderlineStyleAttribute
 
         #if !canImport(CoreText)
@@ -90,8 +90,8 @@ extension AttributeScopes {
         /// (``ParagraphAlignmentAttribute``).
         public let paragraphAlignment: ParagraphAlignmentAttribute
 
-        /// A property for accessing attributes defined by the Foundation
-        /// framework. Of those, a ``Text`` draws `link` (and, where
+        /// Foundation's own attributes, reached through this scope. Of
+        /// those, a ``Text`` draws `link` (and, where
         /// Foundation has it, `inlinePresentationIntent`); see
         /// ``Text/init(_:)-(AttributedString)``.
         public let foundation: FoundationAttributes

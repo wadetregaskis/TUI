@@ -9,8 +9,7 @@
 
 import Foundation
 
-/// A button with a standard appearance that opens app-specific help
-/// documentation.
+/// The usual help button: press it to show your app's help.
 ///
 /// ```swift
 /// HelpLink {
@@ -30,19 +29,20 @@ public struct HelpLink {
 
     @Environment(\.openURL) private var openURL
 
-    /// Constructs a new help link with the specified action.
+    /// Makes a help button that runs `action` when pressed.
     ///
-    /// - Parameter action: The action to perform when the link is activated.
+    /// - Parameter action: What to do when the button is pressed or clicked,
+    ///   such as showing a help sheet.
     public init(action: @escaping () -> Void) {
         self.action = action
         self.destination = nil
     }
 
-    /// Constructs a new help link that opens the specified destination URL,
+    /// Makes a help button that opens `destination` when pressed,
     /// through the environment's ``EnvironmentValues/openURL`` — so a custom
     /// ``OpenURLAction`` can take it over, as with ``Link``.
     ///
-    /// - Parameter destination: The URL to open when the link is activated.
+    /// - Parameter destination: Where your help lives.
     public init(destination: URL) {
         self.action = nil
         self.destination = destination

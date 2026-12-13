@@ -6,11 +6,11 @@
 
 // MARK: - Button Role
 
-/// A value that describes the purpose of a button.
+/// What a button is for: cancelling, deleting, closing or confirming.
 ///
-/// Use button roles to give buttons a semantic meaning that affects
-/// their appearance and behavior. In alerts and dialogs, buttons are
-/// automatically ordered based on their role.
+/// A role tells TUI what pressing the button means, so it can style the
+/// button to suit and, in alerts and dialogs, put it in its usual place
+/// among the others.
 ///
 /// - `cancel`: A button that cancels the current operation. Placed on the left.
 /// - `destructive`: A button that deletes data or performs an irreversible action.
@@ -33,12 +33,12 @@ public struct ButtonRole: Equatable, Sendable {
     /// Use for buttons that delete user data or perform irreversible operations.
     public static let destructive = Self("destructive")
 
-    /// A role that indicates a button that closes the current operation.
+    /// The role of a button that ends what is under way and keeps the work.
     ///
-    /// Unlike a cancel operation, a close operation doesn't lose progress.
+    /// Closing differs from cancelling: nothing done so far is thrown away.
     public static let close = Self("close")
 
-    /// A role that indicates a button that confirms an operation.
+    /// The role of a button that accepts what is under way and carries it out.
     public static let confirm = Self("confirm")
 
     /// The key for the title a button with this role and no label of its own
@@ -304,8 +304,7 @@ nonisolated public struct Button: View {
         self.init(storedAction: mainActorAction(action), role: nil, label: label)
     }
 
-    /// Creates a button based on a configuration for a style with a custom
-    /// appearance and custom interaction behavior.
+    /// Makes a button from a primitive button style's configuration.
     ///
     /// Use it inside a ``PrimitiveButtonStyle``'s
     /// ``PrimitiveButtonStyle/makeBody(configuration:)`` to build the button the
@@ -321,7 +320,8 @@ nonisolated public struct Button: View {
     /// }
     /// ```
     ///
-    /// - Parameter configuration: The properties of the button being styled.
+    /// - Parameter configuration: What the style was handed to describe the
+    ///   button: its label, action and role.
     public init(_ configuration: PrimitiveButtonStyleConfiguration) {
         self.label = configuration.label.title
         self.labelView = configuration.label.view
@@ -980,7 +980,7 @@ extension _ButtonCore {
 
 // MARK: - Repeat behaviour
 
-/// The options for controlling the repeatability of button actions.
+/// Whether holding a button down performs its action again and again.
 ///
 /// A button can be held three ways, as in SwiftUI: the mouse, its keyboard
 /// shortcut, and Return or Space while it has the focus. Under ``enabled``
@@ -1031,8 +1031,8 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets whether buttons in this view should repeatedly trigger their
-    /// actions on prolonged interactions.
+    /// Chooses whether a button in this view acts again and again while it is
+    /// held down, or only once.
     ///
     /// ```swift
     /// Button("+") { count += 1 }

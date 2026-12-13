@@ -40,8 +40,8 @@ package protocol ContextResolvedCollection {
 // MARK: - ForEach(subviews:content:)
 
 extension ForEach where Content: View {
-    /// Creates an instance that uniquely identifies and creates views across
-    /// updates based on the subviews of a given view.
+    /// Makes a loop over the members of another view, building one row from
+    /// each and keeping track of which row is which from one update to the next.
     ///
     /// One row per member of `view` — the members ``Group/init(subviews:transform:)``
     /// hands its transform — each identified by its ``Subview/id``, so a row's
@@ -57,8 +57,9 @@ extension ForEach where Content: View {
     /// }
     /// ```
     ///
-    /// Subviews are proxies to the resolved views they represent: modifiers on
-    /// the original view apply before modifiers applied to the subview.
+    /// A subview stands in for a member as it was already built, so the
+    /// member's own modifiers take effect first and the ones the loop adds
+    /// wrap them.
     ///
     /// The members are resolved where the loop is drawn, so this works wherever
     /// a `ForEach` is laid out as views — a stack, a `Layout`, a `Group`, on its
@@ -67,8 +68,8 @@ extension ForEach where Content: View {
     /// read their rows without drawing them, and see this loop as empty.
     ///
     /// - Parameters:
-    ///   - view: The view to extract the subviews of.
-    ///   - content: The view builder that creates views from subviews.
+    ///   - view: The view whose members to loop over.
+    ///   - content: Builds a row from one member.
     @MainActor public init<V: View>(
         subviews view: V, @ViewBuilder content: @escaping (Subview) -> Content
     ) where Data == ForEachSubviewCollection<Content>, ID == Subview.ID {
@@ -76,8 +77,8 @@ extension ForEach where Content: View {
     }
 }
 
-/// A collection which allows a view to be treated as a collection of its
-/// subviews in a for each loop.
+/// The members of a view, seen as a collection that a `ForEach` can loop
+/// over.
 ///
 /// You don't use this type directly: ``ForEach/init(subviews:content:)``
 /// creates it.
