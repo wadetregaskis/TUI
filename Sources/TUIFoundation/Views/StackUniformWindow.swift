@@ -653,7 +653,7 @@ final class StackWindowState {
             focusedOrdinal: focusedOrdinal,
             edges: RingEdges(window, state: state, rows: children.dataSignature), count: count, child: { children[$0] },
             lazy: lazyFocusSeek(children: children, state: state, around: candidates.band.first ?? 0),
-            width: width, viewportHeight: window.viewportHeight, context: childContext)
+            width: width, rowHeight: { _ in extent }, context: childContext)
         let offBand = Set(candidates.offBand).union(continuations.filter { !candidates.band.contains($0) }).sorted()
         let ringOnly = Set(continuations).subtracting(candidates.band).subtracting(candidates.offBand)
         // Classic mode (no reply channel) keeps every row inline in the
@@ -694,7 +694,7 @@ final class StackWindowState {
         let rowContext = uniformRowPlacement(childContext, width: width, pitch: pitch, totalHeight: totalHeight)
         // Drawn ahead of the band, as each stands above it (`drawOffBandRow`).
         let drawnAbove = drawOffBandRows(
-            graftRows, above: true, band: rows, width: width, viewportHeight: window.viewportHeight,
+            graftRows, above: true, band: rows, width: width, extent: extent,
             unseen: ringOnly, rowContext: rowContext)
 
         var result = FrameBuffer()
@@ -716,7 +716,7 @@ final class StackWindowState {
         }
         // And those below it after, where they stand.
         let drawn = drawnAbove + drawOffBandRows(
-            graftRows, above: false, band: rows, width: width, viewportHeight: window.viewportHeight,
+            graftRows, above: false, band: rows, width: width, extent: extent,
             unseen: ringOnly, rowContext: rowContext)
         for (ordinal, drawn) in drawn {
             graftOffBandRow(drawn, into: &result, bandLocalY: ordinal * pitch - sliceOrigin)

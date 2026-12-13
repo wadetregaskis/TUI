@@ -665,7 +665,7 @@ private enum PulledPlace {
             ordinals += boundFocusRows(
                 count: frame.rowCount, child: { frame.child(at: $0) },
                 lazy: lazyFocusSeek(children: frame.children, state: frame.state, around: first.ordinal), width: width,
-                viewportHeight: window.viewportHeight, context: context)
+                rowHeight: { _ in window.viewportHeight }, context: context)
             // And the children beside the focus, for the focusable nearest it.
             ordinals = Array(Set(ordinals + frame.focusBeyond.keys + frame.focusEntry.keys)).filter {
                 $0 < first.ordinal || $0 > last.ordinal
@@ -704,7 +704,7 @@ private enum PulledPlace {
     ) -> FrameBuffer {
         guard frame.isPulled(ordinal) else {
             return drawOffBandRow(
-                frame.child(at: ordinal), width: width, viewportHeight: window.viewportHeight, context: context)
+                frame.child(at: ordinal), width: width, height: window.viewportHeight, context: context)
         }
         var request = ScrollContentWindow(
             offset: -window.viewportHeight, viewportHeight: window.viewportHeight,

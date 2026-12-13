@@ -41,7 +41,7 @@ import TUIView
     /// (``farFocusContinuation(from:focused:direction:count:state:rows:keys:walk:)``),
     /// so the frames the focus stays put walk no further than this. The walk
     /// in from an edge, when the focus stands just outside the stack, has no
-    /// cap either (``edgeFocusStop(_:count:child:width:viewportHeight:state:rows:context:)``).
+    /// cap either (``edgeFocusStop(_:count:child:width:rowHeight:state:rows:context:)``).
     static var focusReachProbeCap: Int { 64 }
 
     /// The nearest row beyond `origin` in `direction` (+1 down, −1 up) that
@@ -56,11 +56,17 @@ import TUIView
     /// made (``StateStorage/beginThrowawayDraw()``), and the row it stops at
     /// keeps its state as a drawn row does; neither the real ring nor any live
     /// input service is touched, and no `onAppear` runs.
+    ///
+    /// Each row is drawn at `rowHeight`, the height the frame draws it at:
+    /// a row the band or a graft draws too, the focused row's neighbour
+    /// above all, which is asked again on every frame, is then served from
+    /// the entry that drawing stored, rather than built again at another
+    /// size.
     /// Returns `nil` when nothing within `cap` rows registers; with no cap,
     /// the walk goes on to the end of `rows`.
     func nearestFocusableRow(
         from origin: Int, direction: Int, within rows: Range<Int>, cap: Int?,
-        child: (Int) -> ChildView, width: Int, viewportHeight: Int,
+        child: (Int) -> ChildView, width: Int, rowHeight: (Int) -> Int,
         isolated: RenderContext
     ) -> Int? {
         var probe = origin + direction
@@ -98,7 +104,7 @@ import TUIView
                 isolated.stateStorage?.beginThrowawayDraw()
                 isolated.environment.focusManager?.noteFocusWalkRow()
                 _ = child(probe).render(
-                    width: width, height: viewportHeight, context: probeContext)
+                    width: width, height: rowHeight(probe), context: probeContext)
                 // Asked directly now, rather than inferred from the side effect of
                 // an auto-focus. A disabled control still REGISTERS (with
                 // `canBeFocused` false — the ring filters it at move time), so
@@ -119,7 +125,7 @@ import TUIView
     /// ring continues past any non-focusable run adjacent to focus.
     func focusRingContinuations(
         focusedOrdinal: Int?, count: Int,
-        child: (Int) -> ChildView, width: Int, viewportHeight: Int,
+        child: (Int) -> ChildView, width: Int, rowHeight: (Int) -> Int,
         state: StackWindowState, rows: AnyEquatableBox?, context: RenderContext
     ) -> [Int] {
         guard let focused = focusedOrdinal else { return [] }
@@ -129,7 +135,7 @@ import TUIView
         func walk(_ origin: Int, _ direction: Int, _ rows: Range<Int>, _ cap: Int?) -> Int? {
             nearestFocusableRow(
                 from: origin, direction: direction, within: rows, cap: cap,
-                child: child, width: width, viewportHeight: viewportHeight, isolated: isolated)
+                child: child, width: width, rowHeight: rowHeight, isolated: isolated)
         }
         // Read only where the rows carry no signature: a key that changes
         // rows that carry one changes their version.
@@ -202,7 +208,7 @@ import TUIView
     /// key, which may have changed them, and on no frame nobody pressed one.
     /// `keys` is how many keys have arrived (``FocusManager/keyGeneration``)
     /// for rows with no signature, and `walk` the probe's walk
-    /// (``nearestFocusableRow(from:direction:within:cap:child:width:viewportHeight:isolated:)``).
+    /// (``nearestFocusableRow(from:direction:within:cap:child:width:rowHeight:isolated:)``).
     func farFocusContinuation(
         from start: Int, focused: Int, direction: Int, count: Int, state: StackWindowState, rows: AnyEquatableBox?,
         keys: UInt64, walk: (Int, Int, Range<Int>, Int?) -> Int?
@@ -257,24 +263,24 @@ import TUIView
 
     /// The rows the render sweep draws off the band for the focus ring, in
     /// order: the focused row's continuations
-    /// (``focusRingContinuations(focusedOrdinal:count:child:width:viewportHeight:state:rows:context:)``),
+    /// (``focusRingContinuations(focusedOrdinal:count:child:width:rowHeight:state:rows:context:)``),
     /// and the rows the focus comes into this stack at from just past its
     /// edges (``RingEdges``) — its last focusable row past its end, its first
     /// before its top, however far, from a pulled column's neighbour
     /// (``ScrollContentWindow/focusBeyond``) or from outside the scroll view
     /// (``ScrollContentWindow/focusEntry``) alike, by the one walk
-    /// (``edgeFocusStop(_:count:child:width:viewportHeight:state:rows:context:)``).
+    /// (``edgeFocusStop(_:count:child:width:rowHeight:state:rows:context:)``).
     ///
     /// `lazy` is what an app's lazy stack looks for a waiting value's row
-    /// with (``boundFocusRows(count:child:lazy:width:viewportHeight:context:)``).
+    /// with (``boundFocusRows(count:child:lazy:width:rowHeight:context:)``).
     func focusRingStops(
         focusedOrdinal: Int?, edges: RingEdges,
-        count: Int, child: (Int) -> ChildView, lazy: LazyFocusSeek?, width: Int, viewportHeight: Int,
+        count: Int, child: (Int) -> ChildView, lazy: LazyFocusSeek?, width: Int, rowHeight: (Int) -> Int,
         context: RenderContext
     ) -> [Int] {
         var stops = focusRingContinuations(
             focusedOrdinal: focusedOrdinal, count: count, child: child, width: width,
-            viewportHeight: viewportHeight, state: edges.state, rows: edges.rows, context: context)
+            rowHeight: rowHeight, state: edges.state, rows: edges.rows, context: context)
         // A neighbour's edge walks in as far as the way in from outside the
         // scroll view does (LAZY-EDGE, owner 2026-11-17: no cap) — Tab from a
         // header's button went no further than 64 rows into the stack under
@@ -290,7 +296,7 @@ import TUIView
         }
         for edge in VerticalEdge.allCases where walked.contains(VerticalEdge.Set(edge)) {
             guard let stop = edgeFocusStop(
-                edge, count: count, child: child, width: width, viewportHeight: viewportHeight,
+                edge, count: count, child: child, width: width, rowHeight: rowHeight,
                 state: edges.state, rows: edges.rows, context: context)
             else { continue }
             stops.append(stop)
@@ -304,7 +310,7 @@ import TUIView
         // `.defaultFocus` not yet applied, binds (`StackBoundFocusSeek.swift`),
         // so its control registers and the value focuses it.
         stops += boundFocusRows(
-            count: count, child: child, lazy: lazy, width: width, viewportHeight: viewportHeight,
+            count: count, child: child, lazy: lazy, width: width, rowHeight: rowHeight,
             context: context)
         return Set(stops).sorted()
     }
@@ -357,7 +363,7 @@ struct RingEdges {
             focusedOrdinal: rowIndex(addressedBy: focusedID, slots: slots, context: childContext),
             edges: RingEdges(window, state: uniformWindowState(context: context), rows: nil),
             count: slots.count, child: { slots[$0].child }, lazy: nil, width: width,
-            viewportHeight: window.viewportHeight, context: childContext)
+            rowHeight: { slots[$0].height }, context: childContext)
         where !rendersRow[stop] {
             rendersRow[stop] = true
             unseen.insert(stop)

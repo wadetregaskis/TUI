@@ -55,7 +55,7 @@ import TUIView
     ///   again: the answer is kept for the frame
     ///   (``StackWindowState/edgeStopsOfFrame``).
     func edgeFocusStop(
-        _ edge: VerticalEdge, count: Int, child: (Int) -> ChildView, width: Int, viewportHeight: Int,
+        _ edge: VerticalEdge, count: Int, child: (Int) -> ChildView, width: Int, rowHeight: (Int) -> Int,
         state: StackWindowState, rows: AnyEquatableBox?, context: RenderContext
     ) -> Int? {
         guard count > 0 else { return nil }
@@ -83,12 +83,12 @@ import TUIView
             // The row found for these rows, if it still has something to focus.
             stop = nearestFocusableRow(
                 from: kept.stop - direction, direction: direction, within: kept.stop..<(kept.stop + 1), cap: 1,
-                child: child, width: width, viewportHeight: viewportHeight, isolated: isolated)
+                child: child, width: width, rowHeight: rowHeight, isolated: isolated)
         }
         if stop == nil {
             stop = nearestFocusableRow(
                 from: edge == .top ? known - 1 : count, direction: direction, within: known..<count, cap: nil,
-                child: child, width: width, viewportHeight: viewportHeight, isolated: isolated)
+                child: child, width: width, rowHeight: rowHeight, isolated: isolated)
             noteWalkWindow(
                 .edge(edge), origin: nil, from: edge == .top ? -1 : count, direction: direction, stop: stop,
                 state: state)

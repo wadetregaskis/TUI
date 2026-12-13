@@ -132,7 +132,7 @@ import TUIView
                 if nearestFocusableRow(
                     from: ordinal - step, direction: step, within: ordinal..<(ordinal + 1), cap: 1,
                     child: { frame.child(at: $0) }, width: frame.proposal.width ?? frame.context.availableWidth,
-                    viewportHeight: viewportHeight, isolated: probe) != nil
+                    rowHeight: { _ in viewportHeight }, isolated: probe) != nil
                 {
                     reached.append(ordinal)
                     break

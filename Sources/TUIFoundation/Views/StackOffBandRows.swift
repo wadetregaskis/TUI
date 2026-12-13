@@ -21,6 +21,15 @@ import TUIView
     /// focus target — for its side effects, focus registration above all,
     /// for ``graftOffBandRow(_:into:bandLocalY:)`` to graft.
     ///
+    /// Drawn at `height`, the height the band draws the row at where it can
+    /// be known, so the entry the drawing stores is the one the band asks
+    /// for when the row comes on screen, and the one the focus ring's probe
+    /// asks for on every frame the row is a stop
+    /// (``nearestFocusableRow(from:direction:within:cap:child:width:rowHeight:isolated:)``).
+    /// Drawn at the viewport's height, a neighbour of a focused row off
+    /// screen replaced the entry the band had stored at its own, so it was
+    /// built again when it came back into view.
+    ///
     /// Drawn apart from its graft so that a row ABOVE the band — the focused
     /// row's neighbour there, the one Shift+Tab goes to next — is drawn before
     /// the band's rows: drawing is where a control files itself in the focus
@@ -30,14 +39,14 @@ import TUIView
     /// scroll view. A row below the band is drawn
     /// after it, where it stands; Tab down was never affected.
     func drawOffBandRow(
-        _ child: ChildView, width: Int, viewportHeight: Int, context: RenderContext
+        _ child: ChildView, width: Int, height: Int, context: RenderContext
     ) -> FrameBuffer {
-        child.render(width: width, height: viewportHeight, context: context)
+        child.render(width: width, height: height, context: context)
             .horizontallyAligned(toWidth: width, alignment: alignment)
     }
 
     /// Grafts an off-band row's hit-test regions and overlays, drawn by
-    /// ``drawOffBandRow(_:width:viewportHeight:context:)``, into the band
+    /// ``drawOffBandRow(_:width:height:context:)``, into the band
     /// buffer at the row's band-local y, WITHOUT adding any lines.
     /// Materialising the band→row gap as blank lines would cost O(distance)
     /// time and memory every frame the control stays focused off-window (and
@@ -62,12 +71,12 @@ import TUIView
     }
 
     /// Those of the uniform path's off-band `rows` that lie above `band` (or
-    /// below it), each drawn off the band (``drawOffBandRow(_:width:viewportHeight:context:)``)
-    /// with its ordinal, in the context `rowContext` gives its ordinal and width
+    /// below it), each drawn off the band at the slot's `extent`, as the band
+    /// draws it (``drawOffBandRow(_:width:height:context:)``), with its ordinal, in the context `rowContext` gives its ordinal and width
     /// — discarding timeline/pulse wakes for all off-band rows, and also using
     /// a throwaway lifecycle for `unseen` focus-ring continuation rows.
     func drawOffBandRows(
-        _ rows: [UniformBandRow], above: Bool, band: [UniformBandRow], width: Int, viewportHeight: Int,
+        _ rows: [UniformBandRow], above: Bool, band: [UniformBandRow], width: Int, extent: Int,
         unseen: Set<Int>, rowContext: (Int, Int) -> RenderContext
     ) -> [(ordinal: Int, drawn: FrameBuffer)] {
         let bandStart = band.first?.ordinal ?? Int.max
@@ -77,7 +86,7 @@ import TUIView
             ) { offContext in
                 (
                     row.ordinal,
-                    drawOffBandRow(row.child, width: width, viewportHeight: viewportHeight, context: offContext)
+                    drawOffBandRow(row.child, width: width, height: extent, context: offContext)
                 )
             }
         }
@@ -86,11 +95,11 @@ import TUIView
     /// An anchored path's grafted row drawn off the band, placed in the ramp
     /// spanning the content at its estimated `y`.
     func drawAnchoredGraft(
-        _ child: ChildView, measuredWidth: Int?, y: Int, gradient: GradientFrame?, width: Int, viewportHeight: Int,
+        _ child: ChildView, measuredWidth: Int?, y: Int, gradient: GradientFrame?, width: Int, height: Int,
         context: RenderContext
     ) -> FrameBuffer {
         drawOffBandRow(
-            child, width: width, viewportHeight: viewportHeight,
+            child, width: width, height: height,
             context: context.placingChild(
                 gradient: gradient,
                 x: Self.gradientX(childWidth: measuredWidth ?? width, extent: width, alignment: alignment), y: y))

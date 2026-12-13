@@ -540,7 +540,10 @@ leave nothing behind, so the frames after the key are as quick as any other. A f
 of the rows beside the focused one either, where it used to ask up to 64 each way. Tab past 99,999 rows of text takes
 up to 0.6 s in a release build, whether or not the rows' data is `Equatable`. The two screens of rows passed last on
 the way to the new focus, and the screen past it, are drawn once more and kept while the focus stays there, so
-scrolling a screen either way from where it landed draws almost nothing new when the rows' data is `Equatable`.
+scrolling a screen either way from where it landed draws almost nothing new when the rows' data is `Equatable`. The
+rows beside the focused one, where Tab and Shift-Tab go next, are no longer drawn afresh on every frame to see whether
+they still hold a control, nor again when the focus comes back on screen: a still frame in a stack of buttons draws
+the focused row alone.
 
 **A `@FocusState` or a `.defaultFocus` naming a row a `LazyVStack` has not built focuses it.** A lazy stack builds only
 the rows on screen, so writing `focus = 300`, or a default naming that row, left the focus where it was, or gave it to

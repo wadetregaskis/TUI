@@ -108,7 +108,12 @@ struct SheetDockReadersTests {
         frame(view, tuiContext: tuiContext, focusManager: focusManager)
         frame(view, tuiContext: tuiContext, focusManager: focusManager)
 
-        #expect(witness.probedCount >= 19, "precondition: the probe walked the rows past the button")
+        // The rows in the band were drawn at their own height for the band,
+        // and the probe asks at that height too, so it is served them from the
+        // cache: it draws only the rows past the band under scratch managers.
+        #expect(
+            witness.probedCount >= 19 - Self.viewportHeight,
+            "precondition: the probe walked the rows past the band")
         #expect(witness.probedAlive == 0, "\(witness.probedAlive) probe managers outlived their frame")
     }
 

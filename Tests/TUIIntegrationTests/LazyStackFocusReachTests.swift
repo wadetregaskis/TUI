@@ -97,6 +97,35 @@ private struct ModelRow: View {
     }
 }
 
+/// Which rows of a ``NeighbourRow`` stack are disabled, observed.
+@Observable
+@MainActor
+private final class NeighbourModel {
+    var disabled: Set<Int> = []
+    var plain: Set<Int> = []
+}
+
+/// A button, disabled where `model` says, or text where it says so: every
+/// row is drawn into `log`, so a test sees which rows a frame built.
+private struct NeighbourRow: View {
+    let index: Int
+    let model: NeighbourModel
+    let log: ReachLog
+
+    var body: some View {
+        log.rows.append(index)
+        return Group {
+            if model.plain.contains(index) {
+                Text(verbatim: "t\(index)")
+            } else {
+                Button { } label: { Text(verbatim: "b\(index)") }
+                    .focusID("b\(index)")
+                    .disabled(model.disabled.contains(index))
+            }
+        }
+    }
+}
+
 @MainActor
 @Suite("Lazy stack focus reach")
 struct LazyStackFocusReachTests {
@@ -157,6 +186,15 @@ struct LazyStackFocusReachTests {
             _ = app.screen
             return app.headless.focusWalkRows - start
         }
+    }
+
+    /// A stack of `count` buttons, each a ``NeighbourRow``.
+    private static func neighbourApp(count: Int, model: NeighbourModel, log: ReachLog) -> TestApp {
+        let app = TestApp(width: 40, height: 14) {
+            ReachPage(rows: ForEach(0..<count, id: \.self) { NeighbourRow(index: $0, model: model, log: log) })
+        }
+        app.advance(by: .milliseconds(30))
+        return app
     }
 
     /// How many values the app's state storage holds.
@@ -314,5 +352,61 @@ struct LazyStackFocusReachTests {
         #expect(app.focusedID == "b150", "\(app.focusedID ?? "nil")")
         _ = app.press(.tab)
         #expect(app.focusedID == "b300", "\(app.focusedID ?? "nil")")
+    }
+
+    @Test("The focused row's neighbours, the next stops either way, are not built again on a frame nobody touched")
+    func neighboursServedOnIdleFrames() {
+        let log = ReachLog()
+        let app = Self.neighbourApp(count: 200, model: NeighbourModel(), log: log)
+        _ = app.press(.tab, times: 2)
+        #expect(app.focusedID == "b1", "\(app.focusedID ?? "nil")")
+        // The focus ring's probe asks rows 0 and 2 on every frame, drawn at
+        // the band's height, so the band's entries serve them. Drawn at the
+        // viewport's, as they were, both were built again on every frame.
+        let frames = Self.idleFrameRows(app, log)
+        #expect(frames.allSatisfy { !$0.contains(0) && !$0.contains(2) }, "\(frames) rows built a frame")
+    }
+
+    @Test("The focused row's neighbours drawn while it is off screen are not built again when it comes back")
+    func offScreenNeighboursServedOnReturn() {
+        let log = ReachLog()
+        let app = Self.neighbourApp(count: 200, model: NeighbourModel(), log: log)
+        _ = app.press(.tab, times: 5)
+        #expect(app.focusedID == "b4", "\(app.focusedID ?? "nil")")
+        // Off screen, the focused row and its neighbours are drawn off the
+        // band for the focus ring: at their own height, so the entries they
+        // leave are the ones the band asks for when they come back.
+        app.scroll(.down, by: 10)
+        _ = Self.idleFrameRows(app, log, frames: 2)
+        let start = log.rows.count
+        app.scroll(.up, by: 10)
+        let rebuilt = log.rows[start...].filter { $0 == 3 || $0 == 5 }
+        #expect(rebuilt.isEmpty, "rows \(Array(log.rows[start...])) built coming back")
+        #expect(app.screen.contains("b4"))
+    }
+
+    @Test(
+        "A neighbour a change with no key disables, or turns to text, is passed over at once; enabled again, it is the next stop",
+        arguments: [false, true])
+    func neighbourLosesAndRegainsItsControl(toText: Bool) {
+        let log = ReachLog()
+        let model = NeighbourModel()
+        let app = Self.neighbourApp(count: 200, model: model, log: log)
+        _ = app.press(.tab, times: 2)
+        #expect(app.focusedID == "b1", "\(app.focusedID ?? "nil")")
+        // Served from the cache on the frames between, as the test above
+        // says: the change must still be seen on the frame after it.
+        _ = Self.idleFrameRows(app, log, frames: 2)
+        if toText { model.plain.insert(2) } else { model.disabled.insert(2) }
+        _ = Self.idleFrameRows(app, log, frames: 1)
+        _ = app.press(.tab)
+        #expect(app.focusedID == "b3", "\(app.focusedID ?? "nil")")
+        _ = app.press(.tab, modifiers: .shift)
+        #expect(app.focusedID == "b1", "\(app.focusedID ?? "nil")")
+        _ = Self.idleFrameRows(app, log, frames: 2)
+        if toText { model.plain.remove(2) } else { model.disabled.remove(2) }
+        _ = Self.idleFrameRows(app, log, frames: 1)
+        _ = app.press(.tab)
+        #expect(app.focusedID == "b2", "\(app.focusedID ?? "nil")")
     }
 }

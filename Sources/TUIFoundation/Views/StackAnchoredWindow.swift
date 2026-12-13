@@ -122,6 +122,13 @@ private final class AnchoredWindowFrame {
         return heightCache[ordinal] ?? 0
     }
 
+    /// The height an off-band row is drawn at, by a graft or by the focus
+    /// ring's probe: its own, where the pitch walk has measured it, so both
+    /// share the entry the band stores for it; otherwise the viewport's.
+    /// Measuring it here would sample its pitch into the running average the
+    /// estimates come from, for a row the walk never placed.
+    func offBandHeight(_ ordinal: Int, or viewportHeight: Int) -> Int { heightCache[ordinal] ?? viewportHeight }
+
     /// The measured width of a row the pitch walk has already touched.
     ///
     /// What a `.gradientExtent(.subtree)` ramp aligns a row by: the RENDERED
@@ -792,7 +799,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
                 focusedOrdinal: focusedOrdinal, edges: edges,
                 count: children.count, child: { frame.child(at: $0) },
                 lazy: lazyFocusSeek(children: children, state: state, around: frame.anchor.ordinal), width: width,
-                viewportHeight: window.viewportHeight, context: childContext)
+                rowHeight: { frame.offBandHeight($0, or: window.viewportHeight) }, context: childContext)
             where !covered.contains(stop) {
                 let estimatedY = anchorY.saturatingAdding(
                     frame.estimatedLines(ofRows: stop - frame.anchor.ordinal))
@@ -862,7 +869,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
             context.withViewportDemand(inViewport: false, unseen: unseen) {
                 self.drawAnchoredGraft(
                     frame.child(at: ordinal), measuredWidth: frame.measuredWidth(of: ordinal), y: y,
-                    gradient: gradientFrame, width: width, viewportHeight: window.viewportHeight, context: $0)
+                    gradient: gradientFrame, width: width, height: frame.offBandHeight(ordinal, or: window.viewportHeight), context: $0)
             }
         }
         // Drawn ahead of the band, as each stands above it (`drawOffBandRow`).
@@ -959,11 +966,12 @@ extension AnchoredWindowFrame: ScrollFillColumn {
             var bandLocalY = y - sliceOrigin
             let bandHeight = cursor - sliceOrigin
             if ordinal < firstPlaced {
-                // A full viewport height clear of the band top: the grafted
-                // regions are at most viewportHeight tall (the row renders at
-                // that height), so nothing can poke past 0 — a row-pitch
-                // margin was not enough when the region outlived the pitch.
-                bandLocalY = min(bandLocalY, -window.viewportHeight)
+                // A full viewport height clear of the band top, or the row's
+                // own where it is drawn taller: the grafted regions are no
+                // taller than the row is drawn (`offBandHeight(_:or:)`),
+                // so nothing can poke past 0 — a row-pitch margin was not
+                // enough when the region outlived the pitch.
+                bandLocalY = min(bandLocalY, -max(window.viewportHeight, frame.offBandHeight(ordinal, or: 0)))
             } else {
                 // Below — or BETWEEN placed runs, where the estimate is
                 // ambiguous: out of the band is the contract either way.

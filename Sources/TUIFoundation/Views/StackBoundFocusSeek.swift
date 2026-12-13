@@ -101,7 +101,7 @@ struct BoundFocusSeek {
     /// store has no control registered yet, on the first pass its scope draws,
     /// where this column's own rows have not registered by the time it looks,
     /// is looked for in every column: once, on that pass (an app's lazy stack
-    /// a pass later, ``boundFocusRows(count:child:locate:width:viewportHeight:context:)``).
+    /// a pass later, ``boundFocusRows(count:child:lazy:width:rowHeight:context:)``).
     /// Empty, the one check a frame with nothing waiting pays.
     func boundFocusToSeek(context: RenderContext) -> [BoundFocusSeek] {
         guard !context.isMeasuring, let focusManager = context.environment.focusManager,
@@ -135,7 +135,7 @@ struct BoundFocusSeek {
     /// The rows among `count` whose drawing binds a value waiting for its
     /// control (``boundFocusToSeek(context:)``), in order, or none when no row
     /// does or nothing waits. Each row is drawn as the ring's probe draws one
-    /// (``nearestFocusableRow(from:direction:within:cap:child:width:viewportHeight:isolated:)``):
+    /// (``nearestFocusableRow(from:direction:within:cap:child:width:rowHeight:isolated:)``):
     /// against a scratch focus manager, its key channels and lifecycle
     /// throwaways, so nothing it draws is seen, runs an `onAppear` or takes the
     /// focus. A walk of the rows up to the last one bound, or all of them when
@@ -152,7 +152,7 @@ struct BoundFocusSeek {
     /// (``holdingUnplacedDefaults(_:context:)``). The rows looked at and not
     /// kept keep no state.
     func boundFocusRows(
-        count: Int, child: (Int) -> ChildView, lazy: LazyFocusSeek?, width: Int, viewportHeight: Int,
+        count: Int, child: (Int) -> ChildView, lazy: LazyFocusSeek?, width: Int, rowHeight: (Int) -> Int,
         context: RenderContext
     ) -> [Int] {
         var seeking = boundFocusToSeek(context: context)
@@ -167,7 +167,7 @@ struct BoundFocusSeek {
         /// drawing made.
         func draw(_ ordinal: Int) {
             context.stateStorage?.beginThrowawayDraw()
-            renderProbe(child(ordinal), width: width, height: viewportHeight, context: probing)
+            renderProbe(child(ordinal), width: width, height: rowHeight(ordinal), context: probing)
             let waiting = seeking.count
             seeking.removeAll { scratch.bindsFocus(store: $0.store, value: $0.value) }
             let binds = seeking.count < waiting
@@ -288,7 +288,7 @@ struct BoundFocusSeek {
 
     /// What an app's lazy stack of `children`, whose window starts at row
     /// `around`, looks for a waiting value's row with
-    /// (``boundFocusRows(count:child:lazy:width:viewportHeight:context:)``);
+    /// (``boundFocusRows(count:child:lazy:width:rowHeight:context:)``);
     /// `nil` for a column that is not an app's lazy stack.
     func lazyFocusSeek(children: ChildViewCollection, state: StackWindowState, around: Int) -> LazyFocusSeek? {
         guard isLazyContainer else { return nil }
