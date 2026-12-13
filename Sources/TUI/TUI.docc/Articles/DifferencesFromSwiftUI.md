@@ -134,6 +134,13 @@ What isn't here:
 - **Why:** nothing in TUI is for the mouse alone, and this is the keyboard's way to the same action.
 - **When porting:** if a button's action shouldn't run when its row is chosen with Return, give the row another control, or move the button out of the row.
 
+### A row's colour is drawn under its selection
+
+- **In SwiftUI:** on a Mac, a `List` row's `.listRowBackground(_:)` is drawn over the row's selection, which hides it.
+- **In TUI:** a colour given to `.listRowBackground(_:)` fills the whole row, and the list draws its selection and focus over it, as a `Table` does. A tinted row shows that it is selected, and shows its colour again when it is not. A view given to the modifier is still drawn over the selection.
+- **Why:** a selection the person can't see is a selection they can't act on, and in a terminal the row's background is the only place it shows.
+- **When porting:** nothing to change. A row that should hide its selection can give a view, such as a `Rectangle` filled with the colour.
+
 ### A table row is one line
 
 - **In SwiftUI:** a `Table` row grows to fit its tallest cell.

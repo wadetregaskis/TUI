@@ -1770,6 +1770,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // Not from a measure, whose rows report nothing: it would forget
         // what the drawn rows refused.
         if !context.isMeasuring { applyRowReports(editRestrictions, source: source, to: handler) }
+        // This walk's, measured or not: a measure's rows report no colour, and
+        // so draw none.
+        handler.rowBackgroundReports = editRestrictions
         // The list's own Copy, where it offers it, ahead of the rows' drags
         // below: the key asks the latest registration first, so a draggable
         // cursor row's Copy wins, as in a table.
@@ -1889,7 +1892,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 row: source.row(at: index), at: index,
                 state: RowDrawState(
                     isFocused: handler.isCursorRow(index) && listHasFocus, isSelected: handler.isSelected(at: index),
-                    isReturningHome: false),
+                    isReturningHome: false, reports: handler.rowBackgroundReports),
                 rowWidth: rowWidth, contentRowIndex: stripes ? source.contentRowIndex(at: index) : 0,
                 style: style, context: context, palette: context.environment.palette
             ).lines
@@ -5204,6 +5207,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         /// The row's picture is still walking home to it, so it keeps its space
         /// and draws nothing in it — see ``ItemListHandler/returningRows``.
         let isReturningHome: Bool
+        /// Where the rows report the colour they ask to be filled with
+        /// (``ItemListHandler/rowBackgroundReports``).
+        let reports: RowEditRestrictions?
 
         /// Whether the row is painted in the focus or the selection fill.
         var isHighlighted: Bool { isFocused || isSelected }
@@ -5215,7 +5221,19 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         ) -> Self {
             Self(
                 isFocused: handler.isCursorRow(index) && listHasFocus, isSelected: handler.isSelected(at: index),
-                isReturningHome: handler.returningRows.contains(index))
+                isReturningHome: handler.returningRows.contains(index), reports: handler.rowBackgroundReports)
+        }
+
+        // Q18 (a), owner, 2026-12-13: the list paints the colour, under its highlights.
+        /// The colour `row`, list row `index`, asks to be filled with by
+        /// `.listRowBackground(_:)`, which it reports as it renders, so it is
+        /// rendered first: it draws no fill of its own
+        /// (`ListRowBackgroundReporter`).
+        @MainActor
+        func tint(of row: SelectableListRow<SelectionValue>, at index: Int) -> Color? {
+            guard let reports else { return nil }
+            _ = row.buffer
+            return reports.rowBackgrounds[index]
         }
     }
 
@@ -5251,15 +5269,17 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         return marked
     }
 
-    /// The background `row` is drawn on: its own, where it names one (the
-    /// reorder slot), else the one its type and state ask for.
+    /// The background `row`, list row `index`, is drawn on: its own, where it
+    /// names one (the reorder slot), else the one its type, its state and its
+    /// colour ask for.
     private func background(
-        of row: SelectableListRow<SelectionValue>, state: RowDrawState, contentRowIndex: Int, style: any ListStyle,
-        context: RenderContext, palette: any Palette
+        of row: SelectableListRow<SelectionValue>, at index: Int, state: RowDrawState, contentRowIndex: Int,
+        style: any ListStyle, context: RenderContext, palette: any Palette
     ) -> RowBackground {
         guard case .none = row.backgroundOverride else { return row.backgroundOverride }
         return rowBackground(
             rowType: row.type, isFocused: state.isFocused, isSelected: state.isSelected,
+            tint: state.tint(of: row, at: index),
             contentRowIndex: contentRowIndex, style: style, context: context, palette: palette)
     }
 
@@ -5299,7 +5319,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         redraw: RedrawForecast = .none
     ) -> RenderedRow {
         let background = background(
-            of: row, state: state, contentRowIndex: contentRowIndex, style: style, context: context, palette: palette)
+            of: row, at: rowIndex, state: state, contentRowIndex: contentRowIndex, style: style, context: context, palette: palette)
 
         // The mark for the one-cell gutter every row already reserves — the
         // same answer the `Table` puts in its own, from the same place, because
@@ -5977,24 +5997,31 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
 
     /// The background a row shows for its type and visual state — a fixed
     /// colour, or (for the cursor row of a focused list) a whole pulse.
+    ///
+    /// - Parameter tint: The colour the row asks to be filled with
+    ///   (`.listRowBackground(_:)`), or `nil` for none: under the selection and
+    ///   the focus, and over the stripe, as a table's row's colour is
+    ///   (`Table.rowVisualState`).
     private func rowBackground(
         rowType: ListRowType<SelectionValue>,
         isFocused: Bool,
         isSelected: Bool,
+        tint: Color?,
         contentRowIndex: Int,
         style: any ListStyle,
         context: RenderContext,
         palette: any Palette
     ) -> RowBackground {
         switch rowType {
-        case .header where style is SurfaceListStyle:
+        case .header where tint == nil && style is SurfaceListStyle:
             // A section header under `.listStyle(.surface)` sits on the header
             // tone, as the list's title does (``CollectionSurface``), which the
             // list's own context carries.
             guard let header = context.environment.collectionHeaderSurface else { return .none }
             return .fixed(header)
         case .header, .footer, .unselectable:
-            return .none
+            // Never highlighted: the row's own colour, where it asks for one.
+            return tint.map(RowBackground.fixed) ?? .none
 
         case .content:
             if isFocused && isSelected {
@@ -6022,16 +6049,23 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                 // (pop-up pickers, quick-pick palettes) where the
                 // ambient highlight is more noise than signal.
                 if context.environment.unfocusedSelectionVisibility == .hidden {
-                    return alternatingBackgroundIfAny(
-                        contentRowIndex: contentRowIndex,
-                        style: style,
-                        context: context,
-                        palette: palette)
+                    // The row's own colour where it asks for one, as an
+                    // unselected row shows it.
+                    return tint.map(RowBackground.fixed)
+                        ?? alternatingBackgroundIfAny(
+                            contentRowIndex: contentRowIndex,
+                            style: style,
+                            context: context,
+                            palette: palette)
                 }
                 // A tint of the accent, and nothing at all where that tint cannot be
                 // measured: the ● beside the row says it is selected. `Table` asks the
                 // same for the same row.
                 return .tint(palette.selectedRowFill())
+            } else if let tint {
+                // The row's own colour, across the whole row as the stripe is,
+                // and in its place.
+                return .fixed(tint)
             } else {
                 return alternatingBackgroundIfAny(
                     contentRowIndex: contentRowIndex,

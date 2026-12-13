@@ -28,6 +28,12 @@ resize the app and back to see them. Reading the screen, or anything else a `Tes
 what the terminal can do is not what the last frame was drawn for: whether it draws pictures or links, and its colour
 depth under `ColorDepth.withCurrent(_:operation:)`. Read again outside the pin, the screen is drawn without it.
 
+**A list row's selection shows over its colour.** A row given a colour with `.listRowBackground(_:)` in a `List` is
+now filled with it from its selection mark's column to its far edge, and the list draws its selection and focus over
+the colour, as a `Table` does: a selected tinted row looks selected, and turns its colour again once the selection
+moves on. Before, the colour was drawn over the selection and hid it, as SwiftUI's on the Mac does. A view given to
+the modifier is still drawn over the selection.
+
 **A table row can have a background of its own.** `.listRowBackground(_:)` with a colour, on a `Table` cell's view, now
 fills the cell's whole row: the selection mark's column, every cell and the gaps between the columns, over the stripe
 and under a selected or focused row's highlight. Before, it filled the cell alone, and on a selected row it hid the

@@ -1643,6 +1643,17 @@ of the words: the row would render **opaque under its own text and faded either 
 of it**. Appending after the composite is what avoids that, and
 `claimSurvivesTheComposite` is the test that would catch it being moved.
 
+### 22.2 In a list's row, the list paints it (2026-12-13)
+
+Since Q18 (a), the colour form paints nothing in a `List`'s row, as it paints
+nothing in a `Table`'s cell (V14): it reports the colour to the list, which fills
+the whole row with it as the row's own background, under the selection and focus
+(V15 in the deviations doc). So in a list the fill is the row's fill, and §96.1's
+spending of the row's content against it is what resolves a fade inside the row,
+for an opaque colour and a translucent one alike. The painting above, opaque and
+translucent, is what the modifier does everywhere else: outside a list, and in a
+section's header or footer, which no row draws.
+
 
 ## 23. A control's own indicator, and four sites that took half an answer (2026-09-09)
 

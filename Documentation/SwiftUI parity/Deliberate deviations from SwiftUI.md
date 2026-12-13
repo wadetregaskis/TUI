@@ -3102,8 +3102,8 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **TUI:** the colour form, on any cell's view, fills the cell's whole row — the
   selection gutter, every cell and the gaps between the columns — over the
   stripe and under the selection and focus highlights, so a selected row reads
-  as selected. (TUI's `List` still draws a row's colour over its selection
-  inside the row's content, as SwiftUI's does.) The first column's wins where
+  as selected. (TUI's `List` now does the same for its rows: V15.) The first
+  column's wins where
   several cells give one. The view form
   (`listRowBackground(_:)` with a view) still draws behind its cell alone
   (`ListRowBackgroundReceiver`, `Table.rowVisualState`;
@@ -3115,6 +3115,35 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **Decided:** lane TABLE-ROW-BG (2026-12-13), under the owner's rule that TUI
   need not copy a SwiftUI limitation no SwiftUI program would misbehave without.
   **Lane.**
+
+### V15. A `List` row's selection is drawn over its `.listRowBackground(_:)` colour
+
+- **SwiftUI (measured, macOS 15.8.3, Xcode 26.3's SDK, 2026-12-13):** a `List`
+  row's `.listRowBackground(Color.red)` fills the row's width and is drawn over
+  its selection, grey or accent, so a selected tinted row shows the tint and
+  not the selection (`Tools/SwiftUIProbes/Table row backgrounds (TABLE-ROW-BG)/`).
+- **TUI:** the colour form fills the whole row, from the selection mark's
+  column to the far edge, and the list draws its selection and focus
+  highlights over it, as a `Table` does (V14): the tinted row shows the
+  selection while it is selected, focused or not, the focus while the cursor
+  is on it, and the tint otherwise, over the stripe. Where
+  `.unfocusedSelectionVisibility(.hidden)` hides an unfocused selection, the
+  row shows its tint. The row reports the colour to the list as it renders
+  (`ListRowBackgroundReporter`, `RowEditRestrictions.rowBackgrounds`) and draws
+  no fill of its own; the list paints it (`_ListCore.rowBackground`). A section's
+  header or footer, which no list row draws, still fills itself. The view form
+  is unchanged: it is drawn inside the row, behind its content and over the
+  highlights, as in SwiftUI, because the list paints a row with colours, not
+  with views, and a view may sit anywhere in the row. A dragged row's floating
+  copy is the row's content alone, without the colour.
+  `Tests/TUIListsTests/ListRowBackgroundSelectionTests.swift`.
+- **Why:** a selection the user cannot see is one they cannot act on, and in a
+  terminal a row's background is the only place a selection shows; a list and
+  a table that disagree about it read as a bug.
+- **SwiftUI program:** a selected tinted row now shows its selection; nothing
+  to change. To keep SwiftUI's look, give a view (a `Rectangle` filled with the
+  colour) instead of the colour.
+- **Decided:** Q18 (a). **Owner** (approved 2026-12-13).
 
 ---
 

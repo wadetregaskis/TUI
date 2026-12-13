@@ -164,23 +164,18 @@ extension View {
     /// Places a view behind this list row. Matches SwiftUI's
     /// `listRowBackground(_:)`.
     ///
-    /// The background fills the row — its full width, not just the width the
-    /// content happens to occupy — so a `Color` reads as a banded row rather
-    /// than as a highlight around the text.
+    /// The view is offered the row's full width, not just the width the
+    /// content happens to occupy, and the row's height.
     ///
-    /// ```swift
-    /// ForEach(items) { item in
-    ///     Text(item.name)
-    ///         .listRowBackground(item.isOverdue ? Color.red : nil)
-    /// }
-    /// ```
-    ///
-    /// A selected row still draws the list's selection highlight over this, as
-    /// in SwiftUI: the selection is feedback about what the user is doing, and
-    /// has to win over decoration.
+    /// The view is drawn inside the row, so it covers the list's selection and
+    /// focus highlights: a selected row shows the view, as in SwiftUI. To tint
+    /// a row and still see it selected, give a colour instead, as in
+    /// `.listRowBackground(Color.red)`, and the list draws its highlights over
+    /// the colour.
     ///
     /// In a `Table`, give a cell's view a colour, as in
     /// `.listRowBackground(Color.red)`: the table fills the whole row with it.
+    /// A view still draws behind its cell alone.
     ///
     /// - Parameter view: The view to place behind the row, or `nil` for none.
     /// - Returns: A row backed by `view`.
@@ -196,6 +191,26 @@ extension View {
     /// composed of them). This overload keeps that call site compiling and
     /// meaning the same thing, the way `background(_:)` already does.
     ///
+    /// The colour fills the whole row, from the column of its selection mark
+    /// to its far edge, so it reads as a banded row rather than as a highlight
+    /// around the text:
+    ///
+    /// ```swift
+    /// List(items, selection: $selection) { item in
+    ///     Text(item.name)
+    ///         .listRowBackground(item.isOverdue ? Color.red : nil)
+    /// }
+    /// ```
+    ///
+    /// The list draws its selection and focus highlights over the colour, so
+    /// a selected overdue row looks selected, and turns red again once the
+    /// selection moves on. Where the colours of a row's views are nested, the
+    /// innermost one wins.
+    ///
+    /// > Note: **Differs from SwiftUI**: on the Mac, SwiftUI draws a list
+    /// > row's colour over its selection, which hides it; TUI draws the
+    /// > selection over the colour (see <doc:DifferencesFromSwiftUI>).
+    ///
     /// On a `Table` cell's view, the colour fills the cell's whole row, from
     /// its selection mark across every column and the gaps between them, and
     /// a selected or focused row still shows its highlight. Where several
@@ -204,6 +219,8 @@ extension View {
     /// - Parameter color: The colour to fill the row with, or `nil` for none.
     /// - Returns: A row filled with `color`.
     nonisolated public func listRowBackground(_ color: Color?) -> some View {
+        // Q18 (a), owner, 2026-12-13: the selection is drawn over the colour, in a
+        // `List` as in a `Table` (deviations doc, V15).
         _ListRowColorView(content: self, color: color)
     }
 }
@@ -225,10 +242,11 @@ nonisolated struct _ListRowColorView<Content: View>: View {
         // is: `.listRowBackground(.palette.info)` named a role, which reached
         // the emitter unresolved and trapped there.
         let resolved = color?.resolve(with: context.environment.palette)
-        // In a table's cell the colour is the ROW's, which the table paints
-        // (``ListRowBackgroundReceiver``). After the content, so an inner
-        // statement reports first and wins, as its fill does in a list.
-        if ListRowBackgroundReporter.reportsToTableRow(resolved, context: context) { return foreground }
+        // In a table's cell or a list's row the colour is the ROW's, which the
+        // table or the list paints, under its highlights
+        // (``ListRowBackgroundReporter``). After the content, so an inner
+        // statement reports first and wins, as its fill did.
+        if ListRowBackgroundReporter.reportsToRow(resolved, context: context) { return foreground }
         guard let color = resolved, !foreground.isEmpty else { return foreground }
         // The fill spans the ROW — the full width offered, not the width the
         // text happens to take. A fill that stopped at the last character

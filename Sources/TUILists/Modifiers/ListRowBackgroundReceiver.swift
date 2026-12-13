@@ -2,7 +2,7 @@
 //  ListRowBackgroundReceiver.swift
 //
 //  Where `.listRowBackground(_:)` reports its colour when the row it is in is
-//  drawn by a container that paints its rows itself: a `Table`.
+//  drawn by a container that paints its rows itself: a `Table`, or a `List`.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -26,7 +26,8 @@ import TUIView
 /// Installed by `Table` on every cell it draws, measured or not, so that a
 /// cell under a table never paints the fill, whichever pass drew it: a buffer
 /// a memo kept from a measure would otherwise come back painted. A `List`
-/// clears it for its own rows (`_ListCore`), whose fill it draws as ever.
+/// clears it for its own rows (`_ListCore`), which report their colour to the
+/// list instead (``ListRowBackgroundReporter``).
 package enum ListRowBackgroundReceiver: Sendable {
     /// A cell drawn to be measured or probed: no fill, and the colour goes
     /// nowhere.
@@ -66,48 +67,78 @@ package final class ListRowBackgroundReport {
 }
 
 /// A row background's report, shared by the live render and by a memo
-/// replaying it: a cell's view served from a memo reports its colour again,
-/// into the row drawing now, as a list row's context menu does
-/// (`RowMenuReporter`).
+/// replaying it: a view served from a memo reports its colour again, into the
+/// row drawing now, as a list row's context menu does (`RowMenuReporter`).
 @MainActor
 enum ListRowBackgroundReporter {
     /// The journal kind of the report.
-    static let kind = EffectJournal.Kind("listRowBackground.tableRow")
+    static let kind = EffectJournal.Kind("listRowBackground.row")
 
-    /// Reports `color` to the receiver `context` draws under, if it has one,
-    /// and answers whether it did: then the caller draws no fill.
+    /// Reports `color` to the container that paints the row `context` draws
+    /// in, if one does, and answers whether one does: then the caller draws no
+    /// fill.
+    ///
+    /// A table's cell reports to its table (``ListRowBackgroundReceiver``). A
+    /// list's row reports to its list, through the list's row reports
+    /// (``RowEditRestrictions/reportRowBackground(row:_:)``), and the list
+    /// paints the whole row with the colour, under its selection and focus
+    /// highlights. Drawn as a measure in a list, a row draws no fill and
+    /// reports nothing; outside a row of a list's, as its section's header is,
+    /// the view fills itself.
     ///
     /// - Parameters:
     ///   - color: The row's colour, already resolved, or `nil` for none: then
-    ///     nothing is reported, and the answer still says a table draws the row.
+    ///     nothing is reported, and the answer still says who draws the row.
     ///   - context: The context the modifier renders under.
-    /// - Returns: Whether a table draws this row's background.
-    static func reportsToTableRow(_ color: Color?, context: RenderContext) -> Bool {
-        guard let receiver = context.environment.listRowBackgroundReceiver else { return false }
-        guard let color, case .collecting = receiver else { return true }
-        receiver.receive(color)
+    /// - Returns: Whether a table or a list draws this row's background.
+    static func reportsToRow(_ color: Color?, context: RenderContext) -> Bool {
+        // Q18 (a), owner, 2026-12-13: a list's row as a table's, under the highlights.
+        let receiver = context.environment.listRowBackgroundReceiver
+        if receiver == nil {
+            guard let restrictions = context.environment.listRowEditRestrictions else { return false }
+            if context.isMeasuring { return true }
+            guard restrictions.currentRowIndex != nil else { return false }
+        } else if case .ignoring = receiver {
+            return true
+        }
+        guard let color else { return true }
+        deliver(color, context: context)
         context.environment.volatileReadTracker?.recordReplayableEffect()
         if let journal = context.recordingEffectJournal {
             journal.append(
                 EffectJournal.Entry(kind: kind, channelToken: context.environment.keyChannelToken) { replay in
-                    replay.environment.listRowBackgroundReceiver?.receive(color)
+                    deliver(color, context: replay)
                 })
         }
         return true
+    }
+
+    /// Hands `color` to the table cell's receiver `context` carries, else to
+    /// the list row `context` is drawing, if either is there.
+    private static func deliver(_ color: Color, context: RenderContext) {
+        if let receiver = context.environment.listRowBackgroundReceiver {
+            receiver.receive(color)
+        } else if let restrictions = context.environment.listRowEditRestrictions,
+            let row = restrictions.currentRowIndex
+        {
+            restrictions.reportRowBackground(row: row, color)
+        }
     }
 }
 
 extension EnvironmentValues {
     /// Where a `.listRowBackground(_:)` colour goes instead of being drawn:
     /// see ``ListRowBackgroundReceiver``. `nil` outside a table's cells, and in
-    /// a `List`'s rows.
+    /// a `List`'s rows, which report theirs to the list
+    /// (``ListRowBackgroundReporter``).
     package var listRowBackgroundReceiver: ListRowBackgroundReceiver? {
         get { self[ListRowBackgroundReceiverKey.self] }
         set { self[ListRowBackgroundReceiverKey.self] = newValue }
     }
 
-    /// For a `List`'s rows, which draw their own `.listRowBackground(_:)`: a
-    /// list in a table's cell takes its rows' colours back from the table.
+    /// For a `List`'s rows, whose `.listRowBackground(_:)` colours go to the
+    /// list: a list in a table's cell takes its rows' colours back from the
+    /// table.
     /// Writes nothing, and so copies nothing, where no table installed one.
     mutating func drawingItsOwnRowBackgrounds() {
         if listRowBackgroundReceiver != nil { listRowBackgroundReceiver = nil }

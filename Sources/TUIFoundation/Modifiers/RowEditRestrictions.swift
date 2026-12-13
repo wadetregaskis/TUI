@@ -111,6 +111,21 @@ package final class RowEditRestrictions {
         _rowMenus[row] = open
     }
 
+    // Q18 (a), owner, 2026-12-13: a list paints a row's colour under its highlights.
+    /// Each list row's `.listRowBackground(_:)` colour, by list row, as the row
+    /// reported it while it rendered: what the list paints the whole row with,
+    /// under its selection and focus highlights, where the row draws no fill of
+    /// its own.
+    package var rowBackgrounds: [Int: Color] { _rowBackgrounds }
+    private var _rowBackgrounds: [Int: Color] = [:]
+
+    /// Reports that list row `row` asks to be filled with `color`, unless it
+    /// already asked for one: the first asked wins, which on one view is the
+    /// innermost statement, as it was when the fill was drawn in the row.
+    package func reportRowBackground(row: Int, _ color: Color) {
+        if _rowBackgrounds[row] == nil { _rowBackgrounds[row] = color }
+    }
+
     /// A list row's one picture, as it reported itself while its row rendered.
     package struct RowPicture {
         /// Opens the picture's own Copy Image menu: what the list's Shift+F10

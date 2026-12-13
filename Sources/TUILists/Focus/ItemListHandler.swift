@@ -648,6 +648,13 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     package var rowMenus: [Int: @MainActor () -> Void] { get { _rowMenus } set { _rowMenus = newValue } }
     private var _rowMenus: [Int: @MainActor () -> Void] = [:]
 
+    /// The frame's row reports, where its rows say the colour they ask to be
+    /// filled with (`RowEditRestrictions.rowBackgrounds`), read as each row is
+    /// drawn. The collector itself rather than a copy of its table: a row the
+    /// list first draws as it composes, one past the window's edge, reports
+    /// into it then.
+    var rowBackgroundReports: RowEditRestrictions?
+
     /// Each row's one picture, as the rows on screen reported them
     /// (`RowEditRestrictions.rowPictures`): its Copy Image, for the cursor
     /// row's Shift+F10 and the list's own row menu.

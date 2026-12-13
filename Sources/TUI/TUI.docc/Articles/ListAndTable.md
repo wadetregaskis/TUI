@@ -1182,6 +1182,21 @@ collapses the third row of that table into the fourth — background and mark
 together — for a transient list where an ambient highlight is more noise
 than signal.
 
+A row's own colour, from `.listRowBackground(_:)` with a colour, is the
+"Default" of a row: it takes the place of the stripe, and the focus and the
+selection are drawn over it. So a tinted row still shows that it is selected,
+and shows its colour again once the selection moves on:
+
+```swift
+List(tasks, selection: $selection) { task in
+    Text(task.title)
+        .listRowBackground(task.isOverdue ? Color.red : nil)
+}
+```
+
+A view given to `.listRowBackground(_:)` is drawn inside the row instead, so
+it covers the highlights.
+
 The cursor row of a control that has the keys breathes, selected or
 not: motion is what says where the keys go, on a list as on every other
 focused control. Selected, it breathes the accent; not selected, the neutral
