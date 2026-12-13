@@ -452,6 +452,12 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         // In a navigation stack's covered root, no columns (A-NAVHIDDEN-1 (b)).
         if isLazyContainer, context.drawsNoLazyRows() { return .zero }
+        // A `scrollTo` searching the rows of a stack above
+        // (`StackNestedSeek.swift`) asks this row only to reach the tags in
+        // its views.
+        if overflow == .clip, let search = ScrollKeyLocate.search(in: context), !search.marksTarget {
+            return locateSizeThatFits(search, proposal: proposal, context: context)
+        }
         let context = context.publishingContainerAxis(.horizontal, passesNoWidthOn: true)
         switch overflow {
         case .clip: return clipSizeThatFits(proposal: proposal, context: context)

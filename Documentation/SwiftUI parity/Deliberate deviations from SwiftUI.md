@@ -2794,7 +2794,12 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   nested stack's child, and a `List` builds and measures its rows, in order,
   until one holds it. A scroll to an element's id builds no row to look; a
   tag found inside a row, or a key nobody has, costs a pass over the rows
-  before it (every row, for an absent key), once per call.
+  before it (every row, for an absent key), once per call. That pass builds
+  each row's views and walks them for tags, but lays nothing out: a
+  horizontal stack shares out no width and a text wraps nothing for it, and
+  a `List` makes no row of its own for it (SCROLLTO-MISS, 2026-12-13: about
+  3 ms per thousand rows in a release build, from 8 in a `List` and 6 in a
+  `LazyVStack`).
 - **Why:** the owner's principle for the lazy containers: find it if it is
   cheap. The cost falls only on a call whose key no row's id matches, which
   SwiftUI answers by doing nothing, and a program written for SwiftUI makes

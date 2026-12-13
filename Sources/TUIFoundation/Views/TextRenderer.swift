@@ -154,6 +154,11 @@ extension EnvironmentValues {
     /// text's own through its proxy unless it knows better; with none, one
     /// environment read and the text's own (`ownSize(proposal:context:)`).
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        // A `scrollTo` search measures a row only to reach the tags in it, and
+        // reads no size (`StackNestedSeek.swift`): a text holds no tag, so it
+        // wraps nothing for one. Its wrapping was an eighth of a miss over ten
+        // thousand rows. Every other measure pays one nil test.
+        if let search = ScrollKeyLocate.search(in: context), !search.marksTarget { return .zero }
         guard let renderer = context.environment.textRenderer?.renderer else {
             return ownSize(proposal: proposal, context: context)
         }

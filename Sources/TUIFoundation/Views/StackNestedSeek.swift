@@ -96,6 +96,27 @@ enum NestedSeek {
         return search.found
     }
 
+    /// The first of a list's `count` rows that holds `key`, as
+    /// ``holds(_:in:context:)`` asks each, or `nil`: `measure` measures row
+    /// `index` at the proposal it is handed, under the search's context, which
+    /// is made once for them all from `context`, the context every row's own
+    /// is made from. Making it is a copy of the environment, so made for each
+    /// row it was 7% of a miss over ten thousand.
+    static func firstRow(
+        holding key: String, count: Int, context: RenderContext,
+        measure: (_ index: Int, _ proposal: ProposedViewSize, _ searching: RenderContext) -> Void
+    ) -> Int? {
+        let search = ScrollKeyLocate(key: key)
+        search.depth = ScrollKeyLocate.maximumDepth
+        let searching = searchContext(context, search: search)
+        let proposal = ProposedViewSize(width: context.availableWidth, height: nil)
+        for index in 0..<count {
+            measure(index, proposal, searching)
+            if search.found { return index }
+        }
+        return nil
+    }
+
     /// Where `key` lies in `row` drawn whole, `height` lines tall at `width`:
     /// the row drawn for the search, the view the key names marking itself
     /// (``ScrollKeyLocate/marksTarget``). `nil` when the drawing marked none —
@@ -182,6 +203,24 @@ extension ScrollFillColumn {
         let rows = ProposedViewSize(width: proposal.width ?? context.availableWidth, height: nil)
         for ordinal in 0..<children.count {
             _ = children[ordinal].measure(proposal: rows, context: context)
+            if search.found { break }
+        }
+        return .zero
+    }
+}
+
+@MainActor extension _HStackCore {
+    /// This row's answer to a search's measure (`ScrollKeyLocate`): each of
+    /// its views measured once, at the search's own depth, since a row's views
+    /// are no level of rows, for a tag on one or inside it to answer. Answers
+    /// no size, and shares out no width: nothing but the search reads it, and
+    /// laying the row out was 42% of a miss over ten thousand rows.
+    func locateSizeThatFits(_ search: ScrollKeyLocate, proposal: ProposedViewSize, context: RenderContext)
+        -> ViewSize
+    {
+        let columns = ProposedViewSize(width: proposal.width ?? context.availableWidth, height: nil)
+        for child in stackChildren(of: content, context: context).laidOut {
+            _ = child.measure(proposal: columns, context: context)
             if search.found { break }
         }
         return .zero

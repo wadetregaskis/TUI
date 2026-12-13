@@ -170,6 +170,14 @@ package protocol WindowedListRowExtractor {
     /// spells it: what a `scrollTo` key is compared with.
     func listRowOwnKey(at index: Int, rowsPerElement: Int) -> String
 
+    /// The first row whose view carries `key` as a `.id(_:)` tag, on its own
+    /// view or anywhere inside it, or `nil`: what the boxes
+    /// ``makeListRowContent(at:rowsPerElement:context:)`` makes answer
+    /// (``LazyListRowContent/tagProbe``), asked of the rows in order, with no
+    /// box made and one search context for them all. Every row's view before
+    /// it is built and measured for the search, and none is kept.
+    func listRow(holdingTag key: String, rowsPerElement: Int, context: RenderContext) -> Int?
+
     /// Builds the deferred content for the row at `index` (0-based over the
     /// rows). Only called for rows that are actually shown.
     ///
@@ -394,6 +402,23 @@ extension ListRowsPassThrough {
         let id = elementID(of: element(at: rowsPerElement > 1 ? index / rowsPerElement : index))
         if ID.self == Int.self || ID.self == String.self || ID.self == UUID.self { return identityKey(id) }
         return identityKey(AnyHashable(id))
+    }
+
+    // Each row measured as its box's `tagProbe` measures it: an element's row
+    // at the identity the box draws it at, one of a row of several as the
+    // member `deferredListRow` is handed, which applies its own.
+    package func listRow(holdingTag key: String, rowsPerElement: Int, context: RenderContext) -> Int? {
+        NestedSeek.firstRow(holding: key, count: listRowCount, context: context) { index, proposal, searching in
+            guard rowsPerElement <= 1 else {
+                let member = rowMember(
+                    index % rowsPerElement, of: element(at: index / rowsPerElement), context: context)
+                _ = member.measure(proposal: proposal, context: searching)
+                return
+            }
+            let element = element(at: index)
+            let row = searching.withChildIdentity(erasedType: Content.self, key: identityKey(elementID(of: element)))
+            _ = measureChild(content(element), proposal: proposal, context: row)
+        }
     }
 
     /// The collection itself, when its elements can be compared: a `Range`,

@@ -285,8 +285,14 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
     /// for a key no row's id matches.
     func index(ofScrollTarget key: String) -> Int? {
         if let index = index(ofScrollKey: key) { return index }
+        if let firstRowHoldingTag { return firstRowHoldingTag(key) }
         return (0..<count).first { typeSelectContent(at: $0).tagProbe?(key) == true }
     }
+
+    /// What ``index(ofScrollTarget:)`` asks each row's box after the ids,
+    /// asked of the rows' source instead where it can answer without making
+    /// the boxes (a windowed `ForEach`); `nil` elsewhere.
+    var firstRowHoldingTag: ((String) -> Int?)?
 
     /// The key ``index(ofScrollKey:)`` finds the row at `index` by, or `nil`
     /// for a section's header or footer and past the rows: its own id
@@ -4741,6 +4747,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                     })
                 source.ownIDAt = { windowed.listRowOwnID(at: $0, rowsPerElement: rowsPerElement) }
                 source.ownKeyAt = { windowed.listRowOwnKey(at: $0, rowsPerElement: rowsPerElement) }
+                source.firstRowHoldingTag = {
+                    windowed.listRow(holdingTag: $0, rowsPerElement: rowsPerElement, context: context)
+                }
                 return source
             }
             #if DEBUG

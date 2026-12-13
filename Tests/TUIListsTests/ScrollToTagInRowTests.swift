@@ -29,6 +29,27 @@ private final class TagRowLog {
     var bodies = 0
 }
 
+/// How many times a text asked its renderer for its size. Not observed.
+@MainActor
+private final class TextSizeLog {
+    var sizes = 0
+}
+
+/// Draws a text as it is, and counts each time the text is measured.
+private struct CountingSizes: TextRenderer {
+    let log: TextSizeLog
+    var animatableData = EmptyAnimatableData()
+
+    func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
+        for line in layout { ctx.draw(line) }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, text: TextProxy) -> ViewSize {
+        MainActor.assumeIsolated { log.sizes += 1 }
+        return text.sizeThatFits(proposal)
+    }
+}
+
 /// Where a ``TagRow`` carries its tag `"t<index>"`.
 enum TagPlace: String, CaseIterable {
     /// No tag: sought by the element's id.
@@ -93,7 +114,14 @@ struct ScrollToTagInRowTests {
     private func page(
         _ shape: TagShape, _ place: TagPlace, count: Int, box: TagProxyBox, log: TagRowLog
     ) -> some View {
-        let rows = ForEach(0..<count, id: \.self) { TagRow(index: $0, place: place, log: log) }
+        page(shape, count: count, box: box) { TagRow(index: $0, place: place, log: log) }
+    }
+
+    /// `count` rows that `row` makes, in `shape`, under a reader `box` keeps.
+    private func page<Row: View>(
+        _ shape: TagShape, count: Int, box: TagProxyBox, row: @escaping (Int) -> Row
+    ) -> some View {
+        let rows = ForEach(0..<count, id: \.self) { row($0) }
         return ScrollViewReader { proxy in
             // swiftlint:disable:next redundant_discardable_let
             let _ = box.proxy = proxy
@@ -153,5 +181,30 @@ struct ScrollToTagInRowTests {
         #expect(topRow(screen).contains("row 9000"), "\(screen)")
         let made = tui.renderCache.rowWork.listed - before
         #expect(made < 200, "\(made) row boxes made")
+    }
+
+    @Test(
+        "A tag inside a row is found among ten thousand, and a key no row holds misses, without laying the rows out",
+        arguments: [TagShape.lazy, .list], ["t9000", "absent"])
+    func missMeasuresNoText(shape: TagShape, key: String) {
+        let box = TagProxyBox()
+        let (log, sizes) = (TagRowLog(), TextSizeLog())
+        let view = page(shape, count: 10_000, box: box) {
+            TagRow(index: $0, place: .inner, log: log).textRenderer(CountingSizes(log: sizes))
+        }
+        let (tui, focusManager) = (TUIContext(), FocusManager())
+        frame(view, tui: tui, focusManager: focusManager)
+        let (bodies, measured, made) = (log.bodies, sizes.sizes, tui.renderCache.rowWork.listed)
+        box.proxy?.scrollTo(key, anchor: .top)
+        frame(view, tui: tui, focusManager: focusManager)
+        let screen = frame(view, tui: tui, focusManager: focusManager)
+        #expect(topRow(screen).contains(key == "absent" ? "row 0" : "row 9000"), "\(screen)")
+        // Every row before the key is built to look inside it…
+        #expect(log.bodies - bodies >= 9_000, "\(log.bodies - bodies) rows built")
+        // …but no text in them is measured for it, and a list makes no box for it.
+        #expect(sizes.sizes - measured < 500, "\(sizes.sizes - measured) texts measured")
+        if shape == .list {
+            #expect(tui.renderCache.rowWork.listed - made < 200, "\(tui.renderCache.rowWork.listed - made) row boxes made")
+        }
     }
 }
