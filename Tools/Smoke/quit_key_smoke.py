@@ -142,6 +142,7 @@ class App:
 
     def __init__(self, env=None, setup=None, kitty=False, job=False):
         self.kitty = kitty
+        self.job = job
         self.hangs = (env or {}).get("IDLE_PROBE_MODE") == "hang"
         self.stack = []
         self.master, self.slave = os.openpty()
@@ -208,9 +209,13 @@ class App:
             pass  # the job got there first
         _, status = os.waitpid(app, 0)
         os.tcsetpgrp(self.slave, os.getpgrp())
+        # A job ended by a signal: exit with 128 plus its number, as sh and
+        # bash report one, not by raising the signal again here. This
+        # process is Python, and on macOS Xcode's Python runs as an app
+        # (Python.app), so ending it by SIGQUIT, whose default action dumps
+        # core, put a Crash Reporter dialog on the screen at every run.
         if os.WIFSIGNALED(status):
-            signal.signal(os.WTERMSIG(status), signal.SIG_DFL)
-            os.kill(os.getpid(), os.WTERMSIG(status))
+            os._exit(128 + os.WTERMSIG(status))
         os._exit(os.WEXITSTATUS(status) if os.WIFEXITED(status) else 1)
 
     def pump(self, seconds):
@@ -320,14 +325,20 @@ def running(app):
     return done == 0
 
 
-def ended_by_sigquit(status):
-    return status is not None and os.WIFSIGNALED(status) and os.WTERMSIG(status) == signal.SIGQUIT
+def ended_by_sigquit(status, job=False):
+    """Whether the app ended by SIGQUIT. Run as a job, it is the stand-in
+    shell's status: 128 plus the signal's number, as a shell reports it."""
+    if status is None:
+        return False
+    if job:
+        return os.WIFEXITED(status) and os.WEXITSTATUS(status) == 128 + signal.SIGQUIT
+    return os.WIFSIGNALED(status) and os.WTERMSIG(status) == signal.SIGQUIT
 
 
 def check_quit(app, mark, name):
     """The checks every quit by SIGQUIT has to pass."""
     status = app.wait_for_exit(EVENT_WAIT)
-    check(ended_by_sigquit(status), name + ": the process ends by SIGQUIT")
+    check(ended_by_sigquit(status, app.job), name + ": the process ends by SIGQUIT")
     tail = app.out[mark:]
     order = [tail.find(FOCUS_REPORTS_OFF), tail.find(SHOW_CURSOR), tail.rfind(EXIT_ALT)]
     check(-1 not in order and order == sorted(order),
