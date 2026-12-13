@@ -489,6 +489,15 @@ jobs:
         with:
           xcode-version: ${{ matrix.xcode }}
 
+      # TUI's doc comments are its own words, never Apple's: this fails on any
+      # sentence of eight or more words copied from SwiftUI's documentation,
+      # which it reads from the selected Xcode's .swiftdoc files. A deliberate,
+      # attributed quote goes in Tools/Docs/apple_prose_allowed.txt with its
+      # reason. One lane is enough: the prose doesn't vary by platform.
+      - name: Doc comments copy no Apple prose
+        if: matrix.module_map
+        run: python3 Tools/Docs/apple_prose_check.py
+
       # `check-latest` is not optional here despite the action warning that it
       # "may break this action": it is the only input whose documented meaning
       # is "the newest toolchain swift.org has", which is the whole promise of
