@@ -8,6 +8,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Observation
 import Testing
 import TUITesting
 
@@ -46,6 +47,37 @@ private struct PageApp: App {
 
     var body: some Scene {
         WindowGroup { Page(message: message, duration: duration, action: action) }
+    }
+}
+
+/// Whether the cover over a toast is up: put up and taken down by the test
+/// itself, as a timer or a network reply would, with no key and no move of
+/// the pointer.
+@Observable
+@MainActor
+private final class Cover {
+    var isShown = false
+}
+
+/// Six rows, a toast posted as they appear, and over them a sheet, or an
+/// alert where `alert` says so, while `cover` says it is shown.
+private struct CoveredPage: View {
+    let cover: Cover
+    let alert: Bool
+    @Environment(\.notificationService) private var notifications
+
+    var body: some View {
+        let rows = VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<6, id: \.self) { row in
+                Text(verbatim: "row \(row) " + String(repeating: "x", count: 60))
+            }
+        }
+        .onAppear { notifications?.post("Held under a sheet", duration: 4) }
+        if alert {
+            rows.alert("Over the toast", isPresented: Bindable(cover).isShown) {}
+        } else {
+            rows.sheet(isPresented: Bindable(cover).isShown) { Text(verbatim: "Over the toast") }
+        }
     }
 }
 
@@ -159,5 +191,44 @@ struct TestAppNotificationTests {
         #expect(app.screen.contains("Held twice"), "its time was not kept:\n\(app.screen)")
         app.advance(by: .milliseconds(600))
         #expect(!app.screen.contains("Held twice"), "stayed after its time:\n\(app.screen)")
+    }
+
+    @Test(
+        "A sheet or an alert over a toast the pointer holds keeps the hold, while the pointer stays where it was",
+        arguments: [false, true])
+    func coverKeepsThePointersHold(alert: Bool) throws {
+        let cover = Cover()
+        let app = TestApp(width: 80, height: 12) { CoveredPage(cover: cover, alert: alert) }
+        _ = app.screen
+        app.advance(by: .milliseconds(500))
+        try app.hover(over: "Held under a sheet")
+        cover.isShown = true
+        app.advance(by: .seconds(1))
+        #expect(app.screen.contains("Over the toast"), "\(app.screen)")
+        cover.isShown = false
+        app.advance(by: .seconds(20))
+        #expect(app.screen.contains("Held under a sheet"), "gone under the pointer once uncovered:\n\(app.screen)")
+        app.hover(at: Self.offToasts)
+        app.advance(by: .milliseconds(3500))
+        #expect(app.screen.contains("Held under a sheet"), "its time was not kept:\n\(app.screen)")
+        app.advance(by: .milliseconds(600))
+        #expect(!app.screen.contains("Held under a sheet"), "stayed after its time:\n\(app.screen)")
+    }
+
+    @Test("A pointer that leaves a toast while a sheet covers it holds it no more once the sheet goes")
+    func pointerLeavingUnderACover() throws {
+        let cover = Cover()
+        let app = TestApp(width: 80, height: 12) { CoveredPage(cover: cover, alert: false) }
+        _ = app.screen
+        app.advance(by: .milliseconds(500))
+        try app.hover(over: "Held under a sheet")
+        cover.isShown = true
+        app.advance(by: .seconds(1))
+        app.hover(at: Self.offToasts)
+        cover.isShown = false
+        app.advance(by: .milliseconds(3500))
+        #expect(app.screen.contains("Held under a sheet"), "its time was not kept:\n\(app.screen)")
+        app.advance(by: .milliseconds(600))
+        #expect(!app.screen.contains("Held under a sheet"), "held by a pointer that left it:\n\(app.screen)")
     }
 }

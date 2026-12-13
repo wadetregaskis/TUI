@@ -215,6 +215,12 @@ package final class MouseEventDispatcher {
     /// handler table.
     var hoverObserverIDs: Set<HitTestRegion.HandlerID> = []
 
+    /// The hover observers registered this frame that a reshape may enter
+    /// again under the resting pointer, whatever ``leftByReshape`` holds,
+    /// cleared with the handler table — see
+    /// ``registerHoverObserver(in:reentersAfterReshape:_:)``.
+    var reenteredAfterReshapeIDs: Set<HitTestRegion.HandlerID> = []
+
     /// The regions `.pointerStyle(_:)` filed this frame, by id, with the shape
     /// each asks for: no handler, never offered an event, cleared with the
     /// handler table. See ``registerPointerStyle(_:over:in:)``.
@@ -539,6 +545,7 @@ extension MouseEventDispatcher {
         renderedSincePopupOpened = true
         handlers.removeAll(keepingCapacity: true)
         hoverObserverIDs.removeAll(keepingCapacity: true)
+        reenteredAfterReshapeIDs.removeAll(keepingCapacity: true)
         pointerStyleRegions.removeAll(keepingCapacity: true)
         controlPointerShapes.removeAll(keepingCapacity: true)
         pointerFocusFollowers.removeAll(keepingCapacity: true)

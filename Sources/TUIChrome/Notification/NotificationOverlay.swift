@@ -235,6 +235,11 @@ enum NotificationOverlay {
             // Made only where something is covered: isolating makes the
             // throwaway focus manager and dispatcher a backdrop draws into.
             coveredContext = covered.isEmpty ? context : context.isolatedForBackground()
+            // A covered toast registers no hover of its own, so it asks for the
+            // pointer's moves itself: where nothing over it does (an alert),
+            // the dispatcher would forget where the pointer rests, and could
+            // not tell, when the cover goes, that it rests on the toast still.
+            if !covered.isEmpty { context.environment.mouseEventDispatcher?.requestFeature(.motion, in: context) }
             var drawing = context
             if !reachable.isEmpty {
                 // Passive, as the toolbars' are: Tab reaches it after the page,

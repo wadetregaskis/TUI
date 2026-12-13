@@ -217,7 +217,9 @@ extension MouseEventDispatcher {
     /// exited, innermost first, and remembered (``leftByReshape``). One the
     /// reshape put under the cursor is entered, outermost first, at a known
     /// position while motion is reported, as a control a reshape slides under
-    /// a cursor resting on nothing is (``reconciled(_:to:at:entering:)``).
+    /// a cursor resting on nothing is (``reconciled(_:to:at:entering:)``) —
+    /// one remembered too where it said a reshape may enter it again
+    /// (``reenteredAfterReshapeIDs``).
     ///
     /// - Parameters:
     ///   - renamed: Gains each carried observer whose region is filed under
@@ -244,7 +246,9 @@ extension MouseEventDispatcher {
         for (index, region) in current.enumerated() {
             if carried.contains(index) {
                 next.append(HoverSlot(handlerID: region.handlerID, region: region, pendingExit: nil))
-            } else if entering, frameFinalSupport.motion, !leftByReshape.contains(region.handlerID) {
+            } else if entering, frameFinalSupport.motion,
+                !leftByReshape.contains(region.handlerID) || reenteredAfterReshapeIDs.contains(region.handlerID)
+            {
                 next.append(entered(region, at: position, claimed: &claimed))
             }
         }

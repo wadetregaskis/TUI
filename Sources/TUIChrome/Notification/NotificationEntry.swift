@@ -165,7 +165,8 @@ struct NotificationEntry: Identifiable, Sendable {
     /// and as soon as its fade-in finishes for one drawn (`allowsFadeIn` true),
     /// so it finishes appearing first. Covering it lets go of the pointer and
     /// the focus, which cannot reach it there, and a covered toast takes
-    /// neither. The pointer or the focus taking a toast with less than half
+    /// neither; the pointer still resting on it takes it again once the cover
+    /// goes (`NotificationToast`'s hover). The pointer or the focus taking a toast with less than half
     /// of ``heldVisible`` to go gives it ``heldVisible``. One dismissed — going,
     /// whatever holds it — is unchanged.
     func holding(_ hold: NotificationHold, atNanos now: UInt64, allowsFadeIn: Bool = true) -> Self {

@@ -603,7 +603,9 @@ and dialogs presented over the window (`.abovePresentations`), or below them
 (`.belowPresentations`). One above stays
 reachable while a sheet is up: F6 moves the focus to its buttons, and Escape
 closes the sheet unless the toast has the focus. One below is drawn under the
-sheet, out of reach, and its timer waits until the sheet closes. Without a
+sheet, out of reach, and its timer waits until the sheet closes. If the pointer
+is resting on it when the sheet closes, it goes on waiting until the pointer
+leaves. Without a
 layer, a post through ``NotificationService/current`` goes above, and one
 through a view's `@Environment(\.notificationService)` belongs to the view's
 window — or to the sheet or alert it is in — and goes below what is presented

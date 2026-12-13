@@ -39,6 +39,11 @@ nonisolated package struct OnHoverModifier<Content: View>: View {
     /// to report it within the cell where it can. `.onHover` doesn't.
     var readsLocation = false
 
+    /// Whether the pointer resting over the view enters it again when a
+    /// reshape brings it back, as when something covering it goes — see
+    /// `MouseEventDispatcher.registerHoverObserver(in:reentersAfterReshape:_:)`.
+    var reentersAfterReshape = false
+
     /// The hover callback: told when the cursor enters the view's hit region,
     /// moves within it, and leaves it, with where it is. `.onHover` hears the
     /// crossings and not the moves.
@@ -90,7 +95,9 @@ nonisolated package struct OnHoverModifier<Content: View>: View {
         // control needs for its own hover face — `Button("Save") {}.onHover { … }`
         // never lit up, where SwiftUI keeps both. See
         // `MouseEventDispatcher.registerHoverObserver(in:_:)`.
-        let handlerID = dispatcher.registerHoverObserver(in: context) { event in
+        let handlerID = dispatcher.registerHoverObserver(
+            in: context, reentersAfterReshape: reentersAfterReshape
+        ) { event in
             let location = pointerLocation(of: event, in: space, origin: spaceOrigin)
             switch event.phase {
             case .entered:
@@ -203,6 +210,24 @@ extension View {
     ///   transitions to `action`.
     nonisolated public func onHover(perform action: @escaping @MainActor (Bool) -> Void) -> some View {
         OnHoverModifier(content: self) { transition in
+            switch transition {
+            case .entered: action(true)
+            case .exited: action(false)
+            case .moved: break
+            }
+        }
+    }
+
+    /// ``onHover(perform:)`` for a view that something else may cover and
+    /// uncover under a pointer that stays put: the action hears the pointer
+    /// leave as the cover comes, and enter again as it goes, where
+    /// `.onHover` waits for the pointer to move (see its note on effects that
+    /// shrink the view). For a view whose own hover changes nothing the
+    /// pointer is over, or it would flicker.
+    nonisolated package func onHover(
+        reenteringWhenUncovered: Bool, perform action: @escaping @MainActor (Bool) -> Void
+    ) -> some View {
+        OnHoverModifier(content: self, reentersAfterReshape: reenteringWhenUncovered) { transition in
             switch transition {
             case .entered: action(true)
             case .exited: action(false)

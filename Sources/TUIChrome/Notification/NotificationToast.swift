@@ -90,7 +90,9 @@ struct NotificationToast: View {
         // The framework's chrome keeps the blank cell inside its line that an
         // app's `.border()` no longer draws (the owner, 2026-11-17).
         .bordered(style: nil, colour: AnimatedColor(entry.style.colour), width: 1, insetsContent: true)
-        .onHover { isHovered in onHover?(isHovered) }
+        // Entered again when a sheet over it goes and the pointer has not
+        // moved, so the pointer's hold, which the cover let go of, comes back.
+        .onHover(reenteringWhenUncovered: true) { isHovered in onHover?(isHovered) }
         // An emoji is drawn in colours of its own, which no fade reaches, so
         // it would stand at full strength while the rest fades in round it.
         // It waits for the fade-in to finish and goes as the fade-out starts,

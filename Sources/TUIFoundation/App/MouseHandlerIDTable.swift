@@ -352,11 +352,18 @@ extension MouseEventDispatcher {
     ///
     /// Named apart from ``register(in:_:)`` rather than given a label: both take
     /// a single closure, and a trailing closure would match either.
+    ///
+    /// `reentersAfterReshape` lets the pointer resting over it enter it again
+    /// once a reshape brings it back, as it would enter any other region,
+    /// though a reshape took the pointer off it since the last input
+    /// (``leftByReshape``): for an observer whose own hover changes no shape,
+    /// so it cannot flicker, and that something else covers and uncovers — a
+    /// toast, which the pointer holds, under a sheet.
     @MainActor
     package func registerHoverObserver(
-        in context: RenderContext, _ handler: @escaping (MouseEvent) -> Bool
+        in context: RenderContext, reentersAfterReshape: Bool = false, _ handler: @escaping (MouseEvent) -> Bool
     ) -> HitTestRegion.HandlerID {
-        registerInterned(handler, lane: .hoverObserver, in: context)
+        registerInterned(handler, lane: reentersAfterReshape ? .reenteredHoverObserver : .hoverObserver, in: context)
     }
 
     /// Registers a handler for a region that is the control under the pointer
@@ -484,6 +491,9 @@ enum MouseHandlerLane: Sendable {
     /// taking the hover from the control inside it — see
     /// ``MouseEventDispatcher/registerHoverObserver(in:_:)``.
     case hoverObserver
+    /// A hover observer that a reshape may enter again under the resting
+    /// pointer — see ``MouseEventDispatcher/registerHoverObserver(in:reentersAfterReshape:_:)``.
+    case reenteredHoverObserver
     /// A handler that hears the wheel and nothing else — see
     /// ``MouseEventDispatcher/registerWheelHandler(in:_:)``.
     case wheel
@@ -509,6 +519,9 @@ enum MouseHandlerRegistrar {
         case .passive: dispatcher.notePassive(id)
         case .application: dispatcher.noteApplicationHandler(id)
         case .hoverObserver: dispatcher.noteHoverObserver(id)
+        case .reenteredHoverObserver:
+            dispatcher.noteHoverObserver(id)
+            dispatcher.reenteredAfterReshapeIDs.insert(id)
         case .wheel: dispatcher.noteWheelHandler(id)
         }
     }
