@@ -22,9 +22,9 @@
 //  note counts the rows each kind of frame built and the rows the cache
 //  served it.
 //
-//  `lazy-tab-buttons-10k` is 10,001 buttons, Tab a row a press, eight down
-//  and eight back with Shift-Tab: what the focused row's neighbours, its
-//  next stops either way, cost on the frames the focus stays put.
+//  `lazy-tab-buttons-10k` is 10,001 buttons, Tab a row a press: what the
+//  focused row's neighbours, its next stops either way, cost on the frames
+//  the focus stays put.
 //
 //  A session, not a scenario: a scenario is benched without a focus manager
 //  (`Headless.makeContext`), so Tab there moves nothing.
@@ -56,9 +56,8 @@ enum LazyTabStack: String, CaseIterable {
     /// Whether the rows carry a data signature.
     var signed: Bool { self == .rows10k || self == .rows100k || self == .scroll100k || self == .buttons10k }
 
-    /// Whether every row is a button, so Tab goes a row a press, eight down
-    /// and eight back, and the focused row's neighbours are the next stops
-    /// either way.
+    /// Whether every row is a button, so Tab goes down a row a press and the
+    /// focused row's neighbours are the next stops either way.
     var allButtons: Bool { self == .buttons10k }
 
     /// Whether Shift-Tab goes back from the last button, rather than Tab on
@@ -68,7 +67,7 @@ enum LazyTabStack: String, CaseIterable {
 
     /// The line the registry describes it with.
     var summary: String {
-        if allButtons { return "Tab down eight of a lazy stack of \(rows) buttons and Shift-Tab back, a row a press" }
+        if allButtons { return "Tab down a lazy stack of \(rows) buttons, a row a press" }
         return "Tab between the first and last of \(rows) rows of a lazy stack, text between them, "
             + (signed ? "the rows a range" : "the rows elements that cannot be compared")
             + (scrolls ? ", Shift-Tab back from the last, and a screen away from where it lands and back" : "")
@@ -182,10 +181,7 @@ final class LazyTabSession: StressSession {
         let step: SessionStep
         switch (index % 4, stack.scrolls) {
         case (0, let scrolls):
-            // The buttons go eight rows down and eight back, so the focus
-            // stays on screen and its neighbours in the band.
-            let back = stack.allButtons ? (index / 4 / 8).isMultiple(of: 2) == false : scrolls && atLastRow
-            step = SessionStep(action: "tab", keys: [KeyEvent(key: .tab, shift: back)])
+            step = SessionStep(action: "tab", keys: [KeyEvent(key: .tab, shift: scrolls && atLastRow)])
         case (2, true):
             awayUp = atLastRow
             step = wheel("away", up: awayUp)
