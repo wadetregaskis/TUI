@@ -399,6 +399,7 @@ import TUICore
             ("state.retainedRoots", retainedSubtreeRoots.count), ("state.windowedRows", windowedRows.count),
             ("state.lastConditionalCase", lastConditionalCase.count), ("state.actionRuns", actionRuns.count),
             ("state.displacedEnvironments", displacedEnvironments.count),
+            ("state.activeIdentities", activeIdentities.count),
         ]
     }
 
@@ -1016,6 +1017,16 @@ extension StateStorage {
         animations.endRenderPass()
         departures.endRenderPass()
         placements.endRenderPass()
+    }
+
+    /// ``endRenderPass()``, then lets go now of the identities the pass
+    /// marked when they can spare the next pass's prune nothing, rather than
+    /// in a later frame (``PruneWitness/letGo(of:entryCount:)``). For the run
+    /// loop, whose passes prune once: a prune after it in the same pass would
+    /// find nothing marked.
+    package func endRenderPassLettingGoOfMarks() {
+        endRenderPass()
+        pruneWitness.letGo(of: &activeIdentities, entryCount: values.count + trackedValues.count)
     }
 
     /// Removes all state for descendants of the given identity.

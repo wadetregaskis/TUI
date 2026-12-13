@@ -32,11 +32,11 @@ struct RenderCachePruneWitnessTests {
 
     /// One pass that marks the root and serves the card whole: everything
     /// below it retained, nothing below it marked.
-    private func servedPass(_ cache: RenderCache) {
+    private func servedPass(_ cache: RenderCache, lettingGoOfMarks: Bool = false) {
         cache.beginRenderPass()
         cache.markActive(root)
         cache.retainSubtree(card)
-        cache.removeInactive()
+        if lettingGoOfMarks { cache.removeInactiveLettingGoOfMarks() } else { cache.removeInactive() }
     }
 
     private func retainedChecks(_ cache: RenderCache) -> String? {
@@ -109,5 +109,43 @@ struct RenderCachePruneWitnessTests {
         cache.removeInactive()
         #expect(retainedChecks(cache) == "3")
         #expect(cache.count == 3)
+    }
+
+    /// How many identities the cache holds marked: this pass's, or, between
+    /// passes, the last one's.
+    private func marked(_ cache: RenderCache) -> Int? {
+        cache.entryCounts.first { $0.name == "render.activeIdentities" }?.count
+    }
+
+    @Test("Marks as many as the entries kept are let go of in their own frame, and witness nothing")
+    func marksAtLeastTheEntriesAreLetGo() {
+        let cache = cache()
+        // Every row marked, and the root: four marks for three entries, so no
+        // next pass could skip by them.
+        for _ in 0..<2 {
+            cache.beginRenderPass()
+            cache.markActive(root)
+            for row in rows { cache.markActive(row) }
+            cache.removeInactiveLettingGoOfMarks()
+            #expect(marked(cache) == 0, "the pass's marks outlived its frame")
+        }
+        #expect(cache.count == 3)
+        // A pass that marks nothing: were the emptied set taken for the
+        // witness, nothing marked would match it and the prune would keep
+        // every row.
+        cache.beginRenderPass()
+        cache.removeInactive()
+        #expect(cache.isEmpty)
+    }
+
+    @Test("Marks fewer than the entries kept stay the witness")
+    func marksFewerThanTheEntriesStay() {
+        let cache = cache()
+        for _ in 0..<3 {
+            servedPass(cache, lettingGoOfMarks: true)
+            #expect(marked(cache) == 1)
+        }
+        #expect(cache.count == 3)
+        #expect(retainedChecks(cache) == "0", "a pass that changed nothing walked the entries again")
     }
 }

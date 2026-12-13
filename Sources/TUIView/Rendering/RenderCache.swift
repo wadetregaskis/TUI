@@ -1399,6 +1399,16 @@ extension RenderCache {
         bodyKeep.reset()
     }
 
+    /// ``removeInactive()``, then lets go now of the identities the pass
+    /// marked when they can spare the next pass's prune nothing, rather than
+    /// in a later frame (``PruneWitness/letGo(of:entryCount:)``). For the run
+    /// loop, whose passes prune once: a prune after it in the same pass would
+    /// find nothing marked.
+    package func removeInactiveLettingGoOfMarks() {
+        removeInactive()
+        pruneWitness.letGo(of: &activeIdentities, entryCount: entries.count + sizeEntries.count)
+    }
+
     /// Removes cache entries for views no longer in the tree.
     ///
     /// Any entry whose identity was not marked active during this render pass

@@ -22,6 +22,29 @@ import TUITesting
 @testable import TUITestSupport
 @testable import TUIView
 
+/// Rows each an `if`/`else` of two texts and nothing stored: a frame marks
+/// every conditional active and keeps no value, so its marks can spare the
+/// next frame's prune nothing (`PruneWitness.letGo(of:entryCount:)`).
+private struct BranchingPage: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<40, id: \.self) { index in
+                if index.isMultiple(of: 2) {
+                    Text(verbatim: "even \(index)")
+                } else {
+                    Text(verbatim: "odd \(index)")
+                }
+            }
+        }
+    }
+}
+
+private struct BranchingApp: App {
+    var body: some Scene {
+        WindowGroup { BranchingPage() }
+    }
+}
+
 /// A row with state of its own: what the prune walks over. Two values, so
 /// the storage keeps more entries than a frame marks views — a frame marking
 /// as many as there are entries walks them by design, the cheaper ask
@@ -156,6 +179,34 @@ struct StatePassEdgeWorkTests {
         let after = app.services.stateStorage.pruneCounts
         #expect(after.prunes - before.prunes == 3)
         #expect(after.walks - before.walks == 0, "\(observer): the state prune \(after.delta(since: before)) idle frames")
+    }
+
+    @Test("A frame's marks that witness nothing are let go of in that frame, not a later one")
+    func uselessMarksGoInTheirOwnFrame() {
+        let app = TestApp(BranchingApp(), width: 40, height: 50)
+        var now: Int64 = 0
+        func marked() -> Int? {
+            app.services.stateStorage.entryCounts.first { $0.name == "state.activeIdentities" }?.count
+        }
+        for _ in 0..<3 {
+            now += 16_666_667
+            app.frame(atNanos: now)
+            #expect(marked() == 0, "the frame's marks were kept to be let go of in a later frame")
+        }
+        #expect(app.screen.contains("odd 39"))
+    }
+
+    @Test("A frame's marks that can spare the next prune its walk are kept")
+    func witnessingMarksAreKept() {
+        // Two values a row, so the storage keeps more than a frame marks.
+        let app = TestApp(ObservingApp(.onChange), width: 40, height: 30)
+        var now: Int64 = 0
+        for _ in 0..<2 {
+            now += 16_666_667
+            app.frame(atNanos: now)
+        }
+        let marked = app.services.stateStorage.entryCounts.first { $0.name == "state.activeIdentities" }?.count ?? 0
+        #expect(marked > 0)
     }
 
     @Test("A frame of many branch flips sweeps the storage once, not once per flip")

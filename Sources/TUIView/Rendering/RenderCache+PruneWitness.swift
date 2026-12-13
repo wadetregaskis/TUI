@@ -47,6 +47,9 @@ struct PruneWitness {
     private var isCurrent = false
     /// Whether a prune ran since the last pass began.
     private var prunedThisPass = false
+    /// Whether the pass's marks were let go of after its prune
+    /// (``letGo(of:entryCount:)``): then they witness nothing.
+    private var letGoThisPass = false
     /// Whether the last prune walked the entries.
     private var walked = false
     /// The retained checks of the last prune that walked the entries: what
@@ -91,11 +94,37 @@ struct PruneWitness {
     /// witness, and the witness's storage becomes the new pass's (emptied by
     /// the caller, keeping its capacity).
     mutating func adopt(active: inout Set<ViewIdentity>, roots: inout [ViewIdentity]) {
-        isCurrent = prunedThisPass
+        isCurrent = prunedThisPass && !letGoThisPass
         prunedThisPass = false
+        letGoThisPass = false
         guard isCurrent else { return }
         swap(&self.active, &active)
         swap(&self.roots, &roots)
+    }
+
+    // TAB-IDLE-FRAME, 2026-12-13: Tab down a lazy stack of 100,000 rows
+    // marks some 300,000 identities in the state storage in the frame of the
+    // key (every row the focus walk draws to look at), and one of the next
+    // two frames, with no input, spent ~20 ms of its ~22 ms letting them go.
+    /// After the pass's last prune: empties `active` now, in the frame that
+    /// marked it, when it is at least as large as the `entryCount` entries
+    /// the prune kept, and forgets it as a witness.
+    ///
+    /// Such a set can spare the next prune nothing. A skip wants the next
+    /// pass to mark the same set, so as many identities, and to keep more
+    /// entries than it marks (``isUnchanged(active:roots:entryCount:)``); but
+    /// a pass that stores nothing keeps no more entries than this prune left.
+    /// So the set is no witness, and emptying it now only moves work: kept,
+    /// it was swapped in as the witness and emptied two passes on, in a frame
+    /// that may have nothing else to do.
+    ///
+    /// Not for a caller that may prune again in the pass: that prune would
+    /// find nothing marked. The run loop calls it once its frame's prunes
+    /// are done.
+    mutating func letGo(of active: inout Set<ViewIdentity>, entryCount: Int) {
+        guard prunedThisPass, !active.isEmpty, active.count >= entryCount else { return }
+        active.removeAll(keepingCapacity: true)
+        letGoThisPass = true
     }
 
     /// Forgets the last prune, as after the cache is reset.
