@@ -397,8 +397,7 @@ extension Table {
         }
     }
 
-    /// Creates a table that computes its rows based on a collection of
-    /// identifiable data.
+    /// Makes a table with a row for each element of `data`.
     ///
     /// Nothing is selectable and there is no binding to write into. The rows
     /// still carry a keyboard CURSOR — it is what the arrow, Home/End and Page
@@ -414,8 +413,8 @@ extension Table {
     /// greys its text is not measured).
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
-    ///   - columns: The columns to display in the table.
+    ///   - data: The rows' data; each element is one row.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Columns: TableColumnContent>(
         _ data: Data, @TableColumnBuilder<Value, Never> columns: () -> Columns
     ) where Data.Element == Value, Columns.TableRowValue == Value {
@@ -429,13 +428,13 @@ extension Table {
             sortModel: nil)
     }
 
-    /// Creates a table that computes its rows based on a collection of
-    /// identifiable data, and that supports selecting zero or one row.
+    /// Makes a table with a row for each element of `data`, at most one of
+    /// which can be selected.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The rows' data; each element is one row.
     ///   - selection: A binding to the selected row's ID (`nil`: none).
-    ///   - columns: The columns to display in the table.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Columns: TableColumnContent>(
         _ data: Data, selection: Binding<Value.ID?>,
         @TableColumnBuilder<Value, Never> columns: () -> Columns
@@ -445,13 +444,13 @@ extension Table {
             sortModel: nil)
     }
 
-    /// Creates a table that computes its rows based on a collection of
-    /// identifiable data, and that supports selecting multiple rows.
+    /// Makes a table with a row for each element of `data`, any number of
+    /// which can be selected.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The rows' data; each element is one row.
     ///   - selection: A binding to the set of selected row IDs.
-    ///   - columns: The columns to display in the table.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Columns: TableColumnContent>(
         _ data: Data, selection: Binding<Set<Value.ID>>,
         @TableColumnBuilder<Value, Never> columns: () -> Columns
@@ -461,17 +460,17 @@ extension Table {
             sortModel: nil)
     }
 
-    /// Creates a sortable table that computes its rows based on a collection
-    /// of identifiable data.
+    /// Makes a sortable table with a row for each element of `data`.
     ///
     /// Supplying a sort order makes the sortable columns' headers clickable,
     /// and Ctrl-S / Ctrl-D sort from the keyboard; a table without one has
     /// inert headers, as a SwiftUI `Table` without one does.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
-    ///   - sortOrder: A binding to the ordered sorting of columns.
-    ///   - columns: The columns to display in the table.
+    ///   - data: The rows' data; each element is one row.
+    ///   - sortOrder: The sort order, most significant comparator first. The table
+    ///     rewrites it when the reader sorts by a column.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Sort: SortComparator, Columns: TableColumnContent>(
         _ data: Data, sortOrder: Binding<[Sort]>,
         @TableColumnBuilder<Value, Sort> columns: () -> Columns
@@ -481,14 +480,15 @@ extension Table {
             sortModel: _TableSortModel(sortOrder))
     }
 
-    /// Creates a sortable table that computes its rows based on a collection
-    /// of identifiable data, and supports selecting zero or one row.
+    /// Makes a sortable table with a row for each element of `data`, at most
+    /// one of which can be selected.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The rows' data; each element is one row.
     ///   - selection: A binding to the selected row's ID (`nil`: none).
-    ///   - sortOrder: A binding to the ordered sorting of columns.
-    ///   - columns: The columns to display in the table.
+    ///   - sortOrder: The sort order, most significant comparator first. The table
+    ///     rewrites it when the reader sorts by a column.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Sort: SortComparator, Columns: TableColumnContent>(
         _ data: Data, selection: Binding<Value.ID?>, sortOrder: Binding<[Sort]>,
         @TableColumnBuilder<Value, Sort> columns: () -> Columns
@@ -498,14 +498,15 @@ extension Table {
             sortModel: _TableSortModel(sortOrder))
     }
 
-    /// Creates a sortable table that computes its rows based on a collection
-    /// of identifiable data, and supports selecting multiple rows.
+    /// Makes a sortable table with a row for each element of `data`, any
+    /// number of which can be selected.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The rows' data; each element is one row.
     ///   - selection: A binding to the set of selected row IDs.
-    ///   - sortOrder: A binding to the ordered sorting of columns.
-    ///   - columns: The columns to display in the table.
+    ///   - sortOrder: The sort order, most significant comparator first. The table
+    ///     rewrites it when the reader sorts by a column.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Sort: SortComparator, Columns: TableColumnContent>(
         _ data: Data, selection: Binding<Set<Value.ID>>, sortOrder: Binding<[Sort]>,
         @TableColumnBuilder<Value, Sort> columns: () -> Columns

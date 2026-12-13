@@ -11,7 +11,7 @@ import TUIFoundation
 
 // MARK: - TableRowContent
 
-/// A type used to represent table rows.
+/// A description of one or more of a table's rows.
 ///
 /// Like a ``View``, a `TableRowContent` describes rows by composing other row
 /// content. The simplest row is a ``TableRow``; ``ForEach`` builds rows from a
@@ -34,13 +34,13 @@ import TUIFoundation
 /// `@TableRowBuilder<Value>`.
 @preconcurrency @MainActor
 public protocol TableRowContent<TableRowValue>: _TableRowValued {
-    /// The type of value represented by this table row content.
+    /// The type of value each of these rows stands for.
     associatedtype TableRowValue = TableRowBody.TableRowValue
 
-    /// The type of content representing the body of this table row content.
+    /// The type of ``tableRowBody``.
     associatedtype TableRowBody: TableRowContent
 
-    /// The composition of content that comprise the table row content.
+    /// The rows this content is made of, listed with `@TableRowBuilder`.
     var tableRowBody: TableRowBody { get }
 
     /// Appends `content`'s rows to `rows`, in order.
@@ -314,7 +314,7 @@ func appendTableRows<Content: TableRowContent>(
 
 // MARK: - TableRow
 
-/// A row that represents a data value in a table.
+/// One row of a table, standing for one value.
 ///
 /// Create a row from a value when building a table's rows with the
 /// `rows:` closure of a ``Table`` initializer:
@@ -334,11 +334,11 @@ public struct TableRow<Value: Identifiable>: TableRowContent {
     /// The value the row represents.
     let value: Value
 
-    /// Creates a table row for the given value.
+    /// Makes the row for `value`.
     ///
     /// The table's columns build the row's cells from it.
     ///
-    /// - Parameter value: The value of the row.
+    /// - Parameter value: What the row stands for.
     public init(_ value: Value) {
         self.value = value
     }
@@ -356,8 +356,7 @@ extension TableRow {
 
 // MARK: - TupleTableRowContent
 
-/// A type of table row content that creates table rows created by a Swift
-/// tuple of table rows.
+/// Several pieces of row content, listed one after another in a row closure.
 ///
 /// You don't use this type directly: ``TableRowBuilder`` builds it from the
 /// statements of a row closure.
@@ -390,7 +389,7 @@ extension TupleTableRowContent {
 
 // MARK: - EmptyTableRowContent
 
-/// A table row content that doesn't produce any rows.
+/// Row content with no rows in it.
 ///
 /// You don't use this type directly: it stands for the header or footer a
 /// row ``Section`` was not given.
@@ -411,8 +410,7 @@ extension EmptyTableRowContent {
 
 // MARK: - TableForEachContent
 
-/// A type of table row content that creates table rows created by iterating
-/// over a collection.
+/// The rows a table makes from a collection: a ``TableRow`` for each element.
 ///
 /// You don't use this type directly: the ``Table`` initializers that take a
 /// collection build their rows with it.
@@ -481,9 +479,9 @@ extension Group: TableRowContent where Content: TableRowContent {
     /// Never called: a group hands its rows to the table directly.
     public var tableRowBody: Never { fatalError("Group renders its rows directly") }
 
-    /// Creates a group of table rows.
+    /// Gathers several rows into one piece of row content.
     ///
-    /// - Parameter content: The rows to group.
+    /// - Parameter content: The rows, listed one after another.
     public init<R>(@TableRowBuilder<R> content: () -> Content) where R == Content.TableRowValue {
         self = .grouping(content())
     }
@@ -539,28 +537,25 @@ where
     /// Never called: a loop hands its rows to the table directly.
     public var tableRowBody: Never { fatalError("ForEach renders its rows directly") }
 
-    /// Creates an instance that uniquely identifies and creates table rows
-    /// across updates based on the identity of the underlying data.
+    /// Makes rows for each element of `data`, telling the elements apart by
+    /// their `id`s from one update to the next.
     ///
     /// - Parameters:
-    ///   - data: The identified data that the instance uses to create table
-    ///     rows dynamically.
-    ///   - content: The table row builder that creates rows dynamically.
+    ///   - data: The rows' data, each element identified by its `id`.
+    ///   - content: Builds the rows for one element.
     public init<V>(
         _ data: Data, @TableRowBuilder<V> content: @escaping (Data.Element) -> Content
     ) where ID == Data.Element.ID, V == Content.TableRowValue, Data.Element: Identifiable {
         self.init(storing: data, directID: { $0.id }, content: content)
     }
 
-    /// Creates an instance that uniquely identifies and creates table rows
-    /// across updates based on the provided key path to the underlying data's
-    /// identifier.
+    /// Makes rows for each element of `data`, telling the elements apart by
+    /// the property at `id` from one update to the next.
     ///
     /// - Parameters:
-    ///   - data: The data that the instance uses to create table rows
-    ///     dynamically.
-    ///   - id: The key path to the provided data's identifier.
-    ///   - content: The table row builder that creates rows dynamically.
+    ///   - data: The rows' data.
+    ///   - id: Where in an element its identity is kept.
+    ///   - content: Builds the rows for one element.
     public init<V>(
         _ data: Data, id: KeyPath<Data.Element, ID>,
         @TableRowBuilder<V> content: @escaping (Data.Element) -> Content
@@ -568,21 +563,19 @@ where
         self.init(storing: data, id: id, content: content)
     }
 
-    /// Creates an instance that generates table rows for the elements of a
-    /// collection: one ``TableRow`` each.
+    /// Makes a ``TableRow`` for each element of `data`.
     ///
-    /// - Parameter data: The identified data the rows are created from.
+    /// - Parameter data: The rows' data, each element identified by its `id`.
     public init(_ data: Data)
     where ID == Data.Element.ID, Content == TableRow<Data.Element>, Data.Element: Identifiable {
         self.init(storing: data, directID: { $0.id }, content: { TableRow($0) })
     }
 
-    /// Creates an instance that computes table rows over a given constant
-    /// range.
+    /// Makes rows for each number in `data`, each number its own identity.
     ///
     /// - Parameters:
-    ///   - data: A constant range.
-    ///   - content: The table row builder that creates rows dynamically.
+    ///   - data: The numbers to make rows for.
+    ///   - content: Builds the rows for one number.
     public init<V>(
         _ data: Range<Int>, @TableRowBuilder<V> content: @escaping (Int) -> Content
     ) where Data == Range<Int>, ID == Int, V == Content.TableRowValue {
@@ -615,17 +608,16 @@ extension ForEach where Content: TableRowContent {
 
 // MARK: - DynamicTableRowContent
 
-/// A type of table row content that generates table rows from an underlying
-/// collection of data.
+/// Row content that makes its rows from a collection.
 ///
 /// ``ForEach`` is the conformer: its ``data`` is the collection its rows come
 /// from.
 @MainActor
 public protocol DynamicTableRowContent: TableRowContent {
-    /// The type of the underlying collection of data.
+    /// The type of the collection the rows come from.
     associatedtype Data: Collection
 
-    /// The collection of underlying data.
+    /// The collection the rows come from.
     var data: Data { get }
 }
 

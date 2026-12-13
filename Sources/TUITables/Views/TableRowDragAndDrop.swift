@@ -115,7 +115,7 @@ public struct OnInsertTableRowModifier: _TableRowContentModifier, _TableRowListM
 }
 
 extension TableRowContent {
-    /// Activates this row as the source of a drag and drop operation.
+    /// Lets the pointer pick this row up and drop `payload` somewhere else.
     ///
     /// Press a row and move to begin the drag: the row's own line follows the
     /// pointer, and releasing over a destination that takes the payload

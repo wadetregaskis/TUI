@@ -12,9 +12,8 @@ import Foundation
 import TUIFoundation
 
 extension Table {
-    /// Creates a hierarchical table that computes its rows based on a
-    /// collection of identifiable data and key path to the children of that
-    /// data.
+    /// Makes an outline table: a row for each element of `data`, with the
+    /// elements at `children` as the rows that open beneath it.
     ///
     /// ```swift
     /// Table(files, children: \.children) {
@@ -70,14 +69,14 @@ extension Table {
     /// A SwiftUI port drops the argument and goes back to row content.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The top-level rows' data; each element is a row and its subtree.
     ///   - children: A key path to a row's children, or `nil` for a leaf.
     ///   - expansion: A binding to the set of open branches' IDs, for the
     ///     app to keep and to open and close branches from code; `nil` for
     ///     the table to keep it, as SwiftUI's does. TUI only (see "The app's own
     ///     expansion" on `Table(_:children:expansion:columnCustomization:columns:)`).
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Columns: TableColumnContent>(
         _ data: Data, children: KeyPath<Value, Data?>,
         expansion: Binding<Set<Value.ID>>? = nil,
@@ -90,20 +89,19 @@ extension Table {
             customization: columnCustomization)
     }
 
-    /// Creates a hierarchical table that computes its rows based on a
-    /// collection of identifiable data and key path to the children of that
-    /// data, and that supports selecting zero or one row.
+    /// Makes an outline table of `data` and its `children`, at most one of
+    /// whose rows can be selected.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The top-level rows' data; each element is a row and its subtree.
     ///   - children: A key path to a row's children, or `nil` for a leaf.
     ///   - expansion: A binding to the set of open branches' IDs, for the
     ///     app to keep and to open and close branches from code; `nil` for
     ///     the table to keep it, as SwiftUI's does. TUI only (see "The app's own
     ///     expansion" on `Table(_:children:expansion:columnCustomization:columns:)`).
     ///   - selection: A binding to the selected row's ID (`nil`: none).
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Columns: TableColumnContent>(
         _ data: Data, children: KeyPath<Data.Element, Data?>,
         expansion: Binding<Set<Value.ID>>? = nil, selection: Binding<Value.ID?>,
@@ -116,20 +114,19 @@ extension Table {
             customization: columnCustomization)
     }
 
-    /// Creates a hierarchical table that computes its rows based on a
-    /// collection of identifiable data and key path to the children of that
-    /// data, and that supports selecting multiple rows.
+    /// Makes an outline table of `data` and its `children`, any number of
+    /// whose rows can be selected.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The top-level rows' data; each element is a row and its subtree.
     ///   - children: A key path to a row's children, or `nil` for a leaf.
     ///   - expansion: A binding to the set of open branches' IDs, for the
     ///     app to keep and to open and close branches from code; `nil` for
     ///     the table to keep it, as SwiftUI's does. TUI only (see "The app's own
     ///     expansion" on `Table(_:children:expansion:columnCustomization:columns:)`).
     ///   - selection: A binding to the set of selected row IDs.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Columns: TableColumnContent>(
         _ data: Data, children: KeyPath<Data.Element, Data?>,
         expansion: Binding<Set<Value.ID>>? = nil, selection: Binding<Set<Value.ID>>,
@@ -142,23 +139,22 @@ extension Table {
             customization: columnCustomization)
     }
 
-    /// Creates a sortable, hierarchical table that computes its rows based on
-    /// a collection of identifiable data and key path to the children of that
-    /// data.
+    /// Makes a sortable outline table of `data` and its `children`.
     ///
     /// The table publishes the order and never sorts: sorting the rows, and
     /// each row's children, is the app's.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The top-level rows' data; each element is a row and its subtree.
     ///   - children: A key path to a row's children, or `nil` for a leaf.
     ///   - expansion: A binding to the set of open branches' IDs, for the
     ///     app to keep and to open and close branches from code; `nil` for
     ///     the table to keep it, as SwiftUI's does. TUI only (see "The app's own
     ///     expansion" on `Table(_:children:expansion:columnCustomization:columns:)`).
-    ///   - sortOrder: A binding to the ordered sorting of columns.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
+    ///   - sortOrder: The sort order, most significant comparator first. The table
+    ///     rewrites it when the reader sorts by a column.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Sort: SortComparator, Columns: TableColumnContent>(
         _ data: Data, children: KeyPath<Data.Element, Data?>,
         expansion: Binding<Set<Value.ID>>? = nil, sortOrder: Binding<[Sort]>,
@@ -171,21 +167,21 @@ extension Table {
             sortModel: _TableSortModel(sortOrder), customization: columnCustomization)
     }
 
-    /// Creates a sortable, hierarchical table that computes its rows based on
-    /// a collection of identifiable data and key path to the children of that
-    /// data, and that supports selecting zero or one row.
+    /// Makes a sortable outline table of `data` and its `children`, at most
+    /// one of whose rows can be selected.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The top-level rows' data; each element is a row and its subtree.
     ///   - children: A key path to a row's children, or `nil` for a leaf.
     ///   - expansion: A binding to the set of open branches' IDs, for the
     ///     app to keep and to open and close branches from code; `nil` for
     ///     the table to keep it, as SwiftUI's does. TUI only (see "The app's own
     ///     expansion" on `Table(_:children:expansion:columnCustomization:columns:)`).
     ///   - selection: A binding to the selected row's ID (`nil`: none).
-    ///   - sortOrder: A binding to the ordered sorting of columns.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
+    ///   - sortOrder: The sort order, most significant comparator first. The table
+    ///     rewrites it when the reader sorts by a column.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Sort: SortComparator, Columns: TableColumnContent>(
         _ data: Data, children: KeyPath<Data.Element, Data?>,
         expansion: Binding<Set<Value.ID>>? = nil, selection: Binding<Value.ID?>,
@@ -199,21 +195,21 @@ extension Table {
             sortModel: _TableSortModel(sortOrder), customization: columnCustomization)
     }
 
-    /// Creates a sortable, hierarchical table that computes its rows based on
-    /// a collection of identifiable data and key path to the children of that
-    /// data, and that supports selecting multiple rows.
+    /// Makes a sortable outline table of `data` and its `children`, any
+    /// number of whose rows can be selected.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The top-level rows' data; each element is a row and its subtree.
     ///   - children: A key path to a row's children, or `nil` for a leaf.
     ///   - expansion: A binding to the set of open branches' IDs, for the
     ///     app to keep and to open and close branches from code; `nil` for
     ///     the table to keep it, as SwiftUI's does. TUI only (see "The app's own
     ///     expansion" on `Table(_:children:expansion:columnCustomization:columns:)`).
     ///   - selection: A binding to the set of selected row IDs.
-    ///   - sortOrder: A binding to the ordered sorting of columns.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
+    ///   - sortOrder: The sort order, most significant comparator first. The table
+    ///     rewrites it when the reader sorts by a column.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Sort: SortComparator, Columns: TableColumnContent>(
         _ data: Data, children: KeyPath<Data.Element, Data?>,
         expansion: Binding<Set<Value.ID>>? = nil, selection: Binding<Set<Value.ID>>,

@@ -29,10 +29,11 @@ extension EnvironmentValues {
 // MARK: - Modifier
 
 extension View {
-    /// Controls the visibility of a ``Table``'s column header views.
+    /// Shows or hides the line of column titles at the top of each ``Table``
+    /// inside this view.
     ///
-    /// By default, `Table` shows the column header for each column; hiding
-    /// them gives the rows the header's line. With the headers hidden, a
+    /// A table draws its headers unless told not to; hiding them gives that
+    /// line to the rows. With the headers hidden, a
     /// sortable table still sorts from the keyboard (Ctrl-S, Ctrl-D), and its
     /// columns are sized as before.
     ///
@@ -43,9 +44,8 @@ extension View {
     /// .tableColumnHeaders(.hidden)
     /// ```
     ///
-    /// - Parameter visibility: A value of `visible` shows the headers, a value
-    ///   of `hidden` hides them, and `automatic` defers to the table, which
-    ///   shows them.
+    /// - Parameter visibility: `hidden` takes the headers away; `visible` and
+    ///   `automatic` both keep them.
     /// - Returns: A view whose tables draw their headers as `visibility` says.
     nonisolated public func tableColumnHeaders(_ visibility: Visibility) -> some View {
         environment(\.tableColumnHeadersVisibility, visibility)

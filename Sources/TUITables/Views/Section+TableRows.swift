@@ -72,7 +72,8 @@ struct _TableSectionLayout {
     var headersAfterLastRow: [Int] { below }
 }
 
-/// A table row that displays a single view instead of columned content.
+/// A section's header among a table's rows: one view across the table's
+/// width, rather than a cell in each column.
 ///
 /// You do not create this type directly: a ``Section`` among a table's rows
 /// makes one of its header.

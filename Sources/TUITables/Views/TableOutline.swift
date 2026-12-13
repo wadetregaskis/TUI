@@ -645,7 +645,8 @@ struct _TableOutlineInsertions {
 
 // MARK: - TableOutlineGroupContent
 
-/// An opaque table row type created by a table's hierarchical initializers.
+/// The rows an outline table builds from its data and a key path to each
+/// row's children.
 ///
 /// You don't use this type directly: `Table(_:children:columns:)` and its
 /// siblings build their rows with it.
@@ -822,8 +823,8 @@ where Leaf: TableRowContent, Data.Element == Leaf.TableRowValue, ID == Data.Elem
 
 // MARK: - DisclosureTableRow
 
-/// A kind of table row that shows or hides additional rows based on the state
-/// of a disclosure control.
+/// A row with a disclosure triangle, and rows beneath it that show while it is
+/// open.
 ///
 /// ```swift
 /// Table(of: Item.self) {
@@ -858,14 +859,13 @@ where Label.TableRowValue == Content.TableRowValue {
     /// Who owns the expansion: the caller, or the table when `nil`.
     let isExpanded: Binding<Bool>?
 
-    /// Creates a disclosure table row with the given value and rows beneath it.
+    /// Makes a row for `value` that opens to show `content` beneath it.
     ///
     /// - Parameters:
-    ///   - value: The value of the disclosable table row.
-    ///   - isExpanded: A binding to a Boolean value that determines whether
-    ///     the row is expanded; `nil` for the table to keep it, starting
-    ///     closed.
-    ///   - content: The rows to show when the row is expanded.
+    ///   - value: What the row itself stands for.
+    ///   - isExpanded: Whether the row is open, for the app to keep; `nil` for
+    ///     the table to keep it, starting closed.
+    ///   - content: The rows shown beneath it while it is open.
     public init<Value>(
         _ value: Value, isExpanded: Binding<Bool>? = nil,
         @TableRowBuilder<Value> content: @escaping () -> Content

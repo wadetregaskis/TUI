@@ -40,7 +40,7 @@ public struct _ContextMenuPreviewTableRowModifier<M: View, P: View>: _TableRowCo
 }
 
 extension TableRowContent {
-    /// Adds a context menu to a table row.
+    /// Gives this row a menu of actions, opened by a secondary click on it.
     ///
     /// ```swift
     /// Table(of: Person.self) {
@@ -67,14 +67,15 @@ extension TableRowContent {
     /// macOS, where the selection menu wins.
     ///
     /// - Parameter menuItems: The menu's contents. Return nothing for no menu.
-    /// - Returns: A row that can display a context menu.
+    /// - Returns: This row, with its menu.
     public func contextMenu<M: View>(
         @ViewBuilder menuItems: () -> M
     ) -> ModifiedContent<Self, _ContextMenuTableRowModifier<M>> {
         ModifiedContent(content: self, modifier: _ContextMenuTableRowModifier(menuItems: menuItems()))
     }
 
-    /// Adds a context menu with a preview to a table row.
+    /// Gives this row a menu of actions, with a preview the terminal doesn't
+    /// show.
     ///
     /// The menu is the one ``TableRowContent/contextMenu(menuItems:)`` shows,
     /// opened the same ways. The preview is not shown, as on macOS: SwiftUI
@@ -85,7 +86,7 @@ extension TableRowContent {
     /// - Parameters:
     ///   - menuItems: The menu's contents. Return nothing for no menu.
     ///   - preview: The view iOS shows beside the menu; not shown here.
-    /// - Returns: A row that can display a context menu.
+    /// - Returns: This row, with its menu.
     public func contextMenu<M: View, P: View>(
         @ViewBuilder menuItems: () -> M, @ViewBuilder preview: () -> P
     ) -> ModifiedContent<Self, _ContextMenuPreviewTableRowModifier<M, P>> {

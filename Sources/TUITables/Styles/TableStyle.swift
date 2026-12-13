@@ -8,7 +8,7 @@ import TUIFoundation
 
 // MARK: - TableStyle
 
-/// A type that applies a custom appearance to all tables within a view.
+/// A look for tables: how each ``Table`` inside a view is framed and drawn.
 ///
 /// Set it with the ``View/tableStyle(_:)`` modifier:
 ///
@@ -55,20 +55,20 @@ import TUIFoundation
 /// that is not `Equatable` costs render time, never correctness.
 @preconcurrency @MainActor
 public protocol TableStyle {
-    /// A view that represents the body of a table.
+    /// The view this style makes a table into.
     associatedtype Body: View
 
-    /// Creates a view that represents the body of a table.
+    /// Makes the view that draws a table in this style.
     ///
     /// - Parameter configuration: The table's properties.
     @MainActor @ViewBuilder
     func makeBody(configuration: Configuration) -> Body
 
-    /// The properties of a table.
+    /// What a table hands its style to draw.
     typealias Configuration = TableStyleConfiguration
 }
 
-/// The properties of a table.
+/// What a table hands its style to draw.
 ///
 /// You don't create this: a table hands one to its style's
 /// ``TableStyle/makeBody(configuration:)``. It has no public members, as
@@ -127,7 +127,7 @@ extension TableStyle {
     }
 }
 
-/// The default table style in the current context: **bordered** in TUI.
+/// The style a table gets when none is set: **bordered** in TUI.
 ///
 /// `Equatable` for the reason given under ``TableStyle``.
 nonisolated public struct AutomaticTableStyle: TableStyle, Equatable, Sendable {
@@ -137,14 +137,13 @@ nonisolated public struct AutomaticTableStyle: TableStyle, Equatable, Sendable {
     }
 }
 
-/// The table style that describes the behavior and appearance of a table
-/// with its content and selection inset from the table edges: no border, the
-/// header and rows a cell in from either side.
+/// A table with no border, its header and rows (selection included) drawn a
+/// cell in from either side.
 ///
 /// `Equatable` for the reason given under ``TableStyle``.
 nonisolated public struct InsetTableStyle: TableStyle, Equatable, Sendable {
-    /// Creates a default inset table style, with alternating row backgrounds
-    /// as `.alternatingRowBackgrounds(_:)` says.
+    /// Makes the inset style. Rows stripe as `.alternatingRowBackgrounds(_:)`
+    /// says.
     public init() {}
 
     /// The table, drawn in this style.
@@ -153,14 +152,13 @@ nonisolated public struct InsetTableStyle: TableStyle, Equatable, Sendable {
     }
 }
 
-/// The table style that describes the behavior and appearance of a table
-/// with its content and selection inset from the table edges and surrounded
-/// by a border: TUI's rounded box.
+/// A table inside TUI's rounded box, its header and rows (selection
+/// included) drawn within the border.
 ///
 /// `Equatable` for the reason given under ``TableStyle``.
 nonisolated public struct BorderedTableStyle: TableStyle, Equatable, Sendable {
-    /// Creates a default bordered table style, with alternating row
-    /// backgrounds as `.alternatingRowBackgrounds(_:)` says.
+    /// Makes the bordered style. Rows stripe as
+    /// `.alternatingRowBackgrounds(_:)` says.
     public init() {}
 
     /// The table, drawn in this style.
@@ -198,20 +196,17 @@ nonisolated public struct SurfaceTableStyle: TableStyle, Equatable, Sendable {
 }
 
 extension TableStyle where Self == AutomaticTableStyle {
-    /// The default table style in the current context: bordered in TUI.
+    /// The style a table gets when none is set: bordered in TUI.
     public static var automatic: AutomaticTableStyle { AutomaticTableStyle() }
 }
 
 extension TableStyle where Self == InsetTableStyle {
-    /// The table style that describes the behavior and appearance of a table
-    /// with its content and selection inset from the table edges.
+    /// No border: the header and rows sit a cell in from the table's edges.
     public static var inset: InsetTableStyle { InsetTableStyle() }
 }
 
 extension TableStyle where Self == BorderedTableStyle {
-    /// The table style that describes the behavior and appearance of a table
-    /// with its content and selection inset from the table edges and
-    /// surrounded by a border.
+    /// The header and rows inside a rounded border.
     public static var bordered: BorderedTableStyle { BorderedTableStyle() }
 }
 
@@ -244,15 +239,15 @@ extension EnvironmentValues {
 // MARK: - Modifier
 
 extension View {
-    /// Sets the style for tables within this view.
+    /// Chooses how every ``Table`` inside this view is drawn.
     ///
     /// ```swift
     /// Table(people) { … }
     ///     .tableStyle(.inset)
     /// ```
     ///
-    /// - Parameter style: The table style to apply.
-    /// - Returns: A view whose tables use the specified style.
+    /// - Parameter style: The look to draw the tables with, such as `.inset`.
+    /// - Returns: This view, its tables drawn in `style`.
     nonisolated public func tableStyle<S: TableStyle>(_ style: S) -> some View {
         environment(\.tableStyle, style)
     }

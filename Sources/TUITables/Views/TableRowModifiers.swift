@@ -105,10 +105,10 @@ extension ModifiedContent where Content: TableRowContent, Modifier: _TableRowCon
 
 extension ModifiedContent: DynamicTableRowContent
 where Content: DynamicTableRowContent, Modifier: _TableRowContentModifier {
-    /// The type of the underlying collection of data.
+    /// The type of the collection the rows come from.
     public typealias Data = Content.Data
 
-    /// The collection of underlying data: the modified content's.
+    /// The collection the rows come from: the modified content's.
     public var data: Content.Data { content.data }
 }
 
@@ -125,7 +125,7 @@ struct _SelectionDisabledTableRowModifier: _TableRowTraitModifier {
 }
 
 extension TableRowContent {
-    /// Adds a condition that controls whether users can select this row.
+    /// Keeps this row out of the selection while `isDisabled` is true.
     ///
     /// A row whose selection is disabled cannot become the table's selection:
     /// a click or Space on it does nothing, Up and Down step over it, and it

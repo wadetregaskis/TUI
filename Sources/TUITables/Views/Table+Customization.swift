@@ -15,15 +15,14 @@ import TUIFoundation
 
 extension Table {
 
-    /// Creates a table that computes its rows based on a collection of
-    /// identifiable data.
+    /// Makes a table with a row for each element of `data`.
     ///
     /// Its columns are shown as `columnCustomization` says.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
+    ///   - data: The rows' data; each element is one row.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Columns: TableColumnContent>(
         _ data: Data,
         columnCustomization: Binding<TableColumnCustomization<Value>>,
@@ -34,17 +33,16 @@ extension Table {
             multi: nil, sortModel: nil, customization: columnCustomization)
     }
 
-    /// Creates a table that computes its rows based on a collection of
-    /// identifiable data,
-    /// and that supports selecting zero or one row.
+    /// Makes a table with a row for each element of `data`, at most one of
+    /// which can be selected.
     ///
     /// Its columns are shown as `columnCustomization` says.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The rows' data; each element is one row.
     ///   - selection: A binding to the selected row's ID (`nil`: none).
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Columns: TableColumnContent>(
         _ data: Data, selection: Binding<Value.ID?>,
         columnCustomization: Binding<TableColumnCustomization<Value>>,
@@ -55,17 +53,16 @@ extension Table {
             multi: nil, sortModel: nil, customization: columnCustomization)
     }
 
-    /// Creates a table that computes its rows based on a collection of
-    /// identifiable data,
-    /// and that supports selecting multiple rows.
+    /// Makes a table with a row for each element of `data`, any number of
+    /// which can be selected.
     ///
     /// Its columns are shown as `columnCustomization` says.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The rows' data; each element is one row.
     ///   - selection: A binding to the set of selected row IDs.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Columns: TableColumnContent>(
         _ data: Data, selection: Binding<Set<Value.ID>>,
         columnCustomization: Binding<TableColumnCustomization<Value>>,
@@ -76,16 +73,16 @@ extension Table {
             multi: selection, sortModel: nil, customization: columnCustomization)
     }
 
-    /// Creates a sortable table that computes its rows based on a collection of
-    /// identifiable data.
+    /// Makes a sortable table with a row for each element of `data`.
     ///
     /// Its columns are shown as `columnCustomization` says.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
-    ///   - sortOrder: A binding to the ordered sorting of columns.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
+    ///   - data: The rows' data; each element is one row.
+    ///   - sortOrder: The sort order, most significant comparator first. The table
+    ///     rewrites it when the reader sorts by a column.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Sort: SortComparator, Columns: TableColumnContent>(
         _ data: Data, sortOrder: Binding<[Sort]>,
         columnCustomization: Binding<TableColumnCustomization<Value>>,
@@ -96,18 +93,18 @@ extension Table {
             multi: nil, sortModel: _TableSortModel(sortOrder), customization: columnCustomization)
     }
 
-    /// Creates a sortable table that computes its rows based on a collection of
-    /// identifiable data,
-    /// and that supports selecting zero or one row.
+    /// Makes a sortable table with a row for each element of `data`, at most
+    /// one of which can be selected.
     ///
     /// Its columns are shown as `columnCustomization` says.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The rows' data; each element is one row.
     ///   - selection: A binding to the selected row's ID (`nil`: none).
-    ///   - sortOrder: A binding to the ordered sorting of columns.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
+    ///   - sortOrder: The sort order, most significant comparator first. The table
+    ///     rewrites it when the reader sorts by a column.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Sort: SortComparator, Columns: TableColumnContent>(
         _ data: Data, selection: Binding<Value.ID?>, sortOrder: Binding<[Sort]>,
         columnCustomization: Binding<TableColumnCustomization<Value>>,
@@ -118,18 +115,18 @@ extension Table {
             multi: nil, sortModel: _TableSortModel(sortOrder), customization: columnCustomization)
     }
 
-    /// Creates a sortable table that computes its rows based on a collection of
-    /// identifiable data,
-    /// and that supports selecting multiple rows.
+    /// Makes a sortable table with a row for each element of `data`, any
+    /// number of which can be selected.
     ///
     /// Its columns are shown as `columnCustomization` says.
     ///
     /// - Parameters:
-    ///   - data: The identifiable data for computing the table rows.
+    ///   - data: The rows' data; each element is one row.
     ///   - selection: A binding to the set of selected row IDs.
-    ///   - sortOrder: A binding to the ordered sorting of columns.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
+    ///   - sortOrder: The sort order, most significant comparator first. The table
+    ///     rewrites it when the reader sorts by a column.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
     public init<Data: RandomAccessCollection, Sort: SortComparator, Columns: TableColumnContent>(
         _ data: Data, selection: Binding<Set<Value.ID>>, sortOrder: Binding<[Sort]>,
         columnCustomization: Binding<TableColumnCustomization<Value>>,
@@ -145,15 +142,15 @@ extension Table {
 
 extension Table {
 
-    /// Creates a table with the given columns and rows.
+    /// Makes a table from a row builder's rows.
     ///
     /// Its columns are shown as `columnCustomization` says.
     ///
     /// - Parameters:
-    ///   - valueType: The type of value used to derive the table's contents.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
-    ///   - rows: The rows to display in the table.
+    ///   - valueType: The type each row stands for, such as `Person.self`.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
+    ///   - rows: The rows, top to bottom.
     public init<Columns: TableColumnContent, Rows: TableRowContent>(
         of valueType: Value.Type,
         columnCustomization: Binding<TableColumnCustomization<Value>>,
@@ -166,17 +163,17 @@ extension Table {
             customization: columnCustomization)
     }
 
-    /// Creates a table with the given columns and rows,
-    /// and that supports selecting zero or one row.
+    /// Makes a table from a row builder's rows, at most one of which can be
+    /// selected.
     ///
     /// Its columns are shown as `columnCustomization` says.
     ///
     /// - Parameters:
-    ///   - valueType: The type of value used to derive the table's contents.
+    ///   - valueType: The type each row stands for, such as `Person.self`.
     ///   - selection: A binding to the selected row's ID (`nil`: none).
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
-    ///   - rows: The rows to display in the table.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
+    ///   - rows: The rows, top to bottom.
     public init<Columns: TableColumnContent, Rows: TableRowContent>(
         of valueType: Value.Type, selection: Binding<Value.ID?>,
         columnCustomization: Binding<TableColumnCustomization<Value>>,
@@ -189,17 +186,17 @@ extension Table {
             customization: columnCustomization)
     }
 
-    /// Creates a table with the given columns and rows,
-    /// and that supports selecting multiple rows.
+    /// Makes a table from a row builder's rows, any number of which can be
+    /// selected.
     ///
     /// Its columns are shown as `columnCustomization` says.
     ///
     /// - Parameters:
-    ///   - valueType: The type of value used to derive the table's contents.
+    ///   - valueType: The type each row stands for, such as `Person.self`.
     ///   - selection: A binding to the set of selected row IDs.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
-    ///   - rows: The rows to display in the table.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
+    ///   - rows: The rows, top to bottom.
     public init<Columns: TableColumnContent, Rows: TableRowContent>(
         of valueType: Value.Type, selection: Binding<Set<Value.ID>>,
         columnCustomization: Binding<TableColumnCustomization<Value>>,
@@ -212,16 +209,17 @@ extension Table {
             customization: columnCustomization)
     }
 
-    /// Creates a sortable table with the given columns and rows.
+    /// Makes a sortable table from a row builder's rows.
     ///
     /// Its columns are shown as `columnCustomization` says.
     ///
     /// - Parameters:
-    ///   - valueType: The type of value used to derive the table's contents.
-    ///   - sortOrder: A binding to the ordered sorting of columns.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
-    ///   - rows: The rows to display in the table.
+    ///   - valueType: The type each row stands for, such as `Person.self`.
+    ///   - sortOrder: The sort order, most significant comparator first. The table
+    ///     rewrites it when the reader sorts by a column.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
+    ///   - rows: The rows, top to bottom.
     public init<Sort: SortComparator, Columns: TableColumnContent, Rows: TableRowContent>(
         of valueType: Value.Type = Value.self, sortOrder: Binding<[Sort]>,
         columnCustomization: Binding<TableColumnCustomization<Value>>,
@@ -234,18 +232,19 @@ extension Table {
             customization: columnCustomization)
     }
 
-    /// Creates a sortable table with the given columns and rows,
-    /// and that supports selecting zero or one row.
+    /// Makes a sortable table from a row builder's rows, at most one of which
+    /// can be selected.
     ///
     /// Its columns are shown as `columnCustomization` says.
     ///
     /// - Parameters:
-    ///   - valueType: The type of value used to derive the table's contents.
+    ///   - valueType: The type each row stands for, such as `Person.self`.
     ///   - selection: A binding to the selected row's ID (`nil`: none).
-    ///   - sortOrder: A binding to the ordered sorting of columns.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
-    ///   - rows: The rows to display in the table.
+    ///   - sortOrder: The sort order, most significant comparator first. The table
+    ///     rewrites it when the reader sorts by a column.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
+    ///   - rows: The rows, top to bottom.
     public init<Sort: SortComparator, Columns: TableColumnContent, Rows: TableRowContent>(
         of valueType: Value.Type = Value.self, selection: Binding<Value.ID?>, sortOrder: Binding<[Sort]>,
         columnCustomization: Binding<TableColumnCustomization<Value>>,
@@ -258,18 +257,19 @@ extension Table {
             customization: columnCustomization)
     }
 
-    /// Creates a sortable table with the given columns and rows,
-    /// and that supports selecting multiple rows.
+    /// Makes a sortable table from a row builder's rows, any number of which
+    /// can be selected.
     ///
     /// Its columns are shown as `columnCustomization` says.
     ///
     /// - Parameters:
-    ///   - valueType: The type of value used to derive the table's contents.
+    ///   - valueType: The type each row stands for, such as `Person.self`.
     ///   - selection: A binding to the set of selected row IDs.
-    ///   - sortOrder: A binding to the ordered sorting of columns.
-    ///   - columnCustomization: A binding to the state of the columns.
-    ///   - columns: The columns to display in the table.
-    ///   - rows: The rows to display in the table.
+    ///   - sortOrder: The sort order, most significant comparator first. The table
+    ///     rewrites it when the reader sorts by a column.
+    ///   - columnCustomization: Which columns show, how wide, and in what order.
+    ///   - columns: The columns, each with its header and cells.
+    ///   - rows: The rows, top to bottom.
     public init<Sort: SortComparator, Columns: TableColumnContent, Rows: TableRowContent>(
         of valueType: Value.Type = Value.self, selection: Binding<Set<Value.ID>>, sortOrder: Binding<[Sort]>,
         columnCustomization: Binding<TableColumnCustomization<Value>>,
