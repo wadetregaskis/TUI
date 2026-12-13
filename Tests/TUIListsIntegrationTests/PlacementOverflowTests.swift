@@ -599,7 +599,9 @@ struct PlacementOverflowTests {
             }
             .frame(width: 20)
             .padding(.trailing, 20))
-        #expect(lines.first == "a" + String(repeating: " ", count: 24) + "b", "\(lines)")
+        // Typed, and out of `#expect`: inside it the `+` chain against an optional took 1.5 s to type-check on 6.4.
+        let expected: String = "a" + String(repeating: " ", count: 24) + "b"
+        #expect(lines.first == expected, "\(lines)")
     }
 
     @Test("A lazy column's window keeps every guide on one line; the scroll view cuts the overhang")
