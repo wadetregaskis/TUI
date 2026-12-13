@@ -327,7 +327,7 @@ private final class _DrawnAfresh: Hashable {
 
 // MARK: - Where the tabs are
 
-/// A placement for tabs in a tab view.
+/// Where a tab view draws its tabs.
 public struct TabBarPlacement: Hashable, Sendable {
     /// Which placement this is.
     private let name: String
@@ -337,18 +337,19 @@ public struct TabBarPlacement: Hashable, Sendable {
     /// macOS 15.8, for `.automatic`, `.tabBarOnly` and `.grouped`).
     public static let topBar = Self(name: "topBar")
 
-    /// Bottom bar of a tab view. No TUI tab view style puts its tabs there.
+    /// A bar of tabs below the content. No TUI tab view style puts its tabs
+    /// there.
     public static let bottomBar = Self(name: "bottomBar")
 
     /// The sidebar of a tab view: a `.sidebarAdaptable` one's.
     public static let sidebar = Self(name: "sidebar")
 
-    /// Tab view displaying as an ornament (visionOS). No TUI tab view style
-    /// puts its tabs there.
+    /// Tabs floating beside a window, as visionOS draws them. No TUI tab view
+    /// style puts its tabs there.
     public static let ornament = Self(name: "ornament")
 
-    /// Tab view displaying as an indicator that shows the position within the
-    /// pages. No TUI tab view style puts its tabs there.
+    /// Dots that mark which page shows, in place of tabs. No TUI tab view
+    /// style puts its tabs there.
     public static let pageIndicator = Self(name: "pageIndicator")
 }
 
@@ -363,7 +364,7 @@ private struct TabBarShowingSectionsKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The current placement of the tab bar: ``TabBarPlacement/topBar``
+    /// Where the enclosing tab view draws its tabs: ``TabBarPlacement/topBar``
     /// inside a tab view that draws a strip, ``TabBarPlacement/sidebar``
     /// inside a `.sidebarAdaptable` one, and `nil` outside any — what macOS
     /// 15.8 reports, as measured.
@@ -375,11 +376,10 @@ extension EnvironmentValues {
         set { self[TabBarPlacementKey.self] = newValue }
     }
 
-    /// A Boolean value that determines whether a tab view shows the expanded
-    /// contents of a tab section: `true` inside a `.sidebarAdaptable` tab view,
-    /// whose sidebar lists each section under its header, and `false` in a
-    /// strip, which lists a section's tabs among the others (as measured on
-    /// macOS 15.8).
+    /// Whether the enclosing tab view shows its sections as sections: `true`
+    /// inside a `.sidebarAdaptable` tab view, whose sidebar lists each section
+    /// under its header, and `false` in a strip, which lists a section's tabs
+    /// among the others (as measured on macOS 15.8).
     public var isTabBarShowingSections: Bool { tabBarShowingSections }
 
     /// ``isTabBarShowingSections``, as the tab view writes it.
@@ -393,15 +393,16 @@ extension EnvironmentValues {
     public var tabViewBottomAccessoryPlacement: TabViewBottomAccessoryPlacement? { nil }
 }
 
-/// A placement of the bottom accessory in a tab view.
+/// Where a tab view puts its bottom accessory, the view iOS shows by its
+/// tab bar.
 ///
 /// The accessory is an iOS one (`tabViewBottomAccessory(content:)`, which macOS
 /// does not have), so ``EnvironmentValues/tabViewBottomAccessoryPlacement`` is
 /// always `nil` here, as it is on macOS.
 public enum TabViewBottomAccessoryPlacement: Hashable, Sendable {
-    /// The accessory is inline with the collapsed tab bar.
+    /// Beside the tab bar, which has shrunk to make room.
     case inline
-    /// The accessory is expanded above the tab bar.
+    /// Full size, above the tab bar.
     case expanded
 }
 

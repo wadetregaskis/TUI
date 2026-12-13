@@ -9,7 +9,7 @@
 
 import TUIFoundation
 
-/// A container that you can use to add hierarchy within a tab view.
+/// A named group of tabs, which a sidebar lists under a header of its own.
 ///
 /// ```swift
 /// TabView {
@@ -27,7 +27,7 @@ import TUIFoundation
 /// view's bar lists a section's tabs as its own).
 public struct TabSection<Header: View, Content: TabContent, Footer: View, SelectionValue: Hashable>: TabContent
 where SelectionValue == Content.TabValue {
-    /// The type used to drive selection for the containing tab view.
+    /// The selection type of the section's tabs.
     public typealias TabValue = Content.TabValue
 
     /// The section's header.

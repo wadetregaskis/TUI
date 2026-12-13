@@ -14,7 +14,8 @@ import TUIView
 
 // MARK: - TabViewCustomization
 
-/// The customizations a person makes to an adaptable sidebar tab view.
+/// What a person has changed in a `.sidebarAdaptable` tab view's sidebar:
+/// which tabs it shows, and in what order.
 ///
 /// Bind a `.sidebarAdaptable` tab view to one with
 /// ``View/tabViewCustomization(_:)``, and give the tabs and sections that may
@@ -68,20 +69,20 @@ public struct TabViewCustomization: Equatable, Sendable, Codable {
     /// content declares, in the declared order.
     public init() {}
 
-    /// The customizations a person has made to a tab section.
+    /// What a person has changed about one tab section.
     public struct SectionCustomization: Equatable, Sendable {
-        /// The order customization for the tabs in a section, identified by
-        /// customization identifier, or `nil` while the tabs keep the order of
-        /// the builder.
+        /// The section's tabs in the order a person put them, by their
+        /// customization identifiers, or `nil` while they keep the order they
+        /// were declared in.
         public fileprivate(set) var tabOrder: [String]?
 
-        /// Resets the order of the tabs in the section back to the default.
+        /// Puts the section's tabs back in the order they were declared in.
         public mutating func resetTabOrder() {
             tabOrder = nil
         }
     }
 
-    /// The customizations a person has made to a tab.
+    /// What a person has changed about one tab.
     public struct TabCustomization: Equatable, Sendable {
         /// The visibility of the tab in the sidebar: `.hidden` leaves it out,
         /// and `.automatic` and `.visible` show it.
@@ -253,8 +254,8 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Specifies the customizations to apply to the sidebar representation of
-    /// the tab view.
+    /// Binds a tab view's sidebar to a record of what a person has changed in
+    /// it.
     ///
     /// Only the ``TabViewStyle/sidebarAdaptable`` style supports
     /// customization: its sidebar leaves out a tab the customization hides
@@ -273,8 +274,8 @@ extension View {
 // MARK: - Identifying tabs and sections
 
 extension TabContent {
-    /// Sets the identifier for this tab or tab section, by which a
-    /// ``TabViewCustomization`` refers to it.
+    /// Names this tab or tab section for a ``TabViewCustomization``, which
+    /// records changes to it under this name.
     ///
     /// On a ``TabSection`` it identifies the section; on a ``Tab``, the tab.
     ///
@@ -283,8 +284,8 @@ extension TabContent {
         _TabCustomizationIDContent(content: self, id: id)
     }
 
-    /// Sets the default visibility of this tab or tab section in the given
-    /// placements.
+    /// Says whether this tab or tab section starts out shown in the
+    /// placements given.
     ///
     /// Measured on macOS 15.8, hiding a tab for `.tabBar` or `.automatic`
     /// leaves it in both the tab bar and the sidebar, with or without a
@@ -292,7 +293,7 @@ extension TabContent {
     /// on, `.sidebar`, is not one macOS has.
     ///
     /// - Parameters:
-    ///   - visibility: The default visibility.
+    ///   - visibility: Whether it starts out shown.
     ///   - placements: The placements it applies to.
     public func defaultVisibility(
         _ visibility: Visibility, for placements: AdaptableTabBarPlacement...
@@ -300,14 +301,14 @@ extension TabContent {
         self
     }
 
-    /// Sets the customization behavior of this tab or tab section in the
-    /// given placements.
+    /// Says how far a person may customize this tab or tab section in the
+    /// placements given.
     ///
-    /// macOS has one behavior, ``TabCustomizationBehavior/automatic``, which
+    /// macOS has one behaviour, ``TabCustomizationBehavior/automatic``, which
     /// is every tab's already.
     ///
     /// - Parameters:
-    ///   - behavior: The customization behavior.
+    ///   - behavior: How far it may be customized.
     ///   - placements: The placements it applies to.
     public func customizationBehavior(
         _ behavior: TabCustomizationBehavior, for placements: AdaptableTabBarPlacement...
@@ -335,24 +336,25 @@ struct _TabCustomizationIDContent<Content: TabContent>: TabContent, _TabContentP
 
 // MARK: - Placements and behaviors
 
-/// A placement for tabs in a tab view using the adaptable sidebar style.
+/// A place a `.sidebarAdaptable` tab view can show its tabs, for the
+/// visibility and customization modifiers to name.
 public struct AdaptableTabBarPlacement: Hashable, Sendable {
     /// Which placement this is.
     private let name: String
 
-    /// The default placement.
+    /// Wherever the tab view puts its tabs.
     public static let automatic = Self(name: "automatic")
 
-    /// The tab bar placement.
+    /// The bar of tabs, rather than the sidebar.
     public static let tabBar = Self(name: "tabBar")
 }
 
-/// The customization behavior of customizable tab view content.
+/// How far a person may customize a tab or tab section.
 public struct TabCustomizationBehavior: Equatable, Sendable {
     /// Which behavior this is.
     private let name: String
 
-    /// The default customization behavior.
+    /// As far as the tab view allows.
     public static var automatic: Self { Self(name: "automatic") }
 }
 
@@ -363,12 +365,13 @@ public struct TabCustomizationBehavior: Equatable, Sendable {
 
 #if canImport(Darwin)
     extension SceneStorage {
-        /// Creates a property that can save and restore tab view customization.
+        /// Saves a tab view customization with the scene under `key`, and
+        /// restores it when the scene comes back.
         ///
         /// - Parameters:
-        ///   - wrappedValue: The default value if tab view customization is not
-        ///     available for the given key.
-        ///   - key: A key used to save and restore the value.
+        ///   - wrappedValue: The customization to start from while none is
+        ///     saved under `key`.
+        ///   - key: The name the customization is saved under.
         ///   - store: The user defaults store to save it in, or `nil` for the
         ///     store the view's environment names (`defaultAppStorage(_:)`).
         public init(wrappedValue: Value = TabViewCustomization(), _ key: String, store: UserDefaults? = nil)
@@ -378,12 +381,13 @@ public struct TabCustomizationBehavior: Equatable, Sendable {
     }
 
     extension AppStorage {
-        /// Creates a property that can save and restore tab view customization.
+        /// Saves a tab view customization in the app's settings under `key`,
+        /// and restores it at the next launch.
         ///
         /// - Parameters:
-        ///   - wrappedValue: The default value if tab view customization is not
-        ///     available for the given key.
-        ///   - key: A key used to save and restore the value.
+        ///   - wrappedValue: The customization to start from while none is
+        ///     saved under `key`.
+        ///   - key: The name the customization is saved under.
         ///   - store: The user defaults store to save it in, or `nil` for the
         ///     store the view's environment names (`defaultAppStorage(_:)`).
         public init(wrappedValue: Value = TabViewCustomization(), _ key: String, store: UserDefaults? = nil)
@@ -393,24 +397,26 @@ public struct TabCustomizationBehavior: Equatable, Sendable {
     }
 #else
     extension SceneStorage {
-        /// Creates a property that can save and restore tab view customization.
+        /// Saves a tab view customization with the scene under `key`, and
+        /// restores it when the scene comes back.
         ///
         /// - Parameters:
-        ///   - wrappedValue: The default value if tab view customization is not
-        ///     available for the given key.
-        ///   - key: A key used to save and restore the value.
+        ///   - wrappedValue: The customization to start from while none is
+        ///     saved under `key`.
+        ///   - key: The name the customization is saved under.
         public init(wrappedValue: Value = TabViewCustomization(), _ key: String) where Value == TabViewCustomization {
             self.init(key: key, defaultValue: wrappedValue, store: nil)
         }
     }
 
     extension AppStorage {
-        /// Creates a property that can save and restore tab view customization.
+        /// Saves a tab view customization in the app's settings under `key`,
+        /// and restores it at the next launch.
         ///
         /// - Parameters:
-        ///   - wrappedValue: The default value if tab view customization is not
-        ///     available for the given key.
-        ///   - key: A key used to save and restore the value.
+        ///   - wrappedValue: The customization to start from while none is
+        ///     saved under `key`.
+        ///   - key: The name the customization is saved under.
         public init(wrappedValue: Value = TabViewCustomization(), _ key: String) where Value == TabViewCustomization {
             self.init(key: key, defaultValue: wrappedValue, store: nil)
         }

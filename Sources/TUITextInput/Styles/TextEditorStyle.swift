@@ -15,13 +15,14 @@ import TUIFoundation
 /// custom style draws what its body returns in the editor's place.
 public struct TextEditorStyleConfiguration {}
 
-/// A specification for the appearance and interaction of a text editor.
+/// A look for text editors, which `textEditorStyle(_:)` gives every editor
+/// in a part of your interface.
 @preconcurrency @MainActor
 public protocol TextEditorStyle {
-    /// A view that represents the body of a text editor.
+    /// The type of view this style draws a text editor as.
     associatedtype Body: View
 
-    /// Creates a view that represents the body of a text editor.
+    /// Draws one text editor in this style.
     ///
     /// - Parameter configuration: The properties of the text editor.
     @MainActor @ViewBuilder
@@ -87,7 +88,7 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets the style for text editors within this view.
+    /// Draws the text editors in this view in `style`.
     ///
     /// - Parameter style: The style to apply.
     /// - Returns: A view whose text editors use `style`.

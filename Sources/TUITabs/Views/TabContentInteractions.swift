@@ -56,9 +56,9 @@ extension TabContent {
     /// tab's under it while the tab bar or the sidebar has the focus. Compose the menu from `Button`, `Toggle` and `Picker`, with
     /// `Menu` for a submenu and `Section` or `Divider` to group.
     ///
-    /// - Parameter menuItems: A closure that produces the menu's contents. You
-    ///   can deactivate the context menu by returning nothing from the closure.
-    /// - Returns: A tab that can display a context menu.
+    /// - Parameter menuItems: The menu's items. A closure that builds no items
+    ///   leaves the tab with no menu to open.
+    /// - Returns: The tab, with its menu.
     public func contextMenu<M: View>(@ViewBuilder menuItems: () -> M) -> some TabContent<TabValue> {
         let menu = AnyView(menuItems())
         // The modifier nearest the tab has already spoken.
@@ -67,19 +67,19 @@ extension TabContent {
         }
     }
 
-    /// Presents a popover from the tab when a given condition is true.
+    /// Shows a popover hanging from the tab while `isPresented` is `true`.
     ///
     /// The popover hangs from the tab's chip in a strip and from its row in a
     /// `.sidebarAdaptable` sidebar, as `View.popover(isPresented:…)` hangs from
     /// its view; Escape or a click outside it closes it.
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to a Boolean value that determines whether to
-    ///     present the popover.
+    ///   - isPresented: Whether the popover is up. Closing it sets this to
+    ///     `false`.
     ///   - attachmentAnchor: Where on the tab the popover attaches.
     ///   - arrowEdge: Which side of the tab the popover sits on; `nil`, below.
-    ///   - content: A closure returning the content of the popover.
-    /// - Returns: A tab that can present the popover.
+    ///   - content: The popover's content.
+    /// - Returns: The tab, with its popover.
     public func popover<Content: View>(
         isPresented: Binding<Bool>, attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds),
         arrowEdge: Edge? = nil, @ViewBuilder content: @escaping () -> Content
@@ -91,8 +91,8 @@ extension TabContent {
     }
 
     // Deviation W17: per-item state.
-    /// Presents a popover from the tab using the given item as a data source
-    /// for the popover's content.
+    /// Shows a popover hanging from the tab while `item` holds a value, with
+    /// content made from that value.
     ///
     /// As ``TabContent/popover(isPresented:attachmentAnchor:arrowEdge:content:)``,
     /// presented while `item` holds a value; closing it sets `item` to `nil`.
@@ -102,11 +102,11 @@ extension TabContent {
     /// while the popover is up.
     ///
     /// - Parameters:
-    ///   - item: A binding to an optional source of truth for the popover.
+    ///   - item: The item to show the popover for, or `nil` for no popover.
     ///   - attachmentAnchor: Where on the tab the popover attaches.
     ///   - arrowEdge: Which side of the tab the popover sits on; `nil`, below.
-    ///   - content: A closure returning the content of the popover.
-    /// - Returns: A tab that can present the popover.
+    ///   - content: Makes the popover's content from the item.
+    /// - Returns: The tab, with its popover.
     public func popover<Item: Identifiable, Content: View>(
         item: Binding<Item?>, attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds),
         arrowEdge: Edge? = nil, @ViewBuilder content: @escaping (Item) -> Content
@@ -121,7 +121,7 @@ extension TabContent {
         return _TabTraitContent(content: self) { $0.interactions.popovers.append(popover) }
     }
 
-    /// Activates this tab as the source of a drag and drop operation.
+    /// Lets a person drag the tab, carrying `payload` to wherever they drop it.
     ///
     /// Press the tab — its chip in a strip, its row in a `.sidebarAdaptable`
     /// sidebar — and move to begin the drag: the tab's title follows the

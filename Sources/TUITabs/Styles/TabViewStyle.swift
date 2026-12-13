@@ -81,8 +81,8 @@ nonisolated public struct BorderedTabViewStyle: TabViewStyle, Equatable, Sendabl
     public init() {}
 }
 
-/// A tab view style that displays a tab bar when possible: in TUI the
-/// compact strip, which macOS draws this style the same as the default.
+/// A tab view style that shows only a bar of tabs: in TUI the compact
+/// strip, since macOS draws this style just as it draws the default.
 ///
 /// `Equatable` for the reason given under ``TabViewStyle``.
 nonisolated public struct TabBarOnlyTabViewStyle: TabViewStyle, Equatable, Sendable {
@@ -90,8 +90,8 @@ nonisolated public struct TabBarOnlyTabViewStyle: TabViewStyle, Equatable, Senda
     public init() {}
 }
 
-/// A tab view style that displays a tab bar that groups its tabs together:
-/// the tabs over a box around the content, which in TUI is the bordered
+/// A tab view style that keeps the tabs and their content together: the
+/// tabs sit on top of a box around the content, which in TUI is the bordered
 /// folder strip (macOS draws an `NSTabView`).
 ///
 /// `Equatable` for the reason given under ``TabViewStyle``.
@@ -130,12 +130,12 @@ extension TabViewStyle where Self == SidebarAdaptableTabViewStyle {
 }
 
 extension TabViewStyle where Self == TabBarOnlyTabViewStyle {
-    /// A tab view style that displays a tab bar when possible.
+    /// Shows only a bar of tabs: in TUI, the compact strip.
     public static var tabBarOnly: TabBarOnlyTabViewStyle { TabBarOnlyTabViewStyle() }
 }
 
 extension TabViewStyle where Self == GroupedTabViewStyle {
-    /// A tab view style that displays a tab bar that groups its tabs together.
+    /// Draws the tabs as folder tabs on top of a box that holds the content.
     public static var grouped: GroupedTabViewStyle { GroupedTabViewStyle() }
 }
 

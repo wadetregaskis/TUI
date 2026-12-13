@@ -13,8 +13,8 @@ import TUIFoundation
 
 // MARK: - TabContent
 
-/// A type that provides content for programmatically selectable tabs in a
-/// tab view.
+/// What a ``TabView`` is built from: one tab or several, each selected by a
+/// value or by its place.
 ///
 /// A type conforming to this protocol inherits `@MainActor` isolation from the
 /// protocol, as a view does. The simplest tab is a ``Tab``; ``TabSection``
@@ -45,10 +45,10 @@ import TUIFoundation
 /// ```
 @preconcurrency @MainActor
 public protocol TabContent<TabValue> {
-    /// The type used to drive selection for the containing tab view.
+    /// The type of the value that selects one of these tabs in their tab view.
     associatedtype TabValue: Hashable
 
-    /// The type of content representing the body of this tab content.
+    /// The type of the tab content this content is made of.
     associatedtype Body: TabContent where Body.TabValue == TabValue
 
     /// The content and behavior of this tab.
@@ -286,7 +286,7 @@ func appendTabs<Content: TabContent>(_ content: Content, to tabs: inout _TabList
 // MARK: - Optional
 
 extension Optional: TabContent where Wrapped: TabContent {
-    /// The type used to drive selection for the containing tab view.
+    /// The wrapped content's selection type.
     public typealias TabValue = Wrapped.TabValue
 
     /// An optional is primitive tab content: it hands its tabs over itself.
@@ -306,7 +306,7 @@ extension Optional: _TabContentPrimitive where Wrapped: TabContent {
 // MARK: - Group
 
 extension Group: TabContent where Content: TabContent {
-    /// The type used to drive selection for the containing tab view.
+    /// The grouped content's selection type.
     public typealias TabValue = Content.TabValue
 
     /// A group is primitive tab content: it hands its tabs over itself.
@@ -332,7 +332,7 @@ extension Group: _TabContentPrimitive where Content: TabContent {
 
 extension _ConditionalContent: TabContent
 where TrueContent: TabContent, FalseContent: TabContent, TrueContent.TabValue == FalseContent.TabValue {
-    /// The type used to drive selection for the containing tab view.
+    /// The selection type both branches share.
     public typealias TabValue = TrueContent.TabValue
 
     /// A branch is primitive tab content: it hands its tabs over itself.
@@ -354,7 +354,7 @@ where TrueContent: TabContent, FalseContent: TabContent, TrueContent.TabValue ==
 // MARK: - ForEach
 
 @MainActor extension ForEach: TabContent where Content: TabContent {
-    /// The type used to drive selection for the containing tab view.
+    /// The selection type of the tabs each element makes.
     public typealias TabValue = Content.TabValue
 
     /// A loop is primitive tab content: it hands its tabs over itself.
@@ -362,27 +362,25 @@ where TrueContent: TabContent, FalseContent: TabContent, TrueContent.TabValue ==
         return self  // swiftlint:disable:this implicit_return
     }
 
-    /// Creates an instance that uniquely identifies and creates tabs across
-    /// updates based on the identity of the underlying data.
+    /// Makes tabs for each element of a collection, telling the elements
+    /// apart by their `id`s.
     ///
     /// - Parameters:
-    ///   - data: The identified data that the instance uses to create tabs
-    ///     dynamically.
-    ///   - content: The tab content builder that creates tabs dynamically.
+    ///   - data: The elements to make tabs for.
+    ///   - content: Makes the tabs for one element.
     public init<V>(
         _ data: Data, @TabContentBuilder<V> content: @escaping (Data.Element) -> Content
     ) where ID == Data.Element.ID, V == Content.TabValue, Data.Element: Identifiable {
         self.init(storing: data, directID: { $0.id }, content: content)
     }
 
-    /// Creates an instance that uniquely identifies and creates tabs across
-    /// updates based on the provided key path to the underlying data's
-    /// identifier.
+    /// Makes tabs for each element of a collection, telling the elements
+    /// apart by the property `id` names.
     ///
     /// - Parameters:
-    ///   - data: The data that the instance uses to create tabs dynamically.
-    ///   - id: The key path to the provided data's identifier.
-    ///   - content: The tab content builder that creates tabs dynamically.
+    ///   - data: The elements to make tabs for.
+    ///   - id: Where each element keeps the value that identifies it.
+    ///   - content: Makes the tabs for one element.
     public init<V>(
         _ data: Data, id: KeyPath<Data.Element, ID>,
         @TabContentBuilder<V> content: @escaping (Data.Element) -> Content
@@ -390,11 +388,11 @@ where TrueContent: TabContent, FalseContent: TabContent, TrueContent.TabValue ==
         self.init(storing: data, id: id, content: content)
     }
 
-    /// Creates an instance that computes tabs over a given constant range.
+    /// Makes tabs for each number in a range that never changes.
     ///
     /// - Parameters:
-    ///   - data: A constant range.
-    ///   - content: The tab content builder that creates tabs dynamically.
+    ///   - data: The range, the same on every update.
+    ///   - content: Makes the tabs for one number.
     public init<V>(
         _ data: Range<Int>, @TabContentBuilder<V> content: @escaping (Int) -> Content
     ) where Data == Range<Int>, ID == Int, V == Content.TabValue {
@@ -420,15 +418,15 @@ where TrueContent: TabContent, FalseContent: TabContent, TrueContent.TabValue ==
 /// }
 /// ```
 public struct AnyTabContent<SelectionValue: Hashable>: TabContent {
-    /// The type used to drive selection for the containing tab view.
+    /// The selection type of the wrapped tabs.
     public typealias TabValue = SelectionValue
 
     /// Appends the erased content's tabs, captured where its type was known.
     private let appendErased: @MainActor (inout _TabList) -> Void
 
-    /// Creates an instance that type-erases tab content.
+    /// Wraps `tabContent`, hiding its concrete type.
     ///
-    /// - Parameter tabContent: The tab content to erase.
+    /// - Parameter tabContent: The tabs to wrap.
     public init<T: TabContent>(_ tabContent: T) where SelectionValue == T.TabValue {
         appendErased = { TUITabs.appendTabs(tabContent, to: &$0) }
     }

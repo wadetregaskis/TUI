@@ -151,7 +151,7 @@ extension SecureField where Label == Text {
     ///
     /// - Parameters:
     ///   - titleKey: The key for the field's title, describing its purpose.
-    ///   - text: The text to display and edit.
+    ///   - text: The secret the field edits, drawn as bullets.
     public init(_ titleKey: LocalizedStringKey, text: Binding<String>) {
         self.init(title: Text(titleKey), text: text, prompt: nil)
     }
@@ -160,7 +160,7 @@ extension SecureField where Label == Text {
     ///
     /// - Parameters:
     ///   - titleKey: The key for the field's title, describing its purpose.
-    ///   - text: The text to display and edit.
+    ///   - text: The secret the field edits, drawn as bullets.
     ///   - prompt: A `Text` providing guidance on what to type into the field.
     public init(_ titleKey: LocalizedStringKey, text: Binding<String>, prompt: Text?) {
         self.init(title: Text(titleKey), text: text, prompt: prompt)
@@ -185,8 +185,8 @@ extension SecureField where Label == Text {
     /// ``LocalizedStringKey`` for why the concrete-`String` spelling does not.
     ///
     /// - Parameters:
-    ///   - title: The title of the secure field, describing its purpose.
-    ///   - text: The text to display and edit.
+    ///   - title: The field's title, which says what to type, shown as written.
+    ///   - text: The secret the field edits, drawn as bullets.
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, text: Binding<String>) {
         self.label = Text(title)
@@ -205,10 +205,10 @@ extension SecureField where Label == Text {
     /// ``Text``, which did its own lookup where it was written.
     ///
     /// - Parameters:
-    ///   - title: The title of the secure field, describing its purpose.
-    ///   - text: The text to display and edit.
-    ///   - prompt: A Text representing the prompt which provides users with
-    ///     guidance on what to type into the secure field.
+    ///   - title: The field's title, which says what to type, shown as written.
+    ///   - text: The secret the field edits, drawn as bullets.
+    ///   - prompt: A hint at what to type, shown dimmed while the field is
+    ///     empty.
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, text: Binding<String>, prompt: Text?) {
         self.label = Text(title)
@@ -240,10 +240,10 @@ extension SecureField {
     /// ```
     ///
     /// - Parameters:
-    ///   - text: The text to display and edit.
-    ///   - prompt: A Text representing the prompt which provides users with
-    ///     guidance on what to type into the secure field.
-    ///   - label: A view that describes the purpose of the secure field.
+    ///   - text: The secret the field edits, drawn as bullets.
+    ///   - prompt: A hint at what to type, shown dimmed while the field is
+    ///     empty.
+    ///   - label: The field's label, which says what secret goes in it.
     public init(
         text: Binding<String>,
         prompt: Text? = nil,

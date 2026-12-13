@@ -14,7 +14,8 @@ import TUIStyling
 
 // Decisions C11: an image: tab's picture in the sidebar, its title alone in
 // the strip.
-/// The content for a tab and the tab's associated tab item in a tab view.
+/// One tab of a tab view: the label drawn in its strip or sidebar, and the
+/// content shown while it is selected.
 ///
 /// ```swift
 /// TabView(selection: $selection) {
@@ -46,7 +47,7 @@ import TUIStyling
 /// TUI-specific: `Tab(_:value:content:)`, a title with no symbol, which SwiftUI
 /// spells with a `systemImage:` a terminal mostly cannot draw.
 public struct Tab<Value: Hashable, Content: View, Label: View>: TabContent {
-    /// The type used to drive selection for the containing tab view.
+    /// The type of the value that selects this tab: its `value`'s type.
     public typealias TabValue = Value
 
     /// The tab's selection value, or `nil` for a tab selected by its place.
@@ -491,7 +492,8 @@ nonisolated public struct DefaultTabLabel: View {
 
 // MARK: - TabRole
 
-/// A value that defines the purpose of the tab.
+/// A special job a tab does, such as searching, which can change how the
+/// tab is labelled.
 public struct TabRole: Hashable, Sendable {
     /// Which role this is.
     private let name: String

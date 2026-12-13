@@ -12,10 +12,11 @@ import TUIFoundation
 // Deliberate deviations T18.
 // The owner's ruling O-28 (a) (2026-11-22): the selection moves through the
 // app's change.
-/// A control that displays an editable text interface.
+/// A box a person types a string into: on one line, or with a vertical axis,
+/// over several.
 ///
-/// You create a text field with a label and a binding to a string value.
-/// The text field updates this value continuously as the user types.
+/// Give it a title and a binding to a string, and the field writes each
+/// change to the string as it is typed.
 ///
 /// ## Rendering
 ///
@@ -342,7 +343,7 @@ extension TextField where Label == Text {
     ///
     /// - Parameters:
     ///   - titleKey: The key for the field's title, describing its purpose.
-    ///   - text: The text to display and edit.
+    ///   - text: The string the field shows and edits.
     @inlinable
     public init(_ titleKey: LocalizedStringKey, text: Binding<String>) {
         self.init(title: Text(titleKey), text: text, prompt: nil)
@@ -352,21 +353,21 @@ extension TextField where Label == Text {
     ///
     /// - Parameters:
     ///   - titleKey: The key for the field's title, describing its purpose.
-    ///   - text: The text to display and edit.
+    ///   - text: The string the field shows and edits.
     ///   - prompt: A `Text` providing guidance on what to type into the field.
     public init(_ titleKey: LocalizedStringKey, text: Binding<String>, prompt: Text?) {
         self.init(title: Text(titleKey), text: text, prompt: prompt)
     }
 
-    /// Creates a text field with a text label generated from a title string.
+    /// Creates a text field titled with a string, shown as written.
     ///
     /// Generic over `StringProtocol`, which is both SwiftUI's own spelling and
     /// what keeps a *literal* binding to the key overload above — see
     /// ``LocalizedStringKey`` for why the concrete-`String` spelling does not.
     ///
     /// - Parameters:
-    ///   - title: The title of the text field, describing its purpose.
-    ///   - text: The text to display and edit.
+    ///   - title: The field's title, which says what to type, shown as written.
+    ///   - text: The string the field shows and edits.
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, text: Binding<String>) {
         self.init(verbatimTitle: String(title), text: text, prompt: nil)
@@ -379,10 +380,10 @@ extension TextField where Label == Text {
     /// ``Text``, which did its own lookup where it was written.
     ///
     /// - Parameters:
-    ///   - title: The title of the text field, describing its purpose.
-    ///   - text: The text to display and edit.
-    ///   - prompt: A Text representing the prompt which provides users with
-    ///     guidance on what to type into the text field.
+    ///   - title: The field's title, which says what to type, shown as written.
+    ///   - text: The string the field shows and edits.
+    ///   - prompt: A hint at what to type, shown dimmed while the field is
+    ///     empty.
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, text: Binding<String>, prompt: Text?) {
         self.init(verbatimTitle: String(title), text: text, prompt: prompt)
@@ -436,22 +437,22 @@ extension TextField where Label == Text {
     ///
     /// - Parameters:
     ///   - titleKey: The key for the field's title, describing its purpose.
-    ///   - text: The text to display and edit.
-    ///   - axis: The axis in which to scroll text when it doesn't fit in the
-    ///     available space.
+    ///   - text: The string the field shows and edits.
+    ///   - axis: `.vertical` to wrap the text over rows, growing the field;
+    ///     `.horizontal` for the field on one line.
     public init(_ titleKey: LocalizedStringKey, text: Binding<String>, axis: Axis) {
         self.init(titleKey, text: text)
         self.axis = axis
     }
 
-    /// Creates a text field with a preferred axis and a label generated from a
-    /// title string.
+    /// Creates a text field on the axis given, titled with a string shown as
+    /// written.
     ///
     /// - Parameters:
-    ///   - title: The title of the text field, describing its purpose.
-    ///   - text: The text to display and edit.
-    ///   - axis: The axis in which to scroll text when it doesn't fit in the
-    ///     available space.
+    ///   - title: The field's title, which says what to type, shown as written.
+    ///   - text: The string the field shows and edits.
+    ///   - axis: `.vertical` to wrap the text over rows, growing the field;
+    ///     `.horizontal` for the field on one line.
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, text: Binding<String>, axis: Axis) {
         self.init(title, text: text)
@@ -463,25 +464,25 @@ extension TextField where Label == Text {
     ///
     /// - Parameters:
     ///   - titleKey: The key for the field's title, describing its purpose.
-    ///   - text: The text to display and edit.
+    ///   - text: The string the field shows and edits.
     ///   - prompt: A `Text` providing guidance on what to type into the field.
     ///     A vertical field grows to show all of it while the field is empty.
-    ///   - axis: The axis in which to scroll text when it doesn't fit in the
-    ///     available space.
+    ///   - axis: `.vertical` to wrap the text over rows, growing the field;
+    ///     `.horizontal` for the field on one line.
     public init(_ titleKey: LocalizedStringKey, text: Binding<String>, prompt: Text?, axis: Axis) {
         self.init(titleKey, text: text, prompt: prompt)
         self.axis = axis
     }
 
-    /// Creates a text field with a preferred axis, a label generated from a
-    /// title string, and a prompt.
+    /// Creates a text field on the axis given, with a prompt, titled with a
+    /// string shown as written.
     ///
     /// - Parameters:
-    ///   - title: The title of the text field, describing its purpose.
-    ///   - text: The text to display and edit.
+    ///   - title: The field's title, which says what to type, shown as written.
+    ///   - text: The string the field shows and edits.
     ///   - prompt: A `Text` providing guidance on what to type into the field.
-    ///   - axis: The axis in which to scroll text when it doesn't fit in the
-    ///     available space.
+    ///   - axis: `.vertical` to wrap the text over rows, growing the field;
+    ///     `.horizontal` for the field on one line.
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, text: Binding<String>, prompt: Text?, axis: Axis) {
         self.init(title, text: text, prompt: prompt)
@@ -507,11 +508,11 @@ extension TextField where Label == Text {
     ///
     /// - Parameters:
     ///   - titleKey: The key for the field's title, describing its purpose.
-    ///   - text: The text to display and edit.
+    ///   - text: The string the field shows and edits.
     ///   - selection: The current selection.
     ///   - prompt: A `Text` providing guidance on what to type into the field.
-    ///   - axis: The axis in which to scroll text when it doesn't fit in the
-    ///     available space; `nil` for the field on one line.
+    ///   - axis: `.vertical` to wrap the text over rows, growing the field;
+    ///     `.horizontal` or `nil` for the field on one line.
     public init(
         _ titleKey: LocalizedStringKey, text: Binding<String>, selection: Binding<TextSelection?>,
         prompt: Text? = nil, axis: Axis? = nil
@@ -520,16 +521,16 @@ extension TextField where Label == Text {
         self.selection = _TextSelectionChannel(selection, text: text)
     }
 
-    /// Creates a text field with a binding to the current selection and a
-    /// label generated from a title string.
+    /// Creates a text field that shares its selection through a binding,
+    /// titled with a string shown as written.
     ///
     /// - Parameters:
-    ///   - title: The title of the text field, describing its purpose.
-    ///   - text: The text to display and edit.
+    ///   - title: The field's title, which says what to type, shown as written.
+    ///   - text: The string the field shows and edits.
     ///   - selection: The current selection.
     ///   - prompt: A `Text` providing guidance on what to type into the field.
-    ///   - axis: The axis in which to scroll text when it doesn't fit in the
-    ///     available space; `nil` for the field on one line.
+    ///   - axis: `.vertical` to wrap the text over rows, growing the field;
+    ///     `.horizontal` or `nil` for the field on one line.
     @_disfavoredOverload
     public init<S: StringProtocol>(
         _ title: S, text: Binding<String>, selection: Binding<TextSelection?>, prompt: Text? = nil,
@@ -559,10 +560,10 @@ extension TextField {
     /// ```
     ///
     /// - Parameters:
-    ///   - text: The text to display and edit.
-    ///   - prompt: A Text representing the prompt which provides users with
-    ///     guidance on what to type into the text field.
-    ///   - label: A view that describes the purpose of the text field.
+    ///   - text: The string the field shows and edits.
+    ///   - prompt: A hint at what to type, shown dimmed while the field is
+    ///     empty.
+    ///   - label: The field's label, which says what goes in it.
     public init(
         text: Binding<String>,
         prompt: Text? = nil,
@@ -582,11 +583,11 @@ extension TextField {
     /// `Text`, and a custom label.
     ///
     /// - Parameters:
-    ///   - text: The text to display and edit.
+    ///   - text: The string the field shows and edits.
     ///   - prompt: A `Text` providing guidance on what to type into the field.
-    ///   - axis: The axis in which to scroll text when it doesn't fit in the
-    ///     available space.
-    ///   - label: A view that describes the purpose of the text field.
+    ///   - axis: `.vertical` to wrap the text over rows, growing the field;
+    ///     `.horizontal` for the field on one line.
+    ///   - label: The field's label, which says what goes in it.
     public init(
         text: Binding<String>,
         prompt: Text? = nil,
@@ -605,12 +606,12 @@ extension TextField {
     /// so a multiple selection selects its first.
     ///
     /// - Parameters:
-    ///   - text: The text to display and edit.
+    ///   - text: The string the field shows and edits.
     ///   - selection: The current selection.
     ///   - prompt: A `Text` providing guidance on what to type into the field.
-    ///   - axis: The axis in which to scroll text when it doesn't fit in the
-    ///     available space; `nil` for the field on one line.
-    ///   - label: A view that describes the purpose of the text field.
+    ///   - axis: `.vertical` to wrap the text over rows, growing the field;
+    ///     `.horizontal` or `nil` for the field on one line.
+    ///   - label: The field's label, which says what goes in it.
     public init(
         text: Binding<String>,
         selection: Binding<TextSelection?>,

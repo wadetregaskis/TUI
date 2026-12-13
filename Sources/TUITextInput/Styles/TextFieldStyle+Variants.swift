@@ -98,12 +98,12 @@ public struct SquareBorderTextFieldStyle: TextFieldStyle, Equatable, Sendable {
 }
 
 extension TextFieldStyle where Self == RoundedBorderTextFieldStyle {
-    /// A text field style with a system-defined rounded border.
+    /// A field in a box with rounded corners, `╭╮╰╯`, three rows tall.
     public static var roundedBorder: RoundedBorderTextFieldStyle { RoundedBorderTextFieldStyle() }
 }
 
 extension TextFieldStyle where Self == SquareBorderTextFieldStyle {
-    /// A text field style with a system-defined square border.
+    /// A field in a box with square corners, `┌┐└┘`, three rows tall.
     public static var squareBorder: SquareBorderTextFieldStyle { SquareBorderTextFieldStyle() }
 }
 
@@ -189,10 +189,11 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets the style for text fields within this view.
+    /// Draws the text fields and secure fields in this view in `style`.
     ///
-    /// - Parameter style: The style to apply — ``TextFieldStyle/automatic`` or
-    ///   ``TextFieldStyle/plain``.
+    /// - Parameter style: The style to draw them in: ``TextFieldStyle/automatic``,
+    ///   ``TextFieldStyle/plain``, ``TextFieldStyle/roundedBorder`` or
+    ///   ``TextFieldStyle/squareBorder``.
     nonisolated public func textFieldStyle<S: TextFieldStyle>(_ style: S) -> some View {
         environment(\.textFieldStyle, style)
     }

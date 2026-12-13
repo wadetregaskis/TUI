@@ -35,24 +35,24 @@ struct _TabTraitContent<Content: TabContent>: TabContent, _TabContentPrimitive {
 // MARK: - Badges
 
 extension TabContent {
-    /// Generates a badge for the tab from an integer value; zero hides it.
+    /// Shows a number on the tab; zero shows nothing.
     ///
     /// The strip draws a tab's badge after its title, in the palette's
     /// tertiary ink, as a list draws a row's.
     ///
-    /// - Parameter count: An integer value to display in the badge.
+    /// - Parameter count: The number to show.
     public func badge(_ count: Int) -> some TabContent<TabValue> {
         _TabTraitContent(content: self) { $0.badge = .int(count) }
     }
 
-    /// Generates a badge for the tab from a text view; `nil` hides it.
+    /// Shows a piece of text on the tab; `nil` shows nothing.
     ///
-    /// - Parameter label: The text to display in the badge.
+    /// - Parameter label: The text to show.
     public func badge(_ label: Text?) -> some TabContent<TabValue> {
         _TabTraitContent(content: self) { $0.badge = .string(label?.content) }
     }
 
-    /// Generates a badge for the tab from a localized string key.
+    /// Shows text on the tab, looked up as a localized string.
     ///
     /// - Parameter key: The key for the badge's text — a literal is looked up,
     ///   see ``LocalizedStringKey``.
@@ -61,9 +61,9 @@ extension TabContent {
         return _TabTraitContent(content: self) { $0.badge = .string(label) }
     }
 
-    /// Generates a badge for the tab from a string shown as written.
+    /// Shows a string on the tab, as written.
     ///
-    /// - Parameter label: The string to display in the badge.
+    /// - Parameter label: The string to show.
     @_disfavoredOverload
     public func badge<S: StringProtocol>(_ label: S) -> some TabContent<TabValue> {
         let label = String(label)
@@ -108,24 +108,23 @@ extension TabContent {
 // MARK: - Spring loading
 
 extension TabContent {
-    /// Sets the spring loading behavior for the tab.
+    /// Sets whether a drag held over the tab selects it.
     ///
-    /// Spring loading refers to a view being activated during a drag and drop
-    /// interaction: a drag held still over a tab — its chip in a strip, its
-    /// row in a `.sidebarAdaptable` sidebar — for half a second selects it, so
-    /// the drag can reach that tab's content without being let go of. A tab
-    /// spring-loads unless told `.disabled`, here or by
-    /// ``View/springLoadingBehavior(_:)`` on the tab view; a disabled tab never
-    /// does.
+    /// A tab that spring-loads opens under a drag: a drag held still over a
+    /// tab — its chip in a strip, its row in a `.sidebarAdaptable` sidebar —
+    /// for half a second selects it, so the drag can reach that tab's content
+    /// without being let go of. A tab spring-loads unless told `.disabled`,
+    /// here or by ``View/springLoadingBehavior(_:)`` on the tab view; a
+    /// disabled tab never does.
     ///
-    /// Unlike `disabled(_:)`, this modifier overrides the value set by an
-    /// ancestor view rather than being unioned with it. For example, the tab
-    /// below would allow spring loading:
+    /// This modifier is not combined with an enclosing one, as `disabled(_:)`
+    /// is: the one nearest the tab wins. Here the Inbox tab still
+    /// spring-loads:
     ///
     /// ```swift
     /// TabView {
-    ///     Tab("Favorites", systemImage: "star") {
-    ///         MyFavoritesView()
+    ///     Tab("Inbox", systemImage: "tray") {
+    ///         InboxView()
     ///     }
     ///     .springLoadingBehavior(.enabled)
     ///
@@ -134,8 +133,8 @@ extension TabContent {
     /// .springLoadingBehavior(.disabled)
     /// ```
     ///
-    /// - Parameter behavior: Whether spring loading is enabled or not. If
-    ///   unspecified, the default behavior is `.automatic`.
+    /// - Parameter behavior: `.enabled` or `.disabled`, or `.automatic` to do
+    ///   as the tab view says, as a tab does without this modifier.
     public func springLoadingBehavior(_ behavior: SpringLoadingBehavior) -> some TabContent<TabValue> {
         // The innermost modifier wins: an enclosing one is applied after the
         // tabs inside have been given theirs, so it only fills a gap.
@@ -146,7 +145,7 @@ extension TabContent {
 // MARK: - Section actions
 
 extension TabContent {
-    /// Adds custom actions to a tab section.
+    /// Gives a tab section buttons of its own, shown by its header.
     ///
     /// A `.sidebarAdaptable` tab view draws them in its sidebar after the
     /// section's header, as a list draws a section's actions
@@ -155,7 +154,8 @@ extension TabContent {
     /// under the pointer alone, and reached by Tab and a click. A tab strip
     /// lists a section's tabs among the others and shows no actions.
     ///
-    /// Applying this modifier to a single ``Tab`` has no effect.
+    /// On a ``Tab`` it does nothing: only a ``TabSection`` has a header to
+    /// show actions by.
     ///
     /// - Parameter content: The actions to show in the section's header.
     public func sectionActions<Content: View>(@ViewBuilder content: () -> Content) -> some TabContent<TabValue> {
