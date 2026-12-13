@@ -913,6 +913,7 @@
   "TUILists/Extensions/View+ListStyle.swift": "TUILists",
   "TUILists/Extensions/View+SelectionDisabled.swift": "TUILists",
   "TUILists/Focus/ItemListHandler+Anchor.swift": "TUILists",
+  "TUILists/Focus/ItemListHandler+BulkSelection.swift": "TUILists",
   "TUILists/Focus/ItemListHandler+Columns.swift": "TUILists",
   "TUILists/Focus/ItemListHandler+DrawnPosition.swift": "TUILists",
   "TUILists/Focus/ItemListHandler+ExternalDrop.swift": "TUILists",
