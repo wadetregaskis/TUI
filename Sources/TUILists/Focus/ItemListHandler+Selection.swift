@@ -249,6 +249,19 @@ extension ItemListHandler {
         binding.wrappedValue = .row(AnyHashable(id))
     }
 
+    /// Whether a release stamped `clickCount` on `row` completes a
+    /// multi-click ON THAT ROW.
+    ///
+    /// The dispatcher counts by proximity — within one cell, a jitter
+    /// allowance for cell-quantised coordinates — and rows are one cell
+    /// tall, so two quick clicks on ADJACENT rows arrived stamped 1 and 2:
+    /// the second row opened from two clicks that each landed once. The row
+    /// identity lives here, where rows exist, shared by both twins.
+    package func completesMultiClick(on row: Int, clickCount: Int) -> Bool {
+        defer { lastClickedRow = row }
+        return clickCount >= 2 && lastClickedRow == row
+    }
+
     // Single-selection toggling: `SwiftUI compatibility guide.md` §2.11.
     /// Applies macOS mouse-selection semantics for a click on `index`:
     ///
@@ -263,21 +276,8 @@ extension ItemListHandler {
     /// Single-selection mode toggles instead — a DELIBERATE divergence from
     /// macOS, for the same reason the line above gives: no terminal reports the
     /// command key, so the platform's own way of clearing a selection is not
-    /// available to reproduce. The
-    /// keyboard path (Space toggles at the focus cursor) is unchanged.
-    /// Whether a release stamped `clickCount` on `row` completes a
-    /// multi-click ON THAT ROW.
-    ///
-    /// The dispatcher counts by proximity — within one cell, a jitter
-    /// allowance for cell-quantised coordinates — and rows are one cell
-    /// tall, so two quick clicks on ADJACENT rows arrived stamped 1 and 2:
-    /// the second row opened from two clicks that each landed once. The row
-    /// identity lives here, where rows exist, shared by both twins.
-    package func completesMultiClick(on row: Int, clickCount: Int) -> Bool {
-        defer { lastClickedRow = row }
-        return clickCount >= 2 && lastClickedRow == row
-    }
-
+    /// available to reproduce. The keyboard path (Space toggles at the focus
+    /// cursor) is unchanged.
     @MainActor
     package func handleClickSelection(at index: Int, event: MouseEvent) {
         defer { anchorOnSelection(at: index) }
