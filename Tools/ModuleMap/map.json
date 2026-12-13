@@ -471,6 +471,7 @@
   "TUIFoundation/Modifiers/ListRowSeparatorGuides.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/ListSeparatorPreference.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/MediumGuaranteedModifiers.swift": "TUIFoundation",
+  "TUIFoundation/Modifiers/MenuPopover+Keys.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/MenuPopover.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/ModifierKeyAlternateModifier.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/MouseSupportModifier.swift": "TUIFoundation",
