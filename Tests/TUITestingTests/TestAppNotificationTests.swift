@@ -110,6 +110,22 @@ struct TestAppNotificationTests {
         #expect(!app.screen.contains("Hello from a toast"))
     }
 
+    /// A wait moves the clock on as a running app's would, so a toast fades in
+    /// while it waits. It stood still, and the toast stayed at the first
+    /// instant of its fade-in until the wait timed out (am's feedback, item 7).
+    ///
+    /// One word, and the default timeout: on a main actor the whole suite
+    /// shares, a turn can take minutes, and the clock moves a frame a turn,
+    /// so the wait may end part way through the fade-in, while the rows under
+    /// the toast still show through the spaces between its words.
+    @Test("wait(for:) finds a toast posted through the environment")
+    func waitFindsAToast() async throws {
+        let app = TestApp(PageApp("Saved"), width: 80, height: 12)
+        try await app.wait(for: "Saved")
+        #expect(app.elapsed > .zero, "the clock stood still")
+        #expect(app.elapsed <= .seconds(60), "the clock went past the timeout")
+    }
+
     @Test("Two apps in one test each draw only their own toasts")
     func ownQueue() {
         let first = TestApp(PageApp("From the first app"), width: 80, height: 12)

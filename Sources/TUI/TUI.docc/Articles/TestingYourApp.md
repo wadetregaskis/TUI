@@ -213,7 +213,8 @@ app.press(.character("s"), modifiers: .control)    // Starts a scan.
 
 ### Moving time
 
-The clock stands still until you move it, so nothing depends on how fast the machine is:
+The clock stands still until you move it, or wait (see "Work that takes real time" below), so nothing depends on how
+fast the machine is:
 
 ```swift
 Button("Open") {
@@ -276,6 +277,11 @@ struct Loader: View {
 ``TestApp/wait(for:timeout:)`` returns as soon as the screen shows the text. ``TestApp/wait(until:timeout:)`` waits for a
 condition of your own. The timeout only ends a test that would otherwise hang, so it is long, and a test that passes
 takes only as long as the work does.
+
+While it waits, the clock moves on a frame (1/60 s) each time it looks again, never ahead of the machine's clock, as a
+running app's does, so a toast the work posts fades in and an animation it starts plays. How far the clock has gone by the end depends on how long the
+work took, so a test that times something afterwards starts from ``TestApp/elapsed``, not from where it was before the
+wait.
 
 A `Task.sleep` in a `.task` sleeps on the machine's clock, and ``TestApp/advance(by:)`` cannot hurry it. If a test should
 not have to wait through it, have the view sleep on a clock it is given, the real one in your app and a

@@ -15,6 +15,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TestApp.wait(for:)` moves the clock on as it waits.** The clock stood still through a wait, so a toast posted through
+`@Environment(\.notificationService)` never faded in and a wait for it timed out; a test had to `advance(by:)` first. A
+wait now moves the clock on a frame (1/60 s) each time it looks again, never ahead of the machine's clock and no further
+than its timeout, and draws the frames the app's views ask for at their own instants, as `advance(by:)` does: a toast
+fades in, an animation plays and a `TimelineView` ticks while the test waits. A test that timed something after a wait
+starts from `elapsed`, which the wait may have moved on.
+
 **A `TestApp`'s screen read inside a pin of the terminal is drawn for it.** `KittyGraphics.withSupport(true) {
 app.screen }` returned the screen drawn before, with no pictures, as the pin asked the app for no frame; a test had to
 resize the app and back to see them. Reading the screen, or anything else a `TestApp` reads, now draws a frame when

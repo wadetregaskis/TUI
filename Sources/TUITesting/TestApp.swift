@@ -36,7 +36,9 @@ import TUIFoundation
 ///
 /// Each action draws the frames it causes before it returns, so what you read
 /// afterwards is up to date. The first frame is drawn the first time you look
-/// or act, and the clock stands still until you call ``advance(by:)``.
+/// or act, and the clock stands still until you call ``advance(by:)``, or
+/// wait with ``wait(for:timeout:)``, which moves it on as a running app's
+/// would.
 ///
 /// What it draws does not depend on how fast the machine is. A running app
 /// times its views and keeps more of those it finds slow, so how often a body
@@ -108,8 +110,11 @@ public final class TestApp {
     /// The toasts its views post through `@Environment(\.notificationService)`
     /// go to a queue of this instance's, on its clock: one fades in from the
     /// instant it is posted, and has gone once ``advance(by:)`` has passed its
-    /// fades and its duration. A post through `NotificationService.current`
-    /// goes to the process's queue, which no `TestApp` draws.
+    /// fades and its duration. ``wait(for:timeout:)`` finds one too, as the
+    /// clock moves on while it waits. A toast is 40 cells wide, so look for a
+    /// part of a long message that fits on one of its lines. A post through
+    /// `NotificationService.current` goes to the process's queue, which no
+    /// `TestApp` draws.
     ///
     /// It speaks English, whatever the machine's language, unless `locale`
     /// names another: see ``init(_:width:height:locale:)``.
@@ -309,8 +314,9 @@ public final class TestApp {
 
     // MARK: - Time
 
-    /// How much time has passed since the app started: what ``advance(by:)``
-    /// has added. It is the only clock the frames read.
+    /// How much time has passed since the app started, to the last frame
+    /// drawn: what ``advance(by:)`` has added, and ``wait(for:timeout:)`` as
+    /// it drew. It is the only clock the frames read.
     public var elapsed: Duration { .nanoseconds(headless.lastFrameNanos) }
 
     /// The wall clock the frames read, which is what a `TimelineView` shows.
@@ -347,7 +353,8 @@ public final class TestApp {
     ///
     /// Work that runs on the real clock does not move on it, such as a
     /// `Task.sleep` in `.task`. Hand such a view a ``TestClock``, or wait for
-    /// what it does with ``wait(for:timeout:)``.
+    /// what it does with ``wait(for:timeout:)``, which moves this clock on as
+    /// it waits.
     public func advance(by duration: Duration) {
         start()
         // An event draws the frames it causes before it returns; a change the
@@ -388,6 +395,15 @@ public final class TestApp {
     /// out, where a running app would go on showing the old value. Make the
     /// variable `@State` or a property of an `@Observable`.
     ///
+    /// The clock moves on while it waits, as a running app's does: a frame
+    /// (1/60 s) each time it looks again, never ahead of the machine's clock,
+    /// and no further than `timeout`. So what comes in time shows here too —
+    /// a toast fading in, an animation playing, a `TimelineView` ticking —
+    /// each drawn at the instant its views asked for, as ``advance(by:)``
+    /// draws it. How far the clock has
+    /// gone when the wait ends depends on how long the work took, so read
+    /// ``elapsed`` afterwards rather than assume it stood still.
+    ///
     /// - Parameters:
     ///   - text: What to wait for, as ``TestScreen/contains(_:)`` finds it.
     ///   - timeout: How long to wait before giving up. It is only there to end
@@ -404,8 +420,8 @@ public final class TestApp {
     /// time, such as a `.task` that loads something.
     ///
     /// A frame is drawn only when the app asks for one, so a view reading a
-    /// plain variable changed outside an event is not redrawn: see
-    /// ``wait(for:timeout:)``.
+    /// plain variable changed outside an event is not redrawn, and the clock
+    /// moves on as it waits: see ``wait(for:timeout:)``.
     ///
     /// - Parameters:
     ///   - condition: What to wait for. Read ``screen`` in it, or your own state.
@@ -423,6 +439,23 @@ public final class TestApp {
     ) async throws {
         start()
         var wait = HangBreaker(timeout: timeout)
+        // The clock a running app's frames would read while the test waits:
+        // on by a frame a turn, never ahead of the machine's clock, and no
+        // further than the timeout. It was the last frame's instant
+        // throughout, so a toast never faded in and an animation never moved,
+        // however long the wait.
+        //
+        // Both bounds. A turn is mostly a yield, microseconds long, and a
+        // toast's own task sleeps on the machine's clock until its next fade
+        // step is due on this one: a frame a turn alone ran to the timeout
+        // before the task first woke, past the toast's whole life. And a turn
+        // on a busy main actor can take seconds: the machine's clock alone
+        // jumped past a toast between two looks.
+        let began = ContinuousClock.now
+        let startNanos = headless.lastFrameNanos
+        var clock = startNanos
+        let added = startNanos.addingReportingOverflow(Self.nanoseconds(in: timeout))
+        let lastInstant = added.overflow ? Int64.max : added.partialValue
         while !condition() {
             // A cancelled task's naps return at once, so without this the loop
             // spun on yields until its own timeout, and then threw that.
@@ -439,8 +472,23 @@ public final class TestApp {
             } else {
                 await Task.yield()
             }
-            if headless.takeFrameRequest() { drawFrames() }
+            let passed = startNanos.addingReportingOverflow(Self.nanoseconds(in: began.duration(to: .now)))
+            let machine = AnimationClock.tick(atNanoseconds: passed.overflow ? Int64.max : passed.partialValue)
+            let nextFrame = AnimationClock.nanoseconds(ofNextTickMultiple: 1, after: max(clock, headless.lastFrameNanos))
+            clock = min(lastInstant, max(clock, min(nextFrame, AnimationClock.nanoseconds(atTick: machine))))
+            drawFrames(through: clock)
         }
+    }
+
+    /// Draws what a running app's loop would have drawn by `nanos`: each frame
+    /// the app's views asked to be woken for, at its instant, as
+    /// ``advance(by:)`` draws them, and then a frame the app asked for since,
+    /// at `nanos`. Nothing when the app asked for nothing.
+    private func drawFrames(through nanos: Int64) {
+        while let wake = headless.nextWake(after: headless.lastFrameNanos), wake <= nanos {
+            drawFrames(atNanos: wake)
+        }
+        if headless.takeFrameRequest() { drawFrames(atNanos: max(nanos, headless.lastFrameNanos)) }
     }
 
     // MARK: - Frames
