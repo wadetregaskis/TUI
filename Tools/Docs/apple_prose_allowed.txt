@@ -1,0 +1,9 @@
+# Sentences of Apple's SwiftUI documentation that TUI's docs quote on purpose.
+#
+# Tools/Docs/apple_prose_check.py fails on any doc sentence of 8+ words that matches SwiftUI's
+# documentation word for word, except the ones listed here. List only an explicit quote: one the
+# doc marks as Apple's, attributes and links (for example, to show that an unusual design was
+# Apple's choice). Everything else is written in TUI's own words.
+#
+# One entry per line: `sentence || reason`. The sentence is compared after the checker's
+# normalisation (case, whitespace, backticks and asterisks don't matter).
