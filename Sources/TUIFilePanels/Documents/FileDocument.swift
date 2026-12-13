@@ -15,7 +15,8 @@ import Foundation
     import UniformTypeIdentifiers
 #endif
 
-/// A type that you use to serialize documents to and from file.
+/// A document that is a value, and that knows how to read itself from a file
+/// and write itself to one.
 ///
 /// SwiftUI's protocol: a value that `DocumentGroup` reads from, and writes to,
 /// a `FileWrapper`, for one of its ``readableContentTypes`` or
@@ -47,52 +48,52 @@ import Foundation
 /// `#if canImport(UniformTypeIdentifiers)`.
 @preconcurrency
 public protocol FileDocument: Sendable {
-    /// The file and data types that the document reads from.
+    /// The types of file the document can be opened from.
     static var readableContentTypes: [UTType] { get }
 
-    /// The file types that the document supports saving or exporting to.
+    /// The types of file the document can be saved or exported as.
     ///
     /// By default, the ``readableContentTypes``.
     static var writableContentTypes: [UTType] { get }
 
-    /// Creates a document and initializes it with the contents of a file.
+    /// Makes a document from what a file holds.
     ///
     /// TUI calls it off the main actor, as SwiftUI calls it on a background
     /// thread.
     ///
-    /// - Parameter configuration: Information about the file that you
-    ///   read document data from.
+    /// - Parameter configuration: The file to read, and the type to read it
+    ///   as.
     init(configuration: ReadConfiguration) throws
 
-    /// The configuration for reading document contents.
+    /// What a document is given to read itself from.
     typealias ReadConfiguration = FileDocumentReadConfiguration
 
-    /// Serializes a document snapshot to a file wrapper.
+    /// Turns the document into a file wrapper, ready to be written to disk.
     ///
     /// TUI calls it off the main actor, as SwiftUI calls it on a background
     /// thread.
     ///
-    /// - Parameter configuration: Information about a file that already
-    ///   exists for the document, if any.
-    /// - Returns: The destination to serialize the document contents to.
+    /// - Parameter configuration: The type to write, and the document's
+    ///   current file, if it has one.
+    /// - Returns: The document's contents, as a file wrapper.
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper
 
-    /// The configuration for writing document contents.
+    /// What a document is given to write itself with.
     typealias WriteConfiguration = FileDocumentWriteConfiguration
 }
 
 extension FileDocument {
-    /// The file types that the document supports saving or exporting to:
-    /// by default, the types it reads.
+    /// The types of file the document can be saved or exported as: by
+    /// default, the types it reads.
     public static var writableContentTypes: [UTType] { readableContentTypes }
 }
 
-/// The configuration for reading file contents.
+/// What a document reads itself from: a file, and the type to read it as.
 public struct FileDocumentReadConfiguration {
-    /// The expected uniform type of the file contents.
+    /// The type the file is to be read as.
     public let contentType: UTType
 
-    /// The file wrapper containing the document content.
+    /// The file, with the document's contents in it.
     public let file: FileWrapper
 
     /// Package-made, as SwiftUI's has no public initializer.
@@ -102,12 +103,13 @@ public struct FileDocumentReadConfiguration {
     }
 }
 
-/// The configuration for serializing file contents.
+/// What a document writes itself with: the type to write, and the file
+/// being replaced, if any.
 public struct FileDocumentWriteConfiguration {
-    /// The expected uniform type of the file contents.
+    /// The type the document is to be written as.
     public let contentType: UTType
 
-    /// The file wrapper containing the current document content: the file a
+    /// The document's file as it stands on disk: the file a
     /// save in place is about to replace. `nil` if the document is unsaved,
     /// or is being written somewhere new, as a Save As and an export are.
     public let existingFile: FileWrapper?

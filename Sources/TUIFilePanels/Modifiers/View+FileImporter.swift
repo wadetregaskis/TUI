@@ -15,16 +15,15 @@ import TUIFoundation
 #endif
 
 extension View {
-    /// Presents a system interface for allowing the user to import an existing
-    /// file.
+    /// Shows an open panel, so the user can choose a file that already
+    /// exists.
     ///
-    /// In order for the interface to appear, `isPresented` must be `true`. When
-    /// the operation is finished, `isPresented` will be set to `false` before
-    /// `onCompletion` is called. If the user cancels the operation,
-    /// `isPresented` will be set to `false` and `onCompletion` will not be
+    /// The panel shows while `isPresented` is `true`. Once the user chooses,
+    /// `isPresented` turns `false`, and then `onCompletion` is called. If the
+    /// user cancels, `isPresented` turns `false` and `onCompletion` is never
     /// called.
     ///
-    /// The interface is a panel TUI draws in a sheet, as SwiftUI presents
+    /// The panel is one TUI draws in a sheet, as SwiftUI presents
     /// the system's open panel: the items of a folder in a table, folders first,
     /// the ones of a type `allowedContentTypes` does not name dimmed. Return
     /// or a double-click opens a folder or chooses a file; Backspace goes
@@ -51,16 +50,15 @@ extension View {
     /// and the Foundation of Linux and Windows has no such method, so code
     /// shared with them keeps it inside `#if canImport(Darwin)`.
     ///
-    /// - Note: Changing `allowedContentTypes` while the file importer is
-    ///   presented will have no immediate effect, however will apply the next
-    ///   time it is presented.
+    /// - Note: The panel reads `allowedContentTypes` as it opens. A change
+    ///   while it is up waits for the next time it opens.
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to whether the interface should be shown.
-    ///   - allowedContentTypes: The list of supported content types which can
-    ///     be imported.
-    ///   - onCompletion: A callback that will be invoked when the operation has
-    ///     succeeded or failed.
+    ///   - isPresented: Whether the panel is showing; set to `false` as it
+    ///     closes.
+    ///   - allowedContentTypes: The types of file the user may choose.
+    ///   - onCompletion: Called after the user chooses, with the file's URL or
+    ///     the error that stopped it.
     nonisolated public func fileImporter(
         isPresented: Binding<Bool>, allowedContentTypes: [UTType],
         onCompletion: @escaping (Result<URL, any Error>) -> Void
@@ -72,13 +70,12 @@ extension View {
             }, onCancellation: {})
     }
 
-    /// Presents a system dialog for allowing the user to import multiple
-    /// files.
+    /// Shows an open panel, so the user can choose one or more files that
+    /// already exist.
     ///
-    /// In order for the dialog to appear, `isPresented` must be `true`. When
-    /// the operation is finished, `isPresented` will be set to `false` before
-    /// `onCompletion` is called. If the user cancels the operation,
-    /// `isPresented` will be set to `false` and `onCompletion` will not be
+    /// The panel shows while `isPresented` is `true`. Once the user chooses,
+    /// `isPresented` turns `false`, and then `onCompletion` is called. If the
+    /// user cancels, `isPresented` turns `false` and `onCompletion` is never
     /// called.
     ///
     /// The panel is the one ``fileImporter(isPresented:allowedContentTypes:onCompletion:)``
@@ -86,18 +83,18 @@ extension View {
     /// cursor to the selection (and takes it out again), and Return on a
     /// selected item, or the confirmation button, chooses the whole selection.
     ///
-    /// - Note: Changing `allowedContentTypes` or `allowsMultipleSelection`
-    ///   while the file importer is presented will have no immediate effect,
-    ///   however will apply the next time it is presented.
+    /// - Note: The panel reads `allowedContentTypes` and
+    ///   `allowsMultipleSelection` as it opens. A change while it is up waits
+    ///   for the next time it opens.
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to whether the dialog should be shown.
-    ///   - allowedContentTypes: The list of supported content types which can
-    ///     be imported.
-    ///   - allowsMultipleSelection: Whether the importer allows the user to
-    ///     select more than one file to import.
-    ///   - onCompletion: A callback that will be invoked when the operation has
-    ///     succeeded or failed.
+    ///   - isPresented: Whether the panel is showing; set to `false` as it
+    ///     closes.
+    ///   - allowedContentTypes: The types of file the user may choose.
+    ///   - allowsMultipleSelection: Whether the user may choose several files
+    ///     at once.
+    ///   - onCompletion: Called after the user chooses, with the files' URLs
+    ///     or the error that stopped them.
     nonisolated public func fileImporter(
         isPresented: Binding<Bool>, allowedContentTypes: [UTType], allowsMultipleSelection: Bool,
         onCompletion: @escaping (Result<[URL], any Error>) -> Void
@@ -108,23 +105,22 @@ extension View {
             onCancellation: {})
     }
 
-    /// Presents a system dialog for allowing the user to import multiple
-    /// files, with a callback for when the user cancels.
+    /// Shows an open panel, so the user can choose one or more files that
+    /// already exist, and says when the user cancels.
     ///
     /// The same as ``fileImporter(isPresented:allowedContentTypes:allowsMultipleSelection:onCompletion:)``,
     /// and `onCancellation` is called once the panel has gone without a choice:
     /// Cancel, Escape, or the app setting `isPresented` to `false` itself.
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to whether the dialog should be shown.
-    ///   - allowedContentTypes: The list of supported content types which can
-    ///     be imported.
-    ///   - allowsMultipleSelection: Whether the importer allows the user to
-    ///     select more than one file to import.
-    ///   - onCompletion: A callback that will be invoked when the operation has
-    ///     succeeded or failed.
-    ///   - onCancellation: A callback that will be invoked if the user cancels
-    ///     the operation.
+    ///   - isPresented: Whether the panel is showing; set to `false` as it
+    ///     closes.
+    ///   - allowedContentTypes: The types of file the user may choose.
+    ///   - allowsMultipleSelection: Whether the user may choose several files
+    ///     at once.
+    ///   - onCompletion: Called after the user chooses, with the files' URLs
+    ///     or the error that stopped them.
+    ///   - onCancellation: Called if the panel closes without a choice.
     nonisolated public func fileImporter(
         isPresented: Binding<Bool>, allowedContentTypes: [UTType], allowsMultipleSelection: Bool,
         onCompletion: @escaping (Result<[URL], any Error>) -> Void, onCancellation: @escaping () -> Void

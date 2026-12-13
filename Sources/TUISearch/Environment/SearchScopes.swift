@@ -14,8 +14,8 @@ import TUIView
 
 // MARK: - SearchScopeActivation
 
-/// The ways that searchable modifiers can show or hide search scopes. Mirrors
-/// SwiftUI's `SearchScopeActivation`.
+/// When a search field's scopes appear and go. Mirrors SwiftUI's
+/// `SearchScopeActivation`.
 public struct SearchScopeActivation: Equatable, Sendable {
     enum Kind: Equatable, Sendable {
         case automatic, onTextEntry, onSearchPresentation
@@ -23,24 +23,23 @@ public struct SearchScopeActivation: Equatable, Sendable {
 
     let kind: Kind
 
-    /// The automatic activation of the scope bar: ``onSearchPresentation``, as
-    /// on macOS.
+    /// Whatever suits the platform: ``onSearchPresentation``, as on macOS.
     public static var automatic: Self { Self(kind: .automatic) }
 
-    /// An activation where the scopes show once typing begins in the search
-    /// field, and hide when the search is cancelled.
+    /// Show the scopes once something is typed in the field; hide them when
+    /// the search is cancelled.
     public static var onTextEntry: Self { Self(kind: .onTextEntry) }
 
-    /// An activation where the scopes show when search is presented — the
-    /// search field takes the focus — and hide when the search is cancelled.
+    /// Show the scopes as soon as search is presented — the field takes the
+    /// focus — and hide them when the search is cancelled.
     public static var onSearchPresentation: Self { Self(kind: .onSearchPresentation) }
 }
 
 // MARK: - Modifiers
 
 extension View {
-    /// Configures the search scopes for this view. Mirrors SwiftUI's
-    /// `searchScopes(_:scopes:)`.
+    /// Adds a row of scopes under this view's search field, for narrowing the
+    /// search. Mirrors SwiftUI's `searchScopes(_:scopes:)`.
     ///
     /// Write it after the `searchable`, as SwiftUI's examples do. The scopes
     /// are a segmented picker under the search field, built from `scopes` —
@@ -61,16 +60,16 @@ extension View {
     /// what "presented" and "cancelled" mean in a terminal.
     ///
     /// - Parameters:
-    ///   - scope: The active scope of the search field.
-    ///   - scopes: The scoping options, each with a ``View/tag(_:includeOptional:)``.
+    ///   - scope: The scope chosen, which the scopes' picker writes.
+    ///   - scopes: The scopes to pick from, each with a ``View/tag(_:includeOptional:)``.
     nonisolated public func searchScopes<V: Hashable, S: View>(
         _ scope: Binding<V>, @ViewBuilder scopes: () -> S
     ) -> some View {
         searchScopes(scope, activation: .automatic, scopes)
     }
 
-    /// Configures the search scopes for this view with the specified
-    /// activation strategy. Mirrors SwiftUI's `searchScopes(_:activation:_:)`.
+    /// Adds a row of scopes under this view's search field, and says when they
+    /// show. Mirrors SwiftUI's `searchScopes(_:activation:_:)`.
     ///
     /// The search field is always on screen here, so the scopes' showing and
     /// hiding follows what the reader does with it:
@@ -86,9 +85,9 @@ extension View {
     /// hides them.
     ///
     /// - Parameters:
-    ///   - scope: The active scope of the search field.
+    ///   - scope: The scope chosen, which the scopes' picker writes.
     ///   - activation: When the scopes show.
-    ///   - scopes: The scoping options, each with a ``View/tag(_:includeOptional:)``.
+    ///   - scopes: The scopes to pick from, each with a ``View/tag(_:includeOptional:)``.
     nonisolated public func searchScopes<V: Hashable, S: View>(
         _ scope: Binding<V>, activation: SearchScopeActivation, @ViewBuilder _ scopes: () -> S
     ) -> some View {

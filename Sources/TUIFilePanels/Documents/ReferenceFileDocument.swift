@@ -27,7 +27,8 @@ import Foundation
     public typealias _ReferenceFileDocumentObject = AnyObject
 #endif
 
-/// A type that you use to serialize reference type documents to and from file.
+/// A document that is an object, and that knows how to read itself from a file
+/// and write a snapshot of itself to one.
 ///
 /// SwiftUI's protocol. `DocumentGroup` shows one object for the life of the
 /// document. To save it, it takes a ``snapshot(contentType:)`` on the main actor
@@ -63,55 +64,57 @@ import Foundation
 /// ```
 @preconcurrency
 public protocol ReferenceFileDocument: _ReferenceFileDocumentObject, Sendable {
-    /// The type of a value that represents the document's stored state.
+    /// A copy of what the document holds, taken to be saved.
     associatedtype Snapshot
 
-    /// The file and data types that the document reads from.
+    /// The types of file the document can be opened from.
     static var readableContentTypes: [UTType] { get }
 
-    /// The file types that the document supports saving or exporting to.
+    /// The types of file the document can be saved or exported as.
     ///
     /// By default, the ``readableContentTypes``.
     static var writableContentTypes: [UTType] { get }
 
-    /// Creates a document and initializes it with the contents of a file.
+    /// Makes a document from what a file holds.
     ///
     /// TUI calls it off the main actor.
     ///
-    /// - Parameter configuration: Information about the file that you
-    ///   read document data from.
+    /// - Parameter configuration: The file to read, and the type to read it
+    ///   as.
     init(configuration: ReadConfiguration) throws
 
-    /// The configuration for reading document contents.
+    /// What a document is given to read itself from.
     typealias ReadConfiguration = FileDocumentReadConfiguration
 
-    /// Creates a snapshot that represents the current state of the document.
+    /// Copies what the document holds now, so that the copy can be written
+    /// while the document goes on changing.
     ///
     /// TUI calls it on the main actor before each save, and once after each to
     /// see what it reads, which is what it watches for edits.
     ///
-    /// - Parameter contentType: The content type being saved.
+    /// - Parameter contentType: The type the document is being saved as.
     /// - Returns: A value the document's state can be written from.
     func snapshot(contentType: UTType) throws -> Snapshot
 
-    /// Serializes a document snapshot to a file wrapper.
+    /// Turns a snapshot of the document into a file wrapper, ready to be
+    /// written to disk.
     ///
     /// TUI calls it off the main actor.
     ///
     /// - Parameters:
-    ///   - snapshot: The snapshot of the document to save.
-    ///   - configuration: Information about a file that already exists for
-    ///     the document, if any.
-    /// - Returns: The destination to serialize the document contents to.
+    ///   - snapshot: The copy of the document to write.
+    ///   - configuration: The type to write, and the document's current
+    ///     file, if it has one.
+    /// - Returns: The snapshot's contents, as a file wrapper.
     func fileWrapper(snapshot: Snapshot, configuration: WriteConfiguration) throws -> FileWrapper
 
-    /// The configuration for writing document contents.
+    /// What a document is given to write itself with.
     typealias WriteConfiguration = FileDocumentWriteConfiguration
 }
 
 extension ReferenceFileDocument {
-    /// The file types that the document supports saving or exporting to:
-    /// by default, the types it reads.
+    /// The types of file the document can be saved or exported as: by
+    /// default, the types it reads.
     public static var writableContentTypes: [UTType] { readableContentTypes }
 }
 

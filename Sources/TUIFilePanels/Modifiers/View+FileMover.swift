@@ -15,16 +15,14 @@ import TUIFoundation
 #endif
 
 extension View {
-    /// Presents a system dialog for allowing the user to move an existing file
-    /// to a new location.
+    /// Shows a panel where the user chooses a folder to move a file into.
     ///
-    /// In order for the dialog to appear, `isPresented` must be `true` and
-    /// `file` must not be `nil`. When the operation is finished, `isPresented`
-    /// will be set to `false` before `onCompletion` is called. If the user
-    /// cancels the operation, `isPresented` will be set to `false` and
-    /// `onCompletion` will not be called.
+    /// The panel shows while `isPresented` is `true` and `file` is not `nil`.
+    /// Once the user chooses, `isPresented` turns `false`, and then
+    /// `onCompletion` is called. If the user cancels, `isPresented` turns
+    /// `false` and `onCompletion` is never called.
     ///
-    /// The dialog is the panel `fileImporter` presents, titled Move, choosing a
+    /// The panel is the one `fileImporter` presents, titled Move, choosing a
     /// folder: the files in it are dimmed, Return opens a folder, and Move moves
     /// the file into the folder selected, or into the folder shown when none
     /// is. It opens on the folder that holds the file; once a move has been
@@ -38,10 +36,11 @@ extension View {
     /// already is a success that moves nothing.
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to whether the dialog should be shown.
-    ///   - file: The URL of the file to be moved.
-    ///   - onCompletion: A callback that will be invoked when the operation has
-    ///     succeeded or failed.
+    ///   - isPresented: Whether the panel is showing; set to `false` as it
+    ///     closes.
+    ///   - file: The file to move; while it is `nil`, no panel shows.
+    ///   - onCompletion: Called after the user chooses, with the file's new
+    ///     URL or the error that stopped the move.
     @MainActor public func fileMover(
         isPresented: Binding<Bool>, file: URL?, onCompletion: @escaping (Result<URL, any Error>) -> Void
     ) -> some View {
@@ -50,19 +49,19 @@ extension View {
             onCompletion: { result in onCompletion(result.map { $0[0] }) }, onCancellation: {})
     }
 
-    /// Presents a system dialog for allowing the user to move an existing file
-    /// to a new location, with a callback for when the user cancels.
+    /// Shows a panel where the user chooses a folder to move a file into,
+    /// and says when the user cancels.
     ///
     /// The same as ``fileMover(isPresented:file:onCompletion:)``, and
-    /// `onCancellation` is called once the dialog has gone without a choice.
+    /// `onCancellation` is called once the panel has gone without a choice.
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to whether the dialog should be shown.
-    ///   - file: The URL of the file to be moved.
-    ///   - onCompletion: A callback that will be invoked when the operation has
-    ///     succeeded or failed.
-    ///   - onCancellation: A callback that will be invoked if the user cancels
-    ///     the operation.
+    ///   - isPresented: Whether the panel is showing; set to `false` as it
+    ///     closes.
+    ///   - file: The file to move; while it is `nil`, no panel shows.
+    ///   - onCompletion: Called after the user chooses, with the file's new
+    ///     URL or the error that stopped the move.
+    ///   - onCancellation: Called if the panel closes without a choice.
     @MainActor public func fileMover(
         isPresented: Binding<Bool>, file: URL?, onCompletion: @escaping (Result<URL, any Error>) -> Void,
         onCancellation: @escaping () -> Void
@@ -72,24 +71,24 @@ extension View {
             onCompletion: { result in onCompletion(result.map { $0[0] }) }, onCancellation: onCancellation)
     }
 
-    /// Presents a system interface for allowing the user to move a collection
-    /// of existing files to a new location.
+    /// Shows a panel where the user chooses a folder to move several files
+    /// into.
     ///
-    /// In order for the interface to appear, both `isPresented` must be `true`
-    /// and `files` must not be empty. When the operation is finished,
-    /// `isPresented` will be set to `false` before `onCompletion` is called. If
-    /// the user cancels the operation, `isPresented` will be set to `false`
-    /// and `onCompletion` will not be called.
+    /// The panel shows while `isPresented` is `true` and `files` is not empty.
+    /// Once the user chooses, `isPresented` turns `false`, and then
+    /// `onCompletion` is called. If the user cancels, `isPresented` turns
+    /// `false` and `onCompletion` is never called.
     ///
     /// The files move one after another, in the collection's order; the first
     /// that cannot be moved ends the operation with its error, and the ones
     /// before it stay where they were moved.
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to whether the interface should be shown.
-    ///   - files: A collection of `URL`s for the files to be moved.
-    ///   - onCompletion: A callback that will be invoked when the operation has
-    ///     succeeded or failed.
+    ///   - isPresented: Whether the panel is showing; set to `false` as it
+    ///     closes.
+    ///   - files: The files to move; while there are none, no panel shows.
+    ///   - onCompletion: Called after the user chooses, with the files' new
+    ///     URLs or the error that stopped the move.
     @MainActor public func fileMover<C: Collection>(
         isPresented: Binding<Bool>, files: C, onCompletion: @escaping (Result<[URL], any Error>) -> Void
     ) -> some View where C.Element == URL {
@@ -97,20 +96,19 @@ extension View {
             isPresented: isPresented, files: Array(files), onCompletion: onCompletion, onCancellation: {})
     }
 
-    /// Presents a system dialog for allowing the user to move a collection of
-    /// existing files to a new location, with a callback for when the user
-    /// cancels.
+    /// Shows a panel where the user chooses a folder to move several files
+    /// into, and says when the user cancels.
     ///
     /// The same as ``fileMover(isPresented:files:onCompletion:)``, and
-    /// `onCancellation` is called once the dialog has gone without a choice.
+    /// `onCancellation` is called once the panel has gone without a choice.
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to whether the dialog should be shown.
-    ///   - files: A collection of `URL`s for the files to be moved.
-    ///   - onCompletion: A callback that will be invoked when the operation has
-    ///     succeeded or failed.
-    ///   - onCancellation: A callback that will be invoked if the user cancels
-    ///     the operation.
+    ///   - isPresented: Whether the panel is showing; set to `false` as it
+    ///     closes.
+    ///   - files: The files to move; while there are none, no panel shows.
+    ///   - onCompletion: Called after the user chooses, with the files' new
+    ///     URLs or the error that stopped the move.
+    ///   - onCancellation: Called if the panel closes without a choice.
     @MainActor public func fileMover<C: Collection>(
         isPresented: Binding<Bool>, files: C, onCompletion: @escaping (Result<[URL], any Error>) -> Void,
         onCancellation: @escaping () -> Void

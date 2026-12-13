@@ -15,26 +15,24 @@ import TUIFoundation
 #endif
 
 extension View {
-    /// Presents a system interface for allowing the user to export a
-    /// `ReferenceFileDocument` to a file on disk.
+    /// Shows a save panel, so the user can write a `ReferenceFileDocument` to
+    /// a file.
     ///
     /// As `fileExporter(isPresented:document:contentTypes:defaultFilename:onCompletion:onCancellation:)`
     /// for a `FileDocument`; what is written is the document's snapshot, taken
     /// on the main actor once a place has been chosen.
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to whether the interface should be shown.
-    ///   - document: The in-memory document to export.
-    ///   - contentTypes: The list of supported content types which can be
-    ///     exported. If not provided, `ReferenceFileDocument.writableContentTypes`
-    ///     are used.
-    ///   - defaultFilename: If provided, the default name to use for the
-    ///     exported file, which the user will have an opportunity to edit
-    ///     prior to the export.
-    ///   - onCompletion: A callback that will be invoked when the operation
-    ///     has succeeded or failed.
-    ///   - onCancellation: A callback that will be invoked if the user
-    ///     cancels the operation.
+    ///   - isPresented: Whether the panel is showing; set to `false` as it
+    ///     closes.
+    ///   - document: The document to save; while it is `nil`, no panel shows.
+    ///   - contentTypes: The types the user may save as. Empty, the default,
+    ///     means `ReferenceFileDocument.writableContentTypes`.
+    ///   - defaultFilename: The name the panel's name field starts with,
+    ///     which the user can change; `nil` starts with Untitled.
+    ///   - onCompletion: Called after the user saves, with where the file
+    ///     went or the error that stopped it.
+    ///   - onCancellation: Called if the panel closes without saving.
     @MainActor public func fileExporter<D: ReferenceFileDocument>(
         isPresented: Binding<Bool>, document: D?, contentTypes: [UTType] = [], defaultFilename: String? = nil,
         onCompletion: @escaping (Result<URL, any Error>) -> Void, onCancellation: @escaping () -> Void = {}
@@ -56,17 +54,18 @@ extension View {
             onCancel: onCancellation)
     }
 
-    /// Presents a system interface for allowing the user to export a
-    /// `ReferenceFileDocument` to a file on disk, as a single content type.
+    /// Shows a save panel, so the user can write a `ReferenceFileDocument` to
+    /// a file of one type.
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to whether the interface should be shown.
-    ///   - document: The in-memory document to export.
-    ///   - contentType: The content type to use for the exported file.
-    ///   - defaultFilename: If provided, the default name to use for the
-    ///     exported file.
-    ///   - onCompletion: A callback that will be invoked when the operation
-    ///     has succeeded or failed.
+    ///   - isPresented: Whether the panel is showing; set to `false` as it
+    ///     closes.
+    ///   - document: The document to save; while it is `nil`, no panel shows.
+    ///   - contentType: The type to save the document as.
+    ///   - defaultFilename: The name the panel's name field starts with;
+    ///     `nil` starts with Untitled.
+    ///   - onCompletion: Called after the user saves, with where the file
+    ///     went or the error that stopped it.
     @MainActor public func fileExporter<D: ReferenceFileDocument>(
         isPresented: Binding<Bool>, document: D?, contentType: UTType, defaultFilename: String? = nil,
         onCompletion: @escaping (Result<URL, any Error>) -> Void
@@ -76,22 +75,22 @@ extension View {
             defaultFilename: defaultFilename, onCompletion: onCompletion, onCancellation: {})
     }
 
-    /// Presents a system interface for allowing the user to export a
-    /// collection of `ReferenceFileDocument`s to files on disk.
+    /// Shows a panel where the user chooses a folder to save several
+    /// `ReferenceFileDocument`s into.
     ///
     /// As `fileExporter(isPresented:documents:contentTypes:onCompletion:onCancellation:)`
     /// for `FileDocument`s.
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to whether the interface should be shown.
-    ///   - documents: The in-memory documents to export.
-    ///   - contentTypes: The list of supported content types which can be
-    ///     exported. If not provided, `ReferenceFileDocument.writableContentTypes`
-    ///     are used.
-    ///   - onCompletion: A callback that will be invoked when the operation
-    ///     has succeeded or failed.
-    ///   - onCancellation: A callback that will be invoked if the user
-    ///     cancels the operation.
+    ///   - isPresented: Whether the panel is showing; set to `false` as it
+    ///     closes.
+    ///   - documents: The documents to save; while there are none, no panel
+    ///     shows.
+    ///   - contentTypes: The types the user may save as. Empty, the default,
+    ///     means `ReferenceFileDocument.writableContentTypes`.
+    ///   - onCompletion: Called after the user saves, with where the file
+    ///     went or the error that stopped it.
+    ///   - onCancellation: Called if the panel closes without saving.
     @MainActor public func fileExporter<C: Collection>(
         isPresented: Binding<Bool>, documents: C, contentTypes: [UTType] = [],
         onCompletion: @escaping (Result<[URL], any Error>) -> Void, onCancellation: @escaping () -> Void = {}
@@ -118,16 +117,17 @@ extension View {
             onCancel: onCancellation)
     }
 
-    /// Presents a system interface for allowing the user to export a
-    /// collection of `ReferenceFileDocument`s to files on disk, as a single
-    /// content type.
+    /// Shows a panel where the user chooses a folder to save several
+    /// `ReferenceFileDocument`s into, all of one type.
     ///
     /// - Parameters:
-    ///   - isPresented: A binding to whether the interface should be shown.
-    ///   - documents: The in-memory documents to export.
-    ///   - contentType: The content type to use for the exported files.
-    ///   - onCompletion: A callback that will be invoked when the operation
-    ///     has succeeded or failed.
+    ///   - isPresented: Whether the panel is showing; set to `false` as it
+    ///     closes.
+    ///   - documents: The documents to save; while there are none, no panel
+    ///     shows.
+    ///   - contentType: The type to save each document as.
+    ///   - onCompletion: Called after the user saves, with where the file
+    ///     went or the error that stopped it.
     @MainActor public func fileExporter<C: Collection>(
         isPresented: Binding<Bool>, documents: C, contentType: UTType,
         onCompletion: @escaping (Result<[URL], any Error>) -> Void

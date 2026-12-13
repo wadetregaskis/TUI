@@ -15,8 +15,8 @@ import TUIView
 // MARK: - tokens:
 
 extension View {
-    /// Marks this view as searchable with text and tokens. Mirrors SwiftUI's
-    /// `searchable(text:tokens:placement:prompt:token:)`.
+    /// Gives this view a search field that holds tokens as well as text.
+    /// Mirrors SwiftUI's `searchable(text:tokens:placement:prompt:token:)`.
     ///
     /// The tokens are drawn in the field before the text, each as `token`
     /// builds it, in brackets in the accent colour: `[Apple] [Pear] app▏`.
@@ -24,11 +24,11 @@ extension View {
     /// by them is the app's job, as filtering by the text is.
     ///
     /// - Parameters:
-    ///   - text: The text to display and edit in the search field.
-    ///   - tokens: The tokens to display and edit in the search field.
+    ///   - text: The query, which the field shows and the reader edits.
+    ///   - tokens: The tokens, drawn in the field before the text.
     ///   - placement: The preferred placement (the field is drawn at the top
     ///     of the searchable subtree, whatever is preferred).
-    ///   - prompt: A `Text` to display when the search field is empty.
+    ///   - prompt: What the field shows while it is empty.
     ///   - token: Builds the view for a token.
     nonisolated public func searchable<C, T>(
         text: Binding<String>, tokens: Binding<C>,
@@ -42,8 +42,9 @@ extension View {
             tokens: .plain(tokens, suggested: nil, token: token))
     }
 
-    /// Marks this view as searchable with text and tokens, and a localized
-    /// prompt — a string literal is a lookup key, see ``LocalizedStringKey``.
+    /// Gives this view a search field that holds tokens as well as text, with a
+    /// localised prompt — a string literal is a lookup key, see
+    /// ``LocalizedStringKey``.
     nonisolated public func searchable<C, T>(
         text: Binding<String>, tokens: Binding<C>,
         placement: SearchFieldPlacement = .automatic, prompt: LocalizedStringKey,
@@ -53,8 +54,8 @@ extension View {
         searchable(text: text, tokens: tokens, placement: placement, prompt: Text(prompt), token: token)
     }
 
-    /// Marks this view as searchable with text and tokens, and a prompt
-    /// displayed as written.
+    /// Gives this view a search field that holds tokens as well as text, with a
+    /// prompt shown as written.
     @_disfavoredOverload
     nonisolated public func searchable<C, T, S: StringProtocol>(
         text: Binding<String>, tokens: Binding<C>,
@@ -66,8 +67,8 @@ extension View {
             text: text, tokens: tokens, placement: placement, prompt: Text(String(prompt)), token: token)
     }
 
-    /// Marks this view as searchable with text, tokens and programmatic
-    /// presentation. Mirrors SwiftUI's
+    /// Gives this view a search field that holds tokens as well as text, and
+    /// that code can present and dismiss. Mirrors SwiftUI's
     /// `searchable(text:tokens:isPresented:placement:prompt:token:)`; see
     /// `searchable(text:isPresented:placement:prompt:)`
     /// for `isPresented`.
@@ -112,8 +113,8 @@ extension View {
 // MARK: - suggestedTokens:
 
 extension View {
-    /// Marks this view as searchable with text, tokens, and suggested tokens.
-    /// Mirrors SwiftUI's
+    /// Gives this view a search field that holds tokens as well as text, and
+    /// offers tokens to add. Mirrors SwiftUI's
     /// `searchable(text:tokens:suggestedTokens:placement:prompt:token:)`.
     ///
     /// The suggested tokens are offered in the field's suggestions menu while
@@ -125,11 +126,11 @@ extension View {
     /// already among the tokens is not offered again.
     ///
     /// - Parameters:
-    ///   - text: The text to display and edit in the search field.
-    ///   - tokens: The tokens to display and edit in the search field.
+    ///   - text: The query, which the field shows and the reader edits.
+    ///   - tokens: The tokens, drawn in the field before the text.
     ///   - suggestedTokens: The tokens to offer as suggestions.
     ///   - placement: The preferred placement.
-    ///   - prompt: A `Text` to display when the search field is empty.
+    ///   - prompt: What the field shows while it is empty.
     ///   - token: Builds the view for a token.
     nonisolated public func searchable<C, T>(
         text: Binding<String>, tokens: Binding<C>, suggestedTokens: Binding<C>,
@@ -177,8 +178,8 @@ extension View {
             prompt: Text(String(prompt)), token: token)
     }
 
-    /// Marks this view as searchable with text, tokens, suggested tokens and
-    /// programmatic presentation. Mirrors SwiftUI's
+    /// Gives this view a search field that holds tokens as well as text, offers
+    /// tokens to add, and can be presented from code. Mirrors SwiftUI's
     /// `searchable(text:tokens:suggestedTokens:isPresented:placement:prompt:token:)`.
     nonisolated public func searchable<C, T>(
         text: Binding<String>, tokens: Binding<C>, suggestedTokens: Binding<C>,
@@ -222,18 +223,20 @@ extension View {
 // MARK: - editableTokens:
 
 extension View {
-    /// Marks this view as searchable with text and editable tokens. Mirrors
-    /// SwiftUI's `searchable(text:editableTokens:placement:prompt:token:)`.
+    /// Gives this view a search field that holds text and tokens, each token's
+    /// view able to change it. Mirrors SwiftUI's
+    /// `searchable(text:editableTokens:placement:prompt:token:)`.
     ///
     /// As `searchable(text:tokens:placement:prompt:token:)`,
     /// with `token` handed a binding to its token, so the view it builds can
     /// change it — a picker of a token's kind, say.
     ///
     /// - Parameters:
-    ///   - text: The text to display and edit in the search field.
-    ///   - editableTokens: The tokens to display and edit.
+    ///   - text: The query, which the field shows and the reader edits.
+    ///   - editableTokens: The tokens, drawn in the field before the text; each
+    ///     one's view can change it.
     ///   - placement: The preferred placement.
-    ///   - prompt: A `Text` to display when the search field is empty.
+    ///   - prompt: What the field shows while it is empty.
     ///   - token: Builds the view for a token, given a binding to it.
     nonisolated public func searchable<C>(
         text: Binding<String>, editableTokens: Binding<C>,
@@ -271,8 +274,8 @@ extension View {
             prompt: Text(String(prompt)), token: token)
     }
 
-    /// Marks this view as searchable with text, editable tokens and
-    /// programmatic presentation. Mirrors SwiftUI's
+    /// Gives this view a search field that holds text and tokens their views
+    /// can change, and that code can present and dismiss. Mirrors SwiftUI's
     /// `searchable(text:editableTokens:isPresented:placement:prompt:token:)`.
     nonisolated public func searchable<C>(
         text: Binding<String>, editableTokens: Binding<C>, isPresented: Binding<Bool>,

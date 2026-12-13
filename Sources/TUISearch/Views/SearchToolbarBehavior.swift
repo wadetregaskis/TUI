@@ -21,18 +21,18 @@ import TUIView
 
 // MARK: - SearchToolbarBehavior
 
-/// The behavior of a search field in a toolbar. Mirrors SwiftUI's
+/// How a search field in a toolbar behaves. Mirrors SwiftUI's
 /// `SearchToolbarBehavior`, which on macOS has one value.
 public struct SearchToolbarBehavior: Hashable, Sendable {
     private init() {}
 
-    /// The automatic behavior.
+    /// Whatever suits the platform: here, the field stays where it is drawn.
     public static var automatic: Self { Self() }
 }
 
 // MARK: - SearchPresentationToolbarBehavior
 
-/// A type that defines how the toolbar behaves when presenting search.
+/// What a toolbar does around the search field while search is presented.
 /// Mirrors SwiftUI's `SearchPresentationToolbarBehavior`.
 public struct SearchPresentationToolbarBehavior: Hashable, Sendable {
     private enum Kind: Hashable, Sendable {
@@ -41,18 +41,18 @@ public struct SearchPresentationToolbarBehavior: Hashable, Sendable {
 
     private let kind: Kind
 
-    /// The automatic behavior.
+    /// Whatever suits the platform: here, nothing is hidden.
     public static var automatic: Self { Self(kind: .automatic) }
 
-    /// The avoid hiding content behavior: the content around the search field
-    /// stays on screen while search is presented.
+    /// Keep the content around the search field on screen while search is
+    /// presented.
     public static var avoidHidingContent: Self { Self(kind: .avoidHidingContent) }
 }
 
 // MARK: - Modifiers
 
 extension View {
-    /// Configures the behavior for search in the toolbar. Mirrors SwiftUI's
+    /// Says how a search field in the toolbar should behave. Mirrors SwiftUI's
     /// `searchToolbarBehavior(_:)`.
     ///
     /// The only behavior there is, ``SearchToolbarBehavior/automatic``, is the
@@ -65,8 +65,8 @@ extension View {
         self
     }
 
-    /// Configures the search toolbar presentation behavior for any searchable
-    /// modifiers within this view. Mirrors SwiftUI's
+    /// Says what the toolbar should do around the search fields inside this
+    /// view while search is presented. Mirrors SwiftUI's
     /// `searchPresentationToolbarBehavior(_:)`.
     ///
     /// On iOS a toolbar may hide parts of its content while search is

@@ -6,8 +6,8 @@
 
 import TUIFoundation
 
-/// The placement of a search field in a view hierarchy. Mirrors SwiftUI's
-/// `SearchFieldPlacement`.
+/// Where a searchable view would like its search field to go. Mirrors
+/// SwiftUI's `SearchFieldPlacement`.
 ///
 /// A terminal has no navigation toolbar or sidebar chrome to host a search
 /// field, so every placement collapses to "the top of the searchable subtree".

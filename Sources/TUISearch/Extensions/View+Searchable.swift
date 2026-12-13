@@ -8,7 +8,7 @@ import TUIFoundation
 import TUITextInput
 
 extension View {
-    /// Marks this view as searchable, presenting a search field bound to `text`.
+    /// Gives this view a search field bound to `text`.
     ///
     /// Mirrors SwiftUI's `searchable(text:placement:prompt:)`. As in SwiftUI, the
     /// framework only surfaces the field and writes the binding — **filtering is
@@ -35,9 +35,9 @@ extension View {
     ///   the window's bars, or `toolbar(removing: .search)` takes it away.
     ///
     /// - Parameters:
-    ///   - text: The text to display and edit in the search field.
+    ///   - text: The query, which the field shows and the reader edits.
     ///   - placement: The preferred placement (inert in a terminal — see the note).
-    ///   - prompt: A `Text` to display when the search field is empty.
+    ///   - prompt: What the field shows while it is empty.
     nonisolated public func searchable(
         text: Binding<String>,
         placement: SearchFieldPlacement = .automatic,
@@ -47,7 +47,7 @@ extension View {
         return SearchableModifier(content: self, text: text, prompt: prompt)
     }
 
-    /// Marks this view as searchable, with a localized prompt.
+    /// Gives this view a search field, with a localised prompt.
     ///
     /// A string **literal** binds here, so the prompt is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -59,7 +59,7 @@ extension View {
         searchable(text: text, placement: placement, prompt: Text(prompt))
     }
 
-    /// Marks this view as searchable, with a prompt displayed as written.
+    /// Gives this view a search field, with a prompt shown as written.
     @_disfavoredOverload
     nonisolated public func searchable(
         text: Binding<String>,
@@ -69,8 +69,8 @@ extension View {
         searchable(text: text, placement: placement, prompt: Text(String(prompt)))
     }
 
-    /// Marks this view as searchable, with programmatic presentation of the
-    /// search field. Mirrors SwiftUI's
+    /// Gives this view a search field that code can present and dismiss.
+    /// Mirrors SwiftUI's
     /// `searchable(text:isPresented:placement:prompt:)`.
     ///
     /// `isPresented` is `true` while the search field holds the focus, as
@@ -80,11 +80,11 @@ extension View {
     /// on to the content.
     ///
     /// - Parameters:
-    ///   - text: The text to display and edit in the search field.
+    ///   - text: The query, which the field shows and the reader edits.
     ///   - isPresented: Whether search is presented.
     ///   - placement: The preferred placement (the field is drawn at the top
     ///     of the searchable subtree, whatever is preferred).
-    ///   - prompt: A `Text` to display when the search field is empty.
+    ///   - prompt: What the field shows while it is empty.
     nonisolated public func searchable(
         text: Binding<String>,
         isPresented: Binding<Bool>,
@@ -95,8 +95,8 @@ extension View {
         return SearchableModifier(content: self, text: text, prompt: prompt, isPresented: isPresented)
     }
 
-    /// Marks this view as searchable, with programmatic presentation and a
-    /// localized prompt.
+    /// Gives this view a search field that code can present and dismiss, with a
+    /// localised prompt.
     ///
     /// A string **literal** binds here, so the prompt is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -109,8 +109,8 @@ extension View {
         searchable(text: text, isPresented: isPresented, placement: placement, prompt: Text(prompt))
     }
 
-    /// Marks this view as searchable, with programmatic presentation and a
-    /// prompt displayed as written.
+    /// Gives this view a search field that code can present and dismiss, with a
+    /// prompt shown as written.
     @_disfavoredOverload
     nonisolated public func searchable(
         text: Binding<String>,

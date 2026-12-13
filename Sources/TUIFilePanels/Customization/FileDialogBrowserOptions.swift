@@ -7,7 +7,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-/// The way that file dialogs present the file system.
+/// Choices about what a file panel lists, and how.
 ///
 /// Apply the options using the `fileDialogBrowserOptions(_:)` modifier. The raw
 /// values are SwiftUI's (1, 2 and 4, read off macOS 15.8), so an option set
@@ -23,16 +23,16 @@ public struct FileDialogBrowserOptions: OptionSet, Sendable {
         self.rawValue = rawValue
     }
 
-    /// Allows enumerating packages contents in contrast to the default behavior
-    /// when packages are represented flatly, similar to files.
+    /// Lets the user open a package, such as an `.app`, as the folder it is.
+    /// Without this, a package is listed and chosen as a single file.
     public static let enumeratePackages = Self(rawValue: 1 << 0)
 
-    /// Displays the files that are hidden by default.
+    /// Starts the panel with hidden files listed, such as those whose names
+    /// begin with a full stop.
     public static let includeHiddenFiles = Self(rawValue: 1 << 1)
 
-    /// On iOS, configures the `fileExporter`, `fileImporter`, or `fileMover` to
-    /// show or hide file extensions. Default behavior is to hide them. On macOS,
-    /// this option has no effect, and nor does it here: a TUI panel, like a
-    /// macOS one, always shows a file's whole name.
+    /// Asks a panel to show file name extensions, which iOS hides unless
+    /// told otherwise. It has no effect here, as on macOS: a TUI panel
+    /// always shows a file's whole name.
     public static let displayFileExtensions = Self(rawValue: 1 << 2)
 }

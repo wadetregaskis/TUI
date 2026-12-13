@@ -103,13 +103,13 @@ extension EnvironmentValues {
 // MARK: - The modifiers
 
 extension View {
-    /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
-    /// with a custom text that is presented to the user, similar to a title.
+    /// Gives the file panels beneath this view a message, such as what the
+    /// user is choosing files for.
     ///
-    /// TUI's panels show it on every platform, as a line above the folder.
+    /// The panels of `fileExporter`, `fileImporter` and `fileMover` show it on
+    /// every platform, as a line above the folder.
     ///
-    /// - Parameter message: The optional text to use as the file dialog
-    ///   message; `nil` shows none.
+    /// - Parameter message: The message to show; `nil` shows none.
     nonisolated public func fileDialogMessage(_ message: Text?) -> some View {
         let source = message?.localization
         let resolved = message?.content
@@ -119,11 +119,10 @@ extension View {
         }
     }
 
-    /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
-    /// with a custom message that is presented to the user, similar to a
-    /// title.
+    /// Gives the file panels beneath this view a message, looked up in the
+    /// app's strings.
     ///
-    /// - Parameter messageKey: The key to a localized string to display.
+    /// - Parameter messageKey: The key of the localised message to show.
     nonisolated public func fileDialogMessage(_ messageKey: LocalizedStringKey) -> some View {
         let resolved = messageKey.resolvedLocalizedTitle
         return transformEnvironment(\.fileDialogCustomization) {
@@ -132,11 +131,9 @@ extension View {
         }
     }
 
-    /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
-    /// with a custom message that is presented to the user, similar to a
-    /// title.
+    /// Gives the file panels beneath this view a message, shown as written.
     ///
-    /// - Parameter message: The string to use as the file dialog message.
+    /// - Parameter message: The message to show.
     @_disfavoredOverload
     nonisolated public func fileDialogMessage<S: StringProtocol>(_ message: S) -> some View {
         let message = String(message)
@@ -146,11 +143,11 @@ extension View {
         }
     }
 
-    /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
-    /// with custom text as a confirmation button label.
+    /// Renames the button that confirms the choice in the file panels beneath
+    /// this view.
     ///
-    /// - Parameter label: The optional text to use as the label for the
-    ///   confirmation button; `nil` keeps the panel's own (Open, Save, Move).
+    /// - Parameter label: The button's new label; `nil` keeps the panel's own
+    ///   (Open, Save, Move).
     nonisolated public func fileDialogConfirmationLabel(_ label: Text?) -> some View {
         let source = label?.localization
         let resolved = label?.content
@@ -160,10 +157,10 @@ extension View {
         }
     }
 
-    /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
-    /// with a custom confirmation button label.
+    /// Renames the confirming button of the file panels beneath this view,
+    /// with a label looked up in the app's strings.
     ///
-    /// - Parameter labelKey: The key to a localized string to display.
+    /// - Parameter labelKey: The key of the localised label.
     nonisolated public func fileDialogConfirmationLabel(_ labelKey: LocalizedStringKey) -> some View {
         let resolved = labelKey.resolvedLocalizedTitle
         return transformEnvironment(\.fileDialogCustomization) {
@@ -172,11 +169,10 @@ extension View {
         }
     }
 
-    /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
-    /// with a custom confirmation button label.
+    /// Renames the confirming button of the file panels beneath this view,
+    /// with a label shown as written.
     ///
-    /// - Parameter label: The string to use as the label for the confirmation
-    ///   button.
+    /// - Parameter label: The button's new label.
     @_disfavoredOverload
     nonisolated public func fileDialogConfirmationLabel<S: StringProtocol>(_ label: S) -> some View {
         let label = String(label)
@@ -186,23 +182,20 @@ extension View {
         }
     }
 
-    /// Configures the `fileExporter`, `fileImporter`, or `fileMover` to open
-    /// with the specified default directory.
+    /// Chooses the folder the file panels beneath this view open on.
     ///
     /// A panel with a `fileDialogCustomizationID(_:)` opens on the folder it
     /// was last left in once it has one, ignoring this, as SwiftUI documents.
     /// Without either, a TUI panel opens on the working directory, then on
     /// the folder of the last choice made through its modifier.
     ///
-    /// - Parameter defaultDirectory: The directory to show when the file
-    ///   dialog launches; `nil` for the panel's own choice.
+    /// - Parameter defaultDirectory: The folder to open on; `nil` leaves the
+    ///   choice to the panel.
     nonisolated public func fileDialogDefaultDirectory(_ defaultDirectory: URL?) -> some View {
         transformEnvironment(\.fileDialogCustomization) { $0.defaultDirectory = defaultDirectory }
     }
 
-    /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
-    /// to provide a refined URL search experience: include or exclude hidden
-    /// files, allow searching by tag, etc.
+    /// Sets how the file panels beneath this view list the file system.
     ///
     /// TUI's panels honour `.includeHiddenFiles` — the hidden-files switch
     /// starts on — and `.enumeratePackages` — a package (an `.app`) opens as
@@ -210,26 +203,26 @@ extension View {
     /// `.displayFileExtensions` has no effect, as on macOS: a TUI panel
     /// shows every name whole.
     ///
-    /// - Parameter options: The search options to apply to a given file dialog.
+    /// - Parameter options: The listing options the panels use.
     nonisolated public func fileDialogBrowserOptions(_ options: FileDialogBrowserOptions) -> some View {
         transformEnvironment(\.fileDialogCustomization) { $0.browserOptions = options }
     }
 
-    /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
-    /// behavior when a user chooses an alias.
+    /// Sets whether the file panels beneath this view hand back a link the
+    /// user chooses, or the item it leads to.
     ///
     /// By default a panel hands back the item a symbolic link the user chose
     /// leads to; `true` hands back the link itself. (A Finder alias file is a
     /// file of its own to a TUI panel, resolved or not.)
     ///
-    /// - Parameter imports: A Boolean value that indicates if the application
-    ///   receives unresolved or resolved URLs when a user chooses aliases.
+    /// - Parameter imports: `true` to receive the link's own URL; `false` to
+    ///   receive the URL of the item it leads to.
     nonisolated public func fileDialogImportsUnresolvedAliases(_ imports: Bool) -> some View {
         transformEnvironment(\.fileDialogCustomization) { $0.importsUnresolvedAliases = imports }
     }
 
-    /// On macOS, configures the `fileExporter`, `fileImporter`, or `fileMover`
-    /// to persist and restore the file dialog configuration.
+    /// Names the file panels beneath this view, so each remembers how the
+    /// user left it.
     ///
     /// A TUI panel with an identifier keeps the folder it was left in,
     /// whether it listed hidden files, and its view (list or columns), in the
@@ -239,7 +232,7 @@ extension View {
     /// a later one — in place of `fileDialogDefaultDirectory(_:)`'s folder.
     /// Without one, it opens on the default each launch.
     ///
-    /// - Parameter id: An identifier of the configuration.
+    /// - Parameter id: The name the panels' settings are kept under.
     nonisolated public func fileDialogCustomizationID(_ id: String) -> some View {
         transformEnvironment(\.fileDialogCustomization) { $0.customizationID = id }
     }
@@ -298,16 +291,16 @@ extension View {
         transformEnvironment(\.fileDialogCustomization) { $0.remoteNotice = visibility }
     }
 
-    /// On macOS, configures the `fileImporter` or `fileMover` to conditionally
-    /// disable presented URLs.
+    /// Decides, item by item, which files the `fileImporter` and `fileMover`
+    /// panels beneath this view let the user choose.
     ///
     /// An item whose URL the predicate refuses — or that it throws on — is
     /// drawn dimmed and cannot be chosen; a folder it refuses can still be
     /// opened. TUI evaluates it as it reads a folder, on another thread, so
     /// as Apple asks it should be quick and read nothing of the file.
     ///
-    /// - Parameter predicate: The predicate that evaluates the URLs presented
-    ///   to the user to conditionally disable them.
+    /// - Parameter predicate: A test of each listed item's URL; an item that
+    ///   fails it is disabled.
     nonisolated public func fileDialogURLEnabled(_ predicate: Predicate<URL>) -> some View {
         FileDialogURLEnabledModifier(content: self, predicate: predicate)
     }

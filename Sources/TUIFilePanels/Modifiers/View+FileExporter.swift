@@ -18,14 +18,13 @@ import TUIFoundation
 // MARK: - The name field's label
 
 extension View {
-    /// On macOS, configures the `fileExporter` with a text to use as a label
-    /// for the file name field.
+    /// Relabels the name field of the `fileExporter` save panels beneath this
+    /// view.
     ///
     /// TUI's save panel shows it beside its name field on every platform;
     /// without one the field is labelled Save As:.
     ///
-    /// - Parameter label: The optional text to use as the label for the file
-    ///   name field; `nil` for the panel's own.
+    /// - Parameter label: The field's new label; `nil` keeps the panel's own.
     nonisolated public func fileExporterFilenameLabel(_ label: Text?) -> some View {
         let source = label?.localization
         let resolved = label?.content
@@ -35,10 +34,10 @@ extension View {
         }
     }
 
-    /// On macOS, configures the `fileExporter` with a label for the file name
-    /// field.
+    /// Relabels the name field of the save panels beneath this view, with a
+    /// label looked up in the app's strings.
     ///
-    /// - Parameter labelKey: The key to a localized string to display.
+    /// - Parameter labelKey: The key of the localised label.
     nonisolated public func fileExporterFilenameLabel(_ labelKey: LocalizedStringKey) -> some View {
         let resolved = labelKey.resolvedLocalizedTitle
         return transformEnvironment(\.fileDialogCustomization) {
@@ -47,11 +46,10 @@ extension View {
         }
     }
 
-    /// On macOS, configures the `fileExporter` with a label for the file name
-    /// field.
+    /// Relabels the name field of the save panels beneath this view, with a
+    /// label shown as written.
     ///
-    /// - Parameter label: The string to use as the label for the file name
-    ///   field.
+    /// - Parameter label: The field's new label.
     @_disfavoredOverload
     nonisolated public func fileExporterFilenameLabel<S: StringProtocol>(_ label: S) -> some View {
         let label = String(label)
@@ -164,16 +162,15 @@ enum FileExportWrite {
     // MARK: - Transferable items
 
     extension View {
-        /// Presents a system interface allowing the user to export a
-        /// `Transferable` item to file on disk.
+        /// Shows a save panel, so the user can write a `Transferable` item to
+        /// a file.
         ///
-        /// In order for the interface to appear `isPresented` must be set to
-        /// `true`. When the operation is finished, `isPresented` will be set
-        /// to `false` before `onCompletion` is called. If the user cancels the
-        /// operation, `isPresented` will be set to `false` and `onCompletion`
-        /// will not be called.
+        /// The panel shows while `isPresented` is `true` and `item` is not
+        /// `nil`. Once the user saves, `isPresented` turns `false`, and then
+        /// `onCompletion` is called. If the user cancels, `isPresented` turns
+        /// `false` and `onCancellation` is called, never `onCompletion`.
         ///
-        /// The interface is TUI's save panel: a name field — Save As:, or
+        /// The panel is TUI's save panel, drawn as a sheet: a name field — Save As:, or
         /// the `fileExporterFilenameLabel(_:)` — offering `defaultFilename`, or
         /// the item's suggested file name, or Untitled, above the folder
         /// browser; Return in the field, or Save, saves. A name typed without
@@ -186,16 +183,16 @@ enum FileExportWrite {
         /// Linux and Windows do not have.
         ///
         /// - Parameters:
-        ///   - isPresented: A binding to whether the interface should be shown.
-        ///   - item: The item to be saved on disk; `nil` presents nothing.
-        ///   - contentTypes: The optional content types to use for the exported
-        ///     file. If empty, the content types from the item's
-        ///     `transferRepresentation` are used.
+        ///   - isPresented: Whether the panel is showing; set to `false` as it
+        ///     closes.
+        ///   - item: The item to save; while it is `nil`, no panel shows.
+        ///   - contentTypes: The types the user may save as. Empty, the
+        ///     default, means every type the item's `transferRepresentation`
+        ///     exports.
         ///   - defaultFilename: The name to offer.
-        ///   - onCompletion: A callback that will be invoked when the operation
-        ///     has succeeded or failed.
-        ///   - onCancellation: A callback that will be invoked if the operation
-        ///     was cancelled.
+        ///   - onCompletion: Called after the user saves, with where the file
+        ///     went or the error that stopped it.
+        ///   - onCancellation: Called if the panel closes without saving.
         @MainActor public func fileExporter<T: Transferable>(
             isPresented: Binding<Bool>, item: T?, contentTypes: [UTType] = [], defaultFilename: String? = nil,
             onCompletion: @escaping (Result<URL, any Error>) -> Void, onCancellation: @escaping () -> Void = {}
@@ -223,17 +220,15 @@ enum FileExportWrite {
                 onCancel: onCancellation)
         }
 
-        /// Presents a system interface allowing the user to export a
-        /// collection of items to files on disk.
+        /// Shows a panel where the user chooses a folder to save several
+        /// `Transferable` items into.
         ///
-        /// In order for the interface to appear `isPresented` must be set to
-        /// `true` (and `items` must not be empty). When the operation is
-        /// finished, `isPresented` will be set to `false` before
-        /// `onCompletion` is called. If the user cancels the operation,
-        /// `isPresented` will be set to `false` and `onCompletion` will not be
-        /// called.
+        /// The panel shows while `isPresented` is `true` and `items` is not
+        /// empty. Once the user chooses, `isPresented` turns `false`, and then
+        /// `onCompletion` is called. If the user cancels, `isPresented` turns
+        /// `false` and `onCancellation` is called, never `onCompletion`.
         ///
-        /// The interface is TUI's panel choosing a folder, titled Save; each
+        /// The panel is TUI's folder chooser, drawn as a sheet and titled Save; each
         /// item is saved into it under its suggested file name, or Untitled,
         /// with its type's extension — numbered, `note 2.txt`, where the folder
         /// has the name already or an item before it took it, so nothing is
@@ -243,15 +238,16 @@ enum FileExportWrite {
         /// Apple platforms only, as ``fileExporter(isPresented:item:contentTypes:defaultFilename:onCompletion:onCancellation:)``.
         ///
         /// - Parameters:
-        ///   - isPresented: A binding to whether the interface should be shown.
-        ///   - items: Collection of values to be saved on disk.
-        ///   - contentTypes: The content types to use for the exported files.
-        ///     If empty, the content types from each item's
-        ///     `transferRepresentation` are used.
-        ///   - onCompletion: A callback that will be invoked when the operation
-        ///     has succeeded or failed.
-        ///   - onCancellation: A callback that will be invoked if the operation
-        ///     was cancelled.
+        ///   - isPresented: Whether the panel is showing; set to `false` as it
+        ///     closes.
+        ///   - items: The items to save, one file each; while there are none,
+        ///     no panel shows.
+        ///   - contentTypes: The types the items may be saved as. Empty, the
+        ///     default, means the types each item's `transferRepresentation`
+        ///     exports.
+        ///   - onCompletion: Called after the user chooses, with where the
+        ///     files went or the error that stopped them.
+        ///   - onCancellation: Called if the panel closes without a choice.
         @MainActor public func fileExporter<C: Collection, T: Transferable>(
             isPresented: Binding<Bool>, items: C, contentTypes: [UTType] = [],
             onCompletion: @escaping (Result<[URL], any Error>) -> Void, onCancellation: @escaping () -> Void = {}
