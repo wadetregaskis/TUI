@@ -493,6 +493,7 @@
   "TUIFoundation/Modifiers/PreferenceLayerModifier.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/PresentedDialog.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/RefreshableModifier.swift": "TUIFoundation",
+  "TUIFoundation/Modifiers/RowEditRestrictions+Values.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/RowEditRestrictions.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/SafeAreaInsetModifier.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/SafeAreaPaddingModifier.swift": "TUIFoundation",
