@@ -22,14 +22,15 @@ import Foundation
 /// glyphs a stroke is: a box drawn in the frame's outermost cells is already
 /// inside it.
 nonisolated public struct StrokeBorderShapeView<Content: InsettableShape, Style: ShapeStyle, Background: View>: ShapeView {
-    /// The shape that this type draws and provides for other drawing
-    /// operations.
+    /// The shape drawn here, which a further `fill` or `stroke` chained after
+    /// this one draws again.
     public var shape: Content
 
-    /// The style that strokes the border of this view's shape.
+    /// What the outline is painted with: a colour, a gradient or another
+    /// style.
     public var style: Style
 
-    /// The stroke style used when stroking this view's shape.
+    /// The outline's width, caps, joins and dashes.
     public var strokeStyle: StrokeStyle
 
     /// Whether this shape should be drawn antialiased.

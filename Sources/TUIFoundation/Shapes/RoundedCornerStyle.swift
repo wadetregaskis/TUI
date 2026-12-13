@@ -14,7 +14,7 @@ import Foundation
 // MARK: - RoundedCornerStyle
 
 // Measured with a `Tools/SwiftUIProbes`-style probe in the session notes, W1.
-/// Defines the shape of a rounded rectangle's corners — mirrors SwiftUI's
+/// The curve a rounded rectangle's corners follow — mirrors SwiftUI's
 /// `RoundedCornerStyle`.
 ///
 /// Both styles reach the same edges at the same distance from the corner along
@@ -34,8 +34,8 @@ public enum RoundedCornerStyle: Hashable, Sendable {
 
 // MARK: - RectangleCornerRadii
 
-/// Describes the corner radius values of a rounded rectangle with uneven
-/// corners — mirrors SwiftUI's `RectangleCornerRadii`.
+/// The four radii of a rectangle whose corners are rounded by different
+/// amounts — mirrors SwiftUI's `RectangleCornerRadii`.
 ///
 /// The radii are in the shape's own unit — columns, by the reading
 /// ``Shape/path(in:)`` documents — so `RectangleCornerRadii(topLeading: 2)` is a
@@ -53,8 +53,7 @@ public struct RectangleCornerRadii: Equatable, Sendable {
     /// The radius of the top-trailing corner.
     public var topTrailing: CGFloat
 
-    /// Creates a new set of corner radii for a rounded rectangle with uneven
-    /// corners.
+    /// Gives each corner its own radius. A corner left out stays square.
     ///
     /// - Parameters:
     ///   - topLeading: The radius of the top-leading corner.

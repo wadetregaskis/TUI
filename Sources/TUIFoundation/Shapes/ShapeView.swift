@@ -14,8 +14,8 @@ import Foundation
 
 // MARK: - ShapeView
 
-/// A view that provides a shape that you can use for drawing operations —
-/// mirrors SwiftUI's `ShapeView`.
+/// A view that has drawn a shape and can draw the same shape again — mirrors
+/// SwiftUI's `ShapeView`.
 ///
 /// Each drawing of a shape is one of these, and each can be drawn again, the
 /// earlier drawing beneath:
@@ -29,8 +29,8 @@ public protocol ShapeView<Content>: View {
     /// The type of shape this can provide.
     associatedtype Content: Shape
 
-    /// The shape that this type draws and provides for other drawing
-    /// operations.
+    /// The shape this view draws, and which a further `fill` or `stroke`
+    /// chained after it draws again.
     nonisolated var shape: Content { get }
 }
 

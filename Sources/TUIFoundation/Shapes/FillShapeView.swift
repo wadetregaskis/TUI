@@ -16,14 +16,15 @@ import Foundation
 /// What ``ShapeView/fill(_:style:)`` returns: the shape filled, drawn over
 /// `background` — the drawing it was chained from.
 nonisolated public struct FillShapeView<Content: Shape, Style: ShapeStyle, Background: View>: ShapeView {
-    /// The shape that this type draws and provides for other drawing
-    /// operations.
+    /// The shape drawn here, which a further `fill` or `stroke` chained after
+    /// this one draws again.
     public var shape: Content
 
     /// The style that fills this view's shape.
     public var style: Style
 
-    /// The fill style used when filling this view's shape.
+    /// The rules the fill follows: which parts of the shape count as inside,
+    /// and whether its edges are antialiased.
     public var fillStyle: FillStyle
 
     /// The background shown beneath this view.

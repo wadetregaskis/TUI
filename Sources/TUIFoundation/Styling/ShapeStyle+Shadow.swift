@@ -12,7 +12,7 @@ import TUICore
 extension ShapeStyle {
     // Probe: `Tools/SwiftUIProbes/Shadowed shape styles/`. Shadows in cells:
     // `Deliberate deviations from SwiftUI.md` C10.
-    /// Applies the specified shadow effect to the shape style.
+    /// This style, casting `style`'s shadow from whatever it paints.
     ///
     /// Mirrors SwiftUI's `ShapeStyle.shadow(_:)`. Whatever draws with the
     /// style draws it as it would, and casts the shadow from the cells it drew
@@ -37,8 +37,8 @@ extension ShapeStyle {
     /// `.red.shadow(s).opacity(0.5)`): both measured on macOS 15.8. The shadow
     /// is in cells, as every ``ShadowStyle`` is.
     ///
-    /// - Parameter style: The shadow style to apply.
-    /// - Returns: A new shape style that uses the specified shadow style.
+    /// - Parameter style: The shadow to cast.
+    /// - Returns: This style, with the shadow.
     public func shadow(_ style: ShadowStyle) -> some ShapeStyle {
         _ShadowShapeStyle(base: self, shadow: style)
     }
@@ -46,8 +46,7 @@ extension ShapeStyle {
 
 extension ShapeStyle where Self == AnyShapeStyle {
     // Probe: `Tools/SwiftUIProbes/Shadowed shape styles/shadowstyle.swift`, Q1, Q2.
-    /// Returns a shape style that applies the specified shadow style to the
-    /// current style.
+    /// The style already in force where it is used, casting `style`'s shadow.
     ///
     /// Mirrors SwiftUI's static `ShapeStyle.shadow(_:)`. In most contexts the
     /// current style is the foreground; where a background style is being set
@@ -58,9 +57,8 @@ extension ShapeStyle where Self == AnyShapeStyle {
     /// Circle().fill(.shadow(.inner(radius: 1, y: 1)))
     /// ```
     ///
-    /// - Parameter style: The shadow style to apply.
-    /// - Returns: A new shape style based on the current style that uses the
-    ///   specified shadow style.
+    /// - Parameter style: The shadow to cast.
+    /// - Returns: The current style, with the shadow.
     public static func shadow(_ style: ShadowStyle) -> some ShapeStyle {
         _ShadowShapeStyle(base: _ImplicitShapeStyle(), shadow: style)
     }

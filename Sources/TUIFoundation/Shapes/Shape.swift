@@ -72,15 +72,15 @@ import Foundation
 /// ``InsettableShape/strokeBorder(_:lineWidth:antialiased:)`` for the whole of
 /// the line.
 nonisolated public protocol Shape: Sendable, Animatable, View {
-    /// Describes this shape as a path within a rectangular frame of
-    /// reference.
+    /// The outline of this shape, drawn to fit `rect`.
     ///
     /// - Parameter rect: The frame of reference, in square units — see the
     ///   protocol's discussion.
     /// - Returns: A path that describes this shape.
     func path(in rect: CGRect) -> Path
 
-    /// An indication of how to style a shape. ``ShapeRole/fill`` unless a
+    /// What this shape is for — filled, stroked or a separator — which a
+    /// style can read to choose how it paints. ``ShapeRole/fill`` unless a
     /// shape says otherwise.
     static var role: ShapeRole { get }
 

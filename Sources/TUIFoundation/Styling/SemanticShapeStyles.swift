@@ -227,28 +227,28 @@ public struct HierarchicalShapeStyle: ShapeStyle, Equatable {
 // what `HierarchicalShapeStyle.secondary` names, and the ones below are what a
 // leading dot finds where a generic style is expected.
 extension HierarchicalShapeStyle {
-    /// A shape style that maps to the first level of the current content style.
+    /// The current foreground at full strength: the top content level.
     public static let primary = HierarchicalShapeStyle(level: 0)
-    /// A shape style that maps to the second level of the current content style.
+    /// The second content level: the current foreground, fainter.
     public static let secondary = HierarchicalShapeStyle(level: 1)
-    /// A shape style that maps to the third level of the current content style.
+    /// The third content level: the current foreground, fainter.
     public static let tertiary = HierarchicalShapeStyle(level: 2)
-    /// A shape style that maps to the fourth level of the current content style.
+    /// The fourth content level: the current foreground, fainter.
     public static let quaternary = HierarchicalShapeStyle(level: 3)
-    /// A shape style that maps to the fifth level of the current content style.
+    /// The fifth content level: the current foreground, fainter.
     public static let quinary = HierarchicalShapeStyle(level: 4)
 }
 
 extension ShapeStyle where Self == HierarchicalShapeStyle {
-    /// A shape style that maps to the first level of the current content style.
+    /// The current foreground at full strength: the top content level.
     public static var primary: HierarchicalShapeStyle { HierarchicalShapeStyle(level: 0) }
-    /// A shape style that maps to the second level of the current content style.
+    /// The second content level: the current foreground, fainter.
     public static var secondary: HierarchicalShapeStyle { HierarchicalShapeStyle(level: 1) }
-    /// A shape style that maps to the third level of the current content style.
+    /// The third content level: the current foreground, fainter.
     public static var tertiary: HierarchicalShapeStyle { HierarchicalShapeStyle(level: 2) }
-    /// A shape style that maps to the fourth level of the current content style.
+    /// The fourth content level: the current foreground, fainter.
     public static var quaternary: HierarchicalShapeStyle { HierarchicalShapeStyle(level: 3) }
-    /// A shape style that maps to the fifth level of the current content style.
+    /// The fifth content level: the current foreground, fainter.
     public static var quinary: HierarchicalShapeStyle { HierarchicalShapeStyle(level: 4) }
 }
 
@@ -279,19 +279,19 @@ extension HierarchicalShapeStyleModifier: LevelOfAStyle {
 extension HierarchicalShapeStyleModifier: Equatable where Base: Equatable {}
 
 extension ShapeStyle {
-    /// Returns the second level of this shape style.
+    /// This style at the second content level, as faint as `.secondary` is.
     public var secondary: some ShapeStyle { HierarchicalShapeStyleModifier(base: self, level: 1) }
-    /// Returns the third level of this shape style.
+    /// This style at the third content level, as faint as `.tertiary` is.
     public var tertiary: some ShapeStyle { HierarchicalShapeStyleModifier(base: self, level: 2) }
-    /// Returns the fourth level of this shape style.
+    /// This style at the fourth content level, as faint as `.quaternary` is.
     public var quaternary: some ShapeStyle { HierarchicalShapeStyleModifier(base: self, level: 3) }
-    /// Returns the fifth level of this shape style.
+    /// This style at the fifth content level, as faint as `.quinary` is.
     public var quinary: some ShapeStyle { HierarchicalShapeStyleModifier(base: self, level: 4) }
 }
 
 extension View {
-    /// Sets the primary and secondary levels of the foreground style in the
-    /// child view.
+    /// Gives the views inside this one a primary and a secondary foreground
+    /// style.
     ///
     /// `.secondary` below resolves to `secondary`; `.tertiary` and below are
     /// it at falling opacity.
@@ -461,7 +461,7 @@ extension ShapeStyle where Self == FillShapeStyle {
 }
 
 extension ShapeStyle where Self == SeparatorShapeStyle {
-    /// A style appropriate for foreground separator or border lines.
+    /// The colour of dividing lines and borders: the palette's border colour.
     public static var separator: SeparatorShapeStyle { SeparatorShapeStyle() }
 }
 

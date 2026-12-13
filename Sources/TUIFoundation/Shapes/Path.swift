@@ -70,10 +70,10 @@ public struct Path: Equatable, Sendable {
     /// Creates an empty path.
     public init() {}
 
-    /// Creates an empty path, then executes a closure to add its initial
-    /// elements.
+    /// Makes a path by handing an empty one to `callback` to build.
     ///
-    /// - Parameter callback: The function that adds the path's elements.
+    /// - Parameter callback: A closure that moves, draws lines and curves, and
+    ///   closes subpaths on the path it is given.
     public init(_ callback: (inout Self) -> Void) {
         callback(&self)
     }

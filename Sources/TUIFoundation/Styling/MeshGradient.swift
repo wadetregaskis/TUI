@@ -12,13 +12,14 @@ import TUIStyling
 
 // MARK: - MeshGradient
 
-/// A two-dimensional gradient defined by a 2D grid of positioned colors.
+/// A gradient that blends across and down at once, between colours pinned to
+/// the points of a grid.
 ///
-/// Each vertex has a position, a color and four surrounding Bezier control
-/// points (leading, top, trailing, bottom) that define the tangents connecting
-/// the vertex with its four neighboring vertices. Vertices on the corners or
-/// edges of the mesh have fewer than four neighbors, and ignore their extra
-/// control points. Control points may be given explicitly
+/// The grid's points, its vertices, are laid out row by row. Each has a
+/// colour, a position, and a control point towards each neighbour — leading,
+/// top, trailing and bottom — that bends the curved edge running to it. A
+/// vertex on the mesh's rim has no neighbour on one side or two, and the
+/// control points on those sides go unused. Control points can be given
 /// (``init(width:height:bezierPoints:colors:background:smoothsColors:colorSpace:)``)
 /// or implied by the positions of a vertex's neighbors
 /// (``init(width:height:points:colors:background:smoothsColors:colorSpace:)``).
@@ -158,38 +159,38 @@ public struct MeshGradient: ShapeStyle, Equatable, Sendable {
         }
     }
 
-    /// One location in a gradient mesh, along with the four Bezier control
-    /// points surrounding it.
+    /// A vertex of a mesh with its control points spelt out: where it sits, and
+    /// how the edge to each of its four neighbours leaves it.
     @frozen
     public struct BezierPoint: Equatable, Sendable {
-        /// The position of the vertex.
+        /// Where the vertex sits, in unit space.
         public var position: SIMD2<Float>
 
-        /// The Bezier control point of the vertex's leading edge.
+        /// The point that bends the edge to the leading neighbour.
         public var leadingControlPoint: SIMD2<Float>
 
-        /// The Bezier control point of the vertex's top edge.
+        /// The point that bends the edge to the top neighbour.
         public var topControlPoint: SIMD2<Float>
 
-        /// The Bezier control point of the vertex's trailing edge.
+        /// The point that bends the edge to the trailing neighbour.
         public var trailingControlPoint: SIMD2<Float>
 
-        /// The Bezier control point of the vertex's bottom edge.
+        /// The point that bends the edge to the bottom neighbour.
         public var bottomControlPoint: SIMD2<Float>
 
         /// Creates a new vertex.
         ///
         /// - Parameters:
-        ///   - position: the position of the vertex in the coordinate space
-        ///     the gradient is interpreted in.
-        ///   - leadingControlPoint: the Bezier control point of the vertex's
-        ///     leading edge.
-        ///   - topControlPoint: the Bezier control point of the vertex's top
-        ///     edge.
-        ///   - trailingControlPoint: the Bezier control point of the vertex's
-        ///     trailing edge.
-        ///   - bottomControlPoint: the Bezier control point of the vertex's
-        ///     bottom edge.
+        ///   - position: Where the vertex sits, in the unit space of what the
+        ///     gradient paints.
+        ///   - leadingControlPoint: The point that bends the edge to the
+        ///     leading neighbour.
+        ///   - topControlPoint: The point that bends the edge to the neighbour
+        ///     above.
+        ///   - trailingControlPoint: The point that bends the edge to the
+        ///     trailing neighbour.
+        ///   - bottomControlPoint: The point that bends the edge to the
+        ///     neighbour below.
         public init(
             position: SIMD2<Float>, leadingControlPoint: SIMD2<Float>, topControlPoint: SIMD2<Float>,
             trailingControlPoint: SIMD2<Float>, bottomControlPoint: SIMD2<Float>
@@ -202,13 +203,15 @@ public struct MeshGradient: ShapeStyle, Equatable, Sendable {
         }
     }
 
-    /// An array of 2D locations and their control points.
+    /// Where a mesh's vertices sit: positions alone, or positions with their
+    /// control points.
     public enum Locations: Equatable, Sendable {
-        /// Vertices are only specified as their location, their control
-        /// points are inferred from the locations of their neighbors.
+        /// Just the positions, row by row. Each vertex's control points are
+        /// worked out from where its neighbours are.
         case points([SIMD2<Float>])
 
-        /// Vertices explicitly specifying their location and control points.
+        /// Each vertex's position together with the control points it was
+        /// given.
         case bezierPoints([BezierPoint])
     }
 

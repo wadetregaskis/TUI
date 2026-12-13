@@ -93,7 +93,7 @@ public struct Material: Sendable, Equatable, Hashable {
     /// A mostly opaque material.
     public static let ultraThick = Self(opacity: 0.92, frost: .averaging(columns: 5, rows: 2))
 
-    /// A material matching the style of system toolbars — here the palette's
+    /// The material of the app's bars, such as a status bar: the palette's
     /// bar surface, at a ``thick`` material's opacity and frost.
     public static let bar = Self(opacity: thick.opacity, frost: thick.frost, isBar: true)
 
@@ -172,7 +172,7 @@ extension ShapeStyle where Self == Material {
     /// A mostly opaque material.
     public static var ultraThickMaterial: Material { .ultraThick }
 
-    /// A material matching the style of system toolbars.
+    /// The material of the app's bars, such as a status bar.
     public static var bar: Material { .bar }
 }
 

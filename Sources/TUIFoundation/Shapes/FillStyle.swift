@@ -22,23 +22,24 @@ import Foundation
 /// the rest is not. A shape drawn in box-drawing glyphs (a rectangle's lines)
 /// has no fractions to draw either way.
 public struct FillStyle: Equatable, Sendable {
-    /// A Boolean value that indicates whether to use the even-odd rule when
-    /// rendering a shape. When it is `false`, the non-zero winding rule
+    /// Whether a point is inside the shape when a ray from it crosses the
+    /// outline an odd number of times — the even-odd rule, which leaves holes
+    /// where subpaths overlap. When it is `false`, the non-zero winding rule
     /// decides what is inside.
     public var isEOFilled: Bool
 
-    /// A Boolean value that indicates whether to apply antialiasing to the
-    /// edges of a shape: whether a partly covered half cell is drawn at its
-    /// coverage, or held to whole at a half.
+    /// Whether a shape's edges are softened: whether a partly covered half
+    /// cell is drawn at its coverage, or held to whole at a half.
     public var isAntialiased: Bool
 
-    /// Creates a new fill style with the specified settings.
+    /// Makes a fill style. The defaults fill by the non-zero winding rule,
+    /// antialiased.
     ///
     /// - Parameters:
-    ///   - eoFill: Whether to use the even-odd rule for rendering a shape;
-    ///     `false` uses the non-zero winding number rule.
-    ///   - antialiased: Whether to use antialiasing when rendering the edges of
-    ///     a shape.
+    ///   - eoFill: `true` for the even-odd rule; `false` for the non-zero
+    ///     winding rule.
+    ///   - antialiased: Whether a shape's edges are softened, a half cell drawn
+    ///     at the share of it the shape covers.
     public init(eoFill: Bool = false, antialiased: Bool = true) {
         isEOFilled = eoFill
         isAntialiased = antialiased
@@ -57,37 +58,40 @@ public struct FillStyle: Equatable, Sendable {
 /// runs along a row: the reading every literal length is given, as
 /// `.padding(1)` is one cell.
 public struct StrokeStyle: Equatable, Sendable {
-    /// The width of the stroked path.
+    /// How thick the line is, in the shape's unit.
     public var lineWidth: CGFloat
 
-    /// The endpoint style of a line.
+    /// How each open end of the line finishes: flush, rounded or squared off.
     public var lineCap: CGLineCap
 
-    /// The join type of a line.
+    /// How the line turns a corner: mitred, rounded or bevelled.
     public var lineJoin: CGLineJoin
 
-    /// A threshold used to determine whether to use a bevel instead of a
-    /// miter at a join: the length of the miter over the line's width.
+    /// How long a mitred corner may grow before it is bevelled instead: the
+    /// length of the mitre over the line's width.
     public var miterLimit: CGFloat
 
-    /// The lengths of painted and unpainted segments used to make a dashed
-    /// line.
+    /// The dash pattern: lengths that take turns being drawn and left out,
+    /// starting with a drawn one. Empty draws a solid line.
     public var dash: [CGFloat]
 
-    /// How far into the dash pattern the line starts.
+    /// The distance along the dash pattern at which the line begins, so the
+    /// dashes can be shifted along it.
     public var dashPhase: CGFloat
 
-    /// Creates a new stroke style from the given components.
+    /// Makes a stroke style. The defaults draw a solid line one column wide,
+    /// with flush ends and mitred corners.
     ///
     /// - Parameters:
-    ///   - lineWidth: The width of the segment.
-    ///   - lineCap: The endpoint style of a segment.
-    ///   - lineJoin: The join type of a segment.
-    ///   - miterLimit: The threshold used to determine whether to use a bevel
-    ///     instead of a miter at a join.
-    ///   - dash: The lengths of painted and unpainted segments used to make a
-    ///     dashed line.
-    ///   - dashPhase: How far into the dash pattern the line starts.
+    ///   - lineWidth: How thick the line is, in the shape's unit.
+    ///   - lineCap: How each open end of the line finishes.
+    ///   - lineJoin: How the line turns a corner.
+    ///   - miterLimit: How long a mitred corner may grow, over the line's
+    ///     width, before it is bevelled instead.
+    ///   - dash: Lengths that take turns being drawn and left out; empty for
+    ///     a solid line.
+    ///   - dashPhase: The distance along the dash pattern at which the line
+    ///     begins.
     public init(
         lineWidth: CGFloat = 1, lineCap: CGLineCap = .butt, lineJoin: CGLineJoin = .miter, miterLimit: CGFloat = 10,
         dash: [CGFloat] = [CGFloat](), dashPhase: CGFloat = 0

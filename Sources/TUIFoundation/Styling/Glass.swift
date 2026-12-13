@@ -90,11 +90,12 @@ public struct Glass: Equatable, Sendable {
     /// ```
     public static var clear: Self { Self(variant: .clear) }
 
-    /// The identity variant of glass. When applied, your content remains
-    /// unaffected as if no glass effect was applied.
+    /// Glass that draws nothing: the view looks exactly as it would with no
+    /// glass effect at all. Handy for switching the effect off without
+    /// changing the view's structure.
     public static var identity: Self { Self(variant: .identity) }
 
-    /// Returns a copy of the glass with the provided tint color.
+    /// This glass, tinted with `color`.
     ///
     /// The surface is the tint, at this glass's opacity, and the rim is the
     /// tint lifted. `nil` takes the tint away.
@@ -105,7 +106,7 @@ public struct Glass: Equatable, Sendable {
         Self(variant: variant, tintColor: color, isInteractive: isInteractive)
     }
 
-    /// Returns a copy of the glass configured to be interactive.
+    /// This glass, made to respond to the pointer, or not.
     ///
     /// Interactive glass answers the pointer: while it is over the glass, the
     /// rim lifts a step further. It is a look, not a control — the glass takes

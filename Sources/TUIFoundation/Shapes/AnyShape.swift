@@ -20,7 +20,8 @@ nonisolated public struct AnyShape: Shape {
     /// The shape this stands for.
     let base: any Shape
 
-    /// Create an any shape instance from a shape.
+    /// Wraps `shape`, hiding its type, so shapes of different types can stand
+    /// in the same place.
     ///
     /// - Parameter shape: The shape to erase.
     public init<S: Shape>(_ shape: S) {

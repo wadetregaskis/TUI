@@ -13,13 +13,13 @@ import CoreGraphics
 import Foundation
 
 extension Shape where Self == Rectangle {
-    /// A rectangular shape aligned inside the frame of the view containing it.
+    /// A rectangle that fills the frame it is given.
     public static var rect: Rectangle { Rectangle() }
 }
 
 extension Shape where Self == RoundedRectangle {
-    /// A rectangular shape with rounded corners, aligned inside the frame of
-    /// the view containing it.
+    /// A rectangle that fills its frame, its corners rounded by
+    /// `cornerSize` across and down.
     ///
     /// - Parameters:
     ///   - cornerSize: The size of the corners.
@@ -28,8 +28,8 @@ extension Shape where Self == RoundedRectangle {
         RoundedRectangle(cornerSize: cornerSize, style: style)
     }
 
-    /// A rectangular shape with rounded corners, aligned inside the frame of
-    /// the view containing it.
+    /// A rectangle that fills its frame, every corner rounded by
+    /// `cornerRadius`.
     ///
     /// - Parameters:
     ///   - cornerRadius: The radius of the corners.
@@ -40,8 +40,8 @@ extension Shape where Self == RoundedRectangle {
 }
 
 extension Shape where Self == UnevenRoundedRectangle {
-    /// A rectangular shape with rounded corners with different values,
-    /// aligned inside the frame of the view containing it.
+    /// A rectangle that fills its frame, each corner rounded by its own
+    /// radius from `cornerRadii`.
     ///
     /// - Parameters:
     ///   - cornerRadii: The radius of each corner.
@@ -50,8 +50,8 @@ extension Shape where Self == UnevenRoundedRectangle {
         UnevenRoundedRectangle(cornerRadii: cornerRadii, style: style)
     }
 
-    /// A rectangular shape with rounded corners with different values,
-    /// aligned inside the frame of the view containing it.
+    /// A rectangle that fills its frame, each corner rounded by its own
+    /// radius. A corner left out stays square.
     ///
     /// - Parameters:
     ///   - topLeadingRadius: The radius of the top-leading corner.
@@ -70,10 +70,11 @@ extension Shape where Self == UnevenRoundedRectangle {
 }
 
 extension Shape where Self == Capsule {
-    /// A capsule shape aligned inside the frame of the view containing it.
+    /// A rectangle with fully rounded ends, filling the frame it is given.
     public static var capsule: Capsule { Capsule() }
 
-    /// A capsule shape aligned inside the frame of the view containing it.
+    /// A rectangle with fully rounded ends, filling its frame, whose curves
+    /// follow `style`.
     ///
     /// - Parameter style: The corner style.
     public static func capsule(style: RoundedCornerStyle) -> Self {
@@ -82,17 +83,17 @@ extension Shape where Self == Capsule {
 }
 
 extension Shape where Self == Circle {
-    /// A circle centered on the frame of the view containing it.
+    /// The largest circle that fits its frame, in the middle of it.
     public static var circle: Circle { Circle() }
 }
 
 extension Shape where Self == Ellipse {
-    /// An ellipse aligned inside the frame of the view containing it.
+    /// An ellipse that touches all four sides of its frame.
     public static var ellipse: Ellipse { Ellipse() }
 }
 
 extension Shape where Self == ContainerRelativeShape {
-    /// A shape that is replaced by an inset version of the current container
-    /// shape. If no container shape was defined, is replaced by a rectangle.
+    /// The shape of the container this sits in, inset to this view's frame.
+    /// Where no container has set a shape, it is a plain rectangle.
     public static var containerRelative: ContainerRelativeShape { ContainerRelativeShape() }
 }

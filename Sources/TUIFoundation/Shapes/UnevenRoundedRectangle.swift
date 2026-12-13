@@ -11,23 +11,23 @@ import CoreGraphics
 #endif
 import Foundation
 
-/// A rectangular shape with rounded corners with different values, aligned
-/// inside the frame of the view containing it — mirrors SwiftUI's
+/// A rectangle whose corners can each be rounded by a different amount,
+/// filling the frame it is given — mirrors SwiftUI's
 /// `UnevenRoundedRectangle`.
 ///
 /// Drawn as lines, each corner is `╭` or `┌` by whether its own radius is
 /// above zero, so the four radii are exactly what a box of glyphs can say.
 nonisolated public struct UnevenRoundedRectangle: Shape {
-    /// The radii of each corner of the rounded rectangle.
+    /// How far each of the four corners is rounded.
     public var cornerRadii: RectangleCornerRadii
 
-    /// The style of corners drawn by the rounded rectangle.
+    /// The curve the corners follow.
     public var style: RoundedCornerStyle
 
     /// How far this rectangle is inset inside its frame, by ``inset(by:)``.
     var insetAmount: CGFloat = 0
 
-    /// Creates a new rounded rectangle shape with uneven corners.
+    /// Makes a rectangle whose corners take the radii in `cornerRadii`.
     ///
     /// - Parameters:
     ///   - cornerRadii: The radius of each corner.
@@ -37,7 +37,8 @@ nonisolated public struct UnevenRoundedRectangle: Shape {
         self.style = style
     }
 
-    /// Creates a new rounded rectangle shape with uneven corners.
+    /// Makes a rectangle with a radius for each corner. A corner left out
+    /// stays square.
     ///
     /// - Parameters:
     ///   - topLeadingRadius: The radius of the top-leading corner.

@@ -11,18 +11,19 @@ import CoreGraphics
 #endif
 import Foundation
 
-/// A rectangular shape with rounded corners, aligned inside the frame of the
-/// view containing it — mirrors SwiftUI's `RoundedRectangle`.
+/// A rectangle whose corners are rounded, filling the frame it is given —
+/// mirrors SwiftUI's `RoundedRectangle`.
 ///
 /// The corner size is in the shape's unit — columns across, and on the same
 /// scale down — so `cornerRadius: 2` rounds two columns and one row. Drawn as
 /// lines a corner of any radius above zero is `╭`; filled, its corner is cut in
 /// quadrants from the true curve, by at least one.
 nonisolated public struct RoundedRectangle: Shape {
-    /// The width and height of the rounded rectangle's corners.
+    /// How far each corner's curve reaches: `width` along the top and bottom
+    /// edges, `height` along the sides.
     public var cornerSize: CGSize
 
-    /// The style of corners drawn by the rounded rectangle.
+    /// The curve the corners follow.
     public var style: RoundedCornerStyle
 
     /// How far this rectangle is inset inside its frame, by ``inset(by:)``.

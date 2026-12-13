@@ -15,7 +15,8 @@ import Foundation
 // MARK: - Transforms
 
 extension Shape {
-    /// Changes the relative position of this shape using the specified size.
+    /// Moves this shape within its frame by `offset`'s width across and its
+    /// height down.
     ///
     /// - Parameter offset: How far to move it, in the shape's unit.
     /// - Returns: The moved shape.
@@ -23,7 +24,8 @@ extension Shape {
         OffsetShape(shape: self, offset: offset)
     }
 
-    /// Changes the relative position of this shape using the specified point.
+    /// Moves this shape within its frame by `offset`'s `x` across and its `y`
+    /// down.
     ///
     /// - Parameter offset: How far to move it, in the shape's unit.
     /// - Returns: The moved shape.
@@ -31,8 +33,7 @@ extension Shape {
         OffsetShape(shape: self, offset: CGSize(width: offset.x, height: offset.y))
     }
 
-    /// Changes the relative position of this shape using the specified
-    /// distances.
+    /// Moves this shape within its frame by `x` across and `y` down.
     ///
     /// - Parameters:
     ///   - x: How far to move it across.
@@ -42,7 +43,7 @@ extension Shape {
         OffsetShape(shape: self, offset: CGSize(width: x, height: y))
     }
 
-    /// Rotates this shape around an anchor point at the angle you specify.
+    /// Turns this shape by `angle` about `anchor`, a point of its frame.
     ///
     /// - Parameters:
     ///   - angle: How far to turn it; positive is clockwise on screen.
@@ -52,7 +53,8 @@ extension Shape {
         RotatedShape(shape: self, angle: angle, anchor: anchor)
     }
 
-    /// Scales this shape without changing its bounding frame.
+    /// Grows or shrinks this shape by `scale` about `anchor`. The frame it
+    /// is laid out in stays the size it was.
     ///
     /// - Parameters:
     ///   - scale: The factor, across and down.
@@ -62,7 +64,8 @@ extension Shape {
         ScaledShape(shape: self, scale: CGSize(width: scale, height: scale), anchor: anchor)
     }
 
-    /// Scales this shape without changing its bounding frame.
+    /// Grows or shrinks this shape by `x` across and `y` down, about
+    /// `anchor`. The frame it is laid out in stays the size it was.
     ///
     /// - Parameters:
     ///   - x: The factor across.

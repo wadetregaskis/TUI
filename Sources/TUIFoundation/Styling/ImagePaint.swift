@@ -18,8 +18,8 @@ import TUIView
 // MARK: - The style
 
 // Probe: `Tools/SwiftUIProbes/Image paint/` (macOS 15.8).
-/// A shape style that fills a shape by repeating a region of an image —
-/// mirrors SwiftUI's `ImagePaint`.
+/// A style that tiles a part of an image across whatever it fills — mirrors
+/// SwiftUI's `ImagePaint`.
 ///
 /// The region, `sourceRect`, is a rectangle in the image's unit space; it is
 /// drawn at its size in points — the image's size in points times the
@@ -47,24 +47,27 @@ import TUIView
 /// `Image(systemName:)`, has no pixels here, being a character, and paints
 /// nothing.
 public struct ImagePaint: ShapeStyle {
-    /// The image to be drawn.
+    /// The image whose pixels are tiled.
     public var image: Image
 
-    /// A unit-space rectangle defining how much of the source image to draw.
-    /// The results are undefined if `sourceRect` selects areas outside the
-    /// `[0, 1]` range in either axis.
+    /// The part of the image that makes each tile, in unit space: `(0, 0)` is
+    /// the image's top-leading corner and `(1, 1)` its bottom-trailing one. A
+    /// rectangle reaching past those bounds is cut back to them, and one with
+    /// no area left paints nothing.
     public var sourceRect: CGRect
 
-    /// A scale factor applied to the image while being drawn.
+    /// How much larger or smaller each tile is drawn than the region's own
+    /// size: `2` doubles it, `0.5` halves it.
     public var scale: CGFloat
 
     /// Creates a shape style that fills by repeating a region of `image`.
     ///
     /// - Parameters:
-    ///   - image: The image to be drawn.
-    ///   - sourceRect: A unit-space rectangle defining how much of the source
-    ///     image to draw.
-    ///   - scale: A scale factor applied to the image during rendering.
+    ///   - image: The image whose pixels are tiled.
+    ///   - sourceRect: The part of the image that makes each tile, in unit
+    ///     space; the whole image by default.
+    ///   - scale: How much larger or smaller each tile is drawn than the
+    ///     region's own size.
     public init(
         image: Image, sourceRect: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1), scale: CGFloat = 1
     ) {
@@ -84,13 +87,15 @@ public struct ImagePaint: ShapeStyle {
 }
 
 extension ShapeStyle where Self == ImagePaint {
-    /// A shape style that fills a shape by repeating a region of an image.
+    /// A style that covers what it fills with copies of a part of `image`,
+    /// laid side by side across and down.
     ///
     /// - Parameters:
-    ///   - image: The image to be drawn.
-    ///   - sourceRect: A unit-space rectangle defining how much of the source
-    ///     image to draw.
-    ///   - scale: A scale factor applied to the image during rendering.
+    ///   - image: The image whose pixels are tiled.
+    ///   - sourceRect: The part of the image that makes each tile, in unit
+    ///     space; the whole image by default.
+    ///   - scale: How much larger or smaller each tile is drawn than the
+    ///     region's own size.
     /// - Returns: The image paint.
     public static func image(
         _ image: Image, sourceRect: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1), scale: CGFloat = 1
