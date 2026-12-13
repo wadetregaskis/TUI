@@ -203,6 +203,19 @@ public final class TestApp {
     /// a test changes outside a key press or a click, such as an undo through
     /// ``undoManager`` or a write to an `@Observable` model a view read, shows
     /// here as it would on a terminal.
+    ///
+    /// So is one drawn for another terminal than the last frame was. Read
+    /// inside a pin of what the terminal can do, the screen is drawn for it,
+    /// and read after, drawn again without it:
+    ///
+    /// ```swift
+    /// let pictured = KittyGraphics.withSupport(true) { app.screen }
+    /// let glyphs = app.screen
+    /// ```
+    ///
+    /// The same goes for `ColorDepth.withCurrent(_:operation:)`,
+    /// `TerminalHyperlink.withSupport(_:operation:)` and the other pins of
+    /// what a terminal draws.
     public var screen: TestScreen {
         start()
         drawAskedFrames()

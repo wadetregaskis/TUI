@@ -97,7 +97,9 @@ struct RenderGlobalsCacheTests {
     /// picture both declare render side effects, so neither is ever stored —
     /// so what is pinned for them is the clear itself, the margin that keeps a
     /// memo that could hold one some day from inheriting the hole.
-    @Test("A change of link or picture support clears the cache", arguments: ["links", "pictures", "compression"])
+    @Test(
+        "A change of link or picture support clears the cache",
+        arguments: ["links", "pictures", "compression", "picturesUnderText"])
     func supportChangesClear(_ answer: String) {
         let loop = GlobalsLoop()
         let view = Text("x")
@@ -105,6 +107,7 @@ struct RenderGlobalsCacheTests {
             switch answer {
             case "links": TerminalHyperlink.withSupport(on, operation: body)
             case "pictures": KittyGraphics.withSupport(on, operation: body)
+            case "picturesUnderText": KittyGraphics.withPictureUnderTextSupport(on, operation: body)
             default: KittyGraphics.withSupport(true, compression: on, operation: body)
             }
         }

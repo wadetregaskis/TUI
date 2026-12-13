@@ -323,7 +323,9 @@ The first run writes it and throws, so that you look at it. When a change is wha
 
 - **It doesn't check what a terminal does with the output.** The screen is what TUI built for the terminal, row by row.
   A glyph a particular terminal draws too wide, or a key it doesn't send, won't show here.
-- **It doesn't draw pictures.** An image sent with a terminal's graphics protocol isn't text on the screen.
+- **It doesn't draw pictures.** An image sent with a terminal's graphics protocol isn't text on the screen. Read the
+  screen inside `KittyGraphics.withSupport(true) { app.screen }` to see the cells a picture is placed over; the screen
+  is drawn again for that, and drawn again without it the next time you read it outside.
 - **Some terminal input is out of reach.** ``TestApp/press(_:times:)`` takes any ``KeyEvent``, but the chords a test can
   send aren't all ones a real terminal can: a legacy terminal sends no ⌘ chord, and most report few modifiers on a
   function key.

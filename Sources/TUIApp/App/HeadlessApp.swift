@@ -230,6 +230,10 @@ package final class HeadlessApp {
     /// How many frames have been drawn.
     package private(set) var framesDrawn = 0
 
+    /// The answers the last frame was drawn under, `nil` before the first:
+    /// see ``answersMovedSinceLastFrame``.
+    private var lastFrameAnswers: RenderCache.RenderedUnder?
+
     /// The instant the last frame was drawn at; zero before the first.
     package private(set) var lastFrameNanos: Int64 = 0
 
@@ -366,7 +370,10 @@ package final class HeadlessApp {
         // This app's work, as `AppRunner.run()` binds its whole run: a change
         // made with no view in hand asks this app for its frame.
         AmbientApp.$renderState.withValue(tuiContext.appState) {
-            atDrawnColorDepth { drawFrame(atNanos: nanos, date: date) }
+            atDrawnColorDepth {
+                lastFrameAnswers = .now
+                drawFrame(atNanos: nanos, date: date)
+            }
         }
     }
 
@@ -426,10 +433,28 @@ package final class HeadlessApp {
     /// to draw (`AppRunner.foldPendingWork`). A frame drawn here is drawn
     /// whether or not one was asked for, so a test that asks whether a change
     /// would have been drawn asks this.
+    ///
+    /// A frame is owed too when the answers a frame bakes in — the colour
+    /// depth, whether the terminal draws pictures or links — are not the ones
+    /// the last frame was drawn under (``answersMovedSinceLastFrame``): a
+    /// test's pin, `KittyGraphics.withSupport(true) { … }`, asks the app for
+    /// nothing, yet the screen it reads is only right drawn again.
     package func takeFrameRequest() -> Bool {
         let requested = tuiContext.appState.needsRender
         tuiContext.appState.didRender()
-        return requested
+        return requested || answersMovedSinceLastFrame
+    }
+
+    /// Whether the answers in force here, at ``drawnColorDepth`` and under the
+    /// caller's pins, differ from the ones the last frame was drawn under.
+    /// `false` before the first frame.
+    ///
+    /// The whole set the render cache clears on (`RenderCache.RenderedUnder`),
+    /// rather than one answer per pin, so a pin added to it some day is owed a
+    /// frame here too.
+    package var answersMovedSinceLastFrame: Bool {
+        guard let lastFrameAnswers else { return false }
+        return atDrawnColorDepth { RenderCache.RenderedUnder.now } != lastFrameAnswers
     }
 
     /// Delivers a key through the five-layer chain, as a keypress is — noted

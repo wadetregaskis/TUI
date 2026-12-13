@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `TestApp`'s screen read inside a pin of the terminal is drawn for it.** `KittyGraphics.withSupport(true) {
+app.screen }` returned the screen drawn before, with no pictures, as the pin asked the app for no frame; a test had to
+resize the app and back to see them. Reading the screen, or anything else a `TestApp` reads, now draws a frame when
+what the terminal can do is not what the last frame was drawn for: whether it draws pictures or links, and its colour
+depth under `ColorDepth.withCurrent(_:operation:)`. Read again outside the pin, the screen is drawn without it.
+
 **A table row can have a background of its own.** `.listRowBackground(_:)` with a colour, on a `Table` cell's view, now
 fills the cell's whole row: the selection mark's column, every cell and the gaps between the columns, over the stripe
 and under a selected or focused row's highlight. Before, it filled the cell alone, and on a selected row it hid the
